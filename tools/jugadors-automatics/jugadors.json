@@ -62,7 +62,7 @@
     "rating": 1300,
     "spread": 40,
     "skipRate": 0.2,
-    "from": "18:20",
+    "from": "21:50",
     "to": "22:15",
     "active": true,
     "start": "2026-11-28",
@@ -85,17 +85,73 @@
     "spread": 60,
     "skipRate": 0.25,
     "from": "11:20",
-    "to": "13:35",
+    "to": "12:35",
     "active": true,
     "start": "2026-11-28",
     "curve": {
       "kind": "setmana",
-      "offsets": [150, -100, -50, -150, -50, 0, 150]
+      "offsets": [
+        150,
+        -100,
+        -50,
+        -150,
+        -50,
+        0,
+        150
+      ]
     },
     "adapt": {
       "win": -35,
       "loss": 20,
       "max": 105
     }
+  },
+  {
+    "key": "enemicpublic",
+    "alias": "EnemicPúblic",
+    "uid": "v7JdQ3kL9rT2wX6pH4mC8sN5aYzB",
+    "rating": 1110,
+    "spread": 30,
+    "from": "05:00",
+    "to": "05:45",
+    "skipRate": 0,
+    "active": true,
+    "start": "2026-11-30"
+  },
+  {
+    "key": "henryflow",
+    "alias": "Henryflow",
+    "uid": "K8pR2xV6nD4qS9hF3tW7jM5cZbLu",
+    "rating": 1180,
+    "spread": 30,
+    "from": "13:40",
+    "to": "14:15",
+    "skipRate": 0,
+    "active": true,
+    "start": "2026-11-30"
+  },
+  {
+    "key": "rumigust",
+    "alias": "Rumigust",
+    "uid": "g4NwB7sJ2kY9eP5uT8mH3rC6xQaV",
+    "rating": 1250,
+    "spread": 30,
+    "from": "18:20",
+    "to": "18:45",
+    "skipRate": 0,
+    "active": true,
+    "start": "2026-11-30"
+  },
+  {
+    "key": "dainamaresme",
+    "alias": "DaïnaMaresme",
+    "uid": "Q6fZ3vL8aX2dG9pR4jU7nE5sKcTy",
+    "rating": 1320,
+    "spread": 30,
+    "from": "20:00",
+    "to": "20:45",
+    "skipRate": 0,
+    "active": true,
+    "start": "2026-11-30"
   }
 ]
