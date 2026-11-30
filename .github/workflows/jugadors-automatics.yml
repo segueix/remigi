@@ -11,24 +11,32 @@ name: Partida del dia (jugadors i classificació)
 # l'hora, que és quan GitHub en descarta més.
 #
 #   UTC    Barcelona (hivern / estiu)
+#   04:47  5:47 / 6:47     jugadors
 #   07:17  8:17 / 9:17     jugadors (franja 8–12 h) · tanca ahir · setmana i mes
 #   08:17  9:17 / 10:17    jugadors · fotografia de les 9 h
 #   09:17  10:17 / 11:17   jugadors
 #   10:17  11:17 / 12:17   jugadors
 #   11:37  12:37 / 13:37   jugadors que falten
+#   13:17  14:17 / 15:17   jugadors
 #   14:17  15:17 / 16:17   fotografia de les 15 h
 #   16:17  17:17 / 18:17   reserva
+#   17:47  18:47 / 19:47   jugadors
+#   19:47  20:47 / 21:47   jugadors
 #   21:17  22:17 / 23:17   fotografia de les 22 h
 #   21:47  22:47 / 23:47   reserva
 on:
   schedule:
+    - cron: '47 4 * * *'
     - cron: '17 7 * * *'
     - cron: '17 8 * * *'
     - cron: '17 9 * * *'
     - cron: '17 10 * * *'
     - cron: '37 11 * * *'
+    - cron: '17 13 * * *'
     - cron: '17 14 * * *'
     - cron: '17 16 * * *'
+    - cron: '47 17 * * *'
+    - cron: '47 19 * * *'
     - cron: '17 21 * * *'
     - cron: '47 21 * * *'
   workflow_dispatch:

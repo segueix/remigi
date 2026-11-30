@@ -3684,3 +3684,21 @@ mostres de 64 s dels tres estils d'ska en MP3; e2e: 200 passen i en falla 1,
 la de lliscar cap a El Tauler (mòbil), que no toca la música i ja fallava de
 tant en tant (1 de 3 repetida).
 
+
+### Quatre jugadors automàtics de nivell mitjà (2026-11-30) 🔄 En curs
+
+Demanat pel jugador: EnemicPúblic, Henryflow, Rumigust i DaïnaMaresme, cada dia,
+amb força i hores diferenciades.
+
+- [x] `jugadors.json`: quatre uid nous i permanents, `start: 2026-11-30`,
+      `skipRate: 0`, forces 1110, 1180, 1250 i 1320, totes ±30.
+- [x] Quatre execucions addicionals; ajustades les franges de CapitàEnciam i
+      Garrapinyada per no compartir execució a l'hivern ni a l'estiu.
+- [x] Documentació i prova de configuració actualitzades.
+- [x] Comprovats tots els minuts de les deu franges amb els dos desplaçaments
+      UTC: cap execució programada és compartida.
+- [ ] `npm run typecheck`, `npm test` i prova en sec del publicador.
+
+**Problemes trobats**: [2026-11-30] l'entorn local no resol github.com i no
+permet clonar el repositori; comprovació del motor i CI pendents. No es fan
+escriptures a Firestore durant la comprovació.

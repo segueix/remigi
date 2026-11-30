@@ -37,7 +37,7 @@ mentre hi ha pocs jugadors. Quan n'hi hagi prou, es retiren (vegeu
 | `tools/jugadors-automatics/jugadors.json` | La llista de jugadors automàtics |
 | `tools/jugadors-automatics/publica.ts` | Decideix qui publica ara, juga i escriu a Firestore |
 | `apps/web/src/bots/automatic.ts` | La lògica (pura i amb proves): força del dia, hora, partida, ratxa |
-| `.github/workflows/jugadors-automatics.yml` | La tasca programada: 9 cops al dia, amb reserves (vegeu [Horari](#horari)) |
+| `.github/workflows/jugadors-automatics.yml` | La tasca programada: 13 cops al dia, amb reserves (vegeu [Horari](#horari)) |
 | Secret `FIREBASE_SERVICE_ACCOUNT` (GitHub) | La clau de servei de Firebase per escriure |
 
 La tasca escriu amb la clau de servei (Firebase Admin), que no passa per les
@@ -70,13 +70,17 @@ l'hora (que és quan GitHub en descarta més):
 
 | UTC | Barcelona (hivern / estiu) | Per a |
 |---|---|---|
+| 04:47 | 5:47 / 6:47 | jugadors |
 | 07:17 | 8:17 / 9:17 | jugadors · tancar ahir |
 | 08:17 | 9:17 / 10:17 | jugadors · fotografia de les 9 h |
 | 09:17 | 10:17 / 11:17 | jugadors |
 | 10:17 | 11:17 / 12:17 | jugadors |
 | 11:37 | 12:37 / 13:37 | jugadors que falten |
+| 13:17 | 14:17 / 15:17 | jugadors |
 | 14:17 | 15:17 / 16:17 | fotografia de les 15 h |
 | 16:17 | 17:17 / 18:17 | reserva |
+| 17:47 | 18:47 / 19:47 | jugadors |
+| 19:47 | 20:47 / 21:47 | jugadors |
 | 21:17 | 22:17 / 23:17 | fotografia de les 22 h |
 | 21:47 | 22:47 / 23:47 | reserva |
 
@@ -198,7 +202,7 @@ hora publica.
 
 ## Cost
 
-- **GitHub Actions:** 9 execucions al dia d'un minut escàs ≈ 270 minuts al mes
+- **GitHub Actions:** 13 execucions al dia d'un minut escàs ≈ 390 minuts al mes
   (els 2.000 minuts gratuïts del pla gratuït són per a tots els repositoris
   privats del compte).
 - **Firestore:** per execució, 1 lectura per jugador automàtic (la fitxa) i 2
@@ -213,13 +217,17 @@ hora publica.
 | `guineueta` | Guineueta | 1150 | ±200 | 30 % | 07:00–09:15 | 8:17 o 9:17 / 9:17 |
 | `mirdetost` | MirdeTost | 1450 | ±80 | 15 % | 09:20–10:15 | 10:17 / 10:17 |
 | `urgellenc` | Urgellenc | 1050 → 1450 (aprenent) | ±60 | 10 % | 10:20–11:15 | 11:17 / 11:17 |
-| `capitaenciam` | CapitàEnciam | 1250 + dia de la setmana | ±60 | 25 % | 11:20–13:35 | 12:37 o 15:17 / 12:17 o 13:37 |
+| `capitaenciam` | CapitàEnciam | 1250 + dia de la setmana | ±60 | 25 % | 11:20–12:35 | 12:37 / 12:17 o 13:37 |
 | `despertaferro` | Despertaferro | 1400 | ±50 | 5 % | 15:20–17:15 | 17:17 / 16:17 o 18:17 |
-| `garrapinyada` | Garrapinyada | 1300 ±180 (ones de 9 dies) | ±40 | 20 % | 18:20–22:15 | 22:17 / 23:17 |
+| `garrapinyada` | Garrapinyada | 1300 ±180 (ones de 9 dies) | ±40 | 20 % | 21:50–22:15 | 22:17 / 23:17 |
+
+| `enemicpublic` | EnemicPúblic | 1110 | ±30 | 0 % | 05:00–05:45 | 5:47 / 6:47 |
+| `henryflow` | Henryflow | 1180 | ±30 | 0 % | 13:40–14:15 | 14:17 / 15:17 |
+| `rumigust` | Rumigust | 1250 | ±30 | 0 % | 18:20–18:45 | 18:47 / 19:47 |
+| `dainamaresme` | DaïnaMaresme | 1320 | ±30 | 0 % | 20:00–20:45 | 20:47 / 21:47 |
 
 **Cada un publica en una execució diferent**, a l'hivern i a l'estiu: les
-franges acaben a :15 i comencen a :20, a banda i banda d'una execució de les
-dues estacions. Si una execució arriba tard o no arriba, la següent pot
+franges se situen entre execucions de les dues estacions. Si una execució arriba tard o no arriba, la següent pot
 publicar-ne dos alhora. Si es canvien les franges o l'horari de la tasca, cal
 tornar a comprovar que no comparteixen execució.
 
@@ -241,5 +249,12 @@ tornar a comprovar que no comparteixen execució.
 - **CapitàEnciam**: de cap de setmana. Fort el dissabte i el diumenge (1400),
   fluix entre setmana (1100 el dimecres), i es confia quan guanya (−35 per
   victòria seguida, fins a −105) i es pica quan perd (+20): poques ratxes
-  llargues. Salta 1 dia de cada 4. Publica a l'hora de dinar (12:37 o 15:17 a
+  llargues. Salta 1 dia de cada 4. Publica a l'hora de dinar (12:37 a
   l'hivern; 12:17 o 13:37 a l'estiu).
+
+- **EnemicPúblic, Henryflow, Rumigust i DaïnaMaresme**: juguen cada dia des
+  del 30-11-2026 (`skipRate: 0`), amb força mitjana diferenciada i marges
+  sense solapament (1080–1140, 1150–1210, 1220–1280 i 1290–1350).
+  Els resultats els dona el motor; dos jugadors poden coincidir en el resultat.
+  Les franges de CapitàEnciam i Garrapinyada s'han ajustat per deixar
+  execucions pròpies als nous jugadors, sense canviar-ne la força.
