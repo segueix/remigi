@@ -3697,8 +3697,11 @@ amb força i hores diferenciades.
 - [x] Documentació i prova de configuració actualitzades.
 - [x] Comprovats tots els minuts de les deu franges amb els dos desplaçaments
       UTC: cap execució programada és compartida.
-- [ ] `npm run typecheck`, `npm test` i prova en sec del publicador.
+- [x] `npm run typecheck`, `npm test` i build en verd a GitHub Actions
+      (execució 46401321547, commit 9e74512).
+- [ ] Prova en sec del publicador (`--auto --prova`).
 
 **Problemes trobats**: [2026-11-30] l'entorn local no resol github.com i no
-permet clonar el repositori; comprovació del motor i CI pendents. No es fan
+permet clonar el repositori; la comprovació de tipus, tests i build s'ha
+fet a GitHub Actions. La prova en sec queda pendent. No es fan
 escriptures a Firestore durant la comprovació.
