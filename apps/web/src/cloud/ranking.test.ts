@@ -9,6 +9,7 @@ import {
   parseDayEntry,
   rankScore,
   streakRanking,
+  streakRecord,
   type PlayerEntry,
 } from './ranking';
 
@@ -88,5 +89,30 @@ describe('rànquing de ratxes', () => {
       ['c', 5, 1],
       ['a', 3, 2],
     ]);
+  });
+});
+
+describe('streakRecord', () => {
+  const row = (id: string, alias: string, streak: number, bestStreak: number, lastDay: string) => ({
+    id,
+    data: { alias, streak, bestStreak, lastDay },
+  });
+
+  it('agafa la ratxa més llarga de sempre i tots els que la tenen', () => {
+    const record = streakRecord(
+      [row('a', 'Anna', 0, 9, '2026-11-01'), row('b', 'Bet', 9, 9, '2026-11-30'), row('c', 'Cesc', 3, 5, '2026-11-30')],
+      '2026-12-01',
+    );
+    expect(record).toEqual({
+      days: 9,
+      holders: [
+        { id: 'a', alias: 'Anna', live: false },
+        { id: 'b', alias: 'Bet', live: true },
+      ],
+    });
+  });
+
+  it('sense ratxes no hi ha rècord', () => {
+    expect(streakRecord([], '2026-12-01')).toBeNull();
   });
 });

@@ -47,6 +47,7 @@ import type { TileStyle } from '../state/useTileStyle';
 import type { SavedGameHandle } from '../state/useSavedGame';
 import type { ProfileHandle } from '../state/useProfile';
 import { useRecordResult } from '../state/useRecordResult';
+import { firstPlayerOf, humanMoves } from '../dia/daily';
 import type { GameState } from '@remigi/core';
 
 interface Props {
@@ -682,8 +683,23 @@ export function GameScreen({
             </>
           ) : (
             <>
-              Torn {game.turn} ·{' '}
-              {isHumanTurn ? 'et toca a tu' : `juga ${game.players[game.currentPlayer].name}…`} ·{' '}
+              {mode === 'dia' ? (
+                /*
+                 * A la partida del dia compten les teves jugades, no els torns
+                 * de tothom: el mateix número que surt al resultat i al rànquing.
+                 */
+                <>
+                  {isHumanTurn
+                    ? `La teva jugada ${ownMoves(game)} · et toca a tu`
+                    : `${ownMoves(game) === 1 ? '1 jugada teva' : `${ownMoves(game)} jugades teves`} · juga ${game.players[game.currentPlayer].name}…`}{' '}
+                  ·{' '}
+                </>
+              ) : (
+                <>
+                  Torn {game.turn} ·{' '}
+                  {isHumanTurn ? 'et toca a tu' : `juga ${game.players[game.currentPlayer].name}…`} ·{' '}
+                </>
+              )}
               {game.bag.length} {game.bag.length === 1 ? 'fitxa' : 'fitxes'} al sac
             </>
           )}
@@ -1110,7 +1126,11 @@ function GameOver({
         <p className="muted">
           {blocked
             ? 'Ningú no s’ha pogut desfer de totes les fitxes: la partida ha quedat bloquejada i guanya qui tenia menys punts a la mà.'
-            : `${winner?.name} s’ha quedat sense fitxes en ${game.turn} torns.`}
+            : mode === 'dia'
+              ? humanWon
+                ? `T’has quedat sense fitxes en ${ownMoves(game)} ${ownMoves(game) === 1 ? 'jugada' : 'jugades'}.`
+                : `${winner?.name} s’ha quedat sense fitxes; tu has fet ${ownMoves(game)} ${ownMoves(game) === 1 ? 'jugada' : 'jugades'}.`
+              : `${winner?.name} s’ha quedat sense fitxes en ${game.turn} torns.`}
         </p>
       </div>
 
@@ -1316,4 +1336,13 @@ function useScreenRotation() {
   }, [locked]);
 
   return { available, locked, toggle, resetToPortrait };
+}
+
+/**
+ * Les jugades del jugador (el primer de la llista) fins al torn actual,
+ * inclòs si li toca: el número que compta a la partida del dia.
+ */
+function ownMoves(game: GameState): number {
+  const players = game.players.length;
+  return humanMoves(game.turn, players, firstPlayerOf(game.turn, game.currentPlayer, players));
 }

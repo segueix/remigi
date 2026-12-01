@@ -2,9 +2,18 @@ import type { FirebaseApp } from 'firebase/app';
 import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import { cached, clearRankingCache } from './cache';
-import { RANKING_SIZE, dayRanking, legacyDayEntry, type DayEntry, type PlayerEntry, type RankRow } from './ranking';
+import { RANKING_SIZE, dayRanking, streakRecord, type StreakRecord, legacyDayEntry, type DayEntry, type PlayerEntry, type RankRow } from './ranking';
 import { LIVE_LIMIT, parseSnapshot, snapshotRanking } from './snapshot';
-import { parsePeriod, periodRanking, type PeriodEntry, type PeriodKind, type PeriodSnapshot } from './period';
+import {
+  RECORD_DOC,
+  parsePeriod,
+  parseRecord,
+  periodRanking,
+  type PeriodEntry,
+  type PeriodKind,
+  type PeriodRecord,
+  type PeriodSnapshot,
+} from './period';
 
 /**
  * La connexió amb Firebase (projecte `remigi-c37ac`): el compte de Google i
@@ -278,6 +287,29 @@ export function fetchPeriodView(kind: PeriodKind, key: string, uid: string | nul
     if (!period) return { rows: [], meta: null };
     const { rows: _rows, ...meta } = period;
     return { rows: periodRanking(period, uid), meta };
+  });
+}
+
+/** El rècord de la setmana o del mes (`setmana/record`, `mes/record`): una sola lectura. */
+export function fetchPeriodRecord(kind: PeriodKind): Promise<PeriodRecord | null> {
+  return cached(`record:${kind}`, async () => {
+    const { db } = await load();
+    const { doc, getDoc } = await import('firebase/firestore/lite');
+    const snap = await getDoc(doc(db, kind, RECORD_DOC));
+    return snap.exists() ? parseRecord(snap.data()) : null;
+  });
+}
+
+/**
+ * El rècord de ratxa: les fitxes amb millor ratxa (índex simple de
+ * `bestStreak`, que Firestore ja fa sol) i, d'aquestes, les que l'empaten.
+ */
+export function fetchStreakRecord(today: string): Promise<StreakRecord | null> {
+  return cached(`record:ratxes:${today}`, async () => {
+    const { db } = await load();
+    const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
+    const snap = await getDocs(query(collection(db, 'jugadors'), orderBy('bestStreak', 'desc'), limit(RANKING_SIZE)));
+    return streakRecord(snap.docs.map((d) => ({ id: d.id, data: d.data() })), today);
   });
 }
 

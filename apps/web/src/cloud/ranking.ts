@@ -169,3 +169,26 @@ export function streakRanking(
     .sort((a, b) => b.entry.streak - a.entry.streak);
   return placeRows(parsed, (e) => -e.streak, you);
 }
+
+/** El rècord de ratxa: la més llarga que s'ha fet mai (viva o no) i tots els que l'han feta. */
+export interface StreakRecord {
+  days: number;
+  holders: { id: string; alias: string; live: boolean }[];
+}
+
+/**
+ * A partir de les fitxes amb millor ratxa (`bestStreak` de més a menys), el
+ * rècord i tots els que l'empaten. `live`: la ratxa del rècord encara dura.
+ */
+export function streakRecord(rows: readonly { id: string; data: unknown }[], today: string): StreakRecord | null {
+  const parsed = rows
+    .map(({ id, data }) => ({ id, entry: parsePlayerEntry(data) }))
+    .filter((row): row is { id: string; entry: PlayerEntry } => row.entry !== null);
+  const days = Math.max(0, ...parsed.map(({ entry }) => Math.max(entry.bestStreak, entry.streak)));
+  if (days === 0) return null;
+  const holders = parsed
+    .filter(({ entry }) => Math.max(entry.bestStreak, entry.streak) === days)
+    .map(({ id, entry }) => ({ id, alias: entry.alias, live: liveStreak(entry, today) === days }))
+    .sort((a, b) => a.alias.localeCompare(b.alias, 'ca'));
+  return { days, holders };
+}

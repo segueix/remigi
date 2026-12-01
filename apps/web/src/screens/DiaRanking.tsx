@@ -1,6 +1,21 @@
 import { useEffect, useState } from 'react';
-import { fetchDayView, fetchPeriodView, fetchStreakRanking, type DayView, type PeriodView } from '../cloud/firebase';
-import { dayText, periodKey, periodTitle, type PeriodEntry } from '../cloud/period';
+import {
+  fetchDayView,
+  fetchPeriodRecord,
+  fetchPeriodView,
+  fetchStreakRanking,
+  fetchStreakRecord,
+  type DayView,
+  type PeriodView,
+} from '../cloud/firebase';
+import {
+  dayText,
+  periodKey,
+  periodTitle,
+  recordPeriodText,
+  type PeriodEntry,
+  type PeriodRecord,
+} from '../cloud/period';
 import { snapshotHourText, snapshotHoursText } from '../cloud/snapshot';
 import {
   RANKING_SIZE,
@@ -10,6 +25,7 @@ import {
   type DayEntry,
   type PlayerEntry,
   type RankRow,
+  type StreakRecord,
 } from '../cloud/ranking';
 import { useCloudContext } from '../cloud/useCloud';
 import { previousDay, resultText, type DailyResult } from '../dia/daily';
@@ -46,6 +62,8 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
   const [period, setPeriod] = useState<Load<PeriodEntry>>({ state: 'carregant' });
   const [periodMeta, setPeriodMeta] = useState<PeriodView['meta']>(null);
   const [meta, setMeta] = useState<DayView | null>(null);
+  /** El rècord de la pestanya (setmana, mes o ratxes); null si no n'hi ha o no s'ha pogut llegir. */
+  const [record, setRecord] = useState<RecordView | null>(null);
   const uid = cloud?.user?.uid ?? null;
 
   useEffect(() => {
@@ -71,6 +89,10 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
       const key = periodKey(tab, previousDay(today));
       setPeriod({ state: 'carregant' });
       setPeriodMeta(null);
+      setRecord(null);
+      fetchPeriodRecord(tab)
+        .then((r) => !cancelled && setRecord(r ? { kind: 'periode', record: r } : null))
+        .catch(() => {});
       fetchPeriodView(tab, key, uid)
         .then((view) => {
           if (cancelled) return;
@@ -80,6 +102,10 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
         .catch(() => !cancelled && setPeriod({ state: 'error' }));
     } else {
       setStreaks({ state: 'carregant' });
+      setRecord(null);
+      fetchStreakRecord(today)
+        .then((r) => !cancelled && setRecord(r ? { kind: 'ratxa', record: r } : null))
+        .catch(() => {});
       fetchStreakRanking(today, previousDay(today))
         .then(
           (rows) =>
@@ -123,6 +149,7 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
       {tab === 'setmana' || tab === 'mes' ? (
         <>
           {periodMeta && <p className="small dia-ranking-periode">{periodTitle(periodMeta.kind, periodMeta.from, periodMeta.to)}</p>}
+          {record?.kind === 'periode' && record.record.kind === tab && <RecordBanner view={record} uid={uid} />}
           <RankList
             load={period}
             empty={
@@ -154,6 +181,8 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
           good={(e) => e.won}
         />
       ) : (
+        <>
+        {record?.kind === 'ratxa' && <RecordBanner view={record} uid={uid} />}
         <RankList
           load={streaks}
           empty="Encara no hi ha cap ratxa en marxa."
@@ -162,6 +191,7 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
           label={(e) => `${e.streak} ${e.streak === 1 ? 'dia' : 'dies'} de ratxa`}
           good={() => true}
         />
+        </>
       )}
 
       {(tab === 'avui' || tab === 'ahir') && <RankingNote meta={meta} />}
@@ -270,5 +300,50 @@ function PeriodNote({ meta, today }: { meta: PeriodView['meta']; today: string }
       {until} · s’actualitza cada matí. Cada dia dona fins a 100 punts segons la posició (el primer, 100) i es sumen
       tots els dies; desempat: més victòries i, després, menys jugades.
     </p>
+  );
+}
+
+type RecordView = { kind: 'periode'; record: PeriodRecord } | { kind: 'ratxa'; record: StreakRecord };
+
+/**
+ * El rècord de tots els temps de la pestanya, a sobre de la llista: la
+ * puntuació (o els dies de ratxa) més alta i tots els que l'han feta.
+ */
+function RecordBanner({ view, uid }: { view: RecordView; uid: string | null }) {
+  const title =
+    view.kind === 'ratxa'
+      ? 'Rècord de ratxa'
+      : view.record.kind === 'setmana'
+        ? 'Rècord setmanal'
+        : 'Rècord mensual';
+  const value =
+    view.kind === 'ratxa'
+      ? `🔥 ${view.record.days} ${view.record.days === 1 ? 'dia' : 'dies'}`
+      : `${view.record.points} punts`;
+  const holders =
+    view.kind === 'ratxa'
+      ? view.record.holders.map((h) => ({ key: h.id, alias: h.alias, you: h.id === uid, detail: h.live ? 'encara en marxa' : null }))
+      : view.record.holders.map((h) => ({
+          key: `${h.id}:${h.from}`,
+          alias: h.alias,
+          you: h.id === uid,
+          detail: `${recordPeriodText(view.record.kind, h.from, h.to)}${h.final ? '' : ', en curs'}`,
+        }));
+  return (
+    <div className="dia-ranking-record" role="note" aria-label={`${title}: ${value}`}>
+      <div className="dia-ranking-record-cap">
+        <span>🏆 {title}</span>
+        <strong>{value}</strong>
+      </div>
+      <ul>
+        {holders.map((h) => (
+          <li key={h.key} className={h.you ? 'jo' : undefined}>
+            {h.alias}
+            {h.you && <span className="muted"> (tu)</span>}
+            {h.detail && <span className="muted small"> · {h.detail}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
