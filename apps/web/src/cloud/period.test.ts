@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { dayRanking } from './ranking';
 import {
   buildPeriod,
+  buildRecord,
+  parseRecord,
+  recordDoc,
+  recordPeriodText,
+  type PeriodSnapshot,
   dayPoints,
   monthKey,
   parsePeriod,
@@ -163,5 +168,47 @@ describe('la classificació del període', () => {
       0,
     );
     expect(snap?.rows).toEqual([]);
+  });
+});
+
+describe('rècords', () => {
+  const snap = (from: string, to: string, final: boolean, rows: [string, string, number][]): PeriodSnapshot => ({
+    kind: 'setmana',
+    from,
+    to,
+    until: to,
+    final,
+    updatedAt: 0,
+    rows: rows.map(([id, alias, points]) => ({ id, entry: { alias, points, days: 7, wins: 0, moves: 0 } })),
+  });
+
+  it('dona la puntuació més alta i tots els que la tenen, empats i períodes inclosos', () => {
+    const record = buildRecord('setmana', [
+      snap('2026-11-23', '2026-11-29', false, [['b', 'Bet', 612], ['c', 'Cesc', 500]]),
+      snap('2026-11-16', '2026-11-22', true, [['a', 'Anna', 612], ['b', 'Bet', 612], ['c', 'Cesc', 300]]),
+    ]);
+    expect(record?.points).toBe(612);
+    expect(record?.holders.map((h) => `${h.alias}@${h.from}`)).toEqual([
+      'Anna@2026-11-16',
+      'Bet@2026-11-16',
+      'Bet@2026-11-23',
+    ]);
+    expect(record?.holders[2].final).toBe(false);
+  });
+
+  it('sense punts no hi ha rècord', () => {
+    expect(buildRecord('setmana', [])).toBeNull();
+    expect(buildRecord('mes', [snap('2026-11-16', '2026-11-22', true, [['a', 'Anna', 600]])])).toBeNull();
+  });
+
+  it('el document va i torna igual', () => {
+    const record = buildRecord('setmana', [snap('2026-11-16', '2026-11-22', true, [['a', 'Anna', 600]])])!;
+    expect(parseRecord(recordDoc(record))).toEqual(record);
+    expect(parseRecord({ kind: 'setmana', points: 0, holders: [] })).toBeNull();
+  });
+
+  it('diu el període en minúscula', () => {
+    expect(recordPeriodText('setmana', '2026-11-16', '2026-11-22')).toBe('setmana del 16 al 22 de novembre');
+    expect(recordPeriodText('mes', '2026-11-01', '2026-11-30')).toBe('novembre de 2026');
   });
 });

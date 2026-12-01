@@ -5607,6 +5607,42 @@ button.secondary.reset-nivell {
   font-weight: 600;
 }
 
+/* El rècord de tots els temps de la pestanya, a sobre de la llista. */
+.dia-ranking-record {
+  margin: 0.6rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--avis-vora);
+  border-radius: 0.6rem;
+  background: var(--avis);
+  color: var(--avis-text);
+}
+
+.dia-ranking-record-cap {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.dia-ranking-record ul {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dia-ranking-record li {
+  overflow-wrap: anywhere;
+}
+
+.dia-ranking-record li.jo {
+  font-weight: 600;
+}
+
+.dia-ranking-record .muted {
+  color: inherit;
+  opacity: 0.75;
+}
+
 .dia-ranking-llista {
   margin: 0.6rem 0;
   padding: 0;

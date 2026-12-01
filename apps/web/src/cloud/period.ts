@@ -264,3 +264,84 @@ export function periodTitle(kind: PeriodKind, from: string, to: string): string 
   const al = Number(to.slice(8)) === 1 || Number(to.slice(8)) === 11 ? 'a l’' : 'al ';
   return `Setmana ${del}${start} ${al}${dayText(to)}`;
 }
+
+/* ---------- Rècords ---------- */
+
+/**
+ * El document del rècord de cada tipus de període. Va dins de la mateixa
+ * col·lecció (`setmana/record`, `mes/record`) perquè les regles de Firestore
+ * ja la deixen llegir a tothom i només l'escriu la tasca programada; cap clau
+ * de període (`AAAA-Www`, `AAAA-MM`) no s'hi pot confondre.
+ */
+export const RECORD_DOC = 'record';
+
+/** Qui té el rècord: un jugador en un període concret (pot sortir-hi més d'un cop). */
+export interface RecordHolder {
+  id: string;
+  alias: string;
+  from: string;
+  to: string;
+  /** El període encara no s'ha acabat: el rècord pot créixer. */
+  final: boolean;
+}
+
+export interface PeriodRecord {
+  kind: PeriodKind;
+  points: number;
+  holders: RecordHolder[];
+}
+
+/**
+ * El rècord de tots els períodes d'un tipus: la puntuació més alta i tots els
+ * que l'han feta (empats inclosos), del període més antic al més recent.
+ */
+export function buildRecord(kind: PeriodKind, periods: readonly PeriodSnapshot[]): PeriodRecord | null {
+  let points = 0;
+  for (const period of periods) {
+    if (period.kind !== kind) continue;
+    for (const row of period.rows) points = Math.max(points, row.entry.points);
+  }
+  if (points === 0) return null;
+  const holders = periods
+    .filter((period) => period.kind === kind)
+    .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0))
+    .flatMap((period) =>
+      period.rows
+        .filter((row) => row.entry.points === points)
+        .map((row) => ({ id: row.id, alias: row.entry.alias, from: period.from, to: period.to, final: period.final })),
+    );
+  return { kind, points, holders };
+}
+
+/** El document del rècord, amb noms curts com el del període. */
+export function recordDoc(record: PeriodRecord) {
+  return {
+    kind: record.kind,
+    points: record.points,
+    holders: record.holders.map((h) => ({ i: h.id, a: h.alias, f: h.from, t: h.to, x: h.final })),
+  };
+}
+
+/** El document del rècord tal com ve de Firestore, comprovat (null si no té forma). */
+export function parseRecord(value: unknown): PeriodRecord | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  if (v.kind !== 'setmana' && v.kind !== 'mes') return null;
+  if (!isCount(v.points) || v.points === 0 || !Array.isArray(v.holders)) return null;
+  const holders = v.holders
+    .map((holder): RecordHolder | null => {
+      if (typeof holder !== 'object' || holder === null) return null;
+      const h = holder as Record<string, unknown>;
+      if (typeof h.i !== 'string' || typeof h.a !== 'string' || !isDayKey(h.f) || !isDayKey(h.t)) return null;
+      return { id: h.i, alias: cleanAlias(h.a), from: h.f, to: h.t, final: h.x === true };
+    })
+    .filter((holder): holder is RecordHolder => holder !== null);
+  if (holders.length === 0) return null;
+  return { kind: v.kind, points: v.points, holders };
+}
+
+/** On es va fer el rècord: «setmana del 23 al 29 de novembre», «novembre de 2026». */
+export function recordPeriodText(kind: PeriodKind, from: string, to: string): string {
+  const title = periodTitle(kind, from, to);
+  return `${title[0].toLowerCase()}${title.slice(1)}`;
+}

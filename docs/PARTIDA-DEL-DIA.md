@@ -136,6 +136,7 @@ gent sense pagar:
 | Rànquing d'avui: top 10 (`RANKING_SIZE`), desat 10 min a l'aparell (`cloud/cache.ts`) | ≤ 10 lectures |
 | Rànquing de ratxes: top 10 de les vives, filtrat a Firestore | ≤ 10 lectures |
 | Rànquings de la setmana i del mes: un document cadascun, desat 10 min | 2 lectures |
+| Rècords de la setmana, del mes i de ratxa, desats 10 min | ≤ 12 lectures |
 | Posició al rànquing: dos recomptes amb la puntuació que l'app ja sap | 2 lectures |
 | Pujar el resultat del dia (sense llegir-lo abans) i la ratxa | 2 escriptures |
 | Nivell i lliga: com a molt cada 30 min, i en tancar o amagar l'app | ~1–3 escriptures |
@@ -197,6 +198,22 @@ exemple, quedar 4t de 40 val 93 punts, sigui el dia que sigui.
   `setmana/{id}` i `mes/{id}` (lectura per a tothom, escriptura només amb la
   clau de servei); sense elles, les pestanyes diuen que no s'ha pogut
   carregar.
+
+### Rècords
+
+A sobre de la llista de les pestanyes Setmana, Mes i Ratxes surt el **rècord
+de tots els temps** i **tots els que l'han fet** (empats inclosos):
+
+- **Setmana i mes**: la puntuació més alta de qualsevol setmana (o mes), amb
+  cada jugador i període que l'ha feta; si el període encara no s'ha acabat,
+  hi diu «en curs». La tasca programada, cada cop que refà un període (o si
+  encara no hi ha cap rècord), el torna a calcular de zero llegint tots els
+  documents de la col·lecció (unes 52 lectures l'any per a les setmanes) i el
+  desa a `setmana/record` i `mes/record`. Les regles ja el deixen llegir:
+  és dins de `setmana/{id}` i `mes/{id}`. Qui el mira, una lectura més.
+- **Ratxes**: la `bestStreak` més alta de `jugadors` (consulta amb l'índex
+  simple que Firestore fa sol, ≤ 10 lectures, desada 10 min); hi surten tots
+  els que la tenen i, si la ratxa encara dura, «encara en marxa».
 
 ## Dificultat de la setmana i sortida garantida
 

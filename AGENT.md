@@ -3705,3 +3705,32 @@ amb força i hores diferenciades.
 permet clonar el repositori; la comprovació de tipus, tests i build s'ha
 fet a GitHub Actions. La prova en sec queda pendent. No es fan
 escriptures a Firestore durant la comprovació.
+
+
+### Rècords al rànquing i jugades a la partida del dia (2026-12-01) ✅ Feta (2026-12-01)
+
+Demanat pel jugador: a les classificacions de setmana, mes i ratxes, el rècord
+de tots els temps i tots els que l'han aconseguit; i que a la partida del dia
+el número que es veu mentre es juga sigui el de les jugades pròpies, com al
+resultat, no el torn de tota la taula.
+
+- [x] `cloud/period.ts`: `buildRecord`, `recordDoc`, `parseRecord` i
+      `recordPeriodText`; el rècord es desa a `setmana/record` i `mes/record`
+      (dins de les col·leccions que les regles ja deixen llegir).
+- [x] `cloud/ranking.ts`: `streakRecord` (la `bestStreak` més alta i tots els
+      que l'empaten); `cloud/firebase.ts`: `fetchPeriodRecord` i
+      `fetchStreakRecord`.
+- [x] Publicador: refà el rècord de zero cada cop que refà un període (o si
+      encara no n'hi ha).
+- [x] `DiaRanking`: franja del rècord a sobre de la llista, amb «(tu)», el
+      període i «en curs» / «encara en marxa».
+- [x] Partida del dia: «La teva jugada N · et toca a tu» / «N jugades teves ·
+      juga …» en lloc de «Torn N», i el final diu les jugades pròpies (el
+      mateix càlcul que el resultat, `humanMoves`).
+- [x] Proves unitàries noves; `npm run typecheck` i `npm test` en verd;
+      comprovat a la web amb captures (rècords amb dades de prova a la
+      memòria cau) i amb una partida del dia (1, 1, 1, 2, 2, 2, 3…).
+
+**Problemes trobats**: [2026-12-01] El rècord setmanal i mensual no
+apareixerà fins que la tasca programada torni a fer els períodes (el pròxim
+matí, o a mà amb `--periodes`).

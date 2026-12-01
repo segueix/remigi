@@ -15,7 +15,8 @@
  *      22 h) i la que hi ha és d'abans;
  *   5. els rànquings de la setmana i del mes fins ahir (`setmana/{AAAA-Www}`,
  *      `mes/{AAAA-MM}`), un cop la classificació d'ahir és la final i si
- *      encara no compten fins ahir.
+ *      encara no compten fins ahir, i el rècord de cadascun (`setmana/record`,
+ *      `mes/record`).
  *
  * I a mà, per parts:
  *
@@ -26,7 +27,7 @@
  *   (`classificacio/{dia}`).
  * - `--tanca-ahir`: la fotografia final d'ahir.
  * - `--periodes`: els rànquings de la setmana i del mes fins ahir (els refà
- *   encara que ja hi siguin).
+ *   encara que ja hi siguin), amb els rècords.
  *
  *   npx tsx publica.ts --jugadors --classificacio --tanca-ahir --periodes
  *   npx tsx publica.ts --prova …   no escriu res: només diu què faria
@@ -49,7 +50,19 @@ import {
   type BotConfig,
 } from '../../apps/web/src/bots/automatic';
 import { parsePlayerEntry, type PlayerEntry } from '../../apps/web/src/cloud/ranking';
-import { PERIOD_KINDS, buildPeriod, periodDays, periodKey, type DayStanding } from '../../apps/web/src/cloud/period';
+import {
+  PERIOD_KINDS,
+  RECORD_DOC,
+  buildPeriod,
+  buildRecord,
+  parsePeriod,
+  periodDays,
+  periodKey,
+  recordDoc,
+  type DayStanding,
+  type PeriodKind,
+  type PeriodSnapshot,
+} from '../../apps/web/src/cloud/period';
 import { dayRanking } from '../../apps/web/src/cloud/ranking';
 import { CLOSE_YESTERDAY_FROM_MINUTE, buildSnapshot, parseSnapshot, snapshotDue } from '../../apps/web/src/cloud/snapshot';
 import { dayKey, isDayKey, previousDay } from '../../apps/web/src/dia/daily';
@@ -175,6 +188,8 @@ async function periods(until: string, force: boolean): Promise<void> {
     const store = await firestore();
     if (!force && (await store.doc(path).get()).data()?.until === until) {
       console.log(`- Rànquing ${path}: ja compta fins al ${until}.`);
+      // El rècord, si encara no s'havia fet mai.
+      if (!(await store.doc(`${kind}/${RECORD_DOC}`).get()).exists) await record(kind);
       continue;
     }
     const days = periodDays(kind, until).filter((d) => d <= until);
@@ -183,7 +198,31 @@ async function periods(until: string, force: boolean): Promise<void> {
     const { FieldValue } = await import('firebase-admin/firestore');
     await store.doc(path).set({ ...built, at: FieldValue.serverTimestamp() });
     console.log(`- Rànquing ${path}${built.final ? ' (final)' : ''}: ${days.length} dies, ${built.count} jugadors.`);
+    await record(kind);
   }
+}
+
+/**
+ * El rècord de la setmana o del mes (`setmana/record`, `mes/record`): es
+ * torna a calcular de zero amb tots els períodes desats (uns 52 documents
+ * l'any per a les setmanes), perquè un període refet tard pot fer baixar-lo.
+ */
+async function record(kind: PeriodKind): Promise<void> {
+  const store = await firestore();
+  const docs = await store.collection(kind).get();
+  const periods = docs.docs
+    .filter((d) => d.id !== RECORD_DOC)
+    .map((d) => parsePeriod(d.data(), null))
+    .filter((p): p is PeriodSnapshot => p !== null);
+  const built = buildRecord(kind, periods);
+  const path = `${kind}/${RECORD_DOC}`;
+  if (!built) {
+    console.log(`- Rècord ${path}: encara cap.`);
+    return;
+  }
+  const { FieldValue } = await import('firebase-admin/firestore');
+  await store.doc(path).set({ ...recordDoc(built), at: FieldValue.serverTimestamp() });
+  console.log(`- Rècord ${path}: ${built.points} punts (${built.holders.map((h) => h.alias).join(', ')}).`);
 }
 
 /** Ms des de 1970 d'un camp `at` de Firestore (Timestamp), o null. */
