@@ -152,6 +152,23 @@ describe('la classificació del repte', () => {
     expect(second).toContainEqual({ icon: '🏁', text: 'Has quedat 3r del repte, a 137 punts de GuineuAstuta, que l’ha guanyat.' });
   });
 
+  it('l’historial apunta la posició final del repte, i es recupera en llegir-lo', () => {
+    const config = { games: 2, level: 'expert' as const, opponents: 2 as const };
+    let lost = startChallenge(emptyChallengeState(), config, new Date(), RIVALS);
+    lost = addGame(addGame(lost, g1), { ...g2, points: -35, won: false, scores: [-35, 50, -15], winner: 1 });
+    expect(lost.history[0]).toMatchObject({ place: 3, players: 3 });
+    expect(parseChallengeState(JSON.stringify(lost)).history[0]).toMatchObject({ place: 3, players: 3 });
+    // Un rècord desat abans sense posició la treu del repte acabat que encara és a `current`.
+    const old = JSON.parse(JSON.stringify(lost));
+    delete old.history[0].place;
+    delete old.history[0].players;
+    expect(parseChallengeState(JSON.stringify(old)).history[0]).toMatchObject({ place: 3, players: 3 });
+    // Sense rivals fixos, no hi ha posició.
+    let solo = startChallenge(emptyChallengeState(), { ...config, games: 1 });
+    solo = addGame(solo, { points: 10, won: true });
+    expect(solo.history[0].place).toBeUndefined();
+  });
+
   it('es desa i es recupera tal com era; les partides que no quadren perden només les dades de tothom', () => {
     let state = startChallenge(emptyChallengeState(), CONFIG, new Date(), RIVALS);
     state = addGame(addGame(state, g1), g2);

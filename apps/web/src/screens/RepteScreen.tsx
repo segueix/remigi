@@ -11,7 +11,7 @@ import {
   type ChallengeRivals,
   type ChallengeState,
 } from '../repte/challenge';
-import { signed } from '../ui/format';
+import { ordinal, signed } from '../ui/format';
 import { RepteStandings } from './RepteStandings';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 
@@ -213,7 +213,17 @@ export function RepteScreen({ state, hasSavedGame, onStart, onPlay, onAbandon, o
           <ul>
             {state.history.slice(0, 15).map((record) => (
               <li key={record.finishedAt}>
-                <span>{describeChallenge(record.config)}</span>
+                <span className="repte-historial-repte">
+                  {record.place !== undefined && (
+                    <strong className="repte-historial-lloc">
+                      {record.place === 1 && <span aria-hidden="true">🏆 </span>}
+                      {ordinal(record.place)} de {record.players}
+                    </strong>
+                  )}
+                  <span className={record.place !== undefined ? 'muted small' : undefined}>
+                    {describeChallenge(record.config)}
+                  </span>
+                </span>
                 <span className={record.total >= 0 ? 'punts points-positive' : 'punts points-negative'}>
                   {signed(record.total)}
                 </span>
