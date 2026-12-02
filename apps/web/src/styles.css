@@ -3651,7 +3651,7 @@ button.secondary.reset-nivell {
   /* Al mòbil, la taula ocupa gran part de la pantalla, com a la partida. */
   .inici-taula {
     min-height: 46vh;
-    padding: 1rem 0.5rem 2.1rem;
+    padding: 1rem 0.5rem 2.6rem;
   }
 
   .inici-faristol h1 {
