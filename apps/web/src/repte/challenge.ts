@@ -56,6 +56,12 @@ export interface ChallengeRecord {
   total: number;
   wins: number;
   finishedAt: string;
+  /**
+   * Posició final al repte (1, el primer) i quants jugadors hi havia. Només
+   * als reptes amb rivals fixos; els d'abans no en tenen.
+   */
+  place?: number;
+  players?: number;
 }
 
 export interface ChallengeState {
@@ -272,8 +278,16 @@ export function addGame(state: ChallengeState, game: ChallengeGame, date = new D
     total: challengeTotal(next),
     wins: challengeWins(next),
     finishedAt: date.toISOString(),
+    ...finalPlace(next),
   };
   return { ...state, current: next, history: [record, ...state.history].slice(0, MAX_HISTORY) };
+}
+
+/** La posició final al repte, si se'n sap la puntuació de tothom. */
+function finalPlace(challenge: Challenge): Pick<ChallengeRecord, 'place' | 'players'> {
+  if (!challenge.rivals.length || !challenge.games.some((game) => game.scores)) return {};
+  const me = challengeStandings(challenge).find((row) => row.you);
+  return me ? { place: me.place, players: challenge.rivals.length + 1 } : {};
 }
 
 export function startChallenge(
@@ -348,14 +362,36 @@ export function parseChallengeState(raw: string | null): ChallengeState {
     const history = Array.isArray(value.history)
       ? value.history
           .filter((r): r is Record<string, unknown> => isRecord(r) && typeof r.total === 'number' && typeof r.wins === 'number')
-          .map((r) => ({
-            config: normalizeChallengeConfig(r.config as Partial<ChallengeConfig>),
-            total: r.total as number,
-            wins: r.wins as number,
-            finishedAt: typeof r.finishedAt === 'string' ? r.finishedAt : new Date(0).toISOString(),
-          }))
+          .map((r) => {
+            const record: ChallengeRecord = {
+              config: normalizeChallengeConfig(r.config as Partial<ChallengeConfig>),
+              total: r.total as number,
+              wins: r.wins as number,
+              finishedAt: typeof r.finishedAt === 'string' ? r.finishedAt : new Date(0).toISOString(),
+            };
+            const players = r.players as number;
+            const place = r.place as number;
+            if (Number.isInteger(players) && players >= 2 && players <= 4 && Number.isInteger(place) && place >= 1 && place <= players) {
+              record.place = place;
+              record.players = players;
+            }
+            return record;
+          })
           .slice(0, MAX_HISTORY)
       : [];
+    // L'últim repte acabat encara és a `current`: si l'historial no en té la
+    // posició (reptes desats abans que s'apuntés), se'n treu d'allà.
+    const latest = history[0];
+    if (
+      current &&
+      isDone(current) &&
+      latest &&
+      latest.place === undefined &&
+      sameConfig(latest.config, current.config) &&
+      latest.total === challengeTotal(current)
+    ) {
+      history[0] = { ...latest, ...finalPlace(current) };
+    }
     return {
       current,
       history,

@@ -3841,6 +3841,12 @@ button.secondary.reset-nivell {
   border-bottom: 1px solid var(--vora);
 }
 
+.repte-historial-repte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
 .repte-historial,
 .lliga-palmares,
 .lliga-jornades {
