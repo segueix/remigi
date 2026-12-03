@@ -12,9 +12,9 @@ import type { Speaker } from './commentary';
  *   2. /gradio_api/queue/join  fn 0 (text, accent, veu…) → comença la síntesi
  *   3. /gradio_api/queue/data  (flux SSE)              → URL del WAV generat
  *
- * Si no hi ha xarxa o el servei dorm, es fa servir la veu del dispositiu i
- * durant un minut no es torna a provar Matxa. Res d'això atura la partida: en
- * el pitjor cas, els comentaris només es llegeixen a la pantalla.
+ * Només Matxa: si no hi ha xarxa o el servei dorm, la retransmissió s'espera
+ * i hi torna a provar fins que respon (com la Lliga de llegendes TV). Mai no
+ * se sent la veu del dispositiu.
  */
 
 export const MATXA = {
@@ -26,14 +26,14 @@ export const MATXA = {
   LENGTH_SCALE: 0.89,
   MAX_CHARS: 480,
   SYNTH_TIMEOUT_MS: 15000,
-  COOLDOWN_MS: 60000,
   CACHE_SIZE: 30,
 } as const;
 
 /** La veu de Matxa de cada comentarista. */
 export const MATXA_SPEAKER: Record<Speaker, string> = { elia: 'elia', grau: 'grau' };
 
-export type VoiceMode = 'matxa' | 'dispositiu' | 'cap';
+/** Matxa, o cap veu (els comentaris només es llegeixen). Mai la veu del dispositiu. */
+export type VoiceMode = 'matxa' | 'cap';
 
 /* ---------- Client Gradio ---------- */
 
@@ -164,18 +164,27 @@ export function createMatxaClient(doFetch: Fetch = (input, init) => fetch(input,
   };
 }
 
-/* ---------- El locutor: Matxa, o la veu del dispositiu ---------- */
+/* ---------- El locutor: només Matxa ---------- */
+
+/**
+ * Esperes entre intents quan Matxa no respon (la demo de Hugging Face de
+ * vegades dorm i triga a despertar-se). Després de l'última, es continua
+ * provant amb aquesta mateixa espera.
+ */
+export const RETRY_DELAYS_MS = [2000, 4000, 8000, 15000] as const;
 
 export interface Announcer {
   /** Prepara (sintetitza per endavant) una frase que es dirà aviat. */
   prepare(text: string, speaker: Speaker): void;
-  /** Diu la frase; es resol quan s'acaba (o quan es talla). */
+  /**
+   * Diu la frase amb Matxa; es resol quan s'acaba (o quan es talla). Si Matxa
+   * no respon, s'hi torna a provar fins que respon: com a la Lliga de
+   * llegendes TV, la retransmissió s'espera, i mai no surt cap altra veu.
+   */
   speak(text: string, speaker: Speaker): Promise<void>;
-  /** Talla el que s'estigui dient. */
+  /** Talla el que s'estigui dient (i les esperes pendents). */
   cancel(): void;
   setMode(mode: VoiceMode): void;
-  /** Quina veu ha sonat l'últim cop (per dir-ho a la pantalla). */
-  lastEngine(): 'matxa' | 'dispositiu' | null;
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -194,61 +203,51 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-/** La veu del dispositiu en català, si n'hi ha; amb un to diferent per a cada comentarista. */
-function speakWithDevice(text: string, speaker: Speaker, register: (cancel: () => void) => void): Promise<void> {
-  return new Promise((resolve) => {
-    const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
-    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
-      resolve();
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'ca-ES';
-    const voices = synth.getVoices();
-    const catalan = voices.filter((voice) => voice.lang.toLowerCase().startsWith('ca'));
-    if (catalan.length > 0) utterance.voice = catalan[speaker === 'grau' && catalan.length > 1 ? 1 : 0];
-    utterance.pitch = speaker === 'grau' ? 0.8 : 1.15;
-    utterance.rate = 1.05;
-    utterance.onend = () => resolve();
-    utterance.onerror = () => resolve();
-    register(() => {
-      synth.cancel();
-      resolve();
-    });
-    synth.speak(utterance);
-  });
+export interface AnnouncerEvents {
+  /** Matxa no respon i s'està esperant per tornar-hi (`false` quan respon o es talla). */
+  onWaiting?(waiting: boolean): void;
+  /** Espera (per als tests). */
+  sleep?(ms: number): Promise<void>;
 }
 
-export function createAnnouncer(mode: VoiceMode, client: MatxaClient = createMatxaClient()): Announcer {
+export function createAnnouncer(
+  mode: VoiceMode,
+  client: MatxaClient = createMatxaClient(),
+  events: AnnouncerEvents = {},
+): Announcer {
   let current = mode;
-  let cooldownUntil = 0;
   let stopCurrent: (() => void) | null = null;
   /*
    * Cada `cancel()` passa a una generació nova: una frase que encara
-   * s'estava sintetitzant quan s'ha tallat (pausa, tornar enrere, sortir) ja
-   * no sona quan la síntesi acaba.
+   * s'estava sintetitzant (o esperant un nou intent) quan s'ha tallat (pausa,
+   * tornar enrere, sortir) ja no sona.
    */
   let generation = 0;
-  let last: 'matxa' | 'dispositiu' | null = null;
+  let wakeSleep: (() => void) | null = null;
   const cache = new Map<string, Promise<string>>();
   const keyOf = (text: string, speaker: Speaker) => `${speaker}|${text}`;
+  const sleep =
+    events.sleep ??
+    ((ms: number) =>
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, ms);
+        wakeSleep = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+      }));
 
   function synth(text: string, speaker: Speaker): Promise<string> {
     const key = keyOf(text, speaker);
     let promise = cache.get(key);
     if (!promise) {
       promise = withTimeout(client.synthesize(text, speaker), MATXA.SYNTH_TIMEOUT_MS);
-      promise.catch(() => {
-        cache.delete(key);
-        cooldownUntil = Date.now() + MATXA.COOLDOWN_MS;
-      });
+      promise.catch(() => cache.delete(key));
       cache.set(key, promise);
       while (cache.size > MATXA.CACHE_SIZE) cache.delete(cache.keys().next().value as string);
     }
     return promise;
   }
-
-  const matxaReady = () => current === 'matxa' && Date.now() >= cooldownUntil;
 
   function playUrl(url: string): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -282,43 +281,38 @@ export function createAnnouncer(mode: VoiceMode, client: MatxaClient = createMat
 
   return {
     prepare(text, speaker) {
-      if (matxaReady()) void synth(text, speaker).catch(() => {});
+      if (current === 'matxa') void synth(text, speaker).catch(() => {});
     },
     async speak(text, speaker) {
       if (current === 'cap') return;
       const mine = generation;
-      const stale = () => mine !== generation;
-      if (matxaReady()) {
+      const stale = () => mine !== generation || current !== 'matxa';
+      for (let attempt = 0; !stale(); attempt++) {
         try {
           const url = await synth(text, speaker);
-          if (stale() || current !== 'matxa') return;
-          last = 'matxa';
+          if (stale()) return;
+          if (attempt > 0) events.onWaiting?.(false);
           await playUrl(url);
           return;
         } catch {
-          // Matxa no respon: aquesta frase (i el minut següent) amb la veu del dispositiu.
+          if (stale()) return;
+          // Matxa no respon (o el so no ha pogut sonar): s'espera i s'hi torna.
+          events.onWaiting?.(true);
+          await sleep(RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)]);
         }
       }
-      // S'ha pogut tallar o apagar mentre s'esperava Matxa.
-      if (stale() || (current as VoiceMode) === 'cap') return;
-      last = 'dispositiu';
-      await speakWithDevice(text, speaker, (cancel) => (stopCurrent = cancel));
-      stopCurrent = null;
     },
     cancel() {
       generation++;
       stopCurrent?.();
       stopCurrent = null;
-      try {
-        window.speechSynthesis?.cancel();
-      } catch {
-        // Sense síntesi de veu no hi ha res a tallar.
-      }
+      wakeSleep?.();
+      wakeSleep = null;
+      events.onWaiting?.(false);
     },
     setMode(next) {
       current = next;
       if (next === 'cap') this.cancel();
     },
-    lastEngine: () => last,
   };
 }

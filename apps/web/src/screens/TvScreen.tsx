@@ -1,4 +1,12 @@
-import { createEngine, isNumberTile, type GameState, type Move, type RemigiEngine, type Tile } from '@remigi/core';
+import {
+  createEngine,
+  isNumberTile,
+  type GameState,
+  type Move,
+  type PlayerState,
+  type RemigiEngine,
+  type Tile,
+} from '@remigi/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BoardView } from '../components/BoardView';
 import { TileView } from '../components/TileView';
@@ -13,7 +21,7 @@ import {
   type ArchivedGame,
   type TvOrigin,
 } from '../tv/archive';
-import { LEVEL_NAMES, liveMove, newLiveGame, step, type BroadcastStep } from '../tv/broadcast';
+import { LEVEL_NAMES, liveMove, newLiveGame, step, turnHoldMs, type BroadcastStep } from '../tv/broadcast';
 import { EMPTY_MEMORY, type CommentMemory, type Line } from '../tv/commentary';
 import type { Recording } from '../tv/recording';
 import { createAnnouncer, type Announcer, type VoiceMode } from '../tv/veus';
@@ -47,7 +55,7 @@ const SPEAKER_NAMES: Record<Line['speaker'], string> = { elia: 'Èlia', grau: 'G
 function loadVoiceMode(): VoiceMode {
   try {
     const value = localStorage.getItem(VOICE_KEY);
-    return value === 'dispositiu' || value === 'cap' ? value : 'matxa';
+    return value === 'cap' ? 'cap' : 'matxa';
   } catch {
     return 'matxa';
   }
@@ -195,6 +203,20 @@ function sortedRack(rack: readonly Tile[]): Tile[] {
   });
 }
 
+/** Avatar i nom d'un jugador (bot amb el seu emoji, humà amb la inicial). */
+function PlayerBadge({ player }: { player: PlayerState }) {
+  const persona = player.kind === 'ai' ? botPersona(player.name) : null;
+  return (
+    <span
+      className="tv-avatar"
+      aria-hidden="true"
+      style={persona ? { background: `linear-gradient(${persona.colors[0]}, ${persona.colors[1]})` } : undefined}
+    >
+      {persona ? persona.emoji : player.name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
 function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
   const live = source.kind === 'directe';
   const store = safeStorage();
@@ -209,10 +231,11 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
   const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [speaking, setSpeaking] = useState<number | null>(null);
+  const [waitingVoice, setWaitingVoice] = useState(false);
   const [voice, setVoice] = useState<VoiceMode>(loadVoiceMode);
   const [musicPrefs, setMusicPrefs] = useMusicPrefs();
   const announcer = useRef<Announcer | null>(null);
-  announcer.current ??= createAnnouncer(voice);
+  announcer.current ??= createAnnouncer(voice, undefined, { onWaiting: setWaitingVoice });
   const saved = useRef(false);
 
   const state = position === 0 ? start : steps.current[position - 1].after;
@@ -251,10 +274,17 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
     addToArchive(store, { start, moves: steps.current.map((s) => s.move) }, 'directe', state.winnerId);
   }, [live, finished, start, state.winnerId, store]);
 
-  /* El bucle de la retransmissió: diu els comentaris del moviment actual, espera i avança. */
+  /*
+   * El bucle de la retransmissió. A cada posició: es diuen els comentaris del
+   * moviment que hi ha portat i, alhora, el faristol de qui juga ara queda a
+   * la vista prou estona perquè l'espectador hi busqui jugades
+   * (`turnHoldMs`). Quan s'han acabat les dues coses, es juga el moviment.
+   */
   useEffect(() => {
     if (!playing) return;
     let cancelled = false;
+    const shownAt = Date.now();
+    const hold = state.status === 'playing' ? turnHoldMs(state.players[state.currentPlayer].rack.length) : 0;
     const run = async () => {
       const lines = current?.comment.lines ?? [];
       const next = ensureStep(position);
@@ -271,7 +301,8 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
       }
       if (cancelled) return;
       setSpeaking(null);
-      await wait(lines.length === 0 ? 900 : 500);
+      const left = hold - (Date.now() - shownAt);
+      if (left > 0) await wait(left);
       if (cancelled) return;
       if (next) setPosition(position + 1);
       else setPlaying(false);
@@ -281,7 +312,7 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
       cancelled = true;
       announcer.current?.cancel();
     };
-  }, [playing, position, current, ensureStep, voice]);
+  }, [playing, position, current, ensureStep, voice, state]);
 
   /* La música de fons: una peça nova, a volum baix perquè les veus es sentin. */
   useEffect(() => {
@@ -337,6 +368,45 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
     return new Set(current.after.board.flat().map((tile) => tile.id).filter((id) => !old.has(id)));
   }, [current]);
 
+  /* A l'ordinador, la meitat dels jugadors a l'esquerra de la taula i l'altra meitat a la dreta. */
+  const half = Math.ceil(state.players.length / 2);
+  const turnPlayer = finished ? null : state.players[state.currentPlayer];
+
+  const playerCard = (player: PlayerState, index: number) => {
+    const classes = ['tv-jugador'];
+    if (index === state.currentPlayer && !finished) classes.push('tv-torn');
+    if (index === mover) classes.push('tv-acaba');
+    if (finished && player.id === state.winnerId) classes.push('tv-guanyador');
+    return (
+      <div key={player.id} className={classes.join(' ')}>
+        <div className="tv-jugador-cap">
+          <PlayerBadge player={player} />
+          <span className="tv-nom">
+            <strong>{player.name}</strong>
+            <span className="muted small">
+              {player.kind === 'human' ? 'humà' : LEVEL_NAMES[player.aiLevel as keyof typeof LEVEL_NAMES] ?? 'bot'}
+              {' · '}
+              {player.rack.length} {player.rack.length === 1 ? 'fitxa' : 'fitxes'}
+              {!player.hasOpened && ' · sense sortir'}
+            </span>
+          </span>
+          {finished && player.id === state.winnerId && (
+            <span className="tv-copa" aria-label="Guanyador">
+              🏆
+            </span>
+          )}
+        </div>
+        <div className="tv-faristol" aria-label={`Faristol de ${player.name}`}>
+          {sortedRack(player.rack).map((tile) => (
+            <TileView key={tile.id} tile={tile} mark={index === mover && missed.has(tile.id) ? 'played' : undefined} />
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const lines = current?.comment.lines ?? [];
+
   return (
     <section className="tv" aria-label="Remigi TV">
       <header className="tv-cap">
@@ -350,79 +420,41 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         </button>
       </header>
 
-      <div className="tv-jugadors">
-        {state.players.map((player, index) => {
-          const persona = player.kind === 'ai' ? botPersona(player.name) : null;
-          const classes = ['tv-jugador'];
-          if (index === state.currentPlayer && !finished) classes.push('tv-torn');
-          if (index === mover) classes.push('tv-acaba');
-          if (finished && player.id === state.winnerId) classes.push('tv-guanyador');
-          return (
-            <div key={player.id} className={classes.join(' ')}>
-              <div className="tv-jugador-cap">
-                <span
-                  className="tv-avatar"
-                  aria-hidden="true"
-                  style={persona ? { background: `linear-gradient(${persona.colors[0]}, ${persona.colors[1]})` } : undefined}
-                >
-                  {persona ? persona.emoji : player.name.charAt(0).toUpperCase()}
-                </span>
-                <span className="tv-nom">
-                  <strong>{player.name}</strong>
-                  <span className="muted small">
-                    {player.kind === 'human' ? 'humà' : LEVEL_NAMES[player.aiLevel as keyof typeof LEVEL_NAMES] ?? 'bot'}
-                    {' · '}
-                    {player.rack.length} {player.rack.length === 1 ? 'fitxa' : 'fitxes'}
-                    {!player.hasOpened && ' · sense sortir'}
+      <div className="tv-escena">
+        <div className="tv-costat tv-esquerra">{state.players.slice(0, half).map((p, i) => playerCard(p, i))}</div>
+        <div className="tv-centre">
+          <div className="tv-taula">
+            <BoardView board={state.board} highlighted={highlighted} />
+          </div>
+          {/* Al mòbil, sota la taula, el faristol de qui juga ara (va canviant a cada torn). */}
+          <div className="tv-torn-faristol" aria-live="polite">
+            {turnPlayer ? (
+              <>
+                <div className="tv-torn-cap">
+                  <PlayerBadge player={turnPlayer} />
+                  <span>
+                    Juga <strong>{turnPlayer.name}</strong>
+                    <span className="muted small">
+                      {' '}
+                      · {turnPlayer.rack.length} {turnPlayer.rack.length === 1 ? 'fitxa' : 'fitxes'}
+                      {!turnPlayer.hasOpened && ' · sense sortir'}
+                    </span>
                   </span>
-                </span>
-                {finished && player.id === state.winnerId && (
-                  <span className="tv-copa" aria-label="Guanyador">
-                    🏆
-                  </span>
-                )}
-              </div>
-              <div className="tv-faristol" aria-label={`Faristol de ${player.name}`}>
-                {sortedRack(player.rack).map((tile) => (
-                  <TileView
-                    key={tile.id}
-                    tile={tile}
-                    mark={index === mover && missed.has(tile.id) ? 'played' : undefined}
-                  />
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="tv-taula">
-        <BoardView board={state.board} highlighted={highlighted} />
-      </div>
-
-      <div className="tv-comentaris" aria-live="polite">
-        {(current?.comment.lines ?? []).length === 0 ? (
-          <p className="muted small">La partida és a punt de començar…</p>
-        ) : (
-          current!.comment.lines.map((line, i) => (
-            <p
-              key={i}
-              className={[
-                'tv-frase',
-                `tv-${line.speaker}`,
-                speaking === i ? 'tv-parla' : '',
-                line.quiet ? 'tv-rutina' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <span className="tv-locutor">{SPEAKER_NAMES[line.speaker]}</span> {line.text}
-            </p>
-          ))
-        )}
-        {current?.comment.error && missed.size > 0 && (
-          <p className="muted small tv-nota">Les fitxes marcades al faristol són les que es podien baixar.</p>
-        )}
+                </div>
+                <div className="tv-faristol tv-faristol-gran" aria-label={`Faristol de ${turnPlayer.name}`}>
+                  {sortedRack(turnPlayer.rack).map((tile) => (
+                    <TileView key={tile.id} tile={tile} />
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="tv-torn-cap">
+                🏆 Guanya <strong>{state.players.find((p) => p.id === state.winnerId)?.name}</strong>
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="tv-costat tv-dreta">{state.players.slice(half).map((p, i) => playerCard(p, half + i))}</div>
       </div>
 
       <div className="tv-controls">
@@ -443,14 +475,14 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         <button type="button" className="secondary" onClick={() => goTo(position + 1)} aria-label="Moviment següent">
           ▶❘
         </button>
-        <label className="tv-opcio">
-          Veu
-          <select value={voice} onChange={(event) => chooseVoice(event.target.value as VoiceMode)}>
-            <option value="matxa">Matxa (Èlia i Grau)</option>
-            <option value="dispositiu">Del dispositiu</option>
-            <option value="cap">Sense veu</option>
-          </select>
-        </label>
+        <button
+          type="button"
+          className="secondary"
+          aria-pressed={voice === 'matxa'}
+          onClick={() => chooseVoice(voice === 'matxa' ? 'cap' : 'matxa')}
+        >
+          {voice === 'matxa' ? '🎙️ Veus' : '🔇 Veus'}
+        </button>
         <button
           type="button"
           className="secondary"
@@ -459,13 +491,46 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         >
           {musicPrefs.on ? '🎵 Música' : '🔇 Música'}
         </button>
+        {waitingVoice && voice === 'matxa' && (
+          <span className="muted small tv-espera" role="status">
+            Esperant la veu de Matxa…
+          </span>
+        )}
       </div>
-      {voice === 'matxa' && (
-        <p className="muted small tv-avis-veu">
-          Les veus Matxa (BSC · projecte Aina) es generen en línia: el text dels comentaris s’envia al seu servidor.
-          Si no respon, sona la veu del dispositiu.
-        </p>
-      )}
+
+      {/* Els comentaris es fan de paraula; el text, només per a qui el vulgui, a sota de tot. */}
+      <details className="tv-subtitols">
+        <summary>Text dels comentaris</summary>
+        <div className="tv-comentaris">
+          {lines.length === 0 ? (
+            <p className="muted small">La partida és a punt de començar…</p>
+          ) : (
+            lines.map((line, i) => (
+              <p
+                key={i}
+                className={[
+                  'tv-frase',
+                  `tv-${line.speaker}`,
+                  speaking === i ? 'tv-parla' : '',
+                  line.quiet ? 'tv-rutina' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                <span className="tv-locutor">{SPEAKER_NAMES[line.speaker]}</span> {line.text}
+              </p>
+            ))
+          )}
+          {current?.comment.error && missed.size > 0 && (
+            <p className="muted small tv-nota">Les fitxes marcades al faristol són les que es podien baixar.</p>
+          )}
+        </div>
+        {voice === 'matxa' && (
+          <p className="muted small tv-avis-veu">
+            Les veus Matxa (BSC · projecte Aina) es generen en línia: el text dels comentaris s’envia al seu servidor.
+          </p>
+        )}
+      </details>
     </section>
   );
 }

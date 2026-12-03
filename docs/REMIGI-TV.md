@@ -14,6 +14,23 @@ d'El Tauler (abans «Stockfish TV»). S'obre amb el botó **📺 Remigi TV** de 
 Com al pòquer per la tele, **l'espectador veu tots els faristols**, ordenats per
 color i número. Els jugadors, només el seu.
 
+## Pantalla
+
+La taula és la protagonista, i el text dels comentaris no es veu: es diu de
+paraula (qui el vulgui el té a «Text dels comentaris», tancat a sota de tot).
+
+- **Ordinador** (a partir de 900 px): la meitat dels jugadors a l'esquerra de la
+  taula i l'altra meitat a la dreta, un sota l'altre, cadascun amb el seu
+  faristol. La taula ocupa tot l'alt que queda.
+- **Mòbil**: a dalt, els jugadors en petit (nom, nivell i fitxes); al mig, la
+  taula ben gran, i a sota, **el faristol de qui juga ara**, que va canviant a
+  cada torn.
+
+**Temps de cada torn** (`turnHoldMs`): el faristol de qui juga es queda a la
+vista prou estona perquè l'espectador busqui què hi pot fer abans de veure-ho:
+com a mínim 10 s, i com més fitxes més estona (8 s + 0,35 s per fitxa, uns
+13 s amb 14 fitxes), fins a 18 s. Si les veus encara parlen, s'esperen.
+
 ## Gravació (`apps/web/src/tv/recording.ts`, `archive.ts`)
 
 El motor és pur: una partida queda definida per l'estat inicial i la llista de
@@ -57,11 +74,12 @@ accent central, a través de la demo pública de Hugging Face (API Gradio:
 `queue/data` amb l'adreça del WAV). És el mateix protocol de `veuneural.js`
 d'El Tauler. La frase següent es prepara mentre sona l'anterior.
 
-És una veu **en línia**: el text dels comentaris s'envia al servidor del BSC, i
-la pantalla ho diu. Si Matxa no respon en 15 s, la frase es diu amb la veu del
-dispositiu (to diferent per a cada comentarista) i durant un minut no s'hi
-torna a provar. També es pot triar la veu del dispositiu o cap veu
-(`remigi:tv-veu`).
+És una veu **en línia**: el text dels comentaris s'envia al servidor del BSC.
+**Només Matxa, mai la veu del dispositiu**: si Matxa no respon (15 s per
+frase), la retransmissió s'espera («Esperant la veu de Matxa…») i hi torna a
+provar al cap de 2, 4, 8 i després cada 15 s, fins que respon, com la Lliga de
+llegendes TV. Posar pausa o sortir talla l'espera. També es poden apagar les
+veus (`remigi:tv-veu` = `cap`).
 
 ## Música
 

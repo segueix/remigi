@@ -23,10 +23,16 @@ test('una partida en directe entre bots, amb tots els faristols i els comentaris
   // Com al pòquer per la tele: es veuen els tres faristols, amb les 14 fitxes de cadascú.
   await expect(page.locator('.tv-jugador')).toHaveCount(3);
   await expect(page.locator('.tv-faristol').first().locator('.tile')).toHaveCount(14);
+  // El text dels comentaris no treu vista a la taula: és tancat a sota de tot.
+  await expect(page.locator('.tv-subtitols')).not.toHaveAttribute('open', '');
   await page.getByRole('button', { name: 'Pausa' }).click();
   await page.getByRole('button', { name: 'Moviment següent' }).click();
+  await page.getByText('Text dels comentaris').click();
   await expect(page.locator('.tv-frase').first()).toContainText('Benvinguts a la Remigi TV');
   await expect(page.locator('.tv-elia').first()).toBeVisible();
+  // Sota la taula, el faristol de qui juga ara (al mòbil; a l'ordinador, als costats).
+  const torn = page.locator('.tv-torn-faristol');
+  if (await torn.isVisible()) await expect(torn).toContainText('Juga');
   for (let i = 0; i < 400; i++) {
     if (await page.locator('.tv-copa').isVisible()) break;
     await page.getByRole('button', { name: 'Moviment següent' }).click();
@@ -52,5 +58,6 @@ test('les partides acabades es graven i es poden tornar a veure', async ({ page 
   await expect(page.getByText('REPETICIÓ')).toBeVisible();
   await page.getByRole('button', { name: 'Pausa' }).click();
   await page.getByRole('button', { name: 'Moviment següent' }).click();
+  await page.getByText('Text dels comentaris').click();
   await expect(page.locator('.tv-frase').first()).toContainText('Jugador');
 });

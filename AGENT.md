@@ -3802,3 +3802,19 @@ navegador noves (`e2e/tv.spec.ts`) superats en local.
   al mòbil un cop publicat.
 - [2026-12-03] El nom que es canvia a mitja partida no canvia la gravació: el
   nom viatja dins de l'estat de la partida des del primer moviment.
+
+### Remigi TV: només Matxa, taula gran i faristol per torns ✅ Feta (2026-12-03)
+
+- [x] Només les veus Matxa: si no responen, la retransmissió s'espera i hi
+      torna a provar (2, 4, 8 i 15 s) fins que responen. Fora la veu del
+      dispositiu; es poden apagar les veus.
+- [x] Ordinador: dos faristols a cada banda de la taula, un sota l'altre, i la
+      taula gran al mig, amb tot l'alt de la pantalla.
+- [x] Mòbil: jugadors en petit a dalt, taula més gran i, a sota, el faristol de
+      qui juga, que canvia a cada torn.
+- [x] El text dels comentaris ja no es veu en primer pla: tancat a sota de tot.
+- [x] Cada torn es queda a la vista 10–18 s segons les fitxes del faristol
+      (`turnHoldMs`), perquè l'espectador busqui les jugades.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV, l'inici i els modes superats en local.
