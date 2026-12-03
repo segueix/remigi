@@ -180,6 +180,34 @@ const PARTIALS = [1, 0.5, 0.3, 0.18, 0.1, 0.06];
  * les últimes notes continuen al principi, així el bucle no té tall.
  */
 export function renderPiano(piece: PianoPiece, sampleRate = 22050): Float32Array {
+  const work = synthesize(piece, sampleRate);
+  let next = work.next();
+  while (!next.done) next = work.next();
+  return next.value;
+}
+
+/**
+ * La mateixa síntesi, a trossos: cada tros dura com a molt `budgetMs` i entre
+ * tros i tros es deixa respirar la pantalla. `cancelled()` atura la feina.
+ */
+export async function renderPianoAsync(
+  piece: PianoPiece,
+  sampleRate = 22050,
+  { budgetMs = 8, cancelled = () => false }: { budgetMs?: number; cancelled?: () => boolean } = {},
+): Promise<Float32Array | null> {
+  const work = synthesize(piece, sampleRate);
+  for (;;) {
+    const until = performance.now() + budgetMs;
+    let next = work.next();
+    while (!next.done && performance.now() < until) next = work.next();
+    if (next.done) return next.value;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    if (cancelled()) return null;
+  }
+}
+
+/** La síntesi, que s'atura (`yield`) després de cada nota i de cada pas de la reverberació. */
+function* synthesize(piece: PianoPiece, sampleRate: number): Generator<void, Float32Array, void> {
   const length = Math.round(piece.seconds * sampleRate);
   const data = new Float32Array(length);
   const beatSec = 60 / piece.bpm;
@@ -207,8 +235,9 @@ export function renderPiano(piece: PianoPiece, sampleRate = 22050): Float32Array
         if (++j >= length) j = 0;
       }
     }
+    yield;
   }
-  reverb(data, sampleRate);
+  yield* reverb(data, sampleRate);
   // Normalitza amb marge: la música va de fons.
   let peak = 0;
   for (let i = 0; i < length; i++) peak = Math.max(peak, Math.abs(data[i]));
@@ -220,7 +249,7 @@ export function renderPiano(piece: PianoPiece, sampleRate = 22050): Float32Array
 }
 
 /** Reverberació suau (quatre filtres de pinta en paral·lel, circulars). */
-function reverb(data: Float32Array, sampleRate: number): void {
+function* reverb(data: Float32Array, sampleRate: number): Generator<void, void, void> {
   const length = data.length;
   const dry = Float32Array.from(data);
   const combs = [0.0297, 0.0371, 0.0411, 0.0437].map((s) => Math.round(s * sampleRate));
@@ -236,6 +265,7 @@ function reverb(data: Float32Array, sampleRate: number): void {
         if (++index >= delay) index = 0;
         if (pass === 1) wet[i] += out * 0.22;
       }
+      yield;
     }
   }
   for (let i = 0; i < length; i++) data[i] = dry[i] * 0.8 + wet[i];
@@ -246,7 +276,10 @@ function reverb(data: Float32Array, sampleRate: number): void {
 export interface PianoPlayer {
   /** Comença una peça nova en bucle. `volume`, de 0 a 100. */
   play(seed: number, volume: number): Promise<PianoPiece | null>;
+  /** Apaga la música a poc a poc (es pot tornar a engegar). */
   stop(): void;
+  /** Para i allibera el context d'àudio: en sortir de la pantalla. */
+  dispose(): void;
 }
 
 /** Un reproductor de Web Audio; sense Web Audio, no sona res (i no passa res). */
@@ -285,10 +318,9 @@ export function createPianoPlayer(): PianoPlayer {
         context ??= new Ctor();
         if (context.state === 'suspended') await context.resume().catch(() => {});
         const piece = composePiano(seed);
-        // La síntesi es fa en un moment lliure, perquè no aturi la pantalla.
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        const samples = renderPiano(piece, 22050);
-        if (mine !== token || !context) return null;
+        // A trossos, perquè la síntesi no aturi la pantalla.
+        const samples = await renderPianoAsync(piece, 22050, { cancelled: () => mine !== token });
+        if (!samples || mine !== token || !context) return null;
         const buffer = context.createBuffer(1, samples.length, 22050);
         buffer.getChannelData(0).set(samples);
         source = context.createBufferSource();
@@ -305,5 +337,11 @@ export function createPianoPlayer(): PianoPlayer {
       }
     },
     stop,
+    dispose() {
+      stop();
+      const ctx = context;
+      context = null;
+      if (ctx) void ctx.close().catch(() => {});
+    },
   };
 }

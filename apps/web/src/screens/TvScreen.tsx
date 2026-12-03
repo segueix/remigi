@@ -344,7 +344,14 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
     // El volum no torna a compondre: només encendre o apagar.
   }, [musicPrefs.on]);
 
-  useEffect(() => () => announcer.current?.cancel(), []);
+  useEffect(
+    () => () => {
+      announcer.current?.cancel();
+      piano.current?.dispose();
+      piano.current = null;
+    },
+    [],
+  );
 
   function chooseVoice(mode: VoiceMode) {
     setVoice(mode);

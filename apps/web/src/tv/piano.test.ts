@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composePiano, renderPiano } from './piano';
+import { composePiano, renderPiano, renderPianoAsync } from './piano';
 
 describe('la música de piano de la TV', () => {
   it('la mateixa llavor dona la mateixa peça, i llavors diferents, peces diferents', () => {
@@ -50,5 +50,16 @@ describe('la música de piano de la TV', () => {
     expect(energy / data.length).toBeGreaterThan(1e-4);
     // El principi del bucle porta la cua del final: no comença en silenci.
     expect(Math.abs(data[0]) + Math.abs(data[1]) + Math.abs(data[2])).toBeGreaterThan(0);
+  });
+
+  it('la síntesi a trossos dona el mateix so sense bloquejar, i es pot cancel·lar', async () => {
+    const piece = composePiano(7);
+    let ticks = 0;
+    const timer = setInterval(() => ticks++, 0);
+    const chunked = await renderPianoAsync(piece, 4000, { budgetMs: 1 });
+    clearInterval(timer);
+    expect(chunked).toEqual(renderPiano(piece, 4000));
+    expect(ticks).toBeGreaterThan(0);
+    expect(await renderPianoAsync(piece, 4000, { budgetMs: 0, cancelled: () => true })).toBeNull();
   });
 });
