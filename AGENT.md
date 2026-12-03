@@ -3747,3 +3747,7 @@ matí, o a mà amb `--periodes`).
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (546 proves)
 i `npm run build` superats en local.
+
+### Neteja de branques de propostes
+
+En fusionar una proposta validada, GitHub Actions esborra la branca pròpia `feedback/<id-uuid>` (amb un sufix opcional) si la PR i la fusió són del compte propietari, la branca pertany a `segueix/remigi` i conserva el SHA que es va fusionar. Les altres branques, les PR rebutjades i les branques que han canviat es conserven. No cal cap credencial addicional ni dependre del navegador.

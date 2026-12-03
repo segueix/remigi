@@ -1,0 +1,43 @@
+name: Tanca la branca d’una proposta validada
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  neteja:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.id == github.event.repository.id &&
+      github.event.pull_request.user.id == github.event.repository.owner.id &&
+      github.event.pull_request.merged_by.id == github.event.repository.owner.id &&
+      startsWith(github.event.pull_request.head.ref, 'feedback/')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepara l’accés al repositori
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Esborra només la branca fusionada si conserva el SHA validat
+        env:
+          BRANCA: ${{ github.event.pull_request.head.ref }}
+          SHA_VALIDAT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BRANCA" =~ ^feedback/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(-[a-z0-9]+)*$ ]] || exit 0
+          [[ "$SHA_VALIDAT" =~ ^[0-9a-f]{40}$ ]]
+          ref="refs/heads/$BRANCA"
+          actual=$(git ls-remote origin "$ref" | cut -f1)
+          [[ -n "$actual" ]] || exit 0
+          if [[ "$actual" != "$SHA_VALIDAT" ]]; then
+            echo "La branca ha canviat després de la fusió; no s’esborra."
+            exit 0
+          fi
+          # La condició també s’aplica al servidor: si algú hi puja un canvi, no s’esborra.
+          git push --force-with-lease="$ref:$SHA_VALIDAT" origin ":$ref"
