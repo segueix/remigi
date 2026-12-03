@@ -743,6 +743,13 @@ input {
   text-shadow: 0 1px 1px rgb(0 0 0 / 0.18);
 }
 
+/* Daurat càlid amb contrast sobre el feltre de la partida, en tots dos temes. */
+.marca-zona .marca-taula {
+  color: #ffd166;
+  opacity: 1;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.65);
+}
+
 /*
  * La «i» de les normes. En lloc de pintar el text sota la taula (on, amb la
  * taula plena, tapava fitxes), hi ha aquest botó que respira —puja i baixa de
