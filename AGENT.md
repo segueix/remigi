@@ -1757,6 +1757,14 @@ contenidor (socket restringit); execució local amb Chromium headless 153.
 - [x] Cobert amb proves unitàries i una prova Playwright del cas de prioritat:
       5 iniciat + 6 amb 7-8-9 existent => el 6 va primer amb el 5.
 
+**Millora 2026-12-03 — prioritat de l'última fitxa baixada**:
+
+- [x] Amb doble toc sobre una fitxa del tauler, el joc intenta ajuntar-la
+      amb l'última baixada del faristol. Si no encaixen, es busca una altra
+      jugada compatible. La fitxa es queda a l'origen si treure-la el trencaria.
+- [x] La prioritat segueix l'esborrany del torn en desfer i reprendre una partida.
+- [x] Comprovats els tipus, 547 proves unitàries i el build de producció.
+
 ---
 
 ### Un esglaó entre Avançat i Expert, i un ajust que iguala de debò ✅ Feta (2026-10-04)

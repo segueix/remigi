@@ -24,6 +24,8 @@ export interface TurnDraft {
   rack: Tile[];
   /** Fitxes que ja eren a la taula quan ha començat el torn: no es poden agafar. */
   locked: ReadonlySet<string>;
+  /** Darrera fitxa que ha baixat del faristol i continua a la taula. */
+  lastPlacedTileId?: string;
 }
 
 export type Destination =
@@ -61,6 +63,7 @@ export interface SavedDraft {
   player: number;
   board: string[][];
   rack: string[];
+  lastPlacedTileId?: string;
 }
 
 export function serializeDraft(draft: TurnDraft, state: GameState): SavedDraft {
@@ -69,6 +72,7 @@ export function serializeDraft(draft: TurnDraft, state: GameState): SavedDraft {
     player: state.currentPlayer,
     board: draft.board.map((meld) => meld.map((tile) => tile.id)),
     rack: draft.rack.map((tile) => tile.id),
+    lastPlacedTileId: draft.lastPlacedTileId,
   };
 }
 
@@ -96,10 +100,16 @@ export function restoreDraft(state: GameState, saved: unknown): TurnDraft | null
   if (!savedIds.every((id) => byId.has(id))) return null;
   // Les fitxes que ja eren a la taula no poden haver tornat al faristol.
   if (s.rack.some((id) => fresh.locked.has(id))) return null;
+  const lastPlaced = s.lastPlacedTileId;
+  const lastPlacedTileId = typeof lastPlaced === 'string' && !fresh.locked.has(lastPlaced)
+    && s.board.some((meld) => meld.includes(lastPlaced))
+    ? lastPlaced
+    : undefined;
   return {
     board: s.board.map((meld) => meld.map((id) => byId.get(id)!)),
     rack: s.rack.map((id) => byId.get(id)!),
     locked: fresh.locked,
+    lastPlacedTileId,
   };
 }
 
@@ -198,8 +208,10 @@ interface AutoMeldOptions {
  * Busca la millor jugada on una fitxa pot entrar amb un doble toc.
  *
  * Prioritat:
- * 1. una jugada nova que el jugador ja està construint durant aquest torn;
- * 2. una altra jugada compatible de la taula.
+ * 1. si la fitxa tocada ja és a la taula, ajunta-la amb l'última que ha baixat
+ *    del faristol si poden quedar a la mateixa jugada;
+ * 2. una jugada nova que el jugador ja està construint durant aquest torn;
+ * 3. una altra jugada compatible de la taula.
  *
  * Dins de cada grup de prioritat es prefereix deixar una jugada vàlida, però
  * també s'accepta una construcció parcial coherent. Això permet encadenar
@@ -217,6 +229,8 @@ export function findAutoMeldIndex(
   const sourceIndex = draft.board.findIndex((meld) =>
     meld.some((candidate) => candidate.id === tileId),
   );
+  const canRearrangeBoard = options.canRearrangeBoard ?? true;
+  const preferredTileId = sourceIndex >= 0 ? draft.lastPlacedTileId : undefined;
 
   /*
    * Un automatisme no ha de trencar la jugada d'on surt una fitxa de la
@@ -225,11 +239,11 @@ export function findAutoMeldIndex(
    * vàlid per si sol.
    */
   if (sourceIndex >= 0 && !isNewTurnMeld(draft, draft.board[sourceIndex])) {
+    if (!canRearrangeBoard) return null;
     const remaining = removeFromMeld(draft.board[sourceIndex], tileId);
     if (!remaining.every((meld) => isValidMeld(meld))) return null;
   }
 
-  const canRearrangeBoard = options.canRearrangeBoard ?? true;
   const candidates: Array<{
     index: number;
     inProgress: boolean;
@@ -250,7 +264,12 @@ export function findAutoMeldIndex(
       inserted.length > 0 &&
       inserted.every((meld) => isValidMeld(meld) || isPlausibleOpenMeld(meld));
 
-    if (valid || plausible) candidates.push({ index, inProgress, valid });
+    if (!valid && !plausible) continue;
+    if (preferredTileId && inserted.some((meld) =>
+      meld.some((candidate) => candidate.id === preferredTileId)
+      && meld.some((candidate) => candidate.id === tileId),
+    )) return index;
+    candidates.push({ index, inProgress, valid });
   }
 
   return (
@@ -373,10 +392,12 @@ export function moveTile(draft: TurnDraft, tileId: string, destination: Destinat
       : [...draft.board];
 
   if (destination.kind === 'rack') {
-    return { ...draft, board, rack: [...rack, tile] };
+    const lastPlacedTileId = draft.lastPlacedTileId === tileId ? undefined : draft.lastPlacedTileId;
+    return { ...draft, board, rack: [...rack, tile], lastPlacedTileId };
   }
+  const lastPlacedTileId = removedFrom < 0 ? tileId : draft.lastPlacedTileId;
   if (destination.kind === 'new') {
-    return { ...draft, board: [...board, [tile]], rack };
+    return { ...draft, board: [...board, [tile]], rack, lastPlacedTileId };
   }
 
   const target = adjustIndex(destination.index, removedFrom, replacements.length);
@@ -386,6 +407,7 @@ export function moveTile(draft: TurnDraft, tileId: string, destination: Destinat
     ...draft,
     board: [...board.slice(0, target), ...inserted, ...board.slice(target + 1)],
     rack,
+    lastPlacedTileId,
   };
 }
 

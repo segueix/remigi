@@ -270,6 +270,26 @@ describe('moure fitxes', () => {
     expect(findAutoMeldIndex(d, 'red-5-a')).toBe(1);
   });
 
+  it('amb doble toc a la taula prioritza la darrera fitxa baixada del faristol', () => {
+    const source = [t('red', 2), t('red', 3), t('red', 4), t('red', 5)];
+    let d = draft([source], [t('red', 7), t('blue', 5)], source.map((tile) => tile.id));
+    d = moveTile(d, 'red-7-a', { kind: 'new' });
+    expect(findAutoMeldIndex(d, 'red-5-a')).toBe(1);
+
+    d = moveTile(d, 'blue-5-a', { kind: 'new' });
+    expect(findAutoMeldIndex(d, 'red-5-a')).toBe(2);
+    expect(findAutoMeldIndex(d, 'red-5-a', { canRearrangeBoard: false })).toBeNull();
+    expect(findAutoMeldIndex(d, 'red-4-a')).toBeNull();
+    expect(ids(moveTile(d, 'red-5-a', { kind: 'meld', index: 2 }).board)).toEqual([
+      ['red-2-a', 'red-3-a', 'red-4-a'],
+      ['red-7-a'],
+      ['blue-5-a', 'red-5-a'],
+    ]);
+
+    d = moveTile(d, 'blue-5-a', { kind: 'rack' });
+    expect(findAutoMeldIndex(d, 'red-5-a')).toBe(1);
+  });
+
   it('abans d’obrir només continua jugades noves del torn', () => {
     const oldOnly = draft(
       [[t('red', 7), t('red', 8), t('red', 9)]],
@@ -429,6 +449,7 @@ describe('el torn a mig fer, desat i restaurat', () => {
     expect(restored!.rack.map((x) => x.id)).toEqual(['red-10-a']);
     expect(restored!.locked.has('red-1-a')).toBe(true);
     expect(hasChanges(restored!)).toBe(true);
+    expect(restored!.lastPlacedTileId).toBe('red-9-a');
   });
 
   it('no val si és d’un altre torn o d’un altre jugador', () => {
