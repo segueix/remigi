@@ -67,6 +67,7 @@ import { LligaScreen } from './screens/LligaScreen';
 import { MusicScreen } from './screens/MusicScreen';
 import { RepteScreen } from './screens/RepteScreen';
 import { StatsScreen } from './screens/StatsScreen';
+import { TvScreen } from './screens/TvScreen';
 import {
   DEFAULT_FREE_PLAY,
   FREE_PLAY_KEY,
@@ -89,7 +90,7 @@ import { useTileStyle } from './state/useTileStyle';
 import { leaguePoints, ordinal, signed } from './ui/format';
 
 /** Pantalles: l'inici amb les tres maneres de jugar, la partida i les del repte, la lliga i la partida del dia. */
-export type View = 'home' | 'game' | 'repte' | 'lliga' | 'dia' | 'musica';
+export type View = 'home' | 'game' | 'repte' | 'lliga' | 'dia' | 'musica' | 'tv';
 
 export const CHALLENGE_KEY = 'remigi:repte';
 export const LEAGUE_KEY = 'remigi:lliga';
@@ -832,6 +833,7 @@ export function App() {
             resumeRackSortBy={play.saved?.rackSortBy}
             resumeDraft={play.saved?.draft}
             resumeDrawnTileId={play.saved?.drawnTileId}
+            resumeTv={play.saved?.tv}
             profile={profile}
             savedGame={savedGames.forMode(play.mode)}
             onHistory={() => setStatsOpen(true)}
@@ -868,10 +870,13 @@ export function App() {
           onLeague={() => setView('lliga')}
           onHistory={() => setStatsOpen(true)}
           onMusic={() => setView('musica')}
+          onTv={() => setView('tv')}
         />
       )}
 
       {!statsOpen && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}
+
+      {!statsOpen && view === 'tv' && <TvScreen onHome={() => goTo('home')} />}
 
       {!statsOpen && view === 'dia' && (
         <DiaScreen

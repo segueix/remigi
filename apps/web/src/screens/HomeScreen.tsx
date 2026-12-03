@@ -60,6 +60,8 @@ interface Props {
   onHistory(): void;
   /** La música infinita (composta per l'app, la que sona entre partides del repte i jornades de la lliga). */
   onMusic(): void;
+  /** Obre la Remigi TV: partides retransmeses amb comentaris. */
+  onTv(): void;
 }
 
 /** Les fitxes en ventall del faristol de l'inici: un grup de tres 13, com al Rummikub. */
@@ -98,6 +100,7 @@ export function HomeScreen({
   onLeague,
   onHistory,
   onMusic,
+  onTv,
 }: Props) {
   const calibrating = profile.adaptiveCalibrating === true;
 
@@ -356,6 +359,9 @@ export function HomeScreen({
 
 
       <div className="row inici-extres">
+        <button type="button" className="secondary" onClick={onTv}>
+          📺 Remigi TV
+        </button>
         <button type="button" className="secondary" onClick={onMusic}>
           🎵 Música infinita
         </button>

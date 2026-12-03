@@ -11,6 +11,7 @@ import { turnSeed } from '../dia/daily';
 import { botsAdaptThisTurn } from './botAdjustment';
 import { pickPersonas } from './bots';
 import { addMiss, detectMissedChances, type MissedChance } from './missedChances';
+import { extendRecording, resumeRecording, type EncodedRecording, type Recording } from '../tv/recording';
 import { updateOwners, type TileOwners } from './meldOwners';
 import {
   hasChanges,
@@ -107,6 +108,11 @@ export interface GameHandle {
   /** Torna enrere tots els moviments del torn. */
   resetTurn(): void;
   restart(setup?: GameSetup): void;
+  /**
+   * La gravació de la partida (estat inicial i moviments), per tornar-la a
+   * veure a la Remigi TV. Es llegeix al moment: no provoca cap render.
+   */
+  recording(): Recording;
 }
 
 export function newGameState(setup: GameSetup): GameState {
@@ -154,6 +160,8 @@ export function useGame(
   initialDraft?: SavedDraft,
   /** La fitxa que el jugador acabava de robar, per tornar-la a marcar. */
   initialDrawnTileId?: string,
+  /** La gravació desada amb la partida represa (Remigi TV). */
+  initialRecording?: EncodedRecording,
 ): GameHandle {
   const setupRef = useRef(initialSetup);
   const [game, setGame] = useState<GameState>(() => initialGame ?? newGameState(initialSetup));
@@ -188,6 +196,24 @@ export function useGame(
    */
   const [tileOwners, setTileOwners] = useState<TileOwners>(() => new Map(initialOwners ?? []));
   const [misses, setMisses] = useState<MissedChance[]>(() => [...(initialMisses ?? [])]);
+
+  /*
+   * La gravació per a la Remigi TV: cada estat nou de la partida s'hi apunta
+   * com a moviment (vegeu `tv/recording.ts`). Una partida represa continua la
+   * gravació desada, si lliga; si no, es grava des d'on es reprèn. Viu en
+   * referències perquè gravar no ha de provocar cap render.
+   */
+  const recordingRef = useRef<Recording | null>(null);
+  const recordedRef = useRef<GameState | null>(null);
+  if (recordingRef.current === null) {
+    recordingRef.current = initialGame ? resumeRecording(initialRecording, game) : { start: game, moves: [] };
+    recordedRef.current = game;
+  }
+  useEffect(() => {
+    recordingRef.current = extendRecording(recordingRef.current, recordedRef.current, game);
+    recordedRef.current = game;
+  }, [game]);
+  const recording = useCallback(() => recordingRef.current!, []);
 
   // Cada vegada que el motor avança, el torn comença de zero.
   useEffect(() => {
@@ -389,5 +415,6 @@ export function useGame(
     undoStep,
     resetTurn,
     restart,
+    recording,
   };
 }

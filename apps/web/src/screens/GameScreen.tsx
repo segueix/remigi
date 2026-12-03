@@ -47,6 +47,9 @@ import type { TileStyle } from '../state/useTileStyle';
 import type { SavedGameHandle } from '../state/useSavedGame';
 import type { ProfileHandle } from '../state/useProfile';
 import { useRecordResult } from '../state/useRecordResult';
+import { addToArchive } from '../tv/archive';
+import { encodeRecording } from '../tv/recording';
+import { safeStorage } from '../musica/useMusicPrefs';
 import { firstPlayerOf, humanMoves } from '../dia/daily';
 import type { GameState } from '@remigi/core';
 
@@ -66,6 +69,8 @@ interface Props {
   resumeDraft?: SavedGame['draft'];
   /** La fitxa que acabava de robar. */
   resumeDrawnTileId?: SavedGame['drawnTileId'];
+  /** La gravació de la partida represa, per a la Remigi TV. */
+  resumeTv?: SavedGame['tv'];
   profile: ProfileHandle;
   savedGame: SavedGameHandle;
   /** Obre l'historial (les estadístiques). */
@@ -114,6 +119,7 @@ export function GameScreen({
   resumeRackSortBy,
   resumeDraft,
   resumeDrawnTileId,
+  resumeTv,
   profile,
   savedGame,
   onHistory,
@@ -133,7 +139,7 @@ export function GameScreen({
    * resultat i el desat fan servir aquesta, no la inicial.
    */
   const [currentSetup, setCurrentSetup] = useState(setup);
-  const handle = useGame(setup, resume, resumeOwners, resumeMisses, resumeDraft, resumeDrawnTileId);
+  const handle = useGame(setup, resume, resumeOwners, resumeMisses, resumeDraft, resumeDrawnTileId, resumeTv);
   const { game, draft, selectedTileId, error, highlighted, drawnTileId, isHumanTurn } = handle;
   const change = useRecordResult(
     game,
@@ -152,10 +158,13 @@ export function GameScreen({
   const onFinishedRef = useRef(onFinished);
   onFinishedRef.current = onFinished;
   const finishedFor = useRef<GameState | null>(null);
+  const recordingOf = handle.recording;
   useEffect(() => {
     if (game.status !== 'finished' || finishedFor.current === game) return;
     finishedFor.current = game;
     onFinishedRef.current?.(game, currentSetup);
+    // La partida acabada va a l'arxiu de la Remigi TV, per tornar-la a veure.
+    addToArchive(safeStorage(), recordingOf(), currentSetup.mode ?? 'lliure', game.winnerId);
   }, [game, currentSetup]);
   const [menuOpen, setMenuOpen] = useState(false);
   /* El resum final es pot tancar per inspeccionar com ha quedat la taula. */
@@ -231,6 +240,7 @@ export function GameScreen({
         rackSortBy: rackSortBy.current ?? undefined,
         draft: liveDraft && hasChanges(liveDraft) ? serializeDraft(liveDraft, game) : undefined,
         drawnTileId: liveDrawn ?? undefined,
+        tv: encodeRecording(recordingOf()),
       });
     } else {
       clear();

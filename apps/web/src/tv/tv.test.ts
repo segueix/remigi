@@ -1,0 +1,361 @@
+import {
+  applyMove,
+  createEngine,
+  type GameState,
+  type JokerTile,
+  type Meld,
+  type NumberTile,
+  type Tile,
+  type TileColor,
+} from '@remigi/core';
+import { describe, expect, it, vi } from 'vitest';
+import { TV_ARCHIVE_KEY, TV_ARCHIVE_MAX, addToArchive, loadArchive, recordingOf, removeFromArchive } from './archive';
+import { liveMove, newLiveGame, step } from './broadcast';
+import { EMPTY_MEMORY, commentTurn, summary, type CommentMemory } from './commentary';
+import { meldName, tilesName, tilesOrCount } from './describe';
+import {
+  decodeRecording,
+  encodeRecording,
+  extendRecording,
+  moveBetween,
+  replayStates,
+  resumeRecording,
+  type Recording,
+} from './recording';
+import { createAnnouncer, createMatxaClient, parseSse } from './veus';
+
+function t(color: TileColor, value: number, copy = 'a'): NumberTile {
+  return { id: `${color}-${value}-${copy}`, kind: 'number', color, value };
+}
+const joker = (copy = 'a'): JokerTile => ({ id: `joker-${copy}`, kind: 'joker' });
+
+/** Una partida petita de dos jugadors amb faristols i sac triats. */
+function table(racks: Tile[][], board: Meld[] = [], opened = [true, true], bag: Tile[] = [t('black', 13, 'b')]): GameState {
+  return {
+    seed: 1,
+    bag,
+    board,
+    players: racks.map((rack, i) => ({
+      id: `p${i + 1}`,
+      name: i === 0 ? 'Anna' : 'Bernat',
+      kind: 'ai' as const,
+      aiLevel: 'medium',
+      rack,
+      hasOpened: opened[i] ?? true,
+    })),
+    currentPlayer: 0,
+    turn: 1,
+    consecutivePasses: 0,
+    status: 'playing',
+  };
+}
+
+/** Una partida sencera entre bots, amb llavors fixes. */
+function playedGame(players = 3): Recording {
+  let seed = 99;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const start = newLiveGame(players, random);
+  const engine = createEngine({ seed: 5 });
+  const moves = [];
+  let state = start;
+  while (state.status === 'playing' && moves.length < 500) {
+    const move = liveMove(state, engine);
+    moves.push(move);
+    state = applyMove(state, move);
+  }
+  return { start, moves };
+}
+
+function memoryStore() {
+  const data = new Map<string, string>();
+  return {
+    data,
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => void data.set(key, value),
+  };
+}
+
+describe('gravació de partides', () => {
+  it('codifica i descodifica una partida sencera, que es reprodueix igual', () => {
+    const recording = playedGame();
+    const encoded = encodeRecording(recording);
+    const decoded = decodeRecording(JSON.parse(JSON.stringify(encoded)));
+    expect(decoded).not.toBeNull();
+    const original = replayStates(recording);
+    const again = replayStates(decoded!);
+    expect(again).toHaveLength(original.length);
+    expect(again[again.length - 1].status).toBe('finished');
+    expect(again[again.length - 1].winnerId).toBe(original[original.length - 1].winnerId);
+  });
+
+  it('ocupa poc: menys de 20 kB per partida', () => {
+    const size = JSON.stringify(encodeRecording(playedGame(4))).length;
+    expect(size).toBeLessThan(20_000);
+  });
+
+  it('rebutja gravacions malmeses', () => {
+    expect(decodeRecording(null)).toBeNull();
+    expect(decodeRecording({ v: 2 })).toBeNull();
+    const encoded = encodeRecording(playedGame(2));
+    expect(decodeRecording({ ...encoded, bag: 'zzz' })).toBeNull();
+    expect(decodeRecording({ ...encoded, moves: ['x'] })).toBeNull();
+  });
+
+  it('dedueix el moviment entre dos estats: robar o jugar', () => {
+    const before = table([[t('red', 1), t('red', 2), t('red', 3), t('blue', 9)], [t('black', 5)]]);
+    const drew = applyMove(before, { type: 'draw' });
+    expect(moveBetween(before, drew)).toEqual({ type: 'draw' });
+    const played = applyMove(before, { type: 'play', board: [[t('red', 1), t('red', 2), t('red', 3)]] });
+    expect(moveBetween(before, played)?.type).toBe('play');
+    // Un estat que no ve del moviment següent (partida nova) no compta.
+    expect(moveBetween(before, { ...drew, seed: 2 })).toBeNull();
+  });
+
+  it('va gravant estat rere estat, i torna a començar amb una partida nova', () => {
+    const before = table([[t('red', 1), t('red', 2), t('red', 3), t('blue', 9)], [t('black', 5)]]);
+    let recording = extendRecording(null, null, before);
+    const next = applyMove(before, { type: 'draw' });
+    recording = extendRecording(recording, before, next);
+    expect(recording.moves).toEqual([{ type: 'draw' }]);
+    expect(extendRecording(recording, next, next)).toBe(recording);
+    const fresh = { ...before, seed: 7 };
+    expect(extendRecording(recording, next, fresh)).toEqual({ start: fresh, moves: [] });
+  });
+
+  it('una partida represa continua la gravació desada si porta fins on som', () => {
+    const recording = playedGame(2);
+    const partial: Recording = { start: recording.start, moves: recording.moves.slice(0, 5) };
+    const states = replayStates(partial);
+    const resumed = resumeRecording(encodeRecording(partial), states[5]);
+    expect(resumed.moves).toHaveLength(5);
+    // Si no lliga, es grava des d'on es reprèn.
+    const other = resumeRecording(encodeRecording(partial), states[3]);
+    expect(other).toEqual({ start: states[3], moves: [] });
+  });
+});
+
+describe('arxiu de la TV', () => {
+  it('desa les partides acabades, la més nova primer, i en guarda un màxim', () => {
+    const store = memoryStore();
+    const recording = playedGame(2);
+    for (let i = 0; i < TV_ARCHIVE_MAX + 3; i++) addToArchive(store, recording, 'lliure', 'p1', 1000 + i);
+    const list = loadArchive(store);
+    expect(list).toHaveLength(TV_ARCHIVE_MAX);
+    expect(list[0].at).toBe(1000 + TV_ARCHIVE_MAX + 2);
+    expect(list[0].winner).toBe(0);
+    expect(recordingOf(list[0])?.moves).toHaveLength(recording.moves.length);
+    expect(removeFromArchive(store, list[0].id)).toHaveLength(TV_ARCHIVE_MAX - 1);
+  });
+
+  it('no desa partides sense moviments i sobreviu a dades malmeses', () => {
+    const store = memoryStore();
+    expect(addToArchive(store, { start: playedGame(2).start, moves: [] }, 'lliure', undefined)).toEqual([]);
+    store.setItem(TV_ARCHIVE_KEY, '{malmès');
+    expect(loadArchive(store)).toEqual([]);
+  });
+
+  it('si l’emmagatzematge és ple, treu les més velles fins que hi cap', () => {
+    const store = memoryStore();
+    const recording = playedGame(2);
+    addToArchive(store, recording, 'lliure', undefined, 1);
+    addToArchive(store, recording, 'lliure', undefined, 2);
+    const full = {
+      getItem: store.getItem,
+      setItem: vi.fn((key: string, value: string) => {
+        if ((JSON.parse(value) as unknown[]).length > 1) throw new Error('quota');
+        store.setItem(key, value);
+      }),
+    };
+    expect(addToArchive(full, recording, 'directe', undefined, 3)).toHaveLength(1);
+    expect(loadArchive(store)[0].origin).toBe('directe');
+  });
+});
+
+describe('com es diuen les fitxes', () => {
+  it('fitxes, còpies repetides i jokers', () => {
+    expect(tilesName([t('red', 7)])).toBe('el 7 vermell');
+    expect(tilesName([t('blue', 11), t('red', 1)])).toBe('l’11 blau i l’1 vermell');
+    expect(tilesName([t('red', 9, 'a'), t('red', 9, 'b'), joker()])).toBe('els dos 9 vermells i un joker');
+    expect(tilesOrCount([t('red', 1), t('red', 2), t('red', 3), t('red', 4), t('red', 5)])).toBe('5 fitxes');
+  });
+
+  it('grups i escales, també amb joker', () => {
+    expect(meldName([t('red', 9), t('blue', 9), t('black', 9)])).toBe('un grup de tres 9');
+    expect(meldName([t('orange', 3), joker(), t('orange', 5)])).toBe('una escala groga del 3 al 5');
+    expect(meldName([t('blue', 9), t('blue', 10), t('blue', 11)])).toBe('una escala blava del 9 a l’11');
+    expect(meldName([t('red', 1), t('blue', 2)])).toBeNull();
+  });
+});
+
+describe('el comentarista', () => {
+  const run = (before: GameState, move: Parameters<typeof applyMove>[1], memory: CommentMemory = EMPTY_MEMORY, index = 3) => {
+    const after = applyMove(before, move);
+    const best = createEngine().analyze(before).bestPlay;
+    return commentTurn({ before, after, move, index, best }, memory);
+  };
+
+  it('presenta la partida al primer moviment', () => {
+    const before = table([[t('red', 1)], [t('blue', 2)]]);
+    const { comment } = run(before, { type: 'draw' }, EMPTY_MEMORY, 0);
+    expect(comment.lines[0]).toMatchObject({ speaker: 'elia' });
+    expect(comment.lines[0].text).toContain('Anna i Bernat');
+  });
+
+  it('robar sense jugada és rutina: es mostra però no es diu', () => {
+    const before = table([[t('red', 1), t('blue', 5)], [t('blue', 2)]]);
+    const { comment } = run(before, { type: 'draw' });
+    expect(comment.error).toBe(false);
+    expect(comment.lines).toHaveLength(1);
+    expect(comment.lines[0].quiet).toBe(true);
+  });
+
+  it('en Grau diu quina jugada ha oblidat qui roba havent-hi jugada', () => {
+    const board: Meld[] = [[t('red', 4), t('red', 5), t('red', 6)]];
+    const before = table([[t('red', 7), t('red', 8), t('blue', 1)], [t('blue', 2)]], board);
+    const { comment, memory } = run(before, { type: 'draw' });
+    expect(comment.error).toBe(true);
+    const grau = comment.lines.find((line) => line.speaker === 'grau');
+    expect(grau?.text).toMatch(/el 7 vermell i el 8 vermell/);
+    expect(new Set(comment.missed)).toEqual(new Set(['red-7-a', 'red-8-a']));
+    expect(memory.misses.p1).toBe(1);
+  });
+
+  it('la sortida oblidada es diu amb les jugades i els punts', () => {
+    const before = table(
+      [[t('red', 10), t('blue', 10), t('black', 10), t('blue', 1)], [t('blue', 2)]],
+      [],
+      [false, false],
+    );
+    const { comment } = run(before, { type: 'draw' });
+    const grau = comment.lines.find((line) => line.speaker === 'grau');
+    expect(grau?.text).toMatch(/sortida/);
+    expect(grau?.text).toMatch(/un grup de tres 10/);
+    expect(grau?.text).toMatch(/30 punts/);
+  });
+
+  it('narra la sortida, i avisa quan a algú li queden poques fitxes (i quines)', () => {
+    const before = table(
+      [[t('red', 10), t('blue', 10), t('black', 10), t('blue', 1), t('orange', 4)], [t('blue', 2)]],
+      [],
+      [false, false],
+    );
+    const { comment, memory } = run(before, {
+      type: 'play',
+      board: [[t('red', 10), t('blue', 10), t('black', 10)]],
+    });
+    expect(comment.lines[0].text).toBe('Anna fa la sortida amb un grup de tres 10: 30 punts.');
+    expect(comment.lines.some((line) => /només li queden 2 fitxes: l’1 blau i el 4 groc/.test(line.text))).toBe(true);
+    expect(memory.lowTold.p1).toBe(2);
+  });
+
+  it('una jugada molt curta és un error, i es marquen les fitxes que faltaven', () => {
+    const board: Meld[] = [[t('red', 4), t('red', 5), t('red', 6)]];
+    const rack = [t('red', 7), t('blue', 1), t('blue', 2), t('blue', 3), t('black', 9), t('black', 10), t('black', 11), t('orange', 12)];
+    const before = table([rack, [t('blue', 9)]], board);
+    const { comment } = run(before, { type: 'play', board: [[t('red', 4), t('red', 5), t('red', 6), t('red', 7)]] });
+    expect(comment.error).toBe(true);
+    expect(comment.lines.some((line) => line.speaker === 'grau' && /en podia baixar 7|Jugada curta/.test(line.text))).toBe(true);
+    expect(comment.missed).not.toContain('red-7-a');
+  });
+
+  it('des de la grada, el joker amagat es diu una sola vegada', () => {
+    const before = table([[joker(), t('blue', 5), t('orange', 1)], [t('blue', 2)]]);
+    const first = run(before, { type: 'draw' });
+    expect(first.comment.lines.some((line) => /joker/.test(line.text))).toBe(true);
+    const second = run(before, { type: 'draw' }, first.memory);
+    expect(second.comment.lines.some((line) => /joker/.test(line.text))).toBe(false);
+  });
+
+  it('el final diu qui guanya, amb quantes fitxes es queden els altres i les errades', () => {
+    const before = table([[t('red', 1), t('red', 2), t('red', 3)], [t('blue', 2), t('blue', 9)]]);
+    const memory: CommentMemory = { ...EMPTY_MEMORY, misses: { p2: 2 } };
+    const { comment } = run(before, { type: 'play', board: [[t('red', 1), t('red', 2), t('red', 3)]] }, memory);
+    const text = comment.lines.map((line) => line.text).join(' ');
+    expect(text).toMatch(/Guanya la partida/);
+    expect(text).toMatch(/Bernat es queda amb 2 fitxes/);
+    expect(text).toMatch(/Errades de la partida: 2 de Bernat/);
+  });
+
+  it('el resum diu el sac, qui va al davant i qui no ha sortit', () => {
+    const state = table([[t('red', 1)], [t('blue', 2), t('blue', 3)]], [], [true, false]);
+    expect(summary(state)).toBe('Queda 1 fitxa al sac. Va al davant Anna, amb 1 fitxa. Bernat encara no ha fet la sortida.');
+  });
+
+  it('una partida sencera: comentaris deterministes, sense caselles buides', () => {
+    const recording = playedGame(4);
+    const collect = () => {
+      const texts: string[] = [];
+      let memory = EMPTY_MEMORY;
+      let state = recording.start;
+      recording.moves.forEach((move, index) => {
+        const result = step(state, move, index, memory);
+        memory = result.memory;
+        state = result.step.after;
+        texts.push(...result.step.comment.lines.map((line) => line.text));
+      });
+      return texts;
+    };
+    const texts = collect();
+    expect(texts).toEqual(collect());
+    expect(texts.length).toBeGreaterThan(recording.moves.length);
+    for (const text of texts) {
+      expect(text).not.toMatch(/undefined|null|NaN|  |baixa \.|baixa :/);
+    }
+  });
+});
+
+describe('veus Matxa', () => {
+  it('llegeix els esdeveniments del flux SSE', () => {
+    const { events, rest } = parseSse('data: {"msg":"estimation"}\n\ndata: {"msg":"process_completed","success":true}\n\ndata: {"msg');
+    expect(events.map((ev) => ev.msg)).toEqual(['estimation', 'process_completed']);
+    expect(rest).toBe('data: {"msg');
+  });
+
+  it('fa la crida de Gradio (accent i síntesi) i retorna l’adreça del WAV', async () => {
+    const calls: { url: string; body?: unknown }[] = [];
+    const fake = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (url.endsWith('/queue/join')) return new Response(JSON.stringify({ event_id: 'e1' }));
+      const done = { msg: 'process_completed', event_id: 'e1', success: true, output: { data: [{ url: 'https://x/audio.wav' }] } };
+      return new Response(`data: ${JSON.stringify(done)}\n\n`);
+    });
+    const client = createMatxaClient(fake, 'https://matxa');
+    await expect(client.synthesize('Hola', 'grau')).resolves.toBe('https://x/audio.wav');
+    const joins = calls.filter((call) => call.url === 'https://matxa/gradio_api/queue/join');
+    expect(joins[0].body).toMatchObject({ fn_index: 3, data: ['central'] });
+    expect(joins[1].body).toMatchObject({ fn_index: 0 });
+    expect((joins[1].body as { data: unknown[] }).data.slice(0, 3)).toEqual(['Hola', 'central', 'grau']);
+  });
+
+  it('una frase tallada mentre se sintetitzava ja no sona', async () => {
+    let resolve: (url: string) => void = () => {};
+    const client = { synthesize: vi.fn(() => new Promise<string>((done) => (resolve = done))) };
+    const play = vi.fn(() => Promise.resolve());
+    vi.stubGlobal(
+      'Audio',
+      class {
+        play = play;
+        pause = vi.fn();
+      },
+    );
+    vi.stubGlobal('window', {});
+    try {
+      const announcer = createAnnouncer('matxa', client);
+      const speaking = announcer.speak('Hola', 'elia');
+      announcer.cancel();
+      resolve('https://x/audio.wav');
+      await speaking;
+      expect(play).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('sense veu, el locutor no diu res ni fa cap crida', async () => {
+    const client = { synthesize: vi.fn() };
+    const announcer = createAnnouncer('cap', client);
+    await announcer.speak('Hola', 'elia');
+    announcer.prepare('Hola', 'elia');
+    expect(client.synthesize).not.toHaveBeenCalled();
+  });
+});
