@@ -296,6 +296,31 @@ test.describe('gestos reals de doble toc', () => {
     await expect(page.locator('.board .tile')).toHaveCount(3);
   });
 
+  test('el doble toc a la taula ajunta la fitxa amb la darrera que s’ha baixat', async ({ page, isMobile }) => {
+    await entraAmbPartida(page, {
+      board: [[f('red', 2), f('red', 3), f('red', 4), f('red', 5)]],
+      rack: [f('red', 7), f('blue', 5)],
+      haObert: true,
+    });
+
+    const nova = page.getByRole('button', { name: '+ Jugada nova', exact: true });
+    for (const label of ['7 vermell', '5 blau']) {
+      await page.locator(`.rack .tile[aria-label="${label}"]`).click();
+      await nova.click();
+    }
+
+    const tap = await input(page, isMobile);
+    const { x, y } = await center(page.locator('.board .tile[aria-label="5 vermell"]'));
+    await tap(x, y);
+    await tap(x, y);
+
+    const melds = page.locator('.board .meld');
+    await expect(melds.nth(0).locator('.tile')).toHaveCount(3);
+    await expect(melds.nth(1).locator('.tile')).toHaveCount(1);
+    await expect(melds.nth(2).locator('.tile')).toHaveCount(2);
+    await expect(melds.nth(2).locator('[aria-label="5 vermell"]')).toBeVisible();
+  });
+
   test('un lliscament no selecciona ni completa un doble toc', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'gest de scroll tàctil');
     await entraAmbPartida(page, { rack: [f('red', 1)], haObert: true });
