@@ -3751,3 +3751,12 @@ i `npm run build` superats en local.
 ### Neteja de branques de propostes
 
 En fusionar una proposta validada, GitHub Actions esborra la branca pròpia `feedback/<id-uuid>` (amb un sufix opcional) si la PR i la fusió són del compte propietari, la branca pertany a `segueix/remigi` i conserva el SHA que es va fusionar. Les altres branques, les PR rebutjades i les branques que han canviat es conserven. No cal cap credencial addicional ni dependre del navegador.
+
+### PepPop a la partida del dia (2026-12-03)
+
+- [x] Nou jugador automàtic diari de nivell mitjà, amb força 1215 ±4,
+      identificador propi i franja de Barcelona de 15:10 a 15:17.
+- [x] Execució addicional a les 13:07 UTC perquè PepPop i Henryflow
+      publiquin en execucions diferents a l'hivern i a l'estiu.
+- [x] Comprovats els horaris de tots dos canvis d'hora, la simulació del
+      publicador sense escriure a Firestore, els tipus, 546 tests i el build.

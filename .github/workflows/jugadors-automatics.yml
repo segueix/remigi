@@ -17,8 +17,9 @@ name: Partida del dia (jugadors i classificació)
 #   09:17  10:17 / 11:17   jugadors
 #   10:17  11:17 / 12:17   jugadors
 #   11:37  12:37 / 13:37   jugadors que falten
+#   13:07  14:07 / 15:07   jugadors
 #   13:17  14:17 / 15:17   jugadors
-#   14:17  15:17 / 16:17   fotografia de les 15 h
+#   14:17  15:17 / 16:17   jugadors · fotografia de les 15 h
 #   16:17  17:17 / 18:17   reserva
 #   17:47  18:47 / 19:47   jugadors
 #   19:47  20:47 / 21:47   jugadors
@@ -32,6 +33,7 @@ on:
     - cron: '17 9 * * *'
     - cron: '17 10 * * *'
     - cron: '37 11 * * *'
+    - cron: '07 13 * * *'
     - cron: '17 13 * * *'
     - cron: '17 14 * * *'
     - cron: '17 16 * * *'

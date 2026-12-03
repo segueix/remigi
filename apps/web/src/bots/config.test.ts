@@ -16,15 +16,20 @@ describe('configuració de jugadors automàtics', () => {
     for (const bot of bots) expect(bot.uid).toMatch(/^[A-Za-z0-9]{28}$/);
   });
 
-  it('els quatre nous juguen cada dia des del dia d’alta i amb forces separades', () => {
-    const keys = ['enemicpublic', 'henryflow', 'rumigust', 'dainamaresme'];
-    const newBots = keys.map(key => bots.find(b => b.key === key)!);
-    for (const bot of newBots) expect(botDay(bot, '2026-11-29').plays).toBe(false);
+  it('els jugadors diaris de nivell mitjà comencen el dia d’alta i tenen forces separades', () => {
+    const keys = ['enemicpublic', 'henryflow', 'rumigust', 'dainamaresme', 'peppop'];
+    const dailyBots = keys.map(key => bots.find(b => b.key === key)!);
+    for (const bot of dailyBots) {
+      const start = new Date(`${bot.start}T00:00:00Z`);
+      const dayBefore = new Date(start.getTime() - 86_400_000).toISOString().slice(0, 10);
+      expect(botDay(bot, dayBefore).plays).toBe(false);
+      expect(botDay(bot, bot.start!).plays).toBe(true);
+    }
     for (let i = 0; i < 60; i++) {
-      const day = new Date(Date.UTC(2026, 10, 30 + i)).toISOString().slice(0, 10);
-      const plans = newBots.map(bot => botDay(bot, day));
+      const day = new Date(Date.UTC(2026, 11, 3 + i)).toISOString().slice(0, 10);
+      const plans = dailyBots.map(bot => botDay(bot, day));
       expect(plans.every(p => p.plays)).toBe(true);
-      expect(new Set(plans.map(p => p.rating)).size).toBe(4);
+      expect(new Set(plans.map(p => p.rating)).size).toBe(dailyBots.length);
     }
   });
 
