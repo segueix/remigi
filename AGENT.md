@@ -3734,3 +3734,16 @@ resultat, no el torn de tota la taula.
 **Problemes trobats**: [2026-12-01] El rècord setmanal i mensual no
 apareixerà fins que la tasca programada torni a fer els períodes (el pròxim
 matí, o a mà amb `--periodes`).
+
+### Marca daurada sobre el feltre de partida ✅ Feta (2026-12-03)
+
+- [x] La marca «Remigi» del tauler de partida és de color groc ataronjat
+      (`#ffd166`), sense transparència i amb una ombra fosca per mantenir-la
+      llegible sobre el feltre verd en tema clar i fosc.
+- [x] No es canvien el nom de la pantalla inicial, la «i» de les normes,
+      la posició de la marca ni la seva ocultació en mòbils en horitzontal.
+- [x] Prova de navegador dedicada que comprova el color i l'opacitat de la
+      marca en tots dos temes.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (546 proves)
+i `npm run build` superats en local.
