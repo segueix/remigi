@@ -54,7 +54,7 @@ test('les partides acabades es graven i es poden tornar a veure', async ({ page 
   await page.getByRole('button', { name: '📺 Remigi TV' }).click();
   await expect(page.locator('.tv-arxiu-partida')).toHaveCount(1);
   await expect(page.locator('.tv-arxiu-partida')).toContainText('Jugador');
-  await page.getByRole('button', { name: '▶ Mira-la' }).click();
+  await page.getByRole('button', { name: 'Mira-la' }).click();
   await expect(page.getByText('REPETICIÓ')).toBeVisible();
   await page.getByRole('button', { name: 'Pausa' }).click();
   await page.getByRole('button', { name: 'Moviment següent' }).click();

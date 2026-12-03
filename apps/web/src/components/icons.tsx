@@ -156,3 +156,74 @@ export const PinIcon = () => (
     <circle cx="12" cy="10" r="2.3" />
   </Icon>
 );
+
+/*
+ * Icones del reproductor de la Remigi TV. Mateix traç que les del torn; les
+ * de reproduir i pausa, plenes, perquè es reconeguin d'un cop d'ull.
+ */
+
+/** Reproduir: el triangle de sempre. */
+export const PlayIcon = () => (
+  <Icon>
+    <path d="M7.5 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L8.7 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor" />
+  </Icon>
+);
+
+/** Pausa: dues barres. */
+export const PauseIcon = () => (
+  <Icon>
+    <rect x="6.5" y="5" width="3.6" height="14" rx="1" fill="currentColor" />
+    <rect x="13.9" y="5" width="3.6" height="14" rx="1" fill="currentColor" />
+  </Icon>
+);
+
+/** Al començament: la barra i el triangle cap enrere. */
+export const FirstIcon = () => (
+  <Icon>
+    <line x1="5.5" y1="5.5" x2="5.5" y2="18.5" />
+    <polyline points="17.5 5.5 9.5 12 17.5 18.5" />
+  </Icon>
+);
+
+/** Moviment anterior: un pas enrere. */
+export const StepBackIcon = () => (
+  <Icon>
+    <polyline points="15 5.5 8.5 12 15 18.5" />
+  </Icon>
+);
+
+/** Moviment següent: un pas endavant. */
+export const StepForwardIcon = () => (
+  <Icon>
+    <polyline points="9 5.5 15.5 12 9 18.5" />
+  </Icon>
+);
+
+/** Les veus dels comentaristes: un micròfon. */
+export const VoiceIcon = ({ off }: { off?: boolean }) => (
+  <Icon>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.5 11a6.5 6.5 0 0 0 13 0" />
+    <line x1="12" y1="17.5" x2="12" y2="21" />
+    {off && <line x1="4" y1="3.5" x2="20" y2="20.5" />}
+  </Icon>
+);
+
+/** La música de fons: una corxera doble. */
+export const MusicIcon = ({ off }: { off?: boolean }) => (
+  <Icon>
+    <path d="M9 17.5V5.5l10-2v12" />
+    <circle cx="6.5" cy="17.5" r="2.5" />
+    <circle cx="16.5" cy="15.5" r="2.5" />
+    {off && <line x1="3.5" y1="3.5" x2="20.5" y2="20.5" />}
+  </Icon>
+);
+
+/** Esborrar: la paperera. */
+export const TrashIcon = () => (
+  <Icon>
+    <polyline points="4 7 20 7" />
+    <path d="M9 7V4.5h6V7" />
+    <path d="M6.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5l1-12.5" />
+  </Icon>
+);
