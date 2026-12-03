@@ -223,6 +223,12 @@ export function createAnnouncer(mode: VoiceMode, client: MatxaClient = createMat
   let current = mode;
   let cooldownUntil = 0;
   let stopCurrent: (() => void) | null = null;
+  /*
+   * Cada `cancel()` passa a una generació nova: una frase que encara
+   * s'estava sintetitzant quan s'ha tallat (pausa, tornar enrere, sortir) ja
+   * no sona quan la síntesi acaba.
+   */
+  let generation = 0;
   let last: 'matxa' | 'dispositiu' | null = null;
   const cache = new Map<string, Promise<string>>();
   const keyOf = (text: string, speaker: Speaker) => `${speaker}|${text}`;
@@ -280,10 +286,12 @@ export function createAnnouncer(mode: VoiceMode, client: MatxaClient = createMat
     },
     async speak(text, speaker) {
       if (current === 'cap') return;
+      const mine = generation;
+      const stale = () => mine !== generation;
       if (matxaReady()) {
         try {
           const url = await synth(text, speaker);
-          if (current !== 'matxa') return;
+          if (stale() || current !== 'matxa') return;
           last = 'matxa';
           await playUrl(url);
           return;
@@ -291,12 +299,14 @@ export function createAnnouncer(mode: VoiceMode, client: MatxaClient = createMat
           // Matxa no respon: aquesta frase (i el minut següent) amb la veu del dispositiu.
         }
       }
-      if ((current as VoiceMode) === 'cap') return; // s'ha pogut apagar mentre s'esperava
+      // S'ha pogut tallar o apagar mentre s'esperava Matxa.
+      if (stale() || (current as VoiceMode) === 'cap') return;
       last = 'dispositiu';
       await speakWithDevice(text, speaker, (cancel) => (stopCurrent = cancel));
       stopCurrent = null;
     },
     cancel() {
+      generation++;
       stopCurrent?.();
       stopCurrent = null;
       try {

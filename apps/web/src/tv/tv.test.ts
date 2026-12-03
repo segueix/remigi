@@ -327,6 +327,30 @@ describe('veus Matxa', () => {
     expect((joins[1].body as { data: unknown[] }).data.slice(0, 3)).toEqual(['Hola', 'central', 'grau']);
   });
 
+  it('una frase tallada mentre se sintetitzava ja no sona', async () => {
+    let resolve: (url: string) => void = () => {};
+    const client = { synthesize: vi.fn(() => new Promise<string>((done) => (resolve = done))) };
+    const play = vi.fn(() => Promise.resolve());
+    vi.stubGlobal(
+      'Audio',
+      class {
+        play = play;
+        pause = vi.fn();
+      },
+    );
+    vi.stubGlobal('window', {});
+    try {
+      const announcer = createAnnouncer('matxa', client);
+      const speaking = announcer.speak('Hola', 'elia');
+      announcer.cancel();
+      resolve('https://x/audio.wav');
+      await speaking;
+      expect(play).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('sense veu, el locutor no diu res ni fa cap crida', async () => {
     const client = { synthesize: vi.fn() };
     const announcer = createAnnouncer('cap', client);
