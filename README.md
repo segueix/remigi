@@ -33,6 +33,11 @@ les lligues d'escacs d'El Tauler, i un minut de relax entre jornades amb
 música que l'app compon en aquell moment). Tot el detall és a
 [`docs/LLIGA.md`](docs/LLIGA.md).
 
+La **📺 Remigi TV** retransmet partides amb els comentaris de l'Èlia i en
+Grau (veus Matxa): partides en directe entre bots o les teves de l'historial,
+veient tots els faristols com al pòquer per la tele, amb les jugades que s'ha
+deixat cadascú. Detall a [`docs/REMIGI-TV.md`](docs/REMIGI-TV.md).
+
 Sota els tres modes hi ha la **partida del dia**: una partida al dia igual per a
 tothom (mateixa mà, el sac en el mateix ordre i els mateixos rivals). Si
 guanyes, compten les jugades; si no, els punts que et queden a la mà. La ratxa

@@ -4,6 +4,7 @@ import { validRackOrder, validSortBy, type SortBy } from '../game/rackOrder';
 import type { SavedDraft } from '../game/turnDraft';
 import type { GameMode, GameSetup } from '../game/useGame';
 import type { KeyValueStore } from '@remigi/core';
+import type { EncodedRecording } from '../tv/recording';
 
 /**
  * Cada mode té la seva partida a mitges: deixar una jornada de lliga per fer
@@ -54,6 +55,12 @@ export interface SavedGame {
   draft?: SavedDraft;
   /** La fitxa acabada de robar, perquè en tornar continuï marcada. */
   drawnTileId?: string;
+  /**
+   * La gravació de la partida per a la Remigi TV (vegeu `tv/recording.ts`).
+   * Es valida en reprendre-la: si no porta fins a l'estat desat, es grava des
+   * d'on es reprèn.
+   */
+  tv?: EncodedRecording;
 }
 
 export async function saveGame(

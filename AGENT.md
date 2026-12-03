@@ -3768,3 +3768,37 @@ En fusionar una proposta validada, GitHub Actions esborra la branca pròpia `fee
       publiquin en execucions diferents a l'hivern i a l'estiu.
 - [x] Comprovats els horaris de tots dos canvis d'hora, la simulació del
       publicador sense escriure a Firestore, els tipus, 546 tests i el build.
+
+### Remigi TV: partides retransmeses amb comentaris ✅ Feta (2026-12-03)
+
+La idea de la Lliga de llegendes TV (abans «Stockfish TV») d'El Tauler, portada
+al Remigi. Detall a [`docs/REMIGI-TV.md`](docs/REMIGI-TV.md).
+
+- [x] Cada partida es grava (estat inicial + moviments, dos caràcters per
+      fitxa) mentre es juga, es desa amb la partida a mitges i, en acabar, va
+      a l'arxiu de la TV (`remigi:tv-partides`, les 20 últimes).
+- [x] Pantalla «📺 Remigi TV» a l'inici: partida en directe entre 2, 3 o 4
+      bots de nivells diferents, o qualsevol partida gravada de l'historial.
+      Les partides en directe també es graven.
+- [x] Com al pòquer per la tele, l'espectador veu tots els faristols.
+- [x] Comentaris de l'Èlia (narra) i en Grau (analitza), només amb fets
+      comprovats: què ha baixat cadascú, la sortida, si reordena la taula,
+      les jugades oblidades (qui roba havent-hi jugada) i les jugades curtes,
+      segons `engine.analyze`; les fitxes que es podien baixar es marquen al
+      faristol. Resums periòdics, avisos de poques fitxes i del joker amagat.
+- [x] Veus Matxa (Èlia i Grau, BSC · Aina) amb el mateix client Gradio que El
+      Tauler; si no responen, veu del dispositiu. Opció «sense veu».
+- [x] Música de fons composta al moment, a volum baix, amb les preferències de
+      «Música infinita».
+- [x] Controls: reproduir/pausa, moviment anterior i següent, al començament.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador noves (`e2e/tv.spec.ts`) superats en local.
+
+**Problemes trobats**:
+- [2026-12-03] Des de l'entorn de desenvolupament no es pot arribar al servidor
+  de Matxa (Hugging Face): el client s'ha provat amb una resposta simulada i
+  és el mateix protocol que fa servir El Tauler en producció. Cal escoltar-ho
+  al mòbil un cop publicat.
+- [2026-12-03] El nom que es canvia a mitja partida no canvia la gravació: el
+  nom viatja dins de l'estat de la partida des del primer moviment.

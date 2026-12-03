@@ -6574,3 +6574,246 @@ button.enllac {
     font-size: 0.78rem;
   }
 }
+
+/* ---------- Remigi TV ---------- */
+
+.tv-arxiu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.tv-arxiu-partida {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--vora);
+  border-radius: 0.7rem;
+  background: var(--superficie);
+}
+
+.tv-arxiu-info {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tv-arxiu-accions {
+  display: flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+/*
+ * La retransmissió: capçalera de tele, els faristols de tothom (com al
+ * pòquer per la tele), la taula, els comentaris i els controls.
+ */
+.tv {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.tv-cap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.tv-titol {
+  font-size: 1.15rem;
+}
+
+.tv-dades {
+  flex: 1 1 auto;
+}
+
+.tv-insignia {
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: var(--text);
+  color: var(--fons);
+}
+
+.tv-insignia.tv-directe {
+  background: #dc2626;
+  color: #fff;
+  animation: tv-batec 1.6s ease-in-out infinite;
+}
+
+@keyframes tv-batec {
+  50% {
+    opacity: 0.65;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-insignia.tv-directe {
+    animation: none;
+  }
+}
+
+.tv-jugadors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0.5rem;
+}
+
+.tv-jugador {
+  padding: 0.5rem 0.6rem;
+  border: 2px solid var(--vora);
+  border-radius: 0.75rem;
+  background: var(--superficie);
+  min-width: 0;
+}
+
+.tv-jugador.tv-torn {
+  border-color: var(--accent);
+}
+
+.tv-jugador.tv-acaba {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.tv-jugador.tv-guanyador {
+  border-color: #ca8a04;
+}
+
+.tv-jugador-cap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.tv-avatar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.tv-nom {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+
+.tv-copa {
+  font-size: 1.4rem;
+}
+
+.tv-faristol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  min-height: 2.4rem;
+}
+
+.tv-faristol .tile {
+  width: 1.7rem;
+  height: 2.25rem;
+  font-size: 0.95rem;
+}
+
+.tv-taula {
+  display: flex;
+  min-height: 14rem;
+}
+
+.tv-taula .board-zona {
+  flex: 1 1 auto;
+}
+
+.tv-taula .board {
+  --fitxa-ampla: 2.3rem;
+  --fitxa-alta: 3rem;
+  --fitxa-lletra: 1.25rem;
+  max-height: 55vh;
+}
+
+.tv-comentaris {
+  display: grid;
+  gap: 0.35rem;
+  min-height: 4.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--superficie);
+  border: 1px solid var(--vora);
+}
+
+.tv-frase {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.tv-frase.tv-rutina {
+  color: var(--text-suau);
+}
+
+.tv-frase.tv-parla {
+  font-weight: 600;
+}
+
+.tv-locutor {
+  display: inline-block;
+  min-width: 3rem;
+  margin-right: 0.25rem;
+  padding: 0 0.4rem;
+  border-radius: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: center;
+  color: #fff;
+}
+
+.tv-elia .tv-locutor {
+  background: #be185d;
+}
+
+.tv-grau .tv-locutor {
+  background: #1d4ed8;
+}
+
+.tv-nota {
+  margin: 0;
+}
+
+.tv-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tv-controls > button {
+  min-width: 2.75rem;
+}
+
+.tv-opcio {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tv-avis-veu {
+  margin: 0;
+}
