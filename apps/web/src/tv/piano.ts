@@ -224,12 +224,19 @@ function* synthesize(piece: PianoPiece, sampleRate: number): Generator<void, Flo
       const tau = note.ring / (1 + k * 0.9);
       const decay = Math.exp(-1 / (tau * sampleRate));
       const step = (2 * Math.PI * f) / sampleRate;
+      // Oscil·lador recursiu (sin(n·w) = 2cos(w)·sin((n-1)·w) - sin((n-2)·w)):
+      // el mateix sinus sense cridar Math.sin a cada mostra.
+      const turn = 2 * Math.cos(step);
+      let previous = -Math.sin(step);
+      let wave = 0;
       let env = amp;
       let j = start % length;
       for (let i = 0; i < total; i++) {
         // Atac de piano: uns pocs mil·lisegons.
-        const attack = i < 60 ? i / 60 : 1;
-        data[j] += env * attack * Math.sin(step * i);
+        data[j] += (i < 60 ? (env * i) / 60 : env) * wave;
+        const following = turn * wave - previous;
+        previous = wave;
+        wave = following;
         env *= decay;
         if (env < 1e-5) break;
         if (++j >= length) j = 0;

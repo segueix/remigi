@@ -41,11 +41,13 @@ describe('la música de piano de la TV', () => {
     expect(data.length).toBe(Math.round(piece.seconds * 8000));
     let peak = 0;
     let energy = 0;
+    let finite = true;
     for (const value of data) {
-      expect(Number.isFinite(value)).toBe(true);
+      finite &&= Number.isFinite(value);
       peak = Math.max(peak, Math.abs(value));
       energy += value * value;
     }
+    expect(finite).toBe(true);
     expect(peak).toBeLessThanOrEqual(0.81);
     expect(energy / data.length).toBeGreaterThan(1e-4);
     // El principi del bucle porta la cua del final: no comença en silenci.
