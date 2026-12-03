@@ -153,5 +153,17 @@
     "skipRate": 0,
     "active": true,
     "start": "2026-11-30"
+  },
+  {
+    "key": "peppop",
+    "alias": "PepPop",
+    "uid": "6NLXowrWU8VJlwl8vd092Q3ENegA",
+    "rating": 1215,
+    "spread": 4,
+    "from": "15:10",
+    "to": "15:17",
+    "skipRate": 0,
+    "active": true,
+    "start": "2026-12-03"
   }
 ]

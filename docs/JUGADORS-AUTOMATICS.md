@@ -37,7 +37,7 @@ mentre hi ha pocs jugadors. Quan n'hi hagi prou, es retiren (vegeu
 | `tools/jugadors-automatics/jugadors.json` | La llista de jugadors automàtics |
 | `tools/jugadors-automatics/publica.ts` | Decideix qui publica ara, juga i escriu a Firestore |
 | `apps/web/src/bots/automatic.ts` | La lògica (pura i amb proves): força del dia, hora, partida, ratxa |
-| `.github/workflows/jugadors-automatics.yml` | La tasca programada: 13 cops al dia, amb reserves (vegeu [Horari](#horari)) |
+| `.github/workflows/jugadors-automatics.yml` | La tasca programada: 14 cops al dia, amb reserves (vegeu [Horari](#horari)) |
 | Secret `FIREBASE_SERVICE_ACCOUNT` (GitHub) | La clau de servei de Firebase per escriure |
 
 La tasca escriu amb la clau de servei (Firebase Admin), que no passa per les
@@ -76,8 +76,9 @@ l'hora (que és quan GitHub en descarta més):
 | 09:17 | 10:17 / 11:17 | jugadors |
 | 10:17 | 11:17 / 12:17 | jugadors |
 | 11:37 | 12:37 / 13:37 | jugadors que falten |
+| 13:07 | 14:07 / 15:07 | jugadors |
 | 13:17 | 14:17 / 15:17 | jugadors |
-| 14:17 | 15:17 / 16:17 | fotografia de les 15 h |
+| 14:17 | 15:17 / 16:17 | jugadors · fotografia de les 15 h |
 | 16:17 | 17:17 / 18:17 | reserva |
 | 17:47 | 18:47 / 19:47 | jugadors |
 | 19:47 | 20:47 / 21:47 | jugadors |
@@ -202,7 +203,7 @@ hora publica.
 
 ## Cost
 
-- **GitHub Actions:** 13 execucions al dia d'un minut escàs ≈ 390 minuts al mes
+- **GitHub Actions:** 14 execucions al dia d'un minut escàs ≈ 420 minuts al mes
   (els 2.000 minuts gratuïts del pla gratuït són per a tots els repositoris
   privats del compte).
 - **Firestore:** per execució, 1 lectura per jugador automàtic (la fitxa) i 2
@@ -222,7 +223,8 @@ hora publica.
 | `garrapinyada` | Garrapinyada | 1300 ±180 (ones de 9 dies) | ±40 | 20 % | 21:50–22:15 | 22:17 / 23:17 |
 
 | `enemicpublic` | EnemicPúblic | 1110 | ±30 | 0 % | 05:00–05:45 | 5:47 / 6:47 |
-| `henryflow` | Henryflow | 1180 | ±30 | 0 % | 13:40–14:15 | 14:17 / 15:17 |
+| `henryflow` | Henryflow | 1180 | ±30 | 0 % | 13:40–14:15 | 14:07 o 14:17 / 15:07 |
+| `peppop` | PepPop | 1215 | ±4 | 0 % | 15:10–15:17 | 15:17 / 15:17 |
 | `rumigust` | Rumigust | 1250 | ±30 | 0 % | 18:20–18:45 | 18:47 / 19:47 |
 | `dainamaresme` | DaïnaMaresme | 1320 | ±30 | 0 % | 20:00–20:45 | 20:47 / 21:47 |
 
