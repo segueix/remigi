@@ -10,7 +10,7 @@ import {
 } from '@remigi/core';
 import { describe, expect, it, vi } from 'vitest';
 import { TV_ARCHIVE_KEY, TV_ARCHIVE_MAX, addToArchive, loadArchive, recordingOf, removeFromArchive } from './archive';
-import { liveMove, newLiveGame, step } from './broadcast';
+import { liveMove, newLiveGame, step, turnHoldMs } from './broadcast';
 import { EMPTY_MEMORY, commentTurn, summary, type CommentMemory } from './commentary';
 import { meldName, tilesName, tilesOrCount } from './describe';
 import {
@@ -304,6 +304,14 @@ describe('el comentarista', () => {
   });
 });
 
+describe('el temps de cada torn', () => {
+  it('com a mínim 10 s, més com més fitxes, i mai més de 18 s', () => {
+    expect(turnHoldMs(3)).toBe(10_000);
+    expect(turnHoldMs(14)).toBe(12_900);
+    expect(turnHoldMs(40)).toBe(18_000);
+  });
+});
+
 describe('veus Matxa', () => {
   it('llegeix els esdeveniments del flux SSE', () => {
     const { events, rest } = parseSse('data: {"msg":"estimation"}\n\ndata: {"msg":"process_completed","success":true}\n\ndata: {"msg');
@@ -349,6 +357,54 @@ describe('veus Matxa', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('si Matxa no respon, s’espera i s’hi torna fins que respon: mai cap altra veu', async () => {
+    let calls = 0;
+    const client = {
+      synthesize: vi.fn(() => (++calls < 3 ? Promise.reject(new Error('dorm')) : Promise.resolve('https://x/a.wav'))),
+    };
+    const play = vi.fn(() => Promise.resolve());
+    const speak = vi.fn();
+    vi.stubGlobal(
+      'Audio',
+      class {
+        play = play;
+        pause = vi.fn();
+        onended: (() => void) | null = null;
+        constructor() {
+          // El so «s'acaba» de seguida.
+          setTimeout(() => this.onended?.(), 0);
+        }
+      },
+    );
+    vi.stubGlobal('window', { speechSynthesis: { speak, cancel: vi.fn(), getVoices: () => [] } });
+    const waiting: boolean[] = [];
+    const sleeps: number[] = [];
+    try {
+      const announcer = createAnnouncer('matxa', client, {
+        onWaiting: (value) => waiting.push(value),
+        sleep: async (ms) => void sleeps.push(ms),
+      });
+      await announcer.speak('Hola', 'grau');
+      expect(client.synthesize).toHaveBeenCalledTimes(3);
+      expect(sleeps).toEqual([2000, 4000]);
+      expect(waiting).toEqual([true, true, false]);
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(speak).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('una espera de Matxa es talla en posar pausa', async () => {
+    const client = { synthesize: vi.fn(() => Promise.reject(new Error('dorm'))) };
+    const announcer = createAnnouncer('matxa', client);
+    const speaking = announcer.speak('Hola', 'elia');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    announcer.cancel();
+    await speaking;
+    expect(client.synthesize).toHaveBeenCalledTimes(1);
   });
 
   it('sense veu, el locutor no diu res ni fa cap crida', async () => {

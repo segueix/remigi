@@ -84,3 +84,14 @@ export function step(
   const result = commentTurn({ before, after, move, index, best }, memory);
   return { step: { before, after, move, comment: result.comment }, memory: result.memory };
 }
+
+/**
+ * Quant es queda a la vista cada torn: el faristol de qui juga es mostra
+ * prou estona perquè l'espectador busqui què hi pot fer abans de veure-ho.
+ * Com a mínim 10 s; com més fitxes, més estona (14 fitxes, uns 13 s), fins a
+ * 18 s. Si les veus tarden més, s'esperen les veus.
+ */
+export function turnHoldMs(rackSize: number): number {
+  return Math.max(10_000, Math.min(18_000, 8_000 + rackSize * 350));
+}
+

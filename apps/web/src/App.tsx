@@ -798,7 +798,7 @@ export function App() {
 
   const inGame = view === 'game' && play !== null;
   const today = dayKey();
-  const classes = [inGame && !statsOpen ? 'app app-joc' : 'app'];
+  const classes = [inGame && !statsOpen ? 'app app-joc' : view === 'tv' && !statsOpen ? 'app app-tv' : 'app'];
   if (tileStyle === 'invers') classes.push('fitxes-inverses');
 
   function clearTransferUrl() {
