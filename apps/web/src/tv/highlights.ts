@@ -110,10 +110,13 @@ export function skipLine(states: readonly GameState[], moves: readonly Move[], f
     return `${name} ${listJoin(acts)}`;
   });
   const count = to - from;
-  return {
-    speaker: 'elia',
-    text: `${count === 1 ? 'Passem un torn endavant' : `Passem ${count} torns endavant`}: ${listJoin(parts)}.`,
-  };
+  const opening = [
+    count === 1 ? 'Passem un torn endavant' : `Passem ${count} torns endavant`,
+    count === 1 ? 'Avancem un torn' : `Avancem ${count} torns`,
+    count === 1 ? 'Fem un petit salt, d’un torn' : `Fem un salt de ${count} torns`,
+    count === 1 ? 'Saltem un torn' : `Ens saltem ${count} torns`,
+  ][from % 4];
+  return { speaker: 'elia', at: 'abans', text: `${opening}: ${listJoin(parts)}.` };
 }
 
 const ORIGIN_PHRASES: Record<TvOrigin, string> = {
@@ -136,14 +139,15 @@ export function summaryIntro(
   const name = displayName(focus?.name ?? '');
   const rivals = start.players.filter((player) => player.id !== focusId).map((player) => displayName(player.name));
   const shown = highlights.errors.size;
-  const lines: Line[] = [
-    {
-      speaker: 'elia',
-      text: `Benvinguts al resum de la Remigi TV! Repassem ${ORIGIN_PHRASES[origin]} de ${name}, contra ${listJoin(rivals)}: només els moments que expliquen la partida.`,
-    },
+  const welcome = [
+    `Benvinguts al resum de la Remigi TV! Repassem ${ORIGIN_PHRASES[origin]} de ${name}, contra ${listJoin(rivals)}: només els moments que expliquen la partida.`,
+    `Hola i benvinguts a la Remigi TV! Avui, el resum de ${ORIGIN_PHRASES[origin]} de ${name}, contra ${listJoin(rivals)}. Anem directes als moments clau.`,
+    `Comença el resum de la Remigi TV: ${ORIGIN_PHRASES[origin]} de ${name}, amb ${listJoin(rivals)} a la taula. Només el que val la pena veure.`,
   ];
+  const lines: Line[] = [{ speaker: 'elia', at: 'abans', text: welcome[Math.abs(start.seed) % welcome.length] }];
   lines.push({
     speaker: 'grau',
+    at: 'abans',
     text:
       accuracy.errors === 0
         ? `Precisió del ${accuracy.accuracy} %, ${name}: cap jugada perduda. Veurem les millors jugades i com s’ha decidit.`
@@ -157,12 +161,18 @@ export function summaryIntro(
 /** Segons per buscar la jugada abans que la TV l'ensenyi. */
 export const CHALLENGE_SECONDS = 10;
 
-/** La pregunta d'en Grau abans d'una jugada que se t'ha escapat. */
-export function challengeLine(name: string): Line {
-  return {
-    speaker: 'grau',
-    text: `Atenció, ${name}: aquí hi havia una jugada millor. Ho veus? Tens ${CHALLENGE_SECONDS} segons.`,
-  };
+/**
+ * La pregunta d'en Grau abans d'una jugada que se t'ha escapat. `seed` (el
+ * moviment) tria la manera de dir-ho, perquè no sigui sempre igual.
+ */
+export function challengeLine(name: string, seed = 0): Line {
+  const texts = [
+    `Atenció, ${name}: aquí hi havia una jugada millor. Ho veus? Tens ${CHALLENGE_SECONDS} segons.`,
+    `Atura’t, ${name}! En aquest torn es podia fer més. La trobes? ${CHALLENGE_SECONDS} segons.`,
+    `${name}, mira bé el faristol i la taula: hi ha una jugada amagada. Tens ${CHALLENGE_SECONDS} segons.`,
+    `Ara et toca a tu, ${name}: aquí hi havia una jugada millor. A veure si la veus en ${CHALLENGE_SECONDS} segons.`,
+  ];
+  return { speaker: 'grau', at: 'abans', text: texts[Math.abs(seed) % texts.length] };
 }
 
 /**
@@ -185,7 +195,7 @@ export function summaryScript(
     if (jump) script.push(jump);
     if (highlights.errors.has(index)) {
       const before = states[index];
-      script.push(challengeLine(displayName(before.players[before.currentPlayer].name)));
+      script.push(challengeLine(displayName(before.players[before.currentPlayer].name), index));
     }
     script.push(...commentsOf(index));
     position = index + 1;

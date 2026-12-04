@@ -85,6 +85,10 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
     // S'obre el resum: la presentació és la de la partida del jugador.
     await fila.getByRole('button', { name: /Remigi TV/ }).click();
     await expect(page.getByText('RESUM', { exact: true })).toBeVisible();
+    // Les veus es preparen d'entrada; el resum comença quan es prem «Comença».
+    await expect(page.locator('.tv-preparant')).toBeVisible();
+    await page.getByRole('button', { name: 'Comença', exact: true }).click();
+    await expect(page.locator('.tv-preparant')).toHaveCount(0);
     await page.getByText('Text dels comentaris').click();
     await expect(page.locator('.tv-frase').first()).toContainText('la partida lliure de Jugador');
     // Abans d'una jugada que se li ha escapat, la TV s'atura perquè la busqui.

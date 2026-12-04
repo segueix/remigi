@@ -197,11 +197,11 @@ describe('el resum de moments destacats', () => {
     const states = replayStates(recording);
     const line = skipLine(states, recording.moves, 0, 6)!;
     expect(line.speaker).toBe('elia');
-    expect(line.text).toMatch(/^Passem 6 torns endavant: /);
+    expect(line.text).toMatch(/^(Passem 6 torns endavant|Avancem 6 torns|Fem un salt de 6 torns|Ens saltem 6 torns): /);
     expect(line.text).toMatch(/roba|baixa|passa/);
     expect(line.text).not.toMatch(/undefined|NaN/);
     expect(skipLine(states, recording.moves, 3, 3)).toBeNull();
-    expect(skipLine(states, recording.moves, 3, 4)!.text).toMatch(/^Passem un torn endavant: /);
+    expect(skipLine(states, recording.moves, 3, 4)!.text).toMatch(/^(Passem un torn endavant|Avancem un torn|Fem un petit salt, d’un torn|Saltem un torn): /);
   });
 
   it('la presentació i el final del resum', async () => {
@@ -239,14 +239,14 @@ describe('el resum es prepara sencer abans de començar', () => {
     const comments = (index: number) => [{ speaker: 'elia' as const, text: `moment ${index}` }];
     const script = summaryScript(states, recording.moves, intro, highlights, comments);
     expect(script.slice(0, 2)).toEqual(intro);
-    const asks = script.filter((line) => line.text === challengeLine('Marta').text);
-    expect(asks).toHaveLength(highlights.errors.size);
+    const asks = [...highlights.errors].map((index) => challengeLine('Marta', index).text);
+    expect(script.filter((line) => asks.includes(line.text))).toHaveLength(highlights.errors.size);
     const moments = script.filter((line) => line.text.startsWith('moment ')).map((line) => Number(line.text.slice(7)));
     expect(moments).toEqual(highlights.indexes);
     // Cada «Ho veus?» va just abans del comentari del seu moment.
     for (const index of highlights.errors) {
       const at = script.findIndex((line) => line.text === `moment ${index}`);
-      expect(script[at - 1].text).toBe(challengeLine('Marta').text);
+      expect(script[at - 1].text).toBe(challengeLine('Marta', index).text);
     }
   });
 
