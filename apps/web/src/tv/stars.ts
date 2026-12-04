@@ -120,3 +120,24 @@ export function starText(earned: number): string {
   const n = Math.min(Math.max(earned, 0), 3);
   return '★'.repeat(n) + '☆'.repeat(3 - n);
 }
+
+/**
+ * Ajunta les estrelles d'aquest aparell amb les del compte (`estrelles/{uid}`),
+ * camp a camp, quedant-se el més alt: així, un aparell nou o un navegador
+ * esborrat no rebaixa mai el que ja hi havia a la classificació. (Dos aparells
+ * no se sumen: el compte porta el més alt de tots dos.)
+ */
+export function mergeStars(
+  local: StarState,
+  remote: { stars: number; perfect: number; bestStreak: number } | null,
+): StarState {
+  if (!remote) return local;
+  const perfect = Math.max(local.perfect, remote.perfect);
+  return {
+    stars: Math.max(local.stars, remote.stars),
+    puzzles: Math.max(local.puzzles, perfect),
+    perfect,
+    streak: local.streak,
+    bestStreak: Math.max(local.bestStreak, remote.bestStreak, local.streak),
+  };
+}

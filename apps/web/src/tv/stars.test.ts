@@ -6,6 +6,7 @@ import {
   STARS_KEY,
   badgesOf,
   loadStars,
+  mergeStars,
   parseStars,
   recordPuzzle,
   saveStars,
@@ -114,5 +115,24 @@ describe('classificació d’estrelles', () => {
     const rows = starRanking([row('a', 30), row('b', 20)], 'jo', mine);
     expect(rows.at(-1)).toMatchObject({ id: 'jo', you: true, gap: true, place: 0 });
     expect(starRanking([row('a', 30)], 'jo', { ...mine, stars: 0 })).toHaveLength(1);
+  });
+});
+
+describe('estrelles del compte', () => {
+  it('ajunta aparell i compte quedant-se el més alt, sense rebaixar mai', () => {
+    const local = { stars: 3, puzzles: 1, perfect: 1, streak: 1, bestStreak: 1 };
+    expect(mergeStars(local, null)).toBe(local);
+    expect(mergeStars(local, { stars: 100, perfect: 20, bestStreak: 6 })).toEqual({
+      stars: 100,
+      puzzles: 20,
+      perfect: 20,
+      streak: 1,
+      bestStreak: 6,
+    });
+    expect(mergeStars({ ...local, stars: 50, perfect: 10, puzzles: 30 }, { stars: 9, perfect: 3, bestStreak: 0 })).toMatchObject({
+      stars: 50,
+      puzzles: 30,
+      perfect: 10,
+    });
   });
 });

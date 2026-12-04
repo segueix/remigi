@@ -59,8 +59,7 @@ import {
 } from '../tv/jeroglifics';
 import { StarsPanel } from '../components/StarsPanel';
 import { loadStars, recordPuzzle, saveStars, starsFor, type StarResult, type StarState } from '../tv/stars';
-import { submitStars } from '../cloud/firebase';
-import { starEntry } from '../cloud/ranking';
+import { syncStars } from '../cloud/starSync';
 import { useCloudContext } from '../cloud/useCloud';
 import { QuizScreen } from './QuizScreen';
 import { LEVEL_NAMES, liveMove, newLiveGame, revealSteps, step, turnTiming, type BroadcastStep } from '../tv/broadcast';
@@ -147,16 +146,36 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
   const uid = cloud?.user?.uid ?? null;
   const [archive, setArchive] = useState<ArchivedGame[]>(() => loadRevisions(store));
   const [stars, setStars] = useState<StarState>(() => loadStars(store));
+  /*
+   * Les estrelles d'ara, en memòria: si l'emmagatzematge no funciona, el
+   * compte continua bé dins de la sessió (no es torna a llegir del disc).
+   */
+  const current = useRef(stars);
+  const keep = (state: StarState) => {
+    current.current = state;
+    saveStars(store, state);
+    setStars(state);
+  };
+  const alias = playerName || cloud?.user?.firstName || '';
+
+  /* Amb el compte: ajunta les estrelles amb la classificació i hi puja les pendents. */
+  const sync = (signedIn: string) => {
+    syncStars(signedIn, alias, current.current)
+      .then((merged) => {
+        if (JSON.stringify(merged) !== JSON.stringify(current.current)) keep(merged);
+      })
+      .catch((error) => console.warn('Estrelles:', error));
+  };
+  useEffect(() => {
+    if (uid) sync(uid);
+    // En entrar a la TV i en entrar amb el compte.
+  }, [uid]);
 
   /* Un jeroglífic de la repetició acabat: estrelles, ratxa i, amb compte, la classificació. */
   const awardStars = (outcome: PuzzleOutcome, hints: number): StarResult => {
-    const result = recordPuzzle(loadStars(store), starsFor(outcome, hints));
-    saveStars(store, result.state);
-    setStars(result.state);
-    if (uid) {
-      const name = playerName || cloud?.user?.firstName || '';
-      submitStars(uid, starEntry(result.state, name)).catch((error) => console.warn('Estrelles:', error));
-    }
+    const result = recordPuzzle(current.current, starsFor(outcome, hints));
+    keep(result.state);
+    if (uid) sync(uid);
     return result;
   };
   const [source, setSource] = useState<Source | null>(null);

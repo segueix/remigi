@@ -360,6 +360,14 @@ export async function submitStars(uid: string, entry: StarEntry): Promise<void> 
   clearRankingCache();
 }
 
+/** Les estrelles del compte a la classificació (`estrelles/{uid}`); null si encara no n'hi ha. */
+export async function fetchStars(uid: string): Promise<unknown> {
+  const { db } = await load();
+  const { doc, getDoc } = await import('firebase/firestore/lite');
+  const snap = await getDoc(doc(db, 'estrelles', uid));
+  return snap.exists() ? snap.data() : null;
+}
+
 /** El top de la classificació d'estrelles (índex simple de `stars`, que Firestore ja fa sol). */
 export function fetchStarRanking(): Promise<RawRow[]> {
   return cached('estrelles', async () => {

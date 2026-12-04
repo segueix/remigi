@@ -32,7 +32,8 @@ import {
   type StreakRecord,
 } from '../cloud/ranking';
 import { safeStorage } from '../musica/useMusicPrefs';
-import { loadStars } from '../tv/stars';
+import { loadStars, saveStars } from '../tv/stars';
+import { syncStars } from '../cloud/starSync';
 import { useCloudContext } from '../cloud/useCloud';
 import { previousDay, resultText, type DailyResult } from '../dia/daily';
 
@@ -110,9 +111,15 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
     } else if (tab === 'estrelles') {
       setStars({ state: 'carregant' });
       setRecord(null);
-      const mine = uid ? starEntry(loadStars(safeStorage()), alias) : null;
-      fetchStarRanking()
-        .then((rows) => !cancelled && setStars({ state: 'fet', rows: starRanking(rows, uid, mine) }))
+      const local = loadStars(safeStorage());
+      // Amb el compte, primer s'hi pugen les estrelles pendents (si falla, es mira igual).
+      (uid ? syncStars(uid, alias, local).catch(() => local) : Promise.resolve(local))
+        .then(async (merged) => {
+          if (merged !== local) saveStars(safeStorage(), merged);
+          const rows = await fetchStarRanking();
+          return starRanking(rows, uid, uid ? starEntry(merged, alias) : null);
+        })
+        .then((rows) => !cancelled && setStars({ state: 'fet', rows }))
         .catch(() => !cancelled && setStars({ state: 'error' }));
     } else {
       setStreaks({ state: 'carregant' });
