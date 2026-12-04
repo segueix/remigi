@@ -1230,6 +1230,24 @@ input {
 }
 
 /*
+ * Remigi TV: la fitxa de la taula que canvia de grup s'amplia al seu lloc, hi
+ * viatja (vegeu `tv/useTileFlight.ts`) i s'hi queda gran fins que el grup és
+ * complet. És `scale` (i no `transform`) perquè el viatge fa servir
+ * `translate` i l'entrada de les fitxes noves, `transform`: no es trepitgen.
+ */
+.tv-taula .tile {
+  transition: scale 0.35s ease-out;
+}
+
+.tile.aixecada {
+  z-index: 3;
+  scale: 1.32;
+  box-shadow:
+    0 0 0 3px var(--robada),
+    0 10px 18px rgb(0 0 0 / 0.42);
+}
+
+/*
  * Sobre una fitxa groga, el marc daurat (la fitxa robada i la recol·locada) es
  * confondria amb la fitxa. Abans es fosquejava fins a un or vell, però sobre
  * la fusta semblava negre i a baix es barrejava amb l'ombra de la fitxa. Ara

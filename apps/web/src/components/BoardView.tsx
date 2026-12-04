@@ -13,6 +13,8 @@ interface Props {
   /** Destinació sota el punter mentre s'arrossega. */
   over?: Destination | null;
   highlighted?: ReadonlySet<string>;
+  /** Fitxes ampliades (vegeu TileView): a la Remigi TV, les que es mouen. */
+  lifted?: ReadonlySet<string>;
   /** Marc de cada fitxa, al repàs (vegeu TileView). */
   marks?: ReadonlyMap<string, TileMark>;
   /** Bot que ha posat cada fitxa (per identificador), per al marc del seu color. */
@@ -45,6 +47,7 @@ export function BoardView({
   draggingTileId,
   over,
   highlighted,
+  lifted,
   marks,
   bots,
   interactive,
@@ -95,6 +98,7 @@ export function BoardView({
           selectedTileId={selectedTileId}
           draggingTileId={draggingTileId}
           highlighted={highlighted}
+          lifted={lifted}
           marks={marks}
           bots={bots}
           onTileClick={interactive ? (tileId) => onTileClick?.(tileId, index) : undefined}

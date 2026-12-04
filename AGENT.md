@@ -3964,6 +3964,33 @@ si l'ha fet correctament».
 **Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i
 les proves de navegador de la TV i dels jeroglífics superades en local.
 
+### Remigi TV: es veu quines fitxes de la taula es mouen ✅ Feta (2026-12-04)
+
+Demanat pel jugador: «no queda visualment clar com es mouen les fitxes:
+ampliar la fitxa del tauler que es mourà, deixar-la 3 segons ampliada, moure-la
+i deixar-la ampliada fins que s'acaba el grup amb les fitxes del faristol; i
+fer això amb cada fitxa que es mou de les que ja estan al tauler».
+
+- [x] `movePlan` (`tv/broadcast.ts`, substitueix `revealSteps`): grup a grup,
+      cada fitxa de la taula que canvia de grup s'amplia al seu lloc
+      (`aixeca`), viatja al grup nou (`mou`) i s'hi queda ampliada fins que
+      el grup es completa amb les del faristol (`completa`). No es «mouen» les
+      fitxes que es queden amb la seva jugada d'abans (la base del grup), ni
+      dues còpies iguals que el motor intercanvia (`sameLooking`).
+- [x] El viatge es veu: animació FLIP amb la propietat `translate`
+      (`tv/useTileFlight.ts`); ampliació amb `scale` (`.tile.aixecada`).
+      Marc daurat a les fitxes de la taula que s'han mogut i turquesa a les
+      del faristol, també amb la jugada feta. Amb «reduir el moviment», sense
+      viatge.
+- [x] Ritme (`moveTiming`): 3 s ampliada, 1,1 s de viatge i 1,6 s amb el grup
+      complet; si la jugada en mou moltes, tot s'escurça en proporció
+      (`REVEAL_BUDGET_MS` = 25 s, amb mínims). Amb més de 8 fitxes mogudes
+      (`ONE_BY_ONE_MAX`), les del mateix grup s'aixequen alhora. La franja
+      d'estat diu quina fitxa s'agafa i quin grup es fa.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i
+les proves de navegador de la TV superades en local (escriptori i mòbil).
+
 ### Remigi TV: jeroglífics amb estrelles i només revisions ✅ Feta (2026-12-04)
 
 Demanat pel jugador: jeroglífics de la TV més difícils (sense fitxes marcades,

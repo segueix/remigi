@@ -18,6 +18,11 @@ interface Props {
    * número li dona el marc del seu color, fitxa a fitxa.
    */
   bot?: number;
+  /**
+   * Ampliada: a la Remigi TV, la fitxa de la taula que es mou (s'amplia al seu
+   * lloc, es mou i s'hi queda fins que el grup és complet).
+   */
+  lifted?: boolean;
   /** Acabada de robar del sac: es marca amb un recuadre fins que tornis a jugar. */
   drawn?: boolean;
   /** S'està arrossegant: es queda enrere, esmorteïda. */
@@ -54,6 +59,7 @@ export function TileView({
   highlighted,
   mark,
   bot,
+  lifted,
   drawn,
   dragging,
   floating,
@@ -65,6 +71,7 @@ export function TileView({
   if (selected) classes.push('selected');
   if (highlighted) classes.push('highlighted');
   if (mark) classes.push(mark);
+  if (lifted) classes.push('aixecada');
   if (drawn) classes.push('drawn');
   if (dragging) classes.push('dragging');
   if (floating) classes.push('floating');
@@ -100,6 +107,7 @@ export function TileView({
       type="button"
       className={classes.join(' ')}
       data-bot={bot}
+      data-tile={tile.id}
       onClick={(event) => {
         event.stopPropagation();
         onClick?.();
