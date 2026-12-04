@@ -26,10 +26,28 @@ paraula (qui el vulgui el té a «Text dels comentaris», tancat a sota de tot).
   taula ben gran, i a sota, **el faristol de qui juga ara**, que va canviant a
   cada torn.
 
-**Temps de cada torn** (`turnHoldMs`): el faristol de qui juga es queda a la
-vista prou estona perquè l'espectador busqui què hi pot fer abans de veure-ho:
-com a mínim 10 s, i com més fitxes més estona (8 s + 0,35 s per fitxa, uns
-13 s amb 14 fitxes), fins a 18 s. Si les veus encara parlen, s'esperen.
+**Ritme de cada torn** (`turnTiming`, `revealSteps` a `tv/broadcast.ts`): una
+franja d'estat (`.tv-estat`) explica a cada moment què fa el jugador.
+
+- **Sense jugada possible** (va una mica més ràpid, però s'entén): el faristol
+  s'ordena primer per números (0,9 s), després per colors (0,9 s) i llavors
+  «no hi ha cap jugada», roba i canvi de torn.
+- **Jugada oblidada** (podia baixar i no ho ha fet): el mateix, més a poc a poc
+  (1,5 s cada pas), i amb les fitxes que podia jugar marcades.
+- **Amb jugada**: «prepara la jugada» marca al faristol les fitxes que baixarà
+  (2,2 s); després la taula canvia **grup a grup** (1,4 s cada grup nou o
+  modificat, amb les fitxes noves ressaltades) i la jugada final es queda a la
+  vista 3,5 s. Si les veus encara parlen, s'esperen.
+
+**Noms**: els noms compostos dels bots es llegeixen separats («MariaRosa» →
+«Maria Rosa», `displayName` a `tv/describe.ts`), a la pantalla i a les veus.
+
+**Que no es tanqui sola**: mentre la TV és oberta, les actualitzacions de l'app
+(service worker) no recarreguen la pàgina (`holdUpdates` a `pwa/updates.ts`; es
+recarrega en sortir). Un error de pintat queda dins la TV (`TvErrorBoundary`,
+amb missatge i botó per tornar-hi) en lloc de deixar l'app en blanc; un error del
+bucle o del motor pausa la retransmissió amb un avís (el motor que falla fa
+robar); i la pantalla no s'apaga mentre es reprodueix (Wake Lock).
 
 ## Gravació (`apps/web/src/tv/recording.ts`, `archive.ts`)
 

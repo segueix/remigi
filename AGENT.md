@@ -3830,3 +3830,23 @@ navegador de la TV, l'inici i els modes superats en local.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de la TV superats en local.
+
+### Remigi TV: ritme per fases, noms separats i sense tancaments ✅ Feta (2026-12-04)
+
+- [x] Torn sense jugada: faristol ordenat per números, després per colors,
+      «no hi ha jugada» i canvi de torn, una mica més ràpid (`turnTiming`).
+- [x] Torn amb jugada: més lent; es marquen les fitxes que es baixaran i la
+      taula canvia grup a grup (`revealSteps`), amb una franja d'estat.
+- [x] Més variants de comentaris; quan algú no surt, l'Èlia planteja si no ho ha
+      vist o si es vol reservar.
+- [x] Noms compostos separats (`displayName`) i «d’» davant de vocal (`deName`).
+- [x] La TV no es tanca sola: actualitzacions retingudes (`holdUpdates`),
+      `TvErrorBoundary`, errors del bucle i del motor controlats, Wake Lock.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i les
+proves de navegador de la TV superats en local.
+
+**Problemes trobats**
+- [2026-12-04] La causa principal dels tancaments era la recàrrega del service
+  worker en arribar una versió nova a mitja retransmissió — ara s'ajorna fins
+  que se surt de la TV.

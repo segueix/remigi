@@ -1,6 +1,6 @@
 import { analyzeMeld, isJoker, type GameState, type Meld, type Move, type PlayCandidate, type Tile } from '@remigi/core';
 import { movedBoardTileIds } from '../game/missedChances';
-import { listJoin, meldsName, tileName, tilesName, tilesOrCount } from './describe';
+import { deName, displayName, listJoin, meldsName, tileName, tilesName, tilesOrCount } from './describe';
 
 /**
  * El comentarista de la Remigi TV.
@@ -141,7 +141,7 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
   const { before, after, move, index, best } = facts;
   const mover = before.currentPlayer;
   const player = before.players[mover];
-  const name = player.name;
+  const name = displayName(player.name);
   const lines: Line[] = [];
   let missed: string[] = [];
   let error = false;
@@ -154,14 +154,28 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
   const seed = index * 7 + mover;
 
   if (index === 0) {
-    const names = before.players.map((p) => p.name);
+    const names = before.players.map((p) => displayName(p.name));
     lines.push({
       speaker: 'elia',
-      text: `Benvinguts a la Remigi TV! Avui juguen ${listJoin(names)}. Comença ${name}.`,
+      text: pick(
+        [
+          `Benvinguts a la Remigi TV! Avui juguen ${listJoin(names)}. Comença ${name}.`,
+          `Bones, i benvinguts a la Remigi TV! A la taula, ${listJoin(names)}. Obre el joc ${name}.`,
+          `Comença la retransmissió de la Remigi TV. S’asseuen a la taula ${listJoin(names)}, i surt ${name}.`,
+        ],
+        before.seed,
+      ),
     });
     lines.push({
       speaker: 'grau',
-      text: 'Des d’aquí veiem tots els faristols, però ells no veuen els dels altres. A veure qui fa la sortida primer.',
+      text: pick(
+        [
+          'Des d’aquí veiem tots els faristols, però ells no veuen els dels altres. A veure qui fa la sortida primer.',
+          'Nosaltres ho veiem tot, ells només el seu faristol. Primer de tot, cal trobar els trenta punts de la sortida.',
+          'Catorze fitxes per cap. Des de la grada veiem totes les mans: ja direm qui s’equivoca.',
+        ],
+        before.seed >> 3,
+      ),
     });
   }
 
@@ -184,8 +198,22 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
             [
               `Error! Tenia la sortida a la mà: ${meldsName(fresh)}, ${points} punts.`,
               `Se li ha escapat la sortida: amb ${meldsName(fresh)} feia ${points} punts.`,
+              `Ull: la sortida hi era, ${meldsName(fresh)}, ${points} punts, i no l’ha feta.`,
             ],
             seed,
+          ),
+        });
+        // Si no surt, pot ser que no ho hagi vist… o que s'ho guardi expressament.
+        lines.push({
+          speaker: 'elia',
+          text: pick(
+            [
+              'Potser no ho ha vist… o potser prefereix reservar-se les fitxes i sortir més endavant amb més força.',
+              'Qui sap si és un descuit o una estratègia: hi ha qui s’estima més no ensenyar el joc tan aviat.',
+              'O no ho ha vist, o s’ho reserva. Esperar també és jugar, però té un preu: el faristol s’omple.',
+              'Pot ser que no hagi trobat la combinació, o que vulgui guardar-se-la per a un moment millor.',
+            ],
+            seed >> 1,
           ),
         });
       } else {
@@ -194,7 +222,13 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
         lines.push({
           speaker: 'grau',
           text: pick(
-            [`Ha oblidat una jugada: ${text}.`, `Aquí hi havia jugada: ${text}.`, `Se li ha escapat: ${text}.`],
+            [
+              `Ha oblidat una jugada: ${text}.`,
+              `Aquí hi havia jugada: ${text}.`,
+              `Se li ha escapat: ${text}.`,
+              `Una ocasió perduda: ${text}.`,
+              `Compte, que no ho ha vist: ${text}.`,
+            ],
             seed,
           ),
         });
@@ -206,7 +240,12 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
         speaker: 'elia',
         quiet: true,
         text: pick(
-          [`${name} no té jugada i roba.`, `${name} no pot baixar res: roba una fitxa.`, `Res a fer per a ${name}: roba.`],
+          [
+            `${name} no té jugada i roba.`,
+            `${name} no pot baixar res: roba una fitxa.`,
+            `Res a fer per a ${name}: roba.`,
+            `${name} ho mira per números i per colors, però no hi ha res: al sac.`,
+          ],
           seed,
         ),
       });
@@ -218,10 +257,21 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
     const left = after.players[mover].rack.length;
     if (!player.hasOpened) {
       const fresh = freshMelds(before.board, after.board);
+      const points = openingPoints(before.board, after.board);
       lines.push({
         speaker: 'elia',
-        text: `${name} fa la sortida amb ${meldsName(fresh)}: ${openingPoints(before.board, after.board)} punts.`,
+        text: pick(
+          [
+            `${name} fa la sortida amb ${meldsName(fresh)}: ${points} punts.`,
+            `Sortida ${deName(name)}! ${meldsName(fresh)}, ${points} punts.`,
+            `Ja hi és: ${name} surt amb ${meldsName(fresh)}, ${points} punts.`,
+          ],
+          seed,
+        ),
       });
+      if (points >= 50) {
+        lines.push({ speaker: 'grau', text: pick(['Una sortida de luxe!', 'Quina manera d’entrar a la partida!'], seed) });
+      }
     } else {
       const how = howOnBoard(before.board, after.board);
       const fresh = freshMelds(before.board, after.board);
@@ -239,7 +289,17 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
     }
 
     if (after.status === 'finished') {
-      lines.push({ speaker: 'elia', text: `I amb això ${name} es queda sense fitxes. Guanya la partida!` });
+      lines.push({
+        speaker: 'elia',
+        text: pick(
+          [
+            `I amb això ${name} es queda sense fitxes. Guanya la partida!`,
+            `${name} col·loca l’última fitxa. Guanya la partida!`,
+            `Final! ${name} buida el faristol i guanya la partida!`,
+          ],
+          seed,
+        ),
+      });
     } else if (best) {
       /*
        * Jugada curta: el motor en baixava clarament més. Els jokers no compten:
@@ -258,11 +318,28 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
             [
               `Bé, però en podia baixar ${best.tilesUsed} en lloc de ${played.length}: ${text}.`,
               `Jugada curta: ${text}. Eren ${best.tilesUsed} fitxes i n’ha baixat ${played.length}.`,
+              `Correcte, però hi havia més: ${text}.`,
             ],
             seed,
           ),
         });
       }
+    }
+
+    /* La jugada perfecta i llarga també es diu. */
+    if (!error && after.status === 'playing' && best && played.length >= 5 && played.length >= best.tilesUsed) {
+      lines.push({
+        speaker: 'grau',
+        text: pick(
+          [
+            'Jugada perfecta: no se’n podia baixar cap més.',
+            'Res a dir: és exactament el que hauria fet el motor.',
+            `Molt ben vist per ${name}: ho aprofita tot.`,
+            'Impecable. Això és llegir bé la taula.',
+          ],
+          seed,
+        ),
+      });
     }
 
     // Poques fitxes: el moment de la tensió (i des de la grada, quines són).
@@ -306,15 +383,15 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
       const winner = after.players.find((p) => p.id === after.winnerId);
       lines.push({
         speaker: 'elia',
-        text: `El sac és buit i ningú no pot jugar. Guanya ${winner?.name ?? 'qui té menys punts'}, amb menys punts a la mà.`,
+        text: `El sac és buit i ningú no pot jugar. Guanya ${winner ? displayName(winner.name) : 'qui té menys punts'}, amb menys punts a la mà.`,
       });
     }
     const rest = after.players
       .filter((p) => p.id !== after.winnerId)
-      .map((p) => `${p.name} es queda amb ${plural(p.rack.length, 'fitxa', 'fitxes')}`);
+      .map((p) => `${displayName(p.name)} es queda amb ${plural(p.rack.length, 'fitxa', 'fitxes')}`);
     const errors = after.players
       .filter((p) => (mem.misses[p.id] ?? 0) > 0)
-      .map((p) => `${mem.misses[p.id]} de ${p.name}`);
+      .map((p) => `${mem.misses[p.id]} ${deName(displayName(p.name))}`);
     lines.push({
       speaker: 'grau',
       text: `${listJoin(rest)}.${errors.length > 0 ? ` Errades de la partida: ${listJoin(errors)}.` : ' Ningú no s’ha deixat cap jugada. Partida neta!'}`,
@@ -331,8 +408,8 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
 export function summary(state: GameState): string {
   const counts = state.players.map((p) => p.rack.length);
   const fewest = Math.min(...counts);
-  const leaders = state.players.filter((p) => p.rack.length === fewest).map((p) => p.name);
-  const closed = state.players.filter((p) => !p.hasOpened).map((p) => p.name);
+  const leaders = state.players.filter((p) => p.rack.length === fewest).map((p) => displayName(p.name));
+  const closed = state.players.filter((p) => !p.hasOpened).map((p) => displayName(p.name));
   const bag =
     state.bag.length === 0
       ? 'El sac ja és buit.'

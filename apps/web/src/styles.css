@@ -6644,6 +6644,16 @@ button.enllac {
   font-size: 1.15rem;
 }
 
+.tv-estat {
+  margin: 0.4rem 0;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-weight: 600;
+  min-height: 1.4em;
+}
+
 .tv-dades {
   flex: 1 1 auto;
 }

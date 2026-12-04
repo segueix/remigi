@@ -91,3 +91,17 @@ export function meldName(meld: Meld): string | null {
 export function meldsName(melds: readonly Meld[]): string {
   return listJoin(melds.map(meldName).filter((name): name is string => name !== null));
 }
+
+/**
+ * Els noms compostos dels bots, separats per llegir-los i dir-los millor:
+ * «GuineuAstuta» → «Guineu Astuta», «PopVuitMans» → «Pop Vuit Mans». Els noms
+ * que ja tenen espais (els rivals de la lliga) queden igual.
+ */
+export function displayName(name: string): string {
+  return name.replace(/([a-zà-ÿ])([A-ZÀ-Þ])/g, '$1 $2');
+}
+
+/** «de Grau», «d’Eriçó Punxes»: la preposició apostrofada davant de vocal (o hac i vocal). */
+export function deName(name: string): string {
+  return /^h?[aeiouàèéíïòóúü]/i.test(name) ? `d’${name}` : `de ${name}`;
+}
