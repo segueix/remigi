@@ -6,13 +6,13 @@ o amb el bàner de la Remigi TV, a baix de tot de la pàgina d'inici (`.tv-banne
 
 ## Què s'hi pot veure
 
-- **En directe**: una partida nova entre 2, 3 o 4 bots (noms del planter i
-  nivells diferents, a l'atzar), jugada davant de l'espectador amb el mateix
-  motor que els rivals de sempre (`engine.play`, amb els errors humans de cada
-  nivell). En acabar, també queda gravada.
-- **De l'historial**: les 30 últimes partides acabades (teves de qualsevol mode
-  —joc lliure, repte, lliga i partida del dia— o en directe), amb el tipus de
-  partida i la teva precisió.
+- **Només revisions de partides teves** (`isRevision`): les 30 últimes
+  partides acabades de qualsevol mode —joc lliure, repte, lliga i partida del
+  dia—, amb el tipus de partida i la teva precisió. Les partides en directe
+  entre bots ja no s'ofereixen (el codi del reproductor encara les sap fer) i
+  les gravacions sense jugador humà no surten a la llista. Si encara no n'hi
+  ha cap, la TV diu que s'activarà quan acabis una partida (lliga, partida del
+  dia, repte o lliure).
   Les teves es poden mirar en **resum** (per defecte) o **senceres**.
 - **Des del final de partida o l'historial del jugador**: si la precisió és
   d'un 90 % o menys (`TV_SUGGEST_ERROR` = 10 % d'error), el botó «Mira-la a la
@@ -60,6 +60,25 @@ cada 6 moviments (`JEROGLIFIC_GAP`) i el mateix jeroglífic no es torna a oferir
 torn rere torn (sí, en tornar enrere). Al resum, a les errades del jugador que
 fan jeroglífic, l'oferta substitueix el «Ho veus?», i el seu anunci entra al
 guió preparat. Les partides en directe no en tenen.
+
+**Jeroglífics amb estrelles** (`QuizScreen` amb `starMode`, `tv/stars.ts`):
+els jeroglífics de la repetició no marquen cap fitxa d'entrada; només es diu
+quantes fitxes del faristol es poden col·locar. Es poden demanar dues pistes:
+la primera mostra la silueta de les jugades que canvien amb **requadres
+buits** on van les fitxes del faristol; la segona marca amb marc daurat les
+**fitxes de la taula que cal moure**. Una jugada vàlida però curta només
+s'avisa (no es corregeix fitxa a fitxa). Estrelles: **3** sense pistes, **2**
+amb una, **1** amb les dues i **0** si no es resol. Després del veredicte, en
+Grau diu les estrelles (`starsLine`) i, si la ratxa de perfectes seguits
+supera el rècord (a partir de 2), el celebra (`recordLine`); l'Èlia anuncia
+les insígnies dels 5, 10 i 25 perfectes (`badgeLine`). Les estrelles només es
+guanyen així. L'indicador (`components/StarsPanel.tsx`: estrelles, perfectes,
+ratxa, rècord i insígnies) surt a la TV i al perfil. Es desen a
+`remigi:estrelles` i, amb el compte de Google, a `estrelles/{uid}` per a la
+pestanya **Estrelles** dels rànquings (amb una nota que explica que s'obtenen
+fent els jeroglífics de les revisions de la TV). Els jeroglífics del
+tancament («Fes els jeroglífics d'aquesta partida») són els de sempre, sense
+estrelles.
 
 **Tancament**: precisió, «Fes els jeroglífics d'aquesta partida» (les jugades
 oblidades de 2 fitxes o més, amb `detectMissedChances` i la mateixa pantalla
@@ -278,5 +297,7 @@ moviment següent, veus i música (ratllades quan estan apagades).
   pausa «Ho veus?» (o el jeroglífic), els jeroglífics i el pas a la partida
   sencera, els jeroglífics de la repetició (dir que no i continuar; fer-lo i
   sentir el veredicte) i el bàner de l'inici.
+- `apps/web/src/tv/stars.test.ts`: estrelles per pistes, ratxa, rècord,
+  insígnies, desat i classificació d'estrelles.
 - `apps/web/src/tv/jeroglifics.test.ts`: quan hi ha jeroglífic (2 fitxes o
   més) i quan no, i les frases d'anunci i de veredicte.

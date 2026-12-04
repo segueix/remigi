@@ -892,7 +892,12 @@ export function App() {
       {!statsOpen && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}
 
       {!statsOpen && view === 'tv' && (
-        <TvScreen key={tvEntry ?? 'tv'} openId={tvEntry} onHome={() => goTo('home')} />
+        <TvScreen
+          key={tvEntry ?? 'tv'}
+          openId={tvEntry}
+          playerName={profile.profile?.name ?? ''}
+          onHome={() => goTo('home')}
+        />
       )}
 
       {!statsOpen && view === 'dia' && (

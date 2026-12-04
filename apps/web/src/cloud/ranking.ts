@@ -192,3 +192,53 @@ export function streakRecord(rows: readonly { id: string; data: unknown }[], tod
     .sort((a, b) => a.alias.localeCompare(b.alias, 'ca'));
   return { days, holders };
 }
+
+/**
+ * La classificació d'estrelles (`estrelles/{uid}`): les estrelles que cada
+ * jugador ha guanyat fent els jeroglífics de les revisions de la Remigi TV
+ * (vegeu `tv/stars.ts`), amb els perfectes i el rècord de ratxa.
+ */
+export interface StarEntry {
+  alias: string;
+  stars: number;
+  perfect: number;
+  bestStreak: number;
+}
+
+/** Què es puja de les estrelles del jugador. */
+export function starEntry(state: { stars: number; perfect: number; bestStreak: number }, alias: string): StarEntry {
+  return {
+    alias: cleanAlias(alias),
+    stars: Math.min(state.stars, 1_000_000),
+    perfect: Math.min(state.perfect, 1_000_000),
+    bestStreak: Math.min(state.bestStreak, 1_000_000),
+  };
+}
+
+export function parseStarEntry(value: unknown): StarEntry | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  if (typeof v.alias !== 'string') return null;
+  if (!isCount(v.stars, 1_000_000) || !isCount(v.perfect, 1_000_000) || !isCount(v.bestStreak, 1_000_000)) return null;
+  return { alias: cleanAlias(v.alias), stars: v.stars, perfect: v.perfect, bestStreak: v.bestStreak };
+}
+
+/**
+ * La classificació d'estrelles, de més a menys (sense els que no en tenen
+ * cap). Si no hi ets però tens estrelles, la teva fila va a sota, separada.
+ */
+export function starRanking(
+  rows: readonly { id: string; data: unknown }[],
+  you: string | null,
+  mine: StarEntry | null = null,
+): RankRow<StarEntry>[] {
+  const parsed = rows
+    .map(({ id, data }) => ({ id, entry: parseStarEntry(data) }))
+    .filter((row): row is { id: string; entry: StarEntry } => row.entry !== null && row.entry.stars > 0)
+    .sort((a, b) => b.entry.stars - a.entry.stars || b.entry.perfect - a.entry.perfect);
+  const placed = placeRows(parsed, (e) => -e.stars, you).slice(0, RANKING_SIZE);
+  if (you && mine && mine.stars > 0 && !placed.some((row) => row.you)) {
+    placed.push({ id: you, place: 0, entry: mine, you: true, gap: true });
+  }
+  return placed;
+}

@@ -12,6 +12,8 @@ import { MODE_NAMES, loadGameLog, type LoggedGame } from '../state/gameLog';
 import { safeStorage } from '../musica/useMusicPrefs';
 import { suggestTv } from '../tv/accuracy';
 import { loadArchive } from '../tv/archive';
+import { loadStars } from '../tv/stars';
+import { StarsPanel } from '../components/StarsPanel';
 
 interface Props {
   handle: ProfileHandle;
@@ -44,6 +46,7 @@ export function StatsScreen({
   /* Totes les partides acabades (de tots els modes) i les que encara són a l'arxiu de la TV. */
   const [log] = useState(() => loadGameLog(safeStorage()));
   const [recorded] = useState(() => new Set(loadArchive(safeStorage()).map((entry) => entry.id)));
+  const [stars] = useState(() => loadStars(safeStorage()));
   const profile = handle.profile;
   if (!profile) return <p className="muted">Encara no hi ha cap perfil.</p>;
 
@@ -95,6 +98,9 @@ export function StatsScreen({
           <dd>{winRate === null ? '—' : `${winRate}%`}</dd>
         </div>
       </dl>
+
+      {/* Les estrelles dels jeroglífics de la Remigi TV, amb el rècord de ratxa i les insígnies. */}
+      <StarsPanel stars={stars} />
 
       <GoogleSignOut />
 

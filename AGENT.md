@@ -3990,3 +3990,38 @@ fer això amb cada fitxa que es mou de les que ja estan al tauler».
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i
 les proves de navegador de la TV superades en local (escriptori i mòbil).
+
+### Remigi TV: jeroglífics amb estrelles i només revisions ✅ Feta (2026-12-04)
+
+Demanat pel jugador: jeroglífics de la TV més difícils (sense fitxes marcades,
+amb dues pistes), un indicador i una classificació d'estrelles que només es
+guanyen fent els jeroglífics de la TV, i que la TV només mostri revisions de
+partides reals.
+
+- [x] Jeroglífics de la TV (`QuizScreen` amb `starMode`): d'entrada cap fitxa
+      marcada, només quantes fitxes del faristol es poden col·locar. Pista 1:
+      la silueta de les jugades que canvien, amb requadres buits on van les
+      fitxes (`SlotsHint`). Pista 2: marc daurat a les fitxes de la taula que
+      cal moure. Una jugada vàlida però curta només s'avisa, sense corregir
+      fitxa a fitxa.
+- [x] Estrelles (`tv/stars.ts`, `remigi:estrelles`): 3 sense pistes, 2 amb
+      una, 1 amb dues, 0 si no es resol. Ratxa de perfectes seguits, rècord
+      (en Grau el celebra: `recordLine`) i insígnies als 5, 10 i 25 perfectes
+      (l'Èlia: `badgeLine`). Indicador (`components/StarsPanel.tsx`) a la TV i
+      al perfil.
+- [x] Classificació d'estrelles: pestanya «Estrelles» dels rànquings
+      (`DiaRanking`), amb una nota que explica d'on surten; `estrelles/{uid}`
+      a Firestore (`submitStars`, `fetchStarRanking`, regles noves).
+- [x] La TV només llista revisions de partides del jugador (`isRevision`): ni
+      partides en directe entre bots ni gravacions sense humà. Sense cap
+      revisió, avisa que s'activarà en acabar una partida (lliga, partida del
+      dia, repte o lliure).
+
+### Problemes trobats
+
+- [2026-12-04] Les regles noves de Firestore (`estrelles/{uid}`) s'han de
+  publicar a mà a la consola; fins llavors la pujada falla en silenci i la
+  pestanya diu que no s'ha pogut carregar. Les estrelles locals no es perden.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i
+les proves de navegador de la TV superades en local.

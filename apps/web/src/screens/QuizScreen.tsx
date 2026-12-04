@@ -25,6 +25,7 @@ import {
 } from '../game/turnDraft';
 import { useDoubleTap } from '../game/useDoubleTap';
 import { useDragTile } from '../game/useDragTile';
+import { starText } from '../tv/stars';
 
 interface Props {
   misses: MissedChance[];
@@ -36,7 +37,14 @@ interface Props {
    * Un jeroglífic de la Remigi TV: en lloc de la pantalla final, en acabar (o
    * en sortir) es diu com ha anat i la retransmissió continua.
    */
-  onResult?(outcome: PuzzleOutcome): void;
+  onResult?(outcome: PuzzleOutcome, hints: number): void;
+  /**
+   * Jeroglífic amb estrelles (el de la Remigi TV): d'entrada no es marca cap
+   * fitxa, només es diu quantes fitxes del faristol es poden col·locar. Es
+   * poden demanar dues pistes: on van les fitxes (requadres buits) i quines
+   * fitxes de la taula cal moure. Vegeu `tv/stars.ts`.
+   */
+  starMode?: boolean;
   /** Què va passar en aquell torn (per defecte, «al torn N vas robar»). */
   heading?: string;
   /** De qui és el faristol (per defecte, «El teu faristol»). */
@@ -54,7 +62,16 @@ type Phase = 'prova' | 'trobada' | 'ensenyada';
  * pas. «Comprova» pregunta al motor de sempre i després corregeix contra la
  * millor jugada: marc verd les fitxes ben col·locades, vermell les que no.
  */
-export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, heading, rackLabel = 'El teu faristol' }: Props) {
+export function QuizScreen({
+  misses,
+  playerName,
+  closeLabel,
+  onClose,
+  onResult,
+  heading,
+  rackLabel = 'El teu faristol',
+  starMode = false,
+}: Props) {
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('prova');
   /*
@@ -77,6 +94,10 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
   const [celebrate, setCelebrate] = useState(false);
   /* Com va el jeroglífic que s'està fent (per a la Remigi TV). */
   const [outcome, setOutcome] = useState<PuzzleOutcome>('abandonat');
+  /* Les pistes demanades (només amb estrelles): 0, 1 o 2. */
+  const [hints, setHints] = useState(0);
+  /* Amb estrelles, una jugada vàlida però curta no es corregeix: només s'avisa. */
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!celebrate) return;
@@ -98,6 +119,7 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
       setCursor(cursor + 1);
       setSelectedTileId(null);
       setError(null);
+      setNotice(null);
     },
     [cursor],
   );
@@ -185,9 +207,23 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
     try {
       // El motor de la partida és qui valida: cap regla duplicada aquí.
       applyMove(stateFromMiss(miss, playerName), toMove(attempt));
-      setPhase('trobada');
       // Resolt de debò (tantes fitxes com la millor jugada): el gran ✓ verd.
-      const complete = playedTileIds(attempt).size >= miss.tilesUsed;
+      const placed = playedTileIds(attempt).size;
+      const complete = placed >= miss.tilesUsed;
+      if (starMode && !complete) {
+        /*
+         * Amb estrelles no es corregeix fitxa a fitxa (seria una pista de
+         * franc): només es diu que és curta, i es continua buscant.
+         */
+        setOutcome((was) => (was === 'abandonat' ? 'curt' : was));
+        setNotice(
+          `Jugada vàlida, però curta: n’has col·locat ${placed} de ${miss.tilesUsed}. Continua buscant!`,
+        );
+        setError(null);
+        setSelectedTileId(null);
+        return;
+      }
+      setPhase('trobada');
       setCelebrate(complete);
       setOutcome((was) => (was === 'resolt' || complete ? 'resolt' : was === 'ensenyat' ? 'ensenyat' : 'curt'));
       if (!scored) {
@@ -199,7 +235,7 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
     } catch (caught) {
       setError(caught instanceof RulesError ? caught.message : String(caught));
     }
-  }, [miss, playerName, attempt, scored]);
+  }, [miss, playerName, attempt, scored, starMode]);
 
   const reveal = useCallback(() => {
     if (phase === 'prova') setShown((count) => count + 1);
@@ -224,6 +260,8 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
       setCursor(0);
       setScored(false);
       setOutcome('abandonat');
+      setHints(0);
+      setNotice(null);
       setCelebrate(false);
       setSelectedTileId(null);
       setError(null);
@@ -233,15 +271,20 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
 
   const next = useCallback(() => {
     if (index + 1 < misses.length) goTo(index + 1);
-    else if (onResult) onResult(outcome);
+    else if (onResult) onResult(outcome, hints);
     else setDone(true);
-  }, [index, misses.length, goTo, onResult, outcome]);
+  }, [index, misses.length, goTo, onResult, outcome, hints]);
 
   /* Sortir: a la Remigi TV, el jeroglífic acaba com hagi quedat. */
   const close = useCallback(() => {
-    if (onResult) onResult(outcome);
+    if (onResult) onResult(outcome, hints);
     else onClose();
-  }, [onResult, onClose, outcome]);
+  }, [onResult, onClose, outcome, hints]);
+
+  const askHint = useCallback(() => {
+    setHints((count) => Math.min(count + 1, 2));
+    setNotice(null);
+  }, []);
 
   const restartQuiz = useCallback(() => {
     setFound(0);
@@ -321,7 +364,12 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
   let wrongCount = 0;
   let matchesSolution = true;
   if (phase === 'prova') {
-    for (const id of solutionIds) marks.set(id, 'played');
+    if (starMode) {
+      // Cap fitxa marcada d'entrada; la segona pista diu quines de la taula cal moure.
+      if (hints >= 2) for (const id of futureMoved) marks.set(id, 'moved');
+    } else {
+      for (const id of solutionIds) marks.set(id, 'played');
+    }
   } else if (phase === 'trobada') {
     const attemptKeys = meldKeysByTile(attempt.board);
     const solutionKeys = meldKeysByTile(miss.solution);
@@ -355,7 +403,30 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
    * que és el que es mira a cada moviment, va al capçal.
    */
   const pista = (
-    phase === 'prova' ? (
+    phase === 'prova' && starMode ? (
+        <>
+          Amb aquest faristol es poden col·locar <strong>{total}</strong> fitxes. N’has col·locat{' '}
+          <strong>{placedNow}</strong>.{' '}
+          {hints === 0 && <>Sense pistes, el jeroglífic val 3 estrelles.</>}
+          {hints >= 1 && <>Els requadres buits de la pista diuen on van les fitxes del faristol.</>}
+          {hints >= 2 &&
+            (futureMoved.size > 0 ? (
+              <>
+                {' '}
+                Les fitxes de la taula amb <strong>marc daurat</strong> s’han de moure.
+              </>
+            ) : (
+              <> No cal moure cap fitxa de la taula.</>
+            ))}
+          {!miss.hasOpened && (
+            <>
+              {' '}
+              Encara no havia obert: calen <strong>30 punts</strong> i en portes{' '}
+              <strong>{openingPoints(attempt)}</strong>.
+            </>
+          )}
+        </>
+      ) : phase === 'prova' ? (
         <>
           La jugada d’aquí baixava <strong>{total}</strong>{' '}
           {total === 1 ? 'fitxa: és la' : 'fitxes: són les'} del marc turquesa
@@ -452,7 +523,16 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
           </span>
           <span className="muted quiz-torn">
             {heading ?? `al torn ${miss.turn} vas robar`}
-            {phase === 'prova' && (
+            {phase === 'prova' && starMode && (
+              <span className="quiz-compte">
+                {' '}·{' '}
+                <strong>{total}</strong> fitxes per col·locar ·{' '}
+                <span className="quiz-estrelles" aria-label={`Val ${3 - hints} ${3 - hints === 1 ? 'estrella' : 'estrelles'}`}>
+                  {starText(3 - hints)}
+                </span>
+              </span>
+            )}
+            {phase === 'prova' && !starMode && (
               <span className="quiz-compte">
                 {' '}·{' '}
                 {remaining > 0 ? (
@@ -470,6 +550,8 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
           </button>
         </div>
       </header>
+
+      {starMode && phase === 'prova' && hints >= 1 && <SlotsHint miss={miss} moved={hints >= 2 ? futureMoved : null} />}
 
       <BoardView
         board={board}
@@ -489,6 +571,7 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
 
       <p className="error-slot" role="alert">
         {error && <span className="error">{error}</span>}
+        {!error && notice && <span className="quiz-avis">{notice}</span>}
       </p>
 
       <section className="rack-area">
@@ -566,6 +649,18 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
               <span className="btn-text">Corregeix</span>
             </button>
           )}
+          {starMode && phase === 'prova' && hints < 2 && (
+            <button
+              type="button"
+              className="secondary quiz-pista"
+              onClick={askHint}
+              aria-label={hints === 0 ? 'Pista: on van les fitxes (una estrella menys)' : 'Pista: quines fitxes de la taula cal moure (una estrella menys)'}
+              title={hints === 0 ? 'On van les fitxes (−1 ★)' : 'Quines fitxes cal moure (−1 ★)'}
+            >
+              <span aria-hidden="true">💡</span>
+              <span className="btn-text">{hints === 0 ? 'Pista: on van' : 'Pista: què cal moure'}</span>
+            </button>
+          )}
           {(phase === 'prova' || (phase === 'trobada' && !solved)) && (
             <button
               type="button"
@@ -610,6 +705,36 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, 
           <TileView tile={draggedTile} floating />
         </div>
       )}
+    </section>
+  );
+}
+
+/**
+ * La primera pista dels jeroglífics amb estrelles: com queden les jugades que
+ * canvien, amb un requadre buit a cada lloc on va una fitxa del faristol. Les
+ * fitxes que ja eren a la taula s'hi veuen (amb marc daurat si cal moure-les i
+ * ja s'ha demanat la segona pista). No es pot tocar: és només la silueta.
+ */
+function SlotsHint({ miss, moved }: { miss: MissedChance; moved: ReadonlySet<string> | null }) {
+  const before = new Set(miss.board.flat().map((tile) => tile.id));
+  const originalKeys = new Set(miss.board.map((meld) => meld.map((tile) => tile.id).sort().join('|')));
+  const changed = miss.solution.filter((meld) => !originalKeys.has(meld.map((tile) => tile.id).sort().join('|')));
+  return (
+    <section className="quiz-silueta" aria-label="Pista: on van les fitxes del faristol">
+      <p className="muted small">On van les fitxes: cada requadre buit és una fitxa del teu faristol.</p>
+      <div className="quiz-silueta-jugades">
+        {changed.map((meld) => (
+          <div key={meld.map((tile) => tile.id).join('|')} className="quiz-silueta-jugada">
+            {meld.map((tile) =>
+              before.has(tile.id) ? (
+                <TileView key={tile.id} tile={tile} mark={moved?.has(tile.id) ? 'moved' : undefined} />
+              ) : (
+                <span key={tile.id} className="tile quiz-buit" aria-label="Requadre buit: hi va una fitxa del faristol" />
+              ),
+            )}
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

@@ -86,3 +86,50 @@ export function verdictLine(outcome: PuzzleOutcome, tiles: number, seed = 0): Li
   };
   return { speaker: 'grau', at: 'abans', text: pick(texts[outcome], seed) };
 }
+
+/**
+ * Les estrelles del jeroglífic, en boca d'en Grau, just després del
+ * veredicte: 3 sense pistes, 2 amb una, 1 amb les dues; si no s'ha resolt, cap.
+ */
+export function starsLine(earned: number, seed = 0): Line {
+  const texts: Record<number, readonly string[]> = {
+    3: [
+      'Tres estrelles: jeroglífic perfecte, sense cap pista!',
+      'Sense pistes i a la primera: tres estrelles per a tu.',
+      'Perfecte! Tres estrelles més al teu compte.',
+    ],
+    2: [
+      'Amb una pista: dues estrelles.',
+      'Has necessitat una pista, així que són dues estrelles. Molt bé igualment!',
+    ],
+    1: [
+      'Amb les dues pistes, una estrella. La pròxima, prova-ho sense!',
+      'Una estrella: amb les pistes ho has tret. Sense pistes en valdria tres.',
+    ],
+    0: [
+      'Aquesta vegada, cap estrella.',
+      'Sense resoldre-ho no hi ha estrelles. A la pròxima!',
+    ],
+  };
+  const n = Math.min(Math.max(earned, 0), 3);
+  return { speaker: 'grau', at: 'abans', text: pick(texts[n], seed) };
+}
+
+/** En Grau celebra un rècord nou de jeroglífics perfectes seguits. */
+export function recordLine(streak: number, seed = 0): Line {
+  const texts = [
+    `Rècord! Ja portes ${streak} jeroglífics perfectes seguits: és la teva millor ratxa!`,
+    `Atenció, que això és un rècord: ${streak} jeroglífics perfectes un rere l’altre. Mai n’havies fet tants!`,
+    `Nou rècord personal: ${streak} perfectes seguits! Queda apuntat al teu perfil.`,
+  ];
+  return { speaker: 'grau', at: 'abans', text: pick(texts, seed) };
+}
+
+/** L'Èlia anuncia una insígnia nova (5, 10 o 25 jeroglífics perfectes). */
+export function badgeLine(count: number, seed = 0): Line {
+  const texts = [
+    `I amb aquest, ${count} jeroglífics perfectes: insígnia nova!`,
+    `Felicitats! Has arribat als ${count} jeroglífics perfectes i guanyes una insígnia.`,
+  ];
+  return { speaker: 'elia', at: 'abans', text: pick(texts, seed) };
+}

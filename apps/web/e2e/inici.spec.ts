@@ -5,6 +5,10 @@ test('a l’inici, la marca «Remigi» és a baix a la dreta del feltre i no toc
   // enmig de les mesures (el CI hi va fallar a les 00 h).
   await page.clock.setFixedTime(new Date('2026-11-22T11:00:00Z'));
   await page.goto('./');
+  // Es mesura amb la pàgina ja assentada: les lletres carregades i sense transicions.
+  await page.locator('.inici-modes .mode-card').first().waitFor();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.waitForLoadState('networkidle');
   const taula = (await page.locator('.inici-taula').boundingBox())!;
   const marca = (await page.locator('.inici-taula .marca-taula').boundingBox())!;
   // Enganxada a la cantonada de baix a la dreta del feltre.
