@@ -153,3 +153,42 @@ export function summaryIntro(
   });
   return lines;
 }
+
+/** Segons per buscar la jugada abans que la TV l'ensenyi. */
+export const CHALLENGE_SECONDS = 10;
+
+/** La pregunta d'en Grau abans d'una jugada que se t'ha escapat. */
+export function challengeLine(name: string): Line {
+  return {
+    speaker: 'grau',
+    text: `Atenció, ${name}: aquí hi havia una jugada millor. Ho veus? Tens ${CHALLENGE_SECONDS} segons.`,
+  };
+}
+
+/**
+ * Totes les frases del resum, en l'ordre en què es diran: la presentació, i
+ * per a cada moment el salt de l'Èlia, la pregunta «Ho veus?» si és una
+ * errada, i els comentaris del moviment (`commentsOf`). Serveix per preparar
+ * totes les veus abans de començar, perquè després sonin seguides.
+ */
+export function summaryScript(
+  states: readonly GameState[],
+  moves: readonly Move[],
+  intro: readonly Line[],
+  highlights: Highlights,
+  commentsOf: (index: number) => readonly Line[],
+): Line[] {
+  const script: Line[] = [...intro];
+  let position = 0;
+  for (const index of highlights.indexes) {
+    const jump = skipLine(states, moves, position, index);
+    if (jump) script.push(jump);
+    if (highlights.errors.has(index)) {
+      const before = states[index];
+      script.push(challengeLine(displayName(before.players[before.currentPlayer].name)));
+    }
+    script.push(...commentsOf(index));
+    position = index + 1;
+  }
+  return script.filter((line) => !line.quiet);
+}

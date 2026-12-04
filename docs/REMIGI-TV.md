@@ -49,6 +49,16 @@ oblidades de 2 fitxes o més, amb `detectMissedChances` i la mateixa pantalla
 `QuizScreen` de la partida) i «Mira la partida sencera». Els botons de
 moviment van **de moment en moment**.
 
+**Preparat abans de començar**: en obrir el resum es calculen tots els
+moments, s'escriu el guió sencer (`summaryScript`: presentació, salts,
+«Ho veus?» i comentaris, en l'ordre en què es diran) i se'n sintetitzen les
+veus amb Matxa (tres alhora, `Announcer.ready`). Cada àudio es baixa a memòria
+(`fetchAudioLocally`, adreça `blob:`), així en sonar no s'espera ni Matxa ni
+la xarxa i les veus van seguides. La pantalla diu quantes veus hi ha a punt i
+quant falta (un resum d'unes 45 frases triga uns 2 minuts); «Comença ja» no
+espera la resta, que es continua preparant mentre es mira. La memòria cau de
+veus és de 160 frases.
+
 Els moments es calculen amb la precisió en acabar la partida
 (`computeAccuracy` → `moments`: moviment, tipus i fitxes) i es desen a l'arxiu;
 el resum s'obre a l'instant. Per a les gravacions d'abans es calculen en

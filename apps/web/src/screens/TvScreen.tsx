@@ -36,13 +36,21 @@ import {
   type TvOrigin,
 } from '../tv/archive';
 import { computeAccuracy } from '../tv/accuracy';
-import { selectHighlights, skipLine, summaryIntro, type Highlights } from '../tv/highlights';
+import {
+  CHALLENGE_SECONDS,
+  challengeLine,
+  selectHighlights,
+  skipLine,
+  summaryIntro,
+  summaryScript,
+  type Highlights,
+} from '../tv/highlights';
 import { detectMissedChances, type MissedChance } from '../game/missedChances';
 import { QuizScreen } from './QuizScreen';
 import { LEVEL_NAMES, liveMove, newLiveGame, revealSteps, step, turnTiming, type BroadcastStep } from '../tv/broadcast';
 import { EMPTY_MEMORY, type CommentContext, type CommentMemory, type Line } from '../tv/commentary';
 import { replayStates, type Recording } from '../tv/recording';
-import { createAnnouncer, type Announcer, type VoiceMode } from '../tv/veus';
+import { createAnnouncer, fetchAudioLocally, type Announcer, type VoiceMode } from '../tv/veus';
 
 /**
  * La Remigi TV: partides de Remigi retransmeses amb comentaris, com la Lliga
@@ -101,8 +109,6 @@ function focusOf(recording: Recording) {
   return recording.start.players.find((player) => player.kind === 'human');
 }
 
-/** Segons per buscar la jugada abans que la TV l'ensenyi. */
-const CHALLENGE_SECONDS = 10;
 
 export function TvScreen({ onHome, openId = null }: Props) {
   const store = safeStorage();
@@ -428,7 +434,11 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
   const steps = useRef<BroadcastStep[]>([]);
   const memories = useRef<CommentMemory[]>([EMPTY_MEMORY]);
   const [position, setPosition] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  /* El resum no comença fins que no està tot preparat (vegeu més avall). */
+  const [playing, setPlaying] = useState(!plan);
+  const [preparing, setPreparing] = useState<{ done: number; total: number; leftS?: number } | null>(
+    plan ? { done: 0, total: 0 } : null,
+  );
   const [speaking, setSpeaking] = useState<number | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'cap' });
   const [stopped, setStopped] = useState('');
@@ -436,7 +446,7 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
   const [voice, setVoice] = useState<VoiceMode>(loadVoiceMode);
   const [musicPrefs, setMusicPrefs] = useMusicPrefs();
   const announcer = useRef<Announcer | null>(null);
-  announcer.current ??= createAnnouncer(voice, undefined, { onWaiting: setWaitingVoice });
+  announcer.current ??= createAnnouncer(voice, undefined, { onWaiting: setWaitingVoice, prefetch: fetchAudioLocally });
   const saved = useRef(false);
 
   const state = position === 0 ? start : steps.current[position - 1].after;
@@ -473,6 +483,56 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
     },
     [source, start, context, plan, shown],
   );
+
+  /*
+   * El resum es prepara sencer abans de començar: es calculen tots els moments,
+   * s'escriu el guió (totes les frases, en ordre) i se'n sintetitzen i baixen
+   * les veus. Així, després, l'Èlia i en Grau parlen seguit, sense esperes
+   * entre frase i frase. «Comença ja» no espera la resta (es continua
+   * preparant mentre es mira).
+   */
+  const preparedOnce = useRef(false);
+  /* El resum ja ha començat (preparat o amb «Comença ja»): la preparació ja no hi diu res. */
+  const started = useRef(!plan);
+  const startNow = useCallback(() => {
+    started.current = true;
+    setPreparing(null);
+    setPlaying(true);
+  }, []);
+  useEffect(() => {
+    if (!plan || preparedOnce.current || source.kind !== 'arxiu') return;
+    preparedOnce.current = true;
+    const moves = source.recording.moves;
+    void (async () => {
+      let until = performance.now() + 30;
+      for (let index = steps.current.length; index < moves.length; index++) {
+        if (!ensureStep(index)) break;
+        if (performance.now() > until) {
+          await wait(0);
+          until = performance.now() + 30;
+        }
+      }
+      const script = summaryScript(plan.states, moves, plan.intro, plan.highlights, (index) =>
+        index < steps.current.length ? steps.current[index].comment.lines : [],
+      );
+      let done = 0;
+      const since = performance.now();
+      if (!started.current) setPreparing({ done: 0, total: script.length });
+      // Unes quantes alhora: Matxa respon en cua i així no es fa etern.
+      const queue = [...script];
+      const worker = async () => {
+        for (let line = queue.shift(); line; line = queue.shift()) {
+          await announcer.current?.ready(line.text, line.speaker);
+          done++;
+          // Quant falta, al ritme que va Matxa.
+          const leftS = done >= 3 ? Math.round(((performance.now() - since) / done) * (script.length - done) / 1000) : undefined;
+          if (!started.current) setPreparing({ done, total: script.length, leftS });
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      if (!started.current) startNow();
+    })();
+  }, [plan, source, ensureStep, startNow]);
 
   /* La partida en directe, un cop acabada, també queda gravada a l'arxiu. */
   useEffect(() => {
@@ -554,11 +614,7 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
       }
       // Al resum, abans d'una jugada que se t'ha escapat: ho veus?
       if (plan && plan.highlights.errors.has(position)) {
-        const who = displayName(next.before.players[next.before.currentPlayer].name);
-        const ask: Line = {
-          speaker: 'grau',
-          text: `Atenció, ${who}: aquí hi havia una jugada millor. Ho veus? Tens ${CHALLENGE_SECONDS} segons.`,
-        };
+        const ask = challengeLine(displayName(next.before.players[next.before.currentPlayer].name));
         setPhase({ kind: 'repte', left: CHALLENGE_SECONDS, ask });
         if (voice !== 'cap') await announcer.current?.speak(ask.text, ask.speaker);
         reveal.current = false;
@@ -809,7 +865,36 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
         </button>
       </header>
 
-      {status && (
+      {preparing && (
+        <div className="tv-preparant" role="status">
+          <p>
+            <strong>Preparant el resum…</strong>{' '}
+            {preparing.total === 0
+              ? 'Analitzant els moments de la partida.'
+              : voice === 'matxa'
+                ? `Veus a punt: ${preparing.done} de ${preparing.total}${
+                    preparing.leftS === undefined
+                      ? ''
+                      : preparing.leftS >= 60
+                        ? ` · falten uns ${Math.round(preparing.leftS / 60)} min`
+                        : ` · falten uns ${Math.max(1, preparing.leftS)} s`
+                  }.`
+                : 'Gairebé a punt.'}
+          </p>
+          {preparing.total > 0 && (
+            <progress max={preparing.total} value={preparing.done} aria-label="Veus preparades" />
+          )}
+          <button
+            type="button"
+            className="secondary"
+            onClick={startNow}
+          >
+            Comença ja
+          </button>
+        </div>
+      )}
+
+      {status && !preparing && (
         <p className={phase.kind === 'repte' ? 'tv-estat tv-repte' : 'tv-estat'} role="status">
           {status}
           {phase.kind === 'repte' && (
@@ -907,6 +992,10 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
           type="button"
           onClick={() => {
             setStopped('');
+            if (!started.current) {
+              startNow();
+              return;
+            }
             setPlaying((value) => !value);
           }}
           className="tv-reprodueix"
