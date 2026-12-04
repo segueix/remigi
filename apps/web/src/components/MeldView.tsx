@@ -12,6 +12,8 @@ interface Props {
   selectedTileId?: string | null;
   draggingTileId?: string | null;
   highlighted?: ReadonlySet<string>;
+  /** Fitxes ampliades (vegeu TileView). */
+  lifted?: ReadonlySet<string>;
   /** Marc de cada fitxa, al repàs (vegeu TileView). */
   marks?: ReadonlyMap<string, TileMark>;
   /** Bot que ha posat cada fitxa (per identificador). */
@@ -30,6 +32,7 @@ export function MeldView({
   selectedTileId,
   draggingTileId,
   highlighted,
+  lifted,
   marks,
   bots,
   onTileClick,
@@ -59,6 +62,7 @@ export function MeldView({
           selected={tile.id === selectedTileId}
           dragging={tile.id === draggingTileId}
           highlighted={highlighted?.has(tile.id)}
+          lifted={lifted?.has(tile.id)}
           mark={marks?.get(tile.id)}
           bot={bots?.get(tile.id)}
           onClick={onTileClick ? () => onTileClick(tile.id) : undefined}

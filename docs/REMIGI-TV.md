@@ -108,9 +108,22 @@ franja d'estat (`.tv-estat`) explica a cada moment què fa el jugador.
 - **Jugada oblidada** (podia baixar i no ho ha fet): el mateix, més a poc a poc
   (1,5 s cada pas), i amb les fitxes que podia jugar marcades.
 - **Amb jugada**: «prepara la jugada» marca al faristol les fitxes que baixarà
-  (2,2 s); després la taula canvia **grup a grup** (1,4 s cada grup nou o
-  modificat, amb les fitxes noves ressaltades) i la jugada final es queda a la
-  vista 3,5 s. Si les veus encara parlen, s'esperen.
+  (2,2 s); després la taula canvia **grup a grup** (`movePlan`) i la jugada
+  final es queda a la vista 3,5 s. Si les veus encara parlen, s'esperen.
+  - **Les fitxes de la taula que canvien de grup**, una a una: s'amplien al seu
+    lloc (3 s), viatgen fins al grup nou (animació FLIP, `tv/useTileFlight.ts`)
+    i s'hi queden ampliades fins que el grup es completa amb les fitxes del
+    faristol (1,6 s). La franja d'estat diu quina fitxa s'agafa («Rosa agafa
+    el 7 negre de la taula… (grup 2 de 3)»).
+  - Marc **daurat** a les fitxes de la taula que s'han mogut i **turquesa** a
+    les del faristol, també mentre se'n parla amb la jugada feta.
+  - No es mouen les fitxes que es queden amb la seva jugada d'abans (allargar
+    una escala no mou res), ni dues còpies iguals que el motor intercanvia.
+  - Els bots forts de vegades remenen mitja taula: si una jugada mou moltes
+    fitxes, tot s'escurça en proporció (`moveTiming`, uns 25 s en total com a
+    molt, amb mínims), i amb més de 8 fitxes mogudes les que van al mateix
+    grup s'aixequen alhora.
+  - Amb «reduir el moviment» al sistema, les fitxes s'amplien però no viatgen.
 
 **Explicacions sincronitzades amb el moviment** (`Line.at`): cada frase sap
 quan s'ha de dir respecte del moviment que comenta.

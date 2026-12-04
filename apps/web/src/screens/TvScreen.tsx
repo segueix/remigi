@@ -10,7 +10,7 @@ import {
 } from '@remigi/core';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { holdUpdates } from '../pwa/updates';
-import { displayName } from '../tv/describe';
+import { displayName, tileName } from '../tv/describe';
 import { BoardView } from '../components/BoardView';
 import { TileView } from '../components/TileView';
 import { botPersona } from '../game/bots';
@@ -48,7 +48,8 @@ import {
 import { detectMissedChances, missKey, type MissedChance, type PuzzleOutcome } from '../game/missedChances';
 import { JEROGLIFIC_GAP, OFFER_SECONDS, declineLine, offerLine, puzzleOf, verdictLine } from '../tv/jeroglifics';
 import { QuizScreen } from './QuizScreen';
-import { LEVEL_NAMES, liveMove, newLiveGame, revealSteps, step, turnTiming, type BroadcastStep } from '../tv/broadcast';
+import { LEVEL_NAMES, liveMove, movePlan, moveTiming, newLiveGame, step, turnTiming, type BroadcastStep, type MoveFrame } from '../tv/broadcast';
+import { useTileFlight } from '../tv/useTileFlight';
 import { EMPTY_MEMORY, type CommentContext, type CommentMemory, type Line } from '../tv/commentary';
 import { replayStates, type Recording } from '../tv/recording';
 import { MATXA, createAnnouncer, fetchAudioLocally, type Announcer, type VoiceMode } from '../tv/veus';
@@ -333,9 +334,35 @@ type Phase =
   | { kind: 'cap' }
   | { kind: 'ordena'; by: 'numero' | 'color'; missed: ReadonlySet<string> }
   | { kind: 'prepara'; ids: ReadonlySet<string> }
-  | { kind: 'revela'; board: Meld[]; ids: ReadonlySet<string>; fresh: ReadonlySet<string>; step: number; of: number }
+  | {
+      kind: 'revela';
+      /** El pas de la jugada (vegeu `movePlan`): la taula, la fitxa que es mou i les ampliades. */
+      frame: MoveFrame;
+      /** Les fitxes que baixen del faristol (totes les de la jugada). */
+      ids: ReadonlySet<string>;
+      /** Les fitxes de la taula que ja s'han aixecat per canviar de grup. */
+      moved: ReadonlySet<string>;
+      /** Les fitxes del faristol que acaben d'arribar a la taula (fan el salt). */
+      fresh: ReadonlySet<string>;
+    }
   | { kind: 'repte'; left: number; ask: Line }
   | { kind: 'jeroglific'; left: number; ask: Line };
+
+/** Què diu la franja d'estat a cada pas d'una jugada (vegeu `movePlan`). */
+function revealStatus(name: string, frame: MoveFrame): string {
+  const of = frame.groups > 1 ? ` (grup ${frame.group} de ${frame.groups})` : '';
+  const many = frame.tiles.length > 1;
+  if (frame.kind === 'aixeca' && frame.tiles.length > 0) {
+    const what = many ? `${frame.tiles.length} fitxes` : tileName(frame.tiles[0]);
+    return `${name} agafa ${what} de la taula…${of}`;
+  }
+  if (frame.kind === 'mou') return `${name} ${many ? 'les porta' : 'la porta'} a un altre grup…${of}`;
+  if (frame.fromRack.length > 0) {
+    const count = frame.fromRack.length;
+    return `${name} completa el grup amb ${count} ${count === 1 ? 'fitxa' : 'fitxes'} del faristol${of}`;
+  }
+  return `${name} completa el grup${of}`;
+}
 
 /** Que la pantalla no s'apagui mentre es mira (si el navegador ho permet). */
 function keepScreenOn(): () => void {
@@ -783,19 +810,28 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
           await wait(timing.sortColors);
         } else {
           const timing = turnTiming('jugada');
-          const onBoard = new Set(next.before.board.flat().map((tile) => tile.id));
-          const ids = new Set(next.after.board.flat().map((tile) => tile.id).filter((id) => !onBoard.has(id)));
-          setPhase({ kind: 'prepara', ids });
+          /*
+           * Grup a grup: cada fitxa de la taula que canvia de grup s'amplia al
+           * seu lloc, viatja al grup nou i s'hi queda ampliada fins que el grup
+           * es completa amb les fitxes del faristol (vegeu `movePlan`).
+           */
+          const plan = movePlan(next.before.board, next.after.board);
+          const pace = moveTiming(plan.frames);
+          setPhase({ kind: 'prepara', ids: plan.fresh });
           await wait(timing.prepare);
-          const boards = revealSteps(next.before.board, next.after.board);
-          let previous = onBoard;
-          for (let i = 0; i < boards.length; i++) {
+          // El marc daurat, només a les fitxes que ja s'han aixecat (no les que esperen).
+          const moved = new Set<string>();
+          for (const frame of plan.frames) {
             if (cancelled) return;
-            const board = boards[i];
-            const now = board.flat().map((tile) => tile.id);
-            setPhase({ kind: 'revela', board, ids, fresh: new Set(now.filter((id) => !previous.has(id))), step: i + 1, of: boards.length });
-            previous = new Set(now);
-            await wait(timing.reveal);
+            for (const tile of frame.tiles) moved.add(tile.id);
+            setPhase({
+              kind: 'revela',
+              frame,
+              ids: plan.fresh,
+              moved: new Set(moved),
+              fresh: new Set(frame.fromRack.map((tile) => tile.id)),
+            });
+            await wait(frame.kind === 'aixeca' ? pace.lift : frame.kind === 'mou' ? pace.move : pace.complete);
           }
         }
       };
@@ -916,19 +952,35 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
   const turnRack = (rack: readonly Tile[]): Tile[] => {
     if (phase.kind === 'ordena' && phase.by === 'numero') return sortedByNumber(rack);
     if (phase.kind === 'revela') {
-      const onBoard = new Set(phase.board.flat().map((tile) => tile.id));
+      const onBoard = new Set(phase.frame.board.flat().map((tile) => tile.id));
       return sortedRack(rack.filter((tile) => !onBoard.has(tile.id)));
     }
     return sortedRack(rack);
   };
   const turnSelected = (id: string) => (phase.kind === 'prepara' || phase.kind === 'revela') && phase.ids.has(id);
   const turnMissed = (id: string) => phase.kind === 'ordena' && phase.missed.has(id);
-  const board = phase.kind === 'revela' ? phase.board : state.board;
+  const board = phase.kind === 'revela' ? phase.frame.board : state.board;
   const boardHighlighted = phase.kind === 'revela' ? phase.fresh : highlighted;
+  const boardLifted = phase.kind === 'revela' ? phase.frame.lifted : undefined;
+  /*
+   * Els marcs d'origen, com al repàs: turquesa per a les fitxes que baixen del
+   * faristol i daurat per a les que ja eren a la taula i canvien de grup. Es
+   * queden també amb la jugada feta, mentre se'n parla.
+   */
+  const lastMoved = useMemo(
+    () => (current?.move.type === 'play' ? movePlan(current.before.board, current.after.board).relocatedInAfter : new Set<string>()),
+    [current],
+  );
   const boardMarks = useMemo(() => {
-    if (phase.kind !== 'revela') return undefined;
-    return new Map([...phase.ids].map((id) => [id, 'played' as const]));
-  }, [phase]);
+    const [played, moved] = phase.kind === 'revela' ? [phase.ids, phase.moved] : phase.kind === 'cap' ? [highlighted, lastMoved] : [null, null];
+    if (!played || !moved) return undefined;
+    return new Map<string, 'played' | 'moved'>([
+      ...[...played].map((id) => [id, 'played'] as const),
+      ...[...moved].map((id) => [id, 'moved'] as const),
+    ]);
+  }, [phase, highlighted, lastMoved]);
+  const taula = useRef<HTMLDivElement>(null);
+  useTileFlight(taula, board, phase.kind === 'revela');
   const turnName = turnPlayer ? displayName(turnPlayer.name) : '';
   const status =
     phase.kind === 'jeroglific'
@@ -944,9 +996,7 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
       : phase.kind === 'prepara'
         ? `${turnName} prepara la jugada: ${phase.ids.size} ${phase.ids.size === 1 ? 'fitxa' : 'fitxes'}…`
         : phase.kind === 'revela'
-          ? phase.of > 1
-            ? `${turnName} baixa la jugada (${phase.step} de ${phase.of})`
-            : `${turnName} baixa la jugada`
+          ? revealStatus(turnName, phase.frame)
           : stopped || (current ? (current.comment.lines.find((line) => line.speaker === 'elia') ?? current.comment.lines[0])?.text ?? '' : '');
 
   const playerCard = (player: PlayerState, index: number) => {
@@ -1132,8 +1182,8 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
       <div className="tv-escena">
         <div className="tv-costat tv-esquerra">{state.players.slice(0, half).map((p, i) => playerCard(p, i))}</div>
         <div className="tv-centre">
-          <div className="tv-taula">
-            <BoardView board={board} highlighted={boardHighlighted} marks={boardMarks} />
+          <div className="tv-taula" ref={taula}>
+            <BoardView board={board} highlighted={boardHighlighted} lifted={boardLifted} marks={boardMarks} />
           </div>
           {/* Al mòbil, sota la taula, el faristol de qui juga ara (va canviant a cada torn). */}
           <div className="tv-torn-faristol" aria-live="polite">
