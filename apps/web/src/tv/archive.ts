@@ -1,3 +1,4 @@
+import type { Moment } from './accuracy';
 import { decodeRecording, encodeRecording, type EncodedRecording, type Recording } from './recording';
 
 /**
@@ -31,6 +32,8 @@ export interface ArchivedGame {
   /** Errades i torns amb jugada del jugador, d'on surt la precisió. */
   errors?: number;
   decisions?: number;
+  /** Els moments destacats del jugador, per al resum (vegeu `highlights.ts`). */
+  moments?: Moment[];
   data: EncodedRecording;
 }
 
@@ -108,7 +111,7 @@ export function addToArchive(
 export function setArchiveAccuracy(
   store: Store | null,
   id: string,
-  result: { accuracy: number; errors: number; decisions: number },
+  result: { accuracy: number; errors: number; decisions: number; moments?: Moment[] },
 ): ArchivedGame[] {
   const list = loadArchive(store);
   const next = list.map((item) => (item.id === id ? { ...item, ...result } : item));

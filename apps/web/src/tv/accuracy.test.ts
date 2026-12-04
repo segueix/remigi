@@ -5,7 +5,8 @@ import { TV_SUGGEST_ERROR, accuracyPercent, computeAccuracy, judgeTurn, suggestT
 import { addToArchive, archiveId, loadArchive, setArchiveAccuracy } from './archive';
 import { liveMove, newLiveGame, step } from './broadcast';
 import { EMPTY_MEMORY } from './commentary';
-import type { Recording } from './recording';
+import { replayStates, type Recording } from './recording';
+import { MAX_ERROR_MOMENTS, selectHighlights, skipLine, summaryIntro } from './highlights';
 
 function t(color: TileColor, value: number, copy = 'a'): NumberTile {
   return { id: `${color}-${value}-${copy}`, kind: 'number', color, value };
@@ -155,5 +156,73 @@ describe('l’arxiu i l’historial de partides', () => {
     expect(loadGameLog(store)).toEqual([]);
     store.setItem('remigi:partides', JSON.stringify([{ id: 'a', at: 1, mode: 'invent', won: true, rivals: [] }]));
     expect(loadGameLog(store)).toEqual([]);
+  });
+});
+
+describe('el resum de moments destacats', () => {
+  it('els moments coincideixen amb la precisió', async () => {
+    const recording = playedGame();
+    const result = (await computeAccuracy(recording, recording.start.players[0].id, { budgetMs: 1000 }))!;
+    expect(result.moments.filter((moment) => moment.k !== 'b')).toHaveLength(result.errors);
+    for (const moment of result.moments) {
+      expect(recording.start.players.length).toBeGreaterThan(0);
+      expect(moment.n).toBeGreaterThan(0);
+    }
+  });
+
+  it('tria la sortida, les errades (les més grosses), els moments dels rivals i el final', async () => {
+    const recording = playedGame();
+    const states = replayStates(recording);
+    const focus = recording.start.players[0].id;
+    const result = (await computeAccuracy(recording, focus, { budgetMs: 1000 }))!;
+    const highlights = selectHighlights(states, focus, result.moments);
+    expect(highlights.indexes).toEqual([...highlights.indexes].sort((a, b) => a - b));
+    expect(highlights.indexes.at(-1)).toBe(recording.moves.length - 1);
+    const opening = states.findIndex((state, i) => i + 1 < states.length && state.currentPlayer === 0 && !state.players[0].hasOpened && states[i + 1].players[0].hasOpened);
+    if (opening >= 0) expect(highlights.indexes).toContain(opening);
+    expect(highlights.errors.size).toBe(Math.min(MAX_ERROR_MOMENTS, result.errors));
+    expect(highlights.hiddenErrors).toBe(result.errors - highlights.errors.size);
+    for (const index of highlights.errors) expect(highlights.indexes).toContain(index);
+    // Moltes errades: només entren les que deixaven més fitxes.
+    const many = Array.from({ length: 12 }, (_, i) => ({ i: i * 2, k: 'o' as const, n: i % 4 }));
+    const capped = selectHighlights(states, focus, many);
+    expect(capped.errors.size).toBe(MAX_ERROR_MOMENTS);
+    expect(capped.hiddenErrors).toBe(12 - MAX_ERROR_MOMENTS);
+    expect([...capped.errors].every((i) => many.find((m) => m.i === i)!.n >= 1)).toBe(true);
+  });
+
+  it('el salt diu què ha fet cadascú', () => {
+    const recording = playedGame();
+    const states = replayStates(recording);
+    const line = skipLine(states, recording.moves, 0, 6)!;
+    expect(line.speaker).toBe('elia');
+    expect(line.text).toMatch(/^Passem 6 torns endavant: /);
+    expect(line.text).toMatch(/roba|baixa|passa/);
+    expect(line.text).not.toMatch(/undefined|NaN/);
+    expect(skipLine(states, recording.moves, 3, 3)).toBeNull();
+    expect(skipLine(states, recording.moves, 3, 4)!.text).toMatch(/^Passem un torn endavant: /);
+  });
+
+  it('la presentació i el final del resum', async () => {
+    const recording = playedGame();
+    const states = replayStates(recording);
+    const focus = recording.start.players[0];
+    const result = (await computeAccuracy(recording, focus.id, { budgetMs: 1000 }))!;
+    const highlights = selectHighlights(states, focus.id, result.moments);
+    const intro = summaryIntro(recording.start, focus.id, 'dia', result, highlights);
+    expect(intro[0].text).toContain('la partida del dia de Marta');
+    expect(intro[1].text).toContain(`Precisió del ${result.accuracy} %`);
+    // Al resum, el comentarista no torna a presentar la partida i dona la precisió de tota la partida.
+    const context = { origin: 'dia' as const, focusId: focus.id, summary: true, accuracy: result };
+    const first = step(recording.start, recording.moves[0], 0, EMPTY_MEMORY, undefined, context, false);
+    expect(first.step.comment.lines.some((line) => line.text.includes('Benvinguts'))).toBe(false);
+    let memory = EMPTY_MEMORY;
+    let last = null as ReturnType<typeof step> | null;
+    recording.moves.forEach((move, index) => {
+      last = step(states[index], move, index, memory, undefined, context, highlights.indexes.includes(index));
+      memory = last.memory;
+    });
+    expect(last!.step.comment.lines.at(-1)!.text).toContain(`Precisió de Marta: ${result.accuracy} %`);
+    expect(last!.step.comment.lines.some((line) => line.text.includes('Errades de la partida'))).toBe(false);
   });
 });

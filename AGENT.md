@@ -3890,3 +3890,18 @@ de navegador superats en local.
   només apunta les partides lliures perquè mouen l'habilitat; per no
   barrejar-hi els altres modes, el registre complet és de l'aparell.
 
+### Remigi TV: resum de moments destacats i «Ho veus?» ✅ Feta (2026-12-04)
+
+- [x] Resum de les partides del jugador (`tv/highlights.ts`): sortida, errades
+      (les 8 més grosses), bones jugades, moments decisius dels rivals i final;
+      entremig, salts amb una frase de l'Èlia. És el mode per defecte des del
+      final de partida i l'historial; al llistat, «Resum» o «Sencera».
+- [x] Pausa «Ho veus?» de 10 s abans de cada errada del jugador, amb «Mostra-ho».
+- [x] Tancament del resum: precisió, jeroglífics d'aquella partida i partida
+      sencera. Els botons van de moment en moment.
+- [x] Els moments es desen amb la precisió (`moments` a l'arxiu): el resum
+      s'obre a l'instant; les gravacions velles es preparen en obrir-lo.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i
+totes les proves de navegador superats en local.
+

@@ -56,7 +56,8 @@ test('les partides acabades es graven i es poden tornar a veure', async ({ page 
   await page.getByRole('button', { name: '📺 Remigi TV' }).click();
   await expect(page.locator('.tv-arxiu-partida')).toHaveCount(1);
   await expect(page.locator('.tv-arxiu-partida')).toContainText('Jugador');
-  await page.getByRole('button', { name: 'Mira-la' }).click();
+  // Les partides del jugador es poden mirar senceres o en resum.
+  await page.getByRole('button', { name: 'Sencera' }).click();
   await expect(page.getByText('REPETICIÓ')).toBeVisible();
   await page.getByRole('button', { name: 'Pausa' }).click();
   await page.getByRole('button', { name: 'Moviment següent' }).click();
@@ -81,12 +82,35 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
   await expect(fila).toContainText(`🎯 ${accuracy}%`);
   if (accuracy <= 90) {
     // Amb prou errades, es pot mirar comentada: la retransmissió és la del jugador.
+    // S'obre el resum: la presentació és la de la partida del jugador.
     await fila.getByRole('button', { name: /Remigi TV/ }).click();
-    await expect(page.getByText('REPETICIÓ')).toBeVisible();
-    await page.getByRole('button', { name: 'Pausa' }).click();
-    await page.getByRole('button', { name: 'Moviment següent' }).click();
+    await expect(page.getByText('RESUM', { exact: true })).toBeVisible();
     await page.getByText('Text dels comentaris').click();
-    await expect(page.locator('.tv-frase').first()).toContainText('una partida lliure de Jugador');
+    await expect(page.locator('.tv-frase').first()).toContainText('la partida lliure de Jugador');
+    // Abans d'una jugada que se li ha escapat, la TV s'atura perquè la busqui.
+    await expect(page.locator('.tv-repte')).toContainText('Ho veus', { timeout: 90_000 });
+    await page.getByRole('button', { name: 'Mostra-ho' }).click();
+    await expect(page.locator('.tv-repte')).toHaveCount(0);
+    // D'un moment al següent fins al final, amb la precisió i la partida sencera.
+    await page.getByRole('button', { name: 'Pausa' }).click();
+    for (let i = 0; i < 40 && !(await page.locator('.tv-final-resum').isVisible()); i++) {
+      await page.getByRole('button', { name: 'Moment següent' }).click();
+    }
+    await expect(page.locator('.tv-final-resum')).toContainText(`Precisió de Jugador: ${accuracy}%`);
+    const jeroglifics = page.getByRole('button', { name: 'Fes els jeroglífics d’aquesta partida' });
+    if (await jeroglifics.isVisible()) {
+      await jeroglifics.click();
+      const surt = page.getByRole('button', { name: 'Surt dels jeroglífics' });
+      // O bé s'obren els jeroglífics de la partida (i se'n torna a la TV), o bé s'explica per què no n'hi ha.
+      await expect(surt.or(page.locator('.tv-final-resum').getByText(/jeroglífic/))).toBeVisible();
+      if (await surt.isVisible()) {
+        await expect(page.locator('.tile-board, .board').first()).toBeVisible();
+        await surt.click();
+        await expect(page.locator('.tv-final-resum')).toBeVisible();
+      }
+    }
+    await page.getByRole('button', { name: 'Mira la partida sencera' }).click();
+    await expect(page.getByText('REPETICIÓ')).toBeVisible();
   }
 });
 

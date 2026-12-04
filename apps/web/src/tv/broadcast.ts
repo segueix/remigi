@@ -80,9 +80,11 @@ export function step(
   memory: CommentMemory = EMPTY_MEMORY,
   engine: RemigiEngine = analyst,
   context: CommentContext = {},
+  /** Sense anàlisi (els torns que el resum salta): ràpid, però sense errades ni jugada millor. */
+  analyse = true,
 ): { step: BroadcastStep; memory: CommentMemory } {
   const after = applyMove(before, move);
-  const best = bestFor(before, engine);
+  const best = analyse ? bestFor(before, engine) : null;
   const result = commentTurn({ before, after, move, index, best, context }, memory);
   return { step: { before, after, move, comment: result.comment }, memory: result.memory };
 }
