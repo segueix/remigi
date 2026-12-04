@@ -7111,24 +7111,26 @@ button.amb-icona {
 /* ---------- Bàner de la Remigi TV, a peu de l'inici ---------- */
 
 .tv-banner {
+  position: relative;
+  z-index: 1; /* per sobre del feltre de la taula, com la partida del dia */
   display: flex;
   align-items: center;
   gap: 0.9rem;
   width: 100%;
-  margin-top: 1.25rem;
-  padding: 0.9rem 1.1rem;
-  border: none;
+  margin: 0.9rem 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 0.9rem;
   background: linear-gradient(120deg, #1d2b53, #3b1f5c 60%, #6a1f4f);
   color: #fff;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
 }
 
 .tv-banner:hover,
 .tv-banner:focus-visible {
-  filter: brightness(1.08);
+  filter: brightness(1.1);
 }
 
 .tv-banner-icona {
@@ -7140,24 +7142,52 @@ button.amb-icona {
   display: grid;
   gap: 0.15rem;
   flex: 1;
+  min-width: 0;
 }
 
 .tv-banner-text strong {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
 }
 
 .tv-banner-text small {
-  opacity: 0.85;
+  opacity: 0.88;
 }
 
-.tv-banner-directe {
-  align-self: flex-start;
-  padding: 0.1rem 0.45rem;
-  border-radius: 0.3rem;
-  background: #e0313d;
-  font-size: 0.7rem;
+.tv-banner-estrelles {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(255 214 64 / 18%);
+  color: #ffd640;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.tv-banner-cta {
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #3b1f5c;
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .tv-banner {
+    flex-wrap: wrap;
+  }
+
+  .tv-banner-text {
+    flex-basis: calc(100% - 3rem);
+  }
+
+  .tv-banner-estrelles {
+    margin-left: auto;
+  }
+}
+
+.inici-historial {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 /* ---------- Remigi TV: el resum ---------- */

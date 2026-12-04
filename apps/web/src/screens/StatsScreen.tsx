@@ -30,6 +30,8 @@ interface Props {
   onTileStyle(style: TileStyle): void;
   /** Obre la partida gravada `id` a la Remigi TV. */
   onWatchTv?(id: string): void;
+  /** La música infinita (les peces que sonen entre partides del repte i jornades de la lliga). */
+  onMusic?(): void;
 }
 
 export function StatsScreen({
@@ -41,6 +43,7 @@ export function StatsScreen({
   currentMode = null,
   onSwitchMode,
   onWatchTv,
+  onMusic,
 }: Props) {
   useEscapeToClose(onBack);
   /* Totes les partides acabades (de tots els modes) i les que encara són a l'arxiu de la TV. */
@@ -106,6 +109,14 @@ export function StatsScreen({
 
       {/* La configuració, també des de l'inici, el repte i la lliga (no només a la partida). */}
       <SettingsPanel tileStyle={tileStyle} onTileStyle={onTileStyle} />
+
+      {onMusic && (
+        <p className="stats-musica">
+          <button type="button" className="secondary" onClick={onMusic}>
+            🎵 Música infinita
+          </button>
+        </p>
+      )}
 
       {onSwitchMode && <ModeSwitch current={currentMode} onSwitch={onSwitchMode} />}
 

@@ -4025,3 +4025,19 @@ partides reals.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i
 les proves de navegador de la TV superades en local.
+
+### Inici: bàner de la Remigi TV damunt dels modes ✅ Feta (2026-12-04)
+
+Demanat pel jugador: millorar el bàner de la TV i posar-lo just sota la
+partida del dia i damunt de les tres modalitats; treure els botons «Remigi TV»
+i «Música infinita» de l'inici i posar l'historial en un lloc més adient.
+
+- [x] Bàner (`.tv-banner`) dins de la taula, entre la partida del dia i els
+      modes: revisions que hi ha (o que s'activarà en acabar una partida),
+      estrelles i botó «Mira»/«Obre». Sense l'etiqueta «EN DIRECTE».
+- [x] Fora la fila de botons de sota (TV, Música infinita, Historial).
+      L'historial va al capçal, al costat del jugador (`.inici-historial`); la
+      Música infinita s'obre des de l'historial (`StatsScreen`, `onMusic`).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de l'inici, la TV, els modes i el perfil superades en local.

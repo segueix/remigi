@@ -881,7 +881,6 @@ export function App() {
           onChallenge={() => setView('repte')}
           onLeague={() => setView('lliga')}
           onHistory={() => setStatsOpen(true)}
-          onMusic={() => setView('musica')}
           onTv={() => {
             setTvEntry(null);
             setView('tv');
@@ -959,6 +958,10 @@ export function App() {
           tileStyle={tileStyle}
           onTileStyle={setTileStyle}
           onWatchTv={watchOnTv}
+          onMusic={() => {
+            setStatsOpen(false);
+            goTo('musica');
+          }}
         />
       )}
 
