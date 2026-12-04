@@ -10,7 +10,7 @@ import {
 } from '@remigi/core';
 import { describe, expect, it, vi } from 'vitest';
 import { TV_ARCHIVE_KEY, TV_ARCHIVE_MAX, addToArchive, loadArchive, recordingOf, removeFromArchive } from './archive';
-import { liveMove, newLiveGame, revealSteps, step, turnTiming } from './broadcast';
+import { REVEAL_BUDGET_MS, liveMove, moveTiming, movePlan, newLiveGame, step, turnTiming } from './broadcast';
 import { EMPTY_MEMORY, commentTurn, summary, type CommentMemory } from './commentary';
 import { deName, displayName, meldName, tilesName, tilesOrCount } from './describe';
 import {
@@ -358,34 +358,144 @@ describe('la jugada, pas a pas', () => {
     value,
   });
 
+  const ids = (board: readonly (readonly { id: string }[])[]) => board.map((meld) => meld.map((t) => t.id));
+  const noRepeats = (board: readonly (readonly { id: string }[])[]) => {
+    const all = board.flat().map((t) => t.id);
+    expect(new Set(all).size).toBe(all.length);
+  };
+
   it('les jugades noves apareixen d’una en una i l’última taula és la definitiva', () => {
     const run = [tile('red', 1), tile('red', 2), tile('red', 3)];
     const after = [run, [tile('blue', 5), tile('blue', 6), tile('blue', 7)], [tile('black', 9), tile('orange', 9), tile('blue', 9)]];
-    const steps = revealSteps([run], after);
-    expect(steps).toHaveLength(2);
-    expect(steps[0]).toHaveLength(2);
-    expect(steps[1]).toEqual(after);
+    const plan = movePlan([run], after);
+    expect(plan.relocated.size).toBe(0);
+    expect(plan.frames.map((f) => f.kind)).toEqual(['completa', 'completa']);
+    expect(plan.frames[0].board).toHaveLength(2);
+    expect(plan.frames[1].board).toEqual(after);
   });
 
-  it('en una reordenació, les fitxes que encara no s’han mogut es queden on eren, sense repetir-se', () => {
+  it('allargar una jugada no mou cap fitxa de la taula', () => {
+    const run = [tile('red', 1), tile('red', 2), tile('red', 3)];
+    const plan = movePlan([run], [[...run, tile('red', 4)]]);
+    expect(plan.relocated.size).toBe(0);
+    expect(plan.frames).toHaveLength(1);
+    expect(plan.frames[0].board).toEqual([[...run, tile('red', 4)]]);
+    expect(plan.frames[0].fromRack.map((t) => t.id)).toEqual(['red-4-a']);
+  });
+
+  it('cada fitxa que canvia de grup s’amplia al seu lloc, es mou i hi queda ampliada fins que el grup és complet', () => {
     const before = [[tile('red', 3), tile('red', 4), tile('red', 5), tile('red', 6)]];
     const after = [
       [tile('red', 3), tile('red', 4), tile('red', 5)],
       [tile('red', 6), tile('blue', 6), tile('black', 6)],
     ];
-    const steps = revealSteps(before, after);
-    expect(steps).toHaveLength(2);
-    expect(steps[0].map((meld) => meld.map((t) => t.id))).toEqual([['red-3-a', 'red-4-a', 'red-5-a'], ['red-6-a']]);
-    expect(steps[1]).toEqual(after);
-    for (const board of steps) {
-      const ids = board.flat().map((t) => t.id);
-      expect(new Set(ids).size).toBe(ids.length);
-    }
+    const plan = movePlan(before, after);
+    expect([...plan.relocated]).toEqual(['red-6-a']);
+    expect([...plan.fresh].sort()).toEqual(['black-6-a', 'blue-6-a']);
+    expect(plan.frames.map((f) => f.kind)).toEqual(['completa', 'aixeca', 'mou', 'completa']);
+    // L'escala escurçada: la base es queda al seu lloc i el 6 encara hi és, a punt de marxar.
+    expect(ids(plan.frames[0].board)).toEqual([['red-3-a', 'red-4-a', 'red-5-a'], ['red-6-a']]);
+    const [, aixeca, mou, completa] = plan.frames;
+    expect(aixeca.tiles.map((t) => t.id)).toEqual(['red-6-a']);
+    expect([...aixeca.lifted]).toEqual(['red-6-a']);
+    expect(ids(aixeca.board)).toEqual([['red-3-a', 'red-4-a', 'red-5-a'], ['red-6-a']]);
+    expect(ids(mou.board)).toEqual([['red-3-a', 'red-4-a', 'red-5-a'], ['red-6-a']]);
+    expect([...mou.lifted]).toEqual(['red-6-a']);
+    expect([...completa.lifted]).toEqual(['red-6-a']);
+    expect(completa.fromRack.map((t) => t.id).sort()).toEqual(['black-6-a', 'blue-6-a']);
+    expect(completa.board).toEqual(after);
+    plan.frames.forEach((frame) => noRepeats(frame.board));
   });
 
-  it('allargar una jugada és un sol pas', () => {
-    const run = [tile('red', 1), tile('red', 2), tile('red', 3)];
-    expect(revealSteps([run], [[...run, tile('red', 4)]])).toEqual([[[...run, tile('red', 4)]]]);
+  it('en una reordenació gran, les fitxes es mouen d’una en una i les que esperen es queden on eren', () => {
+    const before = [
+      [tile('red', 7), tile('blue', 7), tile('black', 7), tile('orange', 7)],
+      [tile('blue', 3), tile('blue', 4), tile('blue', 5)],
+    ];
+    // El 7 blau va a l'escala blava, el 7 groc a un grup nou amb el 7 vermell (b) i el 7 negre (b) del faristol.
+    const after = [
+      [tile('red', 7), tile('blue', 7), tile('black', 7)],
+      [tile('blue', 3), tile('blue', 4), tile('blue', 5), tile('blue', 6), tile('blue', 7, 'b')],
+      [tile('orange', 7), tile('red', 7, 'b'), tile('black', 7, 'b')],
+    ];
+    const plan = movePlan(before, after);
+    expect([...plan.relocated]).toEqual(['orange-7-a']);
+    const kinds = plan.frames.map((f) => f.kind);
+    expect(kinds).toEqual(['completa', 'completa', 'aixeca', 'mou', 'completa']);
+    expect(plan.frames[0].board[0].map((t) => t.id)).toContain('red-7-a');
+    // Mentre no es mou, el 7 groc es queda amb el seu grup d'abans.
+    expect(ids(plan.frames[2].board)).toContainEqual(['orange-7-a']);
+    expect(plan.frames[plan.frames.length - 1].board).toEqual(after);
+    plan.frames.forEach((frame) => noRepeats(frame.board));
+    for (const frame of plan.frames) expect(frame.groups).toBe(3);
+  });
+
+  it('una jugada desfeta del tot: el que en queda espera al final i cada fitxa es mou al seu grup', () => {
+    const before = [[tile('red', 5), tile('red', 6), tile('red', 7)]];
+    const after = [
+      [tile('red', 5), tile('blue', 5), tile('black', 5)],
+      [tile('red', 6), tile('blue', 6), tile('black', 6)],
+      [tile('red', 7), tile('blue', 7), tile('black', 7)],
+    ];
+    const plan = movePlan(before, after);
+    expect(plan.relocated.size).toBe(3);
+    expect(plan.frames.filter((f) => f.kind === 'aixeca').map((f) => f.tiles[0].id)).toEqual(['red-5-a', 'red-6-a', 'red-7-a']);
+    expect(ids(plan.frames[0].board)).toEqual([['red-5-a', 'red-6-a', 'red-7-a']]);
+    expect(plan.frames[plan.frames.length - 1].board).toEqual(after);
+    plan.frames.forEach((frame) => noRepeats(frame.board));
+  });
+
+  it('cada fitxa es queda ampliada 3 s; amb moltes, tot s’escurça però la jugada no s’allarga gaire', () => {
+    const run = (n: number) => Array.from({ length: n }, (_, i) => tile('red', i + 1));
+    const few = movePlan([run(3)], [[tile('red', 1), tile('blue', 1), tile('black', 1)], [tile('red', 2), tile('red', 3), tile('red', 4)]]);
+    expect(moveTiming(few.frames)).toEqual({ lift: 3000, move: 1100, complete: 1600 });
+    // Una reordenació gran: 12 fitxes, cadascuna a un grup nou amb dues del faristol.
+    const before = [run(12)];
+    const after = run(12).map((t) => [t, tile('blue', t.value), tile('black', t.value)]);
+    const big = movePlan(before, after);
+    expect(big.relocated.size).toBe(12);
+    // Més de ONE_BY_ONE_MAX: les del mateix grup alhora (aquí, una per grup igualment).
+    expect(big.frames.filter((f) => f.kind === 'aixeca').length).toBe(12);
+    const pace = moveTiming(big.frames);
+    expect(pace.lift).toBeLessThan(3000);
+    expect(pace.lift).toBeGreaterThanOrEqual(800);
+    const total = big.frames.reduce((sum, f) => sum + (f.kind === 'aixeca' ? pace.lift : f.kind === 'mou' ? pace.move : pace.complete), 0);
+    // Sense escurçar serien 68 s; amb els mínims, no gaire més del pressupost.
+    expect(total).toBeLessThan(REVEAL_BUDGET_MS * 1.2);
+  });
+
+  it('en una reordenació gran, les fitxes que van al mateix grup s’aixequen alhora', () => {
+    const before = [
+      Array.from({ length: 9 }, (_, i) => tile('red', i + 1)),
+      Array.from({ length: 9 }, (_, i) => tile('blue', i + 1)),
+    ];
+    // Cada parella vermella i blava del mateix número fa grup amb el negre del faristol.
+    const after = Array.from({ length: 9 }, (_, i) => [tile('red', i + 1), tile('blue', i + 1), tile('black', i + 1)]);
+    const plan = movePlan(before, after);
+    expect(plan.relocated.size).toBe(18);
+    const lifts = plan.frames.filter((f) => f.kind === 'aixeca');
+    expect(lifts).toHaveLength(9);
+    expect(lifts.every((f) => f.tiles.length === 2)).toBe(true);
+    expect(plan.frames[plan.frames.length - 1].board).toEqual(after);
+    plan.frames.forEach((frame) => noRepeats(frame.board));
+  });
+
+  it('dues fitxes iguals que el motor intercanvia no compten com a mogudes', () => {
+    const a = tile('red', 7, 'a');
+    const b = tile('red', 7, 'b');
+    const before = [
+      [a, tile('blue', 7), tile('black', 7)],
+      [tile('red', 5), tile('red', 6), b],
+    ];
+    // La taula es veu igual, però el motor ha deixat cada 7 vermell on era l'altre, i allarga l'escala.
+    const after = [
+      [b, tile('blue', 7), tile('black', 7)],
+      [tile('red', 5), tile('red', 6), a, tile('red', 8)],
+    ];
+    const plan = movePlan(before, after);
+    expect(plan.relocated.size).toBe(0);
+    expect(plan.frames.map((f) => f.kind)).toEqual(['completa']);
+    expect(plan.frames[0].fromRack.map((t) => t.id)).toEqual(['red-8-a']);
   });
 });
 
