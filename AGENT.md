@@ -3818,3 +3818,15 @@ navegador noves (`e2e/tv.spec.ts`) superats en local.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de la TV, l'inici i els modes superats en local.
+
+### Remigi TV: icones pròpies i música de piano ✅ Feta (2026-12-03)
+
+- [x] Botons del reproductor amb icones SVG de l'app (mateix traç que els del
+      torn) en lloc de caràcters i emojis: al començament, anterior,
+      reproduir/pausa, següent, veus i música; també a la llista de partides.
+- [x] La música de fons de la TV és sempre piano relaxant (`tv/piano.ts`):
+      composició amb llavor (tonalitat major, 52–66 ppm, A A′ B A, arpegis a
+      l'esquerra i melodia a la dreta) i síntesi de piano pròpia en bucle.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV superats en local.

@@ -11,7 +11,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BoardView } from '../components/BoardView';
 import { TileView } from '../components/TileView';
 import { botPersona } from '../game/bots';
-import { composeNew, jinglePlayer, registerPiece, stopMusic } from '../musica/musica';
+import {
+  FirstIcon,
+  MusicIcon,
+  PauseIcon,
+  PlayIcon,
+  StepBackIcon,
+  StepForwardIcon,
+  TrashIcon,
+  VoiceIcon,
+} from '../components/icons';
+import { createPianoPlayer, type PianoPlayer } from '../tv/piano';
 import { safeStorage, useMusicPrefs } from '../musica/useMusicPrefs';
 import {
   addToArchive,
@@ -130,8 +140,9 @@ export function TvScreen({ onHome }: Props) {
         ))}
       </fieldset>
       <div className="row">
-        <button type="button" onClick={() => setSource({ kind: 'directe', players, id: Date.now() })}>
-          ▶ Mira una partida en directe
+        <button type="button" className="amb-icona" onClick={() => setSource({ kind: 'directe', players, id: Date.now() })}>
+          <PlayIcon />
+          Mira una partida en directe
         </button>
       </div>
 
@@ -165,8 +176,9 @@ export function TvScreen({ onHome }: Props) {
                 </span>
               </span>
               <span className="tv-arxiu-accions">
-                <button type="button" onClick={() => watch(entry)}>
-                  ▶ Mira-la
+                <button type="button" className="amb-icona" onClick={() => watch(entry)}>
+                  <PlayIcon />
+                  Mira-la
                 </button>
                 <button
                   type="button"
@@ -174,7 +186,7 @@ export function TvScreen({ onHome }: Props) {
                   aria-label="Esborra aquesta gravació"
                   onClick={() => setArchive(removeFromArchive(store, entry.id))}
                 >
-                  ✕
+                  <TrashIcon />
                 </button>
               </span>
             </li>
@@ -314,29 +326,32 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
     };
   }, [playing, position, current, ensureStep, voice, state]);
 
-  /* La música de fons: una peça nova, a volum baix perquè les veus es sentin. */
+  /*
+   * La música de fons: sempre una melodia relaxant de piano, composta de nou
+   * per a cada retransmissió (vegeu `tv/piano.ts`), a volum baix perquè les
+   * veus es sentin.
+   */
+  const piano = useRef<PianoPlayer | null>(null);
   useEffect(() => {
+    piano.current ??= createPianoPlayer();
+    const player = piano.current;
     if (!musicPrefs.on) {
-      stopMusic(true);
+      player.stop();
       return;
     }
-    let alive = true;
-    void jinglePlayer()
-      .then(({ R, player }) => {
-        if (!alive) return;
-        const spec = composeNew(R, store);
-        registerPiece(store, { style: spec.style, seed: spec.seed, v: spec.v });
-        void player.play(spec, { volume: Math.round(Math.max(10, musicPrefs.volume) * 0.35) });
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-      stopMusic(true);
-    };
+    void player.play(Math.floor(Math.random() * 2 ** 31) + 1, Math.round(Math.max(10, musicPrefs.volume) * 0.35));
+    return () => player.stop();
     // El volum no torna a compondre: només encendre o apagar.
   }, [musicPrefs.on]);
 
-  useEffect(() => () => announcer.current?.cancel(), []);
+  useEffect(
+    () => () => {
+      announcer.current?.cancel();
+      piano.current?.dispose();
+      piano.current = null;
+    },
+    [],
+  );
 
   function chooseVoice(mode: VoiceMode) {
     setVoice(mode);
@@ -458,38 +473,56 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
       </div>
 
       <div className="tv-controls">
-        <button type="button" className="secondary" onClick={() => goTo(0)} aria-label="Al començament">
-          ⏮
+        <button type="button" className="secondary" onClick={() => goTo(0)} aria-label="Al començament" title="Al començament">
+          <FirstIcon />
         </button>
-        <button type="button" className="secondary" onClick={() => goTo(position - 1)} aria-label="Moviment anterior">
-          ◀
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => goTo(position - 1)}
+          aria-label="Moviment anterior"
+          title="Moviment anterior"
+        >
+          <StepBackIcon />
         </button>
         <button
           type="button"
           onClick={() => setPlaying((value) => !value)}
+          className="tv-reprodueix"
           aria-label={playing ? 'Pausa' : 'Reprodueix'}
+          title={playing ? 'Pausa' : 'Reprodueix'}
           disabled={finished && position === steps.current.length && !playing}
         >
-          {playing ? '❚❚' : '▶'}
+          {playing ? <PauseIcon /> : <PlayIcon />}
         </button>
-        <button type="button" className="secondary" onClick={() => goTo(position + 1)} aria-label="Moviment següent">
-          ▶❘
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => goTo(position + 1)}
+          aria-label="Moviment següent"
+          title="Moviment següent"
+        >
+          <StepForwardIcon />
         </button>
         <button
           type="button"
           className="secondary"
           aria-pressed={voice === 'matxa'}
+          aria-label="Veus"
+          title={voice === 'matxa' ? 'Apaga les veus' : 'Engega les veus'}
           onClick={() => chooseVoice(voice === 'matxa' ? 'cap' : 'matxa')}
         >
-          {voice === 'matxa' ? '🎙️ Veus' : '🔇 Veus'}
+          <VoiceIcon off={voice !== 'matxa'} />
         </button>
         <button
           type="button"
           className="secondary"
           aria-pressed={musicPrefs.on}
+          aria-label="Música"
+          title={musicPrefs.on ? 'Apaga la música' : 'Engega la música'}
           onClick={() => setMusicPrefs({ ...musicPrefs, on: !musicPrefs.on })}
         >
-          {musicPrefs.on ? '🎵 Música' : '🔇 Música'}
+          <MusicIcon off={!musicPrefs.on} />
         </button>
         {waitingVoice && voice === 'matxa' && (
           <span className="muted small tv-espera" role="status">

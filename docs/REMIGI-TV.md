@@ -83,9 +83,20 @@ veus (`remigi:tv-veu` = `cap`).
 
 ## Música
 
-Una peça nova del compositor de «Música infinita» (`musica/radioambient.js`) en
-bucle, al 35 % del volum triat perquè les veus es sentin. Segueix la mateixa
-preferència (sí/no) i queda al registre de peces.
+Sempre **melodies relaxants només de piano** (`tv/piano.ts`), compostes de nou
+per a cada retransmissió a partir d'una llavor: tonalitat major tranquil·la,
+52–66 ppm, setze compassos amb forma A A′ B A sobre progressions amables
+(I–V–vi–IV, I–vi–IV–V…), la mà esquerra en arpegis suaus i la dreta cantant
+notes de l'acord i passos de l'escala. El piano se sintetitza aquí mateix
+(parcials amb caiguda exponencial i una reverberació suau) en un bucle
+circular, sense fitxers ni xarxa, al 35 % del volum de «Música infinita».
+Segueix la mateixa preferència de música (sí/no).
+
+## Controls
+
+Icones pròpies de l'app (`components/icons.tsx`, mateix traç que els botons
+del torn): al començament, moviment anterior, reproduir/pausa (el botó gran),
+moviment següent, veus i música (ratllades quan estan apagades).
 
 ## Proves
 

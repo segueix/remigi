@@ -6867,7 +6867,35 @@ button.enllac {
 }
 
 .tv-controls > button {
+  display: inline-grid;
+  place-items: center;
   min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.45rem;
+}
+
+.tv-controls .icona {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+/* El botó gran del mig: reproduir o posar en pausa. */
+.tv-controls > .tv-reprodueix {
+  min-width: 3.5rem;
+  border-radius: 999px;
+}
+
+/* Botó amb icona i rètol (la llista de partides de la TV). */
+button.amb-icona {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tv-arxiu-accions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .tv-espera {
