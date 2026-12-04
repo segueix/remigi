@@ -8,7 +8,7 @@ import { snapshotHoursText } from '../cloud/snapshot';
 import { GoogleHeaderButton, GoogleMark } from '../components/GoogleAccount';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { TileView } from '../components/TileView';
-import { ChallengeIcon, DailyIcon, FreePlayIcon, LeagueIcon } from '../components/icons';
+import { ChallengeIcon, DailyIcon, FreePlayIcon, HistoryIcon, LeagueIcon, TvIcon } from '../components/icons';
 import {
   bestStreak,
   countdownText,
@@ -160,38 +160,6 @@ export function HomeScreen({
   return (
     <section className="inici">
       <div className="franja-fitxes" aria-hidden="true" />
-      {/* El jugador, a dalt a l'esquerra; El Tauler, l'app d'escacs germana, a la dreta. */}
-      <header className="inici-cap">
-        <button
-          type="button"
-          className="secondary inici-jugador"
-          onClick={onHistory}
-          aria-label={cloud.user ? 'El teu historial (sincronitzat amb Google)' : 'El teu historial'}
-        >
-          {/* Amb compte de Google, la «G» sobre l'avatar: sincronitzat (sense ocupar lloc al capçal). */}
-          <span className="inici-avatar">
-            <PlayerAvatar name={profile.name} />
-            {cloud.user && (
-              <span className="avatar-google" title="Sincronitzat amb Google">
-                <GoogleMark />
-              </span>
-            )}
-          </span>
-          <span className="inici-jugador-text">
-            <strong>{profile.name}</strong>
-            <span className="muted small">
-              {calibrating ? 'calibrant el nivell' : `habilitat ${profile.rating}`}
-            </span>
-          </span>
-        </button>
-        <button type="button" className="secondary inici-historial" onClick={onHistory}>
-          <span aria-hidden="true">📊</span> Historial
-        </button>
-        <GoogleHeaderButton cloud={cloud} />
-        <a className="inici-tauler" href={TARGET_URL} aria-label={`Obre ${TARGET_NAME}, els escacs`} title={`${TARGET_NAME} · escacs`}>
-          <img src={`${import.meta.env.BASE_URL}eltauler-192.png`} alt="" width="44" height="44" />
-        </a>
-      </header>
       {cloud.error && (
         <p className="small points-negative inici-google-error" role="alert">
           {cloud.error}
@@ -199,19 +167,55 @@ export function HomeScreen({
       )}
 
       {/*
-       * El faristol de fusta, amb tres fitxes en ventall i el nom del joc en
-       * blanc: que es vegi d'entrada que és un joc de fitxes com el Rummikub.
+       * El faristol de fusta (el «dock»): a l'esquerra, tres fitxes en ventall
+       * i el nom del joc; a la dreta, el jugador (porta a l'historial), el botó
+       * d'historial, entrar amb Google i El Tauler, l'app d'escacs germana. Tot
+       * en una peça: dalt de tot no queda cap franja buida.
        */}
       <div className="rack inici-faristol">
-        <span className="inici-ventall" aria-hidden="true">
-          {VENTALL.map((tile) => (
-            <TileView key={tile.id} tile={tile} />
-          ))}
-        </span>
-        <div className="inici-nom">
-          <h1>Remigi</h1>
-          <p className="inici-inspirat">De la família del rummy</p>
-          <p>Tria com vols jugar</p>
+        <div className="inici-marca">
+          <span className="inici-ventall" aria-hidden="true">
+            {VENTALL.map((tile) => (
+              <TileView key={tile.id} tile={tile} />
+            ))}
+          </span>
+          <div className="inici-nom">
+            <h1>Remigi</h1>
+            <p className="inici-inspirat">De la família del rummy</p>
+            <p>Tria com vols jugar</p>
+          </div>
+        </div>
+        <div className="inici-dock">
+          <button
+            type="button"
+            className="inici-jugador"
+            onClick={onHistory}
+            aria-label={cloud.user ? 'El teu historial (sincronitzat amb Google)' : 'El teu historial'}
+          >
+            {/* Amb compte de Google, la «G» sobre l'avatar: sincronitzat. */}
+            <span className="inici-avatar">
+              <PlayerAvatar name={profile.name} />
+              {cloud.user && (
+                <span className="avatar-google" title="Sincronitzat amb Google">
+                  <GoogleMark />
+                </span>
+              )}
+            </span>
+            <span className="inici-jugador-text">
+              <strong>{profile.name}</strong>
+              <span className="small">{calibrating ? 'calibrant el nivell' : `habilitat ${profile.rating}`}</span>
+            </span>
+          </button>
+          <div className="inici-dock-botons">
+            <button type="button" className="inici-dock-boto" onClick={onHistory} aria-label="Historial" title="Historial">
+              <HistoryIcon />
+              <span className="inici-dock-etiqueta">Historial</span>
+            </button>
+            <GoogleHeaderButton cloud={cloud} />
+            <a className="inici-tauler" href={TARGET_URL} aria-label={`Obre ${TARGET_NAME}, els escacs`} title={`${TARGET_NAME} · escacs`}>
+              <img src={`${import.meta.env.BASE_URL}eltauler-192.png`} alt="" width="44" height="44" />
+            </a>
+          </div>
         </div>
       </div>
 
@@ -222,6 +226,7 @@ export function HomeScreen({
           * per a tothom. Tot el bàner porta a la partida (el botó principal
           * s'estén per sobre); a sota, «Com funciona» i la classificació.
           */}
+        <div className="inici-destacats">
         <div className="dia-boto mode-dia">
           <span className="dia-boto-lema">El teu nou divertiment diari, com el Paraulògic o el Wordle</span>
           <span className="dia-boto-icona" aria-hidden="true">
@@ -292,11 +297,16 @@ export function HomeScreen({
           */}
         <button type="button" className="tv-banner" onClick={onTv} aria-label="Obre la Remigi TV">
           <span className="tv-banner-icona" aria-hidden="true">
-            📺
+            <TvIcon />
           </span>
           <span className="tv-banner-text">
             <strong>Remigi TV</strong>
-            <small>
+            <small className="tv-banner-curt">
+              {tv.revisions > 0
+                ? `${tv.revisions} ${tv.revisions === 1 ? 'revisió' : 'revisions'} · jeroglífics amb estrelles`
+                : 'S’activa en acabar una partida'}
+            </small>
+            <small className="tv-banner-llarg">
               {tv.revisions > 0
                 ? `Repassa les teves partides amb l’Èlia i en Grau i fes-ne els jeroglífics per guanyar estrelles · ${tv.revisions} ${tv.revisions === 1 ? 'revisió' : 'revisions'}`
                 : 'S’activarà quan acabis una partida: lliga, partida del dia, repte o lliure.'}
@@ -309,6 +319,7 @@ export function HomeScreen({
             {tv.revisions > 0 ? 'Mira' : 'Obre'}
           </span>
         </button>
+        </div>
         <div className="inici-modes">
           <button type="button" className="mode-card mode-lliure" onClick={onFree} aria-label="Joc lliure">
             <span className="mode-icona" aria-hidden="true">

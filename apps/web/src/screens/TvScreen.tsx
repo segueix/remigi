@@ -23,6 +23,7 @@ import {
   StepForwardIcon,
   TrashIcon,
   VoiceIcon,
+  TvIcon,
 } from '../components/icons';
 import { createPianoPlayer, type PianoPlayer } from '../tv/piano';
 import { safeStorage, useMusicPrefs } from '../musica/useMusicPrefs';
@@ -254,7 +255,10 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
       <div className="franja-fitxes" aria-hidden="true" />
       <div className="row mode-cap">
         <h2>
-          <span aria-hidden="true">📺</span> Remigi TV
+          <span className="tv-titol-icona" aria-hidden="true">
+            <TvIcon />
+          </span>{' '}
+          Remigi TV
         </h2>
         <button type="button" className="secondary" onClick={onHome}>
           ← Inici

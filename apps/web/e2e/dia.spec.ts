@@ -91,7 +91,7 @@ test('l’enllaç compartit obre directament la partida del dia; a dalt de l’i
   // L'adreça queda neta: recarregar no hi torna.
   expect(page.url()).not.toContain('partida=dia');
   await page.goto('./');
-  await expect(page.locator('.inici-cap .inici-google')).toHaveText('Entra amb Google');
+  await expect(page.locator('.inici-faristol .inici-google')).toHaveText('Entra amb Google');
 });
 
 test('el bàner explica com funciona i porta a la classificació (avui, ahir, setmana, mes, ratxes i estrelles)', async ({ page }) => {

@@ -227,3 +227,21 @@ export const TrashIcon = () => (
     <path d="M6.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5l1-12.5" />
   </Icon>
 );
+
+/** Historial: un rellotge amb la fletxa que torna enrere (les partides d'abans). */
+export const HistoryIcon = () => (
+  <Icon>
+    <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+    <polyline points="3.5 3.5 3.5 8 8 8" />
+    <polyline points="12 7.5 12 12 15 14" />
+  </Icon>
+);
+
+/** La Remigi TV: una pantalla amb antenes i, a dins, una fitxa. */
+export const TvIcon = () => (
+  <Icon>
+    <rect x="2.5" y="7" width="19" height="13.5" rx="2.5" />
+    <polyline points="8 2.5 12 7 16 2.5" />
+    <rect x="9.5" y="10" width="5" height="7.5" rx="1" />
+  </Icon>
+);

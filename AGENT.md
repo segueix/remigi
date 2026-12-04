@@ -4041,3 +4041,23 @@ i «Música infinita» de l'inici i posar l'historial en un lloc més adient.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de l'inici, la TV, els modes i el perfil superades en local.
+
+### Inici: el faristol com a dock i els bàners de costat ✅ Feta (2026-12-04)
+
+Demanat pel jugador: el perfil, El Tauler i l'historial dins del faristol de
+«Remigi» (sense franja buida a dalt), icona pròpia per a l'historial i la TV,
+i a l'ordinador la partida del dia (més gran) al costat de la TV; al mòbil, un
+sota l'altre però amb les tres maneres de jugar a la vista.
+
+- [x] Fora el capçal (`.inici-cap`): el faristol (`.inici-faristol`) porta la
+      marca a l'esquerra i el dock a la dreta (`.inici-dock`: jugador,
+      historial amb `HistoryIcon`, entrar amb Google i El Tauler).
+- [x] `TvIcon` al bàner i al títol de la TV.
+- [x] `.inici-destacats`: a partir de 760 px, la partida del dia (1,75 fr) i
+      la TV (1 fr) de costat; al mòbil, un sota l'altre, la TV en una franja
+      prima i l'inici compactat (ventall petit, sense lema ni rellotge al bàner
+      del dia) perquè els tres modes surtin a la primera pantalla.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de l'inici, la partida del dia, la TV, els modes, el perfil i el
+canvi d'app superades en local.
