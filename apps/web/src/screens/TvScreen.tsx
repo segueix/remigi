@@ -50,7 +50,7 @@ import { QuizScreen } from './QuizScreen';
 import { LEVEL_NAMES, liveMove, newLiveGame, revealSteps, step, turnTiming, type BroadcastStep } from '../tv/broadcast';
 import { EMPTY_MEMORY, type CommentContext, type CommentMemory, type Line } from '../tv/commentary';
 import { replayStates, type Recording } from '../tv/recording';
-import { createAnnouncer, fetchAudioLocally, type Announcer, type VoiceMode } from '../tv/veus';
+import { MATXA, createAnnouncer, fetchAudioLocally, type Announcer, type VoiceMode } from '../tv/veus';
 
 /**
  * La Remigi TV: partides de Remigi retransmeses amb comentaris, com la Lliga
@@ -307,6 +307,14 @@ function readingMs(line: Line): number {
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** Moviments per endavant de què es preparen les veus (partida sencera i en directe). */
+const LOOKAHEAD = 3;
+
+/** Les frases d'un moviment que es diuen abans, durant o després de veure'l (vegeu `Line.at`). */
+function linesAt(step: BroadcastStep, when: 'abans' | 'durant' | 'després'): Line[] {
+  return step.comment.lines.filter((line) => (line.at ?? 'després') === when);
+}
+
 /** El faristol ordenat per número (i, a igual número, per color), amb els jokers al final. */
 function sortedByNumber(rack: readonly Tile[]): Tile[] {
   return [...rack].sort((a, b) => {
@@ -439,7 +447,8 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
   const [preparing, setPreparing] = useState<{ done: number; total: number; leftS?: number } | null>(
     plan ? { done: 0, total: 0 } : null,
   );
-  const [speaking, setSpeaking] = useState<number | null>(null);
+  /* Les frases que s'estan dient (o les últimes que s'han dit) i quina sona ara. */
+  const [caption, setCaption] = useState<{ lines: readonly Line[]; speaking: number | null } | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'cap' });
   const [stopped, setStopped] = useState('');
   const [waitingVoice, setWaitingVoice] = useState(false);
@@ -518,7 +527,7 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
       let done = 0;
       const since = performance.now();
       if (!started.current) setPreparing({ done: 0, total: script.length });
-      // Unes quantes alhora: Matxa respon en cua i així no es fa etern.
+      // Unes quantes alhora (una sessió de Matxa cadascuna); la frase que ha de sonar passa davant.
       const queue = [...script];
       const worker = async () => {
         for (let line = queue.shift(); line; line = queue.shift()) {
@@ -529,10 +538,9 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
           if (!started.current) setPreparing({ done, total: script.length, leftS });
         }
       };
-      await Promise.all([worker(), worker(), worker()]);
-      if (!started.current) startNow();
+      await Promise.all(Array.from({ length: MATXA.PARALLEL }, worker));
     })();
-  }, [plan, source, ensureStep, startNow]);
+  }, [plan, source, ensureStep]);
 
   /* La partida en directe, un cop acabada, també queda gravada a l'arxiu. */
   useEffect(() => {
@@ -562,22 +570,36 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
     let cancelled = false;
     const shownAt = Date.now();
     const run = async () => {
-      const lines =
+      /** Diu (o deixa llegir) unes frases, mostrant-les als subtítols. */
+      const say = async (said: readonly Line[]) => {
+        for (let i = 0; i < said.length && !cancelled; i++) {
+          const line = said[i];
+          setCaption({ lines: said, speaking: i });
+          if (voice === 'cap' || line.quiet) await wait(readingMs(line));
+          else await announcer.current?.speak(line.text, line.speaker);
+          if (!cancelled) await wait(250);
+        }
+        if (!cancelled && said.length > 0) setCaption({ lines: said, speaking: null });
+      };
+      /*
+       * En arribar aquí: la presentació del resum, el salt (l'Èlia explica què
+       * ha passat entremig) o l'anàlisi d'en Grau del moviment que s'acaba de
+       * veure, amb la jugada a la taula i les fitxes oblidades marcades.
+       */
+      const arrival =
         plan && position === 0
           ? plan.intro
           : jump && jump.at === position
             ? [jump.line]
-            : current?.comment.lines ?? [];
+            : current
+              ? linesAt(current, 'després')
+              : [];
       /*
        * Al resum, si el moviment següent no és un moment destacat, la taula salta
        * fins al pròxim (o fins al final) i l'Èlia diu què ha passat entremig.
        */
       if (plan && !shown.has(position) && position < (source.kind === 'arxiu' ? source.recording.moves.length : 0)) {
-        for (const line of lines) {
-          if (cancelled) return;
-          if (voice === 'cap' || line.quiet) await wait(readingMs(line));
-          else await announcer.current?.speak(line.text, line.speaker);
-        }
+        await say(arrival);
         if (cancelled) return;
         const target = plan.highlights.indexes.find((index) => index > position) ?? plan.states.length - 1;
         while (steps.current.length < target && ensureStep(steps.current.length)) {
@@ -590,19 +612,21 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
         return;
       }
       const next = ensureStep(position);
-      // Les frases del moviment següent es preparen mentre sonen aquestes.
-      for (const line of next?.comment.lines ?? []) {
-        if (!line.quiet) announcer.current?.prepare(line.text, line.speaker);
+      /*
+       * Les veus dels pròxims moviments es preparen mentre sonen aquestes (al
+       * resum ja s'han preparat totes abans de començar).
+       */
+      if (!plan) {
+        for (let ahead = 0; ahead < LOOKAHEAD; ahead++) {
+          const coming = ahead === 0 ? next : ensureStep(position + ahead);
+          if (!coming) break;
+          for (const line of coming.comment.lines) {
+            if (!line.quiet) announcer.current?.prepare(line.text, line.speaker);
+          }
+        }
       }
-      for (let i = 0; i < lines.length && !cancelled; i++) {
-        const line = lines[i];
-        setSpeaking(i);
-        if (voice === 'cap' || line.quiet) await wait(readingMs(line));
-        else await announcer.current?.speak(line.text, line.speaker);
-        if (!cancelled) await wait(250);
-      }
+      await say(arrival);
       if (cancelled) return;
-      setSpeaking(null);
       if (current?.move.type === 'play') {
         const left = turnTiming('jugada').holdPlay - (Date.now() - shownAt);
         if (left > 0) await wait(left);
@@ -612,10 +636,14 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
         setPlaying(false);
         return;
       }
+      // La presentació de la partida, abans del primer moviment.
+      await say(linesAt(next, 'abans'));
+      if (cancelled) return;
       // Al resum, abans d'una jugada que se t'ha escapat: ho veus?
       if (plan && plan.highlights.errors.has(position)) {
-        const ask = challengeLine(displayName(next.before.players[next.before.currentPlayer].name));
+        const ask = challengeLine(displayName(next.before.players[next.before.currentPlayer].name), position);
         setPhase({ kind: 'repte', left: CHALLENGE_SECONDS, ask });
+        setCaption({ lines: [ask], speaking: 0 });
         if (voice !== 'cap') await announcer.current?.speak(ask.text, ask.speaker);
         reveal.current = false;
         for (let tenths = CHALLENGE_SECONDS * 4; tenths > 0 && !cancelled && !reveal.current; tenths--) {
@@ -625,30 +653,38 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
         reveal.current = false;
         if (cancelled) return;
       }
-      if (next.move.type === 'draw') {
-        const timing = turnTiming(next.comment.error ? 'oblidada' : 'sense-jugada');
-        setPhase({ kind: 'ordena', by: 'numero', missed: new Set() });
-        await wait(timing.sortNumbers);
-        if (cancelled) return;
-        setPhase({ kind: 'ordena', by: 'color', missed: new Set(next.comment.error ? next.comment.missed : []) });
-        await wait(timing.sortColors);
-      } else {
-        const timing = turnTiming('jugada');
-        const onBoard = new Set(next.before.board.flat().map((tile) => tile.id));
-        const ids = new Set(next.after.board.flat().map((tile) => tile.id).filter((id) => !onBoard.has(id)));
-        setPhase({ kind: 'prepara', ids });
-        await wait(timing.prepare);
-        const boards = revealSteps(next.before.board, next.after.board);
-        let previous = onBoard;
-        for (let i = 0; i < boards.length; i++) {
+      /*
+       * El moviment i la narració de l'Èlia van alhora: mentre el jugador
+       * ordena el faristol o baixa les fitxes, es diu què fa. Si la frase és
+       * més llarga que l'animació, la taula s'espera amb la jugada a la vista.
+       */
+      const animate = async () => {
+        if (next.move.type === 'draw') {
+          const timing = turnTiming(next.comment.error ? 'oblidada' : 'sense-jugada');
+          setPhase({ kind: 'ordena', by: 'numero', missed: new Set() });
+          await wait(timing.sortNumbers);
           if (cancelled) return;
-          const board = boards[i];
-          const now = board.flat().map((tile) => tile.id);
-          setPhase({ kind: 'revela', board, ids, fresh: new Set(now.filter((id) => !previous.has(id))), step: i + 1, of: boards.length });
-          previous = new Set(now);
-          await wait(timing.reveal);
+          setPhase({ kind: 'ordena', by: 'color', missed: new Set(next.comment.error ? next.comment.missed : []) });
+          await wait(timing.sortColors);
+        } else {
+          const timing = turnTiming('jugada');
+          const onBoard = new Set(next.before.board.flat().map((tile) => tile.id));
+          const ids = new Set(next.after.board.flat().map((tile) => tile.id).filter((id) => !onBoard.has(id)));
+          setPhase({ kind: 'prepara', ids });
+          await wait(timing.prepare);
+          const boards = revealSteps(next.before.board, next.after.board);
+          let previous = onBoard;
+          for (let i = 0; i < boards.length; i++) {
+            if (cancelled) return;
+            const board = boards[i];
+            const now = board.flat().map((tile) => tile.id);
+            setPhase({ kind: 'revela', board, ids, fresh: new Set(now.filter((id) => !previous.has(id))), step: i + 1, of: boards.length });
+            previous = new Set(now);
+            await wait(timing.reveal);
+          }
         }
-      }
+      };
+      await Promise.all([animate(), say(linesAt(next, 'durant'))]);
       if (cancelled) return;
       setPhase({ kind: 'cap' });
       setJump(null);
@@ -709,7 +745,7 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
 
   function goTo(target: number) {
     setPlaying(false);
-    setSpeaking(null);
+    setCaption(null);
     setJump(null);
     announcer.current?.cancel();
     const index = Math.max(0, target);
@@ -831,13 +867,9 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
   };
 
   const lines =
-    phase.kind === 'repte'
-      ? [phase.ask]
-      : plan && position === 0
-        ? plan.intro
-        : jump && jump.at === position
-          ? [jump.line]
-          : current?.comment.lines ?? [];
+    caption?.lines ??
+    (plan && position === 0 ? plan.intro : jump && jump.at === position ? [jump.line] : current?.comment.lines ?? []);
+  const speaking = caption?.speaking ?? null;
 
   if (quiz) {
     return (
@@ -868,10 +900,12 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
       {preparing && (
         <div className="tv-preparant" role="status">
           <p>
-            <strong>Preparant el resum…</strong>{' '}
+            <strong>{preparing.total > 0 && preparing.done >= preparing.total ? 'Tot a punt.' : 'Preparant el resum…'}</strong>{' '}
             {preparing.total === 0
               ? 'Analitzant els moments de la partida.'
-              : voice === 'matxa'
+              : preparing.done >= preparing.total
+                ? 'Prem «Comença» quan vulguis.'
+                : voice === 'matxa'
                 ? `Veus a punt: ${preparing.done} de ${preparing.total}${
                     preparing.leftS === undefined
                       ? ''
@@ -884,12 +918,12 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
           {preparing.total > 0 && (
             <progress max={preparing.total} value={preparing.done} aria-label="Veus preparades" />
           )}
-          <button
-            type="button"
-            className="secondary"
-            onClick={startNow}
-          >
-            Comença ja
+          {preparing.total > 0 && preparing.done < preparing.total && (
+            <p className="muted small">Pots començar ja: el que falta es continua preparant mentre mires.</p>
+          )}
+          <button type="button" className="amb-icona" onClick={startNow}>
+            <PlayIcon />
+            Comença
           </button>
         </div>
       )}

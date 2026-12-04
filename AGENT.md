@@ -3918,3 +3918,23 @@ totes les proves de navegador superats en local.
 **Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i
 totes les proves de navegador superats en local.
 
+
+### Remigi TV: veus en paral·lel, «Comença» i explicacions sincronitzades ✅ Feta (2026-12-04)
+
+- [x] Veus: tres sessions de Matxa alhora (`MATXA.PARALLEL`) en lloc d'una
+      sola cua; la frase que ha de sonar passa davant de les que es preparen;
+      el temps màxim de 15 s compta des que la frase comença a sintetitzar-se
+      (abans, a la cua, les frases caducaven i sortia «Esperant la veu»). Els
+      símbols es diuen amb paraules (`speakable`).
+- [x] El resum comença a preparar les veus en obrir-lo (també des del final de
+      partida) i ja no arrenca sol: «Comença» comença amb el que hi ha a punt i
+      la resta es continua preparant en segon pla.
+- [x] Explicacions sincronitzades (`Line.at`): la narració de l'Èlia sona
+      mentre es mouen les fitxes; l'anàlisi d'en Grau, amb la jugada feta i
+      les fitxes marcades. Partida sencera i en directe: veus dels 3 moviments
+      següents preparades per endavant.
+- [x] Més varietat de frases (narració de cada jugada, sortides, errades,
+      poques fitxes, joker, resum, salts, «Ho veus?», presentació i final).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV superats en local.

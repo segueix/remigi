@@ -22,7 +22,7 @@ import {
   resumeRecording,
   type Recording,
 } from './recording';
-import { createAnnouncer, createMatxaClient, parseSse } from './veus';
+import { createAnnouncer, createMatxaClient, parseSse, speakable } from './veus';
 
 function t(color: TileColor, value: number, copy = 'a'): NumberTile {
   return { id: `${color}-${value}-${copy}`, kind: 'number', color, value };
@@ -197,8 +197,11 @@ describe('el comentarista', () => {
   it('presenta la partida al primer moviment', () => {
     const before = table([[t('red', 1)], [t('blue', 2)]]);
     const { comment } = run(before, { type: 'draw' }, EMPTY_MEMORY, 0);
-    expect(comment.lines[0]).toMatchObject({ speaker: 'elia' });
+    expect(comment.lines[0]).toMatchObject({ speaker: 'elia', at: 'abans' });
     expect(comment.lines[0].text).toContain('Anna i Bernat');
+    // La presentació es diu abans del primer moviment; la narració del moviment, mentre es fa.
+    expect(comment.lines.filter((line) => line.at === 'abans').map((line) => line.speaker)).toEqual(['elia', 'grau']);
+    expect(comment.lines.find((line) => !line.at || line.at === 'durant')?.at).toBe('durant');
   });
 
   it('robar sense jugada és rutina: es mostra però no es diu', () => {
@@ -256,8 +259,10 @@ describe('el comentarista', () => {
       type: 'play',
       board: [[t('red', 10), t('blue', 10), t('black', 10)]],
     });
-    expect(comment.lines[0].text).toBe('Anna fa la sortida amb un grup de tres 10: 30 punts.');
-    expect(comment.lines.some((line) => /només li queden 2 fitxes: l’1 blau i el 4 groc/.test(line.text))).toBe(true);
+    expect(comment.lines[0].text).toMatch(/Anna.*un grup de tres 10.*30 punts\./i);
+    // La narració va mentre es baixen les fitxes; l'anàlisi, després.
+    expect(comment.lines[0].at).toBe('durant');
+    expect(comment.lines.some((line) => /2 fitxes.*: l’1 blau i el 4 groc/.test(line.text) && !line.at)).toBe(true);
     expect(memory.lowTold.p1).toBe(2);
   });
 
@@ -314,6 +319,22 @@ describe('el comentarista', () => {
     for (const text of texts) {
       expect(text).not.toMatch(/undefined|null|NaN|  |baixa \.|baixa :/);
     }
+  });
+
+  it('les jugades es narren de maneres diferents, perquè la retransmissió no es faci monòtona', () => {
+    const recording = playedGame(4);
+    let memory = EMPTY_MEMORY;
+    let state = recording.start;
+    const openings = new Set<string>();
+    recording.moves.forEach((move, index) => {
+      const result = step(state, move, index, memory);
+      memory = result.memory;
+      state = result.step.after;
+      for (const line of result.step.comment.lines) {
+        if (line.at === 'durant') openings.add(line.text.split(' ').slice(0, 2).join(' ').replace(/[A-ZÀ-Ú][a-zà-ÿ’]+/g, 'X'));
+      }
+    });
+    expect(openings.size).toBeGreaterThanOrEqual(5);
   });
 });
 
@@ -461,6 +482,38 @@ describe('veus Matxa', () => {
     announcer.cancel();
     await speaking;
     expect(client.synthesize).toHaveBeenCalledTimes(1);
+  });
+
+  it('els símbols es diuen amb paraules', () => {
+    expect(speakable('Precisió del 90 %, Marta.')).toBe('Precisió del 90 per cent, Marta.');
+    expect(speakable('Partida del dia #12 · dilluns')).toBe('Partida del dia número 12, dilluns');
+  });
+
+  it('fa unes quantes frases alhora, i la que ha de sonar passa davant de les preparades', async () => {
+    const started: string[] = [];
+    const finish = new Map<string, (url: string) => void>();
+    const client = () => ({
+      synthesize: vi.fn(
+        (text: string) =>
+          new Promise<string>((resolve) => {
+            started.push(text);
+            finish.set(text, resolve);
+          }),
+      ),
+    });
+    const announcer = createAnnouncer('matxa', [client(), client()]);
+    for (const text of ['u', 'dos', 'tres', 'quatre']) announcer.prepare(text, 'elia');
+    // Dues sessions: dues frases alhora.
+    expect(started).toEqual(['u', 'dos']);
+    // «quatre» s'ha de dir ara: passa davant de «tres».
+    const ready = announcer.ready('quatre', 'elia');
+    void announcer.speak('quatre', 'elia');
+    finish.get('u')!('https://x/u.wav');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(started).toEqual(['u', 'dos', 'quatre']);
+    finish.get('quatre')!('https://x/4.wav');
+    expect(await ready).toBe(true);
+    announcer.cancel();
   });
 
   it('sense veu, el locutor no diu res ni fa cap crida', async () => {

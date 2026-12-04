@@ -12,6 +12,9 @@ import type { Speaker } from './commentary';
  *   2. /gradio_api/queue/join  fn 0 (text, accent, veu…) → comença la síntesi
  *   3. /gradio_api/queue/data  (flux SSE)              → URL del WAV generat
  *
+ * Es fan unes quantes frases alhora (`MATXA.PARALLEL`, una sessió cadascuna)
+ * i la que ha de sonar passa davant de les que es preparen per endavant.
+ *
  * Només Matxa: si no hi ha xarxa o el servei dorm, la retransmissió s'espera
  * i hi torna a provar fins que respon (com la Lliga de llegendes TV). Mai no
  * se sent la veu del dispositiu.
@@ -27,7 +30,25 @@ export const MATXA = {
   MAX_CHARS: 480,
   SYNTH_TIMEOUT_MS: 15000,
   CACHE_SIZE: 160,
+  /**
+   * Frases que se sintetitzen alhora, cadascuna amb la seva sessió de Gradio
+   * (dins d'una sessió, Gradio les fa d'una en una).
+   */
+  PARALLEL: 3,
 } as const;
+
+/**
+ * El text tal com l'ha de llegir Matxa: els símbols que la veu no sap dir
+ * es diuen amb paraules («90 %» → «90 per cent»).
+ */
+export function speakable(text: string): string {
+  return text
+    .replace(/\s*%/g, ' per cent')
+    .replace(/\s*·\s*/g, ', ')
+    .replace(/#(\d)/g, 'número $1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 /** La veu de Matxa de cada comentarista. */
 export const MATXA_SPEAKER: Record<Speaker, string> = { elia: 'elia', grau: 'grau' };
@@ -231,7 +252,7 @@ export async function fetchAudioLocally(url: string): Promise<string> {
 
 export function createAnnouncer(
   mode: VoiceMode,
-  client: MatxaClient = createMatxaClient(),
+  clients: MatxaClient | readonly MatxaClient[] = Array.from({ length: MATXA.PARALLEL }, () => createMatxaClient()),
   events: AnnouncerEvents = {},
 ): Announcer {
   let current = mode;
@@ -256,22 +277,68 @@ export function createAnnouncer(
         };
       }));
 
-  function synth(text: string, speaker: Speaker): Promise<string> {
+  /*
+   * La cua de síntesi. Cada client (una sessió de Gradio) fa una frase alhora,
+   * i la frase que ha de sonar ara (`speak`) passa davant de les que es
+   * preparen per endavant (`prepare`, `ready`). El temps màxim compta des que
+   * la frase comença a sintetitzar-se, no des que entra a la cua: així una
+   * cua llarga de preparació no fa caducar les frases.
+   */
+  const pool = Array.isArray(clients) ? [...clients] : [clients as MatxaClient];
+  const idle = pool.map((_, i) => i);
+  interface Job {
+    key: string;
+    text: string;
+    speaker: Speaker;
+    urgent: boolean;
+    resolve(url: string): void;
+    reject(error: unknown): void;
+  }
+  const queue: Job[] = [];
+
+  function pump() {
+    while (idle.length > 0 && queue.length > 0) {
+      const at = queue.findIndex((job) => job.urgent);
+      const job = queue.splice(at >= 0 ? at : 0, 1)[0];
+      const slot = idle.shift()!;
+      const controller = new AbortController();
+      withTimeout<string>(pool[slot].synthesize(speakable(job.text), job.speaker, controller.signal), MATXA.SYNTH_TIMEOUT_MS)
+        .then(job.resolve, (error: unknown) => {
+          controller.abort();
+          job.reject(error);
+        })
+        .finally(() => {
+          idle.push(slot);
+          pump();
+        });
+    }
+  }
+
+  function synth(text: string, speaker: Speaker, urgent: boolean): Promise<string> {
     const key = keyOf(text, speaker);
     let promise = cache.get(key);
-    if (!promise) {
-      const prefetch = events.prefetch;
-      const synthesized = withTimeout(client.synthesize(text, speaker), MATXA.SYNTH_TIMEOUT_MS);
-      promise = prefetch ? synthesized.then((url) => prefetch(url).catch(() => url)) : synthesized;
-      promise.catch(() => cache.delete(key));
-      cache.set(key, promise);
-      while (cache.size > MATXA.CACHE_SIZE) {
-        const oldest = cache.keys().next().value as string;
-        const evicted = cache.get(oldest);
-        cache.delete(oldest);
-        // Les còpies locals es deixen anar quan surten de la memòria cau.
-        void evicted?.then((url) => url.startsWith('blob:') && URL.revokeObjectURL(url)).catch(() => {});
+    if (promise) {
+      // Si encara és a la cua, ara passa davant.
+      if (urgent) {
+        const waiting = queue.find((job) => job.key === key);
+        if (waiting) waiting.urgent = true;
       }
+      return promise;
+    }
+    const synthesized = new Promise<string>((resolve, reject) => {
+      queue.push({ key, text, speaker, urgent, resolve, reject });
+    });
+    pump();
+    const prefetch = events.prefetch;
+    promise = prefetch ? synthesized.then((url) => prefetch(url).catch(() => url)) : synthesized;
+    promise.catch(() => cache.delete(key));
+    cache.set(key, promise);
+    while (cache.size > MATXA.CACHE_SIZE) {
+      const oldest = cache.keys().next().value as string;
+      const evicted = cache.get(oldest);
+      cache.delete(oldest);
+      // Les còpies locals es deixen anar quan surten de la memòria cau.
+      void evicted?.then((url) => url.startsWith('blob:') && URL.revokeObjectURL(url)).catch(() => {});
     }
     return promise;
   }
@@ -308,12 +375,12 @@ export function createAnnouncer(
 
   return {
     prepare(text, speaker) {
-      if (current === 'matxa') void synth(text, speaker).catch(() => {});
+      if (current === 'matxa') void synth(text, speaker, false).catch(() => {});
     },
     async ready(text, speaker) {
       if (current !== 'matxa') return true;
       try {
-        await synth(text, speaker);
+        await synth(text, speaker, false);
         return true;
       } catch {
         return false;
@@ -325,7 +392,7 @@ export function createAnnouncer(
       const stale = () => mine !== generation || current !== 'matxa';
       for (let attempt = 0; !stale(); attempt++) {
         try {
-          const url = await synth(text, speaker);
+          const url = await synth(text, speaker, true);
           if (stale()) return;
           if (attempt > 0) events.onWaiting?.(false);
           await playUrl(url);

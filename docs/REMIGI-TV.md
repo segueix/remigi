@@ -49,15 +49,18 @@ oblidades de 2 fitxes o més, amb `detectMissedChances` i la mateixa pantalla
 `QuizScreen` de la partida) i «Mira la partida sencera». Els botons de
 moviment van **de moment en moment**.
 
-**Preparat abans de començar**: en obrir el resum es calculen tots els
-moments, s'escriu el guió sencer (`summaryScript`: presentació, salts,
-«Ho veus?» i comentaris, en l'ordre en què es diran) i se'n sintetitzen les
-veus amb Matxa (tres alhora, `Announcer.ready`). Cada àudio es baixa a memòria
-(`fetchAudioLocally`, adreça `blob:`), així en sonar no s'espera ni Matxa ni
-la xarxa i les veus van seguides. La pantalla diu quantes veus hi ha a punt i
-quant falta (un resum d'unes 45 frases triga uns 2 minuts); «Comença ja» no
-espera la resta, que es continua preparant mentre es mira. La memòria cau de
-veus és de 160 frases.
+**Preparat abans de començar**: en obrir el resum (des del final de partida,
+l'historial o la llista de la TV) es calculen tots els moments, s'escriu el
+guió sencer (`summaryScript`: presentació, salts, «Ho veus?» i comentaris, en
+l'ordre en què es diran) i se'n comencen a sintetitzar les veus amb Matxa,
+tres alhora (`MATXA.PARALLEL`, una sessió de Gradio cadascuna) i en ordre.
+Cada àudio es baixa a memòria (`fetchAudioLocally`, adreça `blob:`), així en
+sonar no s'espera ni Matxa ni la xarxa. La pantalla diu quantes veus hi ha a
+punt i quant falta; el resum **no comença sol**: es prem «Comença» quan es
+vol, i comença amb el que ja hi ha mentre la resta es continua preparant en
+segon pla. La frase que ha de sonar ara passa davant de les que es preparen
+(`speak` és urgent; `prepare` i `ready`, no). La memòria cau de veus és de
+160 frases.
 
 Els moments es calculen amb la precisió en acabar la partida
 (`computeAccuracy` → `moments`: moviment, tipus i fitxes) i es desen a l'arxiu;
@@ -91,6 +94,21 @@ franja d'estat (`.tv-estat`) explica a cada moment què fa el jugador.
   (2,2 s); després la taula canvia **grup a grup** (1,4 s cada grup nou o
   modificat, amb les fitxes noves ressaltades) i la jugada final es queda a la
   vista 3,5 s. Si les veus encara parlen, s'esperen.
+
+**Explicacions sincronitzades amb el moviment** (`Line.at`): cada frase sap
+quan s'ha de dir respecte del moviment que comenta.
+
+- `abans`: la presentació (i, al resum, el salt i la pregunta «Ho veus?»).
+- `durant`: la narració de l'Èlia («Bernat baixa una escala blava…», «Rosa
+  roba») sona **mentre** el jugador ordena el faristol o baixa les fitxes; si
+  la frase és més llarga que l'animació, la taula s'espera amb la jugada a la
+  vista.
+- després (per defecte): l'anàlisi d'en Grau (jugada oblidada o curta, poques
+  fitxes, joker, resum, final) amb la jugada ja feta i les fitxes que es
+  podien baixar marcades.
+
+A la partida sencera i en directe, les veus dels 3 moviments següents
+(`LOOKAHEAD`) es preparen mentre sona l'actual.
 
 **Noms**: els noms compostos dels bots es llegeixen separats («MariaRosa» →
 «Maria Rosa», `displayName` a `tv/describe.ts`), a la pantalla i a les veus.
@@ -135,6 +153,10 @@ errors ni límits, amb un sostre de 20.000 nodes) per a qui tenia el torn.
   - **Resum** cada 8 moviments: fitxes al sac, qui va al davant i qui encara
     no ha sortit. Al final, amb quantes fitxes es queda cadascú i les errades.
 - Robar sense jugada és rutina: surt a la pantalla però no es diu en veu alta.
+- **Varietat**: cada tipus de frase té de 3 a 8 maneres de dir-se (narració
+  de cada jugada, sortides, jugades oblidades i curtes, poques fitxes, joker,
+  resum de la partida, salts del resum, «Ho veus?», presentació i final), i
+  es tria pel número de moviment perquè no es repeteixi seguida.
 - Tot és determinista: la mateixa partida dona els mateixos comentaris.
 
 ### Partides del jugador
@@ -183,7 +205,9 @@ d'El Tauler. La frase següent es prepara mentre sona l'anterior.
 frase), la retransmissió s'espera («Esperant la veu de Matxa…») i hi torna a
 provar al cap de 2, 4, 8 i després cada 15 s, fins que respon, com la Lliga de
 llegendes TV. Posar pausa o sortir talla l'espera. També es poden apagar les
-veus (`remigi:tv-veu` = `cap`).
+veus (`remigi:tv-veu` = `cap`). Els símbols que la veu no sap llegir es
+diuen amb paraules abans d'enviar el text (`speakable`: «90 %» → «90 per
+cent»).
 
 ## Música
 
