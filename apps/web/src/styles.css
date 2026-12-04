@@ -7544,3 +7544,29 @@ button.amb-icona {
     display: none;
   }
 }
+
+/* Un nom llarg no empeny els botons del dock fora del faristol: es retalla. */
+.inici-faristol .inici-jugador {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.inici-faristol .inici-jugador-text {
+  min-width: 0;
+}
+
+.inici-faristol .inici-jugador-text strong {
+  display: block;
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inici-dock {
+  min-width: 0;
+}
+
+.inici-dock-botons {
+  flex: none;
+}
