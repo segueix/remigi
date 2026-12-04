@@ -105,9 +105,15 @@ Sempre **melodies relaxants només de piano** (`tv/piano.ts`), compostes de nou
 per a cada retransmissió a partir d'una llavor: tonalitat major tranquil·la,
 52–66 ppm, setze compassos amb forma A A′ B A sobre progressions amables
 (I–V–vi–IV, I–vi–IV–V…), la mà esquerra en arpegis suaus i la dreta cantant
-notes de l'acord i passos de l'escala. El piano se sintetitza aquí mateix
-(parcials amb caiguda exponencial i una reverberació suau) en un bucle
-circular, sense fitxers ni xarxa, al 35 % del volum de «Música infinita».
+notes de l'acord i passos de l'escala. El so és el **mateix piano que
+l'Skagenerator**: el piano vertical gravat «Upright Nr1» de la VSCO 2 CE
+(llicència CC0), 22 gravacions de Do2 a Do7 (cada Do i Sol, dinàmiques mf i f)
+a `apps/web/public/tv/piano/`, generades amb `node tools/mostres-piano.mjs`
+(cal `ffmpeg`). Cada nota fa sonar la gravació més propera afinada a l'altura
+que toca (la forta a partir de 0,7 d'intensitat), amb l'apagador en aixecar el
+dit i una reverberació suau, en un bucle circular, al 35 % del volum de
+«Música infinita». Les gravacions (~1 MB) es baixen el primer cop que sona la
+música i el service worker les desa; si no es poden carregar, no sona res.
 Segueix la mateixa preferència de música (sí/no).
 
 ## Controls

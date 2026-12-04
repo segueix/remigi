@@ -3850,3 +3850,16 @@ proves de navegador de la TV superats en local.
 - [2026-12-04] La causa principal dels tancaments era la recàrrega del service
   worker en arribar una versió nova a mitja retransmissió — ara s'ajorna fins
   que se surt de la TV.
+
+### Remigi TV: piano gravat de l'Skagenerator ✅ Feta (2026-12-04)
+
+- [x] La música de piano de la TV deixa la síntesi additiva i toca amb el
+      piano vertical gravat de l'Skagenerator (VSCO 2 CE, CC0): 22 mostres MP3
+      a `apps/web/public/tv/piano/`, generades amb `tools/mostres-piano.mjs`.
+      La composició (`composePiano`) no canvia.
+- [x] `renderPiano`/`renderPianoAsync` reben les gravacions; el reproductor
+      les baixa una sola vegada (`loadPianoSamples`).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV superats en local.
+

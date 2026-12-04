@@ -1,6 +1,6 @@
 /**
  * La música de fons de la Remigi TV: melodies relaxants només de piano,
- * compostes i sintetitzades aquí mateix (sense fitxers d'àudio ni xarxa).
+ * compostes aquí mateix i tocades amb un piano de debò.
  *
  * Cada retransmissió en compon una de nova a partir d'una llavor: tonalitat
  * major tranquil·la, tempo lent (52–66 ppm), una progressió d'acords amable,
@@ -8,9 +8,12 @@
  * notes de l'acord i passos de l'escala, amb forma A A′ B A. Tot és piano:
  * cap altre instrument, cap percussió.
  *
- * El so és un piano additiu (parcials amb una caiguda exponencial, els
- * aguts s'apaguen abans) amb una reverberació suau, escrit en un bucle
- * circular perquè la peça es repeteixi sense tall.
+ * El so és el mateix piano que l'Skagenerator: el piano vertical gravat de la
+ * VSCO 2 CE (CC0), en mostres de Do2 a Do7 cada Do i Sol i en dues dinàmiques
+ * (`public/tv/piano/`, generades amb `tools/mostres-piano.mjs`). Cada nota
+ * fa sonar la gravació més propera, afinada a l'altura que toca, i la peça
+ * s'escriu amb una reverberació suau en un bucle circular perquè es repeteixi
+ * sense tall.
  */
 
 export interface PianoNote {
@@ -170,32 +173,67 @@ export function composePiano(seed: number): PianoPiece {
   return { seed, keyName: key.name, bpm, bars: 16, seconds, notes };
 }
 
-/* ---------- Síntesi ---------- */
+/* ---------- Mostres del piano ---------- */
 
-/** Parcials del piano (relatius) i com s'apaguen. */
-const PARTIALS = [1, 0.5, 0.3, 0.18, 0.1, 0.06];
+/** Una gravació del piano: la nota on es va gravar i el so (mono). */
+export interface PianoSample {
+  /** Nota MIDI de la gravació. */
+  midi: number;
+  /** `true` per a la dinàmica forta (f), `false` per a la mitjana (mf). */
+  loud: boolean;
+  rate: number;
+  data: Float32Array;
+}
+
+/** Les gravacions que hi ha a `public/tv/piano/` (Do i Sol, de Do2 a Do7). */
+export const PIANO_SAMPLE_FILES: readonly { file: string; midi: number; loud: boolean }[] = [
+  'C2', 'G2', 'C3', 'G3', 'C4', 'G4', 'C5', 'G5', 'C6', 'G6', 'C7',
+].flatMap((name) => {
+  const midi = (Number(name.slice(1)) + 1) * 12 + (name[0] === 'G' ? 7 : 0);
+  return [false, true].map((loud) => ({ file: `${name}-${loud ? 'f' : 'mf'}.mp3`, midi, loud }));
+});
+
+/** Les notes a partir d'aquesta intensitat fan sonar la gravació forta. */
+const LOUD_FROM = 0.7;
+
+/** Durada de l'apagada de la nota quan s'aixeca el dit (l'apagador), en segons. */
+const RELEASE = 0.35;
+
+/** La gravació per tocar una nota: la de la dinàmica que toca, de l'altura més propera. */
+function sampleFor(samples: readonly PianoSample[], midi: number, vel: number): PianoSample | undefined {
+  const loud = vel >= LOUD_FROM;
+  const layer = samples.some((s) => s.loud === loud) ? samples.filter((s) => s.loud === loud) : samples;
+  let best: PianoSample | undefined;
+  for (const sample of layer) {
+    if (!best || Math.abs(sample.midi - midi) < Math.abs(best.midi - midi)) best = sample;
+  }
+  return best;
+}
+
+/* ---------- Render ---------- */
 
 /**
- * Sintetitza la peça en un bucle circular de `seconds` (mono). Les cues de
- * les últimes notes continuen al principi, així el bucle no té tall.
+ * Escriu la peça en un bucle circular de `seconds` (mono). Les cues de les
+ * últimes notes continuen al principi, així el bucle no té tall.
  */
-export function renderPiano(piece: PianoPiece, sampleRate = 22050): Float32Array {
-  const work = synthesize(piece, sampleRate);
+export function renderPiano(piece: PianoPiece, samples: readonly PianoSample[], sampleRate = 22050): Float32Array {
+  const work = synthesize(piece, samples, sampleRate);
   let next = work.next();
   while (!next.done) next = work.next();
   return next.value;
 }
 
 /**
- * La mateixa síntesi, a trossos: cada tros dura com a molt `budgetMs` i entre
+ * El mateix render, a trossos: cada tros dura com a molt `budgetMs` i entre
  * tros i tros es deixa respirar la pantalla. `cancelled()` atura la feina.
  */
 export async function renderPianoAsync(
   piece: PianoPiece,
+  samples: readonly PianoSample[],
   sampleRate = 22050,
   { budgetMs = 8, cancelled = () => false }: { budgetMs?: number; cancelled?: () => boolean } = {},
 ): Promise<Float32Array | null> {
-  const work = synthesize(piece, sampleRate);
+  const work = synthesize(piece, samples, sampleRate);
   for (;;) {
     const until = performance.now() + budgetMs;
     let next = work.next();
@@ -206,41 +244,34 @@ export async function renderPianoAsync(
   }
 }
 
-/** La síntesi, que s'atura (`yield`) després de cada nota i de cada pas de la reverberació. */
-function* synthesize(piece: PianoPiece, sampleRate: number): Generator<void, Float32Array, void> {
+/** El render, que s'atura (`yield`) després de cada nota i de cada pas de la reverberació. */
+function* synthesize(piece: PianoPiece, samples: readonly PianoSample[], sampleRate: number): Generator<void, Float32Array, void> {
   const length = Math.round(piece.seconds * sampleRate);
   const data = new Float32Array(length);
   const beatSec = 60 / piece.bpm;
+  const release = Math.round(RELEASE * sampleRate);
   for (const note of piece.notes) {
-    const hz = 440 * Math.pow(2, (note.midi - 69) / 12);
+    const sample = sampleFor(samples, note.midi, note.vel);
+    if (!sample) continue;
+    // Quant avança la gravació per cada mostra de sortida: l'afinació i el canvi de freqüència.
+    const step = Math.pow(2, (note.midi - sample.midi) / 12) * (sample.rate / sampleRate);
     const start = Math.round(note.beat * beatSec * sampleRate);
-    const total = Math.round(note.ring * 1.4 * sampleRate);
-    // Les notes greus una mica més fortes, les agudes més suaus (com un piano real).
-    const gain = 0.11 * note.vel * (note.midi < 55 ? 1.1 : note.midi > 76 ? 0.8 : 1);
-    for (let k = 0; k < PARTIALS.length; k++) {
-      const f = hz * (k + 1) * (1 + 0.0004 * k * k); // una mica d'inharmonicitat
-      if (f >= sampleRate / 2) break;
-      const amp = gain * PARTIALS[k];
-      const tau = note.ring / (1 + k * 0.9);
-      const decay = Math.exp(-1 / (tau * sampleRate));
-      const step = (2 * Math.PI * f) / sampleRate;
-      // Oscil·lador recursiu (sin(n·w) = 2cos(w)·sin((n-1)·w) - sin((n-2)·w)):
-      // el mateix sinus sense cridar Math.sin a cada mostra.
-      const turn = 2 * Math.cos(step);
-      let previous = -Math.sin(step);
-      let wave = 0;
-      let env = amp;
-      let j = start % length;
-      for (let i = 0; i < total; i++) {
-        // Atac de piano: uns pocs mil·lisegons.
-        data[j] += (i < 60 ? (env * i) / 60 : env) * wave;
-        const following = turn * wave - previous;
-        previous = wave;
-        wave = following;
-        env *= decay;
-        if (env < 1e-5) break;
-        if (++j >= length) j = 0;
-      }
+    const held = Math.round(note.ring * 1.4 * sampleRate);
+    const total = Math.min(held + release, Math.floor((sample.data.length - 1) / step));
+    // Dins de cada dinàmica, la intensitat fa la resta.
+    const gain = 0.5 + 0.5 * note.vel;
+    const source = sample.data;
+    let j = start % length;
+    let position = 0;
+    for (let i = 0; i < total; i++) {
+      const k = Math.floor(position);
+      const frac = position - k;
+      const value = source[k] + (source[k + 1] - source[k]) * frac;
+      // En aixecar el dit, l'apagador la fa callar a poc a poc.
+      const damper = i < held ? 1 : 0.5 + 0.5 * Math.cos(((i - held) / release) * Math.PI);
+      data[j] += value * gain * damper;
+      position += step;
+      if (++j >= length) j = 0;
     }
     yield;
   }
@@ -289,9 +320,35 @@ export interface PianoPlayer {
   dispose(): void;
 }
 
-/** Un reproductor de Web Audio; sense Web Audio, no sona res (i no passa res). */
-export function createPianoPlayer(): PianoPlayer {
+/**
+ * Baixa i descodifica les gravacions del piano. Les que no es poden carregar
+ * es descarten; si no n'arriba cap, falla.
+ */
+export async function loadPianoSamples(context: BaseAudioContext, baseUrl: string): Promise<PianoSample[]> {
+  const loaded = await Promise.all(
+    PIANO_SAMPLE_FILES.map(async ({ file, midi, loud }): Promise<PianoSample | null> => {
+      try {
+        const response = await fetch(baseUrl + file);
+        if (!response.ok) return null;
+        const buffer = await context.decodeAudioData(await response.arrayBuffer());
+        return { midi, loud, rate: buffer.sampleRate, data: buffer.getChannelData(0).slice() };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const samples = loaded.filter((sample): sample is PianoSample => sample !== null);
+  if (!samples.length) throw new Error('No s’ha pogut carregar el piano');
+  return samples;
+}
+
+/**
+ * Un reproductor de Web Audio; sense Web Audio o sense les gravacions del
+ * piano, no sona res (i no passa res).
+ */
+export function createPianoPlayer(baseUrl = `${import.meta.env.BASE_URL}tv/piano/`): PianoPlayer {
   let context: AudioContext | null = null;
+  let samples: Promise<PianoSample[]> | null = null;
   let source: AudioBufferSourceNode | null = null;
   let gain: GainNode | null = null;
   let token = 0;
@@ -324,12 +381,19 @@ export function createPianoPlayer(): PianoPlayer {
       try {
         context ??= new Ctor();
         if (context.state === 'suspended') await context.resume().catch(() => {});
+        // Les gravacions es baixen una sola vegada (i el service worker les desa).
+        samples ??= loadPianoSamples(context, baseUrl).catch((error) => {
+          samples = null;
+          throw error;
+        });
+        const recordings = await samples;
+        if (mine !== token || !context) return null;
         const piece = composePiano(seed);
-        // A trossos, perquè la síntesi no aturi la pantalla.
-        const samples = await renderPianoAsync(piece, 22050, { cancelled: () => mine !== token });
-        if (!samples || mine !== token || !context) return null;
-        const buffer = context.createBuffer(1, samples.length, 22050);
-        buffer.getChannelData(0).set(samples);
+        // A trossos, perquè el render no aturi la pantalla.
+        const audio = await renderPianoAsync(piece, recordings, 22050, { cancelled: () => mine !== token });
+        if (!audio || mine !== token || !context) return null;
+        const buffer = context.createBuffer(1, audio.length, 22050);
+        buffer.getChannelData(0).set(audio);
         source = context.createBufferSource();
         source.buffer = buffer;
         source.loop = true;
