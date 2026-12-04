@@ -45,7 +45,8 @@ import {
   summaryScript,
   type Highlights,
 } from '../tv/highlights';
-import { detectMissedChances, type MissedChance } from '../game/missedChances';
+import { detectMissedChances, missKey, type MissedChance, type PuzzleOutcome } from '../game/missedChances';
+import { JEROGLIFIC_GAP, OFFER_SECONDS, declineLine, offerLine, puzzleOf, verdictLine } from '../tv/jeroglifics';
 import { QuizScreen } from './QuizScreen';
 import { LEVEL_NAMES, liveMove, newLiveGame, revealSteps, step, turnTiming, type BroadcastStep } from '../tv/broadcast';
 import { EMPTY_MEMORY, type CommentContext, type CommentMemory, type Line } from '../tv/commentary';
@@ -333,7 +334,8 @@ type Phase =
   | { kind: 'ordena'; by: 'numero' | 'color'; missed: ReadonlySet<string> }
   | { kind: 'prepara'; ids: ReadonlySet<string> }
   | { kind: 'revela'; board: Meld[]; ids: ReadonlySet<string>; fresh: ReadonlySet<string>; step: number; of: number }
-  | { kind: 'repte'; left: number; ask: Line };
+  | { kind: 'repte'; left: number; ask: Line }
+  | { kind: 'jeroglific'; left: number; ask: Line };
 
 /** Que la pantalla no s'apagui mentre es mira (si el navegador ho permet). */
 function keepScreenOn(): () => void {
@@ -438,6 +440,18 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
   /* Els jeroglífics de la partida (al final del resum). */
   const [quiz, setQuiz] = useState<MissedChance[] | null>(null);
   const [quizNotice, setQuizNotice] = useState('');
+  /*
+   * Els jeroglífics de la repetició (vegeu `tv/jeroglifics.ts`): el de cada
+   * moviment (calculat un sol cop), els que ja s'han ofert (per no repetir el
+   * mateix torn rere torn), la resposta a la pregunta del mig de la pantalla i
+   * el jeroglífic que s'està fent.
+   */
+  const puzzles = useRef(new Map<number, MissedChance | null>());
+  const offered = useRef(new Map<string, number>());
+  const lastOffer = useRef(Number.NEGATIVE_INFINITY);
+  const answer = useRef<((yes: boolean) => void) | null>(null);
+  const [puzzle, setPuzzle] = useState<{ miss: MissedChance; playerId: string; name: string; turn: number } | null>(null);
+  const finishPuzzle = useRef<((outcome: PuzzleOutcome) => void) | null>(null);
   /* Els passos calculats fins ara, i la memòria del comentarista després de cada un. */
   const steps = useRef<BroadcastStep[]>([]);
   const memories = useRef<CommentMemory[]>([EMPTY_MEMORY]);
@@ -493,6 +507,54 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
     [source, start, context, plan, shown],
   );
 
+  /** El jeroglífic que es podria fer abans del moviment `index` (només a les repeticions). */
+  const puzzleAt = useCallback(
+    (index: number): MissedChance | null => {
+      if (source.kind !== 'arxiu') return null;
+      // Al resum, només a les errades del jugador (on hi havia el «Ho veus?»).
+      if (plan && !plan.highlights.errors.has(index)) return null;
+      if (!puzzles.current.has(index)) {
+        const at = index < steps.current.length ? steps.current[index] : null;
+        if (!at) return null;
+        puzzles.current.set(index, puzzleOf(at));
+      }
+      return puzzles.current.get(index) ?? null;
+    },
+    [source, plan],
+  );
+
+  /** L'anunci d'en Grau per al jeroglífic del moviment `index`. */
+  const offerLineAt = useCallback(
+    (index: number): Line | null => {
+      const miss = puzzleAt(index);
+      if (!miss) return null;
+      const before = steps.current[index].before;
+      const player = before.players[before.currentPlayer];
+      return offerLine(displayName(player.name), miss.tilesUsed, player.id === context.focusId, index);
+    },
+    [puzzleAt, context],
+  );
+
+  /*
+   * Si s'ofereix el jeroglífic ara: el mateix jeroglífic (les mateixes fitxes)
+   * no es torna a oferir torn rere torn, i a la partida sencera n'hi ha com a
+   * molt un cada `JEROGLIFIC_GAP` moviments. Tornant enrere es torna a oferir.
+   */
+  const shouldOffer = useCallback(
+    (index: number): MissedChance | null => {
+      const miss = puzzleAt(index);
+      if (!miss) return null;
+      const key = missKey(miss);
+      const seen = offered.current.get(key);
+      if (seen !== undefined && seen !== index) return null;
+      if (seen === undefined && !plan && index > lastOffer.current && index - lastOffer.current < JEROGLIFIC_GAP) return null;
+      offered.current.set(key, index);
+      lastOffer.current = index;
+      return miss;
+    },
+    [puzzleAt, plan],
+  );
+
   /*
    * El resum es prepara sencer abans de començar: es calculen tots els moments,
    * s'escriu el guió (totes les frases, en ordre) i se'n sintetitzen i baixen
@@ -521,8 +583,13 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
           until = performance.now() + 30;
         }
       }
-      const script = summaryScript(plan.states, moves, plan.intro, plan.highlights, (index) =>
-        index < steps.current.length ? steps.current[index].comment.lines : [],
+      const script = summaryScript(
+        plan.states,
+        moves,
+        plan.intro,
+        plan.highlights,
+        (index) => (index < steps.current.length ? steps.current[index].comment.lines : []),
+        offerLineAt,
       );
       let done = 0;
       const since = performance.now();
@@ -540,7 +607,7 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
       };
       await Promise.all(Array.from({ length: MATXA.PARALLEL }, worker));
     })();
-  }, [plan, source, ensureStep]);
+  }, [plan, source, ensureStep, offerLineAt]);
 
   /* La partida en directe, un cop acabada, també queda gravada a l'arxiu. */
   useEffect(() => {
@@ -623,6 +690,8 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
           for (const line of coming.comment.lines) {
             if (!line.quiet) announcer.current?.prepare(line.text, line.speaker);
           }
+          const offer = offerLineAt(position + ahead);
+          if (offer) announcer.current?.prepare(offer.text, offer.speaker);
         }
       }
       await say(arrival);
@@ -639,8 +708,54 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
       // La presentació de la partida, abans del primer moviment.
       await say(linesAt(next, 'abans'));
       if (cancelled) return;
+      /*
+       * Un jeroglífic: el jugador robarà havent-hi una jugada que val la pena.
+       * La TV s'atura, en Grau ho anuncia i al mig de la pantalla es pregunta
+       * si es vol fer. Si no (o passat el temps), seguim; si sí, l'espectador
+       * el fa i en Grau diu si l'ha resolt.
+       */
+      const miss = shouldOffer(position);
+      if (miss) {
+        const ask = offerLineAt(position)!;
+        const player = next.before.players[next.before.currentPlayer];
+        const reply: { yes: boolean | null } = { yes: null };
+        answer.current = (choice) => {
+          reply.yes = choice;
+          announcer.current?.cancel(); // es pot respondre sense esperar que acabi de parlar
+        };
+        setPhase({ kind: 'jeroglific', left: OFFER_SECONDS, ask });
+        setCaption({ lines: [ask], speaking: 0 });
+        if (voice !== 'cap') {
+          // Els veredictes possibles, a punt per quan acabi.
+          for (const outcome of ['resolt', 'curt', 'ensenyat'] as const) {
+            const line = verdictLine(outcome, miss.tilesUsed, position);
+            announcer.current?.prepare(line.text, line.speaker);
+          }
+          await announcer.current?.speak(ask.text, ask.speaker);
+        }
+        for (let tenths = OFFER_SECONDS * 4; tenths > 0 && !cancelled && reply.yes === null; tenths--) {
+          setPhase({ kind: 'jeroglific', left: Math.ceil(tenths / 4), ask });
+          await wait(250);
+        }
+        answer.current = null;
+        if (cancelled) return;
+        setPhase({ kind: 'cap' });
+        if (reply.yes) {
+          const outcome = await new Promise<PuzzleOutcome>((finish) => {
+            finishPuzzle.current = finish;
+            setPuzzle({ miss, playerId: player.id, name: player.name, turn: position + 1 });
+          });
+          finishPuzzle.current = null;
+          setPuzzle(null);
+          if (cancelled) return;
+          await say([verdictLine(outcome, miss.tilesUsed, position)]);
+        } else {
+          await say([declineLine(position)]);
+        }
+        if (cancelled) return;
+      }
       // Al resum, abans d'una jugada que se t'ha escapat: ho veus?
-      if (plan && plan.highlights.errors.has(position)) {
+      if (plan && plan.highlights.errors.has(position) && !miss) {
         const ask = challengeLine(displayName(next.before.players[next.before.currentPlayer].name), position);
         setPhase({ kind: 'repte', left: CHALLENGE_SECONDS, ask });
         setCaption({ lines: [ask], speaking: 0 });
@@ -701,10 +816,14 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
     });
     return () => {
       cancelled = true;
+      answer.current = null;
+      finishPuzzle.current?.('abandonat');
+      finishPuzzle.current = null;
+      setPuzzle(null);
       announcer.current?.cancel();
       setPhase({ kind: 'cap' });
     };
-  }, [playing, position, current, ensureStep, voice, state, plan, shown, jump, source]);
+  }, [playing, position, current, ensureStep, voice, state, plan, shown, jump, source, shouldOffer, offerLineAt]);
 
   /*
    * La música de fons: sempre una melodia relaxant de piano, composta de nou
@@ -812,7 +931,9 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
   }, [phase]);
   const turnName = turnPlayer ? displayName(turnPlayer.name) : '';
   const status =
-    phase.kind === 'repte'
+    phase.kind === 'jeroglific'
+      ? `Jeroglífic! ${turnName} robarà, però hi havia jugada.`
+      : phase.kind === 'repte'
       ? `Ho veus, ${turnName}? Busca la jugada: ${phase.left} s`
       : phase.kind === 'ordena'
       ? phase.by === 'numero'
@@ -870,6 +991,27 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
     caption?.lines ??
     (plan && position === 0 ? plan.intro : jump && jump.at === position ? [jump.line] : current?.comment.lines ?? []);
   const speaking = caption?.speaking ?? null;
+
+  if (puzzle) {
+    const yours = focusPlayer?.id === puzzle.playerId;
+    const finish = (outcome: PuzzleOutcome) => finishPuzzle.current?.(outcome);
+    return (
+      <QuizScreen
+        key={puzzle.turn}
+        misses={[puzzle.miss]}
+        playerName={puzzle.name}
+        heading={
+          yours
+            ? `al moviment ${puzzle.turn} vas robar`
+            : `al moviment ${puzzle.turn} ${displayName(puzzle.name)} va robar`
+        }
+        rackLabel={yours ? 'El teu faristol' : `Faristol de ${displayName(puzzle.name)}`}
+        closeLabel="Torna a la Remigi TV"
+        onClose={() => finish('abandonat')}
+        onResult={finish}
+      />
+    );
+  }
 
   if (quiz) {
     return (
@@ -937,6 +1079,26 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
             </button>
           )}
         </p>
+      )}
+
+      {phase.kind === 'jeroglific' && (
+        <div className="tv-jeroglific" role="dialog" aria-modal="false" aria-labelledby="tv-jeroglific-titol">
+          <div className="tv-jeroglific-caixa">
+            <h3 id="tv-jeroglific-titol">
+              <span aria-hidden="true">🧩</span> Jeroglífic!
+            </h3>
+            <p>{phase.ask.text}</p>
+            <div className="row">
+              <button type="button" onClick={() => answer.current?.(true)}>
+                Sí, el vull fer
+              </button>
+              <button type="button" className="secondary" onClick={() => answer.current?.(false)}>
+                No, segueix
+              </button>
+            </div>
+            <p className="muted small">La retransmissió continua sola en {phase.left} s.</p>
+          </div>
+        </div>
       )}
 
       {plan && finished && position === steps.current.length && !playing && (

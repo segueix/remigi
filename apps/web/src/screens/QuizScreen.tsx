@@ -9,6 +9,7 @@ import {
   solutionTileIds,
   stateFromMiss,
   type MissedChance,
+  type PuzzleOutcome,
 } from '../game/missedChances';
 import {
   findAutoMeldIndex,
@@ -31,6 +32,15 @@ interface Props {
   /** Rètol del botó de sortir: on tornes depèn d'on vens (resum o partida). */
   closeLabel: string;
   onClose(): void;
+  /**
+   * Un jeroglífic de la Remigi TV: en lloc de la pantalla final, en acabar (o
+   * en sortir) es diu com ha anat i la retransmissió continua.
+   */
+  onResult?(outcome: PuzzleOutcome): void;
+  /** Què va passar en aquell torn (per defecte, «al torn N vas robar»). */
+  heading?: string;
+  /** De qui és el faristol (per defecte, «El teu faristol»). */
+  rackLabel?: string;
 }
 
 /** Com està cada oportunitat: buscant-la, comprovada, o ensenyada. */
@@ -44,7 +54,7 @@ type Phase = 'prova' | 'trobada' | 'ensenyada';
  * pas. «Comprova» pregunta al motor de sempre i després corregeix contra la
  * millor jugada: marc verd les fitxes ben col·locades, vermell les que no.
  */
-export function QuizScreen({ misses, playerName, closeLabel, onClose }: Props) {
+export function QuizScreen({ misses, playerName, closeLabel, onClose, onResult, heading, rackLabel = 'El teu faristol' }: Props) {
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('prova');
   /*
@@ -65,6 +75,8 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose }: Props) {
   const [done, setDone] = useState(false);
   /* El gran símbol verd del mig de la pantalla, quan resols el jeroglífic. */
   const [celebrate, setCelebrate] = useState(false);
+  /* Com va el jeroglífic que s'està fent (per a la Remigi TV). */
+  const [outcome, setOutcome] = useState<PuzzleOutcome>('abandonat');
 
   useEffect(() => {
     if (!celebrate) return;
@@ -175,7 +187,9 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose }: Props) {
       applyMove(stateFromMiss(miss, playerName), toMove(attempt));
       setPhase('trobada');
       // Resolt de debò (tantes fitxes com la millor jugada): el gran ✓ verd.
-      setCelebrate(playedTileIds(attempt).size >= miss.tilesUsed);
+      const complete = playedTileIds(attempt).size >= miss.tilesUsed;
+      setCelebrate(complete);
+      setOutcome((was) => (was === 'resolt' || complete ? 'resolt' : was === 'ensenyat' ? 'ensenyat' : 'curt'));
       if (!scored) {
         setFound((count) => count + 1);
         setScored(true);
@@ -189,6 +203,7 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose }: Props) {
 
   const reveal = useCallback(() => {
     if (phase === 'prova') setShown((count) => count + 1);
+    setOutcome((was) => (was === 'resolt' ? was : 'ensenyat'));
     setPhase('ensenyada');
     setCelebrate(false);
     setError(null);
@@ -208,6 +223,7 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose }: Props) {
       setHistory([startTurn(stateFromMiss(misses[nextIndex], playerName), 0)]);
       setCursor(0);
       setScored(false);
+      setOutcome('abandonat');
       setCelebrate(false);
       setSelectedTileId(null);
       setError(null);
@@ -217,8 +233,15 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose }: Props) {
 
   const next = useCallback(() => {
     if (index + 1 < misses.length) goTo(index + 1);
+    else if (onResult) onResult(outcome);
     else setDone(true);
-  }, [index, misses.length, goTo]);
+  }, [index, misses.length, goTo, onResult, outcome]);
+
+  /* Sortir: a la Remigi TV, el jeroglífic acaba com hagi quedat. */
+  const close = useCallback(() => {
+    if (onResult) onResult(outcome);
+    else onClose();
+  }, [onResult, onClose, outcome]);
 
   const restartQuiz = useCallback(() => {
     setFound(0);
@@ -409,6 +432,7 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose }: Props) {
   );
 
   const lastOne = index + 1 >= misses.length;
+  const finishLabel = onResult ? closeLabel : 'Acaba els jeroglífics';
   const draggedTile = drag.dragging
     ? findTile(attempt.board.flat(), attempt.rack, drag.dragging.tileId)
     : null;
@@ -418,10 +442,16 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose }: Props) {
       <header className="game-top">
         <div className="quiz-cap">
           <span className="quiz-titol">
-            <strong>Jeroglífic</strong> {index + 1} de {misses.length}
+            <strong>Jeroglífic</strong>
+            {(misses.length > 1 || !onResult) && (
+              <>
+                {' '}
+                {index + 1} de {misses.length}
+              </>
+            )}
           </span>
           <span className="muted quiz-torn">
-            al torn {miss.turn} vas robar
+            {heading ?? `al torn ${miss.turn} vas robar`}
             {phase === 'prova' && (
               <span className="quiz-compte">
                 {' '}·{' '}
@@ -435,8 +465,8 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose }: Props) {
               </span>
             )}
           </span>
-          <button type="button" className="link quiz-surt" onClick={onClose}>
-            Surt dels jeroglífics
+          <button type="button" className="link quiz-surt" onClick={close}>
+            {onResult ? closeLabel : 'Surt dels jeroglífics'}
           </button>
         </div>
       </header>
@@ -465,7 +495,7 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose }: Props) {
         <header className="rack-header">
           <div className="rack-tools">
             <span className="muted">
-              El teu faristol d’aquell moment · {rack.length}{' '}
+              {rackLabel} d’aquell moment · {rack.length}{' '}
               {rack.length === 1 ? 'fitxa' : 'fitxes'}
             </span>
           </div>
@@ -552,11 +582,11 @@ export function QuizScreen({ misses, playerName, closeLabel, onClose }: Props) {
             <button
               type="button"
               onClick={next}
-              aria-label={lastOne ? 'Acaba els jeroglífics' : 'Següent'}
-              title={lastOne ? 'Acaba els jeroglífics' : 'Següent'}
+              aria-label={lastOne ? finishLabel : 'Següent'}
+              title={lastOne ? finishLabel : 'Següent'}
             >
               <NextIcon />
-              <span className="btn-text">{lastOne ? 'Acaba els jeroglífics' : 'Següent'}</span>
+              <span className="btn-text">{lastOne ? finishLabel : 'Següent'}</span>
             </button>
           )}
         </div>

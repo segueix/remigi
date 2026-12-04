@@ -187,6 +187,8 @@ export function summaryScript(
   intro: readonly Line[],
   highlights: Highlights,
   commentsOf: (index: number) => readonly Line[],
+  /** Si en aquell moment hi ha un jeroglífic, el seu anunci (substitueix el «Ho veus?»). */
+  offerOf: (index: number) => Line | null = () => null,
 ): Line[] {
   const script: Line[] = [...intro];
   let position = 0;
@@ -195,7 +197,7 @@ export function summaryScript(
     if (jump) script.push(jump);
     if (highlights.errors.has(index)) {
       const before = states[index];
-      script.push(challengeLine(displayName(before.players[before.currentPlayer].name), index));
+      script.push(offerOf(index) ?? challengeLine(displayName(before.players[before.currentPlayer].name), index));
     }
     script.push(...commentsOf(index));
     position = index + 1;
