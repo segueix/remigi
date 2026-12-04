@@ -1,7 +1,8 @@
 # Remigi TV
 
 Partides de Remigi retransmeses amb comentaris, com la **Lliga de llegendes TV**
-d'El Tauler (abans «Stockfish TV»). S'obre amb el botó **📺 Remigi TV** de l'inici.
+d'El Tauler (abans «Stockfish TV»). S'obre amb el botó **📺 Remigi TV** de l'inici
+o amb el bàner de la Remigi TV, a baix de tot de la pàgina d'inici (`.tv-banner`).
 
 ## Què s'hi pot veure
 
@@ -9,7 +10,12 @@ d'El Tauler (abans «Stockfish TV»). S'obre amb el botó **📺 Remigi TV** de 
   nivells diferents, a l'atzar), jugada davant de l'espectador amb el mateix
   motor que els rivals de sempre (`engine.play`, amb els errors humans de cada
   nivell). En acabar, també queda gravada.
-- **De l'historial**: les 20 últimes partides acabades (teves o en directe).
+- **De l'historial**: les 30 últimes partides acabades (teves de qualsevol mode
+  —joc lliure, repte, lliga i partida del dia— o en directe), amb el tipus de
+  partida i la teva precisió.
+- **Des del final de partida o l'historial del jugador**: si la precisió és
+  d'un 90 % o menys (`TV_SUGGEST_ERROR` = 10 % d'error), el botó «Mira-la a la
+  Remigi TV» obre directament la retransmissió d'aquella partida.
 
 Com al pòquer per la tele, **l'espectador veu tots els faristols**, ordenats per
 color i número. Els jugadors, només el seu.
@@ -60,7 +66,7 @@ porta fins a l'estat desat, es grava des d'on es reprèn.
 
 Cada fitxa s'escriu amb dos caràcters (la seva posició al joc de 106, en base
 36) i les jugades se separen amb punts: una partida de quatre jugadors ocupa
-menys de 20 kB. L'arxiu (`remigi:tv-partides`) en guarda 20; si el
+menys de 20 kB. L'arxiu (`remigi:tv-partides`) en guarda 30; si el
 `localStorage` és ple, es van traient les més velles.
 
 ## Comentaris (`tv/commentary.ts`, `tv/describe.ts`)
@@ -83,6 +89,39 @@ errors ni límits, amb un sostre de 20.000 nodes) per a qui tenia el torn.
     no ha sortit. Al final, amb quantes fitxes es queda cadascú i les errades.
 - Robar sense jugada és rutina: surt a la pantalla però no es diu en veu alta.
 - Tot és determinista: la mateixa partida dona els mateixos comentaris.
+
+### Partides del jugador
+
+Quan la partida és teva (hi ha un jugador humà a la gravació), la
+retransmissió és la teva (`CommentContext`: `origin` i `focusId`):
+
+- L'Èlia la presenta pel tipus («Avui repassem una jornada de la lliga de
+  Marta, contra…»; partida lliure, del repte, de la lliga o del dia) i en Grau
+  avisa que mirarà amb lupa les teves jugades.
+- En els teus errors en Grau et parla de tu a tu («Marta, aquí t’has deixat
+  una jugada: …», «Bé, Marta, però en podies baixar 5…») i també ho diu quan
+  ho aprofites tot.
+- Al final, la teva **precisió** amb les errades i els torns amb jugada.
+
+## Precisió (`tv/judge.ts`, `tv/accuracy.ts`)
+
+De les vegades que hi havia alguna jugada possible (segons el motor, amb el
+mateix sostre de 20.000 nodes), quantes n'has encertat. És el criteri d'en
+Grau, compartit (`judgeTurn`): és errada robar havent-hi jugada o fer una
+jugada curta (2 fitxes o més per sota de la millor, sense comptar jokers). Els
+torns sense jugada possible no compten, i la jugada que guanya sempre és un
+encert. Es calcula en acabar la partida, a trossos (`computeAccuracy`), i es
+desa a l'arxiu de la TV i a l'historial; es mostra al final de la partida
+(també a l'interludi de la lliga).
+
+## Historial de partides (`state/gameLog.ts`)
+
+Totes les partides acabades de l'aparell (`remigi:partides`, 200 com a molt),
+de qualsevol mode: tipus, resultat, rivals, data, precisió, habilitat (joc
+lliure) i l'id de la gravació de la TV. L'historial del perfil (`StatsScreen`)
+les mostra totes, i a sota les partides lliures del perfil d'abans d'aquest
+registre. No viatja al núvol: el perfil (`GameRecord`) continua apuntant només
+les partides lliures, que són les que mouen l'habilitat.
 
 ## Veus (`tv/veus.ts`)
 
@@ -128,5 +167,10 @@ moviment següent, veus i música (ratllades quan estan apagades).
   arxiu, noms de fitxes i jugades, comentaris (jugada oblidada, sortida
   oblidada, jugada curta, joker, final, partida sencera determinista) i el
   client de Matxa amb una resposta simulada.
-- `apps/web/e2e/tv.spec.ts`: partida en directe fins al final i repetició d'una
-  partida jugada.
+- `apps/web/src/tv/accuracy.test.ts`: errades i decisions (`judgeTurn`), el
+  percentatge, que la precisió coincideix amb les errades d'en Grau en una
+  partida sencera, la presentació i el final de la retransmissió del jugador,
+  i l'arxiu i l'historial de partides.
+- `apps/web/e2e/tv.spec.ts`: partida en directe fins al final, repetició d'una
+  partida jugada, precisió al final i a l'historial amb el botó de la TV, i el
+  bàner de l'inici.

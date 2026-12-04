@@ -3863,3 +3863,30 @@ proves de navegador de la TV superats en local.
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de la TV superats en local.
 
+### Remigi TV: partides del jugador, precisió i historial complet ✅ Feta (2026-12-04)
+
+- [x] Bàner de la Remigi TV a baix de tot de la pàgina d'inici (`.tv-banner`).
+- [x] Comentaris adaptats a les partides del jugador (`CommentContext`):
+      presentació pel tipus de partida, en Grau li parla de tu a tu en els
+      errors i, al final, la precisió.
+- [x] Precisió (`tv/judge.ts`, `tv/accuracy.ts`): mateix criteri que en Grau
+      (jugada oblidada o curta), sobre els torns amb jugada possible. Es
+      calcula en acabar i surt al final de cada partida (també a l'interludi
+      de la lliga).
+- [x] Historial de totes les partides, de qualsevol mode (`state/gameLog.ts`,
+      `remigi:partides`): tipus, resultat, rivals, precisió i habilitat; l'arxiu
+      de la TV passa a 30 partides i també guarda la precisió.
+- [x] Amb un 10 % d'error o més, botó «Mira-la a la Remigi TV» al final de la
+      partida i a l'historial, que obre directament la retransmissió.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i totes les proves
+de navegador superats en local.
+
+**Problemes trobats**
+- [2026-12-04] La prova de la TV en directe fallava de tant en tant: una
+  variant de la frase final diu «guanya» en minúscula. Ara es busca sense
+  distingir majúscules.
+- [2026-12-04] L'historial del perfil (`GameRecord`, al nucli i al núvol)
+  només apunta les partides lliures perquè mouen l'habilitat; per no
+  barrejar-hi els altres modes, el registre complet és de l'aparell.
+

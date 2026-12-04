@@ -1,0 +1,159 @@
+import { applyMove, createEngine, type GameState, type Meld, type NumberTile, type Tile, type TileColor } from '@remigi/core';
+import { describe, expect, it } from 'vitest';
+import { GAME_LOG_MAX, loadGameLog, logGame, updateLoggedGame } from '../state/gameLog';
+import { TV_SUGGEST_ERROR, accuracyPercent, computeAccuracy, judgeTurn, suggestTv } from './accuracy';
+import { addToArchive, archiveId, loadArchive, setArchiveAccuracy } from './archive';
+import { liveMove, newLiveGame, step } from './broadcast';
+import { EMPTY_MEMORY } from './commentary';
+import type { Recording } from './recording';
+
+function t(color: TileColor, value: number, copy = 'a'): NumberTile {
+  return { id: `${color}-${value}-${copy}`, kind: 'number', color, value };
+}
+
+function table(racks: Tile[][], board: Meld[] = []): GameState {
+  return {
+    seed: 1,
+    bag: [t('black', 13, 'b')],
+    board,
+    players: racks.map((rack, i) => ({
+      id: `p${i + 1}`,
+      name: i === 0 ? 'Anna' : 'Bernat',
+      kind: i === 0 ? ('human' as const) : ('ai' as const),
+      ...(i === 0 ? {} : { aiLevel: 'medium' }),
+      rack,
+      hasOpened: true,
+    })),
+    currentPlayer: 0,
+    turn: 1,
+    consecutivePasses: 0,
+    status: 'playing',
+  };
+}
+
+/** Una partida sencera: el primer jugador fa de «jugador» (humà) i juga com un bot de nivell novell. */
+function playedGame(): Recording {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const live = newLiveGame(3, random);
+  const start: GameState = {
+    ...live,
+    players: live.players.map((player, i) => (i === 0 ? { ...player, name: 'Marta', kind: 'human', aiLevel: 'rookie' } : player)),
+  };
+  const engine = createEngine({ seed: 3 });
+  const moves = [];
+  let state = start;
+  while (state.status === 'playing' && moves.length < 500) {
+    const mover = state.players[state.currentPlayer];
+    // El «jugador» juga com un novell: s'equivoca de tant en tant.
+    const move =
+      mover.kind === 'human'
+        ? engine.play({ ...state, players: state.players.map((p) => ({ ...p, kind: 'ai' as const })) }, {
+            playerIndex: state.currentPlayer,
+          }).move
+        : liveMove(state, engine);
+    moves.push(move);
+    state = applyMove(state, move);
+  }
+  return { start, moves };
+}
+
+function memoryStore() {
+  const data = new Map<string, string>();
+  return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
+}
+
+describe('la precisió del jugador', () => {
+  const best = (state: GameState) => createEngine().analyze(state).bestPlay;
+
+  it('robar havent-hi jugada és una errada; sense jugada possible, el torn no compta', () => {
+    const withPlay = table([[t('red', 5), t('red', 6), t('red', 7), t('blue', 1)], [t('blue', 2)]]);
+    const drawn = applyMove(withPlay, { type: 'draw' });
+    expect(judgeTurn(withPlay, drawn, { type: 'draw' }, best(withPlay))).toEqual({ decision: true, error: true, kind: 'oblidada' });
+
+    const nothing = table([[t('red', 1), t('blue', 9)], [t('blue', 2)]]);
+    const drawnToo = applyMove(nothing, { type: 'draw' });
+    expect(judgeTurn(nothing, drawnToo, { type: 'draw' }, best(nothing))).toEqual({ decision: false, error: false, kind: null });
+  });
+
+  it('una jugada clarament curta és una errada; la completa, un encert', () => {
+    const before = table([
+      [t('red', 5), t('red', 6), t('red', 7), t('red', 8), t('red', 9), t('blue', 1)],
+      [t('blue', 2)],
+    ]);
+    const short: Meld[] = [[t('red', 5), t('red', 6), t('red', 7)]];
+    const shortAfter = applyMove(before, { type: 'play', board: short });
+    expect(judgeTurn(before, shortAfter, { type: 'play', board: short }, best(before))).toMatchObject({ error: true, kind: 'curta' });
+    const full: Meld[] = [[t('red', 5), t('red', 6), t('red', 7), t('red', 8), t('red', 9)]];
+    const fullAfter = applyMove(before, { type: 'play', board: full });
+    expect(judgeTurn(before, fullAfter, { type: 'play', board: full }, best(before))).toMatchObject({ decision: true, error: false });
+  });
+
+  it('el percentatge i quan es proposa la TV', () => {
+    expect(accuracyPercent(0, 0)).toBe(100);
+    expect(accuracyPercent(10, 1)).toBe(90);
+    expect(accuracyPercent(3, 1)).toBe(67);
+    expect(suggestTv(undefined)).toBe(false);
+    expect(suggestTv(100 - TV_SUGGEST_ERROR + 1)).toBe(false);
+    expect(suggestTv(100 - TV_SUGGEST_ERROR)).toBe(true);
+  });
+
+  it('coincideix amb les errades que diu en Grau a la Remigi TV', async () => {
+    const recording = playedGame();
+    const human = recording.start.players[0];
+    const result = await computeAccuracy(recording, human.id, { budgetMs: 1000 });
+    let memory = EMPTY_MEMORY;
+    let state = recording.start;
+    const lines: string[] = [];
+    recording.moves.forEach((move, index) => {
+      const next = step(state, move, index, memory, undefined, { origin: 'lliga', focusId: human.id });
+      memory = next.memory;
+      state = next.step.after;
+      lines.push(...next.step.comment.lines.map((line) => line.text));
+    });
+    expect(result).not.toBeNull();
+    expect(result!.decisions).toBe(memory.decisions?.[human.id] ?? 0);
+    expect(result!.errors).toBe(memory.misses[human.id] ?? 0);
+    expect(result!.decisions).toBeGreaterThan(0);
+    // La retransmissió és la del jugador: ho diu a la presentació i en dona la precisió al final.
+    expect(lines[0]).toContain('una jornada de la lliga de Marta');
+    expect(lines.at(-1)).toContain(`Precisió de Marta: ${result!.accuracy} %`);
+    for (const text of lines) expect(text).not.toMatch(/undefined|null|NaN/);
+  });
+
+  it('es pot cancel·lar', async () => {
+    const recording = playedGame();
+    expect(await computeAccuracy(recording, recording.start.players[0].id, { budgetMs: 0, cancelled: () => true })).toBeNull();
+  });
+});
+
+describe('l’arxiu i l’historial de partides', () => {
+  it('la precisió s’apunta a la gravació', () => {
+    const store = memoryStore();
+    const recording = playedGame();
+    addToArchive(store, recording, 'dia', undefined, 5000);
+    const id = archiveId(5000, recording.start.seed);
+    setArchiveAccuracy(store, id, { accuracy: 80, errors: 2, decisions: 10 });
+    expect(loadArchive(store)[0]).toMatchObject({ id, origin: 'dia', accuracy: 80, errors: 2, decisions: 10 });
+  });
+
+  it('totes les partides entren a l’historial, amb el mode, i es poden completar', () => {
+    const store = memoryStore();
+    logGame(store, { id: 'a', at: 1, mode: 'lliga', won: true, rivals: ['Pere'] });
+    logGame(store, { id: 'b', at: 2, mode: 'dia', won: false, rivals: ['Rosa', 'Joan'] });
+    updateLoggedGame(store, 'a', { accuracy: 75, errors: 1, decisions: 4 });
+    const log = loadGameLog(store);
+    expect(log.map((game) => game.id)).toEqual(['b', 'a']);
+    expect(log[1]).toMatchObject({ mode: 'lliga', accuracy: 75 });
+    for (let i = 0; i < GAME_LOG_MAX + 5; i++) logGame(store, { id: `x${i}`, at: i, mode: 'lliure', won: true, rivals: [] });
+    expect(loadGameLog(store)).toHaveLength(GAME_LOG_MAX);
+  });
+
+  it('les dades malmeses no trenquen l’historial', () => {
+    const store = memoryStore();
+    store.setItem('remigi:partides', '{"no":"llista"}');
+    expect(loadGameLog(store)).toEqual([]);
+    store.setItem('remigi:partides', JSON.stringify([{ id: 'a', at: 1, mode: 'invent', won: true, rivals: [] }]));
+    expect(loadGameLog(store)).toEqual([]);
+  });
+});

@@ -35,7 +35,7 @@ import {
   type TvOrigin,
 } from '../tv/archive';
 import { LEVEL_NAMES, liveMove, newLiveGame, revealSteps, step, turnTiming, type BroadcastStep } from '../tv/broadcast';
-import { EMPTY_MEMORY, type CommentMemory, type Line } from '../tv/commentary';
+import { EMPTY_MEMORY, type CommentContext, type CommentMemory, type Line } from '../tv/commentary';
 import type { Recording } from '../tv/recording';
 import { createAnnouncer, type Announcer, type VoiceMode } from '../tv/veus';
 
@@ -51,6 +51,8 @@ import { createAnnouncer, type Announcer, type VoiceMode } from '../tv/veus';
 
 interface Props {
   onHome(): void;
+  /** Una partida de l'arxiu per començar a mirar-la de seguida (des del final de partida o l'historial). */
+  openId?: string | null;
 }
 
 const VOICE_KEY = 'remigi:tv-veu';
@@ -78,10 +80,14 @@ type Source =
   | { kind: 'arxiu'; entry: ArchivedGame; recording: Recording }
   | { kind: 'directe'; players: number; id: number };
 
-export function TvScreen({ onHome }: Props) {
+export function TvScreen({ onHome, openId = null }: Props) {
   const store = safeStorage();
   const [archive, setArchive] = useState<ArchivedGame[]>(() => loadArchive(store));
-  const [source, setSource] = useState<Source | null>(null);
+  const [source, setSource] = useState<Source | null>(() => {
+    const entry = openId ? loadArchive(store).find((item) => item.id === openId) : undefined;
+    const recording = entry ? recordingOf(entry) : null;
+    return entry && recording ? { kind: 'arxiu', entry, recording } : null;
+  });
   const [players, setPlayers] = useState(4);
   const [notice, setNotice] = useState('');
 
@@ -183,6 +189,7 @@ export function TvScreen({ onHome }: Props) {
                   })}{' '}
                   · {entry.turns} moviments
                   {entry.winner >= 0 && entry.names[entry.winner] ? ` · guanya ${displayName(entry.names[entry.winner])}` : ''}
+                  {entry.accuracy !== undefined ? ` · la teva precisió: ${entry.accuracy}%` : ''}
                 </span>
               </span>
               <span className="tv-arxiu-accions">
@@ -321,6 +328,12 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
     [source],
   );
   const engine = useRef<RemigiEngine>(createEngine());
+  /* Si és una partida del jugador, la retransmissió és la seva (vegeu `CommentContext`). */
+  const context = useMemo<CommentContext>(() => {
+    if (source.kind !== 'arxiu') return {};
+    const human = source.recording.start.players.find((player) => player.kind === 'human');
+    return { origin: source.entry.origin, focusId: human?.id };
+  }, [source]);
   /* Els passos calculats fins ara, i la memòria del comentarista després de cada un. */
   const steps = useRef<BroadcastStep[]>([]);
   const memories = useRef<CommentMemory[]>([EMPTY_MEMORY]);
@@ -358,7 +371,7 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         }
       }
       try {
-        const result = step(before, move, index, memories.current[index]);
+        const result = step(before, move, index, memories.current[index], undefined, context);
         steps.current.push(result.step);
         memories.current.push(result.memory);
         return result.step;
@@ -366,7 +379,7 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         return null; // Una gravació malmesa: la reproducció s'atura aquí.
       }
     },
-    [source, start],
+    [source, start, context],
   );
 
   /* La partida en directe, un cop acabada, també queda gravada a l'arxiu. */

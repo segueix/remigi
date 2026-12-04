@@ -38,7 +38,7 @@ test('una partida en directe entre bots, amb tots els faristols i els comentaris
     await page.getByRole('button', { name: 'Moviment següent' }).click();
   }
   await expect(page.locator('.tv-copa')).toBeVisible();
-  await expect(page.locator('.tv-comentaris')).toContainText('Guanya');
+  await expect(page.locator('.tv-comentaris')).toContainText(/guanya/i);
   // Els noms compostos dels bots es llegeixen separats.
   for (const nom of await page.locator('.tv-nom strong').allInnerTexts()) expect(nom).not.toMatch(/[a-zà-ÿ][A-ZÀ-Þ]/);
   // La partida en directe queda gravada per tornar-la a veure.
@@ -62,4 +62,39 @@ test('les partides acabades es graven i es poden tornar a veure', async ({ page 
   await page.getByRole('button', { name: 'Moviment següent' }).click();
   await page.getByText('Text dels comentaris').click();
   await expect(page.locator('.tv-frase').first()).toContainText('Jugador');
+});
+
+test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a la Remigi TV', async ({ page }) => {
+  test.setTimeout(240_000);
+  await senseSo(page);
+  await comencaDeZero(page, 'Jugador');
+  expect(await robaFinsAlFinal(page)).toBe(true);
+  // Robant sempre, se li escapen jugades: el final en diu la precisió.
+  const precisio = page.locator('.game-over .precisio');
+  await expect(precisio).toContainText(/Precisió: \d+%/, { timeout: 60_000 });
+  const accuracy = Number((await precisio.innerText()).match(/Precisió: (\d+)%/)![1]);
+  // L'historial té totes les partides, amb el tipus i la precisió.
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Historial', exact: true }).click();
+  const fila = page.locator('.history li').first();
+  await expect(fila).toContainText('Joc lliure');
+  await expect(fila).toContainText(`🎯 ${accuracy}%`);
+  if (accuracy <= 90) {
+    // Amb prou errades, es pot mirar comentada: la retransmissió és la del jugador.
+    await fila.getByRole('button', { name: /Remigi TV/ }).click();
+    await expect(page.getByText('REPETICIÓ')).toBeVisible();
+    await page.getByRole('button', { name: 'Pausa' }).click();
+    await page.getByRole('button', { name: 'Moviment següent' }).click();
+    await page.getByText('Text dels comentaris').click();
+    await expect(page.locator('.tv-frase').first()).toContainText('una partida lliure de Jugador');
+  }
+});
+
+test('el bàner de la Remigi TV, a baix de l’inici', async ({ page }) => {
+  await senseSo(page);
+  await page.goto('./');
+  const banner = page.locator('.tv-banner');
+  await expect(banner).toBeVisible();
+  await banner.click();
+  await expect(page.getByRole('button', { name: /Mira una partida en directe/ })).toBeVisible();
 });
