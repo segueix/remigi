@@ -246,3 +246,10 @@ export function validMisses(value: unknown): MissedChance[] {
 function isMelds(value: unknown): value is Meld[] {
   return Array.isArray(value) && value.every((meld) => Array.isArray(meld));
 }
+
+/**
+ * Com ha acabat un jeroglífic fet des de la Remigi TV: resolt (tantes fitxes
+ * com la millor jugada), una jugada vàlida però curta, la solució mirada
+ * sense resoldre'l, o deixat a mitges.
+ */
+export type PuzzleOutcome = 'resolt' | 'curt' | 'ensenyat' | 'abandonat';

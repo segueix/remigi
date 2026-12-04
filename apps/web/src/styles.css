@@ -7126,3 +7126,61 @@ button.amb-icona {
 .tv-preparant progress {
   width: min(20rem, 100%);
 }
+
+/* Jeroglífic a la repetició: la pregunta, al mig de la pantalla, amb la taula al darrere. */
+.tv-jeroglific {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.35);
+  /* Els controls de la TV (pausa, surt…) continuen responent per sota. */
+  pointer-events: none;
+}
+
+.tv-jeroglific-caixa {
+  pointer-events: auto;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: min(26rem, 100%);
+  padding: 1.1rem 1.25rem;
+  border: 3px solid #f2b705;
+  border-radius: 0.9rem;
+  background: rgb(14 40 30 / 0.96);
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  animation: jeroglific-apareix 0.3s ease-out;
+}
+
+@keyframes jeroglific-apareix {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.tv-jeroglific-caixa h3 {
+  margin: 0;
+  color: #f2b705;
+  font-size: 1.4rem;
+}
+
+.tv-jeroglific-caixa p {
+  margin: 0;
+}
+
+.tv-jeroglific-caixa .row {
+  justify-content: center;
+}
+
+.tv-jeroglific-caixa .muted {
+  color: rgba(255, 255, 255, 0.75);
+}

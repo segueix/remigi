@@ -44,6 +44,23 @@ perquè no s'han analitzat tots els torns.
 busqui; «Mostra-ho» ho acaba abans. Després es veu què va fer i en Grau diu
 la jugada que hi havia, amb les fitxes marcades.
 
+**Jeroglífics a la repetició** (`tv/jeroglifics.ts`): a les partides de
+l'historial (resum i sencera), quan un jugador està a punt de robar havent-hi
+un jeroglífic (`detectMissedChances`: 2 fitxes o més, interrelacionades; es
+tria el més gran), la TV s'atura i en Grau l'anuncia («Atenció, jeroglífic!
+Rosa està a punt de robar, però…»; de tu a tu si és el jugador). Al mig de la
+pantalla (`.tv-jeroglific`) es pregunta «Sí, el vull fer» o «No, segueix»;
+sense resposta en 20 s (`OFFER_SECONDS`) la retransmissió continua sola, i els
+controls de sota continuen funcionant. Si es diu que no, l'Èlia diu que
+seguim. Si es diu que sí, el jeroglífic es fa amb la pantalla `QuizScreen`
+(un de sol, «Torna a la Remigi TV» per acabar) i, de tornada, en Grau diu si
+s'ha fet correctament (`verdictLine`: resolt; jugada vàlida però curta;
+solució mirada; o deixat a mitges). A la partida sencera n'hi ha com a molt un
+cada 6 moviments (`JEROGLIFIC_GAP`) i el mateix jeroglífic no es torna a oferir
+torn rere torn (sí, en tornar enrere). Al resum, a les errades del jugador que
+fan jeroglífic, l'oferta substitueix el «Ho veus?», i el seu anunci entra al
+guió preparat. Les partides en directe no en tenen.
+
 **Tancament**: precisió, «Fes els jeroglífics d'aquesta partida» (les jugades
 oblidades de 2 fitxes o més, amb `detectMissedChances` i la mateixa pantalla
 `QuizScreen` de la partida) i «Mira la partida sencera». Els botons de
@@ -245,5 +262,8 @@ moviment següent, veus i música (ratllades quan estan apagades).
   final).
 - `apps/web/e2e/tv.spec.ts`: partida en directe fins al final, repetició d'una
   partida jugada (sencera), precisió al final i a l'historial, el resum amb la
-  pausa «Ho veus?», els jeroglífics i el pas a la partida sencera, i el bàner
-  de l'inici.
+  pausa «Ho veus?» (o el jeroglífic), els jeroglífics i el pas a la partida
+  sencera, els jeroglífics de la repetició (dir que no i continuar; fer-lo i
+  sentir el veredicte) i el bàner de l'inici.
+- `apps/web/src/tv/jeroglifics.test.ts`: quan hi ha jeroglífic (2 fitxes o
+  més) i quan no, i les frases d'anunci i de veredicte.

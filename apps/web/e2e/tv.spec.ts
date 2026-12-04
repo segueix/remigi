@@ -65,6 +65,47 @@ test('les partides acabades es graven i es poden tornar a veure', async ({ page 
   await expect(page.locator('.tv-frase').first()).toContainText('Jugador');
 });
 
+test('a la repetició, la TV s’atura als jeroglífics: si es fa, en Grau diu com ha anat; si no, segueix', async ({ page }) => {
+  test.setTimeout(300_000);
+  await senseSo(page);
+  await comencaDeZero(page, 'Jugador');
+  // Robant sempre, se li escapen jugades: n'hi haurà de prou llargues per fer jeroglífic.
+  expect(await robaFinsAlFinal(page)).toBe(true);
+  await page.goto('./');
+  await page.getByRole('button', { name: '📺 Remigi TV' }).click();
+  await page.getByRole('button', { name: 'Sencera' }).click();
+  await expect(page.getByText('REPETICIÓ')).toBeVisible();
+  await page.getByText('Text dels comentaris').click();
+
+  // La TV s'atura i pregunta, al mig de la pantalla, si el vols fer.
+  const pregunta = page.locator('.tv-jeroglific');
+  await expect(pregunta).toBeVisible({ timeout: 150_000 });
+  await expect(pregunta).toContainText('Jeroglífic!');
+  await expect(page.locator('.tv-frase').first()).toContainText(/jeroglífic/i);
+
+  // Si dius que no, la partida segueix.
+  await page.getByRole('button', { name: 'No, segueix' }).click();
+  await expect(pregunta).toHaveCount(0);
+  await expect(page.locator('.tv-frase').first()).toContainText(/seguim|continuem/i);
+
+  // Tornant a començar, el mateix jeroglífic es torna a oferir: ara sí.
+  await page.getByRole('button', { name: 'Al començament' }).click();
+  await page.getByRole('button', { name: 'Reprodueix' }).click();
+  await expect(pregunta).toBeVisible({ timeout: 150_000 });
+  await page.getByRole('button', { name: 'Sí, el vull fer' }).click();
+
+  // El fas sobre la taula i el faristol d'aquell moment.
+  await expect(page.locator('.quiz-cap')).toContainText('Jeroglífic');
+  await expect(page.locator('.quiz-cap')).toContainText(/robar/);
+  await page.getByRole('button', { name: 'Mostra la solució' }).click();
+  await page.getByRole('button', { name: 'Torna a la Remigi TV' }).last().click();
+
+  // De tornada a la TV, en Grau diu que no l'ha resolt i la retransmissió continua.
+  await expect(page.getByText('REPETICIÓ')).toBeVisible();
+  await expect(page.locator('.tv-frase').first()).toContainText(/no l’has/i);
+  await expect(page.getByRole('button', { name: 'Pausa' })).toBeVisible();
+});
+
 test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a la Remigi TV', async ({ page }) => {
   test.setTimeout(240_000);
   await senseSo(page);
@@ -91,10 +132,19 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
     await expect(page.locator('.tv-preparant')).toHaveCount(0);
     await page.getByText('Text dels comentaris').click();
     await expect(page.locator('.tv-frase').first()).toContainText('la partida lliure de Jugador');
-    // Abans d'una jugada que se li ha escapat, la TV s'atura perquè la busqui.
-    await expect(page.locator('.tv-repte')).toContainText('Ho veus', { timeout: 90_000 });
-    await page.getByRole('button', { name: 'Mostra-ho' }).click();
-    await expect(page.locator('.tv-repte')).toHaveCount(0);
+    // Abans d'una jugada que se li ha escapat, la TV s'atura: un jeroglífic (si
+    // la jugada en fa) o el «Ho veus?» perquè la busqui.
+    const repte = page.locator('.tv-repte');
+    const jeroglific = page.locator('.tv-jeroglific');
+    await expect(repte.or(jeroglific)).toBeVisible({ timeout: 90_000 });
+    if (await jeroglific.isVisible()) {
+      await page.getByRole('button', { name: 'No, segueix' }).click();
+      await expect(jeroglific).toHaveCount(0);
+    } else {
+      await expect(repte).toContainText('Ho veus');
+      await page.getByRole('button', { name: 'Mostra-ho' }).click();
+      await expect(repte).toHaveCount(0);
+    }
     // D'un moment al següent fins al final, amb la precisió i la partida sencera.
     await page.getByRole('button', { name: 'Pausa' }).click();
     for (let i = 0; i < 40 && !(await page.locator('.tv-final-resum').isVisible()); i++) {

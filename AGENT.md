@@ -3938,3 +3938,28 @@ totes les proves de navegador superats en local.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de la TV superats en local.
+
+### Remigi TV: jeroglífics durant la repetició ✅ Feta (2026-12-04)
+
+Demanat pel jugador: «que al mig de la TV, de la partida de la revisió, hi hagi
+possibles jeroglífics; que la veu ho indiqui i que surti al mig de la pantalla
+si es vol fer o no. Si no, segueix normal; si es fa, que després la veu digui
+si l'ha fet correctament».
+
+- [x] A les repeticions de l'historial (resum i partida sencera), abans d'un
+      robar havent-hi jeroglífic (`puzzleOf` a `tv/jeroglifics.ts`, amb
+      `detectMissedChances`: 2 fitxes o més, interrelacionades), la TV s'atura
+      i en Grau l'anuncia (`offerLine`; de tu a tu si és el jugador).
+- [x] Al mig de la pantalla, «Sí, el vull fer» / «No, segueix»; sense resposta
+      en 20 s (`OFFER_SECONDS`), continua sola. Els controls de la TV
+      continuen responent per sota.
+- [x] Sí: el jeroglífic es fa amb `QuizScreen` (nous `onResult`, `heading`,
+      `rackLabel`) i en Grau diu si s'ha resolt (`verdictLine`: resolt, curt,
+      solució mirada o deixat a mitges). No: l'Èlia diu que seguim.
+- [x] Partida sencera: com a molt un cada 6 moviments (`JEROGLIFIC_GAP`) i el
+      mateix jeroglífic no es repeteix torn rere torn. Al resum, substitueix
+      el «Ho veus?» de les errades que en fan, i l'anunci entra al guió
+      preparat (`summaryScript`, `offerOf`).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i
+les proves de navegador de la TV i dels jeroglífics superades en local.
