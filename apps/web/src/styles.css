@@ -7303,3 +7303,270 @@ button.amb-icona {
 .tv-jeroglific-caixa .muted {
   color: rgba(255, 255, 255, 0.75);
 }
+
+/* ---------- Inici: el faristol com a dock, i els dos bàners de dalt ---------- */
+
+/*
+ * El faristol de dalt fa de dock: la marca (ventall i nom) a l'esquerra i, a
+ * la dreta, el jugador, l'historial, Google i El Tauler, sobre la fusta.
+ */
+.rack.inici-faristol {
+  justify-content: space-between;
+  gap: 0.9rem 1.2rem;
+  flex-wrap: wrap;
+}
+
+.inici-marca {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  min-width: 0;
+}
+
+.inici-dock {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+  text-shadow: none;
+}
+
+.inici-dock-botons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.inici-faristol .inici-jugador {
+  border: 1px solid rgb(255 255 255 / 0.28);
+  background: rgb(0 0 0 / 0.28);
+  color: #fff;
+}
+
+.inici-faristol .inici-jugador:hover {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.inici-faristol .inici-jugador-text .small {
+  color: rgb(255 255 255 / 0.8);
+}
+
+.inici-dock-boto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.28);
+  color: #fff;
+  font-weight: 700;
+}
+
+.inici-dock-boto:hover {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.inici-dock-boto .icona {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.inici-faristol .inici-tauler {
+  margin-left: 0;
+}
+
+/* Partida del dia i Remigi TV: a l'ordinador, de costat (la del dia, més gran). */
+.inici-destacats {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.inici-destacats .tv-banner {
+  margin: 0;
+}
+
+.tv-banner-icona .icona {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+.tv-banner-curt {
+  display: none;
+}
+
+@media (min-width: 760px) {
+  .inici-destacats {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  /* La TV, en columna al costat de la partida del dia. */
+  .inici-destacats .tv-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+  }
+
+  .inici-destacats .tv-banner-text {
+    flex: 1;
+  }
+
+  .inici-destacats .tv-banner-estrelles {
+    margin-left: 0;
+  }
+
+  .inici-destacats .tv-banner-cta {
+    align-self: stretch;
+    text-align: center;
+  }
+}
+
+/*
+ * Al mòbil, un sota l'altre i la TV en una sola franja prima: així, sota la
+ * partida del dia, de seguida es veuen les tres maneres de jugar.
+ */
+@media (max-width: 759px) {
+  .inici-destacats .tv-banner {
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+    padding: 0.55rem 0.75rem;
+  }
+
+  .inici-destacats .tv-banner-icona .icona {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+
+  .inici-destacats .tv-banner-text {
+    flex-basis: auto;
+  }
+
+  .inici-destacats .tv-banner-llarg {
+    display: none;
+  }
+
+  .inici-destacats .tv-banner-curt {
+    display: block;
+  }
+
+  .inici-destacats .tv-banner-estrelles {
+    margin-left: 0;
+  }
+
+  .inici-dock {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .inici-dock-etiqueta {
+    display: none;
+  }
+
+  .inici-dock-boto {
+    padding: 0.4rem 0.6rem;
+  }
+}
+
+.tv-titol-icona .icona {
+  width: 1.4em;
+  height: 1.4em;
+  vertical-align: -0.3em;
+}
+
+/*
+ * Al mòbil, l'inici es compacta perquè sota la partida del dia i la TV es
+ * vegin de seguida les tres maneres de jugar: el dock en dues franges primes,
+ * el ventall petit i, al bàner del dia, sense el lema ni el rellotge.
+ */
+@media (max-width: 759px) {
+  .rack.inici-faristol {
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+    padding: 0.55rem 0.7rem 0.6rem;
+  }
+
+  .inici-marca {
+    gap: 0.7rem;
+  }
+
+  .inici-ventall {
+    width: 4.4rem;
+    height: 2.9rem;
+  }
+
+  .inici-faristol .inici-ventall .tile {
+    left: calc(50% - 0.85rem);
+    width: 1.7rem;
+    height: 2.25rem;
+    font-size: 0.95rem;
+  }
+
+  .inici-faristol .inici-ventall .tile:nth-child(1) {
+    transform: translateX(-1.1rem) rotate(-16deg);
+  }
+
+  .inici-faristol .inici-ventall .tile:nth-child(3) {
+    transform: translateX(1.1rem) rotate(16deg);
+  }
+
+  .inici-faristol h1 {
+    font-size: 1.6rem;
+  }
+
+  .inici-faristol .inici-inspirat {
+    display: none;
+  }
+
+  .inici-faristol .inici-jugador {
+    padding: 0.25rem 0.7rem 0.25rem 0.3rem;
+  }
+
+  .inici-faristol .inici-jugador-text .small {
+    display: none;
+  }
+
+  .inici-taula {
+    gap: 0.6rem;
+    padding-top: 0.7rem;
+  }
+
+  .inici-taula .dia-boto {
+    gap: 0.5rem 0.7rem;
+    padding: 0.75rem 0.9rem;
+  }
+
+  .inici-taula .dia-boto .dia-boto-lema,
+  .inici-taula .dia-boto .dia-boto-rellotge {
+    display: none;
+  }
+}
+
+/* Un nom llarg no empeny els botons del dock fora del faristol: es retalla. */
+.inici-faristol .inici-jugador {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.inici-faristol .inici-jugador-text {
+  min-width: 0;
+}
+
+.inici-faristol .inici-jugador-text strong {
+  display: block;
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inici-dock {
+  min-width: 0;
+}
+
+.inici-dock-botons {
+  flex: none;
+}

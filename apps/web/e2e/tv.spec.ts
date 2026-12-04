@@ -164,7 +164,7 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
   }
 });
 
-test('el bàner de la Remigi TV, just sota la partida del dia i damunt dels tres modes', async ({ page }) => {
+test('el bàner de la Remigi TV: al costat de la partida del dia (a l’ordinador) o a sota (al mòbil), damunt dels modes', async ({ page }) => {
   await senseSo(page);
   await page.goto('./');
   const banner = page.locator('.tv-banner');
@@ -174,12 +174,20 @@ test('el bàner de la Remigi TV, just sota la partida del dia i damunt dels tres
   const dia = await page.locator('.dia-boto').boundingBox();
   const lloc = await banner.boundingBox();
   const modes = await page.locator('.inici-modes').boundingBox();
-  expect(lloc!.y).toBeGreaterThan(dia!.y + dia!.height - 1);
+  if (page.viewportSize()!.width >= 760) {
+    // A l'ordinador, de costat: la partida del dia, més gran, a l'esquerra.
+    expect(lloc!.x).toBeGreaterThan(dia!.x + dia!.width - 1);
+    expect(Math.abs(lloc!.y - dia!.y)).toBeLessThan(2);
+    expect(dia!.width).toBeGreaterThan(lloc!.width);
+  } else {
+    expect(lloc!.y).toBeGreaterThan(dia!.y + dia!.height - 1);
+  }
   expect(lloc!.y + lloc!.height).toBeLessThan(modes!.y + 1);
-  // Ja no hi ha els botons de sota (TV i música); l'historial és a dalt, amb el jugador.
+  expect(dia!.y + dia!.height).toBeLessThan(modes!.y + 1);
+  // Ja no hi ha els botons de sota (TV i música); l'historial és al faristol de dalt, amb el jugador.
   await expect(page.getByRole('button', { name: '📺 Remigi TV' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '🎵 Música infinita' })).toHaveCount(0);
-  await expect(page.locator('.inici-cap').getByRole('button', { name: 'Historial', exact: true })).toBeVisible();
+  await expect(page.locator('.inici-faristol').getByRole('button', { name: 'Historial', exact: true })).toBeVisible();
   await banner.click();
   await expect(page.locator('.tv-lobby')).toBeVisible();
   await expect(page.locator('.tv-buida')).toBeVisible();
