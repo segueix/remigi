@@ -75,6 +75,23 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Les estrelles de cada jugador (jeroglífics de la Remigi TV): tothom les
+    // pot llegir; només el propi jugador les pot escriure o esborrar.
+    match /estrelles/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['alias', 'stars', 'perfect', 'bestStreak', 'at'])
+        && validAlias(request.resource.data.alias)
+        && count(request.resource.data.stars, 1000000)
+        && count(request.resource.data.perfect, 1000000)
+        && count(request.resource.data.bestStreak, 1000000)
+        && request.resource.data.perfect * 3 <= request.resource.data.stars
+        && request.resource.data.bestStreak <= request.resource.data.perfect
+        && request.resource.data.at == request.time;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
     // El desat privat de cada jugador: nom, nivell i lliga en curs (cap
     // historial). Només el propi jugador el pot llegir, escriure o esborrar.
     match /perfils/{uid} {

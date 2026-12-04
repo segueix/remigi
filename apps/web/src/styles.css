@@ -2013,6 +2013,77 @@ button.link.danger {
 }
 
 /*
+ * Els jeroglífics amb estrelles (Remigi TV): la primera pista és la silueta de
+ * les jugades que canvien, amb un requadre buit per a cada fitxa del faristol.
+ */
+.quiz-silueta {
+  margin: 0.4rem 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px dashed var(--fitxa-vora);
+  border-radius: 0.6rem;
+}
+
+.quiz-silueta p {
+  margin: 0 0 0.35rem;
+}
+
+.quiz-silueta-jugades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.quiz-silueta-jugada {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.quiz-silueta .tile {
+  flex: none;
+  margin: 0;
+  width: 1.9rem;
+  height: 2.5rem;
+  font-size: 1.05rem;
+}
+
+.tile.quiz-buit {
+  background: transparent;
+  border: 2px dashed var(--fitxa-vora);
+  box-shadow: none;
+}
+
+.quiz-estrelles {
+  color: #d9a400;
+  letter-spacing: 0.05em;
+}
+
+.quiz-avis {
+  display: block;
+  font-weight: 600;
+}
+
+/* L'indicador d'estrelles de la Remigi TV (i del perfil). */
+.tv-estrelles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  align-items: baseline;
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.6rem;
+  background: rgb(217 164 0 / 0.12);
+}
+
+.tv-estrelles strong {
+  font-size: 1.2rem;
+}
+
+.tv-insignies {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+/*
  * El senyal d'encert del jeroglífic: un gran símbol verd de correcte al mig
  * de la pantalla, que apareix d'un bot i s'apaga sol. Com l'avís de torn, no
  * rep clics i és decoratiu: el text de la pista ja diu «Perfecte!».

@@ -2,7 +2,17 @@ import type { FirebaseApp } from 'firebase/app';
 import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import { cached, clearRankingCache } from './cache';
-import { RANKING_SIZE, dayRanking, streakRecord, type StreakRecord, legacyDayEntry, type DayEntry, type PlayerEntry, type RankRow } from './ranking';
+import {
+  RANKING_SIZE,
+  dayRanking,
+  streakRecord,
+  type StreakRecord,
+  legacyDayEntry,
+  type DayEntry,
+  type PlayerEntry,
+  type RankRow,
+  type StarEntry,
+} from './ranking';
 import { LIVE_LIMIT, parseSnapshot, snapshotRanking } from './snapshot';
 import {
   RECORD_DOC,
@@ -336,6 +346,27 @@ export function fetchStreakRanking(today: string, yesterday: string): Promise<Ra
       const snap = await getDocs(query(players, orderBy('streak', 'desc'), limit(RANKING_SIZE * 3)));
       return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
     }
+  });
+}
+
+/**
+ * Desa les estrelles del jugador (`estrelles/{uid}`), guanyades fent els
+ * jeroglífics de la Remigi TV, per a la classificació d'estrelles.
+ */
+export async function submitStars(uid: string, entry: StarEntry): Promise<void> {
+  const { db } = await load();
+  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore/lite');
+  await setDoc(doc(db, 'estrelles', uid), { ...entry, at: serverTimestamp() });
+  clearRankingCache();
+}
+
+/** El top de la classificació d'estrelles (índex simple de `stars`, que Firestore ja fa sol). */
+export function fetchStarRanking(): Promise<RawRow[]> {
+  return cached('estrelles', async () => {
+    const { db } = await load();
+    const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
+    const snap = await getDocs(query(collection(db, 'estrelles'), orderBy('stars', 'desc'), limit(RANKING_SIZE)));
+    return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
   });
 }
 

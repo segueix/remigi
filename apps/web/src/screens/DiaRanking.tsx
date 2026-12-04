@@ -3,6 +3,7 @@ import {
   fetchDayView,
   fetchPeriodRecord,
   fetchPeriodView,
+  fetchStarRanking,
   fetchStreakRanking,
   fetchStreakRecord,
   type DayView,
@@ -21,16 +22,21 @@ import {
   RANKING_SIZE,
   dayEntry,
   dayRanking,
+  starEntry,
+  starRanking,
   streakRanking,
   type DayEntry,
   type PlayerEntry,
   type RankRow,
+  type StarEntry,
   type StreakRecord,
 } from '../cloud/ranking';
+import { safeStorage } from '../musica/useMusicPrefs';
+import { loadStars } from '../tv/stars';
 import { useCloudContext } from '../cloud/useCloud';
 import { previousDay, resultText, type DailyResult } from '../dia/daily';
 
-type Tab = 'avui' | 'ahir' | 'setmana' | 'mes' | 'ratxes';
+type Tab = 'avui' | 'ahir' | 'setmana' | 'mes' | 'ratxes' | 'estrelles';
 
 type Load<T> = { state: 'carregant' } | { state: 'error' } | { state: 'fet'; rows: RankRow<T>[] };
 
@@ -59,6 +65,7 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
   const [tab, setTab] = useState<Tab>('avui');
   const [day, setDay] = useState<Load<DayEntry>>({ state: 'carregant' });
   const [streaks, setStreaks] = useState<Load<PlayerEntry>>({ state: 'carregant' });
+  const [stars, setStars] = useState<Load<StarEntry>>({ state: 'carregant' });
   const [period, setPeriod] = useState<Load<PeriodEntry>>({ state: 'carregant' });
   const [periodMeta, setPeriodMeta] = useState<PeriodView['meta']>(null);
   const [meta, setMeta] = useState<DayView | null>(null);
@@ -100,6 +107,13 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
           setPeriodMeta(view.meta);
         })
         .catch(() => !cancelled && setPeriod({ state: 'error' }));
+    } else if (tab === 'estrelles') {
+      setStars({ state: 'carregant' });
+      setRecord(null);
+      const mine = uid ? starEntry(loadStars(safeStorage()), alias) : null;
+      fetchStarRanking()
+        .then((rows) => !cancelled && setStars({ state: 'fet', rows: starRanking(rows, uid, mine) }))
+        .catch(() => !cancelled && setStars({ state: 'error' }));
     } else {
       setStreaks({ state: 'carregant' });
       setRecord(null);
@@ -130,6 +144,7 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
               ['setmana', 'Setmana'],
               ['mes', 'Mes'],
               ['ratxes', 'Ratxes'],
+              ['estrelles', 'Estrelles'],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -168,6 +183,25 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
             good={() => true}
           />
           <PeriodNote meta={periodMeta} today={today} />
+        </>
+      ) : tab === 'estrelles' ? (
+        <>
+          <p className="muted small dia-ranking-nota" role="note">
+            ⭐ Les estrelles s’obtenen fent els jeroglífics que surten dins de la revisió de les teves partides a la
+            Remigi TV: 3 si el resols sense pistes, 2 amb una pista i 1 amb les dues. Per sortir a la classificació
+            cal entrar amb Google.
+          </p>
+          <RankList
+            load={stars}
+            empty="Encara no hi ha ningú amb estrelles. Mira una partida teva a la Remigi TV i fes-ne els jeroglífics!"
+            column="Estrelles"
+            value={(e) => `⭐ ${e.stars}`}
+            extraColumn="Perfectes"
+            extra={(e) => String(e.perfect)}
+            extraNeutral
+            label={(e) => `${e.stars} estrelles, ${e.perfect} jeroglífics perfectes, rècord de ratxa ${e.bestStreak}`}
+            good={() => true}
+          />
         </>
       ) : tab !== 'ratxes' ? (
         <RankList
@@ -248,7 +282,9 @@ function RankList<T extends { alias: string }>({
             undefined
           }
         >
-          <span className="dia-ranking-pos">{row.place <= 3 ? ['🥇', '🥈', '🥉'][row.place - 1] : row.place}</span>
+          <span className="dia-ranking-pos">
+            {row.place === 0 ? '·' : row.place <= 3 ? ['🥇', '🥈', '🥉'][row.place - 1] : row.place}
+          </span>
           <span className="dia-ranking-nom">
             {row.entry.alias}
             {row.you && <span className="muted"> (tu)</span>}

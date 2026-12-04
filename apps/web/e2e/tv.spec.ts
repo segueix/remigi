@@ -13,38 +13,16 @@ async function senseSo(page: Page): Promise<void> {
   });
 }
 
-test('una partida en directe entre bots, amb tots els faristols i els comentaris', async ({ page }) => {
+test('sense cap partida jugada, la Remigi TV no s’activa (ni hi ha partides de bots en directe)', async ({ page }) => {
   await senseSo(page);
   await page.goto('./');
   await page.getByRole('button', { name: '📺 Remigi TV' }).click();
-  await page.getByRole('button', { name: '3', exact: true }).click();
-  await page.getByRole('button', { name: /Mira una partida en directe/ }).click();
-  await expect(page.getByText('● EN DIRECTE')).toBeVisible();
-  // Com al pòquer per la tele: es veuen els tres faristols, amb les 14 fitxes de cadascú.
-  await expect(page.locator('.tv-jugador')).toHaveCount(3);
-  await expect(page.locator('.tv-jugador:not(.tv-torn) .tv-faristol').first().locator('.tile')).toHaveCount(14);
-  // El text dels comentaris no treu vista a la taula: és tancat a sota de tot.
-  await expect(page.locator('.tv-subtitols')).not.toHaveAttribute('open', '');
-  await page.getByRole('button', { name: 'Pausa' }).click();
-  await page.getByRole('button', { name: 'Moviment següent' }).click();
-  await page.getByText('Text dels comentaris').click();
-  await expect(page.locator('.tv-frase').first()).toContainText('Remigi TV');
-  await expect(page.locator('.tv-elia').first()).toBeVisible();
-  // Sota la taula, el faristol de qui juga ara (al mòbil; a l'ordinador, als costats).
-  const torn = page.locator('.tv-torn-faristol');
-  if (await torn.isVisible()) await expect(torn).toContainText('Juga');
-  for (let i = 0; i < 400; i++) {
-    if (await page.locator('.tv-copa').isVisible()) break;
-    await page.getByRole('button', { name: 'Moviment següent' }).click();
-  }
-  await expect(page.locator('.tv-copa')).toBeVisible();
-  await expect(page.locator('.tv-comentaris')).toContainText(/guanya/i);
-  // Els noms compostos dels bots es llegeixen separats.
-  for (const nom of await page.locator('.tv-nom strong').allInnerTexts()) expect(nom).not.toMatch(/[a-zà-ÿ][A-ZÀ-Þ]/);
-  // La partida en directe queda gravada per tornar-la a veure.
-  await page.getByRole('button', { name: 'Surt' }).click();
-  await expect(page.locator('.tv-arxiu-partida')).toHaveCount(1);
-  await expect(page.locator('.tv-arxiu-partida')).toContainText('TV en directe');
+  await expect(page.locator('.tv-buida')).toContainText('no s’ha activat');
+  await expect(page.locator('.tv-buida')).toContainText(/lliga.*partida del dia.*repte.*lliure/);
+  await expect(page.getByRole('button', { name: /en directe/ })).toHaveCount(0);
+  // L'indicador d'estrelles explica d'on surten.
+  await expect(page.locator('.tv-estrelles')).toContainText('0 estrelles');
+  await expect(page.locator('.tv-estrelles')).toContainText('jeroglífics');
 });
 
 test('les partides acabades es graven i es poden tornar a veure', async ({ page }) => {
@@ -94,16 +72,34 @@ test('a la repetició, la TV s’atura als jeroglífics: si es fa, en Grau diu c
   await expect(pregunta).toBeVisible({ timeout: 150_000 });
   await page.getByRole('button', { name: 'Sí, el vull fer' }).click();
 
-  // El fas sobre la taula i el faristol d'aquell moment.
+  // El fas sobre la taula i el faristol d'aquell moment, sense cap fitxa marcada:
+  // només es diu quantes fitxes del faristol es poden col·locar.
   await expect(page.locator('.quiz-cap')).toContainText('Jeroglífic');
   await expect(page.locator('.quiz-cap')).toContainText(/robar/);
+  await expect(page.locator('.quiz-cap')).toContainText(/fitxes per col·locar/);
+  await expect(page.locator('.quiz-cap')).toContainText('★★★');
+  await expect(page.locator('.quiz .tile.played, .quiz .tile.moved')).toHaveCount(0);
+
+  // Primera pista: requadres buits on van les fitxes. Segona: què cal moure de la taula.
+  await page.getByRole('button', { name: /Pista: on van les fitxes/ }).click();
+  await expect(page.locator('.quiz-silueta .quiz-buit').first()).toBeVisible();
+  await expect(page.locator('.quiz-cap')).toContainText('★★☆');
+  await page.getByRole('button', { name: /Pista: quines fitxes de la taula/ }).click();
+  await expect(page.locator('.quiz-cap')).toContainText('★☆☆');
+  await expect(page.getByRole('button', { name: /Pista:/ })).toHaveCount(0);
+
   await page.getByRole('button', { name: 'Mostra la solució' }).click();
   await page.getByRole('button', { name: 'Torna a la Remigi TV' }).last().click();
 
-  // De tornada a la TV, en Grau diu que no l'ha resolt i la retransmissió continua.
+  // De tornada a la TV, en Grau diu que no l'ha resolt (cap estrella) i la retransmissió continua.
   await expect(page.getByText('REPETICIÓ')).toBeVisible();
   await expect(page.locator('.tv-frase').first()).toContainText(/no l’has/i);
+  await expect(page.locator('.tv-comentaris')).toContainText(/cap estrella|no hi ha estrelles/i);
   await expect(page.getByRole('button', { name: 'Pausa' })).toBeVisible();
+
+  // A la Remigi TV queda apuntat: un jeroglífic fet, cap estrella.
+  await page.getByRole('button', { name: 'Surt' }).click();
+  await expect(page.locator('.tv-estrelles')).toContainText('0 perfectes de 1');
 });
 
 test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a la Remigi TV', async ({ page }) => {
@@ -174,5 +170,6 @@ test('el bàner de la Remigi TV, a baix de l’inici', async ({ page }) => {
   const banner = page.locator('.tv-banner');
   await expect(banner).toBeVisible();
   await banner.click();
-  await expect(page.getByRole('button', { name: /Mira una partida en directe/ })).toBeVisible();
+  await expect(page.locator('.tv-lobby')).toBeVisible();
+  await expect(page.locator('.tv-buida')).toBeVisible();
 });

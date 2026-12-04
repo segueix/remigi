@@ -46,7 +46,22 @@ import {
   type Highlights,
 } from '../tv/highlights';
 import { detectMissedChances, missKey, type MissedChance, type PuzzleOutcome } from '../game/missedChances';
-import { JEROGLIFIC_GAP, OFFER_SECONDS, declineLine, offerLine, puzzleOf, verdictLine } from '../tv/jeroglifics';
+import {
+  JEROGLIFIC_GAP,
+  OFFER_SECONDS,
+  badgeLine,
+  declineLine,
+  offerLine,
+  puzzleOf,
+  recordLine,
+  starsLine,
+  verdictLine,
+} from '../tv/jeroglifics';
+import { StarsPanel } from '../components/StarsPanel';
+import { loadStars, recordPuzzle, saveStars, starsFor, type StarResult, type StarState } from '../tv/stars';
+import { submitStars } from '../cloud/firebase';
+import { starEntry } from '../cloud/ranking';
+import { useCloudContext } from '../cloud/useCloud';
 import { QuizScreen } from './QuizScreen';
 import { LEVEL_NAMES, liveMove, newLiveGame, revealSteps, step, turnTiming, type BroadcastStep } from '../tv/broadcast';
 import { EMPTY_MEMORY, type CommentContext, type CommentMemory, type Line } from '../tv/commentary';
@@ -67,6 +82,8 @@ interface Props {
   onHome(): void;
   /** Una partida de l'arxiu per començar a mirar-la de seguida (des del final de partida o l'historial). */
   openId?: string | null;
+  /** El teu nom a Remigi: l'àlies de la classificació d'estrelles. */
+  playerName?: string;
 }
 
 const VOICE_KEY = 'remigi:tv-veu';
@@ -105,15 +122,43 @@ type Source =
   | { kind: 'arxiu'; entry: ArchivedGame; recording: Recording; mode: ViewMode; plan?: SummaryPlan }
   | { kind: 'directe'; players: number; id: number };
 
+/**
+ * La TV només mostra revisions de partides de debò del jugador (lliga, partida
+ * del dia, repte o joc lliure): ni les partides en directe entre bots ni cap
+ * gravació sense jugador humà.
+ */
+export function isRevision(entry: ArchivedGame): boolean {
+  return entry.origin !== 'directe' && entry.data.players.some((player) => player.k === 'human');
+}
+
+function loadRevisions(store: ReturnType<typeof safeStorage>): ArchivedGame[] {
+  return loadArchive(store).filter(isRevision);
+}
+
 /** El jugador (humà) de la gravació, si n'hi ha: les partides seves tenen resum. */
 function focusOf(recording: Recording) {
   return recording.start.players.find((player) => player.kind === 'human');
 }
 
 
-export function TvScreen({ onHome, openId = null }: Props) {
+export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
   const store = safeStorage();
-  const [archive, setArchive] = useState<ArchivedGame[]>(() => loadArchive(store));
+  const cloud = useCloudContext();
+  const uid = cloud?.user?.uid ?? null;
+  const [archive, setArchive] = useState<ArchivedGame[]>(() => loadRevisions(store));
+  const [stars, setStars] = useState<StarState>(() => loadStars(store));
+
+  /* Un jeroglífic de la repetició acabat: estrelles, ratxa i, amb compte, la classificació. */
+  const awardStars = (outcome: PuzzleOutcome, hints: number): StarResult => {
+    const result = recordPuzzle(loadStars(store), starsFor(outcome, hints));
+    saveStars(store, result.state);
+    setStars(result.state);
+    if (uid) {
+      const name = playerName || cloud?.user?.firstName || '';
+      submitStars(uid, starEntry(result.state, name)).catch((error) => console.warn('Estrelles:', error));
+    }
+    return result;
+  };
   const [source, setSource] = useState<Source | null>(null);
   /* Mentre es prepara un resum (cal analitzar la partida si encara no s'havia fet). */
   const [preparing, setPreparing] = useState<string | null>(null);
@@ -121,11 +166,10 @@ export function TvScreen({ onHome, openId = null }: Props) {
   useEffect(() => {
     if (opened.current || !openId) return;
     opened.current = true;
-    const entry = loadArchive(store).find((item) => item.id === openId);
+    const entry = loadRevisions(store).find((item) => item.id === openId);
     if (entry) void watch(entry, 'resum');
     // Només en obrir la pantalla.
   }, [openId]);
-  const [players, setPlayers] = useState(4);
   const [notice, setNotice] = useState('');
 
   if (source) {
@@ -133,14 +177,15 @@ export function TvScreen({ onHome, openId = null }: Props) {
       <TvErrorBoundary
         key={source.kind === 'arxiu' ? `${source.entry.id}-${source.mode}` : `directe-${source.id}`}
         onExit={() => {
-          setArchive(loadArchive(store));
+          setArchive(loadRevisions(store));
           setSource(null);
         }}
       >
         <TvViewer
           source={source}
+          onPuzzleDone={awardStars}
           onExit={() => {
-            setArchive(loadArchive(store));
+            setArchive(loadRevisions(store));
             setSource(null);
           }}
           onFullGame={
@@ -196,44 +241,24 @@ export function TvScreen({ onHome, openId = null }: Props) {
         </button>
       </div>
       <p className="muted">
-        Partides retransmeses amb els comentaris de l’Èlia i en Grau, que expliquen com va la partida i
-        quines jugades s’han deixat els jugadors. Com al pòquer per la tele, tu veus tots els faristols i
-        ells només el seu.
+        Les revisions de les teves partides, amb els comentaris de l’Èlia i en Grau, que expliquen com va
+        anar i quines jugades se t’han escapat. Com al pòquer per la tele, tu veus tots els faristols i ells
+        només el seu.
       </p>
 
-      <h3>En directe</h3>
-      <p className="muted small">Una partida nova entre bots de nivells diferents, jugada davant teu.</p>
-      <fieldset className="tria">
-        <legend>Jugadors</legend>
-        {[2, 3, 4].map((n) => (
-          <button
-            key={n}
-            type="button"
-            className={players === n ? '' : 'secondary'}
-            aria-pressed={players === n}
-            onClick={() => setPlayers(n)}
-          >
-            {n}
-          </button>
-        ))}
-      </fieldset>
-      <div className="row">
-        <button type="button" className="amb-icona" onClick={() => setSource({ kind: 'directe', players, id: Date.now() })}>
-          <PlayIcon />
-          Mira una partida en directe
-        </button>
-      </div>
+      <StarsPanel stars={stars} />
 
-      <h3>De l’historial</h3>
+      <h3>Les teves partides</h3>
       {notice && (
         <p className="small" role="status">
           {notice}
         </p>
       )}
       {archive.length === 0 ? (
-        <p className="muted">
-          Encara no hi ha cap partida gravada. A partir d’ara, cada partida que acabis es grava aquí per
-          tornar-la a veure amb comentaris.
+        <p className="notice tv-buida">
+          La Remigi TV encara no s’ha activat. S’activarà quan acabis una partida, sigui de la lliga, la
+          partida del dia, un repte o joc lliure: llavors la podràs tornar a veure aquí amb comentaris i
+          fer-ne els jeroglífics per guanyar estrelles.
         </p>
       ) : (
         <ul className="tv-arxiu">
@@ -415,7 +440,18 @@ function PlayerBadge({ player }: { player: PlayerState }) {
   );
 }
 
-function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): void; onFullGame?(): void }) {
+function TvViewer({
+  source,
+  onExit,
+  onFullGame,
+  onPuzzleDone,
+}: {
+  source: Source;
+  onExit(): void;
+  onFullGame?(): void;
+  /** Un jeroglífic de la repetició acabat: se n'apunten les estrelles (vegeu `tv/stars.ts`). */
+  onPuzzleDone(outcome: PuzzleOutcome, hints: number): StarResult;
+}) {
   const live = source.kind === 'directe';
   const store = safeStorage();
   const start = useMemo<GameState>(
@@ -451,7 +487,9 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
   const lastOffer = useRef(Number.NEGATIVE_INFINITY);
   const answer = useRef<((yes: boolean) => void) | null>(null);
   const [puzzle, setPuzzle] = useState<{ miss: MissedChance; playerId: string; name: string; turn: number } | null>(null);
-  const finishPuzzle = useRef<((outcome: PuzzleOutcome) => void) | null>(null);
+  const finishPuzzle = useRef<((result: { outcome: PuzzleOutcome; hints: number }) => void) | null>(null);
+  const puzzleDone = useRef(onPuzzleDone);
+  puzzleDone.current = onPuzzleDone;
   /* Els passos calculats fins ara, i la memòria del comentarista després de cada un. */
   const steps = useRef<BroadcastStep[]>([]);
   const memories = useRef<CommentMemory[]>([EMPTY_MEMORY]);
@@ -731,6 +769,10 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
             const line = verdictLine(outcome, miss.tilesUsed, position);
             announcer.current?.prepare(line.text, line.speaker);
           }
+          for (const earned of [3, 2, 1, 0]) {
+            const line = starsLine(earned, position);
+            announcer.current?.prepare(line.text, line.speaker);
+          }
           await announcer.current?.speak(ask.text, ask.speaker);
         }
         for (let tenths = OFFER_SECONDS * 4; tenths > 0 && !cancelled && reply.yes === null; tenths--) {
@@ -741,14 +783,21 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
         if (cancelled) return;
         setPhase({ kind: 'cap' });
         if (reply.yes) {
-          const outcome = await new Promise<PuzzleOutcome>((finish) => {
+          const { outcome, hints } = await new Promise<{ outcome: PuzzleOutcome; hints: number }>((finish) => {
             finishPuzzle.current = finish;
             setPuzzle({ miss, playerId: player.id, name: player.name, turn: position + 1 });
           });
           finishPuzzle.current = null;
           setPuzzle(null);
           if (cancelled) return;
-          await say([verdictLine(outcome, miss.tilesUsed, position)]);
+          // Les estrelles: en Grau les diu, i celebra el rècord de ratxa; l'Èlia, les insígnies.
+          const stars = puzzleDone.current(outcome, hints);
+          await say([
+            verdictLine(outcome, miss.tilesUsed, position),
+            starsLine(stars.earned, position),
+            ...(stars.newRecord ? [recordLine(stars.state.streak, position)] : []),
+            ...(stars.badge !== null ? [badgeLine(stars.badge, position)] : []),
+          ]);
         } else {
           await say([declineLine(position)]);
         }
@@ -817,7 +866,7 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
     return () => {
       cancelled = true;
       answer.current = null;
-      finishPuzzle.current?.('abandonat');
+      finishPuzzle.current?.({ outcome: 'abandonat', hints: 0 });
       finishPuzzle.current = null;
       setPuzzle(null);
       announcer.current?.cancel();
@@ -994,7 +1043,7 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
 
   if (puzzle) {
     const yours = focusPlayer?.id === puzzle.playerId;
-    const finish = (outcome: PuzzleOutcome) => finishPuzzle.current?.(outcome);
+    const finish = (outcome: PuzzleOutcome, hints = 0) => finishPuzzle.current?.({ outcome, hints });
     return (
       <QuizScreen
         key={puzzle.turn}
@@ -1009,6 +1058,7 @@ function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): vo
         closeLabel="Torna a la Remigi TV"
         onClose={() => finish('abandonat')}
         onResult={finish}
+        starMode
       />
     );
   }
