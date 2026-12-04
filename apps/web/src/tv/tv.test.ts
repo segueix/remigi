@@ -393,13 +393,15 @@ describe('la jugada, pas a pas', () => {
     expect([...plan.relocated]).toEqual(['red-6-a']);
     expect([...plan.fresh].sort()).toEqual(['black-6-a', 'blue-6-a']);
     expect(plan.frames.map((f) => f.kind)).toEqual(['completa', 'aixeca', 'mou', 'completa']);
-    // L'escala escurçada: la base es queda al seu lloc i el 6 encara hi és, a punt de marxar.
-    expect(ids(plan.frames[0].board)).toEqual([['red-3-a', 'red-4-a', 'red-5-a'], ['red-6-a']]);
+    // L'escala escurçada: el 6 hi continua enganxat, al seu lloc, fins que es mou.
+    expect(ids(plan.frames[0].board)).toEqual([['red-3-a', 'red-4-a', 'red-5-a', 'red-6-a']]);
     const [, aixeca, mou, completa] = plan.frames;
     expect(aixeca.tiles.map((t) => t.id)).toEqual(['red-6-a']);
     expect([...aixeca.lifted]).toEqual(['red-6-a']);
-    expect(ids(aixeca.board)).toEqual([['red-3-a', 'red-4-a', 'red-5-a'], ['red-6-a']]);
+    expect(ids(aixeca.board)).toEqual([['red-3-a', 'red-4-a', 'red-5-a', 'red-6-a']]);
     expect(ids(mou.board)).toEqual([['red-3-a', 'red-4-a', 'red-5-a'], ['red-6-a']]);
+    // El pas «mou» canvia la taula: és el que fa viatjar la fitxa.
+    expect(ids(mou.board)).not.toEqual(ids(aixeca.board));
     expect([...mou.lifted]).toEqual(['red-6-a']);
     expect([...completa.lifted]).toEqual(['red-6-a']);
     expect(completa.fromRack.map((t) => t.id).sort()).toEqual(['black-6-a', 'blue-6-a']);
@@ -423,8 +425,9 @@ describe('la jugada, pas a pas', () => {
     const kinds = plan.frames.map((f) => f.kind);
     expect(kinds).toEqual(['completa', 'completa', 'aixeca', 'mou', 'completa']);
     expect(plan.frames[0].board[0].map((t) => t.id)).toContain('red-7-a');
-    // Mentre no es mou, el 7 groc es queda amb el seu grup d'abans.
-    expect(ids(plan.frames[2].board)).toContainEqual(['orange-7-a']);
+    // Mentre no es mou, el 7 groc es queda enganxat al seu grup d'abans; en moure's, marxa.
+    expect(ids(plan.frames[2].board)).toContainEqual(['red-7-a', 'blue-7-a', 'black-7-a', 'orange-7-a']);
+    expect(ids(plan.frames[3].board)).toContainEqual(['red-7-a', 'blue-7-a', 'black-7-a']);
     expect(plan.frames[plan.frames.length - 1].board).toEqual(after);
     plan.frames.forEach((frame) => noRepeats(frame.board));
     for (const frame of plan.frames) expect(frame.groups).toBe(3);

@@ -317,13 +317,16 @@ export function movePlan(before: readonly Meld[], realAfter: readonly Meld[]): M
       const base = baseOf.get(group);
       const ids = new Set(meld.map((tile) => tile.id));
       if (done.has(group) || group === building) {
-        board.push(
-          done.has(group)
-            ? meld
-            : meld.filter((tile) => placed.has(tile.id) || (base !== undefined && origin.get(tile.id) === base)),
-        );
-        // El que queda de la base i va a un altre grup, encara no mogut: al costat.
-        if (base !== undefined) board.push(before[base].filter((tile) => !ids.has(tile.id) && !placed.has(tile.id)));
+        const shown = done.has(group)
+          ? meld
+          : meld.filter((tile) => placed.has(tile.id) || (base !== undefined && origin.get(tile.id) === base));
+        /*
+         * El que queda de la base i va a un altre grup, encara no mogut, es
+         * queda enganxat a la jugada (on era) fins al seu pas `mou`: així es
+         * veu aixecar-se i marxar.
+         */
+        const waiting = base === undefined ? [] : before[base].filter((tile) => !ids.has(tile.id) && !placed.has(tile.id));
+        board.push([...shown, ...waiting]);
       } else if (base !== undefined) {
         board.push(before[base].filter((tile) => !placed.has(tile.id)));
       }
