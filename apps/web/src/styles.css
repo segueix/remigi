@@ -6574,3 +6574,152 @@ button.enllac {
     font-size: 0.78rem;
   }
 }
+
+/* ---------- Remigi TV: partides comentades per dues veus ---------- */
+
+.tv-graella {
+  margin: 0.6rem 0;
+}
+
+.tv-config {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0.6rem 0;
+  font-size: 0.9rem;
+}
+
+.tv-historial {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.tv-historial-item button {
+  white-space: nowrap;
+}
+
+.tv-historial-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.6rem;
+  background: rgb(127 127 127 / 0.1);
+}
+
+.tv-emissio {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.tv-jugadors {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.4rem;
+}
+
+.tv-jugador {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.4rem;
+  align-items: center;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.6rem;
+  border: 2px solid transparent;
+  background: rgb(127 127 127 / 0.1);
+}
+
+.tv-jugador.te-torn {
+  border-color: #f59e0b;
+}
+
+.tv-jugador.guanyador {
+  border-color: #16a34a;
+  background: rgb(22 163 74 / 0.15);
+}
+
+.tv-avatar {
+  grid-row: span 2;
+  font-size: 1.4rem;
+  width: 2rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.tv-jugador-nom {
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.tv-retol {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.5rem;
+  background: #111827;
+  color: #f9fafb;
+  font-size: 0.9rem;
+}
+
+.tv-directe {
+  font-weight: 800;
+  color: #f87171;
+  letter-spacing: 0.04em;
+}
+
+.tv-emissio .board-zona {
+  min-height: 12rem;
+}
+
+.tv-faristol p {
+  margin: 0 0 0.2rem;
+}
+
+.tv-faristol .rack {
+  min-height: 0;
+}
+
+.tv-comentaris {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.tv-comentari {
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.5rem;
+  opacity: 0.65;
+  border-left: 4px solid;
+}
+
+.tv-comentari.tv-ella {
+  border-color: #db2777;
+}
+
+.tv-comentari.tv-ell {
+  border-color: #2563eb;
+}
+
+.tv-comentari.parla {
+  opacity: 1;
+  background: rgb(127 127 127 / 0.12);
+}
+
+.tv-marcador {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.tv-controls {
+  gap: 0.5rem;
+}

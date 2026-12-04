@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { registerUpdates } from './updates';
+import { holdUpdates, registerUpdates } from './updates';
 
 function setup(controlled = true) {
   vi.useFakeTimers();
@@ -57,5 +57,18 @@ describe('actualització de l’app', () => {
     win.dispatchEvent(new Event('online'));
     await vi.advanceTimersByTimeAsync(60_000);
     expect(update).toHaveBeenCalledTimes(3);
+  });
+
+  it('mentre es mira Remigi TV, la recàrrega espera que s’acabi', async () => {
+    const { sw, reload } = setup();
+    await vi.advanceTimersByTimeAsync(0);
+    const release = holdUpdates();
+    sw.dispatchEvent(new Event('controllerchange'));
+    expect(reload).not.toHaveBeenCalled();
+    release();
+    expect(reload).toHaveBeenCalledTimes(1);
+    // Deixar-la anar dues vegades no recarrega dos cops.
+    release();
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

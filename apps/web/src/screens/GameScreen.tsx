@@ -49,6 +49,7 @@ import type { ProfileHandle } from '../state/useProfile';
 import { useRecordResult } from '../state/useRecordResult';
 import { firstPlayerOf, humanMoves } from '../dia/daily';
 import type { GameState } from '@remigi/core';
+import { useGameRecorder } from '../tv/useGameRecorder';
 
 interface Props {
   setup: GameSetup;
@@ -135,6 +136,8 @@ export function GameScreen({
   const [currentSetup, setCurrentSetup] = useState(setup);
   const handle = useGame(setup, resume, resumeOwners, resumeMisses, resumeDraft, resumeDrawnTileId);
   const { game, draft, selectedTileId, error, highlighted, drawnTileId, isHumanTurn } = handle;
+  /* Cada partida s'enregistra per poder-la tornar a veure a Remigi TV. */
+  useGameRecorder(game, mode);
   const change = useRecordResult(
     game,
     currentSetup.opponents,

@@ -3768,3 +3768,46 @@ En fusionar una proposta validada, GitHub Actions esborra la branca pròpia `fee
       publiquin en execucions diferents a l'hivern i a l'estiu.
 - [x] Comprovats els horaris de tots dos canvis d'hora, la simulació del
       publicador sense escriure a Firestore, els tipus, 546 tests i el build.
+
+### Remigi TV: partides comentades per dues veus de Matxa (2026-12-03) ✅ Feta (2026-12-03)
+
+Demanat pel jugador: portar la idea de la TV d'El Tauler a Remigi, per veure una
+partida de l'historial o una de creada en directe, amb els comentaris de Matxa
+(veu femenina i masculina) sobre com evoluciona, música de fons i comentaris
+dels errors i les omissions de cada jugador. Vegeu `docs/TV.md`.
+
+- [x] `tv/gameLog.ts`: enregistrament compacte (llavor, jugadors, primer torn i
+      un moviment per torn), `inferMove`, `replayLog`, historial de 15 partides
+      i gravació a mitges per mode; `tv/useGameRecorder.ts` enganxat a `GameScreen`.
+- [x] `tv/commentary.ts` (pur): narració (sortida, jugades, reordenacions,
+      comodí, avisos, recomptes, final) i anàlisi (omissions, jugades curtes i
+      perfectes) verificada amb `engine.analyze` (`tv/director.ts`).
+- [x] `tv/matxa.ts`: client Gradio de Matxa amb les quatre parelles d'accent,
+      preparació de l'àudio per endavant, reserva a la veu del dispositiu i rètol.
+- [x] `screens/TvScreen.tsx` (carregada a demanda): graella (directe i les teves
+      partides), jugadors amb fitxes, sortida i omissions, taula, faristol del
+      jugador del torn, comentaris, pausa, veus, música, ràpid i accent.
+- [x] Botó «📺 Remigi TV» a l'inici.
+- [x] Proves: 37 unitàries noves (`src/tv/*.test.ts`, inclosa una partida
+      sencera enregistrada i reproduïda i una de comentada de cap a peus) i
+      `e2e/tv.spec.ts` (sense xarxa: veus apagades).
+- [x] Comprovat al navegador: Matxa respon i parla, la repetició d'una partida
+      de la lliga, i la gravació d'una partida lliure que continua en reprendre-la.
+
+**Problemes trobats**: [2026-12-03] Matxa triga uns segons per frase: el ritme
+de la TV el marca la veu (es prepara el torn següent mentre parla el d'ara).
+[2026-12-03] Les partides jugades abans d'aquest canvi no tenen enregistrament
+i no surten a la TV.
+
+### Remigi TV: ritme per torns, més comentaris, noms separats i sense tancaments (2026-12-04) ✅ Feta (2026-12-04)
+
+- [x] Torns sense jugada possible: faristol ordenat per números, després per
+      colors, rètol «no té cap jugada possible» i fitxa robada marcada (~2 s).
+- [x] Torns amb jugada: fitxes triades al faristol i taula revelada jugada a
+      jugada (`revealSteps`, `rackDuring`, `playMarks`), més lent i amb marques.
+- [x] Més comentaris: sortida no feta (no ho ha vist o es reserva), inici travat,
+      ratxes, canvi de líder i més variants.
+- [x] Noms dels bots separats a tota la TV (`spokenName`).
+- [x] Tancaments: la recàrrega per publicació nova s'ajorna mentre s'emet
+      (`holdUpdates`), barrera d'errors i bucle protegit, Wake Lock.
+- [x] Proves noves (`director.test.ts`, `updates.test.ts`, comentaris).

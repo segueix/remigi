@@ -1,5 +1,5 @@
 import { finalScores, rackPoints, randomSeed, type GameState } from '@remigi/core';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameMode, GameSetup } from './game/useGame';
 import { readElTaulerHome } from './lliga/elTaulerHome';
 import {
@@ -89,7 +89,7 @@ import { useTileStyle } from './state/useTileStyle';
 import { leaguePoints, ordinal, signed } from './ui/format';
 
 /** Pantalles: l'inici amb les tres maneres de jugar, la partida i les del repte, la lliga i la partida del dia. */
-export type View = 'home' | 'game' | 'repte' | 'lliga' | 'dia' | 'musica';
+export type View = 'home' | 'game' | 'repte' | 'lliga' | 'dia' | 'musica' | 'tv';
 
 export const CHALLENGE_KEY = 'remigi:repte';
 export const LEAGUE_KEY = 'remigi:lliga';
@@ -152,6 +152,9 @@ function safeLocalStorage(): Storage | null {
     return null;
   }
 }
+
+/** Remigi TV es baixa el primer cop que s'obre: no cal per jugar. */
+const TvScreen = lazy(() => import('./screens/TvScreen').then((module) => ({ default: module.TvScreen })));
 
 /** Com t'ha anat una partida acabada: punts, si l'has guanyada i en quina posició has quedat. */
 function lastGameOf(game: GameState): LastGame {
@@ -868,10 +871,17 @@ export function App() {
           onLeague={() => setView('lliga')}
           onHistory={() => setStatsOpen(true)}
           onMusic={() => setView('musica')}
+          onTv={() => setView('tv')}
         />
       )}
 
       {!statsOpen && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}
+
+      {!statsOpen && view === 'tv' && (
+        <Suspense fallback={<p className="muted">Carregant Remigi TV…</p>}>
+          <TvScreen onHome={() => goTo('home')} />
+        </Suspense>
+      )}
 
       {!statsOpen && view === 'dia' && (
         <DiaScreen
