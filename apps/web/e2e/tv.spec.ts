@@ -16,7 +16,7 @@ async function senseSo(page: Page): Promise<void> {
 test('sense cap partida jugada, la Remigi TV no s’activa (ni hi ha partides de bots en directe)', async ({ page }) => {
   await senseSo(page);
   await page.goto('./');
-  await page.getByRole('button', { name: '📺 Remigi TV' }).click();
+  await page.getByRole('button', { name: 'Obre la Remigi TV' }).click();
   await expect(page.locator('.tv-buida')).toContainText('no s’ha activat');
   await expect(page.locator('.tv-buida')).toContainText(/lliga.*partida del dia.*repte.*lliure/);
   await expect(page.getByRole('button', { name: /en directe/ })).toHaveCount(0);
@@ -31,7 +31,7 @@ test('les partides acabades es graven i es poden tornar a veure', async ({ page 
   await comencaDeZero(page, 'Jugador');
   expect(await robaFinsAlFinal(page)).toBe(true);
   await page.goto('./');
-  await page.getByRole('button', { name: '📺 Remigi TV' }).click();
+  await page.getByRole('button', { name: 'Obre la Remigi TV' }).click();
   await expect(page.locator('.tv-arxiu-partida')).toHaveCount(1);
   await expect(page.locator('.tv-arxiu-partida')).toContainText('Jugador');
   // Les partides del jugador es poden mirar senceres o en resum.
@@ -50,7 +50,7 @@ test('a la repetició, la TV s’atura als jeroglífics: si es fa, en Grau diu c
   // Robant sempre, se li escapen jugades: n'hi haurà de prou llargues per fer jeroglífic.
   expect(await robaFinsAlFinal(page)).toBe(true);
   await page.goto('./');
-  await page.getByRole('button', { name: '📺 Remigi TV' }).click();
+  await page.getByRole('button', { name: 'Obre la Remigi TV' }).click();
   await page.getByRole('button', { name: 'Sencera' }).click();
   await expect(page.getByText('REPETICIÓ')).toBeVisible();
   await page.getByText('Text dels comentaris').click();
@@ -164,11 +164,22 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
   }
 });
 
-test('el bàner de la Remigi TV, a baix de l’inici', async ({ page }) => {
+test('el bàner de la Remigi TV, just sota la partida del dia i damunt dels tres modes', async ({ page }) => {
   await senseSo(page);
   await page.goto('./');
   const banner = page.locator('.tv-banner');
   await expect(banner).toBeVisible();
+  await expect(banner).toContainText('S’activarà quan acabis una partida');
+  await expect(banner).toContainText('0');
+  const dia = await page.locator('.dia-boto').boundingBox();
+  const lloc = await banner.boundingBox();
+  const modes = await page.locator('.inici-modes').boundingBox();
+  expect(lloc!.y).toBeGreaterThan(dia!.y + dia!.height - 1);
+  expect(lloc!.y + lloc!.height).toBeLessThan(modes!.y + 1);
+  // Ja no hi ha els botons de sota (TV i música); l'historial és a dalt, amb el jugador.
+  await expect(page.getByRole('button', { name: '📺 Remigi TV' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '🎵 Música infinita' })).toHaveCount(0);
+  await expect(page.locator('.inici-cap').getByRole('button', { name: 'Historial', exact: true })).toBeVisible();
   await banner.click();
   await expect(page.locator('.tv-lobby')).toBeVisible();
   await expect(page.locator('.tv-buida')).toBeVisible();

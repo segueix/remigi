@@ -34,6 +34,9 @@ import { challengeTotal, describeChallenge, isDone, type ChallengeState } from '
 import type { FreePlayPrefs } from '../state/freePlay';
 import type { SavedGame } from '../state/savedGame';
 import { ordinal, signed } from '../ui/format';
+import { safeStorage } from '../musica/useMusicPrefs';
+import { loadArchive } from '../tv/archive';
+import { loadStars } from '../tv/stars';
 
 interface Props {
   profile: PlayerProfile;
@@ -58,9 +61,7 @@ interface Props {
   onChallenge(): void;
   onLeague(): void;
   onHistory(): void;
-  /** La música infinita (composta per l'app, la que sona entre partides del repte i jornades de la lliga). */
-  onMusic(): void;
-  /** Obre la Remigi TV: partides retransmeses amb comentaris. */
+  /** Obre la Remigi TV: les revisions de les teves partides, amb comentaris. */
   onTv(): void;
 }
 
@@ -99,7 +100,6 @@ export function HomeScreen({
   onChallenge,
   onLeague,
   onHistory,
-  onMusic,
   onTv,
 }: Props) {
   const calibrating = profile.adaptiveCalibrating === true;
@@ -140,6 +140,14 @@ export function HomeScreen({
   const best = bestStreak(daily);
   const played = playedStreak(daily, today);
   const [infoOpen, setInfoOpen] = useState(false);
+  /* La Remigi TV: quantes revisions de partides teves hi ha i les estrelles dels jeroglífics. */
+  const [tv] = useState(() => {
+    const store = safeStorage();
+    const revisions = loadArchive(store).filter(
+      (entry) => entry.origin !== 'directe' && entry.data.players.some((player) => player.k === 'human'),
+    );
+    return { revisions: revisions.length, stars: loadStars(store).stars };
+  });
   const [leagueInfoOpen, setLeagueInfoOpen] = useState(false);
   const difficulty = dailyDifficulty(today);
   const nextIn = countdownText(msUntilNextDay());
@@ -175,6 +183,9 @@ export function HomeScreen({
               {calibrating ? 'calibrant el nivell' : `habilitat ${profile.rating}`}
             </span>
           </span>
+        </button>
+        <button type="button" className="secondary inici-historial" onClick={onHistory}>
+          <span aria-hidden="true">📊</span> Historial
         </button>
         <GoogleHeaderButton cloud={cloud} />
         <a className="inici-tauler" href={TARGET_URL} aria-label={`Obre ${TARGET_NAME}, els escacs`} title={`${TARGET_NAME} · escacs`}>
@@ -275,6 +286,29 @@ export function HomeScreen({
             </div>
           )}
         </div>
+        {/*
+          * La Remigi TV, just sota la partida del dia: les revisions de les teves
+          * partides amb comentaris, i els jeroglífics que donen estrelles.
+          */}
+        <button type="button" className="tv-banner" onClick={onTv} aria-label="Obre la Remigi TV">
+          <span className="tv-banner-icona" aria-hidden="true">
+            📺
+          </span>
+          <span className="tv-banner-text">
+            <strong>Remigi TV</strong>
+            <small>
+              {tv.revisions > 0
+                ? `Repassa les teves partides amb l’Èlia i en Grau i fes-ne els jeroglífics per guanyar estrelles · ${tv.revisions} ${tv.revisions === 1 ? 'revisió' : 'revisions'}`
+                : 'S’activarà quan acabis una partida: lliga, partida del dia, repte o lliure.'}
+            </small>
+          </span>
+          <span className="tv-banner-estrelles" aria-label={`${tv.stars} estrelles`}>
+            <span aria-hidden="true">⭐</span> {tv.stars}
+          </span>
+          <span className="tv-banner-cta" aria-hidden="true">
+            {tv.revisions > 0 ? 'Mira' : 'Obre'}
+          </span>
+        </button>
         <div className="inici-modes">
           <button type="button" className="mode-card mode-lliure" onClick={onFree} aria-label="Joc lliure">
             <span className="mode-icona" aria-hidden="true">
@@ -358,36 +392,8 @@ export function HomeScreen({
       </div>
 
 
-      <div className="row inici-extres">
-        <button type="button" className="secondary" onClick={onTv}>
-          📺 Remigi TV
-        </button>
-        <button type="button" className="secondary" onClick={onMusic}>
-          🎵 Música infinita
-        </button>
-        <button type="button" className="secondary" onClick={onHistory}>
-          Historial
-        </button>
-      </div>
-
       <ComEsJuga obertPerDefecte={profile.gamesPlayed === 0 && !season && !current} />
 
-      {/* A peu de pàgina, la porta a la Remigi TV. */}
-      <button type="button" className="tv-banner" onClick={onTv} aria-label="Obre la Remigi TV">
-        <span className="tv-banner-icona" aria-hidden="true">
-          📺
-        </span>
-        <span className="tv-banner-text">
-          <strong>Remigi TV</strong>
-          <small>
-            Partides comentades per l’Èlia i en Grau: mira’n una en directe o repassa les teves i descobreix
-            quines jugades se t’han escapat.
-          </small>
-        </span>
-        <span className="tv-banner-directe" aria-hidden="true">
-          EN DIRECTE
-        </span>
-      </button>
     </section>
   );
 }

@@ -342,9 +342,10 @@ test('entre jornades: un minut de relax amb música composta, i la jornada segü
   await expect(page.locator('.player .player-nom')).toHaveText(['Jugador', ...rivals]);
   await expect(page.locator('.nivell-mode')).toContainText('jornada 2/3');
 
-  // La peça que ha sonat es pot tornar a escoltar des de «Música infinita».
+  // La peça que ha sonat es pot tornar a escoltar des de «Música infinita» (a l'historial).
   await obreMenu(page);
   await inici(page).click();
+  await page.getByRole('button', { name: 'Historial', exact: true }).click();
   await page.getByRole('button', { name: '🎵 Música infinita' }).click();
   await expect(page.locator('.musica-peca')).toHaveCount(1);
   await page.locator('.musica-peca').getByRole('button', { name: 'Marca com a preferida' }).click();
