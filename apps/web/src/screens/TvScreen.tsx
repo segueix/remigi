@@ -31,12 +31,17 @@ import {
   loadArchive,
   recordingOf,
   removeFromArchive,
+  setArchiveAccuracy,
   type ArchivedGame,
   type TvOrigin,
 } from '../tv/archive';
+import { computeAccuracy } from '../tv/accuracy';
+import { selectHighlights, skipLine, summaryIntro, type Highlights } from '../tv/highlights';
+import { detectMissedChances, type MissedChance } from '../game/missedChances';
+import { QuizScreen } from './QuizScreen';
 import { LEVEL_NAMES, liveMove, newLiveGame, revealSteps, step, turnTiming, type BroadcastStep } from '../tv/broadcast';
 import { EMPTY_MEMORY, type CommentContext, type CommentMemory, type Line } from '../tv/commentary';
-import type { Recording } from '../tv/recording';
+import { replayStates, type Recording } from '../tv/recording';
 import { createAnnouncer, type Announcer, type VoiceMode } from '../tv/veus';
 
 /**
@@ -76,25 +81,50 @@ function loadVoiceMode(): VoiceMode {
   }
 }
 
+/** Com es mira una partida gravada: el resum de moments destacats o la partida sencera. */
+type ViewMode = 'resum' | 'sencera';
+
+/** Tot el que cal per al resum d'una partida del jugador (vegeu `tv/highlights.ts`). */
+interface SummaryPlan {
+  states: GameState[];
+  highlights: Highlights;
+  accuracy: { accuracy: number; errors: number; decisions: number };
+  intro: Line[];
+}
+
 type Source =
-  | { kind: 'arxiu'; entry: ArchivedGame; recording: Recording }
+  | { kind: 'arxiu'; entry: ArchivedGame; recording: Recording; mode: ViewMode; plan?: SummaryPlan }
   | { kind: 'directe'; players: number; id: number };
+
+/** El jugador (humà) de la gravació, si n'hi ha: les partides seves tenen resum. */
+function focusOf(recording: Recording) {
+  return recording.start.players.find((player) => player.kind === 'human');
+}
+
+/** Segons per buscar la jugada abans que la TV l'ensenyi. */
+const CHALLENGE_SECONDS = 10;
 
 export function TvScreen({ onHome, openId = null }: Props) {
   const store = safeStorage();
   const [archive, setArchive] = useState<ArchivedGame[]>(() => loadArchive(store));
-  const [source, setSource] = useState<Source | null>(() => {
-    const entry = openId ? loadArchive(store).find((item) => item.id === openId) : undefined;
-    const recording = entry ? recordingOf(entry) : null;
-    return entry && recording ? { kind: 'arxiu', entry, recording } : null;
-  });
+  const [source, setSource] = useState<Source | null>(null);
+  /* Mentre es prepara un resum (cal analitzar la partida si encara no s'havia fet). */
+  const [preparing, setPreparing] = useState<string | null>(null);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !openId) return;
+    opened.current = true;
+    const entry = loadArchive(store).find((item) => item.id === openId);
+    if (entry) void watch(entry, 'resum');
+    // Només en obrir la pantalla.
+  }, [openId]);
   const [players, setPlayers] = useState(4);
   const [notice, setNotice] = useState('');
 
   if (source) {
     return (
       <TvErrorBoundary
-        key={source.kind === 'arxiu' ? source.entry.id : `directe-${source.id}`}
+        key={source.kind === 'arxiu' ? `${source.entry.id}-${source.mode}` : `directe-${source.id}`}
         onExit={() => {
           setArchive(loadArchive(store));
           setSource(null);
@@ -106,12 +136,17 @@ export function TvScreen({ onHome, openId = null }: Props) {
             setArchive(loadArchive(store));
             setSource(null);
           }}
+          onFullGame={
+            source.kind === 'arxiu' && source.mode === 'resum'
+              ? () => setSource({ kind: 'arxiu', entry: source.entry, recording: source.recording, mode: 'sencera' })
+              : undefined
+          }
         />
       </TvErrorBoundary>
     );
   }
 
-  function watch(entry: ArchivedGame) {
+  async function watch(entry: ArchivedGame, mode: ViewMode) {
     const recording = recordingOf(entry);
     if (!recording) {
       setNotice('Aquesta gravació no es pot llegir. L’he treta de l’arxiu.');
@@ -119,7 +154,27 @@ export function TvScreen({ onHome, openId = null }: Props) {
       return;
     }
     setNotice('');
-    setSource({ kind: 'arxiu', entry, recording });
+    const focus = focusOf(recording);
+    if (mode === 'sencera' || !focus) {
+      setSource({ kind: 'arxiu', entry, recording, mode: 'sencera' });
+      return;
+    }
+    // El resum necessita els moments del jugador; les gravacions velles encara no els tenen.
+    let result = entry.moments && entry.accuracy !== undefined
+      ? { accuracy: entry.accuracy, errors: entry.errors ?? 0, decisions: entry.decisions ?? 0, moments: entry.moments }
+      : null;
+    if (!result) {
+      setPreparing(entry.id);
+      result = await computeAccuracy(recording, focus.id);
+      setPreparing(null);
+      if (!result) return;
+      setArchive(setArchiveAccuracy(store, entry.id, result));
+    }
+    const states = replayStates(recording);
+    const highlights = selectHighlights(states, focus.id, result.moments);
+    const accuracy = { accuracy: result.accuracy, errors: result.errors, decisions: result.decisions };
+    const intro = summaryIntro(recording.start, focus.id, entry.origin, accuracy, highlights);
+    setSource({ kind: 'arxiu', entry, recording, mode: 'resum', plan: { states, highlights, accuracy, intro } });
   }
 
   return (
@@ -193,10 +248,33 @@ export function TvScreen({ onHome, openId = null }: Props) {
                 </span>
               </span>
               <span className="tv-arxiu-accions">
-                <button type="button" className="amb-icona" onClick={() => watch(entry)}>
-                  <PlayIcon />
-                  Mira-la
-                </button>
+                {entry.names.length > 0 && entry.data.players.some((player) => player.k === 'human') ? (
+                  <>
+                    <button
+                      type="button"
+                      className="amb-icona"
+                      disabled={preparing !== null}
+                      onClick={() => void watch(entry, 'resum')}
+                      title="Els moments destacats i les jugades que se t’han escapat"
+                    >
+                      <PlayIcon />
+                      {preparing === entry.id ? 'Preparant…' : 'Resum'}
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={preparing !== null}
+                      onClick={() => void watch(entry, 'sencera')}
+                    >
+                      Sencera
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="amb-icona" onClick={() => void watch(entry, 'sencera')}>
+                    <PlayIcon />
+                    Mira-la
+                  </button>
+                )}
                 <button
                   type="button"
                   className="secondary"
@@ -240,7 +318,8 @@ type Phase =
   | { kind: 'cap' }
   | { kind: 'ordena'; by: 'numero' | 'color'; missed: ReadonlySet<string> }
   | { kind: 'prepara'; ids: ReadonlySet<string> }
-  | { kind: 'revela'; board: Meld[]; ids: ReadonlySet<string>; fresh: ReadonlySet<string>; step: number; of: number };
+  | { kind: 'revela'; board: Meld[]; ids: ReadonlySet<string>; fresh: ReadonlySet<string>; step: number; of: number }
+  | { kind: 'repte'; left: number; ask: Line };
 
 /** Que la pantalla no s'apagui mentre es mira (si el navegador ho permet). */
 function keepScreenOn(): () => void {
@@ -320,7 +399,7 @@ function PlayerBadge({ player }: { player: PlayerState }) {
   );
 }
 
-function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
+function TvViewer({ source, onExit, onFullGame }: { source: Source; onExit(): void; onFullGame?(): void }) {
   const live = source.kind === 'directe';
   const store = safeStorage();
   const start = useMemo<GameState>(
@@ -329,11 +408,22 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
   );
   const engine = useRef<RemigiEngine>(createEngine());
   /* Si és una partida del jugador, la retransmissió és la seva (vegeu `CommentContext`). */
+  const plan = source.kind === 'arxiu' ? source.plan : undefined;
   const context = useMemo<CommentContext>(() => {
     if (source.kind !== 'arxiu') return {};
-    const human = source.recording.start.players.find((player) => player.kind === 'human');
-    return { origin: source.entry.origin, focusId: human?.id };
+    const human = focusOf(source.recording);
+    return { origin: source.entry.origin, focusId: human?.id, ...(source.plan ? { summary: true, accuracy: source.plan.accuracy } : {}) };
   }, [source]);
+  const shown = useMemo(() => new Set(plan?.highlights.indexes ?? []), [plan]);
+  /* Al resum, les parades: just després de cada moment destacat. */
+  const stops = useMemo(() => (plan ? plan.highlights.indexes.map((index) => index + 1) : []), [plan]);
+  /* La frase de l'Èlia després d'un salt del resum (la diu a la posició `at`). */
+  const [jump, setJump] = useState<{ at: number; line: Line } | null>(null);
+  /* «Mostra-ho»: acaba abans d'hora la pausa per buscar la jugada. */
+  const reveal = useRef(false);
+  /* Els jeroglífics de la partida (al final del resum). */
+  const [quiz, setQuiz] = useState<MissedChance[] | null>(null);
+  const [quizNotice, setQuizNotice] = useState('');
   /* Els passos calculats fins ara, i la memòria del comentarista després de cada un. */
   const steps = useRef<BroadcastStep[]>([]);
   const memories = useRef<CommentMemory[]>([EMPTY_MEMORY]);
@@ -371,7 +461,9 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         }
       }
       try {
-        const result = step(before, move, index, memories.current[index], undefined, context);
+        // Al resum, només s'analitzen els moments que es mostren: els salts són ràpids.
+        const analyse = !plan || shown.has(index);
+        const result = step(before, move, index, memories.current[index], undefined, context, analyse);
         steps.current.push(result.step);
         memories.current.push(result.memory);
         return result.step;
@@ -379,7 +471,7 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         return null; // Una gravació malmesa: la reproducció s'atura aquí.
       }
     },
-    [source, start, context],
+    [source, start, context, plan, shown],
   );
 
   /* La partida en directe, un cop acabada, també queda gravada a l'arxiu. */
@@ -410,7 +502,33 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
     let cancelled = false;
     const shownAt = Date.now();
     const run = async () => {
-      const lines = current?.comment.lines ?? [];
+      const lines =
+        plan && position === 0
+          ? plan.intro
+          : jump && jump.at === position
+            ? [jump.line]
+            : current?.comment.lines ?? [];
+      /*
+       * Al resum, si el moviment següent no és un moment destacat, la taula salta
+       * fins al pròxim (o fins al final) i l'Èlia diu què ha passat entremig.
+       */
+      if (plan && !shown.has(position) && position < (source.kind === 'arxiu' ? source.recording.moves.length : 0)) {
+        for (const line of lines) {
+          if (cancelled) return;
+          if (voice === 'cap' || line.quiet) await wait(readingMs(line));
+          else await announcer.current?.speak(line.text, line.speaker);
+        }
+        if (cancelled) return;
+        const target = plan.highlights.indexes.find((index) => index > position) ?? plan.states.length - 1;
+        while (steps.current.length < target && ensureStep(steps.current.length)) {
+          /* calculant (sense anàlisi: ràpid) */
+        }
+        const to = Math.min(target, steps.current.length);
+        const line = skipLine(plan.states, source.kind === 'arxiu' ? source.recording.moves : [], position, to);
+        setJump(line ? { at: to, line } : null);
+        setPosition(to);
+        return;
+      }
       const next = ensureStep(position);
       // Les frases del moviment següent es preparen mentre sonen aquestes.
       for (const line of next?.comment.lines ?? []) {
@@ -433,6 +551,23 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
       if (!next) {
         setPlaying(false);
         return;
+      }
+      // Al resum, abans d'una jugada que se t'ha escapat: ho veus?
+      if (plan && plan.highlights.errors.has(position)) {
+        const who = displayName(next.before.players[next.before.currentPlayer].name);
+        const ask: Line = {
+          speaker: 'grau',
+          text: `Atenció, ${who}: aquí hi havia una jugada millor. Ho veus? Tens ${CHALLENGE_SECONDS} segons.`,
+        };
+        setPhase({ kind: 'repte', left: CHALLENGE_SECONDS, ask });
+        if (voice !== 'cap') await announcer.current?.speak(ask.text, ask.speaker);
+        reveal.current = false;
+        for (let tenths = CHALLENGE_SECONDS * 4; tenths > 0 && !cancelled && !reveal.current; tenths--) {
+          setPhase({ kind: 'repte', left: Math.ceil(tenths / 4), ask });
+          await wait(250);
+        }
+        reveal.current = false;
+        if (cancelled) return;
       }
       if (next.move.type === 'draw') {
         const timing = turnTiming(next.comment.error ? 'oblidada' : 'sense-jugada');
@@ -460,6 +595,7 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
       }
       if (cancelled) return;
       setPhase({ kind: 'cap' });
+      setJump(null);
       setPosition(position + 1);
     };
     run().catch((error: unknown) => {
@@ -476,7 +612,7 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
       announcer.current?.cancel();
       setPhase({ kind: 'cap' });
     };
-  }, [playing, position, current, ensureStep, voice, state]);
+  }, [playing, position, current, ensureStep, voice, state, plan, shown, jump, source]);
 
   /*
    * La música de fons: sempre una melodia relaxant de piano, composta de nou
@@ -518,6 +654,7 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
   function goTo(target: number) {
     setPlaying(false);
     setSpeaking(null);
+    setJump(null);
     announcer.current?.cancel();
     const index = Math.max(0, target);
     // Endavant, es calcula fins on es demana (o fins al final de la partida).
@@ -525,6 +662,30 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
       /* calculant */
     }
     setPosition(Math.min(index, steps.current.length));
+  }
+
+  /* Al resum, els botons van de moment en moment; a la partida sencera, de moviment en moviment. */
+  const nextStop = plan ? stops.find((stop) => stop > position) ?? position + 1 : position + 1;
+  const previousStop = plan ? [...stops].reverse().find((stop) => stop < position) ?? 0 : position - 1;
+  const momentNumber = stops.filter((stop) => stop <= position).length;
+  const focusPlayer = source.kind === 'arxiu' ? focusOf(source.recording) : undefined;
+  const forgottenMoments = plan ? [...plan.highlights.errors] : [];
+
+  /** Els jeroglífics de la partida: les jugades oblidades del jugador, sobre el mateix tauler. */
+  function openQuiz() {
+    if (!plan || !focusPlayer) return;
+    const index = plan.states[0].players.findIndex((player) => player.id === focusPlayer.id);
+    const misses = (source.kind === 'arxiu' ? source.entry.moments ?? [] : [])
+      .filter((moment) => moment.k === 'o')
+      .flatMap((moment) => {
+        const before = plan.states[moment.i];
+        return before ? detectMissedChances(before, index) : [];
+      });
+    if (misses.length === 0) {
+      setQuizNotice('Les jugades que se t’han escapat eren d’una sola fitxa o jugades curtes: no fan jeroglífic.');
+      return;
+    }
+    setQuiz(misses);
   }
 
   const mover = current ? current.before.currentPlayer : -1;
@@ -559,7 +720,9 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
   }, [phase]);
   const turnName = turnPlayer ? displayName(turnPlayer.name) : '';
   const status =
-    phase.kind === 'ordena'
+    phase.kind === 'repte'
+      ? `Ho veus, ${turnName}? Busca la jugada: ${phase.left} s`
+      : phase.kind === 'ordena'
       ? phase.by === 'numero'
         ? `${turnName} ordena el faristol per números…`
         : phase.missed.size > 0
@@ -611,15 +774,35 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
     );
   };
 
-  const lines = current?.comment.lines ?? [];
+  const lines =
+    phase.kind === 'repte'
+      ? [phase.ask]
+      : plan && position === 0
+        ? plan.intro
+        : jump && jump.at === position
+          ? [jump.line]
+          : current?.comment.lines ?? [];
+
+  if (quiz) {
+    return (
+      <QuizScreen
+        misses={quiz}
+        playerName={focusPlayer?.name ?? 'Tu'}
+        closeLabel="Torna a la Remigi TV"
+        onClose={() => setQuiz(null)}
+      />
+    );
+  }
 
   return (
     <section className="tv" aria-label="Remigi TV">
       <header className="tv-cap">
-        <span className={live ? 'tv-insignia tv-directe' : 'tv-insignia'}>{live ? '● EN DIRECTE' : 'REPETICIÓ'}</span>
+        <span className={live ? 'tv-insignia tv-directe' : 'tv-insignia'}>
+          {live ? '● EN DIRECTE' : plan ? 'RESUM' : 'REPETICIÓ'}
+        </span>
         <strong className="tv-titol">Remigi TV</strong>
         <span className="tv-dades muted small">
-          Moviment {position} · {state.bag.length} al sac
+          {plan ? `Moment ${momentNumber} de ${stops.length}` : `Moviment ${position}`} · {state.bag.length} al sac
         </span>
         <button type="button" className="secondary" onClick={onExit}>
           Surt
@@ -627,9 +810,42 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
       </header>
 
       {status && (
-        <p className="tv-estat" role="status">
+        <p className={phase.kind === 'repte' ? 'tv-estat tv-repte' : 'tv-estat'} role="status">
           {status}
+          {phase.kind === 'repte' && (
+            <button type="button" className="secondary tv-mostra" onClick={() => (reveal.current = true)}>
+              Mostra-ho
+            </button>
+          )}
         </p>
+      )}
+
+      {plan && finished && position === steps.current.length && !playing && (
+        <div className="tv-final-resum">
+          <p>
+            <span aria-hidden="true">🎯</span> Precisió de {displayName(focusPlayer?.name ?? '')}:{' '}
+            <strong>{plan.accuracy.accuracy}%</strong>
+            <span className="muted small">
+              {' '}
+              · {plan.accuracy.errors} {plan.accuracy.errors === 1 ? 'errada' : 'errades'} en {plan.accuracy.decisions}{' '}
+              {plan.accuracy.decisions === 1 ? 'torn amb jugada' : 'torns amb jugada'}
+            </span>
+          </p>
+          <div className="row">
+            {forgottenMoments.length > 0 && (
+
+              <button type="button" onClick={openQuiz}>
+                Fes els jeroglífics d’aquesta partida
+              </button>
+            )}
+            {onFullGame && (
+              <button type="button" className="secondary" onClick={onFullGame}>
+                Mira la partida sencera
+              </button>
+            )}
+          </div>
+          {quizNotice && <p className="muted small">{quizNotice}</p>}
+        </div>
       )}
 
       <div className="tv-escena">
@@ -681,9 +897,9 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         <button
           type="button"
           className="secondary"
-          onClick={() => goTo(position - 1)}
-          aria-label="Moviment anterior"
-          title="Moviment anterior"
+          onClick={() => goTo(previousStop)}
+          aria-label={plan ? 'Moment anterior' : 'Moviment anterior'}
+          title={plan ? 'Moment anterior' : 'Moviment anterior'}
         >
           <StepBackIcon />
         </button>
@@ -703,9 +919,9 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         <button
           type="button"
           className="secondary"
-          onClick={() => goTo(position + 1)}
-          aria-label="Moviment següent"
-          title="Moviment següent"
+          onClick={() => goTo(nextStop)}
+          aria-label={plan ? 'Moment següent' : 'Moviment següent'}
+          title={plan ? 'Moment següent' : 'Moviment següent'}
         >
           <StepForwardIcon />
         </button>

@@ -194,7 +194,7 @@ export function GameScreen({
     void computeAccuracy(recording, human.id).then((result) => {
       if (!result) return;
       setArchiveAccuracy(store, id, result);
-      updateLoggedGame(store, id, result);
+      updateLoggedGame(store, id, { accuracy: result.accuracy, errors: result.errors, decisions: result.decisions });
       if (finishedFor.current === game) setAccuracy(result);
     });
   }, [game, currentSetup]);

@@ -73,6 +73,13 @@ export const SUMMARY_EVERY = 8;
 export interface CommentContext {
   origin?: TvOrigin;
   focusId?: string;
+  /**
+   * Resum de moments destacats (`highlights.ts`): la presentació la fa el
+   * resum, i com que no es comenten tots els torns, la precisió final és la de
+   * tota la partida (`accuracy`), no la comptada als torns comentats.
+   */
+  summary?: boolean;
+  accuracy?: { accuracy: number; errors: number; decisions: number };
 }
 
 /** Com es diu cada tipus de partida a la presentació. */
@@ -184,7 +191,9 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
   if (verdict.decision) mem.decisions![player.id] = (mem.decisions![player.id] ?? 0) + 1;
   const seed = index * 7 + mover;
 
-  if (index === 0 && focus) {
+  if (index === 0 && context.summary) {
+    // La presentació del resum ja s'ha fet (vegeu `summaryIntro`).
+  } else if (index === 0 && focus) {
     const rivals = before.players.filter((p) => p.id !== focus.id).map((p) => displayName(p.name));
     const what = ORIGIN_PHRASES[context.origin ?? 'lliure'];
     lines.push({
@@ -466,12 +475,15 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
       .map((p) => `${mem.misses[p.id]} ${deName(displayName(p.name))}`);
     lines.push({
       speaker: 'grau',
-      text: `${listJoin(rest)}.${errors.length > 0 ? ` Errades de la partida: ${listJoin(errors)}.` : ' Ningú no s’ha deixat cap jugada. Partida neta!'}`,
+      // Al resum no s'han analitzat tots els torns: les errades de tothom no es poden comptar.
+      text: context.summary
+        ? `${listJoin(rest)}.`
+        : `${listJoin(rest)}.${errors.length > 0 ? ` Errades de la partida: ${listJoin(errors)}.` : ' Ningú no s’ha deixat cap jugada. Partida neta!'}`,
     });
     if (focus) {
-      const decisions = mem.decisions?.[focus.id] ?? 0;
-      const misses = mem.misses[focus.id] ?? 0;
-      const accuracy = accuracyPercent(decisions, misses);
+      const decisions = context.accuracy?.decisions ?? mem.decisions?.[focus.id] ?? 0;
+      const misses = context.accuracy?.errors ?? mem.misses[focus.id] ?? 0;
+      const accuracy = context.accuracy?.accuracy ?? accuracyPercent(decisions, misses);
       lines.push({
         speaker: 'grau',
         text:

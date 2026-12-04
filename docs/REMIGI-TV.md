@@ -13,9 +13,46 @@ o amb el bàner de la Remigi TV, a baix de tot de la pàgina d'inici (`.tv-banne
 - **De l'historial**: les 30 últimes partides acabades (teves de qualsevol mode
   —joc lliure, repte, lliga i partida del dia— o en directe), amb el tipus de
   partida i la teva precisió.
+  Les teves es poden mirar en **resum** (per defecte) o **senceres**.
 - **Des del final de partida o l'historial del jugador**: si la precisió és
   d'un 90 % o menys (`TV_SUGGEST_ERROR` = 10 % d'error), el botó «Mira-la a la
-  Remigi TV» obre directament la retransmissió d'aquella partida.
+  Remigi TV» obre directament el resum d'aquella partida.
+
+## Resum de moments destacats (`tv/highlights.ts`)
+
+Una partida sencera de 3 o 4 jugadors pot durar 10–20 minuts a la TV, i les
+errades queden enterrades entre torns de robar. El resum mostra només:
+
+- la **sortida** del jugador;
+- les seves **errades** (oblidades i curtes), com a molt les 8 que deixaven
+  més fitxes (`MAX_ERROR_MOMENTS`; en Grau diu quantes n'hi havia en total);
+- les seves **bones jugades** més llargues (4 fitxes o més i tantes com el
+  motor; com a molt 3);
+- els moments **decisius dels rivals** (quan es queden amb 2 fitxes o menys);
+- el **final**.
+
+Entremig, la taula **salta** al moment següent i l'Èlia diu què ha passat
+(`skipLine`: «Passem 7 torns endavant: Bernat baixa 5 fitxes i roba una
+vegada, i Rosa roba tres vegades»). Els torns saltats no s'analitzen (és ràpid).
+La presentació (`summaryIntro`) diu de qui és la partida, la precisió i
+quantes jugades veurem; al final, la precisió és la de tota la partida
+(`CommentContext.summary` i `accuracy`) i no es diuen les errades dels rivals,
+perquè no s'han analitzat tots els torns.
+
+**Ho veus?** Abans de cada errada del jugador, la TV s'atura 10 segons
+(`CHALLENGE_SECONDS`) amb el faristol i la taula d'aquell moment perquè la
+busqui; «Mostra-ho» ho acaba abans. Després es veu què va fer i en Grau diu
+la jugada que hi havia, amb les fitxes marcades.
+
+**Tancament**: precisió, «Fes els jeroglífics d'aquesta partida» (les jugades
+oblidades de 2 fitxes o més, amb `detectMissedChances` i la mateixa pantalla
+`QuizScreen` de la partida) i «Mira la partida sencera». Els botons de
+moviment van **de moment en moment**.
+
+Els moments es calculen amb la precisió en acabar la partida
+(`computeAccuracy` → `moments`: moviment, tipus i fitxes) i es desen a l'arxiu;
+el resum s'obre a l'instant. Per a les gravacions d'abans es calculen en
+obrir-lo («Preparant…») i es desen.
 
 Com al pòquer per la tele, **l'espectador veu tots els faristols**, ordenats per
 color i número. Els jugadors, només el seu.
@@ -170,7 +207,9 @@ moviment següent, veus i música (ratllades quan estan apagades).
 - `apps/web/src/tv/accuracy.test.ts`: errades i decisions (`judgeTurn`), el
   percentatge, que la precisió coincideix amb les errades d'en Grau en una
   partida sencera, la presentació i el final de la retransmissió del jugador,
-  i l'arxiu i l'historial de partides.
+  l'arxiu i l'historial de partides, i el resum (moments, salts, presentació i
+  final).
 - `apps/web/e2e/tv.spec.ts`: partida en directe fins al final, repetició d'una
-  partida jugada, precisió al final i a l'historial amb el botó de la TV, i el
-  bàner de l'inici.
+  partida jugada (sencera), precisió al final i a l'historial, el resum amb la
+  pausa «Ho veus?», els jeroglífics i el pas a la partida sencera, i el bàner
+  de l'inici.

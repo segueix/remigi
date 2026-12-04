@@ -1,0 +1,155 @@
+import type { GameState, Move } from '@remigi/core';
+import type { Moment } from './accuracy';
+import type { TvOrigin } from './archive';
+import type { Line } from './commentary';
+import { displayName, listJoin } from './describe';
+
+/**
+ * El resum d'una partida del jugador a la Remigi TV: en lloc de tota la
+ * partida, només els moments que expliquen com ha anat, i entremig la taula
+ * salta endavant amb una frase de l'Èlia que diu què ha passat.
+ *
+ * Els moments són moviments de la gravació (índex `i`: es mostra el
+ * moviment que va de l'estat `i` al `i + 1`):
+ * - la **sortida** del jugador;
+ * - les seves **errades** (jugades oblidades i curtes), les
+ *   `MAX_ERROR_MOMENTS` més grosses si n'hi ha moltes;
+ * - les seves **bones jugades** més llargues (`MAX_GOOD_MOMENTS`);
+ * - els moments **decisius dels rivals**: quan es queden amb dues fitxes o
+ *   menys per primer cop;
+ * - el **final** de la partida.
+ *
+ * Tot és pur i determinista: es prova sense navegador.
+ */
+
+/** Errades que entren al resum, com a molt (les que deixaven més fitxes). */
+export const MAX_ERROR_MOMENTS = 8;
+/** Bones jugades que entren al resum, com a molt (les més llargues). */
+export const MAX_GOOD_MOMENTS = 3;
+/** Un rival amb tantes fitxes o menys és un moment decisiu. */
+export const DANGER_TILES = 2;
+
+export interface Highlights {
+  /** Moviments que es mostren, en ordre. */
+  indexes: number[];
+  /** Errades del jugador que es mostren (amb la pausa «Ho veus?»). */
+  errors: Set<number>;
+  /** Errades del jugador que no hi caben (n'hi havia més de `MAX_ERROR_MOMENTS`). */
+  hiddenErrors: number;
+}
+
+/** Tria els moments del resum. `states` són els estats de la partida (`replayStates`). */
+export function selectHighlights(states: readonly GameState[], focusId: string, moments: readonly Moment[]): Highlights {
+  const last = states.length - 2;
+  const picked = new Set<number>();
+  if (last < 0) return { indexes: [], errors: new Set(), hiddenErrors: 0 };
+
+  const errorMoments = moments.filter((moment) => moment.k !== 'b' && moment.i <= last);
+  const shownErrors = [...errorMoments]
+    .sort((a, b) => b.n - a.n || a.i - b.i)
+    .slice(0, MAX_ERROR_MOMENTS)
+    .map((moment) => moment.i);
+  for (const i of shownErrors) picked.add(i);
+  const good = moments
+    .filter((moment) => moment.k === 'b' && moment.i <= last)
+    .sort((a, b) => b.n - a.n || a.i - b.i)
+    .slice(0, MAX_GOOD_MOMENTS);
+  for (const moment of good) picked.add(moment.i);
+
+  const lowest = new Map<string, number>();
+  for (let i = 0; i <= last; i++) {
+    const before = states[i];
+    const after = states[i + 1];
+    const mover = before.players[before.currentPlayer];
+    // La sortida del jugador.
+    if (mover.id === focusId && !mover.hasOpened && after.players[before.currentPlayer].hasOpened) picked.add(i);
+    // Un rival que es queda amb molt poques fitxes (cada cop que en té menys que mai).
+    if (mover.id !== focusId && after.status === 'playing') {
+      const left = after.players[before.currentPlayer].rack.length;
+      if (left <= DANGER_TILES && left < (lowest.get(mover.id) ?? Infinity)) {
+        lowest.set(mover.id, left);
+        picked.add(i);
+      }
+    }
+  }
+  picked.add(last);
+  return {
+    indexes: [...picked].sort((a, b) => a - b),
+    errors: new Set(shownErrors),
+    hiddenErrors: errorMoments.length - shownErrors.length,
+  };
+}
+
+function times(n: number): string {
+  return n === 1 ? 'una vegada' : n === 2 ? 'dues vegades' : `${n} vegades`;
+}
+
+/**
+ * La frase de l'Èlia per als moviments que se salten (de `from` a `to`, sense
+ * incloure `to`): qui ha baixat quantes fitxes i qui ha robat o passat.
+ * `null` si no se'n salta cap.
+ */
+export function skipLine(states: readonly GameState[], moves: readonly Move[], from: number, to: number): Line | null {
+  if (to <= from) return null;
+  const tally = new Map<string, { name: string; tiles: number; draws: number; passes: number }>();
+  for (let i = from; i < to && i + 1 < states.length; i++) {
+    const before = states[i];
+    const after = states[i + 1];
+    const player = before.players[before.currentPlayer];
+    const entry = tally.get(player.id) ?? { name: displayName(player.name), tiles: 0, draws: 0, passes: 0 };
+    if (moves[i]?.type === 'play') entry.tiles += after.board.flat().length - before.board.flat().length;
+    else if (before.bag.length === 0) entry.passes++;
+    else entry.draws++;
+    tally.set(player.id, entry);
+  }
+  const parts = [...tally.values()].map(({ name, tiles, draws, passes }) => {
+    const acts: string[] = [];
+    if (tiles > 0) acts.push(`baixa ${tiles === 1 ? 'una fitxa' : `${tiles} fitxes`}`);
+    if (draws > 0) acts.push(`roba ${times(draws)}`);
+    if (passes > 0) acts.push(`passa ${times(passes)}`);
+    return `${name} ${listJoin(acts)}`;
+  });
+  const count = to - from;
+  return {
+    speaker: 'elia',
+    text: `${count === 1 ? 'Passem un torn endavant' : `Passem ${count} torns endavant`}: ${listJoin(parts)}.`,
+  };
+}
+
+const ORIGIN_PHRASES: Record<TvOrigin, string> = {
+  lliure: 'la partida lliure',
+  repte: 'la partida del repte',
+  lliga: 'la jornada de la lliga',
+  dia: 'la partida del dia',
+  directe: 'la partida',
+};
+
+/** La presentació del resum: de qui és la partida, contra qui, i què veurem. */
+export function summaryIntro(
+  start: GameState,
+  focusId: string,
+  origin: TvOrigin,
+  accuracy: { accuracy: number; errors: number },
+  highlights: Highlights,
+): Line[] {
+  const focus = start.players.find((player) => player.id === focusId);
+  const name = displayName(focus?.name ?? '');
+  const rivals = start.players.filter((player) => player.id !== focusId).map((player) => displayName(player.name));
+  const shown = highlights.errors.size;
+  const lines: Line[] = [
+    {
+      speaker: 'elia',
+      text: `Benvinguts al resum de la Remigi TV! Repassem ${ORIGIN_PHRASES[origin]} de ${name}, contra ${listJoin(rivals)}: només els moments que expliquen la partida.`,
+    },
+  ];
+  lines.push({
+    speaker: 'grau',
+    text:
+      accuracy.errors === 0
+        ? `Precisió del ${accuracy.accuracy} %, ${name}: cap jugada perduda. Veurem les millors jugades i com s’ha decidit.`
+        : `Precisió del ${accuracy.accuracy} %, ${name}. Veurem ${shown === 1 ? 'la jugada que se t’ha escapat' : `${shown} jugades que se t’han escapat`}${
+            highlights.hiddenErrors > 0 ? `, les més grosses de ${accuracy.errors}` : ''
+          }. Abans de cada una, t’aturarem perquè la busquis: ho veuràs?`,
+  });
+  return lines;
+}
