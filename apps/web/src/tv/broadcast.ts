@@ -11,7 +11,7 @@ import {
   type RemigiEngine,
 } from '@remigi/core';
 import { pickPersonas } from '../game/bots';
-import { EMPTY_MEMORY, commentTurn, type CommentMemory, type TurnComment } from './commentary';
+import { EMPTY_MEMORY, commentTurn, type CommentContext, type CommentMemory, type TurnComment } from './commentary';
 
 /**
  * La retransmissió: la partida que es veu (gravada o en directe), els seus
@@ -79,10 +79,11 @@ export function step(
   index: number,
   memory: CommentMemory = EMPTY_MEMORY,
   engine: RemigiEngine = analyst,
+  context: CommentContext = {},
 ): { step: BroadcastStep; memory: CommentMemory } {
   const after = applyMove(before, move);
   const best = bestFor(before, engine);
-  const result = commentTurn({ before, after, move, index, best }, memory);
+  const result = commentTurn({ before, after, move, index, best, context }, memory);
   return { step: { before, after, move, comment: result.comment }, memory: result.memory };
 }
 

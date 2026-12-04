@@ -8,6 +8,10 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { SettingsPanel } from '../components/SettingsPanel';
 import type { ProfileHandle } from '../state/useProfile';
 import type { TileStyle } from '../state/useTileStyle';
+import { MODE_NAMES, loadGameLog, type LoggedGame } from '../state/gameLog';
+import { safeStorage } from '../musica/useMusicPrefs';
+import { suggestTv } from '../tv/accuracy';
+import { loadArchive } from '../tv/archive';
 
 interface Props {
   handle: ProfileHandle;
@@ -22,6 +26,8 @@ interface Props {
   /** L'aspecte de les fitxes (per a la configuració, com al menú de la partida). */
   tileStyle: TileStyle;
   onTileStyle(style: TileStyle): void;
+  /** Obre la partida gravada `id` a la Remigi TV. */
+  onWatchTv?(id: string): void;
 }
 
 export function StatsScreen({
@@ -32,8 +38,12 @@ export function StatsScreen({
   onTileStyle,
   currentMode = null,
   onSwitchMode,
+  onWatchTv,
 }: Props) {
   useEscapeToClose(onBack);
+  /* Totes les partides acabades (de tots els modes) i les que encara són a l'arxiu de la TV. */
+  const [log] = useState(() => loadGameLog(safeStorage()));
+  const [recorded] = useState(() => new Set(loadArchive(safeStorage()).map((entry) => entry.id)));
   const profile = handle.profile;
   if (!profile) return <p className="muted">Encara no hi ha cap perfil.</p>;
 
@@ -93,21 +103,27 @@ export function StatsScreen({
 
       {onSwitchMode && <ModeSwitch current={currentMode} onSwitch={onSwitchMode} />}
 
-      {profile.history.length === 0 ? (
+      {profile.history.length === 0 && log.length === 0 ? (
         <p className="notice">
           Encara no has acabat cap partida. Quan en juguis, aquí veuràs com evoluciona
           la teva habilitat i contra quins rivals has jugat.
         </p>
       ) : (
         <>
-          {!calibrating && <RatingChart history={profile.history} />}
+          {!calibrating && profile.history.length > 0 && <RatingChart history={profile.history} />}
           {calibrating && (
             <p className="notice">
               Encara estem buscant el teu nivell. El número d’habilitat apareixerà quan
               acabi la calibració.
             </p>
           )}
-          <HistoryList history={profile.history} showRating={!calibrating} />
+          <HistoryList
+            history={profile.history}
+            log={log}
+            showRating={!calibrating}
+            canWatch={(id) => recorded.has(id)}
+            onWatchTv={onWatchTv}
+          />
         </>
       )}
 
@@ -255,23 +271,76 @@ function describeRecord(record: GameRecord, index: number, showRating = true): s
 
 /* ---------- Historial ---------- */
 
-function HistoryList({ history, showRating }: { history: GameRecord[]; showRating: boolean }) {
-  const recent = [...history].reverse();
+function rivalsOf(record: GameRecord): string {
+  return record.opponents
+    .map((key, i) => {
+      const rating = record.opponentRatings?.[i];
+      return rating === undefined ? DIFFICULTIES[key].label : `${difficultyByRating(rating).label} (${rating})`;
+    })
+    .join(', ');
+}
+
+/**
+ * L'historial: totes les partides acabades de l'aparell (de qualsevol mode,
+ * amb el tipus i la precisió; vegeu `state/gameLog.ts`) i, a sota, les
+ * partides lliures del perfil d'abans que existís aquest registre. Amb
+ * prou errades, el botó per mirar-la comentada a la Remigi TV.
+ */
+function HistoryList({
+  history,
+  log,
+  showRating,
+  canWatch,
+  onWatchTv,
+}: {
+  history: GameRecord[];
+  log: LoggedGame[];
+  showRating: boolean;
+  canWatch(id: string): boolean;
+  onWatchTv?(id: string): void;
+}) {
+  const oldest = log.length > 0 ? Math.min(...log.map((game) => game.at)) : Infinity;
+  const legacy = [...history].reverse().filter((record) => {
+    const at = new Date(record.date).getTime();
+    return !Number.isFinite(at) || at < oldest - 60_000;
+  });
   return (
     <>
       <h3 className="history-title">Historial</h3>
       <ul className="history">
-        {recent.map((record, i) => (
-          <li key={history.length - i} className={record.won ? 'partida-guanyada' : 'partida-perduda'}>
+        {log.map((game) => (
+          <li key={game.id} className={game.won ? 'partida-guanyada' : 'partida-perduda'}>
+            <span className={game.won ? 'result-won' : 'result-lost'}>{game.won ? 'Guanyada' : 'Perduda'}</span>
+            <span className="history-mode">{MODE_NAMES[game.mode]}</span>
+            <span className="muted history-rivals">{game.rivals.join(', ')}</span>
+            <span className="muted history-date">{formatDate(new Date(game.at).toISOString())}</span>
+            <span
+              className="history-precisio"
+              title={
+                game.accuracy === undefined
+                  ? 'Precisió pendent de calcular'
+                  : `${game.errors ?? 0} errades en ${game.decisions ?? 0} torns amb jugada`
+              }
+            >
+              {game.accuracy === undefined ? '🎯 —' : `🎯 ${game.accuracy}%`}
+            </span>
+            {showRating && game.mode === 'lliure' && game.rating !== undefined && (
+              <span className="history-rating">{game.rating}</span>
+            )}
+            {onWatchTv && suggestTv(game.accuracy) && canWatch(game.id) && (
+              <button type="button" className="secondary history-tv" onClick={() => onWatchTv(game.id)}>
+                <span aria-hidden="true">📺</span> Mira-la a la Remigi TV
+              </button>
+            )}
+          </li>
+        ))}
+        {legacy.map((record, i) => (
+          <li key={`perfil-${legacy.length - i}`} className={record.won ? 'partida-guanyada' : 'partida-perduda'}>
             <span className={record.won ? 'result-won' : 'result-lost'}>
               {record.won ? 'Guanyada' : 'Perduda'}
             </span>
-            <span className="muted history-rivals">
-              {record.opponents.map((key, i) => {
-                const rating = record.opponentRatings?.[i];
-                return rating === undefined ? DIFFICULTIES[key].label : `${difficultyByRating(rating).label} (${rating})`;
-              }).join(', ')}
-            </span>
+            <span className="history-mode">{MODE_NAMES.lliure}</span>
+            <span className="muted history-rivals">{rivalsOf(record)}</span>
             <span className="muted history-date">{formatDate(record.date)}</span>
             {showRating && <span className="history-rating">{record.ratingAfter}</span>}
           </li>

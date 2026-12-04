@@ -1,5 +1,18 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { composePiano, renderPiano, renderPianoAsync } from './piano';
+import { PIANO_SAMPLE_FILES, composePiano, renderPiano, renderPianoAsync, type PianoSample } from './piano';
+
+/** Gravacions de prova: una nota amb harmònics que s'apaga, a cada Do i Sol, en dues dinàmiques. */
+const RATE = 8000;
+const FAKE: PianoSample[] = PIANO_SAMPLE_FILES.map(({ midi, loud }) => {
+  const data = new Float32Array(RATE * 3);
+  const hz = 440 * Math.pow(2, (midi - 69) / 12);
+  for (let i = 0; i < data.length; i++) {
+    const t = i / RATE;
+    data[i] = (loud ? 0.5 : 0.3) * Math.exp(-t * 1.5) * (Math.sin(2 * Math.PI * hz * t) + 0.3 * Math.sin(4 * Math.PI * hz * t));
+  }
+  return { midi, loud, rate: RATE, data };
+});
 
 describe('la música de piano de la TV', () => {
   it('la mateixa llavor dona la mateixa peça, i llavors diferents, peces diferents', () => {
@@ -35,9 +48,14 @@ describe('la música de piano de la TV', () => {
     }
   });
 
-  it('se sintetitza en un bucle sense saturar', () => {
+  it('hi ha totes les gravacions del piano a public/tv/piano/', () => {
+    expect(PIANO_SAMPLE_FILES).toHaveLength(22);
+    for (const { file } of PIANO_SAMPLE_FILES) expect(existsSync(new URL(`../../public/tv/piano/${file}`, import.meta.url))).toBe(true);
+  });
+
+  it('es toca amb les gravacions en un bucle sense saturar', () => {
     const piece = composePiano(7);
-    const data = renderPiano(piece, 8000);
+    const data = renderPiano(piece, FAKE, 8000);
     expect(data.length).toBe(Math.round(piece.seconds * 8000));
     let peak = 0;
     let energy = 0;
@@ -54,14 +72,19 @@ describe('la música de piano de la TV', () => {
     expect(Math.abs(data[0]) + Math.abs(data[1]) + Math.abs(data[2])).toBeGreaterThan(0);
   });
 
-  it('la síntesi a trossos dona el mateix so sense bloquejar, i es pot cancel·lar', async () => {
+  it('sense gravacions, silenci (i cap error)', () => {
+    const data = renderPiano(composePiano(7), [], 4000);
+    expect(data.every((value) => value === 0)).toBe(true);
+  });
+
+  it('el render a trossos dona el mateix so sense bloquejar, i es pot cancel·lar', async () => {
     const piece = composePiano(7);
     let ticks = 0;
     const timer = setInterval(() => ticks++, 0);
-    const chunked = await renderPianoAsync(piece, 4000, { budgetMs: 1 });
+    const chunked = await renderPianoAsync(piece, FAKE, 4000, { budgetMs: 1 });
     clearInterval(timer);
-    expect(chunked).toEqual(renderPiano(piece, 4000));
+    expect(chunked).toEqual(renderPiano(piece, FAKE, 4000));
     expect(ticks).toBeGreaterThan(0);
-    expect(await renderPianoAsync(piece, 4000, { budgetMs: 0, cancelled: () => true })).toBeNull();
+    expect(await renderPianoAsync(piece, FAKE, 4000, { budgetMs: 0, cancelled: () => true })).toBeNull();
   });
 });

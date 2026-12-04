@@ -47,7 +47,9 @@ import type { TileStyle } from '../state/useTileStyle';
 import type { SavedGameHandle } from '../state/useSavedGame';
 import type { ProfileHandle } from '../state/useProfile';
 import { useRecordResult } from '../state/useRecordResult';
-import { addToArchive } from '../tv/archive';
+import { addToArchive, archiveId, setArchiveAccuracy } from '../tv/archive';
+import { computeAccuracy, suggestTv, type Accuracy } from '../tv/accuracy';
+import { logGame, updateLoggedGame } from '../state/gameLog';
 import { encodeRecording } from '../tv/recording';
 import { safeStorage } from '../musica/useMusicPrefs';
 import { firstPlayerOf, humanMoves } from '../dia/daily';
@@ -94,6 +96,8 @@ interface Props {
   modeLabel?: ReactNode;
   /** S'ha començat una partida lliure nova: se'n desen les preferències. */
   onFreeSetup?(setup: GameSetup): void;
+  /** Obre la Remigi TV amb la partida gravada `id` (vegeu `tv/archive.ts`). */
+  onWatchTv?(id: string): void;
 }
 
 /** El final de partida del repte i la lliga: el resum del mode i com continuar. */
@@ -132,6 +136,7 @@ export function GameScreen({
   finish,
   modeLabel,
   onFreeSetup,
+  onWatchTv,
 }: Props) {
   /*
    * La configuració viva de la partida: comença amb la que arriba (nova o
@@ -159,13 +164,47 @@ export function GameScreen({
   onFinishedRef.current = onFinished;
   const finishedFor = useRef<GameState | null>(null);
   const recordingOf = handle.recording;
+  /* La precisió del jugador en aquesta partida (es calcula en acabar) i l'id de la gravació. */
+  const [accuracy, setAccuracy] = useState<Accuracy | null>(null);
+  const [tvId, setTvId] = useState<string | null>(null);
   useEffect(() => {
     if (game.status !== 'finished' || finishedFor.current === game) return;
     finishedFor.current = game;
     onFinishedRef.current?.(game, currentSetup);
-    // La partida acabada va a l'arxiu de la Remigi TV, per tornar-la a veure.
-    addToArchive(safeStorage(), recordingOf(), currentSetup.mode ?? 'lliure', game.winnerId);
+    const store = safeStorage();
+    const recording = recordingOf();
+    const at = Date.now();
+    const id = archiveId(at, recording.start.seed);
+    const playedMode = currentSetup.mode ?? 'lliure';
+    // La partida acabada va a l'arxiu de la Remigi TV, per tornar-la a veure…
+    const archived = addToArchive(store, recording, playedMode, game.winnerId, at).some((item) => item.id === id);
+    // …i a l'historial, sigui del mode que sigui.
+    const human = game.players.find((player) => player.kind === 'human') ?? game.players[0];
+    logGame(store, {
+      id,
+      at,
+      mode: playedMode,
+      won: game.winnerId === human.id,
+      rivals: game.players.filter((player) => player.id !== human.id).map((player) => player.name),
+    });
+    setTvId(archived ? id : null);
+    setAccuracy(null);
+    // La precisió demana el motor a cada torn del jugador: a trossos, sense aturar la pantalla.
+    // Encara que es tanqui la pantalla, el càlcul s'acaba i es desa a l'arxiu i a l'historial.
+    void computeAccuracy(recording, human.id).then((result) => {
+      if (!result) return;
+      setArchiveAccuracy(store, id, result);
+      updateLoggedGame(store, id, result);
+      if (finishedFor.current === game) setAccuracy(result);
+    });
   }, [game, currentSetup]);
+  /* L'habilitat del joc lliure arriba quan s'ha desat el perfil: també a l'historial. */
+  useEffect(() => {
+    if (change && tvId) updateLoggedGame(safeStorage(), tvId, { rating: change.after });
+  }, [change, tvId]);
+  const accuracyNote = game.status === 'finished' && (
+    <AccuracyNote accuracy={accuracy} onWatchTv={tvId && onWatchTv ? () => onWatchTv(tvId) : undefined} />
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   /* El resum final es pot tancar per inspeccionar com ha quedat la taula. */
   const [resultOpen, setResultOpen] = useState(true);
@@ -529,7 +568,12 @@ export function GameScreen({
   }
 
   if (game.status === 'finished' && resultOpen && finish?.interlude) {
-    return <>{finish.interlude}</>;
+    return (
+      <>
+        <div className="card precisio-interludi">{accuracyNote}</div>
+        {finish.interlude}
+      </>
+    );
   }
 
   if (game.status === 'finished' && resultOpen) {
@@ -549,6 +593,7 @@ export function GameScreen({
         mode={mode}
         finish={finish ?? null}
         onHome={onHome}
+        accuracyNote={accuracyNote}
       />
     );
   }
@@ -1067,6 +1112,7 @@ function GameOver({
   mode,
   finish,
   onHome,
+  accuracyNote,
 }: {
   handle: GameHandle;
   change: RatingChange | null;
@@ -1088,6 +1134,8 @@ function GameOver({
   /** Resum i continuació del repte o la lliga; null en el joc lliure. */
   finish: ModeFinish | null;
   onHome(): void;
+  /** La precisió de la partida (i, si cal, la invitació a mirar-la a la TV). */
+  accuracyNote?: ReactNode;
 }) {
   const { game } = handle;
   const free = mode === 'lliure';
@@ -1176,6 +1224,8 @@ function GameOver({
             );
           })}
       </ul>
+
+      {accuracyNote}
 
       {!free ? (
         <div className="final-mode">
@@ -1355,4 +1405,41 @@ function useScreenRotation() {
 function ownMoves(game: GameState): number {
   const players = game.players.length;
   return humanMoves(game.turn, players, firstPlayerOf(game.turn, game.currentPlayer, players));
+}
+
+/**
+ * La precisió del jugador al final de la partida: de les vegades que hi havia
+ * jugada, quantes n'ha encertat (el criteri d'en Grau a la Remigi TV). Amb
+ * prou errades, proposa mirar la partida comentada.
+ */
+function AccuracyNote({ accuracy, onWatchTv }: { accuracy: Accuracy | null; onWatchTv?: () => void }) {
+  if (!accuracy) {
+    return (
+      <p className="precisio muted" role="status">
+        Calculant la precisió…
+      </p>
+    );
+  }
+  const tv = suggestTv(accuracy.accuracy) && onWatchTv;
+  return (
+    <div className="precisio" role="status">
+      <p>
+        <span aria-hidden="true">🎯</span> Precisió: <strong>{accuracy.accuracy}%</strong>
+        <span className="muted small">
+          {' '}
+          ·{' '}
+          {accuracy.decisions === 0
+            ? 'cap torn amb jugada possible'
+            : `${accuracy.errors} ${accuracy.errors === 1 ? 'errada' : 'errades'} en ${accuracy.decisions} ${
+                accuracy.decisions === 1 ? 'torn amb jugada' : 'torns amb jugada'
+              }`}
+        </span>
+      </p>
+      {tv && (
+        <button type="button" className="secondary" onClick={onWatchTv}>
+          <span aria-hidden="true">📺</span> Mira-la comentada a la Remigi TV
+        </button>
+      )}
+    </div>
+  );
 }

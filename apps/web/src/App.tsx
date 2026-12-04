@@ -200,6 +200,8 @@ export function App() {
     }
   });
   const [statsOpen, setStatsOpen] = useState(false);
+  /* La partida gravada que s'ha d'obrir en entrar a la Remigi TV (des del final de partida o l'historial). */
+  const [tvEntry, setTvEntry] = useState<string | null>(null);
   const [play, setPlay] = useState<Play | null>(null);
   const [finish, setFinish] = useState<ModeFinish | null>(null);
   /* La comprovació del resultat del dia al compte (vegeu `useCloudSync`). */
@@ -290,6 +292,15 @@ export function App() {
       setView(next);
     },
     [savedGames],
+  );
+
+  /** Obre la Remigi TV directament amb una partida gravada. */
+  const watchOnTv = useCallback(
+    (id: string) => {
+      setTvEntry(id);
+      goTo('tv');
+    },
+    [goTo],
   );
 
   /* ---------- Joc lliure ---------- */
@@ -846,6 +857,7 @@ export function App() {
             finish={finish}
             modeLabel={play.label}
             onFreeSetup={saveFreeSetup}
+            onWatchTv={watchOnTv}
           />
         </div>
       )}
@@ -870,13 +882,18 @@ export function App() {
           onLeague={() => setView('lliga')}
           onHistory={() => setStatsOpen(true)}
           onMusic={() => setView('musica')}
-          onTv={() => setView('tv')}
+          onTv={() => {
+            setTvEntry(null);
+            setView('tv');
+          }}
         />
       )}
 
       {!statsOpen && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}
 
-      {!statsOpen && view === 'tv' && <TvScreen onHome={() => goTo('home')} />}
+      {!statsOpen && view === 'tv' && (
+        <TvScreen key={tvEntry ?? 'tv'} openId={tvEntry} onHome={() => goTo('home')} />
+      )}
 
       {!statsOpen && view === 'dia' && (
         <DiaScreen
@@ -936,6 +953,7 @@ export function App() {
           onSwitchMode={switchMode}
           tileStyle={tileStyle}
           onTileStyle={setTileStyle}
+          onWatchTv={watchOnTv}
         />
       )}
 

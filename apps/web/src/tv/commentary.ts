@@ -1,6 +1,10 @@
 import { analyzeMeld, isJoker, type GameState, type Meld, type Move, type PlayCandidate, type Tile } from '@remigi/core';
 import { movedBoardTileIds } from '../game/missedChances';
+import type { TvOrigin } from './archive';
 import { deName, displayName, listJoin, meldsName, tileName, tilesName, tilesOrCount } from './describe';
+import { SHORT_PLAY_MARGIN, accuracyPercent, judgeTurn } from './judge';
+
+export { SHORT_PLAY_MARGIN };
 
 /**
  * El comentarista de la Remigi TV.
@@ -50,17 +54,35 @@ export interface CommentMemory {
   lowTold: Record<string, number>;
   /** Errors de cada jugador fins ara. */
   misses: Record<string, number>;
+  /** Torns de cada jugador en què hi havia alguna jugada (per a la precisió). */
+  decisions?: Record<string, number>;
   /** Moviment de l'últim resum de la partida. */
   lastSummary: number;
 }
 
-export const EMPTY_MEMORY: CommentMemory = { jokerTold: [], lowTold: {}, misses: {}, lastSummary: 0 };
+export const EMPTY_MEMORY: CommentMemory = { jokerTold: [], lowTold: {}, misses: {}, decisions: {}, lastSummary: 0 };
 
 /** Cada quants moviments en Grau fa un resum de com va la partida. */
 export const SUMMARY_EVERY = 8;
 
-/** Diferència mínima de fitxes perquè una jugada curta compti com a error. */
-export const SHORT_PLAY_MARGIN = 2;
+/**
+ * De quina partida es tracta. Si és una partida del jugador (`focusId`, el
+ * seu id), la retransmissió és la seva: la presentació ho diu, en Grau li
+ * parla directament dels errors i al final se'n diu la precisió.
+ */
+export interface CommentContext {
+  origin?: TvOrigin;
+  focusId?: string;
+}
+
+/** Com es diu cada tipus de partida a la presentació. */
+const ORIGIN_PHRASES: Record<TvOrigin, string> = {
+  lliure: 'una partida lliure',
+  repte: 'una partida del repte',
+  lliga: 'una jornada de la lliga',
+  dia: 'la partida del dia',
+  directe: 'una partida en directe',
+};
 
 export interface TurnFacts {
   /** Estat abans del moviment. */
@@ -72,6 +94,8 @@ export interface TurnFacts {
   index: number;
   /** La millor jugada del motor per a qui movia, a l'estat d'abans (null: no n'hi havia). */
   best: PlayCandidate | null;
+  /** La partida que es comenta (per defecte, una de bots sense protagonista). */
+  context?: CommentContext;
 }
 
 /** Tria una variant de manera determinista. */
@@ -138,10 +162,15 @@ function bestPlayText(before: GameState, best: PlayCandidate, playedIds: Readonl
 
 /** Comenta un moviment. Retorna el comentari i la memòria nova. */
 export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment: TurnComment; memory: CommentMemory } {
-  const { before, after, move, index, best } = facts;
+  const { before, after, move, index, best, context = {} } = facts;
   const mover = before.currentPlayer;
   const player = before.players[mover];
   const name = displayName(player.name);
+  const focus = context.focusId ? before.players.find((p) => p.id === context.focusId) : undefined;
+  const focusName = focus ? displayName(focus.name) : '';
+  /* Torn del protagonista: en Grau li parla de tu a tu. */
+  const isFocus = focus !== undefined && focus.id === player.id;
+  const verdict = judgeTurn(before, after, move, best);
   const lines: Line[] = [];
   let missed: string[] = [];
   let error = false;
@@ -149,11 +178,38 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
     jokerTold: [...memory.jokerTold],
     lowTold: { ...memory.lowTold },
     misses: { ...memory.misses },
+    decisions: { ...(memory.decisions ?? {}) },
     lastSummary: memory.lastSummary,
   };
+  if (verdict.decision) mem.decisions![player.id] = (mem.decisions![player.id] ?? 0) + 1;
   const seed = index * 7 + mover;
 
-  if (index === 0) {
+  if (index === 0 && focus) {
+    const rivals = before.players.filter((p) => p.id !== focus.id).map((p) => displayName(p.name));
+    const what = ORIGIN_PHRASES[context.origin ?? 'lliure'];
+    lines.push({
+      speaker: 'elia',
+      text: pick(
+        [
+          `Benvinguts a la Remigi TV! Avui repassem ${what} de ${focusName}, contra ${listJoin(rivals)}. Comença ${name}.`,
+          `Bones, i benvinguts a la Remigi TV! Tenim ${what} de ${focusName}: a la taula, ${listJoin(rivals)} i ${focusName}. Obre el joc ${name}.`,
+          `Comença la Remigi TV, i avui la protagonista és ${what} de ${focusName}, contra ${listJoin(rivals)}. Surt ${name}.`,
+        ],
+        before.seed,
+      ),
+    });
+    lines.push({
+      speaker: 'grau',
+      text: pick(
+        [
+          `${focusName}, mirarem amb lupa cada jugada teva: les bones i les que s’han escapat. Des d’aquí veiem tots els faristols.`,
+          `Repassarem la partida torn a torn, ${focusName}. Quan hi hagi una jugada millor, t’ho direm: així s’aprèn.`,
+          `Veiem totes les mans, també les dels rivals de ${focusName}. A veure quantes jugades se’ns escapen.`,
+        ],
+        before.seed >> 3,
+      ),
+    });
+  } else if (index === 0) {
     const names = before.players.map((p) => displayName(p.name));
     lines.push({
       speaker: 'elia',
@@ -181,7 +237,7 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
 
   if (move.type === 'draw') {
     const passes = before.bag.length === 0;
-    if (best) {
+    if (best && verdict.error) {
       error = true;
       mem.misses[player.id] = (mem.misses[player.id] ?? 0) + 1;
       lines.push({
@@ -221,7 +277,16 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
         missed = tiles.map((tile) => tile.id);
         lines.push({
           speaker: 'grau',
-          text: pick(
+          text: isFocus
+            ? pick(
+                [
+                  `${name}, aquí t’has deixat una jugada: ${text}.`,
+                  `Atura’t aquí, ${name}: ${text}. És de les que s’aprenen.`,
+                  `Fixa-t’hi, ${name}: en comptes de robar, ${text}.`,
+                ],
+                seed,
+              )
+            : pick(
             [
               `Ha oblidat una jugada: ${text}.`,
               `Aquí hi havia jugada: ${text}.`,
@@ -305,16 +370,22 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
        * Jugada curta: el motor en baixava clarament més. Els jokers no compten:
        * guardar-ne un és sovint una decisió, no un descuit.
        */
-      const nonJokers = (tiles: readonly Tile[]) => tiles.filter((tile) => !isJoker(tile)).length;
-      const bestTiles = newTiles(before.board, best.board);
-      if (nonJokers(bestTiles) - nonJokers(played) >= SHORT_PLAY_MARGIN) {
+      if (verdict.kind === 'curta') {
         error = true;
         mem.misses[player.id] = (mem.misses[player.id] ?? 0) + 1;
         const { text, tiles } = bestPlayText(before, best, playedIds);
         missed = tiles.map((tile) => tile.id);
         lines.push({
           speaker: 'grau',
-          text: pick(
+          text: isFocus
+            ? pick(
+                [
+                  `Bé, ${name}, però en podies baixar ${best.tilesUsed} en lloc de ${played.length}: ${text}.`,
+                  `${name}, hi havia més: ${text}. Eren ${best.tilesUsed} fitxes.`,
+                ],
+                seed,
+              )
+            : pick(
             [
               `Bé, però en podia baixar ${best.tilesUsed} en lloc de ${played.length}: ${text}.`,
               `Jugada curta: ${text}. Eren ${best.tilesUsed} fitxes i n’ha baixat ${played.length}.`,
@@ -336,6 +407,7 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
             'Res a dir: és exactament el que hauria fet el motor.',
             `Molt ben vist per ${name}: ho aprofita tot.`,
             'Impecable. Això és llegir bé la taula.',
+            ...(isFocus ? [`Així es fa, ${name}: no t’has deixat res.`] : []),
           ],
           seed,
         ),
@@ -396,6 +468,20 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
       speaker: 'grau',
       text: `${listJoin(rest)}.${errors.length > 0 ? ` Errades de la partida: ${listJoin(errors)}.` : ' Ningú no s’ha deixat cap jugada. Partida neta!'}`,
     });
+    if (focus) {
+      const decisions = mem.decisions?.[focus.id] ?? 0;
+      const misses = mem.misses[focus.id] ?? 0;
+      const accuracy = accuracyPercent(decisions, misses);
+      lines.push({
+        speaker: 'grau',
+        text:
+          misses === 0
+            ? `Precisió de ${focusName}: ${accuracy} %. Cap jugada perduda. Enhorabona!`
+            : `Precisió de ${focusName}: ${accuracy} %, amb ${plural(misses, 'errada', 'errades')} en ${plural(decisions, 'torn amb jugada', 'torns amb jugada')}. ${
+                accuracy >= 90 ? 'Molt bona partida.' : accuracy >= 70 ? 'Bona feina, i amb marge per millorar.' : 'Les jugades que s’han escapat són les que fan créixer.'
+              }`,
+      });
+    }
   } else if (!error && lines.length < 2 && index - mem.lastSummary >= SUMMARY_EVERY) {
     mem.lastSummary = index;
     lines.push({ speaker: 'grau', text: summary(after) });

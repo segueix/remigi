@@ -371,6 +371,23 @@ export function HomeScreen({
       </div>
 
       <ComEsJuga obertPerDefecte={profile.gamesPlayed === 0 && !season && !current} />
+
+      {/* A peu de pàgina, la porta a la Remigi TV. */}
+      <button type="button" className="tv-banner" onClick={onTv} aria-label="Obre la Remigi TV">
+        <span className="tv-banner-icona" aria-hidden="true">
+          📺
+        </span>
+        <span className="tv-banner-text">
+          <strong>Remigi TV</strong>
+          <small>
+            Partides comentades per l’Èlia i en Grau: mira’n una en directe o repassa les teves i descobreix
+            quines jugades se t’han escapat.
+          </small>
+        </span>
+        <span className="tv-banner-directe" aria-hidden="true">
+          EN DIRECTE
+        </span>
+      </button>
     </section>
   );
 }

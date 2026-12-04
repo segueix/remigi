@@ -9,7 +9,7 @@ import { decodeRecording, encodeRecording, type EncodedRecording, type Recording
 export const TV_ARCHIVE_KEY = 'remigi:tv-partides';
 
 /** Quantes partides es guarden; les velles van sortint per sota. */
-export const TV_ARCHIVE_MAX = 20;
+export const TV_ARCHIVE_MAX = 30;
 
 /** D'on ve la partida: una de les teves (amb el mode) o una de la TV en directe. */
 export type TvOrigin = 'lliure' | 'repte' | 'lliga' | 'dia' | 'directe';
@@ -26,7 +26,17 @@ export interface ArchivedGame {
   winner: number;
   /** Moviments de la partida. */
   turns: number;
+  /** Precisió del jugador (0–100) en les partides seves, quan ja s'ha calculat (vegeu `accuracy.ts`). */
+  accuracy?: number;
+  /** Errades i torns amb jugada del jugador, d'on surt la precisió. */
+  errors?: number;
+  decisions?: number;
   data: EncodedRecording;
+}
+
+/** L'identificador d'arxiu d'una partida acabada a l'instant `at`. */
+export function archiveId(at: number, seed: number): string {
+  return `${at.toString(36)}-${seed.toString(36)}`;
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
@@ -56,7 +66,7 @@ export function loadArchive(store: Store | null): ArchivedGame[] {
 export function archiveEntry(recording: Recording, origin: TvOrigin, at = Date.now()): ArchivedGame {
   const { start } = recording;
   return {
-    id: `${at.toString(36)}-${start.seed.toString(36)}`,
+    id: archiveId(at, start.seed),
     at,
     origin,
     names: start.players.map((player) => player.name),
@@ -90,6 +100,22 @@ export function addToArchive(
     } catch {
       next = next.slice(0, -1);
     }
+  }
+  return next;
+}
+
+/** Apunta la precisió del jugador a una partida de l'arxiu (si encara hi és). */
+export function setArchiveAccuracy(
+  store: Store | null,
+  id: string,
+  result: { accuracy: number; errors: number; decisions: number },
+): ArchivedGame[] {
+  const list = loadArchive(store);
+  const next = list.map((item) => (item.id === id ? { ...item, ...result } : item));
+  try {
+    store?.setItem(TV_ARCHIVE_KEY, JSON.stringify(next));
+  } catch {
+    // Sense emmagatzematge, l'arxiu queda com era.
   }
   return next;
 }
