@@ -26,7 +26,7 @@ export const MATXA = {
   LENGTH_SCALE: 0.89,
   MAX_CHARS: 480,
   SYNTH_TIMEOUT_MS: 15000,
-  CACHE_SIZE: 30,
+  CACHE_SIZE: 160,
 } as const;
 
 /** La veu de Matxa de cada comentarista. */
@@ -177,6 +177,12 @@ export interface Announcer {
   /** Prepara (sintetitza per endavant) una frase que es dirà aviat. */
   prepare(text: string, speaker: Speaker): void;
   /**
+   * Prepara una frase i espera que estigui a punt per sonar: `true` si ho
+   * està, `false` si Matxa no ha respost (llavors `speak` hi tornarà a provar).
+   * Sense veus, `true` de seguida.
+   */
+  ready(text: string, speaker: Speaker): Promise<boolean>;
+  /**
    * Diu la frase amb Matxa; es resol quan s'acaba (o quan es talla). Si Matxa
    * no respon, s'hi torna a provar fins que respon: com a la Lliga de
    * llegendes TV, la retransmissió s'espera, i mai no surt cap altra veu.
@@ -208,6 +214,19 @@ export interface AnnouncerEvents {
   onWaiting?(waiting: boolean): void;
   /** Espera (per als tests). */
   sleep?(ms: number): Promise<void>;
+  /**
+   * Baixa l'àudio sintetitzat i en torna una adreça local, perquè en sonar no
+   * hagi d'esperar la xarxa (vegeu `fetchAudioLocally`). Si falla, es fa servir
+   * l'adreça de Matxa.
+   */
+  prefetch?(url: string): Promise<string>;
+}
+
+/** Baixa un àudio i el deixa en memòria (`blob:`), per sonar sense esperar la xarxa. */
+export async function fetchAudioLocally(url: string): Promise<string> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`àudio ${response.status}`);
+  return URL.createObjectURL(await response.blob());
 }
 
 export function createAnnouncer(
@@ -241,10 +260,18 @@ export function createAnnouncer(
     const key = keyOf(text, speaker);
     let promise = cache.get(key);
     if (!promise) {
-      promise = withTimeout(client.synthesize(text, speaker), MATXA.SYNTH_TIMEOUT_MS);
+      const prefetch = events.prefetch;
+      const synthesized = withTimeout(client.synthesize(text, speaker), MATXA.SYNTH_TIMEOUT_MS);
+      promise = prefetch ? synthesized.then((url) => prefetch(url).catch(() => url)) : synthesized;
       promise.catch(() => cache.delete(key));
       cache.set(key, promise);
-      while (cache.size > MATXA.CACHE_SIZE) cache.delete(cache.keys().next().value as string);
+      while (cache.size > MATXA.CACHE_SIZE) {
+        const oldest = cache.keys().next().value as string;
+        const evicted = cache.get(oldest);
+        cache.delete(oldest);
+        // Les còpies locals es deixen anar quan surten de la memòria cau.
+        void evicted?.then((url) => url.startsWith('blob:') && URL.revokeObjectURL(url)).catch(() => {});
+      }
     }
     return promise;
   }
@@ -282,6 +309,15 @@ export function createAnnouncer(
   return {
     prepare(text, speaker) {
       if (current === 'matxa') void synth(text, speaker).catch(() => {});
+    },
+    async ready(text, speaker) {
+      if (current !== 'matxa') return true;
+      try {
+        await synth(text, speaker);
+        return true;
+      } catch {
+        return false;
+      }
     },
     async speak(text, speaker) {
       if (current === 'cap') return;

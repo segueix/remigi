@@ -3905,3 +3905,16 @@ de navegador superats en local.
 **Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i
 totes les proves de navegador superats en local.
 
+### Remigi TV: resum preparat abans de començar i llista al mòbil ✅ Feta (2026-12-04)
+
+- [x] El resum es prepara sencer abans de començar (`summaryScript`): tots els
+      moments, el guió i les veus de Matxa sintetitzades i baixades a memòria
+      (`Announcer.ready`, `fetchAudioLocally`). Progrés amb temps restant i
+      «Comença ja». Verificat amb Matxa real: 47 frases en uns 2 minuts i, després,
+      cap espera de veu.
+- [x] Llista de partides de la TV al mòbil: els botons («Resum», «Sencera»,
+      esborrar) baixen a sota del text en lloc d'esprémer-lo en una columna.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i
+totes les proves de navegador superats en local.
+

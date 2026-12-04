@@ -1,12 +1,13 @@
 import { applyMove, createEngine, type GameState, type Meld, type NumberTile, type Tile, type TileColor } from '@remigi/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GAME_LOG_MAX, loadGameLog, logGame, updateLoggedGame } from '../state/gameLog';
 import { TV_SUGGEST_ERROR, accuracyPercent, computeAccuracy, judgeTurn, suggestTv } from './accuracy';
 import { addToArchive, archiveId, loadArchive, setArchiveAccuracy } from './archive';
 import { liveMove, newLiveGame, step } from './broadcast';
 import { EMPTY_MEMORY } from './commentary';
 import { replayStates, type Recording } from './recording';
-import { MAX_ERROR_MOMENTS, selectHighlights, skipLine, summaryIntro } from './highlights';
+import { MAX_ERROR_MOMENTS, challengeLine, selectHighlights, skipLine, summaryIntro, summaryScript } from './highlights';
+import { createAnnouncer } from './veus';
 
 function t(color: TileColor, value: number, copy = 'a'): NumberTile {
   return { id: `${color}-${value}-${copy}`, kind: 'number', color, value };
@@ -224,5 +225,62 @@ describe('el resum de moments destacats', () => {
     });
     expect(last!.step.comment.lines.at(-1)!.text).toContain(`Precisió de Marta: ${result.accuracy} %`);
     expect(last!.step.comment.lines.some((line) => line.text.includes('Errades de la partida'))).toBe(false);
+  });
+});
+
+describe('el resum es prepara sencer abans de començar', () => {
+  it('el guió té totes les frases en ordre: presentació, salts, «Ho veus?» i comentaris', async () => {
+    const recording = playedGame();
+    const states = replayStates(recording);
+    const focus = recording.start.players[0];
+    const result = (await computeAccuracy(recording, focus.id, { budgetMs: 1000 }))!;
+    const highlights = selectHighlights(states, focus.id, result.moments);
+    const intro = summaryIntro(recording.start, focus.id, 'lliure', result, highlights);
+    const comments = (index: number) => [{ speaker: 'elia' as const, text: `moment ${index}` }];
+    const script = summaryScript(states, recording.moves, intro, highlights, comments);
+    expect(script.slice(0, 2)).toEqual(intro);
+    const asks = script.filter((line) => line.text === challengeLine('Marta').text);
+    expect(asks).toHaveLength(highlights.errors.size);
+    const moments = script.filter((line) => line.text.startsWith('moment ')).map((line) => Number(line.text.slice(7)));
+    expect(moments).toEqual(highlights.indexes);
+    // Cada «Ho veus?» va just abans del comentari del seu moment.
+    for (const index of highlights.errors) {
+      const at = script.findIndex((line) => line.text === `moment ${index}`);
+      expect(script[at - 1].text).toBe(challengeLine('Marta').text);
+    }
+  });
+
+  it('les veus es preparen i es baixen abans: després sonen sense tornar a Matxa', async () => {
+    const client = { synthesize: vi.fn(() => Promise.resolve('https://x/a.wav')) };
+    const prefetch = vi.fn((url: string) => Promise.resolve(`blob:${url}`));
+    const played: string[] = [];
+    vi.stubGlobal(
+      'Audio',
+      class {
+        onended: (() => void) | null = null;
+        pause = vi.fn();
+        constructor(url: string) {
+          played.push(url);
+        }
+        play() {
+          setTimeout(() => this.onended?.(), 0);
+          return Promise.resolve();
+        }
+      },
+    );
+    try {
+      const announcer = createAnnouncer('matxa', client, { prefetch });
+      expect(await announcer.ready('Hola', 'elia')).toBe(true);
+      await announcer.speak('Hola', 'elia');
+      expect(client.synthesize).toHaveBeenCalledTimes(1);
+      expect(prefetch).toHaveBeenCalledTimes(1);
+      expect(played).toEqual(['blob:https://x/a.wav']);
+      // Si Matxa no respon, `ready` ho diu sense penjar-se; sense veus, sempre a punt.
+      const failing = createAnnouncer('matxa', { synthesize: () => Promise.reject(new Error('dorm')) });
+      expect(await failing.ready('Hola', 'grau')).toBe(false);
+      expect(await createAnnouncer('cap', client).ready('Hola', 'grau')).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

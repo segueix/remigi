@@ -6616,6 +6616,7 @@ button.enllac {
 
 .tv-arxiu-partida {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
@@ -6625,17 +6626,24 @@ button.enllac {
   background: var(--superficie);
 }
 
+/*
+ * El text ocupa la fila sencera si cal: quan els botons no hi caben al costat
+ * (al mòbil, amb «Resum», «Sencera» i esborrar), baixen a sota en lloc
+ * d'esprémer el text en una columna d'una lletra.
+ */
 .tv-arxiu-info {
   display: grid;
   gap: 0.15rem;
+  flex: 1 1 14rem;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .tv-arxiu-accions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
-  flex-shrink: 0;
+  margin-left: auto;
 }
 
 /*
@@ -7096,4 +7104,25 @@ button.amb-icona {
 
 .tv-final-resum p {
   margin: 0;
+}
+
+/* La preparació del resum: el guió i les veus, abans de començar. */
+.tv-preparant {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.6rem;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  text-align: center;
+}
+
+.tv-preparant p {
+  margin: 0;
+}
+
+.tv-preparant progress {
+  width: min(20rem, 100%);
 }
