@@ -10,9 +10,9 @@ import {
 } from '@remigi/core';
 import { describe, expect, it, vi } from 'vitest';
 import { TV_ARCHIVE_KEY, TV_ARCHIVE_MAX, addToArchive, loadArchive, recordingOf, removeFromArchive } from './archive';
-import { liveMove, newLiveGame, step, turnHoldMs } from './broadcast';
+import { liveMove, newLiveGame, revealSteps, step, turnTiming } from './broadcast';
 import { EMPTY_MEMORY, commentTurn, summary, type CommentMemory } from './commentary';
-import { meldName, tilesName, tilesOrCount } from './describe';
+import { deName, displayName, meldName, tilesName, tilesOrCount } from './describe';
 import {
   decodeRecording,
   encodeRecording,
@@ -231,6 +231,19 @@ describe('el comentarista', () => {
     expect(grau?.text).toMatch(/sortida/);
     expect(grau?.text).toMatch(/un grup de tres 10/);
     expect(grau?.text).toMatch(/30 punts/);
+    // I l'Èlia hi posa els dos motius possibles: no ho ha vist, o s'ho reserva.
+    const elia = comment.lines.filter((line) => line.speaker === 'elia').pop();
+    expect(elia?.text).toMatch(/no ho ha vist|descuit|no hagi trobat/);
+    expect(elia?.text).toMatch(/reserv|estratègia|guardar/);
+  });
+
+  it('els noms compostos dels bots es diuen separats', () => {
+    expect(displayName('GuineuAstuta')).toBe('Guineu Astuta');
+    expect(displayName('PopVuitMans')).toBe('Pop Vuit Mans');
+    expect(displayName('PingüíFred')).toBe('Pingüí Fred');
+    expect(displayName('Mireia Roig')).toBe('Mireia Roig');
+    expect(deName('Eriçó Punxes')).toBe('d’Eriçó Punxes');
+    expect(deName('Bernat')).toBe('de Bernat');
   });
 
   it('narra la sortida, i avisa quan a algú li queden poques fitxes (i quines)', () => {
@@ -305,10 +318,53 @@ describe('el comentarista', () => {
 });
 
 describe('el temps de cada torn', () => {
-  it('com a mínim 10 s, més com més fitxes, i mai més de 18 s', () => {
-    expect(turnHoldMs(3)).toBe(10_000);
-    expect(turnHoldMs(14)).toBe(12_900);
-    expect(turnHoldMs(40)).toBe(18_000);
+  it('sense jugada va més ràpid que amb jugada, i robar havent-hi jugada es veu més a poc a poc', () => {
+    const sense = turnTiming('sense-jugada');
+    const oblidada = turnTiming('oblidada');
+    const jugada = turnTiming('jugada');
+    expect(sense.sortNumbers + sense.sortColors).toBeLessThan(oblidada.sortNumbers + oblidada.sortColors);
+    expect(sense.sortNumbers + sense.sortColors).toBeLessThan(jugada.prepare + jugada.reveal + jugada.holdPlay);
+    expect(sense.sortNumbers).toBeGreaterThan(0);
+    expect(sense.sortColors).toBeGreaterThan(0);
+  });
+});
+
+describe('la jugada, pas a pas', () => {
+  const tile = (color: 'red' | 'blue' | 'black' | 'orange', value: number, copy = 'a') => ({
+    id: `${color}-${value}-${copy}`,
+    kind: 'number' as const,
+    color,
+    value,
+  });
+
+  it('les jugades noves apareixen d’una en una i l’última taula és la definitiva', () => {
+    const run = [tile('red', 1), tile('red', 2), tile('red', 3)];
+    const after = [run, [tile('blue', 5), tile('blue', 6), tile('blue', 7)], [tile('black', 9), tile('orange', 9), tile('blue', 9)]];
+    const steps = revealSteps([run], after);
+    expect(steps).toHaveLength(2);
+    expect(steps[0]).toHaveLength(2);
+    expect(steps[1]).toEqual(after);
+  });
+
+  it('en una reordenació, les fitxes que encara no s’han mogut es queden on eren, sense repetir-se', () => {
+    const before = [[tile('red', 3), tile('red', 4), tile('red', 5), tile('red', 6)]];
+    const after = [
+      [tile('red', 3), tile('red', 4), tile('red', 5)],
+      [tile('red', 6), tile('blue', 6), tile('black', 6)],
+    ];
+    const steps = revealSteps(before, after);
+    expect(steps).toHaveLength(2);
+    expect(steps[0].map((meld) => meld.map((t) => t.id))).toEqual([['red-3-a', 'red-4-a', 'red-5-a'], ['red-6-a']]);
+    expect(steps[1]).toEqual(after);
+    for (const board of steps) {
+      const ids = board.flat().map((t) => t.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it('allargar una jugada és un sol pas', () => {
+    const run = [tile('red', 1), tile('red', 2), tile('red', 3)];
+    expect(revealSteps([run], [[...run, tile('red', 4)]])).toEqual([[[...run, tile('red', 4)]]]);
   });
 });
 

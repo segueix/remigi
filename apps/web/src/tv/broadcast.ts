@@ -5,6 +5,7 @@ import {
   createGame,
   type DifficultyKey,
   type GameState,
+  type Meld,
   type Move,
   type PlayCandidate,
   type RemigiEngine,
@@ -85,13 +86,59 @@ export function step(
   return { step: { before, after, move, comment: result.comment }, memory: result.memory };
 }
 
+/* ---------- Com es veu cada torn ---------- */
+
 /**
- * Quant es queda a la vista cada torn: el faristol de qui juga es mostra
- * prou estona perquè l'espectador busqui què hi pot fer abans de veure-ho.
- * Com a mínim 10 s; com més fitxes, més estona (14 fitxes, uns 13 s), fins a
- * 18 s. Si les veus tarden més, s'esperen les veus.
+ * Les durades de cada fase d'un torn, en mil·lisegons. Sense jugada possible
+ * va ràpid però s'entén: el faristol s'ordena per números, després per colors,
+ * i canvia el torn. Amb jugada va lent: primer es marquen les fitxes que
+ * baixaran, després la taula canvia jugada a jugada, i la taula final es
+ * queda a la vista.
  */
-export function turnHoldMs(rackSize: number): number {
-  return Math.max(10_000, Math.min(18_000, 8_000 + rackSize * 350));
+export interface TurnTiming {
+  sortNumbers: number;
+  sortColors: number;
+  prepare: number;
+  reveal: number;
+  holdPlay: number;
 }
 
+export function turnTiming(kind: 'sense-jugada' | 'oblidada' | 'jugada'): TurnTiming {
+  if (kind === 'sense-jugada') return { sortNumbers: 900, sortColors: 900, prepare: 0, reveal: 0, holdPlay: 0 };
+  // Robar havent-hi jugada: una mica més a poc a poc, perquè es vegi què hi havia.
+  if (kind === 'oblidada') return { sortNumbers: 1500, sortColors: 1500, prepare: 0, reveal: 0, holdPlay: 0 };
+  return { sortNumbers: 0, sortColors: 0, prepare: 2200, reveal: 1400, holdPlay: 3500 };
+}
+
+const meldKeyOf = (meld: Meld) =>
+  meld
+    .map((tile) => tile.id)
+    .sort()
+    .join('|');
+
+/**
+ * Les taules intermèdies d'una jugada, perquè es vegi pas a pas: primer les
+ * jugades que no canvien i, una a una, les noves o refetes. Mentre una jugada
+ * nova encara no hi és, les fitxes de la taula que se'n duu es queden on eren
+ * (les restes de les jugades desfetes, al final), com quan es remena una taula
+ * de debò. L'última taula és sempre la definitiva.
+ */
+export function revealSteps(before: readonly Meld[], after: readonly Meld[]): Meld[][] {
+  const beforeKeys = new Set(before.map(meldKeyOf));
+  const changed = after.map((meld) => !beforeKeys.has(meldKeyOf(meld)));
+  const changedIndexes = changed.flatMap((isChanged, index) => (isChanged ? [index] : []));
+  const afterKeys = new Set(after.map(meldKeyOf));
+  const broken = before.filter((meld) => !afterKeys.has(meldKeyOf(meld)));
+  const steps: Meld[][] = [];
+  for (let shown = 1; shown <= changedIndexes.length; shown++) {
+    const revealed = new Set(changedIndexes.slice(0, shown));
+    const board = after.filter((_, index) => !changed[index] || revealed.has(index));
+    const used = new Set(board.flat().map((tile) => tile.id));
+    const remnants = broken
+      .map((meld) => meld.filter((tile) => !used.has(tile.id)))
+      .filter((meld) => meld.length > 0);
+    steps.push([...board, ...remnants]);
+  }
+  if (steps.length === 0) steps.push([...after]);
+  return steps;
+}

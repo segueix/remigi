@@ -2,12 +2,15 @@ import {
   createEngine,
   isNumberTile,
   type GameState,
+  type Meld,
   type Move,
   type PlayerState,
   type RemigiEngine,
   type Tile,
 } from '@remigi/core';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { holdUpdates } from '../pwa/updates';
+import { displayName } from '../tv/describe';
 import { BoardView } from '../components/BoardView';
 import { TileView } from '../components/TileView';
 import { botPersona } from '../game/bots';
@@ -31,7 +34,7 @@ import {
   type ArchivedGame,
   type TvOrigin,
 } from '../tv/archive';
-import { LEVEL_NAMES, liveMove, newLiveGame, step, turnHoldMs, type BroadcastStep } from '../tv/broadcast';
+import { LEVEL_NAMES, liveMove, newLiveGame, revealSteps, step, turnTiming, type BroadcastStep } from '../tv/broadcast';
 import { EMPTY_MEMORY, type CommentMemory, type Line } from '../tv/commentary';
 import type { Recording } from '../tv/recording';
 import { createAnnouncer, type Announcer, type VoiceMode } from '../tv/veus';
@@ -84,14 +87,21 @@ export function TvScreen({ onHome }: Props) {
 
   if (source) {
     return (
-      <TvViewer
+      <TvErrorBoundary
         key={source.kind === 'arxiu' ? source.entry.id : `directe-${source.id}`}
-        source={source}
         onExit={() => {
           setArchive(loadArchive(store));
           setSource(null);
         }}
-      />
+      >
+        <TvViewer
+          source={source}
+          onExit={() => {
+            setArchive(loadArchive(store));
+            setSource(null);
+          }}
+        />
+      </TvErrorBoundary>
     );
   }
 
@@ -162,7 +172,7 @@ export function TvScreen({ onHome }: Props) {
           {archive.map((entry) => (
             <li key={entry.id} className="tv-arxiu-partida">
               <span className="tv-arxiu-info">
-                <strong>{entry.names.join(' · ')}</strong>
+                <strong>{entry.names.map(displayName).join(' · ')}</strong>
                 <span className="muted small">
                   {ORIGIN_NAMES[entry.origin]} ·{' '}
                   {new Date(entry.at).toLocaleString('ca', {
@@ -172,7 +182,7 @@ export function TvScreen({ onHome }: Props) {
                     minute: '2-digit',
                   })}{' '}
                   · {entry.turns} moviments
-                  {entry.winner >= 0 && entry.names[entry.winner] ? ` · guanya ${entry.names[entry.winner]}` : ''}
+                  {entry.winner >= 0 && entry.names[entry.winner] ? ` · guanya ${displayName(entry.names[entry.winner])}` : ''}
                 </span>
               </span>
               <span className="tv-arxiu-accions">
@@ -205,6 +215,80 @@ function readingMs(line: Line): number {
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** El faristol ordenat per número (i, a igual número, per color), amb els jokers al final. */
+function sortedByNumber(rack: readonly Tile[]): Tile[] {
+  return [...rack].sort((a, b) => {
+    if (!isNumberTile(a)) return 1;
+    if (!isNumberTile(b)) return -1;
+    return a.value === b.value ? a.color.localeCompare(b.color) : a.value - b.value;
+  });
+}
+
+/**
+ * La fase visible del torn que ve (vegeu `turnTiming`): ordenar el faristol
+ * quan no hi ha jugada, o preparar i revelar la jugada pas a pas.
+ */
+type Phase =
+  | { kind: 'cap' }
+  | { kind: 'ordena'; by: 'numero' | 'color'; missed: ReadonlySet<string> }
+  | { kind: 'prepara'; ids: ReadonlySet<string> }
+  | { kind: 'revela'; board: Meld[]; ids: ReadonlySet<string>; fresh: ReadonlySet<string>; step: number; of: number };
+
+/** Que la pantalla no s'apagui mentre es mira (si el navegador ho permet). */
+function keepScreenOn(): () => void {
+  type Lock = { release(): Promise<void> };
+  const nav = navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<Lock> } };
+  if (!nav.wakeLock) return () => undefined;
+  let lock: Lock | null = null;
+  let active = true;
+  const acquire = () => {
+    if (!active || document.visibilityState !== 'visible') return;
+    nav.wakeLock!
+      .request('screen')
+      .then((granted) => {
+        if (active) lock = granted;
+        else void granted.release().catch(() => undefined);
+      })
+      .catch(() => undefined);
+  };
+  acquire();
+  document.addEventListener('visibilitychange', acquire);
+  return () => {
+    active = false;
+    document.removeEventListener('visibilitychange', acquire);
+    void lock?.release().catch(() => undefined);
+  };
+}
+
+/**
+ * Si alguna cosa de la retransmissió peta en pintar-se, no s'ha d'endur tota
+ * l'app (React desmunta l'arbre sencer i la pantalla es queda en blanc, com si
+ * la TV s'hagués tancat): es queda un avís amb la sortida.
+ */
+class TvErrorBoundary extends Component<{ children: ReactNode; onExit(): void }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.warn('Remigi TV:', error);
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section className="card pantalla-mode tv-lobby">
+        <p>La retransmissió s’ha interromput per un error.</p>
+        <button type="button" onClick={this.props.onExit}>
+          Torna a la Remigi TV
+        </button>
+      </section>
+    );
+  }
+}
 
 /** El faristol ordenat per color i número, perquè l'espectador el llegeixi d'un cop d'ull. */
 function sortedRack(rack: readonly Tile[]): Tile[] {
@@ -243,6 +327,8 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
   const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [speaking, setSpeaking] = useState<number | null>(null);
+  const [phase, setPhase] = useState<Phase>({ kind: 'cap' });
+  const [stopped, setStopped] = useState('');
   const [waitingVoice, setWaitingVoice] = useState(false);
   const [voice, setVoice] = useState<VoiceMode>(loadVoiceMode);
   const [musicPrefs, setMusicPrefs] = useMusicPrefs();
@@ -265,7 +351,11 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         move = source.recording.moves[index];
         if (!move) return null;
       } else {
-        move = liveMove(before, engine.current);
+        try {
+          move = liveMove(before, engine.current);
+        } catch {
+          move = { type: 'draw' }; // Si el motor falla, el bot roba: la partida no s'atura.
+        }
       }
       try {
         const result = step(before, move, index, memories.current[index]);
@@ -287,16 +377,25 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
   }, [live, finished, start, state.winnerId, store]);
 
   /*
+   * Mentre es mira la TV, una publicació nova de l'app no recarrega la pàgina
+   * (la tancaria de cop): la recàrrega es fa en sortir. I, mentre es
+   * reprodueix, la pantalla no s'apaga.
+   */
+  useEffect(() => holdUpdates(), []);
+  useEffect(() => (playing ? keepScreenOn() : undefined), [playing]);
+
+  /*
    * El bucle de la retransmissió. A cada posició: es diuen els comentaris del
-   * moviment que hi ha portat i, alhora, el faristol de qui juga ara queda a
-   * la vista prou estona perquè l'espectador hi busqui jugades
-   * (`turnHoldMs`). Quan s'han acabat les dues coses, es juga el moviment.
+   * moviment que hi ha portat i, després, es mostra el moviment següent:
+   *  - sense jugada possible, ràpid però entenedor: el faristol s'ordena per
+   *    números, després per colors, i canvia el torn;
+   *  - amb jugada, lent: les fitxes que baixaran es marquen al faristol i la
+   *    taula canvia jugada a jugada. La taula final es queda a la vista.
    */
   useEffect(() => {
     if (!playing) return;
     let cancelled = false;
     const shownAt = Date.now();
-    const hold = state.status === 'playing' ? turnHoldMs(state.players[state.currentPlayer].rack.length) : 0;
     const run = async () => {
       const lines = current?.comment.lines ?? [];
       const next = ensureStep(position);
@@ -313,16 +412,56 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
       }
       if (cancelled) return;
       setSpeaking(null);
-      const left = hold - (Date.now() - shownAt);
-      if (left > 0) await wait(left);
+      if (current?.move.type === 'play') {
+        const left = turnTiming('jugada').holdPlay - (Date.now() - shownAt);
+        if (left > 0) await wait(left);
+      }
       if (cancelled) return;
-      if (next) setPosition(position + 1);
-      else setPlaying(false);
+      if (!next) {
+        setPlaying(false);
+        return;
+      }
+      if (next.move.type === 'draw') {
+        const timing = turnTiming(next.comment.error ? 'oblidada' : 'sense-jugada');
+        setPhase({ kind: 'ordena', by: 'numero', missed: new Set() });
+        await wait(timing.sortNumbers);
+        if (cancelled) return;
+        setPhase({ kind: 'ordena', by: 'color', missed: new Set(next.comment.error ? next.comment.missed : []) });
+        await wait(timing.sortColors);
+      } else {
+        const timing = turnTiming('jugada');
+        const onBoard = new Set(next.before.board.flat().map((tile) => tile.id));
+        const ids = new Set(next.after.board.flat().map((tile) => tile.id).filter((id) => !onBoard.has(id)));
+        setPhase({ kind: 'prepara', ids });
+        await wait(timing.prepare);
+        const boards = revealSteps(next.before.board, next.after.board);
+        let previous = onBoard;
+        for (let i = 0; i < boards.length; i++) {
+          if (cancelled) return;
+          const board = boards[i];
+          const now = board.flat().map((tile) => tile.id);
+          setPhase({ kind: 'revela', board, ids, fresh: new Set(now.filter((id) => !previous.has(id))), step: i + 1, of: boards.length });
+          previous = new Set(now);
+          await wait(timing.reveal);
+        }
+      }
+      if (cancelled) return;
+      setPhase({ kind: 'cap' });
+      setPosition(position + 1);
     };
-    void run();
+    run().catch((error: unknown) => {
+      // La retransmissió no es tanca mai sola: s'atura i es pot continuar.
+      console.warn('Remigi TV:', error);
+      if (!cancelled) {
+        setPhase({ kind: 'cap' });
+        setPlaying(false);
+        setStopped('La retransmissió s’ha aturat per un error. Prem ▶ per continuar.');
+      }
+    });
     return () => {
       cancelled = true;
       announcer.current?.cancel();
+      setPhase({ kind: 'cap' });
     };
   }, [playing, position, current, ensureStep, voice, state]);
 
@@ -386,6 +525,40 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
   /* A l'ordinador, la meitat dels jugadors a l'esquerra de la taula i l'altra meitat a la dreta. */
   const half = Math.ceil(state.players.length / 2);
   const turnPlayer = finished ? null : state.players[state.currentPlayer];
+  const turnIndex = finished ? -1 : state.currentPlayer;
+
+  /* El faristol de qui juga, segons la fase: ordenat per números o per colors, i sense el que ja ha baixat. */
+  const turnRack = (rack: readonly Tile[]): Tile[] => {
+    if (phase.kind === 'ordena' && phase.by === 'numero') return sortedByNumber(rack);
+    if (phase.kind === 'revela') {
+      const onBoard = new Set(phase.board.flat().map((tile) => tile.id));
+      return sortedRack(rack.filter((tile) => !onBoard.has(tile.id)));
+    }
+    return sortedRack(rack);
+  };
+  const turnSelected = (id: string) => (phase.kind === 'prepara' || phase.kind === 'revela') && phase.ids.has(id);
+  const turnMissed = (id: string) => phase.kind === 'ordena' && phase.missed.has(id);
+  const board = phase.kind === 'revela' ? phase.board : state.board;
+  const boardHighlighted = phase.kind === 'revela' ? phase.fresh : highlighted;
+  const boardMarks = useMemo(() => {
+    if (phase.kind !== 'revela') return undefined;
+    return new Map([...phase.ids].map((id) => [id, 'played' as const]));
+  }, [phase]);
+  const turnName = turnPlayer ? displayName(turnPlayer.name) : '';
+  const status =
+    phase.kind === 'ordena'
+      ? phase.by === 'numero'
+        ? `${turnName} ordena el faristol per números…`
+        : phase.missed.size > 0
+          ? `${turnName} ho mira per colors… i hi havia jugada!`
+          : `${turnName} ho mira per colors… no hi ha cap jugada.`
+      : phase.kind === 'prepara'
+        ? `${turnName} prepara la jugada: ${phase.ids.size} ${phase.ids.size === 1 ? 'fitxa' : 'fitxes'}…`
+        : phase.kind === 'revela'
+          ? phase.of > 1
+            ? `${turnName} baixa la jugada (${phase.step} de ${phase.of})`
+            : `${turnName} baixa la jugada`
+          : stopped || (current ? (current.comment.lines.find((line) => line.speaker === 'elia') ?? current.comment.lines[0])?.text ?? '' : '');
 
   const playerCard = (player: PlayerState, index: number) => {
     const classes = ['tv-jugador'];
@@ -397,7 +570,7 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         <div className="tv-jugador-cap">
           <PlayerBadge player={player} />
           <span className="tv-nom">
-            <strong>{player.name}</strong>
+            <strong>{displayName(player.name)}</strong>
             <span className="muted small">
               {player.kind === 'human' ? 'humà' : LEVEL_NAMES[player.aiLevel as keyof typeof LEVEL_NAMES] ?? 'bot'}
               {' · '}
@@ -411,9 +584,14 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
             </span>
           )}
         </div>
-        <div className="tv-faristol" aria-label={`Faristol de ${player.name}`}>
-          {sortedRack(player.rack).map((tile) => (
-            <TileView key={tile.id} tile={tile} mark={index === mover && missed.has(tile.id) ? 'played' : undefined} />
+        <div className="tv-faristol" aria-label={`Faristol de ${displayName(player.name)}`}>
+          {(index === turnIndex ? turnRack(player.rack) : sortedRack(player.rack)).map((tile) => (
+            <TileView
+              key={tile.id}
+              tile={tile}
+              selected={index === turnIndex && turnSelected(tile.id)}
+              mark={(index === mover && missed.has(tile.id)) || (index === turnIndex && turnMissed(tile.id)) ? 'played' : undefined}
+            />
           ))}
         </div>
       </div>
@@ -435,11 +613,17 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         </button>
       </header>
 
+      {status && (
+        <p className="tv-estat" role="status">
+          {status}
+        </p>
+      )}
+
       <div className="tv-escena">
         <div className="tv-costat tv-esquerra">{state.players.slice(0, half).map((p, i) => playerCard(p, i))}</div>
         <div className="tv-centre">
           <div className="tv-taula">
-            <BoardView board={state.board} highlighted={highlighted} />
+            <BoardView board={board} highlighted={boardHighlighted} marks={boardMarks} />
           </div>
           {/* Al mòbil, sota la taula, el faristol de qui juga ara (va canviant a cada torn). */}
           <div className="tv-torn-faristol" aria-live="polite">
@@ -448,7 +632,7 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
                 <div className="tv-torn-cap">
                   <PlayerBadge player={turnPlayer} />
                   <span>
-                    Juga <strong>{turnPlayer.name}</strong>
+                    Juga <strong>{turnName}</strong>
                     <span className="muted small">
                       {' '}
                       · {turnPlayer.rack.length} {turnPlayer.rack.length === 1 ? 'fitxa' : 'fitxes'}
@@ -456,15 +640,20 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
                     </span>
                   </span>
                 </div>
-                <div className="tv-faristol tv-faristol-gran" aria-label={`Faristol de ${turnPlayer.name}`}>
-                  {sortedRack(turnPlayer.rack).map((tile) => (
-                    <TileView key={tile.id} tile={tile} />
+                <div className="tv-faristol tv-faristol-gran" aria-label={`Faristol de ${turnName}`}>
+                  {turnRack(turnPlayer.rack).map((tile) => (
+                    <TileView
+                      key={tile.id}
+                      tile={tile}
+                      selected={turnSelected(tile.id)}
+                      mark={turnMissed(tile.id) ? 'played' : undefined}
+                    />
                   ))}
                 </div>
               </>
             ) : (
               <p className="tv-torn-cap">
-                🏆 Guanya <strong>{state.players.find((p) => p.id === state.winnerId)?.name}</strong>
+                🏆 Guanya <strong>{displayName(state.players.find((p) => p.id === state.winnerId)?.name ?? '')}</strong>
               </p>
             )}
           </div>
@@ -487,7 +676,10 @@ function TvViewer({ source, onExit }: { source: Source; onExit(): void }) {
         </button>
         <button
           type="button"
-          onClick={() => setPlaying((value) => !value)}
+          onClick={() => {
+            setStopped('');
+            setPlaying((value) => !value);
+          }}
           className="tv-reprodueix"
           aria-label={playing ? 'Pausa' : 'Reprodueix'}
           title={playing ? 'Pausa' : 'Reprodueix'}

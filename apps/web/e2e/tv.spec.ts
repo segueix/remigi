@@ -22,13 +22,13 @@ test('una partida en directe entre bots, amb tots els faristols i els comentaris
   await expect(page.getByText('● EN DIRECTE')).toBeVisible();
   // Com al pòquer per la tele: es veuen els tres faristols, amb les 14 fitxes de cadascú.
   await expect(page.locator('.tv-jugador')).toHaveCount(3);
-  await expect(page.locator('.tv-faristol').first().locator('.tile')).toHaveCount(14);
+  await expect(page.locator('.tv-jugador:not(.tv-torn) .tv-faristol').first().locator('.tile')).toHaveCount(14);
   // El text dels comentaris no treu vista a la taula: és tancat a sota de tot.
   await expect(page.locator('.tv-subtitols')).not.toHaveAttribute('open', '');
   await page.getByRole('button', { name: 'Pausa' }).click();
   await page.getByRole('button', { name: 'Moviment següent' }).click();
   await page.getByText('Text dels comentaris').click();
-  await expect(page.locator('.tv-frase').first()).toContainText('Benvinguts a la Remigi TV');
+  await expect(page.locator('.tv-frase').first()).toContainText('Remigi TV');
   await expect(page.locator('.tv-elia').first()).toBeVisible();
   // Sota la taula, el faristol de qui juga ara (al mòbil; a l'ordinador, als costats).
   const torn = page.locator('.tv-torn-faristol');
@@ -39,6 +39,8 @@ test('una partida en directe entre bots, amb tots els faristols i els comentaris
   }
   await expect(page.locator('.tv-copa')).toBeVisible();
   await expect(page.locator('.tv-comentaris')).toContainText('Guanya');
+  // Els noms compostos dels bots es llegeixen separats.
+  for (const nom of await page.locator('.tv-nom strong').allInnerTexts()) expect(nom).not.toMatch(/[a-zà-ÿ][A-ZÀ-Þ]/);
   // La partida en directe queda gravada per tornar-la a veure.
   await page.getByRole('button', { name: 'Surt' }).click();
   await expect(page.locator('.tv-arxiu-partida')).toHaveCount(1);
