@@ -40,7 +40,15 @@ quantes jugades veurem; al final, la precisió és la de tota la partida
 (`CommentContext.summary` i `accuracy`) i no es diuen les errades dels rivals,
 perquè no s'han analitzat tots els torns.
 
-**Ho veus?** Abans de cada errada del jugador, la TV s'atura 30 segons
+**Ho veus? o jeroglífic** (`errorKind`): al resum, una errada petita (com a
+molt 2 fitxes del faristol, `CHALLENGE_MAX_TILES`, i com a molt 2 fitxes de la
+taula recol·locades, `CHALLENGE_MAX_MOVED`) es pregunta amb el «Ho veus?»; la
+resta, sempre amb un jeroglífic (`puzzleOf` o, si no en surt, la jugada sencera
+del motor, `missFromStep`). Si una errada torna a deixar la mateixa peça del
+faristol que una d'anterior (`missedTilesKey`), és el mateix problema: no es
+torna a preguntar ni a comentar (les frases de l'errada porten `miss`).
+
+**Ho veus?** Abans de cada errada petita del jugador, la TV s'atura 30 segons
 (`CHALLENGE_SECONDS`) amb el faristol i la taula d'aquell moment perquè la
 busqui **movent les fitxes**: s'obre la pantalla dels jeroglífics
 (`QuizScreen` amb `challenge`), sense cap fitxa marcada, amb el compte enrere

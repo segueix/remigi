@@ -54,6 +54,9 @@ import {
   OFFER_SECONDS,
   badgeLine,
   declineLine,
+  errorKind,
+  missFromStep,
+  missedTilesKey,
   offerLine,
   puzzleOf,
   recordLine,
@@ -610,19 +613,50 @@ function TvViewer({
   );
 
   /** El jeroglífic que es podria fer abans del moviment `index` (només a les repeticions). */
+  /*
+   * Al resum, una errada que torna a deixar la mateixa peça (o peces) del
+   * faristol que una errada anterior és el mateix problema: no es torna a
+   * preguntar ni a comentar.
+   */
+  const repeatedAt = useCallback(
+    (index: number): boolean => {
+      if (!plan || !plan.highlights.errors.has(index) || index >= steps.current.length) return false;
+      const key = missedTilesKey(steps.current[index]);
+      if (key === null) return false;
+      return [...plan.highlights.errors].some(
+        (earlier) => earlier < index && earlier < steps.current.length && missedTilesKey(steps.current[earlier]) === key,
+      );
+    },
+    [plan],
+  );
+
   const puzzleAt = useCallback(
     (index: number): MissedChance | null => {
       if (source.kind !== 'arxiu') return null;
-      // Al resum, només a les errades del jugador (on hi havia el «Ho veus?»).
+      // Al resum, només a les errades grans del jugador (més de 2 fitxes o
+      // grans canvis a la taula); les petites són «Ho veus?».
       if (plan && !plan.highlights.errors.has(index)) return null;
       if (!puzzles.current.has(index)) {
         const at = index < steps.current.length ? steps.current[index] : null;
         if (!at) return null;
-        puzzles.current.set(index, puzzleOf(at));
+        if (!plan) puzzles.current.set(index, puzzleOf(at));
+        else if (repeatedAt(index) || errorKind(at) !== 'jeroglific') puzzles.current.set(index, null);
+        else puzzles.current.set(index, puzzleOf(at) ?? missFromStep(at, index + 1));
       }
       return puzzles.current.get(index) ?? null;
     },
-    [source, plan],
+    [source, plan, repeatedAt],
+  );
+
+  /** Les frases d'un moviment ja vist, sense parlar de l'errada si és repetida. */
+  const commentsAt = useCallback(
+    (index: number, when: 'abans' | 'durant' | 'després'): Line[] => {
+      const at = steps.current[index];
+      if (!at) return [];
+      const lines = linesAt(at, when);
+      return repeatedAt(index) ? lines.filter((line) => !line.miss) : lines;
+    },
+    [repeatedAt],
   );
 
   /** L'anunci d'en Grau per al jeroglífic del moviment `index`. */
@@ -641,11 +675,11 @@ function TvViewer({
   const solutionLineAt = useCallback(
     (index: number): Line | null => {
       const at = index < steps.current.length ? steps.current[index] : null;
-      if (!at?.solution) return null;
+      if (!at?.solution || repeatedAt(index) || errorKind(at) !== 'repte') return null;
       const player = at.before.players[at.before.currentPlayer];
       return solutionLine(displayName(player.name), at.solution.text, index);
     },
-    [],
+    [repeatedAt],
   );
 
   /*
@@ -701,9 +735,10 @@ function TvViewer({
         moves,
         plan.intro,
         plan.highlights,
-        (index) => (index < steps.current.length ? steps.current[index].comment.lines : []),
+        (index) => (repeatedAt(index) ? steps.current[index].comment.lines.filter((line) => !line.miss) : index < steps.current.length ? steps.current[index].comment.lines : []),
         offerLineAt,
         solutionLineAt,
+        repeatedAt,
       );
       let done = 0;
       const since = performance.now();
@@ -721,7 +756,7 @@ function TvViewer({
       };
       await Promise.all(Array.from({ length: MATXA.PARALLEL }, worker));
     })();
-  }, [plan, source, ensureStep, offerLineAt, solutionLineAt]);
+  }, [plan, source, ensureStep, offerLineAt, solutionLineAt, repeatedAt]);
 
   /* La partida en directe, un cop acabada, també queda gravada a l'arxiu. */
   useEffect(() => {
@@ -773,7 +808,7 @@ function TvViewer({
           : jump && jump.at === position
             ? [jump.line]
             : current
-              ? linesAt(current, 'després')
+              ? commentsAt(position - 1, 'després')
               : [];
       /*
        * Al resum, si el moviment següent no és un moment destacat, la taula salta
@@ -880,7 +915,7 @@ function TvViewer({
         if (cancelled) return;
       }
       // Al resum, abans d'una jugada que se t'ha escapat: ho veus?
-      if (plan && plan.highlights.errors.has(position) && !miss) {
+      if (plan && plan.highlights.errors.has(position) && !miss && !repeatedAt(position)) {
         const ask = challengeLine(displayName(next.before.players[next.before.currentPlayer].name), position);
         const solution = next.solution ? movePlan(next.before.board, next.solution.board) : null;
         reveal.current = false;
@@ -927,7 +962,9 @@ function TvViewer({
          * Fins que no s'acaba, no es passa al que va fer el jugador.
          */
         if (solution && next.solution && !solved) {
-          const line = solutionLineAt(position)!;
+          const line =
+            solutionLineAt(position) ??
+            solutionLine(displayName(next.before.players[next.before.currentPlayer].name), next.solution.text, position);
           const pace = moveTiming(solution.frames);
           const timing = turnTiming('jugada');
           const show = async () => {
@@ -968,7 +1005,7 @@ function TvViewer({
           setPhase({ kind: 'ordena', by: 'numero', missed: new Set() });
           await wait(timing.sortNumbers);
           if (cancelled) return;
-          setPhase({ kind: 'ordena', by: 'color', missed: new Set(next.comment.error ? next.comment.missed : []) });
+          setPhase({ kind: 'ordena', by: 'color', missed: new Set(next.comment.error && !repeatedAt(position) ? next.comment.missed : []) });
           await wait(timing.sortColors);
         } else {
           const timing = turnTiming('jugada');
@@ -1024,7 +1061,7 @@ function TvViewer({
       announcer.current?.cancel();
       setPhase({ kind: 'cap' });
     };
-  }, [playing, position, current, ensureStep, voice, state, plan, shown, jump, source, shouldOffer, offerLineAt, solutionLineAt]);
+  }, [playing, position, current, ensureStep, voice, state, plan, shown, jump, source, shouldOffer, offerLineAt, solutionLineAt, repeatedAt, commentsAt]);
 
   /*
    * La música de fons: sempre una melodia relaxant de piano, composta de nou

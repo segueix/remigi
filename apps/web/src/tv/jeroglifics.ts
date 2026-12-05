@@ -1,5 +1,5 @@
 import { detectMissedChances, type MissedChance, type PuzzleOutcome } from '../game/missedChances';
-import type { BroadcastStep } from './broadcast';
+import { movePlan, type BroadcastStep } from './broadcast';
 import type { Line } from './commentary';
 
 /**
@@ -32,6 +32,51 @@ export function puzzleOf(step: BroadcastStep): MissedChance | null {
   const puzzles = detectMissedChances(step.before, step.before.currentPlayer);
   if (puzzles.length === 0) return null;
   return puzzles.reduce((best, puzzle) => (puzzle.tilesUsed > best.tilesUsed ? puzzle : best));
+}
+
+/**
+ * Al resum, una errada es pregunta amb el «Ho veus?» només si és petita: com
+ * a molt aquestes fitxes del faristol…
+ */
+export const CHALLENGE_MAX_TILES = 2;
+/** …i sense grans canvis a la taula: com a molt aquestes fitxes de la taula recol·locades. */
+export const CHALLENGE_MAX_MOVED = 2;
+
+/**
+ * Com es pregunta una errada al resum: `repte` («Ho veus?», jugada petita) o
+ * `jeroglific` (més de 2 fitxes del faristol o grans canvis a la taula). Null
+ * si el moviment no és una errada amb la jugada calculada.
+ */
+export function errorKind(step: BroadcastStep): 'repte' | 'jeroglific' | null {
+  if (!step.comment.error || !step.solution) return null;
+  const plan = movePlan(step.before.board, step.solution.board);
+  return plan.fresh.size <= CHALLENGE_MAX_TILES && plan.relocated.size <= CHALLENGE_MAX_MOVED ? 'repte' : 'jeroglific';
+}
+
+/**
+ * La peça (o peces) del faristol que s'han deixat en una errada: si torna a
+ * sortir la mateixa en un torn posterior, és el mateix problema i no es torna
+ * a preguntar ni a comentar.
+ */
+export function missedTilesKey(step: BroadcastStep): string | null {
+  if (!step.comment.error || !step.solution) return null;
+  return [...movePlan(step.before.board, step.solution.board).fresh].sort().join('|') || null;
+}
+
+/** L'errada com a jeroglífic sencer (la jugada del motor), quan no en surt cap de `puzzleOf`. */
+export function missFromStep(step: BroadcastStep, turn: number): MissedChance | null {
+  if (!step.solution) return null;
+  const player = step.before.players[step.before.currentPlayer];
+  const fresh = movePlan(step.before.board, step.solution.board).fresh;
+  if (fresh.size === 0) return null;
+  return {
+    turn,
+    board: step.before.board,
+    rack: player.rack,
+    hasOpened: player.hasOpened,
+    solution: step.solution.board,
+    tilesUsed: fresh.size,
+  };
 }
 
 function pick(texts: readonly string[], seed: number): string {

@@ -4127,3 +4127,16 @@ resol, la TV fa la solució animada com fins ara.
 navegador de la TV i dels jeroglífics superades en local; captures del «Ho
 veus?» amb pista i de la solució quan s'acaba el temps.
 
+### TV: «Ho veus?» només per a errades petites ✅ Feta (2026-12-05)
+
+Demanat pel jugador: el «Ho veus?» només per a jugades de com a molt 2 fitxes
+del faristol sense grans canvis a la taula; la resta, jeroglífics. I la
+mateixa peça no moguda en torns posteriors no es torna a preguntar ni a
+comentar.
+
+- [x] `errorKind`, `missFromStep` i `missedTilesKey` (`tv/jeroglifics.ts`).
+- [x] `Line.miss` a les frases de l'errada; `repeatedAt` i `commentsAt` a la TV.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV i dels jeroglífics superades en local.
+
