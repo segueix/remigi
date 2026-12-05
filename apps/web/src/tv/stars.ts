@@ -69,12 +69,16 @@ export interface StarResult {
 }
 
 /**
- * Apunta un jeroglífic (o un «Ho veus?») fet. És perfecte si treu el màxim
- * d'estrelles de la seva mena: 3 un jeroglífic, 2 un «Ho veus?».
+ * Apunta un jeroglífic (o un «Ho veus?») fet. Només un jeroglífic de 3
+ * estrelles és **perfecte** (i suma a la ratxa): així es compleix sempre
+ * `perfect * 3 <= stars`, que la classificació (`firestore.rules`) comprova.
+ * Un «Ho veus?» amb el màxim (`max`, 2 estrelles) no trenca la ratxa, però
+ * tampoc no la fa créixer; amb menys, la trenca com qualsevol altre resultat.
  */
 export function recordPuzzle(state: StarState, earned: number, max = 3): StarResult {
-  const perfect = earned > 0 && earned === max;
-  const streak = perfect ? state.streak + 1 : 0;
+  const perfect = earned === 3;
+  const keeps = !perfect && max < 3 && earned > 0 && earned === max;
+  const streak = perfect ? state.streak + 1 : keeps ? state.streak : 0;
   const next: StarState = {
     stars: state.stars + earned,
     puzzles: state.puzzles + 1,

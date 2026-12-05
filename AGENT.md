@@ -4214,7 +4214,8 @@ Demanat pel jugador: els jeroglífics continuen donant fins a 3 estrelles; el
 variants de text perquè cada partida sembli nova.
 
 - [x] `starsFor(outcome, hints, kind)` i `MAX_STARS` (`tv/stars.ts`); un «Ho
-      veus?» de 2 estrelles compta com a perfecte. La pantalla mostra ★★/★☆ i
+      veus?» de 2 estrelles no trenca la ratxa però no compta com a perfecte
+      (la classificació exigeix `perfect * 3 <= stars`). La pantalla mostra ★★/★☆ i
       en Grau ho diu amb `starsLine(…, 'repte')`.
 - [x] `tv/variety.ts`: les variants es trien amb la llavor de la partida com a
       sal (`setVarietySalt`), deterministes dins d'una partida però diferents
