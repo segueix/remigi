@@ -9,8 +9,13 @@ import { decodeRecording, encodeRecording, type EncodedRecording, type Recording
  */
 export const TV_ARCHIVE_KEY = 'remigi:tv-partides';
 
-/** Quantes partides es guarden; les velles van sortint per sota. */
-export const TV_ARCHIVE_MAX = 30;
+/**
+ * Quantes partides es guarden. Cada gravació ocupa uns quants kB de
+ * `localStorage` (que sol tenir uns 5 MB per a tota l'app): 20 cobreixen
+ * unes dues setmanes de jugar cada dia sense omplir-lo. Quan n'hi ha massa,
+ * primer surten les ja revisades (les més velles) i després les més velles.
+ */
+export const TV_ARCHIVE_MAX = 20;
 
 /** D'on ve la partida: una de les teves (amb el mode) o una de la TV en directe. */
 export type TvOrigin = 'lliure' | 'repte' | 'lliga' | 'dia' | 'directe';
@@ -34,6 +39,8 @@ export interface ArchivedGame {
   decisions?: number;
   /** Els moments destacats del jugador, per al resum (vegeu `highlights.ts`). */
   moments?: Moment[];
+  /** Quan se'n va acabar de mirar la revisió a la TV (ms des de 1970): ja està feta. */
+  reviewed?: number;
   data: EncodedRecording;
 }
 
@@ -95,7 +102,7 @@ export function addToArchive(
   if (recording.moves.length === 0) return list;
   const entry = archiveEntry(recording, origin, at);
   entry.winner = recording.start.players.findIndex((player) => player.id === winnerId);
-  let next = [entry, ...list.filter((item) => item.id !== entry.id)].slice(0, TV_ARCHIVE_MAX);
+  let next = trimArchive([entry, ...list.filter((item) => item.id !== entry.id)]);
   while (next.length > 0) {
     try {
       store?.setItem(TV_ARCHIVE_KEY, JSON.stringify(next));
@@ -103,6 +110,38 @@ export function addToArchive(
     } catch {
       next = next.slice(0, -1);
     }
+  }
+  return next;
+}
+
+/**
+ * Deixa l'arxiu (la més nova primer) en `TV_ARCHIVE_MAX` partides: si en
+ * sobren, treu primer les ja revisades, de la més vella a la més nova, i
+ * després les més velles. La partida que acaba d'entrar (la primera) no surt mai.
+ */
+export function trimArchive(list: readonly ArchivedGame[], max = TV_ARCHIVE_MAX): ArchivedGame[] {
+  let extra = list.length - max;
+  if (extra <= 0) return [...list];
+  const drop = new Set<string>();
+  for (let i = list.length - 1; i > 0 && extra > 0; i--) {
+    if (list[i].reviewed !== undefined) {
+      drop.add(list[i].id);
+      extra--;
+    }
+  }
+  const kept = list.filter((item) => !drop.has(item.id));
+  return kept.slice(0, max);
+}
+
+/** Apunta que la revisió d'una partida ja s'ha mirat sencera (si encara és a l'arxiu). */
+export function markReviewed(store: Store | null, id: string, at = Date.now()): ArchivedGame[] {
+  const list = loadArchive(store);
+  if (!list.some((item) => item.id === id && item.reviewed === undefined)) return list;
+  const next = list.map((item) => (item.id === id ? { ...item, reviewed: at } : item));
+  try {
+    store?.setItem(TV_ARCHIVE_KEY, JSON.stringify(next));
+  } catch {
+    // Sense emmagatzematge, l'arxiu queda com era.
   }
   return next;
 }

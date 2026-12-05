@@ -1776,6 +1776,18 @@ button.link.danger {
   white-space: nowrap;
 }
 
+/* Una partida que ja s'ha revisat a la Remigi TV (fins al final). */
+.partida-revisada {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--be) 18%, transparent);
+  color: var(--be);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .history-tv {
   flex-basis: 100%;
   font-size: 0.85rem;
@@ -8645,4 +8657,42 @@ button.amb-icona {
     top: 0.45rem;
     right: 0.35rem;
   }
+}
+
+/*
+ * Al final d'una revisió de la TV, al mig de la taula: les estrelles que s'hi
+ * han guanyat, amb el mateix estil que les dels jeroglífics (el número i una
+ * estrella), una mica més estona a la vista.
+ */
+.tv-estrelles-final {
+  position: absolute;
+  inset: 0;
+  /* Per sobre dels subtítols i del quadre final de la precisió, mentre dura. */
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.tv-estrelles-final .quiz-encert-estrelles {
+  animation-duration: 4.5s;
+}
+
+.tv-estrelles-final-xifra {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.tv-estrelles-final-num {
+  color: #ffd75a;
+  font-size: 4.2rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 22px rgb(255 194 26 / 0.55);
+}
+
+.tv-estrelles-final .quiz-encert-estrella {
+  animation-delay: 0.3s;
 }

@@ -48,7 +48,9 @@ export function StatsScreen({
   useEscapeToClose(onBack);
   /* Totes les partides acabades (de tots els modes) i les que encara són a l'arxiu de la TV. */
   const [log] = useState(() => loadGameLog(safeStorage()));
-  const [recorded] = useState(() => new Set(loadArchive(safeStorage()).map((entry) => entry.id)));
+  const [archive] = useState(() => loadArchive(safeStorage()));
+  const recorded = new Set(archive.map((entry) => entry.id));
+  const reviewed = new Set(archive.filter((entry) => entry.reviewed !== undefined).map((entry) => entry.id));
   const [stars] = useState(() => loadStars(safeStorage()));
   const profile = handle.profile;
   if (!profile) return <p className="muted">Encara no hi ha cap perfil.</p>;
@@ -139,6 +141,7 @@ export function StatsScreen({
             log={log}
             showRating={!calibrating}
             canWatch={(id) => recorded.has(id)}
+            isReviewed={(id) => reviewed.has(id)}
             onWatchTv={onWatchTv}
           />
         </>
@@ -308,12 +311,14 @@ function HistoryList({
   log,
   showRating,
   canWatch,
+  isReviewed,
   onWatchTv,
 }: {
   history: GameRecord[];
   log: LoggedGame[];
   showRating: boolean;
   canWatch(id: string): boolean;
+  isReviewed(id: string): boolean;
   onWatchTv?(id: string): void;
 }) {
   const oldest = log.length > 0 ? Math.min(...log.map((game) => game.at)) : Infinity;
@@ -344,9 +349,14 @@ function HistoryList({
             {showRating && game.mode === 'lliure' && game.rating !== undefined && (
               <span className="history-rating">{game.rating}</span>
             )}
+            {isReviewed(game.id) && (
+              <span className="partida-revisada" title="Ja n’has mirat la revisió a la Remigi TV">
+                ✓ Revisada
+              </span>
+            )}
             {onWatchTv && suggestTv(game.accuracy) && canWatch(game.id) && (
               <button type="button" className="secondary history-tv" onClick={() => onWatchTv(game.id)}>
-                <span aria-hidden="true">📺</span> Mira-la a la Remigi TV
+                <span aria-hidden="true">📺</span> {isReviewed(game.id) ? 'Torna-la a mirar' : 'Mira-la a la Remigi TV'}
               </button>
             )}
           </li>
