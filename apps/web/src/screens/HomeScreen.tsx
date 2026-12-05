@@ -168,9 +168,9 @@ export function HomeScreen({
 
       {/*
        * El faristol de fusta (el «dock»): a l'esquerra, tres fitxes en ventall
-       * i el nom del joc; a la dreta, el jugador (porta a l'historial), el botó
-       * d'historial, entrar amb Google i El Tauler, l'app d'escacs germana. Tot
-       * en una peça: dalt de tot no queda cap franja buida.
+       * i el nom del joc; a la dreta, una columna amb El Tauler (l'app d'escacs
+       * germana) a dalt i, a sota, l'historial, entrar amb Google i el jugador.
+       * Tot en una peça: dalt de tot no queda cap franja buida.
        */}
       <div className="rack inici-faristol">
         <div className="inici-marca">
@@ -185,36 +185,39 @@ export function HomeScreen({
             <p>Tria com vols jugar</p>
           </div>
         </div>
+        {/*
+         * La columna de la dreta: El Tauler a dalt i, a sota, l'historial i el
+         * jugador (que també porta a l'historial).
+         */}
         <div className="inici-dock">
-          <button
-            type="button"
-            className="inici-jugador"
-            onClick={onHistory}
-            aria-label={cloud.user ? 'El teu historial (sincronitzat amb Google)' : 'El teu historial'}
-          >
-            {/* Amb compte de Google, la «G» sobre l'avatar: sincronitzat. */}
-            <span className="inici-avatar">
-              <PlayerAvatar name={profile.name} />
-              {cloud.user && (
-                <span className="avatar-google" title="Sincronitzat amb Google">
-                  <GoogleMark />
-                </span>
-              )}
-            </span>
-            <span className="inici-jugador-text">
-              <strong>{profile.name}</strong>
-              <span className="small">{calibrating ? 'calibrant el nivell' : `habilitat ${profile.rating}`}</span>
-            </span>
-          </button>
-          <div className="inici-dock-botons">
+          <a className="inici-tauler" href={TARGET_URL} aria-label={`Obre ${TARGET_NAME}, els escacs`} title={`${TARGET_NAME} · escacs`}>
+            <img src={`${import.meta.env.BASE_URL}eltauler-192.png`} alt="" width="44" height="44" />
+          </a>
+          <div className="inici-dock-fila">
             <button type="button" className="inici-dock-boto" onClick={onHistory} aria-label="Historial" title="Historial">
               <HistoryIcon />
-              <span className="inici-dock-etiqueta">Historial</span>
             </button>
             <GoogleHeaderButton cloud={cloud} />
-            <a className="inici-tauler" href={TARGET_URL} aria-label={`Obre ${TARGET_NAME}, els escacs`} title={`${TARGET_NAME} · escacs`}>
-              <img src={`${import.meta.env.BASE_URL}eltauler-192.png`} alt="" width="44" height="44" />
-            </a>
+            <button
+              type="button"
+              className="inici-jugador"
+              onClick={onHistory}
+              aria-label={cloud.user ? 'El teu historial (sincronitzat amb Google)' : 'El teu historial'}
+            >
+              {/* Amb compte de Google, la «G» sobre l'avatar: sincronitzat. */}
+              <span className="inici-avatar">
+                <PlayerAvatar name={profile.name} />
+                {cloud.user && (
+                  <span className="avatar-google" title="Sincronitzat amb Google">
+                    <GoogleMark />
+                  </span>
+                )}
+              </span>
+              <span className="inici-jugador-text">
+                <strong>{profile.name}</strong>
+                <span className="small">{calibrating ? 'calibrant el nivell' : `habilitat ${profile.rating}`}</span>
+              </span>
+            </button>
           </div>
         </div>
       </div>

@@ -7308,12 +7308,13 @@ button.amb-icona {
 
 /*
  * El faristol de dalt fa de dock: la marca (ventall i nom) a l'esquerra i, a
- * la dreta, el jugador, l'historial, Google i El Tauler, sobre la fusta.
+ * la dreta, una columna amb El Tauler a dalt i l'historial i el jugador a
+ * sota. Sempre en una sola fila, també al mòbil.
  */
 .rack.inici-faristol {
   justify-content: space-between;
-  gap: 0.9rem 1.2rem;
-  flex-wrap: wrap;
+  gap: 0.75rem;
+  flex-wrap: nowrap;
 }
 
 .inici-marca {
@@ -7325,16 +7326,19 @@ button.amb-icona {
 
 .inici-dock {
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
   margin-left: auto;
   text-shadow: none;
 }
 
-.inici-dock-botons {
+.inici-dock-fila {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
+  max-width: 100%;
 }
 
 .inici-faristol .inici-jugador {
@@ -7352,11 +7356,12 @@ button.amb-icona {
 }
 
 .inici-dock-boto {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.75rem;
-  padding: 0.4rem 0.8rem;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   border: 1px solid rgb(255 255 255 / 0.28);
   border-radius: 999px;
   background: rgb(0 0 0 / 0.28);
@@ -7456,19 +7461,6 @@ button.amb-icona {
   .inici-destacats .tv-banner-estrelles {
     margin-left: 0;
   }
-
-  .inici-dock {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .inici-dock-etiqueta {
-    display: none;
-  }
-
-  .inici-dock-boto {
-    padding: 0.4rem 0.6rem;
-  }
 }
 
 .tv-titol-icona .icona {
@@ -7564,9 +7556,83 @@ button.amb-icona {
 }
 
 .inici-dock {
-  min-width: 0;
+  flex: none;
+  max-width: 60%;
 }
 
-.inici-dock-botons {
+.inici-faristol .inici-avatar {
   flex: none;
+}
+
+.inici-marca {
+  flex: 0 1 auto;
+}
+
+/* A l'ordinador, El Tauler una mica més gran: és el capdamunt de la columna. */
+@media (min-width: 560px) {
+  .inici-faristol .inici-tauler img {
+    width: 3rem;
+    height: 3rem;
+  }
+}
+
+/*
+ * Al mòbil, la columna de la dreta s'estreny: El Tauler i l'historial una mica
+ * més petits i el nom del jugador retallat.
+ */
+@media (max-width: 559px) {
+  .inici-dock {
+    gap: 0.35rem;
+  }
+
+  .inici-dock-fila {
+    gap: 0.35rem;
+  }
+
+  .inici-tauler img {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+
+  .inici-dock-boto {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+
+  .inici-faristol .inici-jugador-text strong {
+    max-width: 6.5rem;
+  }
+
+  .inici-faristol .inici-nom p:not(.inici-inspirat) {
+    font-size: 0.85rem;
+  }
+}
+
+/* Al mòbil estret, el jugador queda només amb l'avatar: tot hi cap. */
+@media (max-width: 439px) {
+  .inici-faristol .inici-jugador-text {
+    display: none;
+  }
+
+  .inici-faristol .inici-jugador {
+    padding: 0.2rem;
+  }
+}
+
+/* Al mòbil, «Entra amb Google» queda només amb la «G», rodona com l'historial. */
+@media (max-width: 559px) {
+  .inici-faristol .inici-google {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .inici-faristol .inici-google > span {
+    display: none;
+  }
 }
