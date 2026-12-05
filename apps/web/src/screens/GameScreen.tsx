@@ -202,8 +202,10 @@ export function GameScreen({
   useEffect(() => {
     if (change && tvId) updateLoggedGame(safeStorage(), tvId, { rating: change.after });
   }, [change, tvId]);
+  const watchTv = tvId && onWatchTv ? () => onWatchTv(tvId) : undefined;
+  /* Amb jeroglífics, la invitació a la TV ja la fa el resum (vegeu `GameOver`). */
   const accuracyNote = game.status === 'finished' && (
-    <AccuracyNote accuracy={accuracy} onWatchTv={tvId && onWatchTv ? () => onWatchTv(tvId) : undefined} />
+    <AccuracyNote accuracy={accuracy} onWatchTv={handle.misses.length > 0 ? undefined : watchTv} />
   );
   const [menuOpen, setMenuOpen] = useState(false);
   /* El resum final es pot tancar per inspeccionar com ha quedat la taula. */
@@ -250,7 +252,7 @@ export function GameScreen({
    */
   const [sendTried, setSendTried] = useState(false);
   /* Els jeroglífics es poden jugar des del final de partida o des del menú. */
-  const [quiz, setQuiz] = useState<'partida' | 'col·lecció' | null>(null);
+  const [quiz, setQuiz] = useState<'col·lecció' | null>(null);
   const jeroglifics = useJeroglifics();
   const rotation = useScreenRotation();
 
@@ -556,17 +558,6 @@ export function GameScreen({
     );
   }
 
-  if (game.status === 'finished' && quiz === 'partida' && misses.length > 0) {
-    return (
-      <QuizScreen
-        misses={misses}
-        playerName={profile.profile?.name ?? game.players[0].name}
-        closeLabel="Torna al resum"
-        onClose={() => setQuiz(null)}
-      />
-    );
-  }
-
   if (game.status === 'finished' && resultOpen && finish?.interlude) {
     return (
       <>
@@ -586,7 +577,7 @@ export function GameScreen({
         nextOpponents={nextOpponents}
         fixedRivals={fixedRivalsLabel}
         misses={misses}
-        onQuiz={() => setQuiz('partida')}
+        onWatchTv={watchTv}
         onClose={() => setResultOpen(false)}
         onRestart={restartAdapted}
         onHistory={onHistory}
@@ -1105,7 +1096,7 @@ function GameOver({
   nextOpponents,
   fixedRivals,
   misses,
-  onQuiz,
+  onWatchTv,
   onClose,
   onRestart,
   onHistory,
@@ -1125,7 +1116,8 @@ function GameOver({
   fixedRivals: string | null;
   /** Oportunitats perdudes de la partida, per oferir-ne el repàs. */
   misses: MissedChance[];
-  onQuiz(): void;
+  /** Obre la partida a la Remigi TV, on es fan els jeroglífics (amb temps i estrelles). */
+  onWatchTv?(): void;
   /** Tanca el resum per poder inspeccionar el tauler final, sense reiniciar-lo. */
   onClose(): void;
   onRestart(): void;
@@ -1258,9 +1250,10 @@ function GameOver({
 
       {/*
         * Els jeroglífics de la partida: si has robat quan hi havia una jugada
-        * de dues fitxes o més per fer, el final t'ho diu i t'ofereix
-        * resoldre-la sobre el mateix tauler. I si no t'has deixat res, també
-        * es diu, que és la millor notícia de la partida.
+        * de dues fitxes o més per fer, el final t'ho diu i, en lloc de fer-los
+        * aquí, t'ofereix mirar la partida a la Remigi TV: s'hi atura a cada
+        * jeroglífic, amb 30 s per resoldre'l i estrelles. I si no t'has deixat
+        * res, també es diu, que és la millor notícia de la partida.
         */}
       {misses.length > 0 ? (
         <div className="quiz-crida">
@@ -1276,11 +1269,15 @@ function GameOver({
                 t’han escapat.
               </>
             )}{' '}
-            Els saps resoldre?
+            {onWatchTv
+              ? 'Mira la partida a la Remigi TV: s’aturarà a cada jeroglífic i tindràs 30 segons per resoldre’l i guanyar estrelles.'
+              : 'Els trobaràs a la Remigi TV, quan tornis a mirar la partida.'}
           </p>
-          <button type="button" onClick={onQuiz}>
-            Fes els jeroglífics
-          </button>
+          {onWatchTv && (
+            <button type="button" onClick={onWatchTv}>
+              <span aria-hidden="true">📺</span> Mira-la a la Remigi TV
+            </button>
+          )}
         </div>
       ) : (
         <p className="quiz-crida-neta">

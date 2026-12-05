@@ -58,6 +58,7 @@ describe('els jeroglífics de la Remigi TV', () => {
       expect(verdictLine('curt', 3, seed).text).toMatch(/no del tot|gairebé/i);
       expect(verdictLine('ensenyat', 3, seed).text).toMatch(/no l’has/i);
       expect(verdictLine('abandonat', 3, seed).text).toMatch(/no l’has resolt/i);
+      expect(verdictLine('temps', 3, seed).text).toMatch(/temps/i);
     }
     expect(declineLine(0).speaker).toBe('elia');
   });

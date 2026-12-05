@@ -11,10 +11,39 @@ async function pista(page: import('@playwright/test').Page) {
   return globus;
 }
 
+/** Un jeroglífic ja guardat a la col·lecció (un grup de tres del mateix número). */
+const guardat = (value: number) => ({
+  turn: value,
+  board: [],
+  rack: [f('red', value), f('blue', value), f('black', value)],
+  hasOpened: true,
+  solution: [[f('red', value), f('blue', value), f('black', value)]],
+  tilesUsed: 3,
+});
+
+/**
+ * Els jeroglífics de la partida ja no es fan al final (s'hi convida a la
+ * Remigi TV): van a la col·lecció del menú, darrere dels que ja hi eren. Obre
+ * la col·lecció i salta fins al darrer, el de la partida que s'acaba de jugar.
+ */
+async function obreElDeLaPartida(page: import('@playwright/test').Page, total: number) {
+  await page.getByRole('button', { name: 'Veure tauler final' }).click();
+  await obreMenu(page);
+  await page.getByRole('button', { name: `Jeroglífics (${total})` }).click();
+  for (let i = 1; i < total; i++) {
+    await page.getByRole('button', { name: 'Mostra la solució' }).click();
+    await page.getByRole('button', { name: 'Següent' }).click();
+  }
+  await expect(page.locator('.quiz-cap')).toContainText(`Jeroglífic ${total} de ${total}`);
+}
+
 /**
  * El repàs de després de la partida: robar havent-hi jugada queda apuntat, el
- * final ho diu, i el quiz torna a posar aquella taula i aquell faristol perquè
- * la jugada la trobis tu (o te l'ensenyi, sobre el mateix tauler).
+ * final ho diu i convida a mirar la partida a la Remigi TV (on es fan amb temps
+ * i estrelles); a la col·lecció del menú, el quiz torna a posar aquella taula
+ * i aquell faristol perquè la jugada la trobis tu (o te l'ensenyi).
+ *
+ * La col·lecció ja en tenia un d'abans (així n'hi ha 3 i el menú l'ofereix).
  *
  * La partida preparada dona al jugador tres ocasions de robar amb el grup de
  * nous a la mà: la segona és el mateix error (no s'apunta) i la tercera és més
@@ -28,6 +57,7 @@ test('robar havent-hi jugada acaba en quiz sobre el mateix tauler', async ({ pag
     haObert: true,
     // Per ordre de robar: el jugador, el bot, i el quart nou per al jugador.
     sac: [f('black', 2, 'b'), f('blue', 13, 'b'), f('orange', 9)],
+    jeroglifics: [guardat(11)],
   });
 
   const roba = avanca(page);
@@ -54,14 +84,25 @@ test('robar havent-hi jugada acaba en quiz sobre el mateix tauler', async ({ pag
   await expect(passa).toBeEnabled();
   await passa.click();
 
-  // El final ofereix el repàs comptant errors diferents, no torns robats.
+  // El final compta errors diferents, no torns robats, i no els fa aquí:
+  // convida a mirar la partida a la Remigi TV.
   const crida = page.locator('.quiz-crida');
   await expect(crida).toContainText('n’han sortit 2 jeroglífics');
-  await page.getByRole('button', { name: 'Fes els jeroglífics' }).click();
+  await expect(crida).toContainText('30 segons');
+  await expect(page.getByRole('button', { name: 'Fes els jeroglífics' })).toHaveCount(0);
+  await expect(crida.getByRole('button', { name: /Mira-la a la Remigi TV/ })).toBeVisible();
+
+  // Els de la partida van a la col·lecció del menú, darrere del que ja hi era.
+  await page.getByRole('button', { name: 'Veure tauler final' }).click();
+  await obreMenu(page);
+  await page.getByRole('button', { name: 'Jeroglífics (3)' }).click();
+  await expect(page.locator('.quiz-cap')).toContainText('Jeroglífic 1 de 3');
+  await page.getByRole('button', { name: 'Mostra la solució' }).click();
+  await page.getByRole('button', { name: 'Següent' }).click();
 
   // Oportunitat 1: la taula i el faristol tornen a ser els d'aquell moment,
   // el quiz diu quantes fitxes baixava la jugada i les marca al faristol.
-  await expect(page.locator('.quiz-cap')).toContainText('Jeroglífic 1 de 2');
+  await expect(page.locator('.quiz-cap')).toContainText('Jeroglífic 2 de 3');
   await expect(page.locator('.quiz-cap')).toContainText('al torn 5');
   await expect(page.locator('.quiz .rack .tile')).toHaveCount(4);
   await expect(page.locator('.quiz .board .meld')).toHaveCount(0);
@@ -102,7 +143,7 @@ test('robar havent-hi jugada acaba en quiz sobre el mateix tauler', async ({ pag
   // però no és la millor jugada. La correcció ho diu, marca les tres en
   // vermell i el que faltava, i «Corregeix» deixa refer-ho fins al verd.
   await page.getByRole('button', { name: 'Següent' }).click();
-  await expect(page.locator('.quiz-cap')).toContainText('Jeroglífic 2 de 2');
+  await expect(page.locator('.quiz-cap')).toContainText('Jeroglífic 3 de 3');
   await expect(page.locator('.quiz-cap')).toContainText('al torn 9');
   await expect(page.locator('.quiz .rack .tile')).toHaveCount(6);
   await expect(await pista(page)).toContainText('baixava 4 fitxes');
@@ -128,12 +169,9 @@ test('robar havent-hi jugada acaba en quiz sobre el mateix tauler', async ({ pag
   await expect(await pista(page)).toContainText('Perfecte!');
   await expect(page.locator('.quiz .board .tile.correct')).toHaveCount(4);
 
-  // El resum: totes dues trobades (corregir no la compta dos cops).
+  // El resum: les dues de la partida trobades (corregir no la compta dos cops).
   await page.getByRole('button', { name: 'Acaba els jeroglífics' }).click();
-  await expect(page.locator('.quiz-final')).toContainText('N’has resolt 2 de 2');
-  await page.getByRole('button', { name: 'Torna al resum' }).click();
-  await expect(page.getByRole('button', { name: 'Una altra partida' })).toBeVisible();
-  await expect(crida).toBeVisible();
+  await expect(page.locator('.quiz-final')).toContainText('N’has resolt 2 de 3');
 });
 
 /**
@@ -147,6 +185,7 @@ test('la solució distingeix amb marcs les teves fitxes de les recol·locades', 
     rack: [f('blue', 7), f('black', 7), f('red', 10), f('red', 11)],
     board: [[f('red', 7), f('red', 8), f('red', 9)]],
     haObert: true,
+    jeroglifics: [guardat(11), guardat(12)],
   });
 
   await avanca(page).click();
@@ -155,7 +194,7 @@ test('la solució distingeix amb marcs les teves fitxes de les recol·locades', 
   await passa.click();
 
   await expect(page.locator('.quiz-crida')).toContainText('n’ha sortit 1 jeroglífic');
-  await page.getByRole('button', { name: 'Fes els jeroglífics' }).click();
+  await obreElDeLaPartida(page, 3);
 
   // Mentre proves, només les teves fitxes van marcades: la pista de la
   // recol·locació la diu el text, i les fitxes de la taula queden netes
@@ -236,6 +275,7 @@ test('una resposta correcta per un altre camí també és perfecta', async ({ pa
     rack: [f('red', 5), f('red', 6), f('red', 7), f('red', 8), f('red', 9), f('red', 10)],
     board: [],
     haObert: true,
+    jeroglifics: [guardat(11), guardat(12)],
   });
 
   await avanca(page).click();
@@ -243,7 +283,7 @@ test('una resposta correcta per un altre camí també és perfecta', async ({ pa
   await expect(passa).toBeEnabled();
   await passa.click();
 
-  await page.getByRole('button', { name: 'Fes els jeroglífics' }).click();
+  await obreElDeLaPartida(page, 3);
   await expect(await pista(page)).toContainText('baixava 6 fitxes');
 
   // Dues escales de tres, en comptes de l'escala de sis de la solució.
@@ -263,7 +303,7 @@ test('una resposta correcta per un altre camí també és perfecta', async ({ pa
   await expect(page.getByRole('button', { name: 'Corregeix' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Mostra la solució' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Acaba els jeroglífics' }).click();
-  await expect(page.locator('.quiz-final')).toContainText('N’has resolt 1 de 1');
+  await expect(page.locator('.quiz-final')).toContainText('N’has resolt 1 de 3');
 });
 
 /**

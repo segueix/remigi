@@ -7,7 +7,8 @@ import type { PuzzleOutcome } from '../game/missedChances';
  * - 3 estrelles: resolt sense cap pista (un jeroglífic **perfecte**);
  * - 2 estrelles: resolt amb la primera pista (on van les fitxes);
  * - 1 estrella: resolt amb les dues pistes (també quines fitxes de la taula cal moure);
- * - 0 estrelles: no resolt (jugada curta, solució mirada o deixat a mitges).
+ * - 0 estrelles: no resolt dins dels 30 s (jugada curta, solució mirada, temps
+ *   exhaurit o deixat a mitges).
  *
  * Es porta el compte de les estrelles, dels jeroglífics fets i dels
  * perfectes, la **ratxa** de perfectes seguits i el **rècord** de ratxa. Viu a
