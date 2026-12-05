@@ -4159,3 +4159,16 @@ comentar.
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de la TV i dels jeroglífics superades en local.
 
+### TV: estrelles animades en encertar i sense espai buit ✅ Feta (2026-12-05)
+
+Demanat pel jugador: en lloc del ✓ en encertar un jeroglífic o un «Ho veus?»,
+una animació al mig amb les estrelles guanyades; i a l'ordinador, que sota la
+pantalla de resoldre no quedi espai buit.
+
+- [x] `QuizScreen`: `.quiz-encert-estrelles` (3 estrelles, les guanyades daurades).
+- [x] El «Ho veus?» encertat dona estrelles (3 sense pista, 2 amb) i ho apunta.
+- [x] `.app-tv .game.quiz` amb tota l'alçada.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV i dels jeroglífics superades en local; captura a 1440×900.
+

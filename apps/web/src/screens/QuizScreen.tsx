@@ -107,6 +107,8 @@ export function QuizScreen({
   const [outcome, setOutcome] = useState<PuzzleOutcome>('abandonat');
   /* Les pistes demanades (només amb estrelles): 0, 1 o 2. */
   const [hints, setHints] = useState(0);
+  /* Les estrelles d'un encert: 3 sense pistes, una menys per pista (com a mínim 1). */
+  const earnedStars = Math.max(1, 3 - hints);
   /* Amb estrelles, una jugada vàlida però curta no es corregeix: només s'avisa. */
   const [notice, setNotice] = useState<string | null>(null);
   /*
@@ -118,9 +120,9 @@ export function QuizScreen({
 
   useEffect(() => {
     if (!celebrate) return;
-    const timer = setTimeout(() => setCelebrate(false), 1500);
+    const timer = setTimeout(() => setCelebrate(false), blind ? 2600 : 1500);
     return () => clearTimeout(timer);
-  }, [celebrate]);
+  }, [celebrate, blind]);
 
   const miss = misses[Math.min(index, misses.length - 1)];
   const attempt = history[cursor];
@@ -767,8 +769,32 @@ export function QuizScreen({
         </div>
       </div>
 
-      {/* L'encert, al mig de la pantalla: un gran ✓ verd que s'apaga sol. */}
-      {celebrate && (
+      {/*
+        * L'encert, al mig de la pantalla. Als de la TV (jeroglífic i «Ho
+        * veus?»), les estrelles guanyades, que surten d'una en una; a la
+        * resta, un gran ✓ verd. S'apaga sol.
+        */}
+      {celebrate && blind && (
+        <div className="quiz-encert" aria-hidden="true">
+          <div className="quiz-encert-estrelles">
+            <div className="quiz-encert-fila">
+              {[0, 1, 2].map((at) => (
+                <span
+                  key={at}
+                  className={at < earnedStars ? 'quiz-encert-estrella plena' : 'quiz-encert-estrella'}
+                  style={{ animationDelay: `${0.15 + at * 0.22}s` }}
+                >
+                  ★
+                </span>
+              ))}
+            </div>
+            <p>
+              +{earnedStars} {earnedStars === 1 ? 'estrella' : 'estrelles'}
+            </p>
+          </div>
+        </div>
+      )}
+      {celebrate && !blind && (
         <div className="quiz-encert" aria-hidden="true">
           <div className="quiz-encert-cercle">
             <CheckIcon />
