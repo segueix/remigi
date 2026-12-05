@@ -7585,11 +7585,12 @@ button.amb-icona {
 }
 
 /*
- * Al mòbil: a dalt a l'esquerra, el compte de Google (el jugador amb la «G»,
- * o «Entra amb Google» només amb la «G») i, just a sota, l'historial. Al mig,
- * el ventall i el nom; a la dreta, El Tauler.
+ * Al mòbil (i a les tauletes estretes, on les tres peces del compte no hi
+ * caben de costat): a dalt a l'esquerra, el compte de Google (el jugador amb
+ * la «G», o «Entra amb Google» només amb la «G») i, just a sota, l'historial.
+ * Al mig, el ventall i el nom; a la dreta, El Tauler.
  */
-@media (max-width: 559px) {
+@media (max-width: 699px) {
   .rack.inici-faristol {
     gap: 0.5rem;
   }
