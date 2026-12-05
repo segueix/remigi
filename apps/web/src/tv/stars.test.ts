@@ -45,8 +45,8 @@ describe('estrelles dels jeroglífics de la TV', () => {
     // I la classificació sempre accepta el compte: perfect * 3 <= stars.
     const first = recordPuzzle(EMPTY_STARS, 2, 2).state;
     expect(first.perfect * 3).toBeLessThanOrEqual(first.stars);
-    expect(starsLine(2, 0, 'repte').text).toMatch(/dues estrelles/i);
-    expect(starsLine(1, 0, 'repte').text).toMatch(/una estrella/i);
+    expect(starsLine(2)).toMatchObject({ text: expect.stringMatching(/dues estrelles/i), reuseAudio: true });
+    expect(starsLine(1).text).toMatch(/una estrella/i);
     expect(starText(1, 2)).toBe('★☆');
   });
 

@@ -53,12 +53,10 @@ describe('els jeroglífics de la Remigi TV', () => {
     expect(rival.text).toContain('Rosa');
     expect(rival.text).toContain('3 fitxes');
     expect(offerLine('Marta', 4, true, 1).text).toContain('Marta');
-    for (let seed = 0; seed < 4; seed++) {
-      expect(verdictLine('resolt', 3, seed).text).toMatch(/correct/i);
-      expect(verdictLine('curt', 3, seed).text).toMatch(/no del tot|gairebé/i);
-      expect(verdictLine('ensenyat', 3, seed).text).toMatch(/no l’has/i);
-      expect(verdictLine('abandonat', 3, seed).text).toMatch(/no l’has resolt/i);
-    }
+    expect(verdictLine('resolt')).toMatchObject({ text: expect.stringMatching(/correct/i), reuseAudio: true });
+    expect(verdictLine('curt').text).toMatch(/gairebé/i);
+    expect(verdictLine('ensenyat').text).toMatch(/no l’has/i);
+    expect(verdictLine('abandonat').text).toMatch(/no l’has resolt/i);
     expect(declineLine(0).speaker).toBe('elia');
   });
 });

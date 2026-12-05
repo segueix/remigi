@@ -1,4 +1,5 @@
 import type { Line, Speaker } from './commentary';
+import type { VoiceStore } from './voiceStore';
 
 /**
  * Les veus de la Remigi TV: l'Èlia i en Grau, les veus neuronals catalanes
@@ -245,7 +246,7 @@ function retryWait(ms: number, signal: AbortSignal): Promise<void> {
 
 export interface Announcer {
   /** Prepara (sintetitza per endavant) una frase que es dirà aviat. */
-  prepare(text: string, speaker: Speaker): void;
+  prepare(text: string, speaker: Speaker, reuseAudio?: boolean): void;
   /**
    * Prepara una frase i espera que estigui a punt per sonar: `true` si ho
    * està, `false` si Matxa no ha respost (llavors `speak` hi tornarà a provar).
@@ -257,7 +258,7 @@ export interface Announcer {
    * no respon, s'hi torna a provar fins que respon: com a la Lliga de
    * llegendes TV, la retransmissió s'espera, i mai no surt cap altra veu.
    */
-  speak(text: string, speaker: Speaker): Promise<void>;
+  speak(text: string, speaker: Speaker, reuseAudio?: boolean): Promise<void>;
   /** Talla el que s'estigui dient (i les esperes pendents). */
   cancel(): void;
   setMode(mode: VoiceMode): void;
@@ -285,19 +286,19 @@ export interface AnnouncerEvents {
   /** Espera (per als tests). */
   sleep?(ms: number): Promise<void>;
   /**
-   * Baixa l'àudio sintetitzat i en torna una adreça local, perquè en sonar no
-   * hagi d'esperar la xarxa (vegeu `fetchAudioLocally`).
+   * Baixa l'àudio sintetitzat perquè en sonar no hagi d'esperar la xarxa.
    */
-  prefetch?(url: string, signal: AbortSignal): Promise<string>;
+  prefetch?(url: string, signal: AbortSignal): Promise<Blob>;
+  voiceStore?: VoiceStore;
 }
 
-/** Baixa un àudio i el deixa en memòria (`blob:`), per sonar sense esperar la xarxa. */
-export async function fetchAudioLocally(url: string, signal: AbortSignal): Promise<string> {
+/** Baixa un àudio perquè es pugui reproduir des del dispositiu. */
+export async function fetchAudioLocally(url: string, signal: AbortSignal): Promise<Blob> {
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`àudio ${response.status}`);
   const audio = await response.blob();
   if (!audio.size || audio.type.startsWith('text/')) throw new Error('àudio invàlid');
-  return URL.createObjectURL(audio);
+  return audio;
 }
 
 export function createAnnouncer(
@@ -345,6 +346,7 @@ export function createAnnouncer(
     reject(error: unknown): void;
   }
   const queue: Job[] = [];
+  const checkingStorage = new Map<string, { urgent: boolean }>();
 
   function discard(key: string, promise: Promise<string>): void {
     if (cache.get(key) !== promise) return;
@@ -372,7 +374,7 @@ export function createAnnouncer(
     }
   }
 
-  function synth(text: string, speaker: Speaker, urgent: boolean): Promise<string> {
+  function synth(text: string, speaker: Speaker, urgent: boolean, reuseAudio = false): Promise<string> {
     const key = keyOf(text, speaker);
     let promise = cache.get(key);
     if (promise) {
@@ -380,23 +382,36 @@ export function createAnnouncer(
       if (urgent) {
         const waiting = queue.find((job) => job.key === key);
         if (waiting) waiting.urgent = true;
+        const checking = checkingStorage.get(key);
+        if (checking) checking.urgent = true;
       }
       return promise;
     }
-    const synthesized = new Promise<string>((resolve, reject) => {
-      queue.push({ key, text, speaker, urgent, resolve, reject });
-    });
-    pump();
-    const prefetch = events.prefetch;
-    const pending = prefetch ? synthesized.then(async (url) => {
+    const pending = (async () => {
+      const store = reuseAudio ? events.voiceStore : undefined;
+      if (store) {
+        const priority = { urgent };
+        checkingStorage.set(key, priority);
+        const saved = await store.get(key).catch(() => undefined);
+        if (checkingStorage.get(key) === priority) checkingStorage.delete(key);
+        if (saved?.size) return URL.createObjectURL(saved);
+        urgent = priority.urgent;
+      }
+      const url = await new Promise<string>((resolve, reject) => {
+        queue.push({ key, text, speaker, urgent, resolve, reject });
+        pump();
+      });
+      if (!events.prefetch) return url;
       const controller = new AbortController();
       try {
-        return await withTimeout(prefetch(url, controller.signal), MATXA.DOWNLOAD_TIMEOUT_MS);
+        const audio = await withTimeout(events.prefetch(url, controller.signal), MATXA.DOWNLOAD_TIMEOUT_MS);
+        await store?.put(key, audio).catch(() => {});
+        return URL.createObjectURL(audio);
       } catch (error) {
         controller.abort();
         throw error;
       }
-    }) : synthesized;
+    })();
     void pending.catch(() => discard(key, pending));
     cache.set(key, pending);
     while (cache.size > MATXA.CACHE_SIZE) {
@@ -435,8 +450,8 @@ export function createAnnouncer(
   }
 
   return {
-    prepare(text, speaker) {
-      if (current === 'matxa') void synth(text, speaker, false).catch(() => {});
+    prepare(text, speaker, reuseAudio) {
+      if (current === 'matxa') void synth(text, speaker, false, reuseAudio).catch(() => {});
     },
     async ready(text, speaker) {
       if (current !== 'matxa') return true;
@@ -447,14 +462,16 @@ export function createAnnouncer(
         return false;
       }
     },
-    async speak(text, speaker) {
+    async speak(text, speaker, reuseAudio) {
       if (current === 'cap') return;
       const mine = generation;
       const stale = () => mine !== generation || current !== 'matxa';
       for (let attempt = 0; !stale(); attempt++) {
-        const pending = synth(text, speaker, true);
+        const key = keyOf(text, speaker);
+        const pending = synth(text, speaker, true, reuseAudio);
+        let url: string | undefined;
         try {
-          const url = await pending;
+          url = await pending;
           if (stale()) return;
           if (attempt > 0) events.onWaiting?.(false);
           await playUrl(url);
@@ -462,7 +479,11 @@ export function createAnnouncer(
         } catch (error) {
           if (stale()) return;
           // Si l'àudio és dolent, el següent intent l'ha de tornar a generar.
-          if (!(error instanceof Error && error.name === 'NotAllowedError')) discard(keyOf(text, speaker), pending);
+          if (!(error instanceof Error && error.name === 'NotAllowedError')) {
+            if (url && reuseAudio) await events.voiceStore?.remove(key).catch(() => {});
+            discard(key, pending);
+          }
+          if (stale()) return;
           // Matxa no respon (o el so no ha pogut sonar): s'espera i s'hi torna.
           events.onWaiting?.(true);
           await sleep(RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)]);

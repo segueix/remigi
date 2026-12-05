@@ -191,16 +191,8 @@ export function challengeLine(name: string, seed = 0): Line {
 }
 
 /** En Grau, quan l'espectador ha trobat la jugada del «Ho veus?». */
-export function challengeSolvedLine(seed = 0): Line {
-  const texts = [
-    'Molt bé! L’has trobada: aquesta era la jugada.',
-    'Exacte! Ho has vist: aquesta era la jugada que hi havia.',
-    'Bravo! Jugada trobada a temps.',
-    'Ben vist! Aquesta era la jugada.',
-    'Així es fa: jugada trobada.',
-    'Molt bé! Ara sí que l’has vista.',
-  ];
-  return { speaker: 'grau', at: 'abans', text: pickVariant(texts, seed) };
+export function challengeSolvedLine(): Line {
+  return { speaker: 'grau', at: 'abans', text: 'Molt bé! Ho has vist: aquesta era la jugada.', reuseAudio: true };
 }
 
 /**

@@ -252,7 +252,7 @@ describe('el resum es prepara sencer abans de començar', () => {
 
   it('les veus es preparen i es baixen abans: després sonen sense tornar a Matxa', async () => {
     const client = { synthesize: vi.fn(() => Promise.resolve('https://x/a.wav')) };
-    const prefetch = vi.fn((url: string) => Promise.resolve(`blob:${url}`));
+    const prefetch = vi.fn(async () => new Blob(['àudio']));
     const played: string[] = [];
     vi.stubGlobal(
       'Audio',
@@ -274,7 +274,7 @@ describe('el resum es prepara sencer abans de començar', () => {
       await announcer.speak('Hola', 'elia');
       expect(client.synthesize).toHaveBeenCalledTimes(1);
       expect(prefetch).toHaveBeenCalledTimes(1);
-      expect(played).toEqual(['blob:https://x/a.wav']);
+      expect(played).toEqual([expect.stringMatching(/^blob:/)]);
       // Si Matxa no respon, `ready` ho diu sense penjar-se; sense veus, sempre a punt.
       const failing = createAnnouncer('matxa', { synthesize: () => Promise.reject(new Error('dorm')) });
       expect(await failing.ready('Hola', 'grau')).toBe(false);

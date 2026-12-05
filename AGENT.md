@@ -4282,3 +4282,16 @@ Chromium en mòbil amb Matxa simulat, amb la primera baixada retardada i fallida
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i proves de tots
 dos reptes a Chromium, a l'escriptori i al mòbil.
+
+### Remigi TV: àudios reutilitzables dels reptes ✅ Feta (2026-12-05)
+
+- [x] Els veredictes i les frases de zero a tres estrelles es preparen abans
+      del resultat i es desen al navegador. El resum avança la preparació
+      del primer repte quan ja hi ha les primeres veus a punt.
+- [x] Els dos tipus de repte comparteixen les frases d'estrelles. Una gravació
+      desada que no es reprodueix es descarta i es regenera.
+- [x] Si no es resol el «Ho veus?», el comentari de la solució inclou les zero
+      estrelles.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i una prova a
+Chromium de recuperació de les frases en recarregar, amb Matxa simulat.

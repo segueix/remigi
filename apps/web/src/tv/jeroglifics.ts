@@ -117,82 +117,22 @@ export function declineLine(seed = 0): Line {
   return { speaker: 'elia', at: 'abans', text: pick(texts, seed) };
 }
 
-/** El veredicte d'en Grau després del jeroglífic: si l'ha fet bé o no. */
-export function verdictLine(outcome: PuzzleOutcome, tiles: number, seed = 0): Line {
-  const texts: Record<PuzzleOutcome, readonly string[]> = {
-    resolt: [
-      `Molt bé! Jeroglífic resolt: les ${tiles} fitxes a la taula. Ho has fet correctament.`,
-      `Perfecte, ho has fet correctament! Has trobat la jugada de ${tiles} fitxes.`,
-      `Bravo! Correcte: aquest jeroglífic ja és teu.`,
-      `Exacte, correcte! Les ${tiles} fitxes al seu lloc.`,
-    ],
-    curt: [
-      `Gairebé! La jugada era vàlida, però no del tot correcta: se’n podien baixar ${tiles} fitxes.`,
-      `No del tot: has fet una jugada bona, però en quedaven fitxes per baixar. La millor en baixava ${tiles}.`,
-    ],
-    ensenyat: [
-      `Aquesta vegada no l’has resolt. La jugada baixava ${tiles} fitxes: ara ja la tens vista.`,
-      `No l’has trobat, però ja has vist la solució de ${tiles} fitxes. La pròxima serà teva.`,
-      `Aquesta vegada no l’has resolt, però ara ja saps on anaven les ${tiles} fitxes.`,
-    ],
-    abandonat: [
-      `L’has deixat a mitges, així que no l’has resolt. Seguim!`,
-      `Sense acabar no compta: aquest jeroglífic no l’has resolt. Continuem.`,
-    ],
+/** Veredictes fixos: les gravacions es reutilitzen en tots els jeroglífics. */
+export function verdictLine(outcome: PuzzleOutcome): Line {
+  const texts: Record<PuzzleOutcome, string> = {
+    resolt: 'Molt bé! Has resolt el jeroglífic correctament.',
+    curt: 'Gairebé! La jugada era vàlida, però encara es podien baixar més fitxes.',
+    ensenyat: 'No l’has resolt, però ara ja has vist la solució.',
+    abandonat: 'No l’has resolt aquesta vegada. Continuem!',
   };
-  return { speaker: 'grau', at: 'abans', text: pick(texts[outcome], seed) };
+  return { speaker: 'grau', at: 'abans', text: texts[outcome], reuseAudio: true };
 }
 
-/**
- * Les estrelles, en boca d'en Grau, just després del veredicte. Al jeroglífic:
- * 3 sense pistes, 2 amb una, 1 amb les dues. Al «Ho veus?» (`repte`): 2 sense
- * la pista, 1 amb la pista. Si no s'ha resolt, cap.
- */
-export function starsLine(earned: number, seed = 0, kind: 'jeroglific' | 'repte' = 'jeroglific'): Line {
-  const none = [
-    'Aquesta vegada, cap estrella.',
-    'Sense resoldre-ho no hi ha estrelles. A la pròxima!',
-    'Avui, cap estrella. Però ja l’has vista, i això també compta.',
-    'Cap estrella aquesta vegada: la pròxima no se t’escapa.',
-  ];
-  const texts: Record<number, readonly string[]> =
-    kind === 'repte'
-      ? {
-          2: [
-            'Dues estrelles: trobada sense cap pista!',
-            'Sense pista i a temps: dues estrelles per a tu.',
-            'Perfecte! Dues estrelles, el màxim del «Ho veus?».',
-            'Ull de lince: dues estrelles.',
-          ],
-          1: [
-            'Amb la pista, una estrella. Sense, en valia dues!',
-            'Una estrella: la pista t’ha ajudat. La pròxima, prova-ho sense.',
-            'Trobada amb ajuda: una estrella al sac.',
-          ],
-          0: none,
-        }
-      : {
-          3: [
-            'Tres estrelles: jeroglífic perfecte, sense cap pista!',
-            'Sense pistes i a la primera: tres estrelles per a tu.',
-            'Perfecte! Tres estrelles més al teu compte.',
-            'Brillant: tres estrelles sense demanar res.',
-            'De manual! Tres estrelles.',
-          ],
-          2: [
-            'Amb una pista: dues estrelles.',
-            'Has necessitat una pista, així que són dues estrelles. Molt bé igualment!',
-            'Dues estrelles: una pista i cap a la taula.',
-          ],
-          1: [
-            'Amb les dues pistes, una estrella. La pròxima, prova-ho sense!',
-            'Una estrella: amb les pistes ho has tret. Sense pistes en valdria tres.',
-            'Una estrella guanyada a pols, amb les dues pistes.',
-          ],
-          0: none,
-        };
-  const n = Math.min(Math.max(earned, 0), kind === 'repte' ? 2 : 3);
-  return { speaker: 'grau', at: 'abans', text: pick(texts[n], seed) };
+/** En Grau anuncia les estrelles amb les mateixes gravacions als dos reptes. */
+export function starsLine(earned: number): Line {
+  const texts = ['Aquesta vegada, cap estrella.', 'Has guanyat una estrella.', 'Has guanyat dues estrelles.', 'Has guanyat tres estrelles.'];
+  const n = Math.min(Math.max(earned, 0), 3);
+  return { speaker: 'grau', at: 'abans', text: texts[n], reuseAudio: true };
 }
 
 /** En Grau celebra un rècord nou de jeroglífics perfectes seguits. */

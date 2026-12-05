@@ -29,6 +29,8 @@ export type Speaker = 'elia' | 'grau';
 export interface Line {
   speaker: Speaker;
   text: string;
+  /** Frase fixa que es pot tornar a fer servir en altres revisions. */
+  reuseAudio?: boolean;
   /**
    * Un fet de rutina (robar sense jugada): surt a la pantalla però no es diu
    * en veu alta, perquè la retransmissió no es faci pesada.

@@ -634,9 +634,9 @@ describe('veus Matxa', () => {
     vi.useFakeTimers();
     try {
       const client = { synthesize: vi.fn().mockResolvedValue('https://x/a.wav') };
-      const prefetch = vi.fn<(url: string, signal: AbortSignal) => Promise<string>>()
+      const prefetch = vi.fn<(url: string, signal: AbortSignal) => Promise<Blob>>()
         .mockImplementationOnce(() => new Promise(() => {}))
-        .mockResolvedValueOnce('blob:àudio');
+        .mockResolvedValueOnce(new Blob(['àudio']));
       const announcer = createAnnouncer('matxa', client, { prefetch });
       const first = announcer.ready('Hola', 'elia');
       await vi.advanceTimersByTimeAsync(MATXA.DOWNLOAD_TIMEOUT_MS);
@@ -668,6 +668,50 @@ describe('veus Matxa', () => {
       await announcer.speak('Hola', 'elia');
       expect(client.synthesize).toHaveBeenCalledTimes(2);
       expect(played).toEqual(['https://x/vell.wav', 'https://x/nou.wav']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('prepara un resultat i en reutilitza l’àudio desat en una altra sessió', async () => {
+    const saved = new Map<string, Blob>();
+    const voiceStore = {
+      get: vi.fn(async (key: string) => saved.get(key)),
+      put: vi.fn(async (key: string, audio: Blob) => { saved.set(key, audio); }),
+      remove: vi.fn(async (key: string) => { saved.delete(key); }),
+    };
+    const synthesize = vi.fn(async () => 'https://x/estrelles.wav');
+    const prefetch = vi.fn(async () => new Blob(['àudio']));
+    const played: string[] = [];
+    vi.stubGlobal('Audio', class {
+      onended: (() => void) | null = null;
+      pause = vi.fn();
+      constructor(private readonly url: string) {}
+      async play() {
+        played.push(this.url);
+        if (played.length === 2) throw new Error('àudio desat malmès');
+        this.onended?.();
+      }
+    });
+    try {
+      const options = { prefetch, voiceStore, sleep: async () => {} };
+      const first = createAnnouncer('matxa', { synthesize }, options);
+      first.prepare('Dues estrelles.', 'grau', true);
+      await first.speak('Dues estrelles.', 'grau', true);
+      expect(synthesize).toHaveBeenCalledTimes(1);
+      expect(voiceStore.put).toHaveBeenCalledTimes(1);
+
+      const reopened = createAnnouncer('matxa', { synthesize }, options);
+      await reopened.speak('Dues estrelles.', 'grau', true);
+      expect(played).toHaveLength(3);
+      expect(voiceStore.remove).toHaveBeenCalledTimes(1);
+      expect(synthesize).toHaveBeenCalledTimes(2);
+      expect(prefetch).toHaveBeenCalledTimes(2);
+
+      const third = createAnnouncer('matxa', { synthesize }, options);
+      await third.speak('Dues estrelles.', 'grau', true);
+      expect(played).toHaveLength(4);
+      expect(synthesize).toHaveBeenCalledTimes(2);
     } finally {
       vi.unstubAllGlobals();
     }

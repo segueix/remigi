@@ -84,6 +84,7 @@ import { EMPTY_MEMORY, type CommentContext, type CommentMemory, type Line } from
 import { replayStates, type Recording } from '../tv/recording';
 import { createAnnouncer, fetchAudioLocally, prepareSummaryVoices, type Announcer, type VoiceMode } from '../tv/veus';
 import { setVarietySalt } from '../tv/variety';
+import { reusableVoices } from '../tv/voiceStore';
 
 /**
  * La Remigi TV: partides de Remigi retransmeses amb comentaris, com la Lliga
@@ -108,6 +109,16 @@ const VOICE_KEY = 'remigi:tv-veu';
 const TEXT_KEY = 'remigi:tv-text';
 /** La introducció i un marge de frases per començar mentre es prepara la resta. */
 const SUMMARY_START_VOICES = 5;
+
+function preparePuzzleResult(announcer: Announcer | null, kind: PuzzleKind): void {
+  const lines = kind === 'repte'
+    ? [challengeSolvedLine(), starsLine(2), starsLine(1), starsLine(0)]
+    : [
+        verdictLine('resolt'), starsLine(3), starsLine(2), starsLine(1), starsLine(0),
+        verdictLine('ensenyat'), verdictLine('abandonat'), verdictLine('curt'),
+      ];
+  for (const line of lines) announcer?.prepare(line.text, line.speaker, line.reuseAudio);
+}
 
 function loadShowText(): boolean {
   try {
@@ -634,7 +645,11 @@ function TvViewer({
   };
   const [musicPrefs, setMusicPrefs] = useMusicPrefs();
   const announcer = useRef<Announcer | null>(null);
-  announcer.current ??= createAnnouncer(voice, undefined, { onWaiting: setWaitingVoice, prefetch: fetchAudioLocally });
+  announcer.current ??= createAnnouncer(voice, undefined, {
+    onWaiting: setWaitingVoice,
+    prefetch: fetchAudioLocally,
+    voiceStore: reusableVoices,
+  });
   const saved = useRef(false);
 
   const state = position === 0 ? start : steps.current[position - 1].after;
@@ -829,7 +844,23 @@ function TvViewer({
       );
       if (!started.current) setPreparing({ done: 0, total: script.length });
       const since = performance.now();
+      let preparedFirstResult = false;
       await prepareSummaryVoices(script, locutor, signal, (done) => {
+        if (!preparedFirstResult && done >= Math.min(SUMMARY_START_VOICES, script.length)) {
+          preparedFirstResult = true;
+          for (const index of plan.highlights.indexes) {
+            if (!plan.highlights.errors.has(index) || repeatedAt(index)) continue;
+            if (puzzleAt(index)) {
+              preparePuzzleResult(locutor, 'jeroglific');
+              break;
+            }
+            const step = steps.current[index];
+            if (step && errorKind(step) === 'repte') {
+              preparePuzzleResult(locutor, 'repte');
+              break;
+            }
+          }
+        }
         const leftS = done >= 3 && done < script.length
           ? Math.max(1, Math.round(((performance.now() - since) / done) * (script.length - done) / 1000))
           : undefined;
@@ -837,7 +868,7 @@ function TvViewer({
       });
     })();
     return () => controller.abort();
-  }, [plan, source, ensureStep, offerLineAt, solutionLineAt, repeatedAt, voice]);
+  }, [plan, source, ensureStep, offerLineAt, solutionLineAt, repeatedAt, puzzleAt, voice]);
 
   /* La partida en directe, un cop acabada, també queda gravada a l'arxiu. */
   useEffect(() => {
@@ -873,7 +904,7 @@ function TvViewer({
           const line = said[i];
           setCaption({ lines: said, speaking: i });
           if (voice === 'cap' || line.quiet) await wait(readingMs(line));
-          else await announcer.current?.speak(line.text, line.speaker);
+          else await announcer.current?.speak(line.text, line.speaker, line.reuseAudio);
           if (!cancelled) await wait(250);
         }
         if (!cancelled && said.length > 0) setCaption({ lines: said, speaking: null });
@@ -956,16 +987,9 @@ function TvViewer({
         setPhase({ kind: 'jeroglific', left: OFFER_SECONDS, ask });
         setCaption({ lines: [ask], speaking: 0 });
         if (voice !== 'cap') {
-          // Els veredictes possibles, a punt per quan acabi.
-          for (const outcome of ['resolt', 'curt', 'ensenyat'] as const) {
-            const line = verdictLine(outcome, miss.tilesUsed, position);
-            announcer.current?.prepare(line.text, line.speaker);
-          }
-          for (const earned of [3, 2, 1, 0]) {
-            const line = starsLine(earned, position);
-            announcer.current?.prepare(line.text, line.speaker);
-          }
-          await announcer.current?.speak(ask.text, ask.speaker);
+          const announcement = announcer.current?.speak(ask.text, ask.speaker);
+          preparePuzzleResult(announcer.current, 'jeroglific');
+          await announcement;
         }
         for (let tenths = OFFER_SECONDS * 4; tenths > 0 && !cancelled && reply.yes === null; tenths--) {
           setPhase({ kind: 'jeroglific', left: Math.ceil(tenths / 4), ask });
@@ -985,8 +1009,8 @@ function TvViewer({
           // Les estrelles: en Grau les diu, i celebra el rècord de ratxa; l'Èlia, les insígnies.
           const stars = puzzleDone.current(outcome, hints);
           await say([
-            verdictLine(outcome, miss.tilesUsed, position),
-            starsLine(stars.earned, position),
+            verdictLine(outcome),
+            starsLine(stars.earned),
             ...(stars.newRecord ? [recordLine(stars.state.streak, position)] : []),
             ...(stars.badge !== null ? [badgeLine(stars.badge, position)] : []),
           ]);
@@ -1002,7 +1026,11 @@ function TvViewer({
         reveal.current = false;
         setPhase({ kind: 'repte', left: CHALLENGE_SECONDS, ask });
         setCaption({ lines: [ask], speaking: 0 });
-        if (voice !== 'cap') await announcer.current?.speak(ask.text, ask.speaker);
+        if (voice !== 'cap') {
+          const announcement = announcer.current?.speak(ask.text, ask.speaker);
+          preparePuzzleResult(announcer.current, 'repte');
+          await announcement;
+        }
         if (cancelled) return;
         let solved = false;
         if (solution && next.solution) {
@@ -1035,8 +1063,8 @@ function TvViewer({
           const stars = puzzleDone.current(solved ? 'resolt' : 'ensenyat', result.hints, 'repte');
           if (solved) {
             await say([
-              challengeSolvedLine(position),
-              starsLine(stars.earned, position, 'repte'),
+              challengeSolvedLine(),
+              starsLine(stars.earned),
               ...(stars.newRecord ? [recordLine(stars.state.streak, position)] : []),
               ...(stars.badge !== null ? [badgeLine(stars.badge, position)] : []),
             ]);
@@ -1080,7 +1108,7 @@ function TvViewer({
             }
             if (!cancelled) await wait(timing.holdPlay);
           };
-          await Promise.all([show(), say([line])]);
+          await Promise.all([show(), say([line, starsLine(0)])]);
           if (cancelled) return;
           setPhase({ kind: 'cap' });
           setCaption(null);
