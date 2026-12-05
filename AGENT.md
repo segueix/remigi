@@ -4242,3 +4242,13 @@ marquen com a fetes, i es guarda un nombre limitat de partides.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de la TV i el perfil superades en local.
+
+### Remigi TV al mòbil: controls en una sola fila ✅ Feta (2026-12-05)
+
+- [x] Els set controls caben en una fila a 320 px, amb «CC» al costat de la
+      música i els botons de 44 px d'alçada.
+- [x] Els marges i la separació entre franges es redueixen per donar més espai
+      a la taula.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i la prova de
+repetició de la TV amb subtítols a Chromium, a l'escriptori i a 320 px.

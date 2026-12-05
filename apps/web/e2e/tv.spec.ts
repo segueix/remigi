@@ -38,6 +38,21 @@ test('les partides acabades es graven i es poden tornar a veure', async ({ page 
   await page.getByRole('button', { name: 'Sencera' }).click();
   await expect(page.getByText('REPETICIÓ')).toBeVisible();
   await page.getByRole('button', { name: 'Pausa' }).click();
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 560) {
+    await page.setViewportSize({ width: 320, height: viewport.height });
+    const controls = await page.locator('.tv-controls > button').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { top, bottom, left, right } = button.getBoundingClientRect();
+        return { top, bottom, left, right };
+      }),
+    );
+    expect(new Set(controls.map(({ top }) => top)).size).toBe(1);
+    expect(controls[0].left).toBeGreaterThanOrEqual(0);
+    expect(controls.at(-1)!.right).toBeLessThanOrEqual(320);
+    expect(controls.at(-1)!.bottom - controls.at(-1)!.top).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('.tv-controls button[aria-label="Música"] + button[aria-label="Text de les veus"]')).toBeVisible();
+  }
   await page.getByRole('button', { name: 'Moviment següent' }).click();
   await page.getByRole('button', { name: 'Text de les veus' }).click();
   await expect(page.locator('.tv-frase').first()).toContainText('Jugador');
