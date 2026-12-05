@@ -584,6 +584,8 @@ function TvViewer({
   const [voice, setVoice] = useState<VoiceMode>(loadVoiceMode);
   /* Mode cinema: el text de les veus surt a sobre de la taula, com uns subtítols, només si es vol. */
   const [showText, setShowText] = useState<boolean>(loadShowText);
+  /* Si el text no hi cap, la frase que es diu ara es manté a la vista (i es pot desplaçar). */
+  const subtitles = useRef<HTMLDivElement>(null);
   const toggleText = () => {
     setShowText((was) => {
       try {
@@ -1301,6 +1303,16 @@ function TvViewer({
     caption?.lines ??
     (plan && position === 0 ? plan.intro : jump && jump.at === position ? [jump.line] : current?.comment.lines ?? []);
   const speaking = caption?.speaking ?? null;
+  useEffect(() => {
+    const box = subtitles.current;
+    const line = box?.querySelector<HTMLElement>('.tv-parla');
+    if (!box || !line) return;
+    // La caixa és `position: absolute`: és l'offsetParent de la frase.
+    const top = line.offsetTop;
+    if (top < box.scrollTop || top + line.offsetHeight > box.scrollTop + box.clientHeight) {
+      box.scrollTop = Math.max(0, top - 8);
+    }
+  }, [speaking, lines, showText]);
 
   if (puzzle) {
     const yours = focusPlayer?.id === puzzle.playerId;
@@ -1474,7 +1486,7 @@ function TvViewer({
               * no ocupa lloc, així la taula no es mou segons el que s'hi diu.
               */}
             {showText && (
-              <div className="tv-subtitols" aria-label="Text de les veus">
+              <div className="tv-subtitols" aria-label="Text de les veus" ref={subtitles}>
                 <div className="tv-comentaris">
                   {lines.length === 0 ? (
                     <p className="muted small">La partida és a punt de començar…</p>

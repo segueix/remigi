@@ -7299,7 +7299,7 @@ button.amb-icona {
   border-radius: 0.75rem;
   background: rgb(0 0 0 / 0.72);
   color: #fff;
-  pointer-events: none;
+  overscroll-behavior: contain;
 }
 
 .tv-comentaris {
