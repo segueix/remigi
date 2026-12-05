@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { BoardView } from '../components/BoardView';
 import { CheckIcon, DrawIcon, PassIcon, RotateIcon, UndoIcon } from '../components/icons';
 import { PlayerMenu } from '../components/PlayerMenu';
+import { RackSortButtons } from '../components/RackSortButtons';
 import { RackView } from '../components/RackView';
 import { TileView } from '../components/TileView';
 import { useDoubleTap } from '../game/useDoubleTap';
@@ -881,11 +882,7 @@ export function GameScreen({
       {game.status === 'playing' && (
       <div className="accions-costat">
         <div className="sort-mini" role="group" aria-label="Ordena les fitxes">
-          {(['numero', 'color'] as SortBy[]).map((option) => (
-            <button key={option} type="button" className="link" onClick={() => sortRackBy(option)}>
-              {option === 'numero' ? 'números' : 'colors'}
-            </button>
-          ))}
+          <RackSortButtons onSort={sortRackBy} compact />
         </div>
       <div className="row actions">
         {/*

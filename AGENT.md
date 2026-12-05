@@ -4252,3 +4252,13 @@ navegador de la TV i el perfil superades en local.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i la prova de
 repetició de la TV amb subtítols a Chromium, a l'escriptori i a 320 px.
+
+### Remigi TV: ordenar el faristol als reptes ✅ Feta (2026-12-05)
+
+- [x] Els «Ho veus?» i els jeroglífics de la TV ofereixen els mateixos botons
+      d'ordenació per número i per color que les partides, també en apaïsat.
+- [x] L'ordre és visual i es conserva quan es mouen fitxes o es desfà una
+      jugada. Ordenar no consumeix cap moviment ni cap pista.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i proves de la TV
+a Chromium, a l'escriptori i al mòbil.

@@ -1403,6 +1403,7 @@ function TvViewer({
         playerName={focusPlayer?.name ?? 'Tu'}
         closeLabel="Torna a la Remigi TV"
         onClose={() => setQuiz(null)}
+        rackSorting
       />
     );
   }

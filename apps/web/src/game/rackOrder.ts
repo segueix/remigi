@@ -70,8 +70,12 @@ function compareTiles(a: Tile, b: Tile, by: SortBy): number {
     : COLOR_ORDER.indexOf(a.color) - COLOR_ORDER.indexOf(b.color) || a.value - b.value;
 }
 
+export function sortRackTiles(rack: readonly Tile[], by: SortBy): Tile[] {
+  return [...rack].sort((a, b) => compareTiles(a, b, by));
+}
+
 export function sortRack(rack: readonly Tile[], by: SortBy): string[] {
-  return [...rack].sort((a, b) => compareTiles(a, b, by)).map((tile) => tile.id);
+  return sortRackTiles(rack, by).map((tile) => tile.id);
 }
 
 /**

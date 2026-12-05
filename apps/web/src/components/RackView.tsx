@@ -1,5 +1,6 @@
 import type { Tile } from '@remigi/core';
 import type { SortBy } from '../game/rackOrder';
+import { RackSortButtons } from './RackSortButtons';
 import { TileView } from './TileView';
 
 interface Props {
@@ -49,11 +50,7 @@ export function RackView({
       <header className="rack-header">
         <div className="rack-tools">
           <span className="muted">Ordena:</span>
-          {(['numero', 'color'] as SortBy[]).map((option) => (
-            <button key={option} type="button" className="link" onClick={() => onSort(option)}>
-              {option === 'numero' ? 'per número' : 'per color'}
-            </button>
-          ))}
+          <RackSortButtons onSort={onSort} />
           <span className="muted rack-count">
             · {rack.length} {rack.length === 1 ? 'fitxa' : 'fitxes'}
           </span>

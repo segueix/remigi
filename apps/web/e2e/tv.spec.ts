@@ -13,6 +13,23 @@ async function senseSo(page: Page): Promise<void> {
   });
 }
 
+async function comprovaOrdenacioFaristol(page: Page, compacta = false): Promise<void> {
+  const fitxes = page.locator('.quiz .rack [data-tile]');
+  const ids = () => fitxes.evaluateAll((elements) => elements.map((fitxa) => fitxa.getAttribute('data-tile')!));
+  const inicials = await ids();
+  const colors = ['red', 'blue', 'black', 'orange'];
+  const claus = (id: string) => {
+    const [color, numero] = id.split('-');
+    return color === 'joker' ? [99, 99] : [Number(numero), colors.indexOf(color)];
+  };
+  await page.getByRole('button', { name: compacta ? 'números' : 'per número', exact: true }).click();
+  expect(await ids()).toEqual([...inicials].sort((a, b) => claus(a)[0] - claus(b)[0] || claus(a)[1] - claus(b)[1]));
+  await page.getByRole('button', { name: compacta ? 'colors' : 'per color', exact: true }).click();
+  expect(await ids()).toEqual([...inicials].sort((a, b) => claus(a)[1] - claus(b)[1] || claus(a)[0] - claus(b)[0]));
+  await expect(page.getByRole('button', { name: 'Comprova la jugada' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Desfés' })).toBeDisabled();
+}
+
 test('sense cap partida jugada, la Remigi TV no s’activa (ni hi ha partides de bots en directe)', async ({ page }) => {
   await senseSo(page);
   await page.goto('./');
@@ -94,6 +111,13 @@ test('a la repetició, la TV s’atura als jeroglífics: si es fa, en Grau diu c
   await expect(page.locator('.quiz-cap')).toContainText(/fitxes per col·locar/);
   await expect(page.locator('.quiz-cap')).toContainText('★★★');
   await expect(page.locator('.quiz .tile.played, .quiz .tile.moved')).toHaveCount(0);
+  await comprovaOrdenacioFaristol(page);
+  const viewport = page.viewportSize()!;
+  if (viewport.width < viewport.height) {
+    await page.setViewportSize({ width: viewport.height, height: viewport.width });
+    await comprovaOrdenacioFaristol(page, true);
+    await page.setViewportSize(viewport);
+  }
 
   // Primera pista: requadres buits on van les fitxes. Segona: què cal moure de la taula.
   await page.getByRole('button', { name: /Pista: on van les fitxes/ }).click();
@@ -155,6 +179,7 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
       // Es busca movent les fitxes, amb 30 segons i cap fitxa marcada.
       await expect(page.getByRole('timer')).toContainText(/(2\d|30) s/);
       await expect(page.locator('.quiz .tile.played, .quiz .tile.moved')).toHaveCount(0);
+      await comprovaOrdenacioFaristol(page);
       // Una sola pista: requadres buits on van les fitxes del faristol.
       await page.getByRole('button', { name: 'Pista: on van les fitxes' }).click();
       await expect(page.locator('.quiz-silueta .quiz-buit').first()).toBeVisible();

@@ -2,6 +2,7 @@ import { RulesError, applyMove, type Tile } from '@remigi/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BoardView } from '../components/BoardView';
 import { CheckIcon, EyeIcon, NextIcon, PencilIcon, RedoIcon, UndoIcon } from '../components/icons';
+import { RackSortButtons } from '../components/RackSortButtons';
 import { TileView, type TileMark } from '../components/TileView';
 import {
   meldKeysByTile,
@@ -11,6 +12,7 @@ import {
   type MissedChance,
   type PuzzleOutcome,
 } from '../game/missedChances';
+import { sortRackTiles, type SortBy } from '../game/rackOrder';
 import {
   findAutoMeldIndex,
   hasChanges,
@@ -49,6 +51,8 @@ interface Props {
   heading?: string;
   /** De qui és el faristol (per defecte, «El teu faristol»). */
   rackLabel?: string;
+  /** Ordenació del faristol al repàs de jeroglífics des de la Remigi TV. */
+  rackSorting?: boolean;
   /**
    * El «Ho veus?» de la Remigi TV: com amb estrelles (cap fitxa marcada, una
    * jugada curta només s'avisa), però amb un compte enrere de `seconds` i una
@@ -77,6 +81,7 @@ export function QuizScreen({
   onResult,
   heading,
   rackLabel = 'El teu faristol',
+  rackSorting = false,
   starMode = false,
   challenge,
 }: Props) {
@@ -94,6 +99,7 @@ export function QuizScreen({
     startTurn(stateFromMiss(misses[0], playerName), 0),
   ]);
   const [cursor, setCursor] = useState(0);
+  const [rackSortBy, setRackSortBy] = useState<SortBy | null>(null);
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState(0);
@@ -369,9 +375,11 @@ export function QuizScreen({
 
   const revealed = phase === 'ensenyada';
   const board = revealed ? miss.solution : attempt.board;
-  const rack = revealed
+  const rackTiles = revealed
     ? miss.rack.filter((tile) => !solutionIds.has(tile.id))
     : attempt.rack;
+  const rack = rackSortBy ? sortRackTiles(rackTiles, rackSortBy) : rackTiles;
+  const canSortRack = (blind || rackSorting) && trying;
   const invalid = revealed ? new Set<number>() : invalidMeldIndexes(attempt);
   const highlighted = revealed
     ? solutionIds
@@ -654,6 +662,12 @@ export function QuizScreen({
       <section className="rack-area">
         <header className="rack-header">
           <div className="rack-tools">
+            {canSortRack && (
+              <>
+                <span className="muted">Ordena:</span>
+                <RackSortButtons onSort={setRackSortBy} />
+              </>
+            )}
             <span className="muted">
               {rackLabel} d’aquell moment · {rack.length}{' '}
               {rack.length === 1 ? 'fitxa' : 'fitxes'}
@@ -677,6 +691,11 @@ export function QuizScreen({
       </section>
 
       <div className="accions-costat">
+        {canSortRack && (
+          <div className="sort-mini" role="group" aria-label="Ordena les fitxes">
+            <RackSortButtons onSort={setRackSortBy} compact />
+          </div>
+        )}
         <div className="row actions">
           {phase === 'prova' && (
             <>
