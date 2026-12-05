@@ -2075,6 +2075,16 @@ button.link.danger {
   letter-spacing: 0.05em;
 }
 
+/* El compte enrere del «Ho veus?» de la TV: vermell els darrers 10 s. */
+.quiz-rellotge {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.quiz-rellotge.poc {
+  color: var(--error);
+}
+
 .quiz-avis {
   display: block;
   font-weight: 600;

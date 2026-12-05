@@ -1,5 +1,5 @@
 import { RulesError, applyMove, type Tile } from '@remigi/core';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BoardView } from '../components/BoardView';
 import { CheckIcon, EyeIcon, NextIcon, PencilIcon, RedoIcon, UndoIcon } from '../components/icons';
 import { TileView, type TileMark } from '../components/TileView';
@@ -49,6 +49,13 @@ interface Props {
   heading?: string;
   /** De qui és el faristol (per defecte, «El teu faristol»). */
   rackLabel?: string;
+  /**
+   * El «Ho veus?» de la Remigi TV: com amb estrelles (cap fitxa marcada, una
+   * jugada curta només s'avisa), però amb un compte enrere de `seconds` i una
+   * sola pista (requadres buits on van les fitxes). Si s'acaba el temps o es
+   * demana la solució, `onResult` torna de seguida a la TV, que la fa animada.
+   */
+  challenge?: { seconds: number };
 }
 
 /** Com està cada oportunitat: buscant-la, comprovada, o ensenyada. */
@@ -71,7 +78,11 @@ export function QuizScreen({
   heading,
   rackLabel = 'El teu faristol',
   starMode = false,
+  challenge,
 }: Props) {
+  /* Sense fitxes marcades d'entrada: els jeroglífics amb estrelles i el «Ho veus?». */
+  const blind = starMode || challenge !== undefined;
+  const maxHints = challenge ? 1 : 2;
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('prova');
   /*
@@ -98,6 +109,12 @@ export function QuizScreen({
   const [hints, setHints] = useState(0);
   /* Amb estrelles, una jugada vàlida però curta no es corregeix: només s'avisa. */
   const [notice, setNotice] = useState<string | null>(null);
+  /*
+   * El compte enrere del «Ho veus?»: segons que queden, calculats contra una
+   * hora límit absoluta (si el navegador adorm la pestanya, el temps passa igual).
+   */
+  const [left, setLeft] = useState<number | null>(challenge?.seconds ?? null);
+  const deadline = useRef(challenge ? Date.now() + challenge.seconds * 1000 : null);
 
   useEffect(() => {
     if (!celebrate) return;
@@ -109,6 +126,21 @@ export function QuizScreen({
   const attempt = history[cursor];
   const solutionIds = solutionTileIds(miss);
   const trying = phase === 'prova' && !done;
+
+  const ticking = left !== null && left > 0 && trying;
+  useEffect(() => {
+    if (!ticking || deadline.current === null) return;
+    const until = deadline.current;
+    const timer = setInterval(() => setLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000))), 250);
+    return () => clearInterval(timer);
+  }, [ticking]);
+  /* S'ha acabat el temps sense resoldre-ho: a la TV, que ensenya la solució. */
+  const timeUp = useRef(false);
+  useEffect(() => {
+    if (left !== 0 || phase !== 'prova' || timeUp.current) return;
+    timeUp.current = true;
+    onResult?.('ensenyat', hints);
+  }, [left, phase, onResult, hints]);
 
   const moveTileTo = useCallback(
     (tileId: string, destination: Destination) => {
@@ -210,7 +242,7 @@ export function QuizScreen({
       // Resolt de debò (tantes fitxes com la millor jugada): el gran ✓ verd.
       const placed = playedTileIds(attempt).size;
       const complete = placed >= miss.tilesUsed;
-      if (starMode && !complete) {
+      if (blind && !complete) {
         /*
          * Amb estrelles no es corregeix fitxa a fitxa (seria una pista de
          * franc): només es diu que és curta, i es continua buscant.
@@ -235,16 +267,21 @@ export function QuizScreen({
     } catch (caught) {
       setError(caught instanceof RulesError ? caught.message : String(caught));
     }
-  }, [miss, playerName, attempt, scored, starMode]);
+  }, [miss, playerName, attempt, scored, blind]);
 
   const reveal = useCallback(() => {
+    // Al «Ho veus?», la solució la fa la TV, animada.
+    if (challenge && onResult) {
+      onResult('ensenyat', hints);
+      return;
+    }
     if (phase === 'prova') setShown((count) => count + 1);
     setOutcome((was) => (was === 'resolt' ? was : 'ensenyat'));
     setPhase('ensenyada');
     setCelebrate(false);
     setError(null);
     setSelectedTileId(null);
-  }, [phase]);
+  }, [phase, challenge, onResult, hints]);
 
   /* Tornar de la correcció a l'intent, amb la història sencera intacta. */
   const amend = useCallback(() => {
@@ -282,9 +319,9 @@ export function QuizScreen({
   }, [onResult, onClose, outcome, hints]);
 
   const askHint = useCallback(() => {
-    setHints((count) => Math.min(count + 1, 2));
+    setHints((count) => Math.min(count + 1, maxHints));
     setNotice(null);
-  }, []);
+  }, [maxHints]);
 
   const restartQuiz = useCallback(() => {
     setFound(0);
@@ -364,7 +401,7 @@ export function QuizScreen({
   let wrongCount = 0;
   let matchesSolution = true;
   if (phase === 'prova') {
-    if (starMode) {
+    if (blind) {
       // Cap fitxa marcada d'entrada; la segona pista diu quines de la taula cal moure.
       if (hints >= 2) for (const id of futureMoved) marks.set(id, 'moved');
     } else {
@@ -403,7 +440,24 @@ export function QuizScreen({
    * que és el que es mira a cada moviment, va al capçal.
    */
   const pista = (
-    phase === 'prova' && starMode ? (
+    phase === 'prova' && challenge ? (
+        <>
+          Amb aquest faristol es podien col·locar <strong>{total}</strong> fitxes. N’has col·locat{' '}
+          <strong>{placedNow}</strong>.{' '}
+          {hints === 0 ? (
+            <>La pista mostra amb requadres buits on van les fitxes del faristol.</>
+          ) : (
+            <>Els requadres buits de la pista diuen on van les fitxes del faristol.</>
+          )}
+          {!miss.hasOpened && (
+            <>
+              {' '}
+              Encara no havia obert: calen <strong>30 punts</strong> i en portes{' '}
+              <strong>{openingPoints(attempt)}</strong>.
+            </>
+          )}
+        </>
+      ) : phase === 'prova' && starMode ? (
         <>
           Amb aquest faristol es poden col·locar <strong>{total}</strong> fitxes. N’has col·locat{' '}
           <strong>{placedNow}</strong>.{' '}
@@ -513,7 +567,7 @@ export function QuizScreen({
       <header className="game-top">
         <div className="quiz-cap">
           <span className="quiz-titol">
-            <strong>Jeroglífic</strong>
+            <strong>{challenge ? 'Ho veus?' : 'Jeroglífic'}</strong>
             {(misses.length > 1 || !onResult) && (
               <>
                 {' '}
@@ -532,7 +586,21 @@ export function QuizScreen({
                 </span>
               </span>
             )}
-            {phase === 'prova' && !starMode && (
+            {phase === 'prova' && challenge && (
+              <span className="quiz-compte">
+                {' '}·{' '}
+                <strong>{total}</strong> fitxes per col·locar
+                {left !== null && (
+                  <>
+                    {' '}·{' '}
+                    <span className={left <= 10 ? 'quiz-rellotge poc' : 'quiz-rellotge'} role="timer" aria-label={`Queden ${left} segons`}>
+                      ⏱ {left} s
+                    </span>
+                  </>
+                )}
+              </span>
+            )}
+            {phase === 'prova' && !blind && (
               <span className="quiz-compte">
                 {' '}·{' '}
                 {remaining > 0 ? (
@@ -551,7 +619,7 @@ export function QuizScreen({
         </div>
       </header>
 
-      {starMode && phase === 'prova' && hints >= 1 && <SlotsHint miss={miss} moved={hints >= 2 ? futureMoved : null} />}
+      {blind && phase === 'prova' && hints >= 1 && <SlotsHint miss={miss} moved={hints >= 2 ? futureMoved : null} />}
 
       <BoardView
         board={board}
@@ -647,6 +715,18 @@ export function QuizScreen({
             >
               <PencilIcon />
               <span className="btn-text">Corregeix</span>
+            </button>
+          )}
+          {challenge && phase === 'prova' && hints < maxHints && (
+            <button
+              type="button"
+              className="secondary quiz-pista"
+              onClick={askHint}
+              aria-label="Pista: on van les fitxes"
+              title="On van les fitxes"
+            >
+              <span aria-hidden="true">💡</span>
+              <span className="btn-text">Pista</span>
             </button>
           )}
           {starMode && phase === 'prova' && hints < 2 && (
