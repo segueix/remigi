@@ -1,6 +1,7 @@
 import { detectMissedChances, type MissedChance, type PuzzleOutcome } from '../game/missedChances';
 import { movePlan, type BroadcastStep } from './broadcast';
 import type { Line } from './commentary';
+import { pickVariant } from './variety';
 
 /**
  * Els jeroglífics de la Remigi TV. Durant una repetició, quan un jugador està
@@ -80,9 +81,7 @@ export function missFromStep(step: BroadcastStep, turn: number): MissedChance | 
   };
 }
 
-function pick(texts: readonly string[], seed: number): string {
-  return texts[Math.abs(seed) % texts.length];
-}
+const pick = (texts: readonly string[], seed: number): string => pickVariant(texts, seed);
 
 /**
  * L'anunci d'en Grau. `yours`: el jugador és l'espectador (la partida és
@@ -94,18 +93,27 @@ export function offerLine(name: string, tiles: number, yours: boolean, seed = 0)
         `Jeroglífic, ${name}! Aquí vas robar, però amb aquest faristol hi havia una jugada de ${tiles} fitxes. El vols resoldre?`,
         `Atura’t, ${name}: en aquest torn hi ha un jeroglífic de ${tiles} fitxes. Te’l vols jugar?`,
         `${name}, aquí se t’escapava un jeroglífic: ${tiles} fitxes per baixar. Vols provar de trobar-lo?`,
+        `Jeroglífic, ${name}! En aquest torn, ${tiles} fitxes esperaven al faristol. T’hi atreveixes?`,
+        `Un jeroglífic per a tu, ${name}: es podien baixar ${tiles} fitxes. El vols intentar?`,
       ]
     : [
         `Atenció, jeroglífic! ${name} està a punt de robar, però amb aquest faristol es poden baixar ${tiles} fitxes. El vols resoldre tu?`,
         `Aturem la partida: ${name} no ho ha vist, però aquí hi ha un jeroglífic de ${tiles} fitxes. T’hi atreveixes?`,
         `Jeroglífic a la vista! ${name} robarà, i tenia ${tiles} fitxes per baixar. El vols fer?`,
+        `Jeroglífic! ${name} se’l deixa, però tu el pots fer: ${tiles} fitxes per baixar.`,
       ];
   return { speaker: 'grau', at: 'abans', text: pick(texts, seed) };
 }
 
 /** L'Èlia, quan l'espectador diu que no (o no diu res): seguim. */
 export function declineLine(seed = 0): Line {
-  const texts = ['D’acord, seguim amb la partida.', 'Cap problema: continuem.', 'Doncs endavant, seguim mirant.'];
+  const texts = [
+    'D’acord, seguim amb la partida.',
+    'Cap problema: continuem.',
+    'Doncs endavant, seguim mirant.',
+    'Molt bé, seguim.',
+    'Un altre dia serà: continuem.',
+  ];
   return { speaker: 'elia', at: 'abans', text: pick(texts, seed) };
 }
 
@@ -116,6 +124,7 @@ export function verdictLine(outcome: PuzzleOutcome, tiles: number, seed = 0): Li
       `Molt bé! Jeroglífic resolt: les ${tiles} fitxes a la taula. Ho has fet correctament.`,
       `Perfecte, ho has fet correctament! Has trobat la jugada de ${tiles} fitxes.`,
       `Bravo! Correcte: aquest jeroglífic ja és teu.`,
+      `Exacte, correcte! Les ${tiles} fitxes al seu lloc.`,
     ],
     curt: [
       `Gairebé! La jugada era vàlida, però no del tot correcta: se’n podien baixar ${tiles} fitxes.`,
@@ -124,6 +133,7 @@ export function verdictLine(outcome: PuzzleOutcome, tiles: number, seed = 0): Li
     ensenyat: [
       `Aquesta vegada no l’has resolt. La jugada baixava ${tiles} fitxes: ara ja la tens vista.`,
       `No l’has trobat, però ja has vist la solució de ${tiles} fitxes. La pròxima serà teva.`,
+      `Aquesta vegada no l’has resolt, però ara ja saps on anaven les ${tiles} fitxes.`,
     ],
     abandonat: [
       `L’has deixat a mitges, així que no l’has resolt. Seguim!`,
@@ -134,30 +144,54 @@ export function verdictLine(outcome: PuzzleOutcome, tiles: number, seed = 0): Li
 }
 
 /**
- * Les estrelles del jeroglífic, en boca d'en Grau, just després del
- * veredicte: 3 sense pistes, 2 amb una, 1 amb les dues; si no s'ha resolt, cap.
+ * Les estrelles, en boca d'en Grau, just després del veredicte. Al jeroglífic:
+ * 3 sense pistes, 2 amb una, 1 amb les dues. Al «Ho veus?» (`repte`): 2 sense
+ * la pista, 1 amb la pista. Si no s'ha resolt, cap.
  */
-export function starsLine(earned: number, seed = 0): Line {
-  const texts: Record<number, readonly string[]> = {
-    3: [
-      'Tres estrelles: jeroglífic perfecte, sense cap pista!',
-      'Sense pistes i a la primera: tres estrelles per a tu.',
-      'Perfecte! Tres estrelles més al teu compte.',
-    ],
-    2: [
-      'Amb una pista: dues estrelles.',
-      'Has necessitat una pista, així que són dues estrelles. Molt bé igualment!',
-    ],
-    1: [
-      'Amb les dues pistes, una estrella. La pròxima, prova-ho sense!',
-      'Una estrella: amb les pistes ho has tret. Sense pistes en valdria tres.',
-    ],
-    0: [
-      'Aquesta vegada, cap estrella.',
-      'Sense resoldre-ho no hi ha estrelles. A la pròxima!',
-    ],
-  };
-  const n = Math.min(Math.max(earned, 0), 3);
+export function starsLine(earned: number, seed = 0, kind: 'jeroglific' | 'repte' = 'jeroglific'): Line {
+  const none = [
+    'Aquesta vegada, cap estrella.',
+    'Sense resoldre-ho no hi ha estrelles. A la pròxima!',
+    'Avui, cap estrella. Però ja l’has vista, i això també compta.',
+    'Cap estrella aquesta vegada: la pròxima no se t’escapa.',
+  ];
+  const texts: Record<number, readonly string[]> =
+    kind === 'repte'
+      ? {
+          2: [
+            'Dues estrelles: trobada sense cap pista!',
+            'Sense pista i a temps: dues estrelles per a tu.',
+            'Perfecte! Dues estrelles, el màxim del «Ho veus?».',
+            'Ull de lince: dues estrelles.',
+          ],
+          1: [
+            'Amb la pista, una estrella. Sense, en valia dues!',
+            'Una estrella: la pista t’ha ajudat. La pròxima, prova-ho sense.',
+            'Trobada amb ajuda: una estrella al sac.',
+          ],
+          0: none,
+        }
+      : {
+          3: [
+            'Tres estrelles: jeroglífic perfecte, sense cap pista!',
+            'Sense pistes i a la primera: tres estrelles per a tu.',
+            'Perfecte! Tres estrelles més al teu compte.',
+            'Brillant: tres estrelles sense demanar res.',
+            'De manual! Tres estrelles.',
+          ],
+          2: [
+            'Amb una pista: dues estrelles.',
+            'Has necessitat una pista, així que són dues estrelles. Molt bé igualment!',
+            'Dues estrelles: una pista i cap a la taula.',
+          ],
+          1: [
+            'Amb les dues pistes, una estrella. La pròxima, prova-ho sense!',
+            'Una estrella: amb les pistes ho has tret. Sense pistes en valdria tres.',
+            'Una estrella guanyada a pols, amb les dues pistes.',
+          ],
+          0: none,
+        };
+  const n = Math.min(Math.max(earned, 0), kind === 'repte' ? 2 : 3);
   return { speaker: 'grau', at: 'abans', text: pick(texts[n], seed) };
 }
 

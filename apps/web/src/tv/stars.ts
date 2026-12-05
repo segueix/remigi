@@ -9,6 +9,9 @@ import type { PuzzleOutcome } from '../game/missedChances';
  * - 1 estrella: resolt amb les dues pistes (també quines fitxes de la taula cal moure);
  * - 0 estrelles: no resolt (jugada curta, solució mirada o deixat a mitges).
  *
+ * El «Ho veus?» (una jugada petita, amb rellotge) en dona com a molt 2:
+ * 2 sense la pista, 1 amb la pista i 0 si no es resol.
+ *
  * Es porta el compte de les estrelles, dels jeroglífics fets i dels
  * perfectes, la **ratxa** de perfectes seguits i el **rècord** de ratxa. Viu a
  * `localStorage` (si falla, es queda en memòria i no passa res) i, amb el
@@ -40,10 +43,19 @@ export interface StarState {
 
 export const EMPTY_STARS: StarState = { stars: 0, puzzles: 0, perfect: 0, streak: 0, bestStreak: 0 };
 
-/** Les estrelles d'un jeroglífic segons com ha acabat i quantes pistes s'han fet servir. */
-export function starsFor(outcome: PuzzleOutcome, hints: number): number {
+/** Què s'ha fet: un jeroglífic (fins a 3 estrelles) o un «Ho veus?» (fins a 2). */
+export type PuzzleKind = 'jeroglific' | 'repte';
+
+/** El màxim d'estrelles de cada cosa. */
+export const MAX_STARS: Record<PuzzleKind, number> = { jeroglific: 3, repte: 2 };
+
+/**
+ * Les estrelles segons com ha acabat i quantes pistes s'han fet servir: el
+ * màxim sense pistes, una menys per pista i, resolt, com a mínim 1.
+ */
+export function starsFor(outcome: PuzzleOutcome, hints: number, kind: PuzzleKind = 'jeroglific'): number {
   if (outcome !== 'resolt') return 0;
-  return Math.max(1, 3 - Math.min(Math.max(hints, 0), MAX_HINTS));
+  return Math.max(1, MAX_STARS[kind] - Math.min(Math.max(hints, 0), MAX_HINTS));
 }
 
 export interface StarResult {
@@ -56,9 +68,12 @@ export interface StarResult {
   badge: number | null;
 }
 
-/** Apunta un jeroglífic fet. */
-export function recordPuzzle(state: StarState, earned: number): StarResult {
-  const perfect = earned === 3;
+/**
+ * Apunta un jeroglífic (o un «Ho veus?») fet. És perfecte si treu el màxim
+ * d'estrelles de la seva mena: 3 un jeroglífic, 2 un «Ho veus?».
+ */
+export function recordPuzzle(state: StarState, earned: number, max = 3): StarResult {
+  const perfect = earned > 0 && earned === max;
   const streak = perfect ? state.streak + 1 : 0;
   const next: StarState = {
     stars: state.stars + earned,
@@ -116,9 +131,9 @@ export function saveStars(store: Store | null, state: StarState): void {
 }
 
 /** «★★☆»: les estrelles guanyades d'un jeroglífic, de 0 a 3. */
-export function starText(earned: number): string {
-  const n = Math.min(Math.max(earned, 0), 3);
-  return '★'.repeat(n) + '☆'.repeat(3 - n);
+export function starText(earned: number, max = 3): string {
+  const n = Math.min(Math.max(earned, 0), max);
+  return '★'.repeat(n) + '☆'.repeat(max - n);
 }
 
 /**

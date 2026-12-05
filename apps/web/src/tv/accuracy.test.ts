@@ -197,11 +197,11 @@ describe('el resum de moments destacats', () => {
     const states = replayStates(recording);
     const line = skipLine(states, recording.moves, 0, 6)!;
     expect(line.speaker).toBe('elia');
-    expect(line.text).toMatch(/^(Passem 6 torns endavant|Avancem 6 torns|Fem un salt de 6 torns|Ens saltem 6 torns): /);
+    expect(line.text).toMatch(/^(Passem 6 torns endavant|Avancem 6 torns|Fem un salt de 6 torns|Ens saltem 6 torns|6 torns més tard|Correm 6 torns|Fem via: 6 torns|Seguim, 6 torns endavant): /);
     expect(line.text).toMatch(/roba|baixa|passa/);
     expect(line.text).not.toMatch(/undefined|NaN/);
     expect(skipLine(states, recording.moves, 3, 3)).toBeNull();
-    expect(skipLine(states, recording.moves, 3, 4)!.text).toMatch(/^(Passem un torn endavant|Avancem un torn|Fem un petit salt, d’un torn|Saltem un torn): /);
+    expect(skipLine(states, recording.moves, 3, 4)!.text).toMatch(/^(Passem un torn endavant|Avancem un torn|Fem un petit salt, d’un torn|Saltem un torn|Un torn més tard|Correm un torn|Anem al torn següent|Seguim, un torn endavant): /);
   });
 
   it('la presentació i el final del resum', async () => {

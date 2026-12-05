@@ -272,7 +272,7 @@ describe('el comentarista', () => {
     const before = table([rack, [t('blue', 9)]], board);
     const { comment } = run(before, { type: 'play', board: [[t('red', 4), t('red', 5), t('red', 6), t('red', 7)]] });
     expect(comment.error).toBe(true);
-    expect(comment.lines.some((line) => line.speaker === 'grau' && /en podia baixar 7|Jugada curta/.test(line.text))).toBe(true);
+    expect(comment.lines.some((line) => line.speaker === 'grau' && /podia baixar/.test(line.text))).toBe(true);
     expect(comment.missed).not.toContain('red-7-a');
   });
 
@@ -289,14 +289,15 @@ describe('el comentarista', () => {
     const memory: CommentMemory = { ...EMPTY_MEMORY, misses: { p2: 2 } };
     const { comment } = run(before, { type: 'play', board: [[t('red', 1), t('red', 2), t('red', 3)]] }, memory);
     const text = comment.lines.map((line) => line.text).join(' ');
-    expect(text).toMatch(/Guanya la partida/);
+    expect(text).toMatch(/guanya|victòria|partida guanyada|s’endú la partida/i);
     expect(text).toMatch(/Bernat es queda amb 2 fitxes/);
     expect(text).toMatch(/Errades de la partida: 2 de Bernat/);
   });
 
   it('el resum diu el sac, qui va al davant i qui no ha sortit', () => {
     const state = table([[t('red', 1)], [t('blue', 2), t('blue', 3)]], [], [true, false]);
-    expect(summary(state)).toBe('Queda 1 fitxa al sac. Va al davant Anna, amb 1 fitxa. Bernat encara no ha fet la sortida.');
+    // La frase de qui va al davant té diverses variants.
+    expect(summary(state)).toMatch(/^Queda 1 fitxa al sac\. .*Anna.*1 fitxa.* Bernat encara no ha fet la sortida\.$/);
   });
 
   it('una partida sencera: comentaris deterministes, sense caselles buides', () => {

@@ -107,8 +107,12 @@ export function QuizScreen({
   const [outcome, setOutcome] = useState<PuzzleOutcome>('abandonat');
   /* Les pistes demanades (només amb estrelles): 0, 1 o 2. */
   const [hints, setHints] = useState(0);
-  /* Les estrelles d'un encert: 3 sense pistes, una menys per pista (com a mínim 1). */
-  const earnedStars = Math.max(1, 3 - hints);
+  /*
+   * Les estrelles d'un encert: el màxim sense pistes (3 al jeroglífic, 2 al
+   * «Ho veus?»), una menys per pista (com a mínim 1).
+   */
+  const maxStars = challenge ? 2 : 3;
+  const earnedStars = Math.max(1, maxStars - hints);
   /* Amb estrelles, una jugada vàlida però curta no es corregeix: només s'avisa. */
   const [notice, setNotice] = useState<string | null>(null);
   /*
@@ -591,7 +595,10 @@ export function QuizScreen({
             {phase === 'prova' && challenge && (
               <span className="quiz-compte">
                 {' '}·{' '}
-                <strong>{total}</strong> fitxes per col·locar
+                <strong>{total}</strong> fitxes per col·locar ·{' '}
+                <span className="quiz-estrelles" aria-label={`Val ${2 - hints} ${2 - hints === 1 ? 'estrella' : 'estrelles'}`}>
+                  {starText(2 - hints, 2)}
+                </span>
                 {left !== null && (
                   <>
                     {' '}·{' '}
@@ -724,8 +731,8 @@ export function QuizScreen({
               type="button"
               className="secondary quiz-pista"
               onClick={askHint}
-              aria-label="Pista: on van les fitxes"
-              title="On van les fitxes"
+              aria-label="Pista: on van les fitxes (una estrella menys)"
+              title="On van les fitxes (−1 ★)"
             >
               <span aria-hidden="true">💡</span>
               <span className="btn-text">Pista</span>
@@ -778,7 +785,7 @@ export function QuizScreen({
         <div className="quiz-encert" aria-hidden="true">
           <div className="quiz-encert-estrelles">
             <div className="quiz-encert-fila">
-              {[0, 1, 2].map((at) => (
+              {Array.from({ length: maxStars }, (_, at) => (
                 <span
                   key={at}
                   className={at < earnedStars ? 'quiz-encert-estrella plena' : 'quiz-encert-estrella'}

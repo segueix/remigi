@@ -4206,3 +4206,21 @@ de fons de sempre (vermell, blau, or).
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de l'inici, la partida del dia, la TV, els modes, el perfil, el SEO,
 el canvi d'app i el campió superades en local (92 de 92).
+
+### Remigi TV: estrelles del «Ho veus?» i comentaris més variats ✅ Feta (2026-12-05)
+
+Demanat pel jugador: els jeroglífics continuen donant fins a 3 estrelles; el
+«Ho veus?» en dona 2 sense la pista, 1 amb la pista i 0 si no es resol. I més
+variants de text perquè cada partida sembli nova.
+
+- [x] `starsFor(outcome, hints, kind)` i `MAX_STARS` (`tv/stars.ts`); un «Ho
+      veus?» de 2 estrelles compta com a perfecte. La pantalla mostra ★★/★☆ i
+      en Grau ho diu amb `starsLine(…, 'repte')`.
+- [x] `tv/variety.ts`: les variants es trien amb la llavor de la partida com a
+      sal (`setVarietySalt`), deterministes dins d'una partida però diferents
+      d'una partida a l'altra; abans depenien només del torn.
+- [x] Més variants a la presentació, als salts del resum, a les errades, a
+      les bones jugades, al final, al «Ho veus?» i als jeroglífics.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV i l'inici superades en local.

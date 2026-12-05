@@ -34,6 +34,18 @@ describe('estrelles dels jeroglífics de la TV', () => {
     expect(starsFor('abandonat', 0)).toBe(0);
   });
 
+  it('el «Ho veus?» dona 2 sense la pista, 1 amb la pista i 0 si no es resol', () => {
+    expect(starsFor('resolt', 0, 'repte')).toBe(2);
+    expect(starsFor('resolt', 1, 'repte')).toBe(1);
+    expect(starsFor('ensenyat', 0, 'repte')).toBe(0);
+    // Un «Ho veus?» de 2 estrelles és perfecte i allarga la ratxa; un de 2 sobre 3, no.
+    expect(recordPuzzle(EMPTY_STARS, 2, 2).state.streak).toBe(1);
+    expect(recordPuzzle(EMPTY_STARS, 2).state.streak).toBe(0);
+    expect(starsLine(2, 0, 'repte').text).toMatch(/dues estrelles/i);
+    expect(starsLine(1, 0, 'repte').text).toMatch(/una estrella/i);
+    expect(starText(1, 2)).toBe('★☆');
+  });
+
   it('suma estrelles i porta la ratxa de perfectes, que es trenca amb qualsevol altre resultat', () => {
     let state: StarState = EMPTY_STARS;
     for (const earned of [3, 3, 2, 3]) state = recordPuzzle(state, earned).state;
