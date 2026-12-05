@@ -56,8 +56,9 @@ controls de sota continuen funcionant. Si es diu que no, l'Èlia diu que
 seguim. Si es diu que sí, el jeroglífic es fa amb la pantalla `QuizScreen`
 (un de sol, «Torna a la Remigi TV» per acabar) i, de tornada, en Grau diu si
 s'ha fet correctament (`verdictLine`: resolt; jugada vàlida però curta;
-solució mirada; o deixat a mitges). A la partida sencera n'hi ha com a molt un
-cada 6 moviments (`JEROGLIFIC_GAP`) i el mateix jeroglífic no es torna a oferir
+solució mirada; temps exhaurit; o deixat a mitges). La TV prefereix els
+jeroglífics a les aturades: a la partida sencera n'hi pot haver un cada 2
+moviments (`JEROGLIFIC_GAP`) i el mateix jeroglífic no es torna a oferir
 torn rere torn (sí, en tornar enrere). Al resum, a les errades del jugador que
 fan jeroglífic, l'oferta substitueix el «Ho veus?», i el seu anunci entra al
 guió preparat. Les partides en directe no en tenen.
@@ -68,8 +69,12 @@ quantes fitxes del faristol es poden col·locar. Es poden demanar dues pistes:
 la primera mostra la silueta de les jugades que canvien amb **requadres
 buits** on van les fitxes del faristol; la segona marca amb marc daurat les
 **fitxes de la taula que cal moure**. Una jugada vàlida però curta només
-s'avisa (no es corregeix fitxa a fitxa). Estrelles: **3** sense pistes, **2**
-amb una, **1** amb les dues i **0** si no es resol. Després del veredicte, en
+s'avisa (no es corregeix fitxa a fitxa). Hi ha **30 segons** per resoldre'l
+(`SOLVE_SECONDS`, prop `timeLimit` de `QuizScreen`, rellotge al capçal, vermell
+els darrers 10 s); les pistes es poden demanar mentre corre. Si s'acaba el
+temps, es mostra la solució i el resultat és `temps`. Estrelles, només si es
+resol dins del temps: **3** sense pistes, **2** amb una, **1** amb les dues i
+**0** si no es resol. Després del veredicte, en
 Grau diu les estrelles (`starsLine`) i, si la ratxa de perfectes seguits
 supera el rècord (a partir de 2), el celebra (`recordLine`); l'Èlia anuncia
 les insígnies dels 5, 10 i 25 perfectes (`badgeLine`). Les estrelles només es

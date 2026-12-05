@@ -4081,3 +4081,21 @@ navegador del perfil, la TV i els modes superades en local; captures a 320,
 **Problemes trobats**
 - [2026-12-05] Un e2e de mòbil («entre jornades…») va fallar un cop i després
   va passar 3 de 3: inestable, no regressió.
+
+### TV: jeroglífics amb 30 segons, i el final de partida porta a la TV ✅ Feta (2026-12-05)
+
+Demanat pel jugador: a la revisió de la TV, 30 segons per trobar la resposta,
+amb estrelles només si es resol a temps (3 sense pistes, 2 amb una, 1 amb les
+dues, i les dues pistes disponibles mentre corre el temps); més jeroglífics a
+la TV; i al final de les partides, en lloc de «Fes els jeroglífics», la
+invitació a mirar la partida a la Remigi TV.
+
+- [x] `QuizScreen` amb `timeLimit`: compte enrere al capçal (`role="timer"`);
+      a zero, solució a la vista i resultat `temps` (0 estrelles, veredicte
+      propi d'en Grau).
+- [x] `SOLVE_SECONDS = 30` i `JEROGLIFIC_GAP` de 6 a 2 (`tv/jeroglifics.ts`).
+- [x] `GameOver`: la crida dels jeroglífics ofereix «Mira-la a la Remigi TV»;
+      els jeroglífics continuen anant a la col·lecció del menú.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV i dels jeroglífics superades en local.

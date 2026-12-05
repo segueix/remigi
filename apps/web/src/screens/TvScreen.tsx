@@ -50,6 +50,7 @@ import { detectMissedChances, missKey, type MissedChance, type PuzzleOutcome } f
 import {
   JEROGLIFIC_GAP,
   OFFER_SECONDS,
+  SOLVE_SECONDS,
   badgeLine,
   declineLine,
   offerLine,
@@ -815,7 +816,7 @@ function TvViewer({
         setCaption({ lines: [ask], speaking: 0 });
         if (voice !== 'cap') {
           // Els veredictes possibles, a punt per quan acabi.
-          for (const outcome of ['resolt', 'curt', 'ensenyat'] as const) {
+          for (const outcome of ['resolt', 'curt', 'ensenyat', 'temps'] as const) {
             const line = verdictLine(outcome, miss.tilesUsed, position);
             announcer.current?.prepare(line.text, line.speaker);
           }
@@ -1132,6 +1133,7 @@ function TvViewer({
         onClose={() => finish('abandonat')}
         onResult={finish}
         starMode
+        timeLimit={SOLVE_SECONDS}
       />
     );
   }
@@ -1219,6 +1221,9 @@ function TvViewer({
                 No, segueix
               </button>
             </div>
+            <p className="small">
+              Tindràs {SOLVE_SECONDS} segons per resoldre’l: ★★★ sense pistes, ★★☆ amb una i ★☆☆ amb les dues.
+            </p>
             <p className="muted small">La retransmissió continua sola en {phase.left} s.</p>
           </div>
         </div>

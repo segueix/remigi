@@ -250,6 +250,6 @@ function isMelds(value: unknown): value is Meld[] {
 /**
  * Com ha acabat un jeroglífic fet des de la Remigi TV: resolt (tantes fitxes
  * com la millor jugada), una jugada vàlida però curta, la solució mirada
- * sense resoldre'l, o deixat a mitges.
+ * sense resoldre'l, el temps exhaurit sense resoldre'l, o deixat a mitges.
  */
-export type PuzzleOutcome = 'resolt' | 'curt' | 'ensenyat' | 'abandonat';
+export type PuzzleOutcome = 'resolt' | 'curt' | 'ensenyat' | 'temps' | 'abandonat';
