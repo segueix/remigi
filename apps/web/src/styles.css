@@ -2262,14 +2262,38 @@ button.link.danger {
 }
 
 /*
- * A la TV, la pantalla del jeroglífic i del «Ho veus?» ocupa tota l'alçada:
- * la taula creix fins a baix i no queda cap espai buit sota els botons.
+ * Als reptes de la TV, el feltre rep l'espai disponible abans de mesurar les
+ * fitxes, com a les partides. Quan hi ha moltes jugades, es desplaça el feltre.
  */
 .app-tv .game.quiz {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 2.25rem);
-  min-height: calc(100dvh - 2.25rem);
+  flex: 1;
+  min-height: 0;
+}
+
+.app-tv .quiz > :not(.board-zona) {
+  flex-shrink: 0;
+}
+
+.app-tv .quiz .board {
+  min-height: 0;
+}
+
+.app-tv .quiz-silueta {
+  max-height: min(8rem, 26dvh);
+  overflow: auto;
+}
+
+.app-tv .quiz-silueta-jugada {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+  .app-tv .quiz .board {
+    padding-top: 0.5rem;
+  }
 }
 
 /* ---------- Arrossegar fitxes ---------- */
@@ -7115,7 +7139,7 @@ button.enllac {
  * sobra; el faristol del torn (al mòbil) té alçada fixa; i els avisos (la
  * preparació, el final del resum) floten a sobre de la taula.
  */
-.app-tv:has(.tv) {
+.app-tv:has(.tv, .quiz) {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
@@ -7124,7 +7148,7 @@ button.enllac {
   padding: 0.5rem 0.75rem;
 }
 
-.app-tv:has(.tv) .app-header {
+.app-tv:has(.tv, .quiz) .app-header {
   display: none;
 }
 
@@ -7268,7 +7292,7 @@ button.enllac {
 }
 
 @media (max-width: 560px) {
-  .app-tv:has(.tv) {
+  .app-tv:has(.tv, .quiz) {
     padding-inline: 0.5rem;
   }
 

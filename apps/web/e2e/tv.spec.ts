@@ -46,19 +46,28 @@ test('sense cap partida jugada, la Remigi TV no s’activa (ni hi ha partides de
 });
 
 for (const [repte, nombreFitxes] of [['Ho veus?', 2], ['Jeroglífic', 3]] as const) {
-  test(`la TV continua sola després de les estrelles del «${repte}»`, async ({ page }) => {
+  test(`el «${repte}» ajusta la taula al mòbil i la TV continua sola després de les estrelles`, async ({ page, isMobile }) => {
     test.setTimeout(75_000);
     await senseSo(page);
-    const fitxa = (color: NumberTile['color'], value: number): NumberTile => ({
-      id: `${color}-${value}-a`, kind: 'number', color, value,
+    const fitxa = (color: NumberTile['color'], value: number, copia = 'a'): NumberTile => ({
+      id: `${color}-${value}-${copia}`, kind: 'number', color, value,
     });
     const escala = [7, 8, 9].map((value) => fitxa('red', value));
+    const taula = [
+      escala,
+      ...(['blue', 'orange'] as const).flatMap((color) =>
+        ['a', 'b'].flatMap((copia) => [3, 6].map((inici) =>
+          [inici, inici + 1, inici + 2].map((value) => fitxa(color, value, copia)),
+        )),
+      ),
+      [9, 10, 11].map((value) => fitxa('orange', value)),
+    ];
     const solucio = [10, 11, 12].slice(0, nombreFitxes).map((value) => fitxa('red', value));
     const rival = [10, 11, 12].map((value) => fitxa('blue', value));
     const start: GameState = {
       seed: 1,
       bag: [fitxa('black', 2)],
-      board: [escala],
+      board: taula,
       players: [
         { id: 'p1', name: 'Jugador', kind: 'human', rack: [...solucio, fitxa('black', 1)], hasOpened: true },
         { id: 'p2', name: 'Rival', kind: 'ai', aiLevel: 'easy', rack: rival, hasOpened: true },
@@ -69,7 +78,7 @@ for (const [repte, nombreFitxes] of [['Ho veus?', 2], ['Jeroglífic', 3]] as con
       status: 'playing',
     };
     const partida = {
-      ...archiveEntry({ start, moves: [{ type: 'draw' }, { type: 'play', board: [escala, rival] }] }, 'lliure'),
+      ...archiveEntry({ start, moves: [{ type: 'draw' }, { type: 'play', board: [...taula, rival] }] }, 'lliure'),
       accuracy: 0,
       decisions: 1,
       errors: 1,
@@ -86,6 +95,20 @@ for (const [repte, nombreFitxes] of [['Ho veus?', 2], ['Jeroglífic', 3]] as con
     if (repte === 'Jeroglífic') await page.getByRole('button', { name: 'Sí, el vull fer' }).click({ timeout: 25_000 });
     await expect(page.locator('.quiz-titol')).toHaveText(repte, { timeout: 25_000 });
     await page.getByRole('button', { name: 'Pista: on van les fitxes (una estrella menys)' }).click();
+    if (isMobile) {
+      const encaix = () => page.locator('.quiz .board').evaluate((board) => {
+        const { top, bottom } = board.getBoundingClientRect();
+        return {
+          fitxesReduides: Number(board.style.getPropertyValue('--densitat')) < 1,
+          taulaSencera: board.scrollHeight <= board.clientHeight + 1 && board.scrollWidth <= board.clientWidth + 1,
+          dinsPantalla: top >= 0 && bottom <= window.innerHeight,
+        };
+      });
+      await page.setViewportSize({ width: 360, height: 720 });
+      await expect.poll(encaix).toEqual({ fitxesReduides: true, taulaSencera: true, dinsPantalla: true });
+      await page.setViewportSize({ width: 800, height: 420 });
+      await expect.poll(encaix).toMatchObject({ taulaSencera: true, dinsPantalla: true });
+    }
     for (const { id } of solucio) {
       await page.locator(`.quiz .rack [data-tile="${id}"]`).press('Enter');
       await page.locator('.quiz .board [data-tile="red-9-a"]').press('Enter');

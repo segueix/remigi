@@ -4295,3 +4295,13 @@ dos reptes a Chromium, a l'escriptori i al mòbil.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i una prova a
 Chromium de recuperació de les frases en recarregar, amb Matxa simulat.
+
+### Remigi TV: tauler adaptatiu als reptes ✅ Feta (2026-12-05)
+
+- [x] El tauler dels jeroglífics i del «Ho veus?» rep l'espai disponible
+      de la pantalla perquè hi funcioni el mateix ajust de mides de les partides.
+- [x] En taulers carregats, les fitxes s'encongeixen fins al mínim llegible.
+      La pista llarga i el feltre tenen desplaçament propi quan els cal.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i proves de la TV
+a Chromium, amb 30 fitxes visibles en vertical i en apaïsat als dos reptes.
