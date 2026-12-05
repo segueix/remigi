@@ -214,13 +214,15 @@ export function summaryScript(
   offerOf: (index: number) => Line | null = () => null,
   /** L'explicació de la solució del «Ho veus?» (si n'hi ha). */
   solutionOf: (index: number) => Line | null = () => null,
+  /** Errades que repeteixen la peça d'una d'anterior: no es tornen a preguntar. */
+  repeated: (index: number) => boolean = () => false,
 ): Line[] {
   const script: Line[] = [...intro];
   let position = 0;
   for (const index of highlights.indexes) {
     const jump = skipLine(states, moves, position, index);
     if (jump) script.push(jump);
-    if (highlights.errors.has(index)) {
+    if (highlights.errors.has(index) && !repeated(index)) {
       const before = states[index];
       const offer = offerOf(index);
       script.push(offer ?? challengeLine(displayName(before.players[before.currentPlayer].name), index));

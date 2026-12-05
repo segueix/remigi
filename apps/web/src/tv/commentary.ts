@@ -40,6 +40,11 @@ export interface Line {
    * (en Grau ho analitza amb la jugada a la vista i les fitxes marcades).
    */
   at?: 'abans' | 'durant';
+  /**
+   * Parla de la jugada que s'ha deixat (l'errada): al resum, si la mateixa
+   * peça ja s'ha preguntat en un torn anterior, no es torna a dir.
+   */
+  miss?: boolean;
 }
 
 export interface TurnComment {
@@ -289,6 +294,7 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
         missed = newTiles(before.board, best.board).map((tile) => tile.id);
         lines.push({
           speaker: 'grau',
+          miss: true,
           text: pick(
             [
               `Error! Tenia la sortida a la mà: ${meldsName(fresh)}, ${points} punts.`,
@@ -303,6 +309,7 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
         // Si no surt, pot ser que no ho hagi vist… o que s'ho guardi expressament.
         lines.push({
           speaker: 'elia',
+          miss: true,
           text: pick(
             [
               'Potser no ho ha vist… o potser prefereix reservar-se les fitxes i sortir més endavant amb més força.',
@@ -318,6 +325,7 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
         missed = tiles.map((tile) => tile.id);
         lines.push({
           speaker: 'grau',
+          miss: true,
           text: isFocus
             ? pick(
                 [
@@ -454,6 +462,7 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
         missed = tiles.map((tile) => tile.id);
         lines.push({
           speaker: 'grau',
+          miss: true,
           text: isFocus
             ? pick(
                 [

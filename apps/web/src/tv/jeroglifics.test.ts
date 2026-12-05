@@ -1,7 +1,7 @@
 import type { GameState, Meld, NumberTile, Tile, TileColor } from '@remigi/core';
 import { describe, expect, it } from 'vitest';
 import { step } from './broadcast';
-import { declineLine, offerLine, puzzleOf, verdictLine } from './jeroglifics';
+import { declineLine, errorKind, missFromStep, missedTilesKey, offerLine, puzzleOf, verdictLine } from './jeroglifics';
 
 function t(color: TileColor, value: number, copy = 'a'): NumberTile {
   return { id: `${color}-${value}-${copy}`, kind: 'number', color, value };
@@ -62,3 +62,28 @@ describe('els jeroglífics de la Remigi TV', () => {
     expect(declineLine(0).speaker).toBe('elia');
   });
 });
+
+describe('al resum, «Ho veus?» o jeroglífic segons la mida de l’errada', () => {
+  it('una o dues fitxes del faristol sense remenar la taula: «Ho veus?»', () => {
+    const before = table([t('red', 10), t('blue', 2)], [[t('red', 7, 'b'), t('red', 8, 'b'), t('red', 9, 'b')]]);
+    const drawn = step(before, { type: 'draw' }, 0).step;
+    expect(errorKind(drawn)).toBe('repte');
+    expect(missedTilesKey(drawn)).toBe('red-10-a');
+  });
+
+  it('més de dues fitxes del faristol: jeroglífic, encara que no en surti de puzzleOf', () => {
+    const before = table([t('red', 7), t('red', 8), t('red', 9), t('blue', 2)]);
+    const drawn = step(before, { type: 'draw' }, 0).step;
+    expect(errorKind(drawn)).toBe('jeroglific');
+    const miss = missFromStep(drawn, 1)!;
+    expect(miss.tilesUsed).toBe(3);
+    expect(miss.solution.flat()).toHaveLength(3);
+  });
+
+  it('sense errada no hi ha res a preguntar', () => {
+    const sense = step(table([t('red', 1), t('blue', 5)]), { type: 'draw' }, 0).step;
+    expect(errorKind(sense)).toBeNull();
+    expect(missedTilesKey(sense)).toBeNull();
+  });
+});
+

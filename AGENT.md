@@ -4146,3 +4146,16 @@ amb les fitxes també al mig.
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador del perfil, la TV, els modes, l'inici, la partida del dia i el canvi
 d'app superades en local; captures a 320, 360, 390, 700 i 1280 px.
+### TV: «Ho veus?» només per a errades petites ✅ Feta (2026-12-05)
+
+Demanat pel jugador: el «Ho veus?» només per a jugades de com a molt 2 fitxes
+del faristol sense grans canvis a la taula; la resta, jeroglífics. I la
+mateixa peça no moguda en torns posteriors no es torna a preguntar ni a
+comentar.
+
+- [x] `errorKind`, `missFromStep` i `missedTilesKey` (`tv/jeroglifics.ts`).
+- [x] `Line.miss` a les frases de l'errada; `repeatedAt` i `commentsAt` a la TV.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV i dels jeroglífics superades en local.
+
