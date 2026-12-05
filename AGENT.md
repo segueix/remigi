@@ -4061,3 +4061,23 @@ sota l'altre però amb les tres maneres de jugar a la vista.
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de l'inici, la partida del dia, la TV, els modes, el perfil i el
 canvi d'app superades en local.
+
+### Inici: el dock ordenat en dues columnes ✅ Feta (2026-12-05)
+
+Demanat pel jugador: el dock de l'inici es veia caòtic. Ara el nom (ventall i
+«Remigi») queda a l'esquerra i, a la dreta, una columna amb El Tauler a dalt i
+l'historial i el jugador a sota, també al mòbil.
+
+- [x] `.inici-dock` en columna: `.inici-tauler` a dalt i `.inici-dock-fila`
+      (historial, entrar amb Google i jugador) a sota; el faristol ja no fa
+      salt de línia.
+- [x] Historial com a botó rodó d'icona; al mòbil, «Entra amb Google» només
+      amb la «G» i, per sota de 440 px, el jugador només amb l'avatar.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador del perfil, la TV i els modes superades en local; captures a 320,
+360, 390 i 1280 px sense desbordament.
+
+**Problemes trobats**
+- [2026-12-05] Un e2e de mòbil («entre jornades…») va fallar un cop i després
+  va passar 3 de 3: inestable, no regressió.
