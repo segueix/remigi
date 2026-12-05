@@ -79,8 +79,6 @@ test('a la repetició, la TV s’atura als jeroglífics: si es fa, en Grau diu c
   await expect(page.locator('.quiz-cap')).toContainText(/fitxes per col·locar/);
   await expect(page.locator('.quiz-cap')).toContainText('★★★');
   await expect(page.locator('.quiz .tile.played, .quiz .tile.moved')).toHaveCount(0);
-  // I un compte enrere de 30 segons per resoldre'l.
-  await expect(page.getByRole('timer')).toContainText(/\d+ s/);
 
   // Primera pista: requadres buits on van les fitxes. Segona: què cal moure de la taula.
   await page.getByRole('button', { name: /Pista: on van les fitxes/ }).click();
@@ -90,14 +88,12 @@ test('a la repetició, la TV s’atura als jeroglífics: si es fa, en Grau diu c
   await expect(page.locator('.quiz-cap')).toContainText('★☆☆');
   await expect(page.getByRole('button', { name: /Pista:/ })).toHaveCount(0);
 
-  // Amb les pistes, el rellotge continua: passats els 30 s, la solució a la vista.
-  await expect(page.locator('.quiz-avis')).toContainText('S’ha acabat el temps', { timeout: 45_000 });
-  await expect(page.getByRole('button', { name: 'Comprova la jugada' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Mostra la solució' }).click();
   await page.getByRole('button', { name: 'Torna a la Remigi TV' }).last().click();
 
-  // De tornada a la TV, en Grau diu que s'ha acabat el temps (cap estrella) i la retransmissió continua.
+  // De tornada a la TV, en Grau diu que no l'ha resolt (cap estrella) i la retransmissió continua.
   await expect(page.getByText('REPETICIÓ')).toBeVisible();
-  await expect(page.locator('.tv-frase').first()).toContainText(/temps/i);
+  await expect(page.locator('.tv-frase').first()).toContainText(/no l’has/i);
   await expect(page.locator('.tv-comentaris')).toContainText(/cap estrella|no hi ha estrelles/i);
   await expect(page.getByRole('button', { name: 'Pausa' })).toBeVisible();
 
@@ -142,8 +138,15 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
       await expect(jeroglific).toHaveCount(0);
     } else {
       await expect(repte).toContainText('Ho veus');
+      await expect(repte).toContainText(/(2\d|30) s/);
+      // Una sola pista: les fitxes de la jugada, dibuixades amb marc.
+      await page.getByRole('button', { name: 'Pista' }).click();
+      await expect(page.locator('.tv-faristol .tile.played').first()).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Pista' })).toHaveCount(0);
+      // «Mostra-ho»: la TV fa la solució, ben visible, abans de seguir.
       await page.getByRole('button', { name: 'Mostra-ho' }).click();
       await expect(repte).toHaveCount(0);
+      await expect(page.locator('.tv-estat')).toContainText('La solució', { timeout: 15_000 });
     }
     // D'un moment al següent fins al final, amb la precisió i la partida sencera.
     await page.getByRole('button', { name: 'Pausa' }).click();

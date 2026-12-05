@@ -4099,3 +4099,20 @@ invitació a mirar la partida a la Remigi TV.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de la TV i dels jeroglífics superades en local.
+
+### TV: el «Ho veus?» amb 30 segons i la solució animada ✅ Feta (2026-12-05)
+
+Demanat pel jugador, corregint l'anterior: els jeroglífics de la TV tornen a
+no tenir temps; els 30 segons són per al «Ho veus?» (les jugades que se li han
+escapat). Una sola pista (les fitxes de la jugada, dibuixades), i amb
+«Mostra-ho» o el temps esgotat la TV fa la solució amb les fitxes ampliades que
+es mouen, explicada per en Grau; el que ve després espera que s'acabi.
+
+- [x] `CHALLENGE_SECONDS` 30; `BroadcastStep.solution`; `solutionLine`.
+- [x] Fora el `timeLimit` de `QuizScreen` i el resultat `temps`.
+- [x] Arranjaments de la revisió: l'interludi entre jornades manté el botó de la TV.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV i dels jeroglífics superades en local; captures del «Ho
+veus?» amb pista i de la solució animada.
+

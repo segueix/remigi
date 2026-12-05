@@ -12,7 +12,14 @@ import {
   type Tile,
 } from '@remigi/core';
 import { pickPersonas } from '../game/bots';
-import { EMPTY_MEMORY, commentTurn, type CommentContext, type CommentMemory, type TurnComment } from './commentary';
+import {
+  EMPTY_MEMORY,
+  commentTurn,
+  solutionText,
+  type CommentContext,
+  type CommentMemory,
+  type TurnComment,
+} from './commentary';
 
 /**
  * La retransmissió: la partida que es veu (gravada o en directe), els seus
@@ -68,6 +75,11 @@ export interface BroadcastStep {
   after: GameState;
   move: Move;
   comment: TurnComment;
+  /**
+   * Si el moviment és una errada, la jugada que hi havia: la taula com
+   * quedava i com es diu. El «Ho veus?» del resum l'ensenya animada.
+   */
+  solution?: { board: Meld[]; text: string };
 }
 
 /**
@@ -87,7 +99,8 @@ export function step(
   const after = applyMove(before, move);
   const best = analyse ? bestFor(before, engine) : null;
   const result = commentTurn({ before, after, move, index, best, context }, memory);
-  return { step: { before, after, move, comment: result.comment }, memory: result.memory };
+  const solution = best && result.comment.error ? { board: best.board, text: solutionText(before, best) } : undefined;
+  return { step: { before, after, move, comment: result.comment, solution }, memory: result.memory };
 }
 
 /* ---------- Com es veu cada torn ---------- */

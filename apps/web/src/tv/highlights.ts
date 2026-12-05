@@ -158,8 +158,8 @@ export function summaryIntro(
   return lines;
 }
 
-/** Segons per buscar la jugada abans que la TV l'ensenyi. */
-export const CHALLENGE_SECONDS = 10;
+/** Segons per buscar la jugada abans que la TV l'ensenyi (resolent-la a poc a poc). */
+export const CHALLENGE_SECONDS = 30;
 
 /**
  * La pregunta d'en Grau abans d'una jugada que se t'ha escapat. `seed` (el
@@ -171,6 +171,19 @@ export function challengeLine(name: string, seed = 0): Line {
     `Atura’t, ${name}! En aquest torn es podia fer més. La trobes? ${CHALLENGE_SECONDS} segons.`,
     `${name}, mira bé el faristol i la taula: hi ha una jugada amagada. Tens ${CHALLENGE_SECONDS} segons.`,
     `Ara et toca a tu, ${name}: aquí hi havia una jugada millor. A veure si la veus en ${CHALLENGE_SECONDS} segons.`,
+  ];
+  return { speaker: 'grau', at: 'abans', text: texts[Math.abs(seed) % texts.length] };
+}
+
+/**
+ * En Grau explica la solució del «Ho veus?» mentre la taula la fa, fitxa a
+ * fitxa. `text` és el de `solutionText` («podia baixar…»).
+ */
+export function solutionLine(name: string, text: string, seed = 0): Line {
+  const texts = [
+    `Mira-ho bé: ${name} ${text}.`,
+    `La solució: ${name} ${text}.`,
+    `Era aquesta: ${name} ${text}. Fixa’t com es mouen les fitxes.`,
   ];
   return { speaker: 'grau', at: 'abans', text: texts[Math.abs(seed) % texts.length] };
 }
@@ -189,6 +202,8 @@ export function summaryScript(
   commentsOf: (index: number) => readonly Line[],
   /** Si en aquell moment hi ha un jeroglífic, el seu anunci (substitueix el «Ho veus?»). */
   offerOf: (index: number) => Line | null = () => null,
+  /** L'explicació de la solució del «Ho veus?» (si n'hi ha). */
+  solutionOf: (index: number) => Line | null = () => null,
 ): Line[] {
   const script: Line[] = [...intro];
   let position = 0;
@@ -197,7 +212,10 @@ export function summaryScript(
     if (jump) script.push(jump);
     if (highlights.errors.has(index)) {
       const before = states[index];
-      script.push(offerOf(index) ?? challengeLine(displayName(before.players[before.currentPlayer].name), index));
+      const offer = offerOf(index);
+      script.push(offer ?? challengeLine(displayName(before.players[before.currentPlayer].name), index));
+      const solution = offer ? null : solutionOf(index);
+      if (solution) script.push(solution);
     }
     script.push(...commentsOf(index));
     position = index + 1;
