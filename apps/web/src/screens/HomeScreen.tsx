@@ -8,7 +8,19 @@ import { snapshotHoursText } from '../cloud/snapshot';
 import { GoogleHeaderButton, GoogleMark } from '../components/GoogleAccount';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { TileView } from '../components/TileView';
-import { ChallengeIcon, DailyIcon, FreePlayIcon, HistoryIcon, LeagueIcon, TvIcon } from '../components/icons';
+import {
+  ArrowIcon,
+  ChallengeIcon,
+  CheckIcon,
+  DailyIcon,
+  FlameIcon,
+  FreePlayIcon,
+  HistoryIcon,
+  LeagueIcon,
+  PlayIcon,
+  RankingIcon,
+  TvIcon,
+} from '../components/icons';
 import {
   bestStreak,
   countdownText,
@@ -152,7 +164,7 @@ export function HomeScreen({
   const difficulty = dailyDifficulty(today);
   const nextIn = countdownText(msUntilNextDay());
   const dailyStatus = todayResult
-    ? `${todayResult.won ? '🏆' : '🧩'} ${resultText(todayResult)}`
+    ? `${todayResult.won ? '' : '🧩 '}${resultText(todayResult)}`
     : savedDia
       ? 'A mitges: acaba-la avui'
       : 'Mateixes fitxes per a tothom';
@@ -234,12 +246,16 @@ export function HomeScreen({
           */}
         <div className="inici-destacats">
         <div className="dia-boto mode-dia">
-          <span className="dia-boto-lema">El teu nou divertiment diari, com el Paraulògic o el Wordle</span>
-          <span className="dia-boto-icona" aria-hidden="true">
-            <DailyIcon />
+          <span className="bn-cap">
+            <span className="bn-cap-icona" aria-hidden="true">
+              <DailyIcon />
+            </span>
+            <span className="bn-kicker">Repte diari</span>
           </span>
           <span className="dia-boto-text">
-            <strong className="dia-boto-titol">Partida del dia #{dayNumber(today)}</strong>
+            <strong className="dia-boto-titol">
+              Partida del dia <span className="dia-boto-num">#{dayNumber(today)}</span>
+            </strong>
             <span className="dia-boto-nivell" aria-label={`${difficulty.dayName}: ${difficulty.label}, dificultat ${difficulty.stars} de 5`}>
               {difficulty.dayName} · {difficulty.label}{' '}
               <span className="dia-boto-punts" aria-hidden="true">
@@ -247,7 +263,14 @@ export function HomeScreen({
                 <span className="apagats">{'●'.repeat(5 - difficulty.stars)}</span>
               </span>
             </span>
-            <span className="dia-boto-estat">{dailyStatus}</span>
+            <span className="dia-boto-estat">
+              {todayResult?.won && (
+                <span className="dia-boto-check" aria-hidden="true">
+                  <CheckIcon />
+                </span>
+              )}
+              {dailyStatus}
+            </span>
             <span className="small dia-boto-rellotge">
               {todayResult ? 'Nova partida' : 'Acaba'} en {nextIn} · hora de Barcelona
             </span>
@@ -257,15 +280,17 @@ export function HomeScreen({
             aria-label={`La teva ratxa: ${streak} ${streak === 1 ? 'partida guanyada' : 'partides guanyades'} seguides; la millor, ${best}`}
           >
             <span className="dia-boto-ratxa-num">
-              <span aria-hidden="true">🔥</span> {streak}
+              <span className="dia-boto-flama" aria-hidden="true">
+                <FlameIcon />
+              </span>{' '}
+              {streak}
             </span>
             <span className="dia-boto-ratxa-etiqueta">{streak === 1 ? 'guanyada seguida' : 'guanyades seguides'}</span>
-            <span className="dia-boto-ratxa-millor">millor: {best}</span>
-            {played > 0 && <span className="dia-boto-ratxa-millor">jugats: {played}</span>}
+            <span className="dia-boto-ratxa-millor">
+              Millor: {best}
+              {played > 0 && <> · Jugades: {played}</>}
+            </span>
           </span>
-          <button type="button" className="dia-boto-cta" onClick={onDaily} aria-label="Partida del dia">
-            {todayResult ? 'Resultat' : savedDia ? 'Continua' : 'Juga'}
-          </button>
           <div className="dia-boto-accions">
             <button
               type="button"
@@ -277,9 +302,16 @@ export function HomeScreen({
               <span className="dia-boto-i" aria-hidden="true">i</span> Com funciona
             </button>
             <button type="button" className="dia-boto-enllac" onClick={onDailyRanking}>
-              <span aria-hidden="true">🏆</span> Classificació
+              <span className="dia-boto-enllac-icona" aria-hidden="true">
+                <RankingIcon />
+              </span>{' '}
+              Classificació
             </button>
           </div>
+          <button type="button" className="dia-boto-cta" onClick={onDaily} aria-label="Partida del dia">
+            <span>{todayResult ? 'Resultat' : savedDia ? 'Continua' : 'Juga'}</span>
+            <ArrowIcon />
+          </button>
           {infoOpen && (
             <div className="dia-boto-info" id="dia-info">
               <p>
@@ -298,34 +330,42 @@ export function HomeScreen({
           )}
         </div>
         {/*
-          * La Remigi TV, just sota la partida del dia: les revisions de les teves
-          * partides amb comentaris, i els jeroglífics que donen estrelles.
+          * La Remigi TV, al costat de la partida del dia (al mòbil, a sota): les
+          * revisions de les teves partides amb comentaris, i els jeroglífics que
+          * donen estrelles.
           */}
         <button type="button" className="tv-banner" onClick={onTv} aria-label="Obre la Remigi TV">
-          <span className="tv-banner-icona" aria-hidden="true">
-            <TvIcon />
+          <span className="bn-cap">
+            <span className="bn-cap-icona" aria-hidden="true">
+              <TvIcon />
+            </span>
+            <span className="bn-kicker">Repeticions</span>
           </span>
+          <strong className="tv-banner-titol">Remigi TV</strong>
           <span className="tv-banner-text">
-            <strong>Remigi TV</strong>
-            <small className="tv-banner-curt">
-              {tv.revisions > 0
-                ? `${tv.revisions} ${tv.revisions === 1 ? 'revisió' : 'revisions'} · jeroglífics amb estrelles`
-                : 'S’activa en acabar una partida'}
-            </small>
-            <small className="tv-banner-llarg">
-              {tv.revisions > 0
-                ? `Repassa les teves partides amb l’Èlia i en Grau i fes-ne els jeroglífics per guanyar estrelles · ${tv.revisions} ${tv.revisions === 1 ? 'revisió' : 'revisions'}`
-                : 'S’activarà quan acabis una partida: lliga, partida del dia, repte o lliure.'}
-            </small>
+            {tv.revisions > 0
+              ? 'Repassa les partides amb l’Èlia i en Grau. Resol els jeroglífics per guanyar estrelles.'
+              : 'S’activarà quan acabis una partida: lliga, partida del dia, repte o lliure.'}
           </span>
-          <span className="tv-banner-estrelles" aria-label={`${tv.stars} estrelles`}>
-            <span aria-hidden="true">⭐</span> {tv.stars}
+          <span className="tv-banner-meta">
+            <span className="tv-banner-estrelles" aria-label={`${tv.stars} estrelles`}>
+              <span className="tv-banner-estrella" aria-hidden="true">★</span> {tv.stars}{' '}
+              {tv.stars === 1 ? 'estrella' : 'estrelles'}
+            </span>
+            {tv.revisions > 0 && (
+              <span className="tv-banner-revisions">
+                {tv.revisions} {tv.revisions === 1 ? 'revisió' : 'revisions'}
+              </span>
+            )}
           </span>
           <span className="tv-banner-cta" aria-hidden="true">
-            {tv.revisions > 0 ? 'Mira' : 'Obre'}
+            <PlayIcon />
+            <span>{tv.revisions > 0 ? 'Mira' : 'Obre'}</span>
+            <ArrowIcon />
           </span>
         </button>
         </div>
+        <p className="inici-modes-titol">Altres maneres de jugar</p>
         <div className="inici-modes">
           <button type="button" className="mode-card mode-lliure" onClick={onFree} aria-label="Joc lliure">
             <span className="mode-icona" aria-hidden="true">
@@ -335,7 +375,8 @@ export function HomeScreen({
             <span className="mode-sub">Partida normal</span>
             <span className="mode-estat">{freeStatus}</span>
             <span className="mode-cta" aria-hidden="true">
-              {savedFree ? 'Continua' : 'Juga'}
+              <span>{savedFree ? 'Continua' : 'Juga'}</span>
+              <ArrowIcon />
             </span>
           </button>
 
@@ -344,10 +385,11 @@ export function HomeScreen({
               <ChallengeIcon />
             </span>
             <strong className="mode-titol">Repte</strong>
-            <span className="mode-sub">Unes quantes partides i sumes els punts</span>
+            <span className="mode-sub">Juga unes partides i suma punts</span>
             <span className="mode-estat">{challengeStatus}</span>
             <span className="mode-cta" aria-hidden="true">
-              {current && !isDone(current) ? (savedRepte ? 'Continua' : 'Segueix') : 'Comença'}
+              <span>{current && !isDone(current) ? (savedRepte ? 'Continua' : 'Segueix') : 'Comença'}</span>
+              <ArrowIcon />
             </span>
           </button>
 
@@ -368,7 +410,8 @@ export function HomeScreen({
               )}
               <span className="mode-estat">{leagueStatus}</span>
               <span className="mode-cta" aria-hidden="true">
-                {running ? (savedLliga ? 'Continua' : 'Segueix') : 'Obre'}
+                <span>{running ? (savedLliga ? 'Continua' : 'Segueix') : 'Obre'}</span>
+                <ArrowIcon />
               </span>
             </button>
             <button

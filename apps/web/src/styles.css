@@ -7953,3 +7953,696 @@ button.amb-icona {
     gap: 0.5rem;
   }
 }
+
+/* ---------- Inici: els bàners amb el disseny nou (2026-12-05) ---------- */
+
+/*
+ * Partida del dia (verd fosc), Remigi TV (lila) i les tres maneres de jugar,
+ * que mantenen els seus colors de sempre (vermell, blau i or). Tots amb la
+ * mateixa estructura: un capçal petit amb icona en un quadrat arrodonit, el
+ * títol gran, el text, una línia i el botó amb fletxa. Aquest bloc mana per
+ * damunt dels estils anteriors dels bàners (per això el prefix `.inici`).
+ */
+.inici .inici-taula {
+  --bn-ivori: #fff6e6;
+  --bn-menta: #c5d5c6;
+  --bn-ombra: #092c26;
+}
+
+/* El capçal: icona, «REPTE DIARI» o «REPETICIONS». */
+.inici .inici-taula .bn-cap {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.inici .inici-taula .bn-cap-icona {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 0.55rem;
+}
+
+.inici .inici-taula .bn-cap-icona .icona {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke-width: 1.9;
+}
+
+.inici .inici-taula .bn-kicker {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* La fletxa dels botons. */
+.inici .inici-taula .dia-boto-cta .icona,
+.inici .inici-taula .tv-banner-cta .icona,
+.inici .inici-taula .mode-cta .icona {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  stroke-width: 2;
+}
+
+/* ----- Partida del dia ----- */
+
+.inici .inici-taula .dia-boto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'cap cap'
+    'text ratxa'
+    'accions cta'
+    'info info';
+  align-items: center;
+  gap: 1rem;
+  padding: 1.4rem 1.5rem 1.5rem;
+  border: 1px solid #7b8767;
+  border-radius: 1.6rem;
+  background: #182e28;
+  color: var(--bn-ivori);
+  text-shadow: none;
+  box-shadow: 0 5px 0 var(--bn-ombra), 0 10px 24px rgb(0 0 0 / 0.3);
+}
+
+.inici .inici-taula .dia-boto .bn-cap {
+  grid-area: cap;
+}
+
+.inici .inici-taula .dia-boto .bn-cap-icona {
+  background: #364b3c;
+  color: #ffdda0;
+}
+
+.inici .inici-taula .dia-boto .bn-kicker {
+  color: #f3d9a1;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-text {
+  grid-area: text;
+  gap: 0.35rem;
+  align-self: start;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-titol {
+  font-size: 2.15rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+/* El número del dia, a la cantonada de dalt a la dreta, en una etiqueta. */
+.inici .inici-taula .dia-boto .dia-boto-num {
+  position: absolute;
+  top: 1.3rem;
+  right: 1.5rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.55rem;
+  background: #405345;
+  color: #fff0ca;
+  font-size: 1.05rem;
+  letter-spacing: 0;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-nivell {
+  color: var(--bn-menta);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-punts {
+  margin-left: 0.6rem;
+  color: #eec67c;
+  font-size: 0.75rem;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-estat {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  color: var(--bn-ivori);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-check .icona {
+  display: block;
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #eec67c;
+  stroke-width: 2.4;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-rellotge {
+  color: var(--bn-menta);
+  font-size: 0.88rem;
+}
+
+/* La ratxa: una capsa a la dreta. */
+.inici .inici-taula .dia-boto .dia-boto-ratxa,
+.inici .inici-taula .dia-boto .dia-boto-ratxa.encesa {
+  grid-area: ratxa;
+  align-self: center;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid #546455;
+  border-radius: 0.9rem;
+  background: #293d32;
+  color: var(--bn-ivori);
+  line-height: 1.25;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-ratxa-num {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #ffe1a3;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-flama .icona {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: #f0c276;
+  fill: #f0c276;
+  stroke-width: 1.4;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-ratxa:not(.encesa) .dia-boto-flama {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.inici .inici-taula .dia-boto .dia-boto-ratxa-etiqueta {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-ratxa-millor {
+  color: var(--bn-menta);
+  font-size: 0.88rem;
+  opacity: 1;
+}
+
+/* A sota d'una línia: «Com funciona» i «Classificació» i, a la dreta, el botó. */
+.inici .inici-taula .dia-boto .dia-boto-accions {
+  grid-area: accions;
+  align-self: center;
+  flex-wrap: nowrap;
+  gap: 0.5rem 1rem;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.inici .inici-taula .dia-boto::before {
+  content: '';
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: start;
+  margin-top: -0.6rem;
+  border-top: 1px solid #506156;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-accions,
+.inici .inici-taula .dia-boto .dia-boto-cta {
+  margin-top: 1.2rem;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-enllac {
+  color: var(--bn-ivori);
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-i {
+  width: 1.05rem;
+  height: 1.05rem;
+  border-width: 1.3px;
+  color: var(--bn-menta);
+  font-size: 0.7rem;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-enllac-icona .icona {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: #ecc784;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-cta {
+  grid-area: cta;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-width: 9.5rem;
+  padding: 0.85rem 1.25rem;
+  border-radius: 0.7rem;
+  background: #f5d490;
+  color: #292617;
+  font-size: 1.05rem;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-cta:hover {
+  background: #f8dea8;
+}
+
+.inici .inici-taula .dia-boto .dia-boto-info {
+  grid-area: info;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--bn-ivori);
+}
+
+/* ----- Remigi TV ----- */
+
+.inici .inici-taula .tv-banner,
+.inici .inici-destacats .tv-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 1.4rem 1.5rem 1.5rem;
+  border: 1px solid #80708f;
+  border-radius: 1.6rem;
+  background: #433850;
+  color: var(--bn-ivori);
+  font-weight: 400;
+  text-align: left;
+  text-shadow: none;
+  box-shadow: 0 5px 0 var(--bn-ombra), 0 10px 24px rgb(0 0 0 / 0.3);
+}
+
+.inici .inici-taula .tv-banner:hover {
+  filter: none;
+  background: #4a3e58;
+}
+
+.inici .inici-taula .tv-banner .bn-cap-icona {
+  background: #62536e;
+  color: #f4e3fb;
+}
+
+.inici .inici-taula .tv-banner .bn-kicker {
+  color: #e4d6ed;
+}
+
+.inici .inici-taula .tv-banner-titol {
+  margin-top: 0.4rem;
+  font-size: 2.15rem;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.inici .inici-taula .tv-banner .tv-banner-text {
+  display: block;
+  flex: none;
+  color: #f0e5f4;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.inici .inici-taula .tv-banner-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1.4rem;
+  font-size: 0.88rem;
+}
+
+.inici .inici-taula .tv-banner .tv-banner-estrelles {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bn-ivori);
+  font-weight: 700;
+}
+
+.inici .inici-taula .tv-banner-estrella {
+  color: #f5d490;
+}
+
+.inici .inici-taula .tv-banner-revisions {
+  color: #f0e5f4;
+}
+
+.inici .inici-taula .tv-banner-revisions::before {
+  content: '';
+  display: inline-block;
+  width: 0.25rem;
+  height: 0.25rem;
+  margin-right: 0.6rem;
+  border-radius: 50%;
+  background: #c7b2d1;
+  vertical-align: middle;
+}
+
+.inici .inici-taula .tv-banner .tv-banner-cta {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.85rem 1.25rem;
+  border: 0;
+  border-top: 0;
+  border-radius: 0.7rem;
+  background: #f1e4f6;
+  color: #433850;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: left;
+  box-shadow: none;
+}
+
+.inici .inici-taula .tv-banner .tv-banner-cta > span {
+  flex: 1;
+}
+
+.inici .inici-taula .tv-banner .tv-banner-cta .icona:first-child {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: currentColor;
+}
+
+/* La línia de sobre del botó; l'espai que sobra, a sobre de les estrelles. */
+.inici .inici-taula .tv-banner-meta {
+  margin-top: auto;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid #766781;
+}
+
+/* ----- Les tres maneres de jugar ----- */
+
+.inici .inici-taula .inici-modes-titol {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin: 0.8rem 0 -0.1rem;
+  color: var(--bn-menta);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.inici .inici-taula .inici-modes-titol::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid #527166;
+}
+
+.inici .inici-taula .inici-modes {
+  gap: 1.25rem;
+}
+
+/* Els colors de fons de sempre (vermell, blau, or); la resta, com la maqueta. */
+.inici .inici-taula .mode-card {
+  align-items: stretch;
+  gap: 0;
+  padding: 1.5rem 1.55rem 1.4rem;
+  border: 1px solid color-mix(in srgb, #ffffff 28%, var(--calaix));
+  border-radius: 1.45rem;
+  color: #ffffff;
+  text-align: left;
+  box-shadow: 0 5px 0 var(--bn-ombra), 0 10px 22px rgb(0 0 0 / 0.28);
+}
+
+.inici .inici-taula .mode-card .mode-icona {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.7rem;
+  background: rgb(255 255 255 / 0.16);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.inici .inici-taula .mode-card .mode-icona .icona {
+  width: 1.6rem;
+  height: 1.6rem;
+  stroke-width: 1.9;
+}
+
+.inici .inici-taula .mode-card .mode-titol {
+  margin-top: 1.6rem;
+  font-size: 1.95rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.inici .inici-taula .mode-card .mode-sub {
+  margin-top: 0.55rem;
+  color: #ffffff;
+  font-size: 1rem;
+}
+
+.inici .inici-taula .mode-card.mode-lliga .mode-sub.mode-lliga-nom {
+  font-weight: 700;
+}
+
+/* L'estat, a sota d'una línia, amb un punt al davant. */
+.inici .inici-taula .mode-card .mode-estat,
+.inici .inici-taula .mode-card.mode-lliga .mode-estat {
+  position: relative;
+  margin-top: 1.5rem;
+  padding: 1.5rem 0 0 1.15rem;
+  border-top: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 0;
+  background: none;
+  color: #ffffff;
+  font-size: 0.88rem;
+}
+
+.inici .inici-taula .mode-card .mode-estat::before {
+  content: '';
+  position: absolute;
+  top: calc(1.5rem + 0.4em);
+  left: 0.15rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.inici .inici-taula .mode-card .mode-cta,
+.inici .inici-taula .mode-card.mode-lliga .mode-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding: 0.75rem 1rem;
+  border-radius: 0.6rem;
+  background: rgb(0 0 0 / 0.28);
+  color: #ffffff;
+  font-size: 1.05rem;
+  text-shadow: none;
+}
+
+/* El botó, separat de l'estat encara que la targeta sigui curta. */
+.inici .inici-taula .mode-card .mode-estat {
+  margin-bottom: 1.5rem;
+}
+
+.inici .inici-taula .mode-card-embolcall .mode-info {
+  top: 1.35rem;
+  right: 1.35rem;
+}
+
+/* ----- Mòbil ----- */
+
+@media (max-width: 759px) {
+  .inici .inici-taula .dia-boto {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'cap cap'
+      'text ratxa'
+      'cta cta'
+      'accions accions'
+      'info info';
+    gap: 0.75rem 0.8rem;
+    padding: 1rem 1rem 1.1rem;
+    border-radius: 1.2rem;
+  }
+
+  .inici .inici-taula .dia-boto::before {
+    display: none;
+  }
+
+  .inici .inici-taula .dia-boto .dia-boto-num {
+    top: 0.95rem;
+    right: 1rem;
+    font-size: 0.9rem;
+  }
+
+  .inici .inici-taula .dia-boto .dia-boto-titol {
+    font-size: 1.6rem;
+  }
+
+  .inici .inici-taula .dia-boto .dia-boto-estat {
+    margin-top: 0.15rem;
+    font-size: 1.02rem;
+  }
+
+  .inici .inici-taula .dia-boto .dia-boto-ratxa,
+  .inici .inici-taula .dia-boto .dia-boto-ratxa.encesa {
+    align-self: end;
+    min-width: 0;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .inici .inici-taula .dia-boto .dia-boto-ratxa-num {
+    font-size: 1.5rem;
+  }
+
+  .inici .inici-taula .dia-boto .dia-boto-ratxa-etiqueta {
+    font-size: 0.8rem;
+  }
+
+  .inici .inici-taula .dia-boto .dia-boto-ratxa-millor {
+    font-size: 0.72rem;
+  }
+
+  .inici .inici-taula .dia-boto .dia-boto-accions,
+  .inici .inici-taula .dia-boto .dia-boto-cta {
+    margin-top: 0;
+  }
+
+  .inici .inici-taula .dia-boto .dia-boto-accions {
+    padding-top: 0.7rem;
+    border-top: 1px solid #506156;
+  }
+
+  .inici .inici-taula .dia-boto .dia-boto-cta {
+    min-width: 0;
+    padding: 0.7rem 1rem;
+  }
+
+  .inici .inici-taula .tv-banner,
+  .inici .inici-destacats .tv-banner {
+    gap: 0.55rem;
+    padding: 1rem 1rem 1.1rem;
+    border-radius: 1.2rem;
+  }
+
+  .inici .inici-taula .tv-banner-titol {
+    margin-top: 0.1rem;
+    font-size: 1.6rem;
+  }
+
+  /*
+   * Al mòbil, la TV més baixa perquè les tres maneres de jugar surtin aviat:
+   * sense el text llarg, i les estrelles i el botó en una sola fila.
+   */
+  .inici .inici-taula .tv-banner,
+  .inici .inici-destacats .tv-banner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'cap cap'
+      'titol titol'
+      'meta cta';
+    align-items: center;
+  }
+
+  .inici .inici-taula .tv-banner .bn-cap {
+    grid-area: cap;
+  }
+
+  .inici .inici-taula .tv-banner-titol {
+    grid-area: titol;
+  }
+
+  .inici .inici-taula .tv-banner .tv-banner-text {
+    display: none;
+  }
+
+  .inici .inici-taula .tv-banner-meta {
+    grid-area: meta;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .inici .inici-taula .tv-banner .tv-banner-cta {
+    grid-area: cta;
+    gap: 1rem;
+    padding: 0.6rem 0.9rem;
+  }
+
+  .inici .inici-taula .inici-modes-titol {
+    margin-top: 0.4rem;
+    font-size: 0.72rem;
+  }
+}
+
+/* Al mòbil, les tres targetes de costat i compactes: icona, títol, estat i botó. */
+@media (max-width: 560px) {
+  .inici .inici-taula .inici-modes {
+    gap: 0.45rem;
+  }
+
+  .inici .inici-taula .mode-card {
+    padding: 0.75rem 0.6rem 0.7rem;
+    border-radius: 0.9rem;
+  }
+
+  .inici .inici-taula .mode-card .mode-icona {
+    width: 2.3rem;
+    height: 2.3rem;
+    border-radius: 0.55rem;
+  }
+
+  .inici .inici-taula .mode-card .mode-icona .icona {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+
+  .inici .inici-taula .mode-card .mode-titol {
+    margin-top: 0.6rem;
+    font-size: 1.05rem;
+  }
+
+  .inici .inici-taula .mode-card .mode-sub {
+    margin-top: 0.25rem;
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+
+  .inici .inici-taula .mode-card .mode-estat,
+  .inici .inici-taula .mode-card.mode-lliga .mode-estat {
+    margin: 0.55rem 0 0.6rem;
+    padding: 0.5rem 0 0;
+    font-size: 0.7rem;
+  }
+
+  .inici .inici-taula .mode-card .mode-estat::before {
+    display: none;
+  }
+
+  .inici .inici-taula .mode-card .mode-cta,
+  .inici .inici-taula .mode-card.mode-lliga .mode-cta {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.85rem;
+  }
+
+  .inici .inici-taula .mode-card .mode-cta .icona {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
+  .inici .inici-taula .mode-card-embolcall .mode-info {
+    top: 0.45rem;
+    right: 0.35rem;
+  }
+}
