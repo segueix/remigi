@@ -3,6 +3,7 @@ import { movedBoardTileIds } from '../game/missedChances';
 import type { TvOrigin } from './archive';
 import { deName, displayName, listJoin, meldsName, tileName, tilesName, tilesOrCount } from './describe';
 import { SHORT_PLAY_MARGIN, accuracyPercent, judgeTurn } from './judge';
+import { pickVariant } from './variety';
 
 export { SHORT_PLAY_MARGIN };
 
@@ -117,10 +118,8 @@ export interface TurnFacts {
   context?: CommentContext;
 }
 
-/** Tria una variant de manera determinista. */
-function pick<T>(options: readonly T[], seed: number): T {
-  return options[Math.abs(seed) % options.length];
-}
+/** Tria una variant de manera determinista (amb la sal de la partida: vegeu `variety.ts`). */
+const pick = pickVariant;
 
 const meldKey = (meld: Meld) =>
   meld
@@ -223,6 +222,11 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
           `Benvinguts a la Remigi TV! Avui repassem ${what} de ${focusName}, contra ${listJoin(rivals)}. Comença ${name}.`,
           `Bones, i benvinguts a la Remigi TV! Tenim ${what} de ${focusName}: a la taula, ${listJoin(rivals)} i ${focusName}. Obre el joc ${name}.`,
           `Comença la Remigi TV, i avui la protagonista és ${what} de ${focusName}, contra ${listJoin(rivals)}. Surt ${name}.`,
+          `Llums, càmera i fitxes! A la Remigi TV, ${what} de ${focusName}, contra ${listJoin(rivals)}. Obre ${name}.`,
+          `Hola a tothom i benvinguts! Sobre el tapet, ${what} de ${focusName}. Rivals: ${listJoin(rivals)}. El primer torn és ${deName(name)}.`,
+          `Aquí la Remigi TV. Avui ens toca ${what} de ${focusName}, i davant hi té ${listJoin(rivals)}. Comença ${name}.`,
+          `Bon dia, bona tarda o bona nit, segons quan ens mireu! Repassem ${what} de ${focusName}, contra ${listJoin(rivals)}. Surt ${name}.`,
+          `Tenim partida! Repassem ${what} de ${focusName}, amb ${listJoin(rivals)} a la taula. Les fitxes ja estan repartides i comença ${name}.`,
         ],
         before.seed,
       ),
@@ -235,6 +239,10 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
           `${focusName}, mirarem amb lupa cada jugada teva: les bones i les que s’han escapat. Des d’aquí veiem tots els faristols.`,
           `Repassarem la partida torn a torn, ${focusName}. Quan hi hagi una jugada millor, t’ho direm: així s’aprèn.`,
           `Veiem totes les mans, també les dels rivals de ${focusName}. A veure quantes jugades se’ns escapen.`,
+          `${focusName}, avui fem de lupa: cada torn, si hi havia alguna cosa millor, us ho direm.`,
+          `Des de la grada tenim avantatge, ${focusName}: veiem tots els faristols. Comptarem les jugades bones i les que s’escapen.`,
+          `Aquesta partida té història, ${focusName}. Anirem a poc a poc, que les millors jugades sovint s’amaguen.`,
+          `Prepara’t, ${focusName}: no et perdonarem cap descuit. Però tampoc no ens deixarem cap jugada bona per aplaudir.`,
         ],
         before.seed >> 3,
       ),
@@ -249,6 +257,9 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
           `Benvinguts a la Remigi TV! Avui juguen ${listJoin(names)}. Comença ${name}.`,
           `Bones, i benvinguts a la Remigi TV! A la taula, ${listJoin(names)}. Obre el joc ${name}.`,
           `Comença la retransmissió de la Remigi TV. S’asseuen a la taula ${listJoin(names)}, i surt ${name}.`,
+          `Hola i benvinguts a la Remigi TV! Partida a ${names.length}: ${listJoin(names)}. Comença ${name}.`,
+          `Llums enceses a la Remigi TV! Juguen ${listJoin(names)}, i el primer torn és ${deName(name)}.`,
+          `Aquí comença una nova partida de la Remigi TV, amb ${listJoin(names)}. Obre ${name}.`,
         ],
         before.seed,
       ),
@@ -261,6 +272,9 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
           'Des d’aquí veiem tots els faristols, però ells no veuen els dels altres. A veure qui fa la sortida primer.',
           'Nosaltres ho veiem tot, ells només el seu faristol. Primer de tot, cal trobar els trenta punts de la sortida.',
           'Catorze fitxes per cap. Des de la grada veiem totes les mans: ja direm qui s’equivoca.',
+          'Partida nova, fitxes noves. Des d’aquí ho veiem tot: ja avisarem quan algú es deixi una jugada.',
+          'Primer objectiu de tothom: els trenta punts de la sortida. A veure qui els troba abans.',
+          'Comença el ball de fitxes. Nosaltres veiem totes les mans, i això sempre dona joc.',
         ],
         before.seed >> 3,
       ),
@@ -284,6 +298,10 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
                 `${name} decideix robar.`,
                 `${name} allarga la mà cap al sac.`,
                 `${name} ho mira una estona… i roba.`,
+                `${name} s’ho rumia, però acaba robant.`,
+                `${name} tria el sac.`,
+                `Torn ${deName(name)}: roba.`,
+                `${name} no baixa res i roba una fitxa.`,
               ],
               seed,
             ),
@@ -302,6 +320,9 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
               `Ull: la sortida hi era, ${meldsName(fresh)}, ${points} punts, i no l’ha feta.`,
               `Hi havia sortida: ${meldsName(fresh)}. Sumaven ${points} punts.`,
               `Amb ${meldsName(fresh)} tenia ${points} punts: la sortida era seva, i l’ha deixada passar.`,
+              `Quina llàstima: ${meldsName(fresh)} i ${points} punts. La sortida era a tocar.`,
+              `Des de la grada ho vèiem clar: ${meldsName(fresh)}, ${points} punts, sortida feta. Però no.`,
+              `La sortida hi era i no ha sortit: ${meldsName(fresh)}, ${points} punts.`,
             ],
             seed,
           ),
@@ -316,6 +337,9 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
               'Qui sap si és un descuit o una estratègia: hi ha qui s’estima més no ensenyar el joc tan aviat.',
               'O no ho ha vist, o s’ho reserva. Esperar també és jugar, però té un preu: el faristol s’omple.',
               'Pot ser que no hagi trobat la combinació, o que vulgui guardar-se-la per a un moment millor.',
+              'Potser és un descuit, o potser una estratègia: guardar-se les fitxes i no donar pistes als rivals.',
+              'No sabem si no ho ha vist o si s’ho reserva, però cada torn sense sortir pesa.',
+              'Descuit o estratègia? Hi ha qui prefereix guardar el joc per sorprendre més tard.',
             ],
             seed >> 1,
           ),
@@ -335,6 +359,10 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
                   `${name}, aquesta se t’ha escapat: ${text}.`,
                   `Mira-ho bé, ${name}: ${text}. La propera la veuràs.`,
                   `Aquí, ${name}, no calia robar: ${text}.`,
+                  `${name}, la tenies: ${text}. Robar no era l’única opció.`,
+                  `Ui, ${name}: ${text}. Aquesta et l’apuntem per a la propera.`,
+                  `Una de les bones, ${name}: ${text}. Val la pena repassar-la.`,
+                  `${name}, abans d’anar al sac, mira-ho dues vegades: ${text}.`,
                 ],
                 seed,
               )
@@ -348,6 +376,10 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
               `Llàstima: ${text}.`,
               `Des de la grada es veia clar: ${text}.`,
               `Roba, però no calia: ${text}.`,
+              `Ai, ai, ai: ${text}.`,
+              `S’ho ha deixat a la mà: ${text}.`,
+              `Una oportunitat que vola: ${text}.`,
+              `El sac no era l’única opció: ${text}.`,
             ],
             seed,
           ),
@@ -373,6 +405,10 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
             `${name} no pot baixar res: roba una fitxa.`,
             `Res a fer per a ${name}: roba.`,
             `${name} ho mira per números i per colors, però no hi ha res: al sac.`,
+            `Faristol sense sortida per a ${name}: roba.`,
+            `${name} no troba res a fer i roba.`,
+            `Tot ben mirat, ${name} no té res: cap al sac.`,
+            `Torn tranquil per a ${name}: roba.`,
           ],
           seed,
         ),
@@ -396,6 +432,9 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
             `Ja hi és: ${name} surt amb ${meldsName(fresh)}, ${points} punts.`,
             `${name} obre el joc amb ${meldsName(fresh)}. Són ${points} punts.`,
             `Primera jugada ${deName(name)}: ${meldsName(fresh)}, ${points} punts.`,
+            `${name} ja és dins: ${meldsName(fresh)}, ${points} punts.`,
+            `I ara sí, sortida! ${name} baixa ${meldsName(fresh)}: ${points} punts.`,
+            `${name} trenca el gel amb ${meldsName(fresh)}, ${points} punts.`,
           ],
           seed,
         ),
@@ -404,7 +443,14 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
         lines.push({
           speaker: 'grau',
           text: pick(
-            ['Una sortida de luxe!', 'Quina manera d’entrar a la partida!', 'Molts punts de cop: això fa por als rivals.', 'Sortida contundent!'],
+            [
+              'Una sortida de luxe!',
+              'Quina manera d’entrar a la partida!',
+              'Molts punts de cop: això fa por als rivals.',
+              'Sortida contundent!',
+              'Això és entrar per la porta gran.',
+              'Una sortida d’aquestes no es veu cada dia.',
+            ],
             seed,
           ),
         });
@@ -430,6 +476,10 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
             `Torn ${deName(name)}: ${what}${tail}.${joker}`,
             `Ara ${name} col·loca ${what}${tail}.${joker}`,
             `${name} no s’ho pensa gaire: ${what}${tail}.${joker}`,
+            `${name} mou fitxa: ${what}${tail}.${joker}`,
+            `Bona estona de reflexió, i ${name} baixa ${what}${tail}.${joker}`,
+            `Cap a la taula: ${name} hi posa ${what}${tail}.${joker}`,
+            `${name} aprofita el torn: ${what}${tail}.${joker}`,
           ],
           seed,
         ),
@@ -446,6 +496,9 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
             `Final! ${name} buida el faristol i guanya la partida!`,
             `Ja està! ${name} no té cap fitxa més: victòria!`,
             `I ${name} tanca la partida. Guanya!`,
+            `S’ha acabat! ${name} es desfà de l’última fitxa i s’endú la partida.`,
+            `Faristol buit per a ${name}! Partida guanyada.`,
+            `I la victòria és ${deName(name)}! Ni una fitxa a la mà.`,
           ],
           seed,
         ),
@@ -469,6 +522,8 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
                   `Bé, ${name}, però en podies baixar ${best.tilesUsed} en lloc de ${played.length}: ${text}.`,
                   `${name}, hi havia més: ${text}. Eren ${best.tilesUsed} fitxes.`,
                   `Bona idea, ${name}, però es podia anar més lluny: ${text}.`,
+                  `No està malament, ${name}, però ${text}.`,
+                  `Vas bé, ${name}, però et quedes curt: ${text}.`,
                 ],
                 seed,
               )
@@ -479,6 +534,8 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
               `Correcte, però hi havia més: ${text}.`,
               `Es queda curt: ${text}. Hauria baixat ${best.tilesUsed} fitxes.`,
               `No està malament, però ${text}.`,
+              `Bona, però incompleta: ${text}.`,
+              `Hi havia més suc: ${text}.`,
             ],
             seed,
           ),
@@ -498,6 +555,9 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
             'Impecable. Això és llegir bé la taula.',
             'Cap fitxa de més ni de menys: perfecte.',
             `${name} ho ha vist tot. Molt bé!`,
+            'Jugada rodona: no sobra res al faristol que es pogués baixar.',
+            `Aplaudiments per a ${name}: ho ha trobat tot.`,
+            'Lectura perfecta de la taula.',
             ...(isFocus ? [`Així es fa, ${name}: no t’has deixat res.`] : []),
           ],
           seed,
@@ -518,6 +578,7 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
                   `Atenció: a ${name} només li queda una fitxa, ${tileName(rack[0])}.`,
                   `${name} es queda amb una sola fitxa: ${tileName(rack[0])}. És a un pas de guanyar.`,
                   `Una fitxa a la mà ${deName(name)}, ${tileName(rack[0])}. Els rivals han de córrer!`,
+                  `Última fitxa per a ${name}: ${tileName(rack[0])}. Algú ho pot evitar?`,
                 ],
                 seed,
               )
@@ -526,6 +587,7 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
                   `Compte, a ${name} només li queden ${left} fitxes: ${tilesName(rack)}.`,
                   `${name} ja només té ${left} fitxes: ${tilesName(rack)}.`,
                   `La partida s’escalfa: ${left} fitxes per a ${name}, ${tilesName(rack)}.`,
+                  `${name} s’acosta al final: ${left} fitxes, ${tilesName(rack)}.`,
                 ],
                 seed,
               ),
@@ -550,6 +612,7 @@ export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment:
           `Un secret que els rivals no saben: ${name} té un joker amagat.`,
           `Ningú més ho sap, però ${name} s’amaga un joker.`,
           `Ull al faristol ${deName(name)}: hi ha un joker esperant el seu moment.`,
+          `Des d’aquí ho veiem: ${name} té un joker guardat per a l’ocasió.`,
         ],
         seed,
       ),
@@ -619,6 +682,8 @@ export function summary(state: GameState, seed = 0): string {
             `Va al davant ${leaders[0]}, amb ${plural(fewest, 'fitxa', 'fitxes')}.`,
             `Qui té menys fitxes és ${leaders[0]}: ${fewest}.`,
             `${leaders[0]} lidera, amb ${plural(fewest, 'fitxa', 'fitxes')} a la mà.`,
+            `Ara mateix, ${leaders[0]} és qui va millor: ${plural(fewest, 'fitxa', 'fitxes')}.`,
+            `Al capdavant hi ha ${leaders[0]}, amb ${plural(fewest, 'fitxa', 'fitxes')}.`,
           ],
           seed,
         )

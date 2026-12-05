@@ -3,6 +3,7 @@ import type { Moment } from './accuracy';
 import type { TvOrigin } from './archive';
 import type { Line } from './commentary';
 import { displayName, listJoin } from './describe';
+import { pickVariant } from './variety';
 
 /**
  * El resum d'una partida del jugador a la Remigi TV: en lloc de tota la
@@ -110,12 +111,19 @@ export function skipLine(states: readonly GameState[], moves: readonly Move[], f
     return `${name} ${listJoin(acts)}`;
   });
   const count = to - from;
-  const opening = [
-    count === 1 ? 'Passem un torn endavant' : `Passem ${count} torns endavant`,
-    count === 1 ? 'Avancem un torn' : `Avancem ${count} torns`,
-    count === 1 ? 'Fem un petit salt, d’un torn' : `Fem un salt de ${count} torns`,
-    count === 1 ? 'Saltem un torn' : `Ens saltem ${count} torns`,
-  ][from % 4];
+  const opening = pickVariant(
+    [
+      count === 1 ? 'Passem un torn endavant' : `Passem ${count} torns endavant`,
+      count === 1 ? 'Avancem un torn' : `Avancem ${count} torns`,
+      count === 1 ? 'Fem un petit salt, d’un torn' : `Fem un salt de ${count} torns`,
+      count === 1 ? 'Saltem un torn' : `Ens saltem ${count} torns`,
+      count === 1 ? 'Un torn més tard' : `${count} torns més tard`,
+      count === 1 ? 'Correm un torn' : `Correm ${count} torns`,
+      count === 1 ? 'Anem al torn següent' : `Fem via: ${count} torns`,
+      count === 1 ? 'Seguim, un torn endavant' : `Seguim, ${count} torns endavant`,
+    ],
+    from,
+  );
   return { speaker: 'elia', at: 'abans', text: `${opening}: ${listJoin(parts)}.` };
 }
 
@@ -143,8 +151,12 @@ export function summaryIntro(
     `Benvinguts al resum de la Remigi TV! Repassem ${ORIGIN_PHRASES[origin]} de ${name}, contra ${listJoin(rivals)}: només els moments que expliquen la partida.`,
     `Hola i benvinguts a la Remigi TV! Avui, el resum de ${ORIGIN_PHRASES[origin]} de ${name}, contra ${listJoin(rivals)}. Anem directes als moments clau.`,
     `Comença el resum de la Remigi TV: ${ORIGIN_PHRASES[origin]} de ${name}, amb ${listJoin(rivals)} a la taula. Només el que val la pena veure.`,
+    `Benvinguts a la Remigi TV! Avui, en resum, ${ORIGIN_PHRASES[origin]} de ${name}, contra ${listJoin(rivals)}. Sense torns de farciment.`,
+    `Aquí la Remigi TV, amb el resum de ${ORIGIN_PHRASES[origin]} de ${name}. Rivals: ${listJoin(rivals)}. Anem al gra.`,
+    `Hola de nou! Repassem ${ORIGIN_PHRASES[origin]} de ${name}, contra ${listJoin(rivals)}, i ens aturem on hi ha alguna cosa a dir.`,
+    `Tenim resum: ${ORIGIN_PHRASES[origin]} de ${name}, amb ${listJoin(rivals)}. Els moments clau, un darrere l’altre.`,
   ];
-  const lines: Line[] = [{ speaker: 'elia', at: 'abans', text: welcome[Math.abs(start.seed) % welcome.length] }];
+  const lines: Line[] = [{ speaker: 'elia', at: 'abans', text: pickVariant(welcome, start.seed) }];
   lines.push({
     speaker: 'grau',
     at: 'abans',
@@ -171,8 +183,11 @@ export function challengeLine(name: string, seed = 0): Line {
     `Atura’t, ${name}! En aquest torn es podia fer més. La trobes? ${CHALLENGE_SECONDS} segons.`,
     `${name}, mira bé el faristol i la taula: hi ha una jugada amagada. Tens ${CHALLENGE_SECONDS} segons.`,
     `Ara et toca a tu, ${name}: aquí hi havia una jugada millor. A veure si la veus en ${CHALLENGE_SECONDS} segons.`,
+    `Pausa, ${name}! Aquí es podia jugar millor. Ho veus? ${CHALLENGE_SECONDS} segons.`,
+    `${name}, repte ràpid: en aquest torn hi havia una jugada millor. Tens ${CHALLENGE_SECONDS} segons per trobar-la.`,
+    `Alto aquí, ${name}. Hi ha una jugada que se t’ha escapat: la veus? Tens ${CHALLENGE_SECONDS} segons.`,
   ];
-  return { speaker: 'grau', at: 'abans', text: texts[Math.abs(seed) % texts.length] };
+  return { speaker: 'grau', at: 'abans', text: pickVariant(texts, seed) };
 }
 
 /** En Grau, quan l'espectador ha trobat la jugada del «Ho veus?». */
@@ -181,8 +196,11 @@ export function challengeSolvedLine(seed = 0): Line {
     'Molt bé! L’has trobada: aquesta era la jugada.',
     'Exacte! Ho has vist: aquesta era la jugada que hi havia.',
     'Bravo! Jugada trobada a temps.',
+    'Ben vist! Aquesta era la jugada.',
+    'Així es fa: jugada trobada.',
+    'Molt bé! Ara sí que l’has vista.',
   ];
-  return { speaker: 'grau', at: 'abans', text: texts[Math.abs(seed) % texts.length] };
+  return { speaker: 'grau', at: 'abans', text: pickVariant(texts, seed) };
 }
 
 /**
@@ -194,8 +212,10 @@ export function solutionLine(name: string, text: string, seed = 0): Line {
     `Mira-ho bé: ${name} ${text}.`,
     `La solució: ${name} ${text}.`,
     `Era aquesta: ${name} ${text}. Fixa’t com es mouen les fitxes.`,
+    `Ho veiem a poc a poc: ${name} ${text}.`,
+    `Aquí la tens: ${name} ${text}.`,
   ];
-  return { speaker: 'grau', at: 'abans', text: texts[Math.abs(seed) % texts.length] };
+  return { speaker: 'grau', at: 'abans', text: pickVariant(texts, seed) };
 }
 
 /**

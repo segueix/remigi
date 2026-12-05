@@ -64,7 +64,16 @@ import {
   verdictLine,
 } from '../tv/jeroglifics';
 import { StarsPanel } from '../components/StarsPanel';
-import { loadStars, recordPuzzle, saveStars, starsFor, type StarResult, type StarState } from '../tv/stars';
+import {
+  MAX_STARS,
+  loadStars,
+  recordPuzzle,
+  saveStars,
+  starsFor,
+  type PuzzleKind,
+  type StarResult,
+  type StarState,
+} from '../tv/stars';
 import { syncStars } from '../cloud/starSync';
 import { useCloudContext } from '../cloud/useCloud';
 import { QuizScreen } from './QuizScreen';
@@ -73,6 +82,7 @@ import { useTileFlight } from '../tv/useTileFlight';
 import { EMPTY_MEMORY, type CommentContext, type CommentMemory, type Line } from '../tv/commentary';
 import { replayStates, type Recording } from '../tv/recording';
 import { MATXA, createAnnouncer, fetchAudioLocally, type Announcer, type VoiceMode } from '../tv/veus';
+import { setVarietySalt } from '../tv/variety';
 
 /**
  * La Remigi TV: partides de Remigi retransmeses amb comentaris, com la Lliga
@@ -189,8 +199,8 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
   }, [uid]);
 
   /* Un jeroglífic de la repetició acabat: estrelles, ratxa i, amb compte, la classificació. */
-  const awardStars = (outcome: PuzzleOutcome, hints: number): StarResult => {
-    const result = recordPuzzle(current.current, starsFor(outcome, hints));
+  const awardStars = (outcome: PuzzleOutcome, hints: number, kind: PuzzleKind = 'jeroglific'): StarResult => {
+    const result = recordPuzzle(current.current, starsFor(outcome, hints, kind), MAX_STARS[kind]);
     keep(result.state);
     if (uid) sync(uid);
     return result;
@@ -242,6 +252,8 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
       return;
     }
     setNotice('');
+    /* Cada partida, comentaris seus: la llavor tria les variants de les frases. */
+    setVarietySalt(recording.start.seed);
     const focus = focusOf(recording);
     if (mode === 'sencera' || !focus) {
       setSource({ kind: 'arxiu', entry, recording, mode: 'sencera' });
@@ -521,14 +533,15 @@ function TvViewer({
   onExit(): void;
   onFullGame?(): void;
   /** Un jeroglífic de la repetició acabat: se n'apunten les estrelles (vegeu `tv/stars.ts`). */
-  onPuzzleDone(outcome: PuzzleOutcome, hints: number): StarResult;
+  onPuzzleDone(outcome: PuzzleOutcome, hints: number, kind?: PuzzleKind): StarResult;
 }) {
   const live = source.kind === 'directe';
   const store = safeStorage();
-  const start = useMemo<GameState>(
-    () => (source.kind === 'arxiu' ? source.recording.start : newLiveGame(source.players)),
-    [source],
-  );
+  const start = useMemo<GameState>(() => {
+    const game = source.kind === 'arxiu' ? source.recording.start : newLiveGame(source.players);
+    setVarietySalt(game.seed);
+    return game;
+  }, [source]);
   const engine = useRef<RemigiEngine>(createEngine());
   /* Si és una partida del jugador, la retransmissió és la seva (vegeu `CommentContext`). */
   const plan = source.kind === 'arxiu' ? source.plan : undefined;
@@ -988,13 +1001,13 @@ function TvViewer({
           solved = result.solved;
           /*
            * Com als jeroglífics, s'apunta sempre (també sense resoldre, amb 0
-           * estrelles, que trenca la ratxa): 3 sense la pista, 2 amb.
+           * estrelles, que trenca la ratxa): 2 sense la pista, 1 amb.
            */
-          const stars = puzzleDone.current(solved ? 'resolt' : 'ensenyat', result.hints);
+          const stars = puzzleDone.current(solved ? 'resolt' : 'ensenyat', result.hints, 'repte');
           if (solved) {
             await say([
               challengeSolvedLine(position),
-              starsLine(stars.earned, position),
+              starsLine(stars.earned, position, 'repte'),
               ...(stars.newRecord ? [recordLine(stars.state.streak, position)] : []),
               ...(stars.badge !== null ? [badgeLine(stars.badge, position)] : []),
             ]);
