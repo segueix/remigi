@@ -2239,10 +2239,13 @@ button.link.danger {
   }
 }
 
+/* Sense moviment: el resultat surt quiet i sencer, i el treu el temporitzador. */
 @media (prefers-reduced-motion: reduce) {
   .quiz-encert-estrelles,
   .quiz-encert-estrella {
-    animation-duration: 0.01s;
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }
 

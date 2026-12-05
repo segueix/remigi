@@ -962,9 +962,12 @@ function TvViewer({
           setChallenge(null);
           if (cancelled) return;
           solved = result.solved;
+          /*
+           * Com als jeroglífics, s'apunta sempre (també sense resoldre, amb 0
+           * estrelles, que trenca la ratxa): 3 sense la pista, 2 amb.
+           */
+          const stars = puzzleDone.current(solved ? 'resolt' : 'ensenyat', result.hints);
           if (solved) {
-            // Trobada a temps: estrelles, com als jeroglífics (3 sense la pista, 2 amb).
-            const stars = puzzleDone.current('resolt', result.hints);
             await say([
               challengeSolvedLine(position),
               starsLine(stars.earned, position),
