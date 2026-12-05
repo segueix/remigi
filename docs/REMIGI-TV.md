@@ -42,9 +42,11 @@ perquè no s'han analitzat tots els torns.
 
 **Ho veus?** Abans de cada errada del jugador, la TV s'atura 30 segons
 (`CHALLENGE_SECONDS`) amb el faristol i la taula d'aquell moment perquè la
-busqui. Hi ha una sola pista («💡 Pista»): marca les fitxes de la jugada,
-dibuixades (les del faristol que baixen i, amb marc daurat, les de la taula
-que s'han de moure). Amb «Mostra-ho» o quan s'acaba el temps, la TV fa la
+busqui **movent les fitxes**: s'obre la pantalla dels jeroglífics
+(`QuizScreen` amb `challenge`), sense cap fitxa marcada, amb el compte enrere
+al capçal i una sola pista («💡 Pista»: requadres buits on van les fitxes del
+faristol). Si la troba, en Grau ho celebra (`challengeSolvedLine`). Amb
+«Mostra la solució» o quan s'acaba el temps, es torna a la TV, que fa la
 **solució** (`BroadcastStep.solution`, la millor jugada del motor) com una
 jugada: fitxes ampliades que es mouen grup a grup (`movePlan`), mentre en Grau
 l'explica (`solutionLine`, també al guió preparat). Fins que no s'acaba no es

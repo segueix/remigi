@@ -130,21 +130,22 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
     await expect(page.locator('.tv-frase').first()).toContainText('la partida lliure de Jugador');
     // Abans d'una jugada que se li ha escapat, la TV s'atura: un jeroglífic (si
     // la jugada en fa) o el «Ho veus?» perquè la busqui.
-    const repte = page.locator('.tv-repte');
+    const repte = page.locator('.quiz-cap', { hasText: 'Ho veus' });
     const jeroglific = page.locator('.tv-jeroglific');
     await expect(repte.or(jeroglific)).toBeVisible({ timeout: 90_000 });
     if (await jeroglific.isVisible()) {
       await page.getByRole('button', { name: 'No, segueix' }).click();
       await expect(jeroglific).toHaveCount(0);
     } else {
-      await expect(repte).toContainText('Ho veus');
-      await expect(repte).toContainText(/(2\d|30) s/);
-      // Una sola pista: les fitxes de la jugada, dibuixades amb marc.
-      await page.getByRole('button', { name: 'Pista' }).click();
-      await expect(page.locator('.tv-faristol .tile.played').first()).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Pista' })).toHaveCount(0);
-      // «Mostra-ho»: la TV fa la solució, ben visible, abans de seguir.
-      await page.getByRole('button', { name: 'Mostra-ho' }).click();
+      // Es busca movent les fitxes, amb 30 segons i cap fitxa marcada.
+      await expect(page.getByRole('timer')).toContainText(/(2\d|30) s/);
+      await expect(page.locator('.quiz .tile.played, .quiz .tile.moved')).toHaveCount(0);
+      // Una sola pista: requadres buits on van les fitxes del faristol.
+      await page.getByRole('button', { name: 'Pista: on van les fitxes' }).click();
+      await expect(page.locator('.quiz-silueta .quiz-buit').first()).toBeVisible();
+      await expect(page.getByRole('button', { name: /Pista/ })).toHaveCount(0);
+      // Sense resoldre-ho, la TV fa la solució, ben visible, abans de seguir.
+      await page.getByRole('button', { name: 'Mostra la solució' }).click();
       await expect(repte).toHaveCount(0);
       await expect(page.locator('.tv-estat')).toContainText('La solució', { timeout: 15_000 });
     }

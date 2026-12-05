@@ -41,6 +41,7 @@ import {
   CHALLENGE_SECONDS,
   challengeLine,
   solutionLine,
+  challengeSolvedLine,
   selectHighlights,
   skipLine,
   summaryIntro,
@@ -400,11 +401,6 @@ type Phase =
       kind: 'repte';
       left: number;
       ask: Line;
-      /**
-       * La pista (una sola): les fitxes dibuixades amb marc, les del faristol
-       * que baixen i les de la taula que s'han de moure. Null si no s'ha demanat.
-       */
-      hint: { rack: ReadonlySet<string>; board: ReadonlySet<string> } | null;
     }
   | { kind: 'jeroglific'; left: number; ask: Line };
 
@@ -535,8 +531,12 @@ function TvViewer({
   const [jump, setJump] = useState<{ at: number; line: Line } | null>(null);
   /* «Mostra-ho»: acaba abans d'hora la pausa per buscar la jugada. */
   const reveal = useRef(false);
-  /* «Pista» del «Ho veus?»: marca les fitxes de la jugada. */
-  const wantsHint = useRef(false);
+  /*
+   * El «Ho veus?» jugable: la taula i el faristol d'aquell moment, a la
+   * pantalla dels jeroglífics, amb compte enrere. En acabar, si s'ha resolt.
+   */
+  const [challenge, setChallenge] = useState<{ miss: MissedChance; playerId: string; name: string; turn: number } | null>(null);
+  const finishChallenge = useRef<((solved: boolean) => void) | null>(null);
   /* Els jeroglífics de la partida (al final del resum). */
   const [quiz, setQuiz] = useState<MissedChance[] | null>(null);
   const [quizNotice, setQuizNotice] = useState('');
@@ -883,26 +883,50 @@ function TvViewer({
       if (plan && plan.highlights.errors.has(position) && !miss) {
         const ask = challengeLine(displayName(next.before.players[next.before.currentPlayer].name), position);
         const solution = next.solution ? movePlan(next.before.board, next.solution.board) : null;
-        const hintOf = () =>
-          wantsHint.current && solution ? { rack: solution.fresh, board: solution.relocated } : null;
         reveal.current = false;
-        wantsHint.current = false;
-        setPhase({ kind: 'repte', left: CHALLENGE_SECONDS, ask, hint: null });
+        setPhase({ kind: 'repte', left: CHALLENGE_SECONDS, ask });
         setCaption({ lines: [ask], speaking: 0 });
         if (voice !== 'cap') await announcer.current?.speak(ask.text, ask.speaker);
-        for (let tenths = CHALLENGE_SECONDS * 4; tenths > 0 && !cancelled && !reveal.current; tenths--) {
-          setPhase({ kind: 'repte', left: Math.ceil(tenths / 4), ask, hint: hintOf() });
-          await wait(250);
+        if (cancelled) return;
+        let solved = false;
+        if (solution && next.solution) {
+          /*
+           * Es busca movent les fitxes de debò, amb la pantalla dels
+           * jeroglífics: 30 s i una pista (requadres buits on van les fitxes).
+           */
+          const player = next.before.players[next.before.currentPlayer];
+          const challengeMiss: MissedChance = {
+            turn: position + 1,
+            board: next.before.board,
+            rack: player.rack,
+            hasOpened: player.hasOpened,
+            solution: next.solution.board,
+            tilesUsed: solution.fresh.size,
+          };
+          setPhase({ kind: 'cap' });
+          solved = await new Promise<boolean>((finish) => {
+            finishChallenge.current = finish;
+            setChallenge({ miss: challengeMiss, playerId: player.id, name: player.name, turn: position + 1 });
+          });
+          finishChallenge.current = null;
+          setChallenge(null);
+          if (cancelled) return;
+          if (solved) await say([challengeSolvedLine(position)]);
+        } else {
+          // Sense la jugada calculada: la pausa de sempre, per buscar-la amb la vista.
+          for (let tenths = CHALLENGE_SECONDS * 4; tenths > 0 && !cancelled && !reveal.current; tenths--) {
+            setPhase({ kind: 'repte', left: Math.ceil(tenths / 4), ask });
+            await wait(250);
+          }
+          reveal.current = false;
         }
-        reveal.current = false;
-        wantsHint.current = false;
         if (cancelled) return;
         /*
          * La solució, ben visible: en Grau l'explica mentre la taula la fa
          * grup a grup, amb les fitxes ampliades que es mouen (com una jugada).
          * Fins que no s'acaba, no es passa al que va fer el jugador.
          */
-        if (solution && next.solution) {
+        if (solution && next.solution && !solved) {
           const line = solutionLineAt(position)!;
           const pace = moveTiming(solution.frames);
           const timing = turnTiming('jugada');
@@ -992,6 +1016,9 @@ function TvViewer({
       cancelled = true;
       answer.current = null;
       finishPuzzle.current?.({ outcome: 'abandonat', hints: 0 });
+      finishChallenge.current?.(false);
+      finishChallenge.current = null;
+      setChallenge(null);
       finishPuzzle.current = null;
       setPuzzle(null);
       announcer.current?.cancel();
@@ -1097,7 +1124,7 @@ function TvViewer({
   };
   const turnSelected = (id: string) => (phase.kind === 'prepara' || phase.kind === 'revela') && phase.ids.has(id);
   const turnMissed = (id: string) =>
-    (phase.kind === 'ordena' && phase.missed.has(id)) || (phase.kind === 'repte' && phase.hint !== null && phase.hint.rack.has(id));
+    phase.kind === 'ordena' && phase.missed.has(id);
   const board = phase.kind === 'revela' ? phase.frame.board : state.board;
   const boardHighlighted = phase.kind === 'revela' ? phase.fresh : highlighted;
   const boardLifted = phase.kind === 'revela' ? phase.frame.lifted : undefined;
@@ -1116,9 +1143,7 @@ function TvViewer({
         ? [phase.ids, phase.moved]
         : phase.kind === 'cap'
           ? [highlighted, lastMoved]
-          : phase.kind === 'repte' && phase.hint
-            ? [new Set<string>(), phase.hint.board]
-            : [null, null];
+          : [null, null];
     if (!played || !moved) return undefined;
     return new Map<string, 'played' | 'moved'>([
       ...[...played].map((id) => [id, 'played'] as const),
@@ -1212,6 +1237,27 @@ function TvViewer({
     );
   }
 
+  if (challenge) {
+    const yours = focusPlayer?.id === challenge.playerId;
+    return (
+      <QuizScreen
+        key={`repte-${challenge.turn}`}
+        misses={[challenge.miss]}
+        playerName={challenge.name}
+        heading={
+          yours
+            ? `al moviment ${challenge.turn} hi havia una jugada millor`
+            : `al moviment ${challenge.turn} ${displayName(challenge.name)} tenia una jugada millor`
+        }
+        rackLabel={yours ? 'El teu faristol' : `Faristol de ${displayName(challenge.name)}`}
+        closeLabel="Torna a la Remigi TV"
+        onClose={() => finishChallenge.current?.(false)}
+        onResult={(outcome) => finishChallenge.current?.(outcome === 'resolt')}
+        challenge={{ seconds: CHALLENGE_SECONDS }}
+      />
+    );
+  }
+
   if (quiz) {
     return (
       <QuizScreen
@@ -1272,11 +1318,6 @@ function TvViewer({
       {status && !preparing && (
         <p className={phase.kind === 'repte' ? 'tv-estat tv-repte' : 'tv-estat'} role="status">
           {status}
-          {phase.kind === 'repte' && steps.current[position]?.solution !== undefined && phase.hint === null && (
-            <button type="button" className="secondary tv-mostra" onClick={() => (wantsHint.current = true)}>
-              <span aria-hidden="true">💡</span> Pista
-            </button>
-          )}
           {phase.kind === 'repte' && (
             <button type="button" className="secondary tv-mostra" onClick={() => (reveal.current = true)}>
               Mostra-ho

@@ -167,10 +167,20 @@ export const CHALLENGE_SECONDS = 30;
  */
 export function challengeLine(name: string, seed = 0): Line {
   const texts = [
-    `Atenció, ${name}: aquí hi havia una jugada millor. Ho veus? Tens ${CHALLENGE_SECONDS} segons.`,
+    `Atenció, ${name}: aquí hi havia una jugada millor. Ho veus? Mou les fitxes: tens ${CHALLENGE_SECONDS} segons.`,
     `Atura’t, ${name}! En aquest torn es podia fer més. La trobes? ${CHALLENGE_SECONDS} segons.`,
     `${name}, mira bé el faristol i la taula: hi ha una jugada amagada. Tens ${CHALLENGE_SECONDS} segons.`,
     `Ara et toca a tu, ${name}: aquí hi havia una jugada millor. A veure si la veus en ${CHALLENGE_SECONDS} segons.`,
+  ];
+  return { speaker: 'grau', at: 'abans', text: texts[Math.abs(seed) % texts.length] };
+}
+
+/** En Grau, quan l'espectador ha trobat la jugada del «Ho veus?». */
+export function challengeSolvedLine(seed = 0): Line {
+  const texts = [
+    'Molt bé! L’has trobada: aquesta era la jugada.',
+    'Exacte! Ho has vist: aquesta era la jugada que hi havia.',
+    'Bravo! Jugada trobada a temps.',
   ];
   return { speaker: 'grau', at: 'abans', text: texts[Math.abs(seed) % texts.length] };
 }

@@ -4116,3 +4116,14 @@ es mouen, explicada per en Grau; el que ve després espera que s'acabi.
 navegador de la TV i dels jeroglífics superades en local; captures del «Ho
 veus?» amb pista i de la solució animada.
 
+### TV: el «Ho veus?» jugable ✅ Feta (2026-12-05)
+
+Demanat pel jugador: al «Ho veus?» s'han de poder moure les fitxes, i la pista
+ha de ser el requadre buit d'on va la fitxa. Ara s'obre `QuizScreen` amb
+`challenge` (30 s, cap fitxa marcada, una pista de requadres buits); si no es
+resol, la TV fa la solució animada com fins ara.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV i dels jeroglífics superades en local; captures del «Ho
+veus?» amb pista i de la solució quan s'acaba el temps.
+
