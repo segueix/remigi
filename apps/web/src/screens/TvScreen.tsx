@@ -587,8 +587,14 @@ function TvViewer({
   const answer = useRef<((yes: boolean) => void) | null>(null);
   const [puzzle, setPuzzle] = useState<{ miss: MissedChance; playerId: string; name: string; turn: number } | null>(null);
   const finishPuzzle = useRef<((result: { outcome: PuzzleOutcome; hints: number }) => void) | null>(null);
+  /* Les estrelles guanyades en aquesta revisió (jeroglífics i «Ho veus?»), per al final. */
+  const sessionStars = useRef(0);
   const puzzleDone = useRef(onPuzzleDone);
-  puzzleDone.current = onPuzzleDone;
+  puzzleDone.current = (outcome, hints, kind) => {
+    const result = onPuzzleDone(outcome, hints, kind);
+    sessionStars.current += result.earned;
+    return result;
+  };
   /* Els passos calculats fins ara, i la memòria del comentarista després de cada un. */
   const steps = useRef<BroadcastStep[]>([]);
   const memories = useRef<CommentMemory[]>([EMPTY_MEMORY]);
@@ -628,8 +634,14 @@ function TvViewer({
   const finished = state.status === 'finished';
   /* Vista fins al final: la revisió d'aquesta partida ja està feta (a l'arxiu i a l'historial). */
   const atEnd = finished && position === steps.current.length;
+  /* En acabar la revisió, al mig de la taula, les estrelles que s'hi han guanyat. */
+  const [finalStars, setFinalStars] = useState<number | null>(null);
   useEffect(() => {
-    if (atEnd && source.kind === 'arxiu') markReviewed(store, source.entry.id);
+    if (!atEnd || source.kind !== 'arxiu') return;
+    markReviewed(store, source.entry.id);
+    setFinalStars(sessionStars.current);
+    const timer = setTimeout(() => setFinalStars(null), 4500);
+    return () => clearTimeout(timer);
   }, [atEnd, source]);
 
   /** El moviment `index` (calculant-lo si encara no s'ha fet). Null si la partida ja s'ha acabat. */
@@ -1507,6 +1519,21 @@ function TvViewer({
         <div className="tv-centre">
           <div className="tv-taula" ref={taula}>
             <BoardView board={board} highlighted={boardHighlighted} lifted={boardLifted} marks={boardMarks} />
+            {finalStars !== null && (
+              <div className="tv-estrelles-final" role="status">
+                <div className="quiz-encert-estrelles">
+                  <div className="tv-estrelles-final-xifra">
+                    <span className="tv-estrelles-final-num">{finalStars}</span>
+                    <span className="quiz-encert-estrella plena" aria-hidden="true">
+                      ★
+                    </span>
+                  </div>
+                  <p>
+                    {finalStars === 1 ? 'estrella' : 'estrelles'} en aquesta revisió
+                  </p>
+                </div>
+              </div>
+            )}
             {/*
               * Els comentaris es fan de paraula; el text, només per a qui el vulgui
               * («CC»), a sobre de la part de baix de la taula, com uns subtítols:

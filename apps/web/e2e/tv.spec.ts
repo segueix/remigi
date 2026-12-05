@@ -155,6 +155,9 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
       await page.getByRole('button', { name: 'Moment següent' }).click();
     }
     await expect(page.locator('.tv-final-resum')).toContainText(`Precisió de Jugador: ${accuracy}%`);
+    // Al mig de la taula, les estrelles guanyades en aquesta revisió (aquí, cap: no s'ha resolt res).
+    await expect(page.locator('.tv-estrelles-final')).toContainText('0★');
+    await expect(page.locator('.tv-estrelles-final')).toContainText('estrelles en aquesta revisió');
     const jeroglifics = page.getByRole('button', { name: 'Fes els jeroglífics d’aquesta partida' });
     if (await jeroglifics.isVisible()) {
       await jeroglifics.click();

@@ -4236,6 +4236,9 @@ marquen com a fetes, i es guarda un nombre limitat de partides.
       la TV i a l'historial («Torna-la a mirar» en lloc de «Mira-la…»).
 - [x] `TV_ARCHIVE_MAX` de 30 a 20 i `trimArchive`: si en sobren, surten
       primer les revisades (de la més vella) i després les més velles.
+- [x] En acabar la revisió, al mig de la taula surten les estrelles guanyades
+      en aquella revisió (`.tv-estrelles-final`: el número i una estrella, amb
+      l'estil de l'encert dels jeroglífics), durant 4,5 s.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de la TV i el perfil superades en local.
