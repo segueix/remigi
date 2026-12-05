@@ -641,7 +641,22 @@ function TvViewer({
         if (!at) return null;
         if (!plan) puzzles.current.set(index, puzzleOf(at));
         else if (repeatedAt(index) || errorKind(at) !== 'jeroglific') puzzles.current.set(index, null);
-        else puzzles.current.set(index, puzzleOf(at) ?? missFromStep(at, index + 1));
+        else {
+          /*
+           * El trencaclosques més gran; si és el mateix que el d'una errada
+           * anterior (ja ofert), la jugada sencera, perquè sigui un jeroglífic nou.
+           */
+          const part = puzzleOf(at);
+          const seen =
+            part !== null &&
+            [...plan.highlights.errors].some((earlier) => {
+              if (earlier >= index || earlier >= steps.current.length) return false;
+              if (errorKind(steps.current[earlier]) !== 'jeroglific') return false;
+              const other = puzzleOf(steps.current[earlier]);
+              return other !== null && missKey(other) === missKey(part);
+            });
+          puzzles.current.set(index, part && !seen ? part : missFromStep(at, index + 1));
+        }
       }
       return puzzles.current.get(index) ?? null;
     },
@@ -915,7 +930,7 @@ function TvViewer({
         if (cancelled) return;
       }
       // Al resum, abans d'una jugada que se t'ha escapat: ho veus?
-      if (plan && plan.highlights.errors.has(position) && !miss && !repeatedAt(position)) {
+      if (plan && plan.highlights.errors.has(position) && !miss && !repeatedAt(position) && errorKind(next) === 'repte') {
         const ask = challengeLine(displayName(next.before.players[next.before.currentPlayer].name), position);
         const solution = next.solution ? movePlan(next.before.board, next.solution.board) : null;
         reveal.current = false;

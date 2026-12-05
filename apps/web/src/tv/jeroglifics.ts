@@ -59,8 +59,9 @@ export function errorKind(step: BroadcastStep): 'repte' | 'jeroglific' | null {
  * a preguntar ni a comentar.
  */
 export function missedTilesKey(step: BroadcastStep): string | null {
-  if (!step.comment.error || !step.solution) return null;
-  return [...movePlan(step.before.board, step.solution.board).fresh].sort().join('|') || null;
+  if (!step.comment.error) return null;
+  // Només les que s'han deixat (en una jugada curta, no les que sí s'han baixat).
+  return [...step.comment.missed].sort().join('|') || null;
 }
 
 /** L'errada com a jeroglífic sencer (la jugada del motor), quan no en surt cap de `puzzleOf`. */
