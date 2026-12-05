@@ -30,6 +30,7 @@ import { safeStorage, useMusicPrefs } from '../musica/useMusicPrefs';
 import {
   addToArchive,
   loadArchive,
+  markReviewed,
   recordingOf,
   removeFromArchive,
   setArchiveAccuracy,
@@ -316,7 +317,15 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
           {archive.map((entry) => (
             <li key={entry.id} className="tv-arxiu-partida">
               <span className="tv-arxiu-info">
-                <strong>{entry.names.map(displayName).join(' · ')}</strong>
+                <strong>
+                  {entry.names.map(displayName).join(' · ')}
+                  {entry.reviewed !== undefined && (
+                    <span className="partida-revisada" title="Ja l’has mirada fins al final">
+                      {' '}
+                      ✓ Revisada
+                    </span>
+                  )}
+                </strong>
                 <span className="muted small">
                   {ORIGIN_NAMES[entry.origin]} ·{' '}
                   {new Date(entry.at).toLocaleString('ca', {
@@ -617,6 +626,11 @@ function TvViewer({
   const state = position === 0 ? start : steps.current[position - 1].after;
   const current = position === 0 ? null : steps.current[position - 1];
   const finished = state.status === 'finished';
+  /* Vista fins al final: la revisió d'aquesta partida ja està feta (a l'arxiu i a l'historial). */
+  const atEnd = finished && position === steps.current.length;
+  useEffect(() => {
+    if (atEnd && source.kind === 'arxiu') markReviewed(store, source.entry.id);
+  }, [atEnd, source]);
 
   /** El moviment `index` (calculant-lo si encara no s'ha fet). Null si la partida ja s'ha acabat. */
   const ensureStep = useCallback(

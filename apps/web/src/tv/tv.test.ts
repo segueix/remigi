@@ -9,7 +9,17 @@ import {
   type TileColor,
 } from '@remigi/core';
 import { describe, expect, it, vi } from 'vitest';
-import { TV_ARCHIVE_KEY, TV_ARCHIVE_MAX, addToArchive, loadArchive, recordingOf, removeFromArchive } from './archive';
+import {
+  TV_ARCHIVE_KEY,
+  TV_ARCHIVE_MAX,
+  addToArchive,
+  loadArchive,
+  markReviewed,
+  recordingOf,
+  removeFromArchive,
+  trimArchive,
+  type ArchivedGame,
+} from './archive';
 import { REVEAL_BUDGET_MS, liveMove, moveTiming, movePlan, newLiveGame, step, turnTiming } from './broadcast';
 import { EMPTY_MEMORY, commentTurn, summary, type CommentMemory } from './commentary';
 import { deName, displayName, meldName, tilesName, tilesOrCount } from './describe';
@@ -145,6 +155,28 @@ describe('arxiu de la TV', () => {
     expect(list[0].winner).toBe(0);
     expect(recordingOf(list[0])?.moves).toHaveLength(recording.moves.length);
     expect(removeFromArchive(store, list[0].id)).toHaveLength(TV_ARCHIVE_MAX - 1);
+  });
+
+  it('marca com a revisades les partides mirades fins al final', () => {
+    const store = memoryStore();
+    const recording = playedGame(2);
+    const [entry] = addToArchive(store, recording, 'lliure', 'p1', 1000);
+    expect(entry.reviewed).toBeUndefined();
+    expect(markReviewed(store, entry.id, 5000)[0].reviewed).toBe(5000);
+    // Una segona vegada no canvia la data de la primera revisió.
+    expect(markReviewed(store, entry.id, 9000)[0].reviewed).toBe(5000);
+    expect(loadArchive(store)[0].reviewed).toBe(5000);
+  });
+
+  it('quan n’hi ha massa, primer surten les revisades i després les més velles', () => {
+    const game = (id: string, reviewed?: number) => ({ id, reviewed }) as ArchivedGame;
+    // La més nova primer: «a» acaba d'entrar.
+    const list = [game('a'), game('b', 1), game('c'), game('d', 1), game('e')];
+    expect(trimArchive(list, 4).map((item) => item.id)).toEqual(['a', 'b', 'c', 'e']);
+    expect(trimArchive(list, 3).map((item) => item.id)).toEqual(['a', 'c', 'e']);
+    expect(trimArchive(list, 2).map((item) => item.id)).toEqual(['a', 'c']);
+    // La que acaba d'entrar no surt mai, encara que estigui revisada.
+    expect(trimArchive([game('a', 1), game('b')], 1).map((item) => item.id)).toEqual(['a']);
   });
 
   it('no desa partides sense moviments i sobreviu a dades malmeses', () => {
