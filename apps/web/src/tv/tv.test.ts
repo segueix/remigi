@@ -32,7 +32,7 @@ import {
   resumeRecording,
   type Recording,
 } from './recording';
-import { createAnnouncer, createMatxaClient, parseSse, speakable } from './veus';
+import { MATXA, createAnnouncer, createMatxaClient, parseSse, speakable } from './veus';
 
 function t(color: TileColor, value: number, copy = 'a'): NumberTile {
   return { id: `${color}-${value}-${copy}`, kind: 'number', color, value };
@@ -628,6 +628,49 @@ describe('veus Matxa', () => {
     announcer.cancel();
     await speaking;
     expect(client.synthesize).toHaveBeenCalledTimes(1);
+  });
+
+  it('una baixada encallada caduca i la frase es torna a generar', async () => {
+    vi.useFakeTimers();
+    try {
+      const client = { synthesize: vi.fn().mockResolvedValue('https://x/a.wav') };
+      const prefetch = vi.fn<(url: string, signal: AbortSignal) => Promise<string>>()
+        .mockImplementationOnce(() => new Promise(() => {}))
+        .mockResolvedValueOnce('blob:àudio');
+      const announcer = createAnnouncer('matxa', client, { prefetch });
+      const first = announcer.ready('Hola', 'elia');
+      await vi.advanceTimersByTimeAsync(MATXA.DOWNLOAD_TIMEOUT_MS);
+      expect(await first).toBe(false);
+      expect(prefetch.mock.calls[0][1].aborted).toBe(true);
+      expect(await announcer.ready('Hola', 'elia')).toBe(true);
+      expect(client.synthesize).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('descarta el WAV si no es reprodueix i torna a sintetitzar la frase', async () => {
+    const client = { synthesize: vi.fn().mockResolvedValueOnce('https://x/vell.wav').mockResolvedValueOnce('https://x/nou.wav') };
+    const played: string[] = [];
+    vi.stubGlobal('Audio', class {
+      onended: (() => void) | null = null;
+      pause = vi.fn();
+      constructor(private readonly url: string) {}
+      async play() {
+        played.push(this.url);
+        if (this.url.endsWith('vell.wav')) throw new Error('àudio invàlid');
+        this.onended?.();
+      }
+    });
+    try {
+      const announcer = createAnnouncer('matxa', client, { sleep: async () => {} });
+      expect(await announcer.ready('Hola', 'elia')).toBe(true);
+      await announcer.speak('Hola', 'elia');
+      expect(client.synthesize).toHaveBeenCalledTimes(2);
+      expect(played).toEqual(['https://x/vell.wav', 'https://x/nou.wav']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('els símbols es diuen amb paraules', () => {

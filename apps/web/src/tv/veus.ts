@@ -1,4 +1,4 @@
-import type { Speaker } from './commentary';
+import type { Line, Speaker } from './commentary';
 
 /**
  * Les veus de la Remigi TV: l'Èlia i en Grau, les veus neuronals catalanes
@@ -29,6 +29,8 @@ export const MATXA = {
   LENGTH_SCALE: 0.89,
   MAX_CHARS: 480,
   SYNTH_TIMEOUT_MS: 15000,
+  DOWNLOAD_TIMEOUT_MS: 12000,
+  PLAY_TIMEOUT_MS: 90000,
   CACHE_SIZE: 160,
   /**
    * Frases que se sintetitzen alhora, cadascuna amb la seva sessió de Gradio
@@ -194,6 +196,53 @@ export function createMatxaClient(doFetch: Fetch = (input, init) => fetch(input,
  */
 export const RETRY_DELAYS_MS = [2000, 4000, 8000, 15000] as const;
 
+/**
+ * Prepara el guió en paral·lel i només compta el tram inicial seguit que ja
+ * es pot reproduir. Si una frase falla, es recupera abans de seguir amb la cua.
+ */
+export async function prepareSummaryVoices(
+  script: readonly Line[],
+  announcer: Pick<Announcer, 'ready'>,
+  signal: AbortSignal,
+  onProgress: (done: number) => void,
+): Promise<void> {
+  const ready = script.map(() => false);
+  let next = 0;
+  let done = 0;
+  const worker = async () => {
+    while (!signal.aborted && next < script.length) {
+      const index = next++;
+      const line = script[index];
+      for (let attempt = 0; !signal.aborted; attempt++) {
+        const available = await announcer.ready(line.text, line.speaker);
+        if (signal.aborted) return;
+        if (available) {
+          ready[index] = true;
+          if (index === done) {
+            while (ready[done]) done++;
+            onProgress(done);
+          }
+          break;
+        }
+        await retryWait(RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)], signal);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(MATXA.PARALLEL, script.length) }, worker));
+}
+
+function retryWait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, ms);
+    signal.addEventListener('abort', finish, { once: true });
+  });
+}
+
 export interface Announcer {
   /** Prepara (sintetitza per endavant) una frase que es dirà aviat. */
   prepare(text: string, speaker: Speaker): void;
@@ -237,17 +286,18 @@ export interface AnnouncerEvents {
   sleep?(ms: number): Promise<void>;
   /**
    * Baixa l'àudio sintetitzat i en torna una adreça local, perquè en sonar no
-   * hagi d'esperar la xarxa (vegeu `fetchAudioLocally`). Si falla, es fa servir
-   * l'adreça de Matxa.
+   * hagi d'esperar la xarxa (vegeu `fetchAudioLocally`).
    */
-  prefetch?(url: string): Promise<string>;
+  prefetch?(url: string, signal: AbortSignal): Promise<string>;
 }
 
 /** Baixa un àudio i el deixa en memòria (`blob:`), per sonar sense esperar la xarxa. */
-export async function fetchAudioLocally(url: string): Promise<string> {
-  const response = await fetch(url);
+export async function fetchAudioLocally(url: string, signal: AbortSignal): Promise<string> {
+  const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`àudio ${response.status}`);
-  return URL.createObjectURL(await response.blob());
+  const audio = await response.blob();
+  if (!audio.size || audio.type.startsWith('text/')) throw new Error('àudio invàlid');
+  return URL.createObjectURL(audio);
 }
 
 export function createAnnouncer(
@@ -296,6 +346,14 @@ export function createAnnouncer(
   }
   const queue: Job[] = [];
 
+  function discard(key: string, promise: Promise<string>): void {
+    if (cache.get(key) !== promise) return;
+    cache.delete(key);
+    void promise.then((url) => {
+      if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+    }).catch(() => {});
+  }
+
   function pump() {
     while (idle.length > 0 && queue.length > 0) {
       const at = queue.findIndex((job) => job.urgent);
@@ -330,46 +388,49 @@ export function createAnnouncer(
     });
     pump();
     const prefetch = events.prefetch;
-    promise = prefetch ? synthesized.then((url) => prefetch(url).catch(() => url)) : synthesized;
-    promise.catch(() => cache.delete(key));
-    cache.set(key, promise);
+    const pending = prefetch ? synthesized.then(async (url) => {
+      const controller = new AbortController();
+      try {
+        return await withTimeout(prefetch(url, controller.signal), MATXA.DOWNLOAD_TIMEOUT_MS);
+      } catch (error) {
+        controller.abort();
+        throw error;
+      }
+    }) : synthesized;
+    void pending.catch(() => discard(key, pending));
+    cache.set(key, pending);
     while (cache.size > MATXA.CACHE_SIZE) {
-      const oldest = cache.keys().next().value as string;
-      const evicted = cache.get(oldest);
-      cache.delete(oldest);
-      // Les còpies locals es deixen anar quan surten de la memòria cau.
-      void evicted?.then((url) => url.startsWith('blob:') && URL.revokeObjectURL(url)).catch(() => {});
+      const [oldest, evicted] = cache.entries().next().value!;
+      discard(oldest, evicted);
     }
-    return promise;
+    return pending;
   }
 
   function playUrl(url: string): Promise<void> {
     return new Promise((resolve, reject) => {
       const audio = new Audio(url);
       let done = false;
-      const finish = () => {
+      const finish = (error?: unknown) => {
         if (done) return;
         done = true;
+        clearTimeout(timer);
+        audio.onended = null;
+        audio.onerror = null;
         stopCurrent = null;
-        resolve();
+        if (error === undefined) resolve();
+        else {
+          audio.pause();
+          reject(error);
+        }
       };
+      const timer = setTimeout(() => finish(new Error('temps de reproducció exhaurit')), MATXA.PLAY_TIMEOUT_MS);
       stopCurrent = () => {
         audio.pause();
         finish();
       };
-      audio.onended = finish;
-      audio.onerror = () => {
-        if (done) return;
-        done = true;
-        stopCurrent = null;
-        reject(new Error('audio'));
-      };
-      void audio.play().catch((err: unknown) => {
-        if (done) return;
-        done = true;
-        stopCurrent = null;
-        reject(err instanceof Error ? err : new Error('play'));
-      });
+      audio.onended = () => finish();
+      audio.onerror = () => finish(new Error('àudio'));
+      void audio.play().catch((error: unknown) => finish(error ?? new Error('àudio')));
     });
   }
 
@@ -391,14 +452,17 @@ export function createAnnouncer(
       const mine = generation;
       const stale = () => mine !== generation || current !== 'matxa';
       for (let attempt = 0; !stale(); attempt++) {
+        const pending = synth(text, speaker, true);
         try {
-          const url = await synth(text, speaker, true);
+          const url = await pending;
           if (stale()) return;
           if (attempt > 0) events.onWaiting?.(false);
           await playUrl(url);
           return;
-        } catch {
+        } catch (error) {
           if (stale()) return;
+          // Si l'àudio és dolent, el següent intent l'ha de tornar a generar.
+          if (!(error instanceof Error && error.name === 'NotAllowedError')) discard(keyOf(text, speaker), pending);
           // Matxa no respon (o el so no ha pogut sonar): s'espera i s'hi torna.
           events.onWaiting?.(true);
           await sleep(RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)]);

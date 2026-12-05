@@ -7558,8 +7558,34 @@ button.amb-icona {
   margin: 0;
 }
 
-.tv-preparant progress {
+.tv-progres-veus {
+  position: relative;
   width: min(20rem, 100%);
+}
+
+.tv-progres-veus progress {
+  display: block;
+  width: 100%;
+}
+
+.tv-llindar-veus {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: #ef4444;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tv-progres-veus.a-punt progress {
+  accent-color: #ef4444;
+}
+
+.tv-preparant .tv-comenca-a-punt {
+  background: #dc2626;
+  color: #fff;
 }
 
 /* Jeroglífic a la repetició: la pregunta, al mig de la pantalla, amb la taula al darrere. */

@@ -82,7 +82,7 @@ import { LEVEL_NAMES, liveMove, movePlan, moveTiming, newLiveGame, step, turnTim
 import { useTileFlight } from '../tv/useTileFlight';
 import { EMPTY_MEMORY, type CommentContext, type CommentMemory, type Line } from '../tv/commentary';
 import { replayStates, type Recording } from '../tv/recording';
-import { MATXA, createAnnouncer, fetchAudioLocally, type Announcer, type VoiceMode } from '../tv/veus';
+import { createAnnouncer, fetchAudioLocally, prepareSummaryVoices, type Announcer, type VoiceMode } from '../tv/veus';
 import { setVarietySalt } from '../tv/variety';
 
 /**
@@ -106,6 +106,8 @@ interface Props {
 const VOICE_KEY = 'remigi:tv-veu';
 /** Si es veu el text de les veus (els subtítols): per defecte, no. */
 const TEXT_KEY = 'remigi:tv-text';
+/** La introducció i un marge de frases per començar mentre es prepara la resta. */
+const SUMMARY_START_VOICES = 5;
 
 function loadShowText(): boolean {
   try {
@@ -599,10 +601,10 @@ function TvViewer({
   const steps = useRef<BroadcastStep[]>([]);
   const memories = useRef<CommentMemory[]>([EMPTY_MEMORY]);
   const [position, setPosition] = useState(0);
-  /* El resum no comença fins que no està tot preparat (vegeu més avall). */
+  /* L'espectador decideix quan comença el resum. */
   const [playing, setPlaying] = useState(!plan);
-  const [preparing, setPreparing] = useState<{ done: number; total: number; leftS?: number } | null>(
-    plan ? { done: 0, total: 0 } : null,
+  const [preparing, setPreparing] = useState<{ done: number; total: number | null; leftS?: number } | null>(
+    plan ? { done: 0, total: null } : null,
   );
   /* Les frases que s'estan dient (o les últimes que s'han dit) i quina sona ara. */
   const [caption, setCaption] = useState<{ lines: readonly Line[]; speaking: number | null } | null>(null);
@@ -780,15 +782,7 @@ function TvViewer({
     [puzzleAt, plan],
   );
 
-  /*
-   * El resum es prepara sencer abans de començar: es calculen tots els moments,
-   * s'escriu el guió (totes les frases, en ordre) i se'n sintetitzen i baixen
-   * les veus. Així, després, l'Èlia i en Grau parlen seguit, sense esperes
-   * entre frase i frase. «Comença ja» no espera la resta (es continua
-   * preparant mentre es mira).
-   */
-  const preparedOnce = useRef(false);
-  /* El resum ja ha començat (preparat o amb «Comença ja»): la preparació ja no hi diu res. */
+  /* Un cop començat, es continuen preparant les veus fora de la vista. */
   const started = useRef(!plan);
   const startNow = useCallback(() => {
     started.current = true;
@@ -796,17 +790,26 @@ function TvViewer({
     setPlaying(true);
   }, []);
   useEffect(() => {
-    if (!plan || preparedOnce.current || source.kind !== 'arxiu') return;
-    preparedOnce.current = true;
+    if (!plan || source.kind !== 'arxiu' || !announcer.current) return;
+    const locutor = announcer.current;
+    const controller = new AbortController();
+    const { signal } = controller;
     const moves = source.recording.moves;
+    if (!started.current) setPreparing({ done: 0, total: null });
     void (async () => {
       let until = performance.now() + 30;
       for (let index = steps.current.length; index < moves.length; index++) {
+        if (signal.aborted) return;
         if (!ensureStep(index)) break;
         if (performance.now() > until) {
           await wait(0);
           until = performance.now() + 30;
         }
+      }
+      if (signal.aborted) return;
+      if (voice === 'cap') {
+        if (!started.current) setPreparing({ done: 0, total: 0 });
+        return;
       }
       const script = summaryScript(
         plan.states,
@@ -818,23 +821,17 @@ function TvViewer({
         solutionLineAt,
         repeatedAt,
       );
-      let done = 0;
-      const since = performance.now();
       if (!started.current) setPreparing({ done: 0, total: script.length });
-      // Unes quantes alhora (una sessió de Matxa cadascuna); la frase que ha de sonar passa davant.
-      const queue = [...script];
-      const worker = async () => {
-        for (let line = queue.shift(); line; line = queue.shift()) {
-          await announcer.current?.ready(line.text, line.speaker);
-          done++;
-          // Quant falta, al ritme que va Matxa.
-          const leftS = done >= 3 ? Math.round(((performance.now() - since) / done) * (script.length - done) / 1000) : undefined;
-          if (!started.current) setPreparing({ done, total: script.length, leftS });
-        }
-      };
-      await Promise.all(Array.from({ length: MATXA.PARALLEL }, worker));
+      const since = performance.now();
+      await prepareSummaryVoices(script, locutor, signal, (done) => {
+        const leftS = done >= 3 && done < script.length
+          ? Math.max(1, Math.round(((performance.now() - since) / done) * (script.length - done) / 1000))
+          : undefined;
+        if (!started.current) setPreparing({ done, total: script.length, leftS });
+      });
     })();
-  }, [plan, source, ensureStep, offerLineAt, solutionLineAt, repeatedAt]);
+    return () => controller.abort();
+  }, [plan, source, ensureStep, offerLineAt, solutionLineAt, repeatedAt, voice]);
 
   /* La partida en directe, un cop acabada, també queda gravada a l'arxiu. */
   useEffect(() => {
@@ -907,8 +904,8 @@ function TvViewer({
       }
       const next = ensureStep(position);
       /*
-       * Les veus dels pròxims moviments es preparen mentre sonen aquestes (al
-       * resum ja s'han preparat totes abans de començar).
+       * Les veus dels pròxims moviments es preparen mentre sonen aquestes.
+       * Al resum la preparació segueix el guió en segon pla.
        */
       if (!plan) {
         for (let ahead = 0; ahead < LOOKAHEAD; ahead++) {
@@ -1408,6 +1405,11 @@ function TvViewer({
     );
   }
 
+  const voiceTotal = preparing?.total ?? 0;
+  const voiceThreshold = Math.min(SUMMARY_START_VOICES, voiceTotal);
+  const voiceReady = preparing !== null && voiceThreshold > 0 && preparing.done >= voiceThreshold;
+  const summaryReady = preparing !== null && preparing.done === preparing.total;
+
   return (
     <section className="tv" aria-label="Remigi TV">
       <header className="tv-cap">
@@ -1426,28 +1428,26 @@ function TvViewer({
       {preparing && (
         <div className="tv-preparant" role="status">
           <p>
-            <strong>{preparing.total > 0 && preparing.done >= preparing.total ? 'Tot a punt.' : 'Preparant el resum…'}</strong>{' '}
-            {preparing.total === 0
+            <strong>{summaryReady ? 'Tot a punt.' : 'Preparant el resum…'}</strong>{' '}
+            {preparing.total === null
               ? 'Analitzant els moments de la partida.'
-              : preparing.done >= preparing.total
-                ? 'Prem «Comença» quan vulguis.'
-                : voice === 'matxa'
-                ? `Veus a punt: ${preparing.done} de ${preparing.total}${
-                    preparing.leftS === undefined
-                      ? ''
-                      : preparing.leftS >= 60
-                        ? ` · falten uns ${Math.round(preparing.leftS / 60)} min`
-                        : ` · falten uns ${Math.max(1, preparing.leftS)} s`
-                  }.`
-                : 'Gairebé a punt.'}
+              : voiceTotal > 0 && `Frases seguides a punt: ${preparing.done} de ${voiceTotal}.`}
+            {preparing.leftS !== undefined && (
+              <> Falten uns {preparing.leftS >= 60 ? `${Math.round(preparing.leftS / 60)} min` : `${preparing.leftS} s`}.</>
+            )}
           </p>
-          {preparing.total > 0 && (
-            <progress max={preparing.total} value={preparing.done} aria-label="Veus preparades" />
+          {voiceTotal > 0 && (
+            <>
+              <div className={voiceReady ? 'tv-progres-veus a-punt' : 'tv-progres-veus'}>
+                <progress max={voiceTotal} value={preparing.done} aria-label="Frases seguides preparades" aria-describedby="tv-llindar-veus" />
+                <span className="tv-llindar-veus" style={{ left: `${100 * voiceThreshold / voiceTotal}%` }} aria-hidden="true" />
+              </div>
+              <p id="tv-llindar-veus" className="muted small">
+                {voiceReady ? 'Ja és un bon moment per començar.' : `Es recomana començar a partir de ${voiceThreshold} frases seguides.`}
+              </p>
+            </>
           )}
-          {preparing.total > 0 && preparing.done < preparing.total && (
-            <p className="muted small">Pots començar ja: el que falta es continua preparant mentre mires.</p>
-          )}
-          <button type="button" className="amb-icona" onClick={startNow}>
+          <button type="button" className={voiceReady ? 'amb-icona tv-comenca-a-punt' : 'amb-icona'} onClick={startNow}>
             <PlayIcon />
             Comença
           </button>

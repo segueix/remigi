@@ -7,7 +7,7 @@ import { liveMove, newLiveGame, step } from './broadcast';
 import { EMPTY_MEMORY } from './commentary';
 import { replayStates, type Recording } from './recording';
 import { MAX_ERROR_MOMENTS, challengeLine, selectHighlights, skipLine, summaryIntro, summaryScript } from './highlights';
-import { createAnnouncer } from './veus';
+import { createAnnouncer, prepareSummaryVoices, RETRY_DELAYS_MS } from './veus';
 
 function t(color: TileColor, value: number, copy = 'a'): NumberTile {
   return { id: `${color}-${value}-${copy}`, kind: 'number', color, value };
@@ -281,6 +281,28 @@ describe('el resum es prepara sencer abans de començar', () => {
       expect(await createAnnouncer('cap', client).ready('Hola', 'grau')).toBe(true);
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('el progrés del resum espera la primera frase encara que les següents ja estiguin a punt', async () => {
+    vi.useFakeTimers();
+    try {
+      const progress = vi.fn();
+      const first = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+      const ready = vi.fn((text: string) => text === '1' ? first() : Promise.resolve(true));
+      const script = ['1', '2', '3', '4', '5'].map((text) => ({ text, speaker: 'elia' as const }));
+      const controller = new AbortController();
+      const prepared = prepareSummaryVoices(script, { ready }, controller.signal, progress);
+
+      await vi.advanceTimersByTimeAsync(0);
+      expect(ready).toHaveBeenCalledWith('5', 'elia');
+      expect(progress).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS[0]);
+      await prepared;
+      expect(first).toHaveBeenCalledTimes(2);
+      expect(progress.mock.calls).toEqual([[5]]);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

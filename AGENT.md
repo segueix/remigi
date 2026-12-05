@@ -4262,3 +4262,14 @@ repetició de la TV amb subtítols a Chromium, a l'escriptori i a 320 px.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i proves de la TV
 a Chromium, a l'escriptori i al mòbil.
+
+### Remigi TV: progrés real de les veus del resum ✅ Feta (2026-12-05)
+
+- [x] La barra només compta les frases seguides disponibles des de l'inici.
+      La ratlla vermella marca les primeres cinc (o totes si n'hi ha menys).
+      En arribar-hi, la barra i el botó «Comença» es tornen vermells.
+- [x] Les baixades tenen límit de temps i es reintenten si fallen. Si un àudio
+      desat no es pot reproduir, es descarta i es torna a generar.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i una prova de
+Chromium en mòbil amb Matxa simulat, amb la primera baixada retardada i fallida.
