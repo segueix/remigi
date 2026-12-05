@@ -40,6 +40,7 @@ import { computeAccuracy } from '../tv/accuracy';
 import {
   CHALLENGE_SECONDS,
   challengeLine,
+  solutionLine,
   selectHighlights,
   skipLine,
   summaryIntro,
@@ -50,7 +51,6 @@ import { detectMissedChances, missKey, type MissedChance, type PuzzleOutcome } f
 import {
   JEROGLIFIC_GAP,
   OFFER_SECONDS,
-  SOLVE_SECONDS,
   badgeLine,
   declineLine,
   offerLine,
@@ -393,8 +393,19 @@ type Phase =
       moved: ReadonlySet<string>;
       /** Les fitxes del faristol que acaben d'arribar a la taula (fan el salt). */
       fresh: ReadonlySet<string>;
+      /** És la solució del «Ho veus?» (la jugada que hi havia), no el que es va fer. */
+      solution?: boolean;
     }
-  | { kind: 'repte'; left: number; ask: Line }
+  | {
+      kind: 'repte';
+      left: number;
+      ask: Line;
+      /**
+       * La pista (una sola): les fitxes dibuixades amb marc, les del faristol
+       * que baixen i les de la taula que s'han de moure. Null si no s'ha demanat.
+       */
+      hint: { rack: ReadonlySet<string>; board: ReadonlySet<string> } | null;
+    }
   | { kind: 'jeroglific'; left: number; ask: Line };
 
 /** Què diu la franja d'estat a cada pas d'una jugada (vegeu `movePlan`). */
@@ -524,6 +535,8 @@ function TvViewer({
   const [jump, setJump] = useState<{ at: number; line: Line } | null>(null);
   /* «Mostra-ho»: acaba abans d'hora la pausa per buscar la jugada. */
   const reveal = useRef(false);
+  /* «Pista» del «Ho veus?»: marca les fitxes de la jugada. */
+  const wantsHint = useRef(false);
   /* Els jeroglífics de la partida (al final del resum). */
   const [quiz, setQuiz] = useState<MissedChance[] | null>(null);
   const [quizNotice, setQuizNotice] = useState('');
@@ -624,6 +637,17 @@ function TvViewer({
     [puzzleAt, context],
   );
 
+  /** L'explicació d'en Grau de la solució del «Ho veus?» del moviment `index`. */
+  const solutionLineAt = useCallback(
+    (index: number): Line | null => {
+      const at = index < steps.current.length ? steps.current[index] : null;
+      if (!at?.solution) return null;
+      const player = at.before.players[at.before.currentPlayer];
+      return solutionLine(displayName(player.name), at.solution.text, index);
+    },
+    [],
+  );
+
   /*
    * Si s'ofereix el jeroglífic ara: el mateix jeroglífic (les mateixes fitxes)
    * no es torna a oferir torn rere torn, i a la partida sencera n'hi ha com a
@@ -679,6 +703,7 @@ function TvViewer({
         plan.highlights,
         (index) => (index < steps.current.length ? steps.current[index].comment.lines : []),
         offerLineAt,
+        solutionLineAt,
       );
       let done = 0;
       const since = performance.now();
@@ -696,7 +721,7 @@ function TvViewer({
       };
       await Promise.all(Array.from({ length: MATXA.PARALLEL }, worker));
     })();
-  }, [plan, source, ensureStep, offerLineAt]);
+  }, [plan, source, ensureStep, offerLineAt, solutionLineAt]);
 
   /* La partida en directe, un cop acabada, també queda gravada a l'arxiu. */
   useEffect(() => {
@@ -816,7 +841,7 @@ function TvViewer({
         setCaption({ lines: [ask], speaking: 0 });
         if (voice !== 'cap') {
           // Els veredictes possibles, a punt per quan acabi.
-          for (const outcome of ['resolt', 'curt', 'ensenyat', 'temps'] as const) {
+          for (const outcome of ['resolt', 'curt', 'ensenyat'] as const) {
             const line = verdictLine(outcome, miss.tilesUsed, position);
             announcer.current?.prepare(line.text, line.speaker);
           }
@@ -857,16 +882,56 @@ function TvViewer({
       // Al resum, abans d'una jugada que se t'ha escapat: ho veus?
       if (plan && plan.highlights.errors.has(position) && !miss) {
         const ask = challengeLine(displayName(next.before.players[next.before.currentPlayer].name), position);
-        setPhase({ kind: 'repte', left: CHALLENGE_SECONDS, ask });
+        const solution = next.solution ? movePlan(next.before.board, next.solution.board) : null;
+        const hintOf = () =>
+          wantsHint.current && solution ? { rack: solution.fresh, board: solution.relocated } : null;
+        reveal.current = false;
+        wantsHint.current = false;
+        setPhase({ kind: 'repte', left: CHALLENGE_SECONDS, ask, hint: null });
         setCaption({ lines: [ask], speaking: 0 });
         if (voice !== 'cap') await announcer.current?.speak(ask.text, ask.speaker);
-        reveal.current = false;
         for (let tenths = CHALLENGE_SECONDS * 4; tenths > 0 && !cancelled && !reveal.current; tenths--) {
-          setPhase({ kind: 'repte', left: Math.ceil(tenths / 4), ask });
+          setPhase({ kind: 'repte', left: Math.ceil(tenths / 4), ask, hint: hintOf() });
           await wait(250);
         }
         reveal.current = false;
+        wantsHint.current = false;
         if (cancelled) return;
+        /*
+         * La solució, ben visible: en Grau l'explica mentre la taula la fa
+         * grup a grup, amb les fitxes ampliades que es mouen (com una jugada).
+         * Fins que no s'acaba, no es passa al que va fer el jugador.
+         */
+        if (solution && next.solution) {
+          const line = solutionLineAt(position)!;
+          const pace = moveTiming(solution.frames);
+          const timing = turnTiming('jugada');
+          const show = async () => {
+            setPhase({ kind: 'prepara', ids: solution.fresh });
+            await wait(timing.prepare);
+            const moved = new Set<string>();
+            for (const frame of solution.frames) {
+              if (cancelled) return;
+              for (const tile of frame.tiles) moved.add(tile.id);
+              setPhase({
+                kind: 'revela',
+                frame,
+                ids: solution.fresh,
+                moved: new Set(moved),
+                fresh: new Set(frame.fromRack.map((tile) => tile.id)),
+                solution: true,
+              });
+              await wait(frame.kind === 'aixeca' ? pace.lift : frame.kind === 'mou' ? pace.move : pace.complete);
+            }
+            if (!cancelled) await wait(timing.holdPlay);
+          };
+          await Promise.all([show(), say([line])]);
+          if (cancelled) return;
+          setPhase({ kind: 'cap' });
+          setCaption(null);
+          await wait(600);
+          if (cancelled) return;
+        }
       }
       /*
        * El moviment i la narració de l'Èlia van alhora: mentre el jugador
@@ -932,7 +997,7 @@ function TvViewer({
       announcer.current?.cancel();
       setPhase({ kind: 'cap' });
     };
-  }, [playing, position, current, ensureStep, voice, state, plan, shown, jump, source, shouldOffer, offerLineAt]);
+  }, [playing, position, current, ensureStep, voice, state, plan, shown, jump, source, shouldOffer, offerLineAt, solutionLineAt]);
 
   /*
    * La música de fons: sempre una melodia relaxant de piano, composta de nou
@@ -1031,7 +1096,8 @@ function TvViewer({
     return sortedRack(rack);
   };
   const turnSelected = (id: string) => (phase.kind === 'prepara' || phase.kind === 'revela') && phase.ids.has(id);
-  const turnMissed = (id: string) => phase.kind === 'ordena' && phase.missed.has(id);
+  const turnMissed = (id: string) =>
+    (phase.kind === 'ordena' && phase.missed.has(id)) || (phase.kind === 'repte' && phase.hint !== null && phase.hint.rack.has(id));
   const board = phase.kind === 'revela' ? phase.frame.board : state.board;
   const boardHighlighted = phase.kind === 'revela' ? phase.fresh : highlighted;
   const boardLifted = phase.kind === 'revela' ? phase.frame.lifted : undefined;
@@ -1045,7 +1111,14 @@ function TvViewer({
     [current],
   );
   const boardMarks = useMemo(() => {
-    const [played, moved] = phase.kind === 'revela' ? [phase.ids, phase.moved] : phase.kind === 'cap' ? [highlighted, lastMoved] : [null, null];
+    const [played, moved] =
+      phase.kind === 'revela'
+        ? [phase.ids, phase.moved]
+        : phase.kind === 'cap'
+          ? [highlighted, lastMoved]
+          : phase.kind === 'repte' && phase.hint
+            ? [new Set<string>(), phase.hint.board]
+            : [null, null];
     if (!played || !moved) return undefined;
     return new Map<string, 'played' | 'moved'>([
       ...[...played].map((id) => [id, 'played'] as const),
@@ -1060,6 +1133,8 @@ function TvViewer({
       ? `Jeroglífic! ${turnName} robarà, però hi havia jugada.`
       : phase.kind === 'repte'
       ? `Ho veus, ${turnName}? Busca la jugada: ${phase.left} s`
+      : phase.kind === 'revela' && phase.solution
+      ? `La solució · ${revealStatus(turnName, phase.frame)}`
       : phase.kind === 'ordena'
       ? phase.by === 'numero'
         ? `${turnName} ordena el faristol per números…`
@@ -1133,7 +1208,6 @@ function TvViewer({
         onClose={() => finish('abandonat')}
         onResult={finish}
         starMode
-        timeLimit={SOLVE_SECONDS}
       />
     );
   }
@@ -1198,6 +1272,11 @@ function TvViewer({
       {status && !preparing && (
         <p className={phase.kind === 'repte' ? 'tv-estat tv-repte' : 'tv-estat'} role="status">
           {status}
+          {phase.kind === 'repte' && steps.current[position]?.solution !== undefined && phase.hint === null && (
+            <button type="button" className="secondary tv-mostra" onClick={() => (wantsHint.current = true)}>
+              <span aria-hidden="true">💡</span> Pista
+            </button>
+          )}
           {phase.kind === 'repte' && (
             <button type="button" className="secondary tv-mostra" onClick={() => (reveal.current = true)}>
               Mostra-ho
@@ -1221,9 +1300,7 @@ function TvViewer({
                 No, segueix
               </button>
             </div>
-            <p className="small">
-              Tindràs {SOLVE_SECONDS} segons per resoldre’l: ★★★ sense pistes, ★★☆ amb una i ★☆☆ amb les dues.
-            </p>
+            <p className="small">★★★ sense pistes, ★★☆ amb una i ★☆☆ amb les dues.</p>
             <p className="muted small">La retransmissió continua sola en {phase.left} s.</p>
           </div>
         </div>

@@ -203,9 +203,15 @@ export function GameScreen({
     if (change && tvId) updateLoggedGame(safeStorage(), tvId, { rating: change.after });
   }, [change, tvId]);
   const watchTv = tvId && onWatchTv ? () => onWatchTv(tvId) : undefined;
-  /* Amb jeroglífics, la invitació a la TV ja la fa el resum (vegeu `GameOver`). */
+  /*
+   * Amb jeroglífics, la invitació a la TV ja la fa el resum (vegeu `GameOver`);
+   * a l'interludi entre jornades no hi ha aquesta crida, així que la nota la manté.
+   */
   const accuracyNote = game.status === 'finished' && (
     <AccuracyNote accuracy={accuracy} onWatchTv={handle.misses.length > 0 ? undefined : watchTv} />
+  );
+  const interludeAccuracyNote = game.status === 'finished' && (
+    <AccuracyNote accuracy={accuracy} onWatchTv={watchTv} />
   );
   const [menuOpen, setMenuOpen] = useState(false);
   /* El resum final es pot tancar per inspeccionar com ha quedat la taula. */
@@ -561,7 +567,7 @@ export function GameScreen({
   if (game.status === 'finished' && resultOpen && finish?.interlude) {
     return (
       <>
-        <div className="card precisio-interludi">{accuracyNote}</div>
+        <div className="card precisio-interludi">{interludeAccuracyNote}</div>
         {finish.interlude}
       </>
     );
@@ -1252,7 +1258,7 @@ function GameOver({
         * Els jeroglífics de la partida: si has robat quan hi havia una jugada
         * de dues fitxes o més per fer, el final t'ho diu i, en lloc de fer-los
         * aquí, t'ofereix mirar la partida a la Remigi TV: s'hi atura a cada
-        * jeroglífic, amb 30 s per resoldre'l i estrelles. I si no t'has deixat
+        * jeroglífic, amb estrelles. I si no t'has deixat
         * res, també es diu, que és la millor notícia de la partida.
         */}
       {misses.length > 0 ? (
@@ -1270,7 +1276,7 @@ function GameOver({
               </>
             )}{' '}
             {onWatchTv
-              ? 'Mira la partida a la Remigi TV: s’aturarà a cada jeroglífic i tindràs 30 segons per resoldre’l i guanyar estrelles.'
+              ? 'Mira la partida a la Remigi TV: s’aturarà a cada jeroglífic perquè el resolguis i guanyis estrelles.'
               : 'Els trobaràs a la Remigi TV, quan tornis a mirar la partida.'}
           </p>
           {onWatchTv && (

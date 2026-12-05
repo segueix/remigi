@@ -32,8 +32,6 @@ describe('estrelles dels jeroglífics de la TV', () => {
     expect(starsFor('curt', 0)).toBe(0);
     expect(starsFor('ensenyat', 0)).toBe(0);
     expect(starsFor('abandonat', 0)).toBe(0);
-    expect(starsFor('temps', 0)).toBe(0);
-    expect(starsFor('temps', 1)).toBe(0);
   });
 
   it('suma estrelles i porta la ratxa de perfectes, que es trenca amb qualsevol altre resultat', () => {

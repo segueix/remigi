@@ -88,7 +88,7 @@ test('robar havent-hi jugada acaba en quiz sobre el mateix tauler', async ({ pag
   // convida a mirar la partida a la Remigi TV.
   const crida = page.locator('.quiz-crida');
   await expect(crida).toContainText('n’han sortit 2 jeroglífics');
-  await expect(crida).toContainText('30 segons');
+  await expect(crida).toContainText('estrelles');
   await expect(page.getByRole('button', { name: 'Fes els jeroglífics' })).toHaveCount(0);
   await expect(crida.getByRole('button', { name: /Mira-la a la Remigi TV/ })).toBeVisible();
 

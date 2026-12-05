@@ -176,6 +176,11 @@ function bestPlayText(before: GameState, best: PlayCandidate, playedIds: Readonl
   return { text: `podia baixar ${tilesOrCount(missing)}${tail}`, tiles: missing };
 }
 
+/** La jugada que hi havia, en paraules («podia baixar…»): per explicar la solució del «Ho veus?». */
+export function solutionText(before: GameState, best: PlayCandidate): string {
+  return bestPlayText(before, best).text;
+}
+
 /** Comenta un moviment. Retorna el comentari i la memòria nova. */
 export function commentTurn(facts: TurnFacts, memory: CommentMemory): { comment: TurnComment; memory: CommentMemory } {
   const { before, after, move, index, best, context = {} } = facts;

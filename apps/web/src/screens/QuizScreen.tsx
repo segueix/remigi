@@ -49,11 +49,6 @@ interface Props {
   heading?: string;
   /** De qui és el faristol (per defecte, «El teu faristol»). */
   rackLabel?: string;
-  /**
-   * Segons per resoldre'l (els jeroglífics de la Remigi TV, 30 s). Passat el
-   * temps sense resoldre'l, es mostra la solució i el resultat és `temps`.
-   */
-  timeLimit?: number;
 }
 
 /** Com està cada oportunitat: buscant-la, comprovada, o ensenyada. */
@@ -76,7 +71,6 @@ export function QuizScreen({
   heading,
   rackLabel = 'El teu faristol',
   starMode = false,
-  timeLimit,
 }: Props) {
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('prova');
@@ -104,8 +98,6 @@ export function QuizScreen({
   const [hints, setHints] = useState(0);
   /* Amb estrelles, una jugada vàlida però curta no es corregeix: només s'avisa. */
   const [notice, setNotice] = useState<string | null>(null);
-  /* El compte enrere (si n'hi ha): segons que queden per resoldre'l. */
-  const [left, setLeft] = useState<number | null>(timeLimit ?? null);
 
   useEffect(() => {
     if (!celebrate) return;
@@ -117,26 +109,6 @@ export function QuizScreen({
   const attempt = history[cursor];
   const solutionIds = solutionTileIds(miss);
   const trying = phase === 'prova' && !done;
-
-  /*
-   * El rellotge només corre mentre es busca: un cop resolt (o mirada la
-   * solució) s'atura. A zero, s'ha acabat el temps: la solució a la vista.
-   */
-  const ticking = left !== null && left > 0 && trying;
-  useEffect(() => {
-    if (!ticking) return;
-    const timer = setTimeout(() => setLeft((was) => (was === null ? null : Math.max(0, was - 1))), 1000);
-    return () => clearTimeout(timer);
-  }, [ticking, left]);
-  useEffect(() => {
-    if (left !== 0 || phase !== 'prova') return;
-    setOutcome((was) => (was === 'resolt' ? was : 'temps'));
-    setPhase('ensenyada');
-    setCelebrate(false);
-    setSelectedTileId(null);
-    setError(null);
-    setNotice('S’ha acabat el temps! Aquesta és la solució.');
-  }, [left, phase]);
 
   const moveTileTo = useCallback(
     (tileId: string, destination: Destination) => {
@@ -290,12 +262,11 @@ export function QuizScreen({
       setOutcome('abandonat');
       setHints(0);
       setNotice(null);
-      setLeft(timeLimit ?? null);
       setCelebrate(false);
       setSelectedTileId(null);
       setError(null);
     },
-    [misses, playerName, timeLimit],
+    [misses, playerName],
   );
 
   const next = useCallback(() => {
@@ -559,18 +530,6 @@ export function QuizScreen({
                 <span className="quiz-estrelles" aria-label={`Val ${3 - hints} ${3 - hints === 1 ? 'estrella' : 'estrelles'}`}>
                   {starText(3 - hints)}
                 </span>
-                {left !== null && (
-                  <>
-                    {' '}·{' '}
-                    <span
-                      className={left <= 10 ? 'quiz-rellotge poc' : 'quiz-rellotge'}
-                      role="timer"
-                      aria-label={`Queden ${left} segons`}
-                    >
-                      ⏱ {left} s
-                    </span>
-                  </>
-                )}
               </span>
             )}
             {phase === 'prova' && !starMode && (

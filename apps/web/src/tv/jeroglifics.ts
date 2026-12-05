@@ -14,9 +14,6 @@ import type { Line } from './commentary';
 /** Temps per decidir-se: passat aquest temps, la TV continua sola (com si fos que no). */
 export const OFFER_SECONDS = 20;
 
-/** Temps per resoldre un jeroglífic: passat aquest temps, es mostra la solució i no hi ha estrelles. */
-export const SOLVE_SECONDS = 30;
-
 /**
  * A la partida sencera, moviments mínims entre jeroglífic i jeroglífic. La TV
  * prefereix oferir jeroglífics (amb estrelles) que no pas aturar-se a mirar,
@@ -81,10 +78,6 @@ export function verdictLine(outcome: PuzzleOutcome, tiles: number, seed = 0): Li
     ensenyat: [
       `Aquesta vegada no l’has resolt. La jugada baixava ${tiles} fitxes: ara ja la tens vista.`,
       `No l’has trobat, però ja has vist la solució de ${tiles} fitxes. La pròxima serà teva.`,
-    ],
-    temps: [
-      `S’ha acabat el temps! La jugada baixava ${tiles} fitxes: ara ja la tens vista.`,
-      `Temps! Aquesta vegada els 30 segons no han arribat: la solució baixava ${tiles} fitxes.`,
     ],
     abandonat: [
       `L’has deixat a mitges, així que no l’has resolt. Seguim!`,
