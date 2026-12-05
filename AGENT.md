@@ -4127,6 +4127,25 @@ resol, la TV fa la solució animada com fins ara.
 navegador de la TV i dels jeroglífics superades en local; captures del «Ho
 veus?» amb pista i de la solució quan s'acaba el temps.
 
+
+### Inici: el bàner amb el compte a l'esquerra i el nom al mig ✅ Feta (2026-12-05)
+
+Demanat pel jugador: a l'ordinador, el nom d'usuari a dalt a l'esquerra amb
+l'historial just a la dreta, i «Remigi» amb les fitxes al mig; al mòbil, a
+dalt a l'esquerra el compte de Google i just a sota l'historial, i «Remigi»
+amb les fitxes també al mig.
+
+- [x] El faristol en graella de tres columnes (`1fr auto 1fr`): `.inici-compte`
+      (jugador, «Entra» amb Google, historial) a l'esquerra, `.inici-marca` al
+      mig i `.inici-tauler` a la dreta.
+- [x] Al mòbil, `.inici-compte` en columna: el jugador amb la «G» (o, sense
+      compte, només el botó rodó de Google) i l'historial a sota.
+- [x] L'e2e de la configuració entra al perfil pel botó «Historial» (al mòbil
+      sense compte l'avatar no hi és).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador del perfil, la TV, els modes, l'inici, la partida del dia i el canvi
+d'app superades en local; captures a 320, 360, 390, 700 i 1280 px.
 ### TV: «Ho veus?» només per a errades petites ✅ Feta (2026-12-05)
 
 Demanat pel jugador: el «Ho veus?» només per a jugades de com a molt 2 fitxes

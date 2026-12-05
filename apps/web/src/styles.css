@@ -7317,14 +7317,15 @@ button.amb-icona {
 /* ---------- Inici: el faristol com a dock, i els dos bàners de dalt ---------- */
 
 /*
- * El faristol de dalt fa de dock: la marca (ventall i nom) a l'esquerra i, a
- * la dreta, una columna amb El Tauler a dalt i l'historial i el jugador a
- * sota. Sempre en una sola fila, també al mòbil.
+ * El faristol de dalt fa de dock, en tres columnes: el compte i l'historial a
+ * l'esquerra (a dalt), el ventall i el nom al mig i El Tauler a la dreta. Les
+ * dues columnes dels costats fan el mateix ample perquè el nom quedi centrat.
  */
 .rack.inici-faristol {
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   gap: 0.75rem;
-  flex-wrap: nowrap;
 }
 
 .inici-marca {
@@ -7332,23 +7333,6 @@ button.amb-icona {
   align-items: center;
   gap: 1.2rem;
   min-width: 0;
-}
-
-.inici-dock {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.5rem;
-  margin-left: auto;
-  text-shadow: none;
-}
-
-.inici-dock-fila {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  max-width: 100%;
 }
 
 .inici-faristol .inici-jugador {
@@ -7565,20 +7549,34 @@ button.amb-icona {
   white-space: nowrap;
 }
 
-.inici-dock {
-  flex: none;
-  max-width: 60%;
-}
-
 .inici-faristol .inici-avatar {
   flex: none;
 }
 
-.inici-marca {
-  flex: 0 1 auto;
+/* L'esquerra: el compte i, al costat, l'historial, enganxats a dalt. */
+.inici-compte {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: start;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  text-shadow: none;
 }
 
-/* A l'ordinador, El Tauler una mica més gran: és el capdamunt de la columna. */
+.inici-compte-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.inici-faristol .inici-tauler {
+  justify-self: end;
+}
+
+/* A l'ordinador, El Tauler una mica més gran. */
 @media (min-width: 560px) {
   .inici-faristol .inici-tauler img {
     width: 3rem;
@@ -7587,39 +7585,26 @@ button.amb-icona {
 }
 
 /*
- * Al mòbil, la columna de la dreta s'estreny: El Tauler i l'historial una mica
- * més petits i el nom del jugador retallat.
+ * Al mòbil (i a les tauletes estretes, on les tres peces del compte no hi
+ * caben de costat): a dalt a l'esquerra, el compte de Google (el jugador amb
+ * la «G», o «Entra amb Google» només amb la «G») i, just a sota, l'historial.
+ * Al mig, el ventall i el nom; a la dreta, El Tauler.
  */
-@media (max-width: 559px) {
-  .inici-dock {
+@media (max-width: 699px) {
+  .rack.inici-faristol {
+    gap: 0.5rem;
+  }
+
+  .inici-compte {
+    flex-direction: column;
+    align-items: flex-start;
     gap: 0.35rem;
   }
 
-  .inici-dock-fila {
+  .inici-compte-fila {
     gap: 0.35rem;
   }
 
-  .inici-tauler img {
-    width: 2.4rem;
-    height: 2.4rem;
-  }
-
-  .inici-dock-boto {
-    width: 2.4rem;
-    height: 2.4rem;
-  }
-
-  .inici-faristol .inici-jugador-text strong {
-    max-width: 6.5rem;
-  }
-
-  .inici-faristol .inici-nom p:not(.inici-inspirat) {
-    font-size: 0.85rem;
-  }
-}
-
-/* Al mòbil estret, el jugador queda només amb l'avatar: tot hi cap. */
-@media (max-width: 439px) {
   .inici-faristol .inici-jugador-text {
     display: none;
   }
@@ -7627,10 +7612,15 @@ button.amb-icona {
   .inici-faristol .inici-jugador {
     padding: 0.2rem;
   }
-}
 
-/* Al mòbil, «Entra amb Google» queda només amb la «G», rodona com l'historial. */
-@media (max-width: 559px) {
+  /*
+   * Sense compte, a dalt hi va «Entra amb Google» tot sol: l'avatar porta al
+   * mateix lloc que l'historial, que queda just a sota.
+   */
+  .inici-compte:not(.amb-google) .inici-jugador {
+    display: none;
+  }
+
   .inici-faristol .inici-google {
     display: inline-grid;
     flex: none;
@@ -7644,5 +7634,51 @@ button.amb-icona {
 
   .inici-faristol .inici-google > span {
     display: none;
+  }
+
+  .inici-tauler img,
+  .inici-dock-boto {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+
+  .inici-faristol .inici-nom p:not(.inici-inspirat) {
+    font-size: 0.85rem;
+  }
+}
+
+/* Al faristol, «Entra» amb la «G» n'hi ha prou: no empeny el jugador. */
+.inici-faristol .inici-google {
+  flex: none;
+  white-space: nowrap;
+}
+
+.inici-faristol .inici-google-llarg {
+  display: none;
+}
+
+/* Sense compte, mana «Entra»: el jugador queda només amb l'avatar. */
+.inici-compte:not(.amb-google) .inici-jugador-text {
+  display: none;
+}
+
+.inici-compte:not(.amb-google) .inici-jugador {
+  padding: 0.2rem;
+}
+
+.inici-faristol .inici-jugador-text .small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Al mòbil molt estret, el nom del joc sense el subtítol perquè hi càpiga. */
+@media (max-width: 379px) {
+  .inici-faristol .inici-nom p {
+    display: none;
+  }
+
+  .inici-marca {
+    gap: 0.5rem;
   }
 }
