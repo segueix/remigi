@@ -7088,11 +7088,152 @@ button.enllac {
 }
 
 .tv-controls {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
+}
+
+/*
+ * Mode cinema: mentre es mira una partida, la TV ocupa la pantalla sencera i
+ * res no puja ni baixa. El capçal, la franja d'estat (sempre amb la mateixa
+ * alçada) i els controls són fixos; la taula es queda amb tot l'espai que
+ * sobra; el faristol del torn (al mòbil) té alçada fixa; i els avisos (la
+ * preparació, el final del resum) floten a sobre de la taula.
+ */
+.app-tv:has(.tv) {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.75rem;
+}
+
+.app-tv:has(.tv) .app-header {
+  display: none;
+}
+
+.tv {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tv > * {
+  flex: 0 0 auto;
+}
+
+.tv > .tv-escena {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tv-estat {
+  height: 2.6rem;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  line-height: 1.25;
+}
+
+.tv-estat-text {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tv-estat.tv-estat-buit {
+  visibility: hidden;
+}
+
+.tv > .tv-estat.tv-repte {
+  flex-wrap: nowrap;
+}
+
+.tv > .tv-preparant,
+.tv > .tv-final-resum {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 20;
+  width: min(30rem, calc(100% - 1rem));
+  margin: 0;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.45);
+}
+
+.tv > .tv-preparant {
+  background: rgb(0 0 0 / 0.85);
+}
+
+.tv-escena {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.tv-centre {
+  min-height: 0;
+}
+
+.tv-taula {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+/* Al mòbil, el faristol del torn té alçada fixa (dues files): no empeny la taula. */
+.tv-faristol-gran {
+  height: 5.9rem;
+  overflow-y: auto;
+  align-content: flex-start;
+}
+
+.tv-nom > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* El capçal en una sola fila: «Surt» no salta a sota. */
+.tv > .tv-cap {
+  flex-wrap: nowrap;
+}
+
+.tv-cap .tv-dades {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 899px) {
+  .tv-estat {
+    height: 2.9rem;
+    font-size: 0.9rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .tv-escena {
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .tv-costat {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .tv-taula {
+    height: auto;
+    min-height: 0;
+  }
 }
 
 .tv-controls > button {
@@ -7128,29 +7269,65 @@ button.amb-icona {
 }
 
 .tv-espera {
-  flex-basis: 100%;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
   text-align: center;
+  pointer-events: none;
 }
 
-/* El text dels comentaris: tancat i a sota de tot, perquè no tregui vista a la taula. */
+/*
+ * El text de les veus, com uns subtítols de cinema: a sobre de la part de baix
+ * de la taula, amb fons fosc translúcid i una alçada màxima. No ocupa lloc a la
+ * pàgina, així la taula no es mou segons la llargada del que es diu. Només
+ * surt si s'activa el botó «CC».
+ */
+.tv-taula {
+  position: relative;
+}
+
 .tv-subtitols {
-  margin-top: 0.25rem;
-}
-
-.tv-subtitols summary {
-  cursor: pointer;
-  color: var(--text-suau);
-  font-size: 0.9rem;
+  position: absolute;
+  left: 50%;
+  bottom: 0.6rem;
+  z-index: 5;
+  width: min(46rem, calc(100% - 1.2rem));
+  max-height: 40%;
+  overflow-y: auto;
+  transform: translateX(-50%);
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+  overscroll-behavior: contain;
 }
 
 .tv-comentaris {
   display: grid;
-  gap: 0.35rem;
-  margin-top: 0.4rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: 0.75rem;
-  background: var(--superficie);
-  border: 1px solid var(--vora);
+  gap: 0.3rem;
+  padding: 0.55rem 0.8rem;
+}
+
+.tv-subtitols .muted,
+.tv-subtitols .tv-frase.tv-rutina {
+  color: rgb(255 255 255 / 0.7);
+}
+
+.tv-subtitols .tv-avis-veu {
+  margin: 0;
+  padding: 0 0.8rem 0.5rem;
+}
+
+.tv-boto-text span {
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+}
+
+.tv-boto-text[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
 }
 
 .tv-frase {

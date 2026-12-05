@@ -4172,3 +4172,16 @@ pantalla de resoldre no quedi espai buit.
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
 navegador de la TV i dels jeroglífics superades en local; captura a 1440×900.
 
+### TV: mode cinema i botó per al text de les veus ✅ Feta (2026-12-05)
+
+Demanat pel jugador: a l'ordinador i al mòbil, la Remigi TV en mode cinema, tot
+fix, sense que res pugi ni baixi; i un botó per veure el diàleg de les veus,
+que si no s'activa no es mostra ni mou la taula.
+
+- [x] Pantalla sencera amb la taula flexible i les franges fixes.
+- [x] Botó «CC» (`remigi:tv-text`): subtítols a sobre de la taula.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de la TV i dels jeroglífics superades en local; la taula no es mou
+durant la reproducció (mesurat) a l'ordinador i al mòbil.
+
