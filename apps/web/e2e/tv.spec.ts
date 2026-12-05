@@ -39,7 +39,7 @@ test('les partides acabades es graven i es poden tornar a veure', async ({ page 
   await expect(page.getByText('REPETICIÓ')).toBeVisible();
   await page.getByRole('button', { name: 'Pausa' }).click();
   await page.getByRole('button', { name: 'Moviment següent' }).click();
-  await page.getByText('Text dels comentaris').click();
+  await page.getByRole('button', { name: 'Text de les veus' }).click();
   await expect(page.locator('.tv-frase').first()).toContainText('Jugador');
 });
 
@@ -53,7 +53,7 @@ test('a la repetició, la TV s’atura als jeroglífics: si es fa, en Grau diu c
   await page.getByRole('button', { name: 'Obre la Remigi TV' }).click();
   await page.getByRole('button', { name: 'Sencera' }).click();
   await expect(page.getByText('REPETICIÓ')).toBeVisible();
-  await page.getByText('Text dels comentaris').click();
+  await page.getByRole('button', { name: 'Text de les veus' }).click();
 
   // La TV s'atura i pregunta, al mig de la pantalla, si el vols fer.
   const pregunta = page.locator('.tv-jeroglific');
@@ -126,7 +126,7 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
     await expect(page.locator('.tv-preparant')).toBeVisible();
     await page.getByRole('button', { name: 'Comença', exact: true }).click();
     await expect(page.locator('.tv-preparant')).toHaveCount(0);
-    await page.getByText('Text dels comentaris').click();
+    await page.getByRole('button', { name: 'Text de les veus' }).click();
     await expect(page.locator('.tv-frase').first()).toContainText('la partida lliure de Jugador');
     // Abans d'una jugada que se li ha escapat, la TV s'atura: un jeroglífic (si
     // la jugada en fa) o el «Ho veus?» perquè la busqui.

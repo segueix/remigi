@@ -93,6 +93,16 @@ interface Props {
 }
 
 const VOICE_KEY = 'remigi:tv-veu';
+/** Si es veu el text de les veus (els subtítols): per defecte, no. */
+const TEXT_KEY = 'remigi:tv-text';
+
+function loadShowText(): boolean {
+  try {
+    return localStorage.getItem(TEXT_KEY) === 'si';
+  } catch {
+    return false;
+  }
+}
 
 const ORIGIN_NAMES: Record<TvOrigin, string> = {
   lliure: 'Joc lliure',
@@ -572,6 +582,18 @@ function TvViewer({
   const [stopped, setStopped] = useState('');
   const [waitingVoice, setWaitingVoice] = useState(false);
   const [voice, setVoice] = useState<VoiceMode>(loadVoiceMode);
+  /* Mode cinema: el text de les veus surt a sobre de la taula, com uns subtítols, només si es vol. */
+  const [showText, setShowText] = useState<boolean>(loadShowText);
+  const toggleText = () => {
+    setShowText((was) => {
+      try {
+        localStorage.setItem(TEXT_KEY, was ? 'no' : 'si');
+      } catch {
+        // Sense emmagatzematge, la tria dura mentre duri la pantalla.
+      }
+      return !was;
+    });
+  };
   const [musicPrefs, setMusicPrefs] = useMusicPrefs();
   const announcer = useRef<Announcer | null>(null);
   announcer.current ??= createAnnouncer(voice, undefined, { onWaiting: setWaitingVoice, prefetch: fetchAudioLocally });
@@ -1380,9 +1402,10 @@ function TvViewer({
         </div>
       )}
 
-      {status && !preparing && (
-        <p className={phase.kind === 'repte' ? 'tv-estat tv-repte' : 'tv-estat'} role="status">
-          {status}
+      {/* La franja d'estat sempre hi és (buida, si cal): així la taula no es mou. */}
+      {!preparing && (
+        <p className={phase.kind === 'repte' ? 'tv-estat tv-repte' : status ? 'tv-estat' : 'tv-estat tv-estat-buit'} role="status">
+          <span className="tv-estat-text">{status}</span>
           {phase.kind === 'repte' && (
             <button type="button" className="secondary tv-mostra" onClick={() => (reveal.current = true)}>
               Mostra-ho
@@ -1445,6 +1468,44 @@ function TvViewer({
         <div className="tv-centre">
           <div className="tv-taula" ref={taula}>
             <BoardView board={board} highlighted={boardHighlighted} lifted={boardLifted} marks={boardMarks} />
+            {/*
+              * Els comentaris es fan de paraula; el text, només per a qui el vulgui
+              * («CC»), a sobre de la part de baix de la taula, com uns subtítols:
+              * no ocupa lloc, així la taula no es mou segons el que s'hi diu.
+              */}
+            {showText && (
+              <div className="tv-subtitols" aria-label="Text de les veus">
+                <div className="tv-comentaris">
+                  {lines.length === 0 ? (
+                    <p className="muted small">La partida és a punt de començar…</p>
+                  ) : (
+                    lines.map((line, i) => (
+                      <p
+                        key={i}
+                        className={[
+                          'tv-frase',
+                          `tv-${line.speaker}`,
+                          speaking === i ? 'tv-parla' : '',
+                          line.quiet ? 'tv-rutina' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                      >
+                        <span className="tv-locutor">{SPEAKER_NAMES[line.speaker]}</span> {line.text}
+                      </p>
+                    ))
+                  )}
+                  {current?.comment.error && missed.size > 0 && (
+                    <p className="muted small tv-nota">Les fitxes marcades al faristol són les que es podien baixar.</p>
+                  )}
+                </div>
+                {voice === 'matxa' && (
+                  <p className="muted small tv-avis-veu">
+                    Les veus Matxa (BSC · projecte Aina) es generen en línia: el text dels comentaris s’envia al seu servidor.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
           {/* Al mòbil, sota la taula, el faristol de qui juga ara (va canviant a cada torn). */}
           <div className="tv-torn-faristol" aria-live="polite">
@@ -1541,6 +1602,16 @@ function TvViewer({
         >
           <MusicIcon off={!musicPrefs.on} />
         </button>
+        <button
+          type="button"
+          className="secondary tv-boto-text"
+          aria-pressed={showText}
+          aria-label="Text de les veus"
+          title={showText ? 'Amaga el text de les veus' : 'Mostra el text de les veus'}
+          onClick={toggleText}
+        >
+          <span aria-hidden="true">CC</span>
+        </button>
         {waitingVoice && voice === 'matxa' && (
           <span className="muted small tv-espera" role="status">
             Esperant la veu de Matxa…
@@ -1548,39 +1619,6 @@ function TvViewer({
         )}
       </div>
 
-      {/* Els comentaris es fan de paraula; el text, només per a qui el vulgui, a sota de tot. */}
-      <details className="tv-subtitols">
-        <summary>Text dels comentaris</summary>
-        <div className="tv-comentaris">
-          {lines.length === 0 ? (
-            <p className="muted small">La partida és a punt de començar…</p>
-          ) : (
-            lines.map((line, i) => (
-              <p
-                key={i}
-                className={[
-                  'tv-frase',
-                  `tv-${line.speaker}`,
-                  speaking === i ? 'tv-parla' : '',
-                  line.quiet ? 'tv-rutina' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-              >
-                <span className="tv-locutor">{SPEAKER_NAMES[line.speaker]}</span> {line.text}
-              </p>
-            ))
-          )}
-          {current?.comment.error && missed.size > 0 && (
-            <p className="muted small tv-nota">Les fitxes marcades al faristol són les que es podien baixar.</p>
-          )}
-        </div>
-        {voice === 'matxa' && (
-          <p className="muted small tv-avis-veu">
-            Les veus Matxa (BSC · projecte Aina) es generen en línia: el text dels comentaris s’envia al seu servidor.
-          </p>
-        )}
-      </details>
     </section>
   );
 }

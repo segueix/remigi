@@ -323,3 +323,12 @@ moviment següent, veus i música (ratllades quan estan apagades).
   insígnies, desat i classificació d'estrelles.
 - `apps/web/src/tv/jeroglifics.test.ts`: quan hi ha jeroglífic (2 fitxes o
   més) i quan no, i les frases d'anunci i de veredicte.
+
+**Mode cinema**: mentre es mira una partida, la TV ocupa la pantalla sencera
+(`.app-tv:has(.tv)`, 100dvh, sense desplaçament) i res no puja ni baixa: el
+capçal, la franja d'estat (sempre hi és, amb alçada fixa i com a molt dues
+línies) i els controls són fixos; la taula es queda l'espai que sobra; al
+mòbil, el faristol del torn té alçada fixa; la preparació i el final del resum
+floten a sobre de la taula. El text de les veus surt només amb el botó «CC»
+(`remigi:tv-text`), com uns subtítols a sobre de la part de baix de la taula.
+
