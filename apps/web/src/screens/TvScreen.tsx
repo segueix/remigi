@@ -539,7 +539,7 @@ function TvViewer({
    * pantalla dels jeroglífics, amb compte enrere. En acabar, si s'ha resolt.
    */
   const [challenge, setChallenge] = useState<{ miss: MissedChance; playerId: string; name: string; turn: number } | null>(null);
-  const finishChallenge = useRef<((solved: boolean) => void) | null>(null);
+  const finishChallenge = useRef<((result: { solved: boolean; hints: number }) => void) | null>(null);
   /* Els jeroglífics de la partida (al final del resum). */
   const [quiz, setQuiz] = useState<MissedChance[] | null>(null);
   const [quizNotice, setQuizNotice] = useState('');
@@ -954,14 +954,27 @@ function TvViewer({
             tilesUsed: solution.fresh.size,
           };
           setPhase({ kind: 'cap' });
-          solved = await new Promise<boolean>((finish) => {
+          const result = await new Promise<{ solved: boolean; hints: number }>((finish) => {
             finishChallenge.current = finish;
             setChallenge({ miss: challengeMiss, playerId: player.id, name: player.name, turn: position + 1 });
           });
           finishChallenge.current = null;
           setChallenge(null);
           if (cancelled) return;
-          if (solved) await say([challengeSolvedLine(position)]);
+          solved = result.solved;
+          /*
+           * Com als jeroglífics, s'apunta sempre (també sense resoldre, amb 0
+           * estrelles, que trenca la ratxa): 3 sense la pista, 2 amb.
+           */
+          const stars = puzzleDone.current(solved ? 'resolt' : 'ensenyat', result.hints);
+          if (solved) {
+            await say([
+              challengeSolvedLine(position),
+              starsLine(stars.earned, position),
+              ...(stars.newRecord ? [recordLine(stars.state.streak, position)] : []),
+              ...(stars.badge !== null ? [badgeLine(stars.badge, position)] : []),
+            ]);
+          }
         } else {
           // Sense la jugada calculada: la pausa de sempre, per buscar-la amb la vista.
           for (let tenths = CHALLENGE_SECONDS * 4; tenths > 0 && !cancelled && !reveal.current; tenths--) {
@@ -1068,7 +1081,7 @@ function TvViewer({
       cancelled = true;
       answer.current = null;
       finishPuzzle.current?.({ outcome: 'abandonat', hints: 0 });
-      finishChallenge.current?.(false);
+      finishChallenge.current?.({ solved: false, hints: 0 });
       finishChallenge.current = null;
       setChallenge(null);
       finishPuzzle.current = null;
@@ -1303,8 +1316,8 @@ function TvViewer({
         }
         rackLabel={yours ? 'El teu faristol' : `Faristol de ${displayName(challenge.name)}`}
         closeLabel="Torna a la Remigi TV"
-        onClose={() => finishChallenge.current?.(false)}
-        onResult={(outcome) => finishChallenge.current?.(outcome === 'resolt')}
+        onClose={() => finishChallenge.current?.({ solved: false, hints: 0 })}
+        onResult={(outcome, hints) => finishChallenge.current?.({ solved: outcome === 'resolt', hints })}
         challenge={{ seconds: CHALLENGE_SECONDS }}
       />
     );

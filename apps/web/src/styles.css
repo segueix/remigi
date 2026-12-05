@@ -2166,6 +2166,100 @@ button.link.danger {
   }
 }
 
+/*
+ * Les estrelles guanyades (jeroglífics i «Ho veus?» de la TV): surten d'una
+ * en una amb un bot, les guanyades daurades i les altres apagades, i el
+ * conjunt s'esvaeix sol.
+ */
+.quiz-encert-estrelles {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 1.2rem 1.8rem 1rem;
+  border: 2px solid #d9a400;
+  border-radius: 1.4rem;
+  background: rgb(20 16 4 / 0.9);
+  box-shadow:
+    0 18px 50px rgb(0 0 0 / 0.45),
+    0 0 50px rgb(217 164 0 / 0.35);
+  animation: estrelles-conjunt 2.6s ease-out forwards;
+}
+
+.quiz-encert-fila {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.quiz-encert-estrella {
+  font-size: 4.2rem;
+  line-height: 1;
+  color: rgb(255 255 255 / 0.18);
+  transform: scale(0);
+  animation: estrella-bot 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) forwards;
+}
+
+.quiz-encert-estrella.plena {
+  color: #ffc21a;
+  text-shadow: 0 0 22px rgb(255 194 26 / 0.75);
+}
+
+.quiz-encert-estrelles p {
+  margin: 0;
+  font-weight: 700;
+  color: #ffd75a;
+  font-size: 1.15rem;
+}
+
+@keyframes estrella-bot {
+  0% {
+    transform: scale(0) rotate(-40deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes estrelles-conjunt {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1);
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Sense moviment: el resultat surt quiet i sencer, i el treu el temporitzador. */
+@media (prefers-reduced-motion: reduce) {
+  .quiz-encert-estrelles,
+  .quiz-encert-estrella {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * A la TV, la pantalla del jeroglífic i del «Ho veus?» ocupa tota l'alçada:
+ * la taula creix fins a baix i no queda cap espai buit sota els botons.
+ */
+.app-tv .game.quiz {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 2.25rem);
+  min-height: calc(100dvh - 2.25rem);
+}
+
 /* ---------- Arrossegar fitxes ---------- */
 
 /*

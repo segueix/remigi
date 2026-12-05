@@ -53,7 +53,12 @@ torna a preguntar ni a comentar (les frases de l'errada porten `miss`).
 busqui **movent les fitxes**: s'obre la pantalla dels jeroglífics
 (`QuizScreen` amb `challenge`), sense cap fitxa marcada, amb el compte enrere
 al capçal i una sola pista («💡 Pista»: requadres buits on van les fitxes del
-faristol). Si la troba, en Grau ho celebra (`challengeSolvedLine`). Amb
+faristol). Si la troba, guanya estrelles com als jeroglífics (3 sense la
+pista, 2 amb) i en Grau ho celebra (`challengeSolvedLine` i `starsLine`). En
+encertar un jeroglífic o un «Ho veus?», al mig de la pantalla surt una
+animació amb les estrelles guanyades (`.quiz-encert-estrelles`), en lloc del
+✓. A la TV, la pantalla de resoldre ocupa tota l'alçada (sense espai buit a
+sota). Amb
 «Mostra la solució» o quan s'acaba el temps, es torna a la TV, que fa la
 **solució** (`BroadcastStep.solution`, la millor jugada del motor) com una
 jugada: fitxes ampliades que es mouen grup a grup (`movePlan`), mentre en Grau
