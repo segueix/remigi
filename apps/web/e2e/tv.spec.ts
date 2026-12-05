@@ -1,4 +1,7 @@
+import type { GameState, NumberTile } from '@remigi/core';
 import { expect, test, type Page } from '@playwright/test';
+import { archiveEntry, TV_ARCHIVE_KEY } from '../src/tv/archive';
+import { STARS_KEY } from '../src/tv/stars';
 import { comencaDeZero, robaFinsAlFinal } from './ajudants';
 
 /**
@@ -41,6 +44,62 @@ test('sense cap partida jugada, la Remigi TV no s’activa (ni hi ha partides de
   await expect(page.locator('.tv-estrelles')).toContainText('0 estrelles');
   await expect(page.locator('.tv-estrelles')).toContainText('jeroglífics');
 });
+
+for (const [repte, nombreFitxes] of [['Ho veus?', 2], ['Jeroglífic', 3]] as const) {
+  test(`la TV continua sola després de les estrelles del «${repte}»`, async ({ page }) => {
+    test.setTimeout(75_000);
+    await senseSo(page);
+    const fitxa = (color: NumberTile['color'], value: number): NumberTile => ({
+      id: `${color}-${value}-a`, kind: 'number', color, value,
+    });
+    const escala = [7, 8, 9].map((value) => fitxa('red', value));
+    const solucio = [10, 11, 12].slice(0, nombreFitxes).map((value) => fitxa('red', value));
+    const rival = [10, 11, 12].map((value) => fitxa('blue', value));
+    const start: GameState = {
+      seed: 1,
+      bag: [fitxa('black', 2)],
+      board: [escala],
+      players: [
+        { id: 'p1', name: 'Jugador', kind: 'human', rack: [...solucio, fitxa('black', 1)], hasOpened: true },
+        { id: 'p2', name: 'Rival', kind: 'ai', aiLevel: 'easy', rack: rival, hasOpened: true },
+      ],
+      currentPlayer: 0,
+      turn: 1,
+      consecutivePasses: 0,
+      status: 'playing',
+    };
+    const partida = {
+      ...archiveEntry({ start, moves: [{ type: 'draw' }, { type: 'play', board: [escala, rival] }] }, 'lliure'),
+      accuracy: 0,
+      decisions: 1,
+      errors: 1,
+      moments: [{ i: 0, k: 'o', n: nombreFitxes }],
+    };
+    await page.addInitScript(({ clau, partida }) => {
+      localStorage.setItem(clau, JSON.stringify([partida]));
+    }, { clau: TV_ARCHIVE_KEY, partida });
+
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Obre la Remigi TV' }).click();
+    await page.getByRole('button', { name: 'Resum', exact: true }).click();
+    await page.getByRole('button', { name: 'Comença', exact: true }).click();
+    if (repte === 'Jeroglífic') await page.getByRole('button', { name: 'Sí, el vull fer' }).click({ timeout: 25_000 });
+    await expect(page.locator('.quiz-titol')).toHaveText(repte, { timeout: 25_000 });
+    await page.getByRole('button', { name: 'Pista: on van les fitxes (una estrella menys)' }).click();
+    for (const { id } of solucio) {
+      await page.locator(`.quiz .rack [data-tile="${id}"]`).press('Enter');
+      await page.locator('.quiz .board [data-tile="red-9-a"]').press('Enter');
+    }
+    await page.getByRole('button', { name: 'Comprova la jugada' }).click();
+    const estrelles = nombreFitxes - 1;
+    await expect(page.locator('.quiz-encert')).toContainText(`+${estrelles}`);
+    await expect(page.locator('.quiz')).toHaveCount(0, { timeout: 8000 });
+    await expect(page.getByRole('button', { name: 'Pausa' })).toBeVisible();
+    await expect(page.locator('.tv-dades')).toContainText('Moment 1', { timeout: 28_000 });
+    const resultat = await page.evaluate((clau) => JSON.parse(localStorage.getItem(clau) ?? '{}'), STARS_KEY);
+    expect(resultat).toMatchObject({ stars: estrelles, puzzles: 1 });
+  });
+}
 
 test('les partides acabades es graven i es poden tornar a veure', async ({ page }) => {
   test.setTimeout(240_000);

@@ -128,11 +128,15 @@ export function QuizScreen({
   const [left, setLeft] = useState<number | null>(challenge?.seconds ?? null);
   const deadline = useRef(challenge ? Date.now() + challenge.seconds * 1000 : null);
 
+  const resumeAfterStars = blind && onResult !== undefined;
   useEffect(() => {
     if (!celebrate) return;
-    const timer = setTimeout(() => setCelebrate(false), blind ? 2600 : 1500);
+    const timer = setTimeout(() => {
+      setCelebrate(false);
+      if (resumeAfterStars) onResult('resolt', hints);
+    }, blind ? 2600 : 1500);
     return () => clearTimeout(timer);
-  }, [celebrate, blind]);
+  }, [celebrate, blind, resumeAfterStars, onResult, hints]);
 
   const miss = misses[Math.min(index, misses.length - 1)];
   const attempt = history[cursor];
@@ -781,7 +785,7 @@ export function QuizScreen({
               <span className="btn-text">Mostra la solució</span>
             </button>
           )}
-          {phase !== 'prova' && (
+          {phase !== 'prova' && !(celebrate && resumeAfterStars) && (
             <button
               type="button"
               onClick={next}
@@ -798,7 +802,7 @@ export function QuizScreen({
       {/*
         * L'encert, al mig de la pantalla. Als de la TV (jeroglífic i «Ho
         * veus?»), les estrelles guanyades, que surten d'una en una; a la
-        * resta, un gran ✓ verd. S'apaga sol.
+        * resta, un gran ✓ verd. Quan s'acaben les estrelles, la TV continua.
         */}
       {celebrate && blind && (
         <div className="quiz-encert" aria-hidden="true">

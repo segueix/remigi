@@ -574,6 +574,9 @@ function TvViewer({
    */
   const [challenge, setChallenge] = useState<{ miss: MissedChance; playerId: string; name: string; turn: number } | null>(null);
   const finishChallenge = useRef<((result: { solved: boolean; hints: number }) => void) | null>(null);
+  const finishChallengeResult = useCallback((outcome: PuzzleOutcome, hints: number) => {
+    finishChallenge.current?.({ solved: outcome === 'resolt', hints });
+  }, []);
   /* Els jeroglífics de la partida (al final del resum). */
   const [quiz, setQuiz] = useState<MissedChance[] | null>(null);
   const [quizNotice, setQuizNotice] = useState('');
@@ -589,6 +592,9 @@ function TvViewer({
   const answer = useRef<((yes: boolean) => void) | null>(null);
   const [puzzle, setPuzzle] = useState<{ miss: MissedChance; playerId: string; name: string; turn: number } | null>(null);
   const finishPuzzle = useRef<((result: { outcome: PuzzleOutcome; hints: number }) => void) | null>(null);
+  const finishPuzzleResult = useCallback((outcome: PuzzleOutcome, hints: number) => {
+    finishPuzzle.current?.({ outcome, hints });
+  }, []);
   /* Les estrelles guanyades en aquesta revisió (jeroglífics i «Ho veus?»), per al final. */
   const sessionStars = useRef(0);
   const puzzleDone = useRef(onPuzzleDone);
@@ -1352,7 +1358,6 @@ function TvViewer({
 
   if (puzzle) {
     const yours = focusPlayer?.id === puzzle.playerId;
-    const finish = (outcome: PuzzleOutcome, hints = 0) => finishPuzzle.current?.({ outcome, hints });
     return (
       <QuizScreen
         key={puzzle.turn}
@@ -1365,8 +1370,8 @@ function TvViewer({
         }
         rackLabel={yours ? 'El teu faristol' : `Faristol de ${displayName(puzzle.name)}`}
         closeLabel="Torna a la Remigi TV"
-        onClose={() => finish('abandonat')}
-        onResult={finish}
+        onClose={() => finishPuzzleResult('abandonat', 0)}
+        onResult={finishPuzzleResult}
         starMode
       />
     );
@@ -1386,8 +1391,8 @@ function TvViewer({
         }
         rackLabel={yours ? 'El teu faristol' : `Faristol de ${displayName(challenge.name)}`}
         closeLabel="Torna a la Remigi TV"
-        onClose={() => finishChallenge.current?.({ solved: false, hints: 0 })}
-        onResult={(outcome, hints) => finishChallenge.current?.({ solved: outcome === 'resolt', hints })}
+        onClose={() => finishChallengeResult('abandonat', 0)}
+        onResult={finishChallengeResult}
         challenge={{ seconds: CHALLENGE_SECONDS }}
       />
     );

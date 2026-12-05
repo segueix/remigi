@@ -4273,3 +4273,12 @@ a Chromium, a l'escriptori i al mòbil.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i una prova de
 Chromium en mòbil amb Matxa simulat, amb la primera baixada retardada i fallida.
+
+### Remigi TV: represa automàtica després de les estrelles ✅ Feta (2026-12-05)
+
+- [x] En resoldre un «Ho veus?» o un jeroglífic de la TV, la revisió continua
+      quan acaba l'animació de les estrelles (2,6 segons).
+- [x] Les estrelles es registren un sol cop amb les pistes que s'han fet servir.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i proves de tots
+dos reptes a Chromium, a l'escriptori i al mòbil.
