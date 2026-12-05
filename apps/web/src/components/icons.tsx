@@ -245,3 +245,30 @@ export const TvIcon = () => (
     <rect x="9.5" y="10" width="5" height="7.5" rx="1" />
   </Icon>
 );
+
+/** Endavant: la fletxa dels botons dels bàners de l'inici. */
+export const ArrowIcon = () => (
+  <Icon>
+    <line x1="5" y1="12" x2="19" y2="12" />
+    <polyline points="13 6 19 12 13 18" />
+  </Icon>
+);
+
+/** La ratxa: una flama plena (fa servir el color del text). */
+export const FlameIcon = () => (
+  <svg className="icona" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="currentColor"
+      d="M12.6 2.5c.9 3.6-1.4 5.5-3 7.6-1.2 1.6-2.1 3.1-2.1 5.1a5.5 5.5 0 0 0 11 0c0-2.8-1.6-4.5-2.9-6 .1 2.2-.9 3.4-2 3.6.8-3.4-.1-7.4-1-10.3Z"
+    />
+  </svg>
+);
+
+/** La classificació: tres barres de podi. */
+export const RankingIcon = () => (
+  <Icon>
+    <line x1="6" y1="20" x2="6" y2="13" />
+    <line x1="12" y1="20" x2="12" y2="5" />
+    <line x1="18" y1="20" x2="18" y2="10" />
+  </Icon>
+);

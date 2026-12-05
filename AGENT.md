@@ -4185,3 +4185,24 @@ que si no s'activa no es mostra ni mou la taula.
 navegador de la TV i dels jeroglífics superades en local; la taula no es mou
 durant la reproducció (mesurat) a l'ordinador i al mòbil.
 
+
+### Inici: els bàners amb el disseny de la maqueta ✅ Feta (2026-12-05)
+
+Demanat pel jugador, amb una maqueta: la partida del dia, la Remigi TV i les
+tres maneres de jugar amb el disseny nou; les tres de sota mantenen el color
+de fons de sempre (vermell, blau, or).
+
+- [x] Capçal petit amb icona en quadrat («Repte diari», «Repeticions»), títol
+      gran, línia i botó ample amb fletxa; el número del dia en una etiqueta a
+      la cantonada; la ratxa en una capsa.
+- [x] Partida del dia en verd fosc i TV en lila; «Altres maneres de jugar» com
+      a títol de secció; a les targetes dels modes, icona en quadrat, text a
+      l'esquerra, estat amb un punt sota una línia i botó fosc amb fletxa.
+- [x] Al mòbil, la TV en format baix (sense el text llarg; estrelles i botó en
+      una fila) perquè els modes surtin aviat.
+- [x] Les regles noves van en un bloc al final de `styles.css` amb el prefix
+      `.inici .inici-taula`.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i les proves de
+navegador de l'inici, la partida del dia, la TV, els modes, el perfil, el SEO,
+el canvi d'app i el campió superades en local (92 de 92).
