@@ -167,37 +167,17 @@ export function HomeScreen({
       )}
 
       {/*
-       * El faristol de fusta (el «dock»): a l'esquerra, tres fitxes en ventall
-       * i el nom del joc; a la dreta, una columna amb El Tauler (l'app d'escacs
-       * germana) a dalt i, a sota, l'historial, entrar amb Google i el jugador.
-       * Tot en una peça: dalt de tot no queda cap franja buida.
+       * El faristol de fusta (el «dock»), en tres columnes: el compte i
+       * l'historial a l'esquerra, el ventall i el nom del joc al mig i El
+       * Tauler a la dreta. Tot en una peça: dalt de tot no queda cap franja buida.
        */}
       <div className="rack inici-faristol">
-        <div className="inici-marca">
-          <span className="inici-ventall" aria-hidden="true">
-            {VENTALL.map((tile) => (
-              <TileView key={tile.id} tile={tile} />
-            ))}
-          </span>
-          <div className="inici-nom">
-            <h1>Remigi</h1>
-            <p className="inici-inspirat">De la família del rummy</p>
-            <p>Tria com vols jugar</p>
-          </div>
-        </div>
         {/*
-         * La columna de la dreta: El Tauler a dalt i, a sota, l'historial i el
-         * jugador (que també porta a l'historial).
+         * A l'esquerra, el compte: el jugador (amb la «G» si està sincronitzat)
+         * o «Entra amb Google» i, al costat (al mòbil, a sota), l'historial.
          */}
-        <div className="inici-dock">
-          <a className="inici-tauler" href={TARGET_URL} aria-label={`Obre ${TARGET_NAME}, els escacs`} title={`${TARGET_NAME} · escacs`}>
-            <img src={`${import.meta.env.BASE_URL}eltauler-192.png`} alt="" width="44" height="44" />
-          </a>
-          <div className="inici-dock-fila">
-            <button type="button" className="inici-dock-boto" onClick={onHistory} aria-label="Historial" title="Historial">
-              <HistoryIcon />
-            </button>
-            <GoogleHeaderButton cloud={cloud} />
+        <div className={cloud.user ? 'inici-compte amb-google' : 'inici-compte'}>
+          <div className="inici-compte-fila">
             <button
               type="button"
               className="inici-jugador"
@@ -218,8 +198,31 @@ export function HomeScreen({
                 <span className="small">{calibrating ? 'calibrant el nivell' : `habilitat ${profile.rating}`}</span>
               </span>
             </button>
+            <GoogleHeaderButton cloud={cloud} />
+          </div>
+          <button type="button" className="inici-dock-boto" onClick={onHistory} aria-label="Historial" title="Historial">
+            <HistoryIcon />
+          </button>
+        </div>
+
+        {/* Al mig, les tres fitxes en ventall i el nom del joc. */}
+        <div className="inici-marca">
+          <span className="inici-ventall" aria-hidden="true">
+            {VENTALL.map((tile) => (
+              <TileView key={tile.id} tile={tile} />
+            ))}
+          </span>
+          <div className="inici-nom">
+            <h1>Remigi</h1>
+            <p className="inici-inspirat">De la família del rummy</p>
+            <p>Tria com vols jugar</p>
           </div>
         </div>
+
+        {/* A la dreta, El Tauler, l'app d'escacs germana. */}
+        <a className="inici-tauler" href={TARGET_URL} aria-label={`Obre ${TARGET_NAME}, els escacs`} title={`${TARGET_NAME} · escacs`}>
+          <img src={`${import.meta.env.BASE_URL}eltauler-192.png`} alt="" width="44" height="44" />
+        </a>
       </div>
 
       {/* La taula de joc: la partida del dia i, a sota, les tres maneres de jugar. */}

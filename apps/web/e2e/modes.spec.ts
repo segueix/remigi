@@ -426,8 +426,9 @@ test('a totes les modalitats el perfil té la configuració, amb el mode clar o 
   const fons = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const fosc = await fons();
 
-  // Des de l'inici: el perfil.
-  await page.getByRole('button', { name: 'El teu historial' }).click();
+  // Des de l'inici: el perfil (des de l'historial, que al mòbil sense compte
+  // de Google és l'únic accés, sense l'avatar).
+  await page.locator('.inici-faristol').getByRole('button', { name: 'Historial', exact: true }).click();
   const config = page.getByRole('region', { name: 'Configuració' });
   await expect(config.getByRole('group', { name: 'Temps per torn' })).toBeVisible();
   await expect(config.getByRole('group', { name: 'Aspecte de les fitxes' })).toBeVisible();
