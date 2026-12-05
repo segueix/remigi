@@ -8157,7 +8157,7 @@ button.amb-icona {
 .inici .inici-taula .dia-boto .dia-boto-accions {
   grid-area: accions;
   align-self: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.5rem 1rem;
   padding-top: 0;
   border-top: 0;
