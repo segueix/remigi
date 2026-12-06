@@ -279,7 +279,7 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
       await expect(repte).toHaveCount(0);
       await expect(page.locator('.tv-estat')).toContainText('La solució', { timeout: 15_000 });
     }
-    // D'un moment al següent fins al final, amb la precisió i la partida sencera.
+    // D'un moment al següent fins al final, amb la precisió.
     await page.getByRole('button', { name: 'Pausa' }).click();
     for (let i = 0; i < 40 && !(await page.locator('.tv-final-resum').isVisible()); i++) {
       await page.getByRole('button', { name: 'Moment següent' }).click();
@@ -300,8 +300,8 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
         await expect(page.locator('.tv-final-resum')).toBeVisible();
       }
     }
-    await page.getByRole('button', { name: 'Mira la partida sencera' }).click();
-    await expect(page.getByText('REPETICIÓ')).toBeVisible();
+    // La TV és de moments clau: ja no hi ha botó per mirar la partida sencera.
+    await expect(page.getByRole('button', { name: 'Mira la partida sencera' })).toHaveCount(0);
   }
 });
 

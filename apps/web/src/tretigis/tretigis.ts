@@ -157,6 +157,22 @@ export function swapTiles(grid: Grid, from: Pos, to: Pos): Grid | null {
   return applyGravity(next);
 }
 
+/**
+ * Com `swapTiles`, però només si el moviment canvia alguna cosa: pujar una
+ * fitxa a una casella buida no serveix de res (hi tornaria a caure), i
+ * aquesta casella no s'ha d'oferir com a destí.
+ */
+export function usefulSwap(grid: Grid, from: Pos, to: Pos): Grid | null {
+  const next = swapTiles(grid, from, to);
+  if (!next) return null;
+  for (let row = 0; row < grid.length; row++) {
+    for (let col = 0; col < grid[row]!.length; col++) {
+      if (grid[row]![col]?.id !== next[row]![col]?.id) return next;
+    }
+  }
+  return null;
+}
+
 /** On és la fitxa amb aquest identificador, o `null` si ja no hi és. */
 export function findTile(grid: Grid, id: string): Pos | null {
   for (let row = 0; row < grid.length; row++) {

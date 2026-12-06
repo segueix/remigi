@@ -9,6 +9,11 @@ test('el Tretigis s’obre des de l’inici i s’hi pot moure una fitxa posada'
   await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
   await page.getByRole('button', { name: 'Comença' }).click();
 
+  // La graella acaba a la sisena columna: cap espai buit que sembli una columna més.
+  const tauler = (await page.locator('.tretigis-tauler').boundingBox())!;
+  const ultima = (await page.locator('[data-fila="9"][data-col="5"]').boundingBox())!;
+  expect(tauler.x + tauler.width - (ultima.x + ultima.width)).toBeLessThan(12);
+
   // Dues fitxes a les columnes de l'esquerra.
   for (let i = 0; i < 2; i++) {
     for (let k = 0; k < 2 - i; k++) {

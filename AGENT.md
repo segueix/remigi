@@ -4327,3 +4327,20 @@ a Chromium, amb 30 fitxes visibles en vertical i en apaïsat als dos reptes.
 - [2026-12-06] Una fitxa moguda cap a una casella buida de la columna de la
   fitxa que cau, per sobre d'ella, la travessaria en caure — no es deixa fer
   aquest moviment.
+
+### Tretigis al mòbil i prova de la TV ✅ Feta (2026-12-06)
+
+- [x] La graella del Tretigis fa l'ample de les sis columnes: al mòbil
+      sobrava un espai a la dreta que semblava una setena columna on no es
+      podia posar res. Les caselles són una mica més grans al mòbil.
+- [x] Només es marquen com a destí (i només es fan) els moviments que canvien
+      alguna cosa: pujar una fitxa a una casella buida no fa res (hi tornaria
+      a caure); per pujar-la s'intercanvia amb la de dalt.
+- [x] El gest de lliscar per passar a El Tauler no s'activa damunt del
+      Tretigis (`data-no-app-swipe`): lliscar és per moure fitxes.
+- [x] `e2e/tv.spec.ts`: la prova esperava el botó «Mira la partida sencera»,
+      que la TV de moments clau ja no té (commit `7d53fc9`). Ara comprova que
+      no hi és.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test`,
+`e2e/tretigis.spec.ts` i `e2e/tv.spec.ts` a Chromium, a l'escriptori i al mòbil.
