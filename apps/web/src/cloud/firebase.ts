@@ -12,6 +12,7 @@ import {
   type PlayerEntry,
   type RankRow,
   type StarEntry,
+  type TretigisEntry,
 } from './ranking';
 import { LIVE_LIMIT, parseSnapshot, snapshotRanking } from './snapshot';
 import {
@@ -374,6 +375,35 @@ export function fetchStarRanking(): Promise<RawRow[]> {
     const { db } = await load();
     const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
     const snap = await getDocs(query(collection(db, 'estrelles'), orderBy('stars', 'desc'), limit(RANKING_SIZE)));
+    return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  });
+}
+
+/**
+ * Desa el rècord del Tretigis del jugador (`tretigis/{uid}`). Les regles
+ * només deixen pujar-lo: si ja n'hi havia un de més alt, es rebutja.
+ */
+export async function submitTretigis(uid: string, entry: TretigisEntry): Promise<void> {
+  const { db } = await load();
+  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore/lite');
+  await setDoc(doc(db, 'tretigis', uid), { ...entry, at: serverTimestamp() });
+  clearRankingCache();
+}
+
+/** El rècord del Tretigis del compte (`tretigis/{uid}`); null si encara no n'hi ha. */
+export async function fetchTretigis(uid: string): Promise<unknown> {
+  const { db } = await load();
+  const { doc, getDoc } = await import('firebase/firestore/lite');
+  const snap = await getDoc(doc(db, 'tretigis', uid));
+  return snap.exists() ? snap.data() : null;
+}
+
+/** El top del Tretigis (índex simple de `best`, que Firestore ja fa sol). */
+export function fetchTretigisRanking(): Promise<RawRow[]> {
+  return cached('tretigis', async () => {
+    const { db } = await load();
+    const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
+    const snap = await getDocs(query(collection(db, 'tretigis'), orderBy('best', 'desc'), limit(RANKING_SIZE)));
     return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
   });
 }

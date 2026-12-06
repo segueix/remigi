@@ -1,7 +1,8 @@
 # Tretigis
 
-Joc a banda (sense rivals) amb les fitxes del Remigi. S'obre des del botó
-petit **Tretigis** de l'inici, sota les maneres de jugar.
+Joc a banda (sense rivals) amb les fitxes del Remigi. S'obre des del bàner
+**Tretigis** de la part de baix de l'inici, sota les maneres de jugar, que
+mostra el teu rècord i porta també a la classificació.
 
 ## Com es juga
 
@@ -31,10 +32,66 @@ petit **Tretigis** de l'inici, sota les maneres de jugar.
 
 - 10 punts per fitxa eliminada; cada pas d'una cadena (fitxes que cauen i
   fan una combinació nova) multiplica: ×2, ×3...
+- **Línia de quatre**: el mateix número en els quatre colors, o una escala de
+  quatre, dona 50 punts més (també multiplicats per la cadena).
 - 1 punt per fila baixada a mà i 2 per fila deixant-la anar de cop.
-- Un nivell nou cada 15 fitxes eliminades; la fitxa baixa cada 1 s al nivell
-  1 i 90 ms més de pressa a cada nivell (mínim 0,22 s).
-- El rècord es desa al navegador (`remigi:tretigis:record`).
+- Un nivell nou cada 15 fitxes eliminades (només és un indicador: el ritme
+  canvia a cada fitxa, vegeu «Ritme»).
+- El rècord es desa al navegador (`remigi:tretigis:record`) i, amb el compte
+  de Google, a la classificació.
+
+## Ritme: com s'accelera
+
+L'interval entre fila i fila (`fallInterval` a `tretigis.ts`) es calcula a
+cada pas amb dues coses:
+
+1. **El progrés: les fitxes eliminades.** Només t'accelera el que
+   aconsegueixes. Col·locar fitxes sense fer combinacions no fa anar més de
+   pressa, i qui comença o té un mal moment no es veu empès.
+   L'interval va d'1 s cap a 0,3 s en corba exponencial
+   (`300 + 700 · e^(−eliminades/90)` ms): cada fitxa eliminada l'escurça una
+   mica, i com més ràpid va, menys s'accelera. No hi ha salts de nivell.
+
+   | Eliminades | 0 | 15 | 30 | 60 | 90 | 150 | 200 | 300 |
+   |---|---|---|---|---|---|---|---|---|
+   | ms per fila | 1000 | 893 | 802 | 659 | 558 | 432 | 376 | 325 |
+
+2. **L'alçada de la pila.** Fins a mitja graella no hi compta. A partir d'aquí,
+   cada fila de més alenteix el ritme un 12 %, fins a un 60 % més lent amb la
+   graella plena: un mal moment es pot redreçar. Quan la graella es buida,
+   torna sol el ritme que t'havies guanyat. Amb 90 eliminades: 558 ms amb la
+   pila baixa, 691 ms amb 7 files i 892 ms amb la graella plena.
+
+Moure la fitxa que cau no reinicia el compte de la caiguda, per no poder-la
+aturar movent-la. Baixar-la a mà (↓, espai o ▼) sempre és decisió del jugador
+i dona punts.
+
+## Trios de tres, i no grups de quatre
+
+Els trios són de **tres** fitxes del mateix número i colors diferents, com les
+escales. Exigir els quatre colors en línia faria el joc gairebé injugable:
+quatre fitxes a l'atzar en línia són un grup complet el 0,04 % de les vegades
+(25 vegades menys que un trio, 1,04 %), en una graella de només sis columnes,
+i els grups serien més difícils que les escales. En comptes d'això, el grup
+complet de quatre colors (i l'escala de quatre) **dona una bonificació**: hi
+ha un incentiu per buscar-lo sense que sigui obligatori.
+
+## Classificació
+
+A la pantalla de rànquings (la de la partida del dia) hi ha la pestanya
+**Tretigis**: la millor puntuació que ha fet mai cada jugador amb compte de
+Google. S'hi arriba des del bàner de l'inici, des de la pantalla del joc o
+des de la mateixa pantalla de rànquings.
+
+- `tretigis/{uid}` a Firestore: `{ alias, best, at }`. Les regles
+  (`firestore.rules`) només deixen pujar `best`: una partida pitjor no el
+  pot rebaixar.
+- `cloud/tretigisSync.ts` ajunta el rècord de l'aparell amb el del compte (es
+  queda el més alt) en obrir el joc, en acabar una partida amb rècord i en
+  mirar la classificació. Una pujada que falla es torna a provar sola.
+- **Les regles s'han de publicar a mà** a la consola de Firebase (Firestore
+  Database → Regles → Publicar); fins aleshores la pestanya diu que no es pot
+  carregar i el rècord només queda a l'aparell.
 
 ## Per què fitxes de l'1 al 6
 
@@ -51,4 +108,7 @@ cada fitxa encaixi a tot arreu. És `MAX_NUMBER` a
   intercanvis, cadenes, nivell i ritme), amb proves a `tretigis.test.ts`.
 - `apps/web/src/screens/TretigisScreen.tsx`: la pantalla (temps, tecles,
   clic i tacte).
-- `apps/web/e2e/tretigis.spec.ts`: prova de navegador a l'escriptori i al mòbil.
+- `apps/web/src/tretigis/record.ts`: el rècord a l'aparell.
+- `apps/web/src/cloud/tretigisSync.ts` i `cloud/ranking.ts`
+  (`tretigisRanking`): la classificació.
+- `apps/web/e2e/tretigis.spec.ts`: proves de navegador a l'escriptori i al mòbil.

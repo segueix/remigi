@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NumberTile } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
+import { useCloudContext } from '../cloud/useCloud';
+import { syncTretigis } from '../cloud/tretigisSync';
+import { readRecord, saveRecord } from '../tretigis/record';
 import {
   COLS,
   MAX_NUMBER,
@@ -9,6 +12,7 @@ import {
   applyGravity,
   areAdjacent,
   cloneGrid,
+  countBonusLines,
   emptyGrid,
   fallInterval,
   findMatches,
@@ -16,6 +20,7 @@ import {
   inside,
   landingRow,
   levelFor,
+  stackHeight,
   randomTile,
   stepPoints,
   usefulSwap,
@@ -25,9 +30,12 @@ import {
 
 interface Props {
   onHome(): void;
+  /** El nom amb què surts a la classificació. */
+  playerName: string;
+  /** Obre la classificació del Tretigis. */
+  onRanking(): void;
 }
 
-const RECORD_KEY = 'remigi:tretigis:record';
 /** Quant es veuen les fitxes que desapareixen abans de treure-les. */
 const CLEAR_MS = 280;
 /** A partir de quants píxels un toc es llegeix com a lliscar el dit. */
@@ -56,22 +64,8 @@ interface State {
   selected: string | null;
   /** L'última cadena: «×2», «×3»... es mostra un moment. */
   chain: number;
-}
-
-function readRecord(): number {
-  try {
-    return Number(localStorage.getItem(RECORD_KEY)) || 0;
-  } catch {
-    return 0;
-  }
-}
-
-function saveRecord(score: number): void {
-  try {
-    localStorage.setItem(RECORD_KEY, String(score));
-  } catch {
-    /* sense desar: el rècord només dura la sessió */
-  }
+  /** Línies de quatre del pas que s'està esborrant (bonificació). */
+  bonus: number;
 }
 
 function freshState(): State {
@@ -86,6 +80,7 @@ function freshState(): State {
     clearing: new Set(),
     selected: null,
     chain: 0,
+    bonus: 0,
   };
 }
 
@@ -125,10 +120,39 @@ const COLOR_NAMES: Record<NumberTile['color'], string> = {
  * després la del costat. Al mòbil, tocant (o lliscant) una fitxa cap a la del
  * costat, i amb els botons de sota per a la que cau.
  */
-export function TretigisScreen({ onHome }: Props) {
+export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   const state = useRef<State>(freshState());
   const [, setVersion] = useState(0);
   const [record, setRecord] = useState(readRecord);
+  const cloud = useCloudContext();
+  const uid = cloud?.user?.uid ?? null;
+  const alias = playerName || cloud?.user?.firstName || 'Jugador';
+  /* Com ha anat la pujada del rècord a la classificació, per dir-ho en acabar. */
+  const [synced, setSynced] = useState<'res' | 'pujant' | 'fet' | 'error'>('res');
+
+  /*
+   * Amb el compte: ajunta el rècord de l'aparell amb el de la classificació
+   * (es queda el més alt) i hi puja el de l'aparell si és millor.
+   */
+  const sync = useCallback(
+    (signedIn: string) => {
+      setSynced('pujant');
+      syncTretigis(signedIn, alias, readRecord())
+        .then((best) => {
+          saveRecord(best);
+          setRecord((current) => Math.max(current, best));
+          setSynced('fet');
+        })
+        .catch((error) => {
+          console.warn('Tretigis:', error);
+          setSynced('error');
+        });
+    },
+    [alias],
+  );
+  useEffect(() => {
+    if (uid) sync(uid);
+  }, [uid, sync]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointer = useRef<{ pos: Pos; x: number; y: number; id: number } | null>(null);
 
@@ -144,8 +168,9 @@ export function TretigisScreen({ onHome }: Props) {
     if (current.score > readRecord()) {
       saveRecord(current.score);
       setRecord(current.score);
+      if (uid) sync(uid);
     }
-  }, []);
+  }, [uid, sync]);
 
   /** Treu una fitxa nova per dalt; si la casella ja és plena, s'ha acabat. */
   const spawn = useCallback(() => {
@@ -178,13 +203,15 @@ export function TretigisScreen({ onHome }: Props) {
       }
       current.phase = 'resolving';
       current.chain = chain;
+      current.bonus = countBonusLines(current.grid);
       current.clearing = new Set(matches.map(({ row, col }) => current.grid[row]![col]!.id));
       render();
       timer.current = setTimeout(() => {
+        const bonus = countBonusLines(current.grid);
         const next = cloneGrid(current.grid);
         for (const { row, col } of matches) next[row]![col] = null;
         current.grid = applyGravity(next);
-        current.score += stepPoints(matches.length, chain);
+        current.score += stepPoints(matches.length, chain, bonus);
         current.cleared += matches.length;
         current.clearing = new Set();
         resolve(chain + 1);
@@ -284,9 +311,22 @@ export function TretigisScreen({ onHome }: Props) {
   /* La fitxa baixa sola, cada vegada més de pressa. */
   useEffect(() => {
     if (s.phase !== 'falling') return;
-    const id = setInterval(() => stepDown(false), fallInterval(level));
-    return () => clearInterval(id);
-  }, [s.phase, level, stepDown]);
+    /*
+     * Cada pas calcula el seu interval (vegeu `fallInterval`): el ritme segueix
+     * el progrés i l'alçada de la pila al moment, sense esperar a cap nivell.
+     * Moure la fitxa no reinicia el compte, i així no es pot aturar la caiguda.
+     */
+    let id: ReturnType<typeof setTimeout>;
+    const next = () => {
+      const current = state.current;
+      id = setTimeout(() => {
+        stepDown(false);
+        if (state.current.phase === 'falling') next();
+      }, fallInterval(current.cleared, stackHeight(current.grid)));
+    };
+    next();
+    return () => clearTimeout(id);
+  }, [s.phase, stepDown]);
 
   /* Res no queda corrent en sortir. */
   useEffect(
@@ -493,7 +533,12 @@ export function TretigisScreen({ onHome }: Props) {
           >
             {cells}
           </div>
-          {s.phase === 'resolving' && s.chain > 1 && <div className="tretigis-cadena">×{s.chain}</div>}
+          {s.phase === 'resolving' && (s.chain > 1 || s.bonus > 0) && (
+            <div className="tretigis-cadena">
+              {s.bonus > 0 && <span className="tretigis-quatre">Quatre! +{50 * s.bonus * s.chain}</span>}
+              {s.chain > 1 && <span>×{s.chain}</span>}
+            </div>
+          )}
 
           {s.phase === 'ready' && (
             <div className="tretigis-capa">
@@ -511,10 +556,18 @@ export function TretigisScreen({ onHome }: Props) {
                 Mou la fitxa que cau amb els botons de sota. Per intercanviar dues fitxes posades, llisca’n una cap
                 a la del costat o toca-les una rere l’altra.
               </p>
-              <p className="small">Fitxes de l’1 al {MAX_NUMBER} en quatre colors.</p>
-              <button type="button" onClick={start}>
-                Comença
-              </button>
+              <p className="small">
+                Fitxes de l’1 al {MAX_NUMBER} en quatre colors. Una línia de quatre (els quatre colors o una escala de
+                quatre) dona 50 punts més.
+              </p>
+              <div className="row tretigis-capa-botons">
+                <button type="button" onClick={start}>
+                  Comença
+                </button>
+                <button type="button" className="secondary" onClick={onRanking}>
+                  Classificació
+                </button>
+              </div>
             </div>
           )}
           {s.phase === 'paused' && (
@@ -532,9 +585,21 @@ export function TretigisScreen({ onHome }: Props) {
                 <strong>{s.score}</strong> punts · {s.cleared} fitxes eliminades
               </p>
               {s.score > 0 && s.score >= record && <p>🏆 Nou rècord!</p>}
+              <p className="small tretigis-sync">
+                {!uid
+                  ? 'Entra amb Google (a l’inici) per sortir a la classificació.'
+                  : synced === 'pujant'
+                    ? 'Desant el rècord a la classificació…'
+                    : synced === 'error'
+                      ? 'No s’ha pogut desar el rècord a la classificació; es tornarà a provar.'
+                      : `El teu rècord a la classificació: ${record.toLocaleString('ca')} punts.`}
+              </p>
               <div className="row tretigis-capa-botons">
                 <button type="button" onClick={start}>
                   Torna-hi
+                </button>
+                <button type="button" className="secondary" onClick={onRanking}>
+                  Classificació
                 </button>
                 <button type="button" className="secondary" onClick={onHome}>
                   Inici

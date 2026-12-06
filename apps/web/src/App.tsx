@@ -65,6 +65,8 @@ import { RepteInterlude, type LastGame } from './screens/RepteInterlude';
 import { RepteCarousel } from './screens/RepteCarousel';
 import { LligaScreen } from './screens/LligaScreen';
 import { TretigisScreen } from './screens/TretigisScreen';
+import type { RankingTab } from './screens/DiaRanking';
+import { readRecord as readTretigisRecord } from './tretigis/record';
 import { MusicScreen } from './screens/MusicScreen';
 import { RepteScreen } from './screens/RepteScreen';
 import { StatsScreen } from './screens/StatsScreen';
@@ -203,6 +205,8 @@ export function App() {
   const [statsOpen, setStatsOpen] = useState(false);
   /* La partida gravada que s'ha d'obrir en entrar a la Remigi TV (des del final de partida o l'historial). */
   const [tvEntry, setTvEntry] = useState<string | null>(null);
+  /* La pestanya del rànquing que s'obre a la pantalla del dia (des del Tretigis, la seva). */
+  const [rankingTab, setRankingTab] = useState<RankingTab>('avui');
   const [play, setPlay] = useState<Play | null>(null);
   const [finish, setFinish] = useState<ModeFinish | null>(null);
   /* La comprovació del resultat del dia al compte (vegeu `useCloudSync`). */
@@ -290,6 +294,8 @@ export function App() {
       setFinish(null);
       setStatsOpen(false);
       savedGames.refresh();
+      // Des de la partida del dia, el rànquing obre sempre la pestanya d'avui.
+      if (next === 'dia') setRankingTab('avui');
       setView(next);
     },
     [savedGames],
@@ -876,7 +882,10 @@ export function App() {
           today={today}
           savedDia={savedGames.saved.dia !== null && savedGames.saved.dia.setup.session === today}
           onDaily={() => void playDaily()}
-          onDailyRanking={() => setView('dia')}
+          onDailyRanking={() => {
+            setRankingTab('avui');
+            setView('dia');
+          }}
           cloud={cloud}
           onFree={() => void startFree()}
           onChallenge={() => setView('repte')}
@@ -887,10 +896,24 @@ export function App() {
             setView('tv');
           }}
           onTretigis={() => setView('tretigis')}
+          onTretigisRanking={() => {
+            setRankingTab('tretigis');
+            setView('dia');
+          }}
+          tretigisRecord={readTretigisRecord()}
         />
       )}
 
-      {!statsOpen && view === 'tretigis' && <TretigisScreen onHome={() => goTo('home')} />}
+      {!statsOpen && view === 'tretigis' && (
+        <TretigisScreen
+          playerName={profile.profile?.name ?? ''}
+          onHome={() => goTo('home')}
+          onRanking={() => {
+            setRankingTab('tretigis');
+            setView('dia');
+          }}
+        />
+      )}
 
       {!statsOpen && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}
 
@@ -905,6 +928,8 @@ export function App() {
 
       {!statsOpen && view === 'dia' && (
         <DiaScreen
+          key={rankingTab}
+          rankingTab={rankingTab}
           state={daily.value}
           today={today}
           playerName={profile.profile.name}

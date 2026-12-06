@@ -5,8 +5,12 @@ import {
   MAX_NUMBER,
   ROWS,
   applyGravity,
+  countBonusLines,
+  stepPoints,
   emptyGrid,
   fallInterval,
+  pressureFactor,
+  stackHeight,
   findMatches,
   findTile,
   isEscala,
@@ -78,6 +82,37 @@ describe('Tretigis: combinacions', () => {
     put(g, 2, 0, t('red', 1));
     put(g, 0, 0, t('red', 3));
     expect(findMatches(g)).toEqual([]);
+  });
+});
+
+describe('Tretigis: línies de quatre', () => {
+  it('el trio dels quatre colors i l’escala de quatre donen bonificació; un trio normal, no', () => {
+    const g = grid4();
+    put(g, 3, 0, t('red', 3));
+    put(g, 3, 1, t('blue', 3));
+    put(g, 3, 2, t('orange', 3));
+    put(g, 3, 3, t('black', 3));
+    put(g, 0, 0, t('blue', 6));
+    put(g, 1, 0, t('blue', 5));
+    put(g, 2, 0, t('blue', 4));
+    expect(countBonusLines(g)).toBe(1);
+    g[3]![0] = t('blue', 3);
+    expect(countBonusLines(g)).toBe(1); // ara l'escala 6-5-4-3 en vertical, i a baix ja no hi ha quatre colors
+    g[0]![0] = t('red', 6);
+    expect(countBonusLines(g)).toBe(0);
+  });
+
+  it('cada línia de quatre val 50 punts més, també multiplicats per la cadena', () => {
+    expect(stepPoints(4, 1, 1)).toBe(90);
+    expect(stepPoints(4, 2, 1)).toBe(180);
+    expect(resolveAll((() => {
+      const g = grid4();
+      put(g, 3, 0, t('red', 2));
+      put(g, 3, 1, t('blue', 2));
+      put(g, 3, 2, t('orange', 2));
+      put(g, 3, 3, t('black', 2));
+      return g;
+    })())[0]!.points).toBe(90);
   });
 });
 
@@ -158,13 +193,36 @@ describe('Tretigis: fitxes i ritme', () => {
     expect(Math.max(...values)).toBe(MAX_NUMBER);
   });
 
-  it('la graella és de 6×10 i el ritme s’accelera amb el nivell', () => {
+  it('la graella és de 6×10 i el nivell puja cada 15 fitxes eliminades', () => {
     expect(COLS).toBe(6);
     expect(ROWS).toBe(10);
     expect(levelFor(0)).toBe(1);
     expect(levelFor(15)).toBe(2);
-    expect(fallInterval(1)).toBe(1000);
-    expect(fallInterval(2)).toBeLessThan(fallInterval(1));
-    expect(fallInterval(50)).toBe(220);
+  });
+
+  it('el ritme s’accelera a poc a poc i cada cop menys', () => {
+    expect(fallInterval(0)).toBe(1000);
+    const values = [0, 15, 30, 60, 90, 150, 250, 1000].map((n) => fallInterval(n));
+    // Sempre més ràpid, sense passar mai del mínim...
+    for (let i = 1; i < values.length; i++) expect(values[i]!).toBeLessThan(values[i - 1]!);
+    expect(values.at(-1)!).toBeGreaterThanOrEqual(300);
+    // ...i cada 15 fitxes, el canvi és més petit que l'anterior (cap salt brusc).
+    const step = (n: number) => fallInterval(n) - fallInterval(n + 15);
+    expect(step(0)).toBeLessThan(120);
+    expect(step(60)).toBeLessThan(step(0));
+    expect(step(150)).toBeLessThan(step(60));
+  });
+
+  it('quan la pila passa de mitja graella, el ritme s’alenteix fins a un 60 %', () => {
+    const g = emptyGrid();
+    expect(stackHeight(g)).toBe(0);
+    g[ROWS - 1]![0] = randomTile();
+    g[3]![2] = randomTile();
+    expect(stackHeight(g)).toBe(ROWS - 3);
+    expect(pressureFactor(5)).toBe(1);
+    expect(pressureFactor(10)).toBeCloseTo(1.6);
+    expect(fallInterval(90, 4)).toBe(fallInterval(90));
+    expect(fallInterval(90, 8)).toBeGreaterThan(fallInterval(90, 6));
+    expect(Math.abs(fallInterval(90, 10) - fallInterval(90) * 1.6)).toBeLessThanOrEqual(1);
   });
 });

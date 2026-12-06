@@ -1,7 +1,7 @@
 rules_version = '2';
 
-// Regles de Firestore del projecte remigi-c37ac: rànquings de la partida del dia
-// i desat privat del nivell i la lliga en curs.
+// Regles de Firestore del projecte remigi-c37ac: rànquings de la partida del dia,
+// estrelles i Tretigis, i desat privat del nivell i la lliga en curs.
 // S'enganxen a la consola: Firestore Database → Reglas → Publicar.
 // Explicació a docs/PARTIDA-DEL-DIA.md.
 service cloud.firestore {
@@ -88,6 +88,21 @@ service cloud.firestore {
         && count(request.resource.data.bestStreak, 1000000)
         && request.resource.data.perfect * 3 <= request.resource.data.stars
         && request.resource.data.bestStreak <= request.resource.data.perfect
+        && request.resource.data.at == request.time;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // El rècord del Tretigis de cada jugador: tothom el pot llegir; només el
+    // propi jugador el pot escriure, i només a l'alça (una partida pitjor no
+    // el pot rebaixar). L'àlies sí que es pot canviar amb el mateix rècord.
+    match /tretigis/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['alias', 'best', 'at'])
+        && validAlias(request.resource.data.alias)
+        && count(request.resource.data.best, 100000000)
+        && (resource == null || request.resource.data.best >= resource.data.best)
         && request.resource.data.at == request.time;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }

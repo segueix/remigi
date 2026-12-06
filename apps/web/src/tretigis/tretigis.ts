@@ -115,6 +115,43 @@ export function findMatches(grid: Grid): Pos[] {
   });
 }
 
+/** Quatre fitxes: el mateix número en els quatre colors (el grup complet). */
+export function isQuartet(tiles: readonly NumberTile[]): boolean {
+  return tiles.length === 4 && tiles.every((t) => t.value === tiles[0]!.value) && new Set(tiles.map((t) => t.color)).size === 4;
+}
+
+/** Quatre números seguits del mateix color, pujant o baixant. */
+export function isLongEscala(tiles: readonly NumberTile[]): boolean {
+  if (tiles.length !== 4) return false;
+  return isEscala(tiles[0]!, tiles[1]!, tiles[2]!) && isEscala(tiles[1]!, tiles[2]!, tiles[3]!);
+}
+
+/**
+ * Quantes línies de quatre hi ha a la graella (un trio dels quatre colors o
+ * una escala de quatre), en horitzontal o en vertical: cadascuna dona una
+ * bonificació. Una escala de cinc compta com dues línies de quatre.
+ */
+export function countBonusLines(grid: Grid): number {
+  const rows = grid.length;
+  const cols = grid[0]?.length ?? 0;
+  let found = 0;
+  const check = (cells: Cell[]) => {
+    if (cells.some((cell) => !cell)) return;
+    const tiles = cells as NumberTile[];
+    if (isQuartet(tiles) || isLongEscala(tiles)) found += 1;
+  };
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (col + 3 < cols) check([0, 1, 2, 3].map((d) => grid[row]![col + d]!));
+      if (row + 3 < rows) check([0, 1, 2, 3].map((d) => grid[row + d]![col]!));
+    }
+  }
+  return found;
+}
+
+/** Bonificació de cada línia de quatre, abans de multiplicar per la cadena. */
+export const BONUS_LINE = 50;
+
 /** Les fitxes cauen fins a tocar el fons o una altra fitxa, columna a columna. */
 export function applyGravity(grid: Grid): Grid {
   const rows = grid.length;
@@ -194,13 +231,15 @@ export function landingRow(grid: Grid, col: number, fromRow = 0): number {
 export interface ClearStep {
   removed: Pos[];
   grid: Grid;
-  /** Punts d'aquest pas: 10 per fitxa, multiplicat per la posició a la cadena. */
+  /** Punts d'aquest pas: 10 per fitxa i 50 per línia de quatre, multiplicat per la posició a la cadena. */
   points: number;
+  /** Línies de quatre d'aquest pas (trio dels quatre colors o escala de quatre). */
+  bonus: number;
 }
 
 /** Punts d'un pas de la cadena (el primer és el pas 1). */
-export function stepPoints(removed: number, chain: number): number {
-  return removed * 10 * chain;
+export function stepPoints(removed: number, chain: number, bonusLines = 0): number {
+  return (removed * 10 + bonusLines * BONUS_LINE) * chain;
 }
 
 /**
@@ -215,17 +254,56 @@ export function resolveAll(grid: Grid): ClearStep[] {
     if (removed.length === 0) return steps;
     const cleared = cloneGrid(current);
     for (const { row, col } of removed) cleared[row]![col] = null;
+    const bonus = countBonusLines(current);
     current = applyGravity(cleared);
-    steps.push({ removed, grid: current, points: stepPoints(removed.length, steps.length + 1) });
+    steps.push({ removed, grid: current, bonus, points: stepPoints(removed.length, steps.length + 1, bonus) });
   }
 }
 
-/** El nivell segons les fitxes eliminades: un nivell nou cada 15. */
+/** El nivell que es mostra: un de nou cada 15 fitxes eliminades (el ritme, però, canvia a cada fitxa). */
 export function levelFor(cleared: number): number {
   return 1 + Math.floor(cleared / 15);
 }
 
-/** Cada quant baixa una fila la fitxa que cau, en mil·lisegons, segons el nivell. */
-export function fallInterval(level: number): number {
-  return Math.max(220, 1000 - (level - 1) * 90);
+/*
+ * El ritme: cada quant baixa una fila la fitxa que cau. Es decideix amb dues
+ * coses, i es recalcula a cada pas (no a salts de nivell):
+ *
+ * 1. El progrés: les fitxes que has eliminat. Només t'accelera el que
+ *    aconsegueixes; col·locar fitxes sense fer combinacions no fa anar més de
+ *    pressa. L'interval s'acosta al mínim en corba (exponencial): al principi
+ *    cada fitxa eliminada es nota una mica, i com més ràpid va, menys
+ *    s'accelera, de manera que mai hi ha un salt brusc.
+ * 2. L'alçada de la pila: si la columna més alta passa de la meitat de la
+ *    graella, el joc dona aire i alenteix fins a un 60 % quan és plena. Així
+ *    un mal moment es pot redreçar, i quan la graella es buida torna el ritme
+ *    que t'has guanyat.
+ */
+
+/** L'interval de sortida (ms per fila). */
+export const START_INTERVAL = 1000;
+/** L'interval més ràpid, al qual s'acosta sense arribar-hi del tot. */
+export const MIN_INTERVAL = 300;
+/** Fitxes eliminades perquè el que falta fins al mínim es redueixi a un terç (1/e). */
+export const PROGRESS_SCALE = 90;
+
+/** Quantes files ocupa la columna més alta (0, buida; `ROWS`, plena). */
+export function stackHeight(grid: Grid): number {
+  for (let row = 0; row < grid.length; row++) {
+    if (grid[row]!.some((cell) => cell !== null)) return grid.length - row;
+  }
+  return 0;
+}
+
+/** El fre per pressió: 1 fins a mitja graella, i fins a 1,6 quan és plena. */
+export function pressureFactor(height: number, rows = ROWS): number {
+  const half = rows / 2;
+  if (height <= half) return 1;
+  return 1 + (0.6 * Math.min(height - half, half)) / half;
+}
+
+/** Cada quant baixa una fila la fitxa que cau, en mil·lisegons. */
+export function fallInterval(cleared: number, height = 0, rows = ROWS): number {
+  const progress = MIN_INTERVAL + (START_INTERVAL - MIN_INTERVAL) * Math.exp(-Math.max(0, cleared) / PROGRESS_SCALE);
+  return Math.round(progress * pressureFactor(height, rows));
 }

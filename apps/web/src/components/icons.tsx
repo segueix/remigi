@@ -272,3 +272,14 @@ export const RankingIcon = () => (
     <line x1="18" y1="20" x2="18" y2="10" />
   </Icon>
 );
+
+/** El Tretigis: una fitxa que cau damunt de tres de posades. */
+export const FallingIcon = () => (
+  <Icon>
+    <rect x="9" y="2.5" width="6" height="6" rx="1.2" />
+    <line x1="12" y1="10.5" x2="12" y2="12.5" />
+    <rect x="2.5" y="15" width="6" height="6" rx="1.2" />
+    <rect x="9" y="15" width="6" height="6" rx="1.2" />
+    <rect x="15.5" y="15" width="6" height="6" rx="1.2" />
+  </Icon>
+);

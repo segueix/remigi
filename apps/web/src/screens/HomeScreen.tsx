@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DIFFICULTIES, adaptiveLevelLabel, type PlayerProfile, type Tile } from '@remigi/core';
+import { DIFFICULTIES, adaptiveLevelLabel, type PlayerProfile, type Tile, type TileColor } from '@remigi/core';
 import { TARGET_NAME, TARGET_URL } from '../appSwitch/appSwitch';
 import type { CloudHandle } from '../cloud/useCloud';
 import { ComEsJuga } from '../components/ComEsJuga';
@@ -13,6 +13,7 @@ import {
   ChallengeIcon,
   CheckIcon,
   DailyIcon,
+  FallingIcon,
   FlameIcon,
   FreePlayIcon,
   HistoryIcon,
@@ -77,16 +78,24 @@ interface Props {
   onTv(): void;
   /** Obre el Tretigis: les fitxes cauen i s'han de fer trios i escales. */
   onTretigis(): void;
+  /** La classificació del Tretigis (la millor partida de cada jugador). */
+  onTretigisRanking(): void;
+  /** El teu rècord al Tretigis en aquest aparell (0 si encara no hi has jugat). */
+  tretigisRecord: number;
 }
 
 /** Les fitxes en ventall del faristol de l'inici: un grup de tres 13, com al Rummikub. */
-/** Les tres fitxes del botó del Tretigis: una escala del 4 al 6, que és el que s'hi fa. */
-const TRETIGIS: Tile[] = [4, 5, 6].map((value) => ({
-  id: `inici-tretigis-${value}`,
-  kind: 'number',
-  color: 'blue',
-  value,
-}));
+/**
+ * La graella en miniatura del bàner del Tretigis: tres files de baix a dalt
+ * (null, casella buida). El 5 negre cau a la casella buida de baix i fa un
+ * trio amb el 5 vermell i el 5 blau, que desapareixen (en bucle).
+ */
+type MiniCell = { color: TileColor; value: number; trio?: boolean } | null;
+const MINI_GRAELLA: MiniCell[][] = [
+  [null, null, null, { color: 'red', value: 4 }],
+  [{ color: 'orange', value: 3 }, null, null, { color: 'blue', value: 6 }],
+  [{ color: 'red', value: 5, trio: true }, { color: 'blue', value: 5, trio: true }, null, { color: 'orange', value: 2 }],
+];
 
 const VENTALL: Tile[] = (['red', 'blue', 'orange'] as const).map((color) => ({
   id: `inici-ventall-${color}`,
@@ -124,6 +133,8 @@ export function HomeScreen({
   onHistory,
   onTv,
   onTretigis,
+  onTretigisRanking,
+  tretigisRecord,
 }: Props) {
   const calibrating = profile.adaptiveCalibrating === true;
 
@@ -457,17 +468,65 @@ export function HomeScreen({
             </p>
           </div>
         )}
-        {/* El Tretigis, en petit: un joc a banda, sense rivals. */}
-        <button type="button" className="inici-tretigis" onClick={onTretigis} aria-label="Tretigis">
-          <span className="inici-tretigis-fitxes" aria-hidden="true">
-            {TRETIGIS.map((tile) => (
-              <TileView key={tile.id} tile={tile} />
-            ))}
+        {/*
+          * El Tretigis, a baix de tot: un joc a banda, sense rivals. Tot el bàner
+          * porta al joc (el botó principal s'estén per sobre); la classificació
+          * va a part, damunt.
+          */}
+        <div className="tretigis-banner">
+          <span className="bn-cap">
+            <span className="bn-cap-icona" aria-hidden="true">
+              <FallingIcon />
+            </span>
+            <span className="bn-kicker">Joc ràpid</span>
           </span>
-          <strong>Tretigis</strong>
-          <span className="inici-tretigis-text">Fes trios i escales amb les fitxes que cauen</span>
-          <ArrowIcon />
-        </button>
+          <strong className="tretigis-banner-titol">Tretigis</strong>
+          <span className="tretigis-banner-text">
+            Les fitxes cauen d’una en una: fes <strong>trios</strong> i <strong>escales</strong> en fila o en
+            columna, i mou les que ja hi són abans que s’ompli la graella.
+          </span>
+          <span className="tretigis-banner-meta">
+            <span className="tretigis-banner-record">
+              <span aria-hidden="true">🏆</span>{' '}
+              {tretigisRecord > 0 ? `El teu rècord: ${tretigisRecord.toLocaleString('ca')} punts` : 'Encara sense rècord'}
+            </span>
+            <button
+              type="button"
+              className="dia-boto-enllac tretigis-banner-classificacio"
+              onClick={onTretigisRanking}
+              aria-label="Classificació del Tretigis"
+            >
+              <span className="dia-boto-enllac-icona" aria-hidden="true">
+                <RankingIcon />
+              </span>{' '}
+              Classificació
+            </button>
+          </span>
+          <span className="tretigis-mini" aria-hidden="true">
+            <span className="tretigis-mini-graella">
+              {MINI_GRAELLA.map((row, r) =>
+                row.map((cell, c) =>
+                  cell ? (
+                    <span
+                      key={`${r}-${c}`}
+                      className={`tile tile-${cell.color} tretigis-mini-fitxa${cell.trio ? ' trio' : ''}`}
+                      style={{ gridRow: r + 2, gridColumn: c + 1 }}
+                    >
+                      {cell.value}
+                    </span>
+                  ) : null,
+                ),
+              )}
+              <span className="tile tile-black tretigis-mini-fitxa trio cau" style={{ gridRow: 4, gridColumn: 3 }}>
+                5
+              </span>
+            </span>
+          </span>
+          <button type="button" className="tretigis-banner-cta" onClick={onTretigis} aria-label="Tretigis">
+            <span>{tretigisRecord > 0 ? 'Supera’l' : 'Juga'}</span>
+            <ArrowIcon />
+          </button>
+        </div>
         <span className="marca-taula" aria-hidden="true">
           Remigi
         </span>
