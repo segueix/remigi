@@ -31,3 +31,23 @@ for (const mode of modes) {
     await expect(page).toHaveTitle(`${mode.title} · Remigi`);
   });
 }
+
+test('les adreces compartides també obren el joc sense connexió', async ({ context, page }) => {
+  await page.goto('./');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect(page.locator('.mode-card').first()).toBeVisible();
+
+  // La Partida del dia queda desada amb el seu HTML. Tretigis, encara no
+  // visitat, reutilitza l'app desada sense canviar l'adreça del mode.
+  await page.goto('./partida-del-dia/');
+  await expect(page.locator('.nivell-mode')).toContainText('Partida del dia #');
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page).toHaveTitle('Partida del dia · Remigi');
+  await expect(page.locator('.nivell-mode')).toContainText('Partida del dia #');
+  await page.goto('./tretigis/');
+  await expect(page.getByRole('button', { name: 'Comença', exact: true })).toBeVisible();
+  await page.goto('./');
+  await expect(page.locator('.mode-card').first()).toBeVisible();
+});

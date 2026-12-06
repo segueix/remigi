@@ -559,6 +559,8 @@ comprovats de debò i problemes registrats.
       1200 × 630 píxels ja a l'HTML, sense JavaScript per llegir la targeta.
 - [x] Els botons de compartir conserven el resultat o la invitació i ara fan
       servir l'adreça de la modalitat. Els enllaços antics amb `?partida=` continuen funcionant.
+- [x] El service worker desa les entrades per separat i manté el joc operatiu
+      sense connexió; verificat en ordinador i mòbil.
 
 **Criteris d'acceptació (verificats)**: `npm run typecheck`, `npm test`,
 `npm run build` i 26 proves de navegador (ordinador i mòbil) de compartir,
