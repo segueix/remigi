@@ -4,6 +4,8 @@ import { ColorShape } from '../components/TileView';
 import { useCloudContext } from '../cloud/useCloud';
 import { syncTretigis } from '../cloud/tretigisSync';
 import { readRecord, saveRecord } from '../tretigis/record';
+import { clearGame, loadGame, saveGame } from '../tretigis/partida';
+import { holdUpdates } from '../pwa/updates';
 import { createTretigisSound, type SoundSettings, type TretigisSound } from '../tretigis/so';
 import { ShareIcon } from '../components/icons';
 import { gameUrl } from '../ui/gameUrl';
@@ -133,6 +135,22 @@ interface State {
   chain: number;
   /** Línies de quatre del pas que s'està esborrant (bonificació). */
   bonus: number;
+  /** La partida s'ha reprès de l'aparell (es diu a la pausa). */
+  restored: boolean;
+}
+
+/** La partida desada, si n'hi ha, en pausa per reprendre-la; si no, una de nova. */
+function initialState(draw: () => Tile): State {
+  const saved = loadGame();
+  if (!saved) return freshState(draw);
+  return {
+    ...freshState(draw),
+    ...saved,
+    phase: 'paused',
+    // En reprendre es miren les combinacions; després, la fitxa que queia o una de nova.
+    resumeTo: 'resolving',
+    restored: true,
+  };
 }
 
 function freshState(draw: () => Tile): State {
@@ -149,6 +167,7 @@ function freshState(draw: () => Tile): State {
     selected: null,
     chain: 0,
     bonus: 0,
+    restored: false,
   };
 }
 
@@ -163,6 +182,27 @@ function TretigisTile({ tile, className }: { tile: Tile; className?: string }) {
       {tile.value}
       <ColorShape color={tile.color} />
     </span>
+  );
+}
+
+/**
+ * El fons de l'ordinador: un mosaic de fitxes grans del Remigi, difuminades
+ * perquè no es vegin nítides i no distreguin del tauler. Sempre el mateix
+ * dibuix (no depèn de l'atzar) i quiet; al mòbil no hi és.
+ */
+const MOSAIC: readonly Tile[] = Array.from({ length: 96 }, (_, i) => {
+  if (i % 23 === 11) return { id: `fons-${i}`, kind: 'joker' as const };
+  const color = (['red', 'blue', 'black', 'orange'] as const)[(i * 3 + Math.floor(i / 12)) % 4]!;
+  return { id: `fons-${i}`, kind: 'number' as const, color, value: 1 + ((i * 7 + Math.floor(i / 12) * 5) % 13) };
+});
+
+function TretigisFons() {
+  return (
+    <div className="tretigis-fons" aria-hidden="true">
+      {MOSAIC.map((tile, i) => (
+        <TretigisTile key={tile.id} tile={tile} className={i % 2 ? 'fons-gir-a' : 'fons-gir-b'} />
+      ))}
+    </div>
   );
 }
 
@@ -200,9 +240,14 @@ function tileName(tile: Tile): string {
 export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   /* D'on surten les fitxes: un sac barrejat, en la proporció del Remigi (vegeu `createTileBag`). */
   const drawTile = useRef<() => Tile>(createTileBag());
-  const state = useRef<State>(freshState(drawTile.current));
+  const state = useRef<State>(initialState(drawTile.current));
   const [, setVersion] = useState(0);
   const [record, setRecord] = useState(readRecord);
+  /*
+   * El rècord es desa a l'aparell tan bon punt se supera, no només en acabar:
+   * si l'app es tanca a mitja partida, no es perd.
+   */
+  const savedRecord = useRef(record);
   const cloud = useCloudContext();
   const uid = cloud?.user?.uid ?? null;
   const alias = playerName || cloud?.user?.firstName || 'Jugador';
@@ -259,12 +304,28 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     current.phase = 'over';
     current.falling = null;
     current.selected = null;
-    if (current.score > readRecord()) {
+    clearGame();
+    if (current.score > record) {
       saveRecord(current.score);
+      savedRecord.current = Math.max(savedRecord.current, current.score);
       setRecord(current.score);
       if (uid) sync(uid);
     }
-  }, [uid, sync]);
+  }, [uid, sync, record]);
+
+  /** Desa la partida a l'aparell (vegeu `tretigis/partida.ts`). */
+  const persist = useCallback(() => {
+    const current = state.current;
+    if (current.phase === 'ready' || current.phase === 'over') return;
+    saveGame({
+      grid: current.grid,
+      falling: current.falling,
+      next: current.next,
+      score: current.score,
+      cleared: current.cleared,
+      placed: current.placed,
+    });
+  }, []);
 
   /** Treu una fitxa nova per dalt; si la casella ja és plena, s'ha acabat. */
   /* Es crida des de `spawn`, que es defineix abans que `drop`. */
@@ -335,7 +396,8 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     current.falling = null;
     current.placed += 1;
     resolve();
-  }, [resolve]);
+    persist();
+  }, [resolve, persist]);
 
   const stepDown = useCallback(
     (manual: boolean) => {
@@ -417,6 +479,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     // Cada partida comença amb un sac nou.
     drawTile.current = createTileBag();
     state.current = freshState(drawTile.current);
+    clearGame();
     burst.current = NO_BURST;
     spawn();
     render();
@@ -427,6 +490,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     if (current.phase === 'paused') {
       sound.current?.unlock();
       current.phase = current.resumeTo;
+      current.restored = false;
       if (current.phase === 'resolving') resolve(current.chain || 1);
     } else if (current.phase === 'falling' || current.phase === 'resolving') {
       if (timer.current) clearTimeout(timer.current);
@@ -458,6 +522,33 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     next();
     return () => clearTimeout(id);
   }, [s.phase, stepDown]);
+
+  /* Si se supera el rècord a mitja partida, ja es desa a l'aparell. */
+  useEffect(() => {
+    if (s.score > savedRecord.current) {
+      savedRecord.current = s.score;
+      saveRecord(s.score);
+    }
+  });
+
+  /*
+   * Mentre hi ha una partida, una publicació nova no recarrega la pàgina (la
+   * tancaria de cop): s'espera que s'acabi o que se surti del Tretigis.
+   */
+  const inGame = s.phase === 'falling' || s.phase === 'resolving' || s.phase === 'paused';
+  useEffect(() => (inGame ? holdUpdates() : undefined), [inGame]);
+
+  /* En amagar-se la pàgina o sortir, la partida es desa per reprendre-la. */
+  useEffect(() => {
+    const onHide = () => persist();
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onHide);
+      onHide();
+    };
+  }, [persist]);
 
   /* La música sona mentre es juga; en pausa o en acabar, s'atura. */
   const musicOn = (s.phase === 'falling' || s.phase === 'resolving') && soundSettings.music;
@@ -633,6 +724,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
 
   return (
     <section className="tretigis" data-no-app-swipe>
+      <TretigisFons />
       <div className="row mode-cap tretigis-cap">
         <h2>Tretigis</h2>
         <div className="tretigis-cap-botons">
@@ -745,10 +837,22 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
           )}
           {s.phase === 'paused' && (
             <div className="tretigis-capa">
-              <h3>En pausa</h3>
-              <button type="button" onClick={togglePause}>
-                Continua
-              </button>
+              <h3>{s.restored ? 'Partida desada' : 'En pausa'}</h3>
+              {s.restored && (
+                <p>
+                  Continua on eres: <strong>{s.score.toLocaleString('ca')}</strong> punts.
+                </p>
+              )}
+              <div className="row tretigis-capa-botons">
+                <button type="button" onClick={togglePause}>
+                  Continua
+                </button>
+                {s.restored && (
+                  <button type="button" className="secondary" onClick={start}>
+                    Partida nova
+                  </button>
+                )}
+              </div>
             </div>
           )}
           {s.phase === 'over' && (

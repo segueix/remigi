@@ -4426,3 +4426,17 @@ navegador del Tretigis, la partida del dia i l'inici, a l'escriptori i al mòbil
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (proves del sac) i
 `e2e/tretigis.spec.ts` a l'escriptori i al mòbil.
+
+### Tretigis: fons de mosaic i partida que no es perd ✅ Feta (2026-12-06)
+
+- [x] Fons a l'ordinador: mosaic de fitxes grans difuminades darrere del
+      tauler (no al mòbil).
+- [x] Tancaments al mòbil: la causa més probable era la recàrrega automàtica
+      en publicar una versió nova (avui n'hi ha hagut diverses), que el
+      Tretigis no retenia, i que el rècord només es desava en acabar. Ara es
+      reté la recàrrega durant la partida, el rècord es desa quan se supera,
+      la partida es desa i es reprèn, i el so fa servir la meitat de memòria.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`partida.test.ts`)
+i `e2e/tretigis.spec.ts` a l'escriptori i al mòbil (reprendre després de
+recarregar).
