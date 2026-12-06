@@ -4379,3 +4379,18 @@ navegador del Tretigis, la partida del dia i l'inici, a l'escriptori i al mòbil
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i
 `e2e/tretigis.spec.ts` a l'escriptori i al mòbil.
+
+### Tretigis: comodins i clics per deixar anar fitxes ✅ Feta (2026-12-06)
+
+- [x] Comodins (★) amb probabilitat 2/50 (4 %): la proporció del sac del
+      Remigi comptant només les fitxes de l'1 al 6. Fan de qualsevol fitxa en
+      trios, escales i línies de quatre (les escales, sempre dins de l'1 al
+      6), es mouen com les altres i desapareixen sols amb la combinació.
+- [x] Deixar anar de cop: un clic, només la fitxa que cau (mantenir premut o
+      la repetició de la tecla no compta, i ↓ premuda no passa a la
+      següent); clics seguits (<0,4 s), les següents en ordre.
+- [x] Proves unitàries (comodins, ràfegues) i de navegador (un, dos i tres
+      clics), amb `data-colocades` a la graella.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i
+`e2e/tretigis.spec.ts` a l'escriptori i al mòbil.

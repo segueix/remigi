@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NumberTile, TileColor } from '@remigi/core';
+import type { JokerTile, NumberTile, TileColor } from '@remigi/core';
 import {
   COLS,
   MAX_NUMBER,
@@ -12,6 +12,12 @@ import {
   pressureFactor,
   stackHeight,
   findMatches,
+  NO_BURST,
+  addDropClick,
+  burstStillValid,
+  JOKER_CHANCE,
+  canBeGroup,
+  canBeRun,
   findTile,
   isEscala,
   isTrio,
@@ -26,6 +32,7 @@ import {
 
 let n = 0;
 const t = (color: TileColor, value: number): NumberTile => ({ id: `t${++n}`, kind: 'number', color, value });
+const J = (): JokerTile => ({ id: `j${++n}`, kind: 'joker' });
 
 /** Una graella petita de 4×4 amb fitxes posades a mà: `put(grid, fila, col, fitxa)`. */
 function grid4(): Grid {
@@ -82,6 +89,53 @@ describe('Tretigis: combinacions', () => {
     put(g, 2, 0, t('red', 1));
     put(g, 0, 0, t('red', 3));
     expect(findMatches(g)).toEqual([]);
+  });
+});
+
+describe('Tretigis: comodins', () => {
+  it('surten en la proporció del sac amb les fitxes de l’1 al 6: 2 de cada 50', () => {
+    expect(JOKER_CHANCE).toBeCloseTo(0.04);
+    let i = 0;
+    const seq = [0.01, 0.5, 0.5];
+    expect(randomTile(() => seq[i++ % 3]!).kind).toBe('joker');
+    expect(randomTile(() => 0.5).kind).toBe('number');
+  });
+
+  it('el comodí fa de la fitxa que falta en un trio', () => {
+    expect(isTrio(t('red', 4), J(), t('black', 4))).toBe(true);
+    expect(isTrio(J(), J(), t('blue', 2))).toBe(true);
+    expect(isTrio(t('red', 4), J(), t('red', 4))).toBe(false);
+    expect(isTrio(t('red', 4), J(), t('black', 5))).toBe(false);
+  });
+
+  it('el comodí fa del número que toca en una escala, pujant o baixant, dins de l’1 al 6', () => {
+    expect(isEscala(t('blue', 3), J(), t('blue', 5))).toBe(true);
+    expect(isEscala(J(), t('blue', 5), t('blue', 4))).toBe(true);
+    expect(isEscala(t('blue', 5), t('blue', 6), J())).toBe(false); // hauria de ser un 7
+    expect(isEscala(J(), t('blue', 1), t('blue', 2))).toBe(false); // hauria de ser un 0
+    expect(isEscala(t('blue', 3), J(), t('red', 5))).toBe(false);
+    expect(canBeRun([J(), t('orange', 2), J(), t('orange', 4)])).toBe(true);
+    expect(canBeGroup([J(), t('orange', 2), t('red', 2), t('blue', 2)])).toBe(true);
+    expect(canBeGroup([J(), J(), J(), J(), J()])).toBe(false);
+  });
+
+  it('un comodí en un grup que es pot eliminar desapareix sol amb la resta', () => {
+    const g = grid4();
+    put(g, 3, 0, t('red', 6));
+    const joker = J();
+    g[3]![1] = joker;
+    put(g, 3, 2, t('orange', 6));
+    const steps = resolveAll(g);
+    expect(steps).toHaveLength(1);
+    expect(findTile(steps[0]!.grid, joker.id)).toBeNull();
+  });
+
+  it('el comodí es pot moure com qualsevol fitxa', () => {
+    const g = grid4();
+    const joker = J();
+    g[3]![0] = joker;
+    put(g, 3, 1, t('red', 1));
+    expect(findTile(swapTiles(g, { row: 3, col: 0 }, { row: 3, col: 1 })!, joker.id)).toEqual({ row: 3, col: 1 });
   });
 });
 
@@ -188,7 +242,9 @@ describe('Tretigis: moviments', () => {
 
 describe('Tretigis: fitxes i ritme', () => {
   it('les fitxes van de l’1 a MAX_NUMBER', () => {
-    const values = new Set(Array.from({ length: 400 }, () => randomTile().value));
+    const values = new Set(
+      Array.from({ length: 400 }, () => randomTile()).flatMap((tile) => (tile.kind === 'number' ? [tile.value] : [])),
+    );
     expect(Math.min(...values)).toBe(1);
     expect(Math.max(...values)).toBe(MAX_NUMBER);
   });
@@ -224,5 +280,28 @@ describe('Tretigis: fitxes i ritme', () => {
     expect(fallInterval(90, 4)).toBe(fallInterval(90));
     expect(fallInterval(90, 8)).toBeGreaterThan(fallInterval(90, 6));
     expect(Math.abs(fallInterval(90, 10) - fallInterval(90) * 1.6)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('Tretigis: deixar anar fitxes amb clics', () => {
+  it('un clic és una fitxa; clics seguits en sumen més, en ordre', () => {
+    let b = addDropClick(NO_BURST, 1000);
+    expect(b.pending).toBe(1);
+    b = { ...b, pending: b.pending - 1 }; // la primera ja ha caigut
+    b = addDropClick(b, 1200); // doble clic
+    expect(b.pending).toBe(1);
+    b = addDropClick(b, 1450); // triple clic
+    expect(b.pending).toBe(2);
+  });
+
+  it('un clic més tard comença una ràfega nova d’una sola fitxa', () => {
+    const b = addDropClick({ pending: 3, last: 1000 }, 1000 + 401);
+    expect(b.pending).toBe(1);
+  });
+
+  it('si la fitxa següent triga massa a sortir, els clics pendents es perden', () => {
+    expect(burstStillValid({ pending: 1, last: 1000 }, 2000)).toBe(true);
+    expect(burstStillValid({ pending: 1, last: 1000 }, 4000)).toBe(false);
+    expect(burstStillValid({ pending: 0, last: 1000 }, 1001)).toBe(false);
   });
 });
