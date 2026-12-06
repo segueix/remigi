@@ -4394,3 +4394,22 @@ navegador del Tretigis, la partida del dia i l'inici, a l'escriptori i al mòbil
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i
 `e2e/tretigis.spec.ts` a l'escriptori i al mòbil.
+
+### Tretigis: música, efectes, compartir; inici a la partida ✅ Feta (2026-12-06)
+
+- [x] Música de piano sense fi al Tretigis, pròpia i generada compàs a compàs
+      (`tretigis/musica.ts`), amb el tempo lligat al ritme de caiguda i les
+      gravacions del piano de la TV. S'atura en pausa i en acabar.
+- [x] Efectes: deixar anar de cop, intercanviar i eliminar un grup (arpegi
+      que puja amb la cadena). Música i efectes es poden apagar per separat i
+      es recorda.
+- [x] Botó «Comparteix» al Tretigis (capçalera i final de partida), amb
+      l'enllaç `?partida=tretigis` que l'obre directament.
+- [x] El Tretigis és una opció més a «Canvia de mode» de la configuració
+      (menú del jugador i perfil).
+- [x] A la partida, a la dreta dels jugadors, botó «← Inici» (la partida
+      queda desada), també en horitzontal al mòbil.
+- [x] Totes les icones de les opcions de la configuració són rodones.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (proves de
+`musica.test.ts`) i tota la suite de Playwright a l'escriptori i al mòbil.
