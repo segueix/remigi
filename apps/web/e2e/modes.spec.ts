@@ -502,14 +502,14 @@ test('la configuració es tanca a la vista (Tanca, Esc) i porta als altres modes
   // Des del joc lliure, els altres modes (i la partida del dia); i un toc hi porta.
   await obreMenu(page);
   const modes = menu.getByRole('region', { name: 'Canvia de mode' });
-  await expect(modes.getByRole('button')).toHaveText(['Repte', 'Lliga', 'Partida del dia']);
+  await expect(modes.getByRole('button')).toHaveText(['Repte', 'Lliga', 'Partida del dia', 'Tretigis']);
   await modes.getByRole('button', { name: 'Repte' }).click();
   await expect(page.locator('.pantalla-mode.repte')).toBeVisible();
 
   // Des del repte (el perfil): el joc lliure, la lliga i la partida del dia.
   await page.getByRole('button', { name: 'El teu perfil i la configuració' }).click();
   const perfil = page.getByRole('region', { name: 'Canvia de mode' });
-  await expect(perfil.getByRole('button')).toHaveText(['Joc lliure', 'Lliga', 'Partida del dia']);
+  await expect(perfil.getByRole('button')).toHaveText(['Joc lliure', 'Lliga', 'Partida del dia', 'Tretigis']);
   await perfil.getByRole('button', { name: 'Lliga' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Ara no' }).click();
   await expect(page.locator('.pantalla-mode.lliga')).toBeVisible();
