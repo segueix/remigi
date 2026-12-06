@@ -37,21 +37,24 @@ self.addEventListener('fetch', (event) => {
   if (new URL(request.url).origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    // Només la pàgina del joc és la «pàgina desada»: les altres pàgines dins de
-    // /remigi/ (com /remigi/rummy-en-catala/) van a la xarxa tal qual.
+    // Les entrades del joc es desen per separat. Les pàgines informatives
+    // (com /remigi/rummy-en-catala/) van a la xarxa tal qual.
     const scope = new URL(self.registration.scope).pathname;
     const path = new URL(request.url).pathname;
-    if (path !== scope && path !== scope + 'index.html') return;
+    if (!path.startsWith(scope)) return;
+    const entry = path.slice(scope.length).replace(/(^|\/)index\.html$/, '$1').replace(/\/$/, '');
+    if (entry !== '' && entry !== 'partida-del-dia' && entry !== 'tretigis') return;
+    const shell = entry ? new URL(`./${entry}/index.html`, self.registration.scope).toString() : APP_SHELL;
     event.respondWith(
       (async () => {
         try {
           const response = await fetch(request, { cache: 'no-store' });
           if (!response.ok) throw new Error('la pàgina nova no està disponible');
           const cache = await caches.open(CACHE);
-          await cache.put(APP_SHELL, response.clone());
+          await cache.put(shell, response.clone());
           return response;
         } catch {
-          const cached = await caches.match(APP_SHELL);
+          const cached = (await caches.match(shell)) ?? (shell !== APP_SHELL ? await caches.match(APP_SHELL) : undefined);
           if (cached) return cached;
           throw new Error('sense connexió i sense còpia desada');
         }
