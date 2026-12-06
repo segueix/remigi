@@ -35,10 +35,36 @@ mostra el teu rècord i porta també a la classificació.
 - **Línia de quatre**: el mateix número en els quatre colors, o una escala de
   quatre, dona 50 punts més (també multiplicats per la cadena).
 - 1 punt per fila baixada a mà i 2 per fila deixant-la anar de cop.
-- Un nivell nou cada 15 fitxes eliminades; la fitxa baixa cada 1 s al nivell
-  1 i 90 ms més de pressa a cada nivell (mínim 0,22 s).
+- Un nivell nou cada 15 fitxes eliminades (només és un indicador: el ritme
+  canvia a cada fitxa, vegeu «Ritme»).
 - El rècord es desa al navegador (`remigi:tretigis:record`) i, amb el compte
   de Google, a la classificació.
+
+## Ritme: com s'accelera
+
+L'interval entre fila i fila (`fallInterval` a `tretigis.ts`) es calcula a
+cada pas amb dues coses:
+
+1. **El progrés: les fitxes eliminades.** Només t'accelera el que
+   aconsegueixes. Col·locar fitxes sense fer combinacions no fa anar més de
+   pressa, i qui comença o té un mal moment no es veu empès.
+   L'interval va d'1 s cap a 0,3 s en corba exponencial
+   (`300 + 700 · e^(−eliminades/90)` ms): cada fitxa eliminada l'escurça una
+   mica, i com més ràpid va, menys s'accelera. No hi ha salts de nivell.
+
+   | Eliminades | 0 | 15 | 30 | 60 | 90 | 150 | 200 | 300 |
+   |---|---|---|---|---|---|---|---|---|
+   | ms per fila | 1000 | 893 | 802 | 659 | 558 | 432 | 376 | 325 |
+
+2. **L'alçada de la pila.** Fins a mitja graella no hi compta. A partir d'aquí,
+   cada fila de més alenteix el ritme un 12 %, fins a un 60 % més lent amb la
+   graella plena: un mal moment es pot redreçar. Quan la graella es buida,
+   torna sol el ritme que t'havies guanyat. Amb 90 eliminades: 558 ms amb la
+   pila baixa, 691 ms amb 7 files i 892 ms amb la graella plena.
+
+Moure la fitxa que cau no reinicia el compte de la caiguda, per no poder-la
+aturar movent-la. Baixar-la a mà (↓, espai o ▼) sempre és decisió del jugador
+i dona punts.
 
 ## Trios de tres, i no grups de quatre
 

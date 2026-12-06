@@ -20,6 +20,7 @@ import {
   inside,
   landingRow,
   levelFor,
+  stackHeight,
   randomTile,
   stepPoints,
   usefulSwap,
@@ -310,9 +311,22 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   /* La fitxa baixa sola, cada vegada més de pressa. */
   useEffect(() => {
     if (s.phase !== 'falling') return;
-    const id = setInterval(() => stepDown(false), fallInterval(level));
-    return () => clearInterval(id);
-  }, [s.phase, level, stepDown]);
+    /*
+     * Cada pas calcula el seu interval (vegeu `fallInterval`): el ritme segueix
+     * el progrés i l'alçada de la pila al moment, sense esperar a cap nivell.
+     * Moure la fitxa no reinicia el compte, i així no es pot aturar la caiguda.
+     */
+    let id: ReturnType<typeof setTimeout>;
+    const next = () => {
+      const current = state.current;
+      id = setTimeout(() => {
+        stepDown(false);
+        if (state.current.phase === 'falling') next();
+      }, fallInterval(current.cleared, stackHeight(current.grid)));
+    };
+    next();
+    return () => clearTimeout(id);
+  }, [s.phase, stepDown]);
 
   /* Res no queda corrent en sortir. */
   useEffect(

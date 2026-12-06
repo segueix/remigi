@@ -4367,3 +4367,15 @@ navegador del Tretigis, la partida del dia i l'inici, a l'escriptori i al mòbil
 - [2026-12-06] Cal publicar `firestore.rules` a la consola de Firebase perquè
   funcioni la classificació del Tretigis (l'agent no hi té accés). Fins
   aleshores la pestanya no carrega i el rècord queda només a l'aparell.
+
+### Tretigis: ritme que s'adapta al jugador ✅ Feta (2026-12-06)
+
+- [x] El ritme ja no puja a salts de nivell: `fallInterval(eliminades, pila)`
+      es calcula a cada pas. Va d'1 s cap a 0,3 s en corba exponencial segons
+      les fitxes eliminades (només accelera el que aconsegueixes, i cada cop
+      menys), i alenteix fins a un 60 % quan la pila passa de mitja graella.
+- [x] Moure la fitxa que cau no reinicia el compte de la caiguda.
+- [x] Explicat a `docs/TRETIGIS.md` (apartat «Ritme»), amb proves unitàries.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i
+`e2e/tretigis.spec.ts` a l'escriptori i al mòbil.

@@ -260,12 +260,50 @@ export function resolveAll(grid: Grid): ClearStep[] {
   }
 }
 
-/** El nivell segons les fitxes eliminades: un nivell nou cada 15. */
+/** El nivell que es mostra: un de nou cada 15 fitxes eliminades (el ritme, però, canvia a cada fitxa). */
 export function levelFor(cleared: number): number {
   return 1 + Math.floor(cleared / 15);
 }
 
-/** Cada quant baixa una fila la fitxa que cau, en mil·lisegons, segons el nivell. */
-export function fallInterval(level: number): number {
-  return Math.max(220, 1000 - (level - 1) * 90);
+/*
+ * El ritme: cada quant baixa una fila la fitxa que cau. Es decideix amb dues
+ * coses, i es recalcula a cada pas (no a salts de nivell):
+ *
+ * 1. El progrés: les fitxes que has eliminat. Només t'accelera el que
+ *    aconsegueixes; col·locar fitxes sense fer combinacions no fa anar més de
+ *    pressa. L'interval s'acosta al mínim en corba (exponencial): al principi
+ *    cada fitxa eliminada es nota una mica, i com més ràpid va, menys
+ *    s'accelera, de manera que mai hi ha un salt brusc.
+ * 2. L'alçada de la pila: si la columna més alta passa de la meitat de la
+ *    graella, el joc dona aire i alenteix fins a un 60 % quan és plena. Així
+ *    un mal moment es pot redreçar, i quan la graella es buida torna el ritme
+ *    que t'has guanyat.
+ */
+
+/** L'interval de sortida (ms per fila). */
+export const START_INTERVAL = 1000;
+/** L'interval més ràpid, al qual s'acosta sense arribar-hi del tot. */
+export const MIN_INTERVAL = 300;
+/** Fitxes eliminades perquè el que falta fins al mínim es redueixi a un terç (1/e). */
+export const PROGRESS_SCALE = 90;
+
+/** Quantes files ocupa la columna més alta (0, buida; `ROWS`, plena). */
+export function stackHeight(grid: Grid): number {
+  for (let row = 0; row < grid.length; row++) {
+    if (grid[row]!.some((cell) => cell !== null)) return grid.length - row;
+  }
+  return 0;
+}
+
+/** El fre per pressió: 1 fins a mitja graella, i fins a 1,6 quan és plena. */
+export function pressureFactor(height: number, rows = ROWS): number {
+  const half = rows / 2;
+  if (height <= half) return 1;
+  return 1 + (0.6 * Math.min(height - half, half)) / half;
+}
+
+/** Cada quant baixa una fila la fitxa que cau, en mil·lisegons. */
+export function fallInterval(cleared: number, height = 0, rows = ROWS): number {
+  const progress = MIN_INTERVAL + (START_INTERVAL - MIN_INTERVAL) * Math.exp(-Math.max(0, cleared) / PROGRESS_SCALE);
+  return Math.round(progress * pressureFactor(height, rows));
 }
