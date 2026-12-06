@@ -12,7 +12,6 @@ import { pickVariant } from './variety';
  *
  * Els moments són moviments de la gravació (índex `i`: es mostra el
  * moviment que va de l'estat `i` al `i + 1`):
- * - la **sortida** del jugador;
  * - les seves **errades** (jugades oblidades i curtes), les
  *   `MAX_ERROR_MOMENTS` més grosses si n'hi ha moltes;
  * - les seves **bones jugades** més llargues (`MAX_GOOD_MOMENTS`);
@@ -24,7 +23,7 @@ import { pickVariant } from './variety';
  */
 
 /** Errades que entren al resum, com a molt (les que deixaven més fitxes). */
-export const MAX_ERROR_MOMENTS = 8;
+export const MAX_ERROR_MOMENTS = 5;
 /** Bones jugades que entren al resum, com a molt (les més llargues). */
 export const MAX_GOOD_MOMENTS = 3;
 /** Un rival amb tantes fitxes o menys és un moment decisiu. */
@@ -57,22 +56,27 @@ export function selectHighlights(states: readonly GameState[], focusId: string, 
     .slice(0, MAX_GOOD_MOMENTS);
   for (const moment of good) picked.add(moment.i);
 
-  const lowest = new Map<string, number>();
+  const dangerShown = new Set<string>();
+  const rivalPlays: { i: number; n: number }[] = [];
   for (let i = 0; i <= last; i++) {
     const before = states[i];
     const after = states[i + 1];
     const mover = before.players[before.currentPlayer];
-    // La sortida del jugador.
-    if (mover.id === focusId && !mover.hasOpened && after.players[before.currentPlayer].hasOpened) picked.add(i);
-    // Un rival que es queda amb molt poques fitxes (cada cop que en té menys que mai).
+    // Cap sortida rutinària: només jugades de pes o situacions decisives.
     if (mover.id !== focusId && after.status === 'playing') {
       const left = after.players[before.currentPlayer].rack.length;
-      if (left <= DANGER_TILES && left < (lowest.get(mover.id) ?? Infinity)) {
-        lowest.set(mover.id, left);
+      const n = mover.rack.length - left;
+      if (mover.hasOpened && n >= 5) rivalPlays.push({ i, n });
+      if (n > 0 && left <= DANGER_TILES && !dangerShown.has(mover.id)) {
+        dangerShown.add(mover.id);
         picked.add(i);
       }
     }
   }
+  // Un contrapunt vistós entre els reptes, si la partida en té.
+  const rival = rivalPlays.filter(({ i }) => !picked.has(i))
+    .sort((a, b) => b.n - a.n || a.i - b.i)[0];
+  if (rival) picked.add(rival.i);
   picked.add(last);
   return {
     indexes: [...picked].sort((a, b) => a - b),
@@ -81,50 +85,53 @@ export function selectHighlights(states: readonly GameState[], focusId: string, 
   };
 }
 
-function times(n: number): string {
-  return n === 1 ? 'una vegada' : n === 2 ? 'dues vegades' : `${n} vegades`;
-}
-
-/**
- * La frase de l'Èlia per als moviments que se salten (de `from` a `to`, sense
- * incloure `to`): qui ha baixat quantes fitxes i qui ha robat o passat.
- * `null` si no se'n salta cap.
+/** Diàleg editorial abans del moment següent: situació real, sense revelar la solució.
+ * També entre dos moments consecutius; les mateixes frases es preparen al guió.
  */
-export function skipLine(states: readonly GameState[], moves: readonly Move[], from: number, to: number): Line | null {
-  if (to <= from) return null;
-  const tally = new Map<string, { name: string; tiles: number; draws: number; passes: number }>();
-  for (let i = from; i < to && i + 1 < states.length; i++) {
-    const before = states[i];
-    const after = states[i + 1];
-    const player = before.players[before.currentPlayer];
-    const entry = tally.get(player.id) ?? { name: displayName(player.name), tiles: 0, draws: 0, passes: 0 };
-    if (moves[i]?.type === 'play') entry.tiles += after.board.flat().length - before.board.flat().length;
-    else if (before.bag.length === 0) entry.passes++;
-    else entry.draws++;
-    tally.set(player.id, entry);
-  }
-  const parts = [...tally.values()].map(({ name, tiles, draws, passes }) => {
-    const acts: string[] = [];
-    if (tiles > 0) acts.push(`baixa ${tiles === 1 ? 'una fitxa' : `${tiles} fitxes`}`);
-    if (draws > 0) acts.push(`roba ${times(draws)}`);
-    if (passes > 0) acts.push(`passa ${times(passes)}`);
-    return `${name} ${listJoin(acts)}`;
-  });
-  const count = to - from;
-  const opening = pickVariant(
-    [
-      count === 1 ? 'Passem un torn endavant' : `Passem ${count} torns endavant`,
-      count === 1 ? 'Avancem un torn' : `Avancem ${count} torns`,
-      count === 1 ? 'Fem un petit salt, d’un torn' : `Fem un salt de ${count} torns`,
-      count === 1 ? 'Saltem un torn' : `Ens saltem ${count} torns`,
-      count === 1 ? 'Un torn més tard' : `${count} torns més tard`,
-      count === 1 ? 'Correm un torn' : `Correm ${count} torns`,
-      count === 1 ? 'Anem al torn següent' : `Fem via: ${count} torns`,
-      count === 1 ? 'Seguim, un torn endavant' : `Seguim, ${count} torns endavant`,
-    ],
-    from,
-  );
-  return { speaker: 'elia', at: 'abans', text: `${opening}: ${listJoin(parts)}.` };
+export function transitionLines(
+  states: readonly GameState[],
+  from: number,
+  to: number,
+  focusId: string,
+  challenge: boolean,
+): Line[] {
+  const before = states[from];
+  const now = states[to];
+  if (!before || !now || (from === 0 && to === 0)) return [];
+  const focus = now.players.find((p) => p.id === focusId);
+  const old = before.players.find((p) => p.id === focusId);
+  if (!focus || !old) return [];
+  const name = displayName(focus.name);
+  const rivals = now.players.filter((p) => p.id !== focusId);
+  const leader = [...rivals].sort((a, b) => a.rack.length - b.rack.length)[0];
+  const left = focus.rack.length;
+  const count = (n: number) => n === 1 ? 'una fitxa' : `${n} fitxes`;
+  const seed = to * 17 + from;
+  const elia = to > from
+    ? left < old.rack.length
+      ? `${name} ha guanyat terreny: ara li queden ${count(left)}.`
+      : left > old.rack.length
+        ? `El faristol de ${name} ha crescut fins a ${count(left)}. La cosa es complica.`
+        : now.board.flat().length > before.board.flat().length
+          ? `La taula ha canviat força i ${name} continua amb ${count(left)}.`
+          : pickVariant(['La partida s’encalla una mica. Fem via fins que la cosa es posa interessant.', 'No hi ha gaire moviment a la taula. Però encara hi ha partida.'], seed)
+    : pickVariant(['La partida continua. Fixem-nos en com està ara la taula.', 'Seguim amb el fil de la partida. La situació és aquesta.'], seed);
+  const pressure = leader && leader.rack.length <= 3
+    ? `Compte amb ${displayName(leader.name)}: només li queden ${count(leader.rack.length)}.`
+    : now.bag.length === 0
+      ? 'El sac és buit. Cada oportunitat compta.'
+      : left <= 3
+        ? `${name} és ben a prop de buidar el faristol.`
+        : !focus.hasOpened
+          ? 'Encara cal trobar els trenta punts abans de tocar les jugades de la taula.'
+          : pickVariant(['Ara interessa mirar la taula sencera, no només el faristol.', 'Una bona lectura de les fitxes pot canviar el ritme de la partida.', 'De vegades la clau no és baixar més fitxes, sinó veure com encaixen.'], seed + 3);
+  const hook = challenge
+    ? pickVariant([' Ara us toca mirar-ho a vosaltres.', ' No us avanço res: mireu bé la posició.', ' A veure què hi trobeu vosaltres.'], seed + 7)
+    : pickVariant([' Vegem què passa ara.', ' Fixem-nos en aquesta jugada.'], seed + 7);
+  return [
+    { speaker: 'elia', at: 'abans', text: elia },
+    { speaker: 'grau', at: 'abans', text: pressure + hook },
+  ];
 }
 
 const ORIGIN_PHRASES: Record<TvOrigin, string> = {
@@ -218,7 +225,7 @@ export function solutionLine(name: string, text: string, seed = 0): Line {
  */
 export function summaryScript(
   states: readonly GameState[],
-  moves: readonly Move[],
+  _moves: readonly Move[],
   intro: readonly Line[],
   highlights: Highlights,
   commentsOf: (index: number) => readonly Line[],
@@ -228,12 +235,12 @@ export function summaryScript(
   solutionOf: (index: number) => Line | null = () => null,
   /** Errades que repeteixen la peça d'una d'anterior: no es tornen a preguntar. */
   repeated: (index: number) => boolean = () => false,
+  focusId = states[0]?.players.find((p) => p.kind === 'human')?.id ?? '',
 ): Line[] {
   const script: Line[] = [...intro];
   let position = 0;
   for (const index of highlights.indexes) {
-    const jump = skipLine(states, moves, position, index);
-    if (jump) script.push(jump);
+    script.push(...transitionLines(states, position, index, focusId, highlights.errors.has(index) && !repeated(index)));
     if (highlights.errors.has(index) && !repeated(index)) {
       const before = states[index];
       const offer = offerOf(index);

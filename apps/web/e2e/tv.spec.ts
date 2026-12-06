@@ -45,48 +45,54 @@ test('sense cap partida jugada, la Remigi TV no s’activa (ni hi ha partides de
   await expect(page.locator('.tv-estrelles')).toContainText('jeroglífics');
 });
 
+async function preparaRepte(page: Page, nombreFitxes: number): Promise<NumberTile[]> {
+  const fitxa = (color: NumberTile['color'], value: number, copia = 'a'): NumberTile => ({
+    id: `${color}-${value}-${copia}`, kind: 'number', color, value,
+  });
+  const escala = [7, 8, 9].map((value) => fitxa('red', value));
+  const taula = [
+    escala,
+    ...(['blue', 'orange'] as const).flatMap((color) =>
+      ['a', 'b'].flatMap((copia) => [3, 6].map((inici) =>
+        [inici, inici + 1, inici + 2].map((value) => fitxa(color, value, copia)),
+      )),
+    ),
+    [9, 10, 11].map((value) => fitxa('orange', value)),
+  ];
+  const solucio = [10, 11, 12].slice(0, nombreFitxes).map((value) => fitxa('red', value));
+  const rival = [10, 11, 12].map((value) => fitxa('blue', value));
+  const start: GameState = {
+    seed: 1,
+    bag: [fitxa('black', 2)],
+    board: taula,
+    players: [
+      { id: 'p1', name: 'Jugador', kind: 'human', rack: [...solucio, fitxa('black', 1)], hasOpened: true },
+      { id: 'p2', name: 'Rival', kind: 'ai', aiLevel: 'easy', rack: rival, hasOpened: true },
+    ],
+    currentPlayer: 0,
+    turn: 1,
+    consecutivePasses: 0,
+    status: 'playing',
+  };
+  const partida = {
+    ...archiveEntry({ start, moves: [{ type: 'draw' }, { type: 'play', board: [...taula, rival] }] }, 'lliure'),
+    accuracy: 0,
+    decisions: 1,
+    errors: 1,
+    moments: [{ i: 0, k: 'o', n: nombreFitxes }],
+  };
+  await page.addInitScript(({ clau, partida }) => {
+    localStorage.setItem(clau, JSON.stringify([partida]));
+  }, { clau: TV_ARCHIVE_KEY, partida });
+
+  return solucio;
+}
+
 for (const [repte, nombreFitxes] of [['Ho veus?', 2], ['Jeroglífic', 3]] as const) {
   test(`el «${repte}» ajusta la taula al mòbil i la TV continua sola després de les estrelles`, async ({ page, isMobile }) => {
     test.setTimeout(75_000);
     await senseSo(page);
-    const fitxa = (color: NumberTile['color'], value: number, copia = 'a'): NumberTile => ({
-      id: `${color}-${value}-${copia}`, kind: 'number', color, value,
-    });
-    const escala = [7, 8, 9].map((value) => fitxa('red', value));
-    const taula = [
-      escala,
-      ...(['blue', 'orange'] as const).flatMap((color) =>
-        ['a', 'b'].flatMap((copia) => [3, 6].map((inici) =>
-          [inici, inici + 1, inici + 2].map((value) => fitxa(color, value, copia)),
-        )),
-      ),
-      [9, 10, 11].map((value) => fitxa('orange', value)),
-    ];
-    const solucio = [10, 11, 12].slice(0, nombreFitxes).map((value) => fitxa('red', value));
-    const rival = [10, 11, 12].map((value) => fitxa('blue', value));
-    const start: GameState = {
-      seed: 1,
-      bag: [fitxa('black', 2)],
-      board: taula,
-      players: [
-        { id: 'p1', name: 'Jugador', kind: 'human', rack: [...solucio, fitxa('black', 1)], hasOpened: true },
-        { id: 'p2', name: 'Rival', kind: 'ai', aiLevel: 'easy', rack: rival, hasOpened: true },
-      ],
-      currentPlayer: 0,
-      turn: 1,
-      consecutivePasses: 0,
-      status: 'playing',
-    };
-    const partida = {
-      ...archiveEntry({ start, moves: [{ type: 'draw' }, { type: 'play', board: [...taula, rival] }] }, 'lliure'),
-      accuracy: 0,
-      decisions: 1,
-      errors: 1,
-      moments: [{ i: 0, k: 'o', n: nombreFitxes }],
-    };
-    await page.addInitScript(({ clau, partida }) => {
-      localStorage.setItem(clau, JSON.stringify([partida]));
-    }, { clau: TV_ARCHIVE_KEY, partida });
+    const solucio = await preparaRepte(page, nombreFitxes);
 
     await page.goto('./');
     await page.getByRole('button', { name: 'Obre la Remigi TV' }).click();
@@ -133,9 +139,11 @@ test('les partides acabades es graven i es poden tornar a veure', async ({ page 
   await page.getByRole('button', { name: 'Obre la Remigi TV' }).click();
   await expect(page.locator('.tv-arxiu-partida')).toHaveCount(1);
   await expect(page.locator('.tv-arxiu-partida')).toContainText('Jugador');
-  // Les partides del jugador es poden mirar senceres o en resum.
-  await page.getByRole('button', { name: 'Sencera' }).click();
-  await expect(page.getByText('REPETICIÓ')).toBeVisible();
+  // La TV només ofereix els moments clau.
+  await expect(page.getByRole('button', { name: 'Sencera', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Resum', exact: true }).click();
+  await expect(page.getByText('RESUM', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Comença', exact: true }).click();
   await page.getByRole('button', { name: 'Pausa' }).click();
   const viewport = page.viewportSize();
   if (viewport && viewport.width <= 560) {
@@ -152,21 +160,21 @@ test('les partides acabades es graven i es poden tornar a veure', async ({ page 
     expect(controls.at(-1)!.bottom - controls.at(-1)!.top).toBeGreaterThanOrEqual(44);
     await expect(page.locator('.tv-controls button[aria-label="Música"] + button[aria-label="Text de les veus"]')).toBeVisible();
   }
-  await page.getByRole('button', { name: 'Moviment següent' }).click();
+  await page.getByRole('button', { name: 'Moment següent' }).click();
   await page.getByRole('button', { name: 'Text de les veus' }).click();
-  await expect(page.locator('.tv-frase').first()).toContainText('Jugador');
+  await expect(page.locator('.tv-frase').first()).not.toBeEmpty();
 });
 
 test('a la repetició, la TV s’atura als jeroglífics: si es fa, en Grau diu com ha anat; si no, segueix', async ({ page }) => {
   test.setTimeout(300_000);
   await senseSo(page);
-  await comencaDeZero(page, 'Jugador');
-  // Robant sempre, se li escapen jugades: n'hi haurà de prou llargues per fer jeroglífic.
-  expect(await robaFinsAlFinal(page)).toBe(true);
+  // Una partida amb un jeroglífic conegut al primer moment.
+  await preparaRepte(page, 3);
   await page.goto('./');
   await page.getByRole('button', { name: 'Obre la Remigi TV' }).click();
-  await page.getByRole('button', { name: 'Sencera' }).click();
-  await expect(page.getByText('REPETICIÓ')).toBeVisible();
+  await page.getByRole('button', { name: 'Resum', exact: true }).click();
+  await expect(page.getByText('RESUM', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Comença', exact: true }).click();
   await page.getByRole('button', { name: 'Text de les veus' }).click();
 
   // La TV s'atura i pregunta, al mig de la pantalla, si el vols fer.
@@ -213,7 +221,7 @@ test('a la repetició, la TV s’atura als jeroglífics: si es fa, en Grau diu c
   await page.getByRole('button', { name: 'Torna a la Remigi TV' }).last().click();
 
   // De tornada a la TV, en Grau diu que no l'ha resolt (cap estrella) i la retransmissió continua.
-  await expect(page.getByText('REPETICIÓ')).toBeVisible();
+  await expect(page.getByText('RESUM', { exact: true })).toBeVisible();
   await expect(page.locator('.tv-frase').first()).toContainText(/no l’has/i);
   await expect(page.locator('.tv-comentaris')).toContainText(/cap estrella|no hi ha estrelles/i);
   await expect(page.getByRole('button', { name: 'Pausa' })).toBeVisible();

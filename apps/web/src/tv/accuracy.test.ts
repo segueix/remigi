@@ -6,7 +6,7 @@ import { addToArchive, archiveId, loadArchive, setArchiveAccuracy } from './arch
 import { liveMove, newLiveGame, step } from './broadcast';
 import { EMPTY_MEMORY } from './commentary';
 import { replayStates, type Recording } from './recording';
-import { MAX_ERROR_MOMENTS, challengeLine, selectHighlights, skipLine, summaryIntro, summaryScript } from './highlights';
+import { MAX_ERROR_MOMENTS, challengeLine, selectHighlights, transitionLines, summaryIntro, summaryScript } from './highlights';
 import { createAnnouncer, prepareSummaryVoices, RETRY_DELAYS_MS } from './veus';
 
 function t(color: TileColor, value: number, copy = 'a'): NumberTile {
@@ -171,7 +171,7 @@ describe('el resum de moments destacats', () => {
     }
   });
 
-  it('tria la sortida, les errades (les més grosses), els moments dels rivals i el final', async () => {
+  it('tria les errades més grosses, les jugades decisives i el final, no la sortida rutinària', async () => {
     const recording = playedGame();
     const states = replayStates(recording);
     const focus = recording.start.players[0].id;
@@ -180,7 +180,9 @@ describe('el resum de moments destacats', () => {
     expect(highlights.indexes).toEqual([...highlights.indexes].sort((a, b) => a - b));
     expect(highlights.indexes.at(-1)).toBe(recording.moves.length - 1);
     const opening = states.findIndex((state, i) => i + 1 < states.length && state.currentPlayer === 0 && !state.players[0].hasOpened && states[i + 1].players[0].hasOpened);
-    if (opening >= 0) expect(highlights.indexes).toContain(opening);
+    if (opening >= 0 && opening !== recording.moves.length - 1 && !result.moments.some((m) => m.i === opening)) {
+      expect(highlights.indexes).not.toContain(opening);
+    }
     expect(highlights.errors.size).toBe(Math.min(MAX_ERROR_MOMENTS, result.errors));
     expect(highlights.hiddenErrors).toBe(result.errors - highlights.errors.size);
     for (const index of highlights.errors) expect(highlights.indexes).toContain(index);
@@ -192,16 +194,25 @@ describe('el resum de moments destacats', () => {
     expect([...capped.errors].every((i) => many.find((m) => m.i === i)!.n >= 1)).toBe(true);
   });
 
-  it('el salt diu què ha fet cadascú', () => {
+  it('els salts són diàlegs contextuals, també entre reptes consecutius', () => {
     const recording = playedGame();
     const states = replayStates(recording);
-    const line = skipLine(states, recording.moves, 0, 6)!;
-    expect(line.speaker).toBe('elia');
-    expect(line.text).toMatch(/^(Passem 6 torns endavant|Avancem 6 torns|Fem un salt de 6 torns|Ens saltem 6 torns|6 torns més tard|Correm 6 torns|Fem via: 6 torns|Seguim, 6 torns endavant): /);
-    expect(line.text).toMatch(/roba|baixa|passa/);
-    expect(line.text).not.toMatch(/undefined|NaN/);
-    expect(skipLine(states, recording.moves, 3, 3)).toBeNull();
-    expect(skipLine(states, recording.moves, 3, 4)!.text).toMatch(/^(Passem un torn endavant|Avancem un torn|Fem un petit salt, d’un torn|Saltem un torn|Un torn més tard|Correm un torn|Anem al torn següent|Seguim, un torn endavant): /);
+    const focus = states[0].players[0].id;
+    const lines = transitionLines(states, 0, 6, focus, true);
+    expect(lines.map((line) => line.speaker)).toEqual(['elia', 'grau']);
+    expect(lines.every((line) => line.at === 'abans')).toBe(true);
+    expect(lines.map((line) => line.text).join(' ')).not.toMatch(/undefined|NaN|6 torns/);
+    expect(transitionLines(states, 0, 0, focus, true)).toEqual([]);
+    expect(transitionLines(states, 3, 3, focus, true)).toHaveLength(2);
+    expect(transitionLines(states, 0, 6, focus, true)).toEqual(lines);
+  });
+
+  it('no mostra una sortida rutinària si no és un moment rellevant', () => {
+    const start = table([[t('red', 10), t('red', 11), t('red', 12), t('black', 2)], [t('blue', 1), t('blue', 2), t('blue', 3), t('black', 4)]]);
+    start.players[0].hasOpened = false;
+    const opened = { ...start, players: start.players.map((p, i) => i === 0 ? { ...p, hasOpened: true, rack: p.rack.slice(3) } : p), currentPlayer: 1 };
+    const highlights = selectHighlights([start, opened, opened], start.players[0].id, []);
+    expect(highlights.indexes).toEqual([1]);
   });
 
   it('la presentació i el final del resum', async () => {
@@ -243,6 +254,14 @@ describe('el resum es prepara sencer abans de començar', () => {
     expect(script.filter((line) => asks.includes(line.text))).toHaveLength(highlights.errors.size);
     const moments = script.filter((line) => line.text.startsWith('moment ')).map((line) => Number(line.text.slice(7)));
     expect(moments).toEqual(highlights.indexes);
+    // El diàleg que se sentirà també és al guió de preparació de veus.
+    let from = 0;
+    for (const index of highlights.indexes) {
+      for (const line of transitionLines(states, from, index, focus.id, highlights.errors.has(index))) {
+        expect(script).toContainEqual(line);
+      }
+      from = index + 1;
+    }
     // Cada «Ho veus?» va just abans del comentari del seu moment.
     for (const index of highlights.errors) {
       const at = script.findIndex((line) => line.text === `moment ${index}`);
