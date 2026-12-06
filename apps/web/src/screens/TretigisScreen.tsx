@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { NumberTile } from '@remigi/core';
+import type { Tile, TileColor } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
 import { useCloudContext } from '../cloud/useCloud';
 import { syncTretigis } from '../cloud/tretigisSync';
@@ -19,6 +19,10 @@ import {
   findTile,
   inside,
   landingRow,
+  NO_BURST,
+  addDropClick,
+  burstStillValid,
+  type DropBurst,
   levelFor,
   stackHeight,
   randomTile,
@@ -44,7 +48,7 @@ const SWIPE_PX = 18;
 type Phase = 'ready' | 'falling' | 'resolving' | 'paused' | 'over';
 
 interface Falling {
-  tile: NumberTile;
+  tile: Tile;
   row: number;
   col: number;
 }
@@ -52,9 +56,11 @@ interface Falling {
 interface State {
   grid: Grid;
   falling: Falling | null;
-  next: NumberTile;
+  next: Tile;
   score: number;
   cleared: number;
+  /** Fitxes col·locades (que han tocat a baix). */
+  placed: number;
   phase: Phase;
   /** Fase on es tornarà en treure la pausa. */
   resumeTo: Phase;
@@ -75,6 +81,7 @@ function freshState(): State {
     next: randomTile(),
     score: 0,
     cleared: 0,
+    placed: 0,
     phase: 'ready',
     resumeTo: 'falling',
     clearing: new Set(),
@@ -85,9 +92,13 @@ function freshState(): State {
 }
 
 /** Una fitxa del Remigi dins d'una casella, amb el mateix aspecte que a la partida. */
-function TretigisTile({ tile, className }: { tile: NumberTile; className?: string }) {
+function TretigisTile({ tile, className }: { tile: Tile; className?: string }) {
+  const extra = className ? ` ${className}` : '';
+  if (tile.kind === 'joker') {
+    return <span className={`tile tile-joker tretigis-fitxa${extra}`}>★</span>;
+  }
   return (
-    <span className={`tile tile-${tile.color} tretigis-fitxa${className ? ` ${className}` : ''}`}>
+    <span className={`tile tile-${tile.color} tretigis-fitxa${extra}`}>
       {tile.value}
       <ColorShape color={tile.color} />
     </span>
@@ -106,12 +117,17 @@ function moveResult(current: State, from: Pos, to: Pos): Grid | null {
   return usefulSwap(current.grid, from, to);
 }
 
-const COLOR_NAMES: Record<NumberTile['color'], string> = {
+const COLOR_NAMES: Record<TileColor, string> = {
   red: 'vermell',
   blue: 'blau',
   black: 'negre',
   orange: 'groc',
 };
+
+/** El nom d'una fitxa per als lectors de pantalla: «5 vermell» o «Comodí». */
+function tileName(tile: Tile): string {
+  return tile.kind === 'joker' ? 'Comodí' : `${tile.value} ${COLOR_NAMES[tile.color]}`;
+}
 
 /**
  * Tretigis: les fitxes del Remigi cauen d'una en una i s'han de fer trios i
@@ -155,6 +171,11 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   }, [uid, sync]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointer = useRef<{ pos: Pos; x: number; y: number; id: number } | null>(null);
+  /* Els clics per deixar anar fitxes de cop: un per fitxa, en ordre (vegeu `addDropClick`). */
+  const burst = useRef<DropBurst>(NO_BURST);
+  const burstTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /* La fitxa que baixava quan es va prémer ↓: mantenir-la premuda no passa a la següent. */
+  const softDropId = useRef<string | null>(null);
 
   const render = useCallback(() => setVersion((v) => v + 1), []);
   const s = state.current;
@@ -173,6 +194,9 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   }, [uid, sync]);
 
   /** Treu una fitxa nova per dalt; si la casella ja és plena, s'ha acabat. */
+  /* Es crida des de `spawn`, que es defineix abans que `drop`. */
+  const dropFromBurstRef = useRef<() => void>(() => {});
+
   const spawn = useCallback(() => {
     const current = state.current;
     if (current.grid[0]![SPAWN_COL]) {
@@ -182,6 +206,13 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     current.falling = { tile: current.next, row: 0, col: SPAWN_COL };
     current.next = randomTile();
     current.phase = 'falling';
+    // Clics pendents d'un doble o triple clic: aquesta també cau de cop, un moment després de sortir.
+    if (burstStillValid(burst.current, Date.now())) {
+      if (burstTimer.current) clearTimeout(burstTimer.current);
+      burstTimer.current = setTimeout(() => dropFromBurstRef.current(), 120);
+    } else {
+      burst.current = NO_BURST;
+    }
   }, [finish]);
 
   /**
@@ -228,6 +259,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     current.grid = cloneGrid(current.grid);
     current.grid[falling.row]![falling.col] = falling.tile;
     current.falling = null;
+    current.placed += 1;
     resolve();
   }, [resolve]);
 
@@ -270,6 +302,21 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     land();
   }, [land]);
 
+  /** Deixa anar la fitxa que cau si la ràfega de clics encara en té de pendents. */
+  const dropFromBurst = useCallback(() => {
+    const current = state.current;
+    if (current.phase !== 'falling' || !current.falling || burst.current.pending <= 0) return;
+    burst.current = { ...burst.current, pending: burst.current.pending - 1 };
+    drop();
+  }, [drop]);
+  dropFromBurstRef.current = dropFromBurst;
+
+  /** Un clic a ▼ (o espai, o ↑): una fitxa més a la ràfega, i cau la que toca. */
+  const dropClick = useCallback(() => {
+    burst.current = addDropClick(burst.current, Date.now());
+    dropFromBurst();
+  }, [dropFromBurst]);
+
   /** Mou la fitxa de `from` a la casella veïna `to` i la deixa triada per continuar movent-la. */
   const swap = useCallback(
     (from: Pos, to: Pos) => {
@@ -290,6 +337,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   const start = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     state.current = freshState();
+    burst.current = NO_BURST;
     spawn();
     render();
   }, [render, spawn]);
@@ -332,6 +380,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
+      if (burstTimer.current) clearTimeout(burstTimer.current);
     },
     [],
   );
@@ -358,15 +407,21 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
         case 'ArrowRight':
           moveFalling(1);
           break;
-        case 'ArrowDown':
-          stepDown(true);
+        case 'ArrowDown': {
+          // Mantenir ↓ premuda baixa la fitxa que cau, però no passa a la següent.
+          const falling = state.current.falling;
+          if (!event.repeat) softDropId.current = falling?.tile.id ?? null;
+          if (falling && falling.tile.id === softDropId.current) stepDown(true);
           break;
+        }
         case ' ':
         case 'ArrowUp':
+          // Mantenir la tecla premuda no compta: cada pulsació és una fitxa.
+          if (event.repeat) break;
           if (phase === 'ready' || phase === 'over') {
             if (event.key === ' ') start();
           } else {
-            drop();
+            dropClick();
           }
           break;
         case 'p':
@@ -386,7 +441,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [drop, moveFalling, render, start, stepDown, togglePause]);
+  }, [dropClick, moveFalling, render, start, stepDown, togglePause]);
 
   /* ---------- Clic i tacte sobre la graella ---------- */
 
@@ -470,9 +525,9 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
           aria-selected={tile?.id === s.selected}
           aria-label={
             isFalling
-              ? `Cau: ${falling.tile.value} ${COLOR_NAMES[falling.tile.color]}`
+              ? `Cau: ${tileName(falling.tile)}`
               : tile
-                ? `${tile.value} ${COLOR_NAMES[tile.color]}`
+                ? tileName(tile)
                 : 'Buida'
           }
         >
@@ -526,6 +581,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
             className="tretigis-tauler"
             role="grid"
             aria-label="Graella del Tretigis"
+            data-colocades={s.placed}
             style={{ gridTemplateColumns: `repeat(${COLS}, var(--cel))` }}
             onPointerDown={onPointerDown}
             onPointerUp={onPointerUp}
@@ -550,15 +606,17 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
               </p>
               <p className="tretigis-nomes-ordinador">
                 Mou la fitxa que cau amb <kbd>←</kbd> <kbd>→</kbd>, baixa-la amb <kbd>↓</kbd> i deixa-la anar amb{' '}
-                <kbd>espai</kbd>. Clica una fitxa posada i després la del costat per intercanviar-les.
+                <kbd>espai</kbd> (dos o tres cops seguits, les següents també). Clica una fitxa posada i després la del
+                costat per intercanviar-les.
               </p>
               <p className="tretigis-nomes-mobil">
-                Mou la fitxa que cau amb els botons de sota. Per intercanviar dues fitxes posades, llisca’n una cap
-                a la del costat o toca-les una rere l’altra.
+                Mou la fitxa que cau amb els botons de sota; ▼ la deixa anar (dos o tres tocs seguits, les següents
+                també). Per intercanviar dues fitxes posades, llisca’n una cap a la del costat o toca-les una rere
+                l’altra.
               </p>
               <p className="small">
-                Fitxes de l’1 al {MAX_NUMBER} en quatre colors. Una línia de quatre (els quatre colors o una escala de
-                quatre) dona 50 punts més.
+                Fitxes de l’1 al {MAX_NUMBER} en quatre colors i algun comodí (★), que fa de qualsevol fitxa. Una
+                línia de quatre (els quatre colors o una escala de quatre) dona 50 punts més.
               </p>
               <div className="row tretigis-capa-botons">
                 <button type="button" onClick={start}>
@@ -622,8 +680,8 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
           <button
             type="button"
             className="tretigis-fletxa tretigis-baixa"
-            onClick={drop}
-            disabled={s.phase !== 'falling'}
+            onClick={dropClick}
+            disabled={s.phase !== 'falling' && s.phase !== 'resolving'}
             aria-label="Deixa anar la fitxa"
           >
             ▼

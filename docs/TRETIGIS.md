@@ -16,6 +16,12 @@ mostra el teu rècord i porta també a la classificació.
 - Les fitxes ja posades es poden moure **d'una casella** cap a dalt, baix,
   dreta o esquerra: s'intercanvien amb la del costat (o hi passen i cauen, si
   és buida). La fitxa moguda queda triada i es pot continuar movent.
+- **Comodins (★)**: fan de qualsevol fitxa, en un trio o en una escala (en
+  una escala, del número que toca al seu lloc, sempre de l'1 al 6). Es mouen
+  com les altres i, quan formen part d'una combinació, desapareixen sols amb
+  la resta. Surten en la proporció del sac del Remigi comptant només les
+  fitxes que hi ha al Tretigis: 48 fitxes de l'1 al 6 (dues de cada) i 2
+  comodins, és a dir, **2 de cada 50 (4 %)**, un cada 25 fitxes de mitjana.
 - Si quan surt una fitxa nova la casella de dalt ja és plena, s'acaba.
 
 ## Controls
@@ -24,9 +30,22 @@ mostra el teu rècord i porta també a la classificació.
 |---|---|---|
 | Moure la fitxa que cau | ← → | botons ◀ ▶ de sota |
 | Baixar-la | ↓ (una fila) · espai o ↑ (de cop) | botó ▼ |
+| Deixar-ne anar diverses | espai dos o tres cops seguits | ▼ dos o tres tocs seguits |
 | Intercanviar fitxes posades | clic a una i clic a la del costat (o arrossegar-la) | tocar-ne una i la del costat, o lliscar-la |
 | Pausa | P o botó «Pausa» | botó «Pausa» (també en canviar d'app) |
 | Desfer la tria | Esc | tornar a tocar la fitxa |
+
+## Deixar anar fitxes de cop
+
+Cada clic (▼, espai o ↑) és una fitxa, en ordre:
+
+- **Un clic** deixa anar només la fitxa que cau ara. Mantenir premut el botó
+  o la tecla no compta més cops, i mantenir ↓ premuda baixa la fitxa que cau
+  però no passa a la següent.
+- **Clics seguits** (menys de 0,4 s entre l'un i l'altre) deixen anar també
+  les següents, una per clic, a mesura que surten: doble clic, dues fitxes;
+  triple clic, tres... Si la fitxa següent triga més de 2,5 s a sortir (una
+  cadena llarga), els clics que quedaven es descarten.
 
 ## Punts i ritme
 

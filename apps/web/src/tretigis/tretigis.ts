@@ -1,4 +1,4 @@
-import { COLORS, type NumberTile } from '@remigi/core';
+import { COLORS, COPIES_PER_TILE, JOKER_COUNT, type Tile } from '@remigi/core';
 
 /**
  * Tretigis: les fitxes del Remigi cauen d'una en una per una graella i es
@@ -7,6 +7,10 @@ import { COLORS, type NumberTile } from '@remigi/core';
  * avall) en línia, en horitzontal o en vertical. Quan n'hi ha, desapareixen i
  * les de dalt cauen. Les fitxes ja posades es poden moure d'una casella a la
  * del costat (dalt, baix, dreta o esquerra) intercanviant-se amb la que hi ha.
+ * Com al Remigi, hi ha **comodins** (★), en la mateixa proporció que al sac
+ * comptant només les fitxes que hi surten (vegeu `JOKER_CHANCE`): fan de
+ * qualsevol fitxa, també es poden moure, i en quant formen part d'un trio o
+ * una escala desapareixen sols amb la resta.
  *
  * Tot el que hi ha aquí són funcions pures sobre la graella: la pantalla
  * (`TretigisScreen`) s'encarrega del temps, de les tecles i del tacte.
@@ -25,7 +29,7 @@ export const MAX_NUMBER = 6;
 /** La columna on apareix cada fitxa nova (la del mig, arrodonint a l'esquerra). */
 export const SPAWN_COL = Math.floor((COLS - 1) / 2);
 
-export type Cell = NumberTile | null;
+export type Cell = Tile | null;
 /** La graella, fila a fila de dalt a baix: `grid[fila][columna]`. */
 export type Grid = Cell[][];
 
@@ -44,33 +48,66 @@ export function cloneGrid(grid: Grid): Grid {
 
 let nextId = 0;
 
-/** Una fitxa a l'atzar: un dels quatre colors i un número de l'1 a `MAX_NUMBER`. */
-export function randomTile(random: () => number = Math.random): NumberTile {
+/**
+ * La probabilitat que la fitxa nova sigui un comodí, proporcional al sac del
+ * Remigi amb les fitxes que surten al Tretigis: de l'1 al 6 en quatre colors
+ * hi ha 48 fitxes (dues de cada) i 2 comodins, és a dir, 2 de cada 50 (4 %,
+ * un comodí cada 25 fitxes de mitjana).
+ */
+export const JOKER_CHANCE = JOKER_COUNT / (COLORS.length * MAX_NUMBER * COPIES_PER_TILE + JOKER_COUNT);
+
+/**
+ * Una fitxa a l'atzar: un comodí amb probabilitat `JOKER_CHANCE` i, si no, un
+ * dels quatre colors i un número de l'1 a `MAX_NUMBER`.
+ */
+export function randomTile(random: () => number = Math.random): Tile {
+  nextId += 1;
+  if (random() < JOKER_CHANCE) return { id: `tretigis-${nextId}`, kind: 'joker' };
   const color = COLORS[Math.floor(random() * COLORS.length)]!;
   const value = 1 + Math.floor(random() * MAX_NUMBER);
-  nextId += 1;
   return { id: `tretigis-${nextId}`, kind: 'number', color, value };
 }
 
-/** Tres fitxes del mateix número i de tres colors diferents. */
-export function isTrio(a: NumberTile, b: NumberTile, c: NumberTile): boolean {
-  return (
-    a.value === b.value &&
-    b.value === c.value &&
-    a.color !== b.color &&
-    b.color !== c.color &&
-    a.color !== c.color
-  );
+/**
+ * Un grup en línia: totes les fitxes del mateix número i de colors
+ * diferents (com a molt quatre). Els comodins fan de la fitxa que hi falta.
+ */
+export function canBeGroup(tiles: readonly Tile[]): boolean {
+  if (tiles.length > COLORS.length) return false;
+  const numbers = tiles.filter((t) => t.kind === 'number');
+  if (numbers.some((t) => t.value !== numbers[0]!.value)) return false;
+  return new Set(numbers.map((t) => t.color)).size === numbers.length;
+}
+
+/**
+ * Una escala en línia: números seguits del mateix color, pujant o baixant,
+ * dins de l'1 a `MAX_NUMBER`. Cada comodí fa del número que toca al seu lloc.
+ */
+export function canBeRun(tiles: readonly Tile[]): boolean {
+  const numbers = tiles.flatMap((t, i) => (t.kind === 'number' ? [{ t, i }] : []));
+  if (numbers.some(({ t }) => t.color !== numbers[0]!.t.color)) return false;
+  for (const step of [1, -1]) {
+    // El número que hauria de tenir la primera casella.
+    const start = numbers.length > 0 ? numbers[0]!.t.value - step * numbers[0]!.i : step === 1 ? 1 : MAX_NUMBER;
+    const fits = numbers.every(({ t, i }) => t.value === start + step * i);
+    const first = start;
+    const last = start + step * (tiles.length - 1);
+    if (fits && Math.min(first, last) >= 1 && Math.max(first, last) <= MAX_NUMBER) return true;
+  }
+  return false;
+}
+
+/** Tres fitxes del mateix número i de tres colors diferents (els comodins hi fan de qualsevol). */
+export function isTrio(a: Tile, b: Tile, c: Tile): boolean {
+  return canBeGroup([a, b, c]);
 }
 
 /** Tres números seguits del mateix color, en ordre pujant o baixant (3-4-5 o 5-4-3). */
-export function isEscala(a: NumberTile, b: NumberTile, c: NumberTile): boolean {
-  if (a.color !== b.color || b.color !== c.color) return false;
-  const step = b.value - a.value;
-  return (step === 1 || step === -1) && c.value - b.value === step;
+export function isEscala(a: Tile, b: Tile, c: Tile): boolean {
+  return canBeRun([a, b, c]);
 }
 
-export function isCombination(a: NumberTile, b: NumberTile, c: NumberTile): boolean {
+export function isCombination(a: Tile, b: Tile, c: Tile): boolean {
   return isTrio(a, b, c) || isEscala(a, b, c);
 }
 
@@ -115,15 +152,14 @@ export function findMatches(grid: Grid): Pos[] {
   });
 }
 
-/** Quatre fitxes: el mateix número en els quatre colors (el grup complet). */
-export function isQuartet(tiles: readonly NumberTile[]): boolean {
-  return tiles.length === 4 && tiles.every((t) => t.value === tiles[0]!.value) && new Set(tiles.map((t) => t.color)).size === 4;
+/** Quatre fitxes: el mateix número en els quatre colors (el grup complet; comodins inclosos). */
+export function isQuartet(tiles: readonly Tile[]): boolean {
+  return tiles.length === 4 && canBeGroup(tiles);
 }
 
-/** Quatre números seguits del mateix color, pujant o baixant. */
-export function isLongEscala(tiles: readonly NumberTile[]): boolean {
-  if (tiles.length !== 4) return false;
-  return isEscala(tiles[0]!, tiles[1]!, tiles[2]!) && isEscala(tiles[1]!, tiles[2]!, tiles[3]!);
+/** Quatre números seguits del mateix color, pujant o baixant (comodins inclosos). */
+export function isLongEscala(tiles: readonly Tile[]): boolean {
+  return tiles.length === 4 && canBeRun(tiles);
 }
 
 /**
@@ -137,7 +173,7 @@ export function countBonusLines(grid: Grid): number {
   let found = 0;
   const check = (cells: Cell[]) => {
     if (cells.some((cell) => !cell)) return;
-    const tiles = cells as NumberTile[];
+    const tiles = cells as Tile[];
     if (isQuartet(tiles) || isLongEscala(tiles)) found += 1;
   };
   for (let row = 0; row < rows; row++) {
@@ -306,4 +342,36 @@ export function pressureFactor(height: number, rows = ROWS): number {
 export function fallInterval(cleared: number, height = 0, rows = ROWS): number {
   const progress = MIN_INTERVAL + (START_INTERVAL - MIN_INTERVAL) * Math.exp(-Math.max(0, cleared) / PROGRESS_SCALE);
   return Math.round(progress * pressureFactor(height, rows));
+}
+
+/*
+ * Deixar anar fitxes de cop (▼, espai o ↑): cada clic és una fitxa, en ordre.
+ * Un clic deixa anar només la que cau ara, encara que es mantingui premut o
+ * la tecla es repeteixi. Clics seguits (doble, triple...) deixen anar també
+ * les següents, una per clic, a mesura que van sortint.
+ */
+
+/** Temps màxim entre dos clics perquè comptin com una sola ràfega (doble clic). */
+export const BURST_MS = 400;
+/** Si la fitxa següent triga més que això a sortir, els clics pendents es descarten. */
+export const BURST_EXPIRE_MS = 2500;
+
+export interface DropBurst {
+  /** Fitxes que falta deixar anar d'aquesta ràfega. */
+  pending: number;
+  /** Quan va ser l'últim clic (ms). */
+  last: number;
+}
+
+export const NO_BURST: DropBurst = { pending: 0, last: -Infinity };
+
+/** Un clic més: si és prou a prop de l'anterior, una fitxa més a la ràfega; si no, una ràfega nova d'una. */
+export function addDropClick(burst: DropBurst, now: number): DropBurst {
+  const sameBurst = now - burst.last <= BURST_MS;
+  return { pending: sameBurst ? burst.pending + 1 : 1, last: now };
+}
+
+/** Si encara cal deixar anar la fitxa que acaba de sortir. */
+export function burstStillValid(burst: DropBurst, now: number): boolean {
+  return burst.pending > 0 && now - burst.last <= BURST_EXPIRE_MS;
 }

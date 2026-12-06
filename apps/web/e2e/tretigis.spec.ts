@@ -53,3 +53,35 @@ test('el bàner del Tretigis mostra el rècord i porta a la seva classificació'
   await page.getByRole('button', { name: 'Classificació', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Avui' })).toHaveAttribute('aria-selected', 'true');
 });
+
+test('un clic deixa anar només la fitxa que cau; dos o tres clics seguits, les següents', async ({ page, isMobile }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
+  await page.getByRole('button', { name: 'Comença' }).click();
+  const graella = page.locator('.tretigis-tauler');
+  const deixaAnar = page.getByRole('button', { name: 'Deixa anar la fitxa' });
+  const clic = async () => {
+    if (isMobile) await deixaAnar.click({ delay: 0 });
+    else await page.keyboard.press('Space');
+  };
+
+  // Un clic: una sola fitxa, i la següent continua caient poc a poc.
+  await clic();
+  await page.waitForTimeout(900);
+  await expect(graella).toHaveAttribute('data-colocades', '1');
+
+  // Doble clic: dues fitxes més, una rere l'altra.
+  await clic();
+  await clic();
+  await expect(graella).toHaveAttribute('data-colocades', '3', { timeout: 3000 });
+  await page.waitForTimeout(900);
+  await expect(graella).toHaveAttribute('data-colocades', '3');
+
+  // Triple clic: tres més.
+  await clic();
+  await clic();
+  await clic();
+  await expect(graella).toHaveAttribute('data-colocades', '6', { timeout: 4000 });
+  await page.waitForTimeout(900);
+  await expect(graella).toHaveAttribute('data-colocades', '6');
+});
