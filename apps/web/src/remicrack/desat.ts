@@ -41,6 +41,31 @@ export interface SavedGame {
   target: number;
   moves: number;
   help: number;
+  /** Pistes que queden en aquest nivell. */
+  hintsLeft: number;
+  stats: GameStats;
+}
+
+/** Les dades de la partida que es mostren al voltant del tauler. */
+export interface GameStats {
+  /** Línies (files i columnes) esborrades. */
+  lines: number;
+  /** Daus que han esclatat. */
+  dice: number;
+  /** La cadena més llarga (×2, ×3…). */
+  maxChain: number;
+  /** Els punts de la millor jugada. */
+  bestMove: number;
+  /** Peces eliminades. */
+  pieces: number;
+}
+
+export const NO_STATS: GameStats = { lines: 0, dice: 0, maxChain: 0, bestMove: 0, pieces: 0 };
+
+function parseStats(raw: unknown): GameStats {
+  const s = (raw ?? {}) as Record<string, unknown>;
+  const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : 0);
+  return { lines: n(s.lines), dice: n(s.dice), maxChain: n(s.maxChain), bestMove: n(s.bestMove), pieces: n(s.pieces) };
 }
 
 function isPiece(value: unknown): value is Piece {
@@ -73,6 +98,8 @@ export function parseGame(raw: unknown): SavedGame | null {
     target: g.target,
     moves: g.moves,
     help: g.help,
+    hintsLeft: isCount(g.hintsLeft) ? g.hintsLeft : 0,
+    stats: parseStats(g.stats),
   };
 }
 

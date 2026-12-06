@@ -18,7 +18,7 @@ import {
   type Grid,
   type Piece,
 } from './remicrack';
-import { afterLevel, botMean, levelParams, START_PROGRESS } from './dificultat';
+import { afterLevel, botMean, hintsFor, levelParams, START_PROGRESS } from './dificultat';
 import { parseGame } from './desat';
 
 let n = 0;
@@ -160,6 +160,15 @@ describe('dificultat adaptativa', () => {
     expect(levelParams(p.step, p.fails).moves).toBe(20);
   });
 
+  it('pistes: 3 als primers nivells, cada cop menys, i cap a partir del grau 12', () => {
+    expect(hintsFor(0)).toBe(3);
+    expect(hintsFor(4)).toBe(2);
+    expect(hintsFor(8)).toBe(1);
+    expect(hintsFor(12)).toBe(0);
+    expect(hintsFor(40)).toBe(0);
+    expect(levelParams(0).hints).toBe(3);
+  });
+
   it('l’objectiu no baixa mai en pujar de grau', () => {
     for (let step = 1; step < 80; step++) {
       expect(levelParams(step).target).toBeGreaterThanOrEqual(levelParams(step - 1).target);
@@ -204,7 +213,7 @@ describe('resultats i desat', () => {
 
   it('una partida desada es torna a llegir; el que no és vàlid es descarta', () => {
     const rng = createRng(5);
-    const game = { grid: createBoard(rng), rng, score: 120, movesLeft: 12, target: 2500, moves: 20, help: 0.3 };
+    const game = { grid: createBoard(rng), rng, score: 120, movesLeft: 12, target: 2500, moves: 20, help: 0.3, hintsLeft: 2, stats: { lines: 3, dice: 1, maxChain: 2, bestMove: 900, pieces: 30 } };
     expect(parseGame(JSON.parse(JSON.stringify(game)))).toEqual(game);
     expect(parseGame({ ...game, score: -1 })).toBeNull();
     expect(parseGame({ ...game, grid: [] })).toBeNull();

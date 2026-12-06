@@ -68,6 +68,17 @@ export interface LevelParams {
   target: number;
   moves: number;
   help: number;
+  /** Pistes que es poden demanar en aquest nivell. */
+  hints: number;
+}
+
+/**
+ * Les pistes es demanen amb un botó (no surten soles) i n'hi ha menys com més
+ * amunt és el grau: 3 als primers graus, després 2 i 1, i cap a partir del
+ * grau 12. Allà depèn només de l'habilitat.
+ */
+export function hintsFor(step: number): number {
+  return Math.max(0, 3 - Math.floor(step / 4));
 }
 
 /** Els paràmetres d'un nivell segons el grau i els intents fallats seguits. */
@@ -82,7 +93,7 @@ export function levelParams(step: number, fails = 0): LevelParams {
    */
   const reachable = botMean(0) * MAX_SHARE;
   const target = Math.min(BASE_TARGET * Math.pow(GROWTH, step), reachable);
-  return { target: round10(target), moves, help };
+  return { target: round10(target), moves, help, hints: hintsFor(step) };
 }
 
 /** El progrés del jugador a RemiCrack (es desa a l'aparell). */

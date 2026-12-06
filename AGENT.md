@@ -4471,3 +4471,17 @@ recarregar).
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`)
 i `e2e/remicrack.spec.ts` a l'escriptori i al mòbil.
+
+### RemiCrack: pantalla plena de dades, animacions lentes i pistes ✅ Feta (2026-12-06)
+
+- [x] Mòbil: tauler centrat amb dades a dalt (nivell, moviments, estrelles,
+      punts, ritme) i a baix (línies, daus, cadena, millor jugada, peces,
+      rècord, pista). Ordinador: dades als dos costats.
+- [x] Fons de paisatge difuminat.
+- [x] Línies i explosions més lentes i visuals: raig que recorre la línia,
+      peces que esclaten en ordre, punts de cada pas i peces noves que cauen.
+- [x] Sense pistes automàtiques; botó «Pista» limitat (3 → 0 segons el grau).
+- [x] Si l'app es tanca a mitja animació, es desa el resultat final de la jugada.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`)
+i `e2e/remicrack.spec.ts` (cap pista sola, el botó en gasta una).

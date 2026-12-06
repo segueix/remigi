@@ -87,6 +87,25 @@ aquestes regles les cadenes de línies i daus pesen més que l'habilitat: és
 el primer que caldrà ajustar perquè jugar bé es noti (p. ex. limitar el
 multiplicador de cadena o les línies per jugada).
 
+## Pantalla i pistes
+
+- Al mòbil, el tauler queda centrat: a dalt hi ha nivell, moviments,
+  estrelles i els punts amb la barra (marques de 2 i 3 estrelles) i el ritme
+  (punts per moviment fets i els que calen); a baix, les estadístiques de la
+  partida (línies, daus esclatats, cadena màxima, millor jugada, peces,
+  rècord) i el botó de pista. A l'ordinador, les dades a l'esquerra i les
+  estadístiques a la dreta.
+- Fons: un paisatge (cel, sol, muntanyes i turons) dibuixat amb CSS i
+  difuminat.
+- Animació lenta: un raig recorre cada fila o columna que s'esborra, les
+  peces hi esclaten una rere l'altra (45 ms entre peça i peça, 260 ms entre
+  línia i línia, en l'ordre de la cadena de daus), surten els punts del pas
+  i les peces noves cauen. Amb «reduir el moviment», tot va més de pressa.
+- **Pistes**: el joc no en dona mai sol. El botó «Pista» marca una jugada
+  que combina; n'hi ha 3 per nivell als primers graus i una menys cada 4
+  graus (`hintsFor`): a partir del grau 12 no n'hi ha. Les que queden es
+  desen amb la partida.
+
 ## Desat
 
 - `remigi:remicrack`: nivell, grau, intents fallats seguits i millor puntuació.
