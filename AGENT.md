@@ -4413,3 +4413,16 @@ navegador del Tretigis, la partida del dia i l'inici, a l'escriptori i al mòbil
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (proves de
 `musica.test.ts`) i tota la suite de Playwright a l'escriptori i al mòbil.
+
+### Tretigis: tauler gran a l'ordinador i sac de fitxes ✅ Feta (2026-12-06)
+
+- [x] A l'ordinador, la graella s'adapta a la pantalla i ocupa gairebé tota
+      l'alçada (fins a 6,5rem per casella); la pàgina no queda limitada a
+      42rem. A 1920×1080, de 340×558 a 591×976 píxels.
+- [x] Proporció de les fitxes: comprovat que l'atzar era uniforme (simulació
+      de 200.000 fitxes, ~24 % cada color), però podia fer ratxes. Ara surten
+      d'un sac barrejat de 50 (48 fitxes de l'1 al 6 + 2 comodins): a cada
+      tanda, exactament 12 de cada color i 8 de cada número.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (proves del sac) i
+`e2e/tretigis.spec.ts` a l'escriptori i al mòbil.

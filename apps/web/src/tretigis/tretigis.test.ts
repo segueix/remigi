@@ -24,6 +24,8 @@ import {
   landingRow,
   levelFor,
   randomTile,
+  createTileBag,
+  BAG_SIZE,
   resolveAll,
   swapTiles,
   usefulSwap,
@@ -303,5 +305,36 @@ describe('Tretigis: deixar anar fitxes amb clics', () => {
     expect(burstStillValid({ pending: 1, last: 1000 }, 2000)).toBe(true);
     expect(burstStillValid({ pending: 1, last: 1000 }, 4000)).toBe(false);
     expect(burstStillValid({ pending: 0, last: 1000 }, 1001)).toBe(false);
+  });
+});
+
+describe('el sac del Tretigis', () => {
+  it('cada tanda de 50 fitxes té la proporció exacta del Remigi de l’1 al 6', () => {
+    expect(BAG_SIZE).toBe(50);
+    const draw = createTileBag();
+    for (let round = 0; round < 5; round++) {
+      const tiles = Array.from({ length: BAG_SIZE }, draw);
+      const colors = new Map<string, number>();
+      const values = new Map<number, number>();
+      let jokers = 0;
+      for (const tile of tiles) {
+        if (tile.kind === 'joker') jokers++;
+        else {
+          colors.set(tile.color, (colors.get(tile.color) ?? 0) + 1);
+          values.set(tile.value, (values.get(tile.value) ?? 0) + 1);
+        }
+      }
+      expect(jokers).toBe(2);
+      expect([...colors.values()]).toEqual([12, 12, 12, 12]);
+      expect([...values.keys()].sort()).toEqual([1, 2, 3, 4, 5, 6]);
+      expect(new Set(values.values())).toEqual(new Set([8]));
+      expect(new Set(tiles.map((t) => t.id)).size).toBe(BAG_SIZE);
+    }
+  });
+
+  it('surt barrejat (no sempre en el mateix ordre)', () => {
+    const a = Array.from({ length: 20 }, createTileBag()).map((t) => (t.kind === 'joker' ? '★' : `${t.color}${t.value}`));
+    const b = Array.from({ length: 20 }, createTileBag()).map((t) => (t.kind === 'joker' ? '★' : `${t.color}${t.value}`));
+    expect(a).not.toEqual(b);
   });
 });
