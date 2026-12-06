@@ -59,7 +59,7 @@ describe('música del Tretigis', () => {
 
 describe('compartir el Tretigis', () => {
   it('l’enllaç obre el Tretigis', () => {
-    expect(tretigisUrl('https://eltauler.cat/remigi/')).toBe('https://eltauler.cat/remigi/?partida=tretigis');
+    expect(tretigisUrl('https://eltauler.cat/remigi/')).toBe('https://eltauler.cat/remigi/tretigis/');
   });
 
   it('amb punts, repte; sense, invitació', () => {

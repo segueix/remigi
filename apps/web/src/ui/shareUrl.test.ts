@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { modeFromSharePath, modeShareUrl } from './shareUrl';
+
+describe('adreces de compartir', () => {
+  it('distingeix les modalitats i no comparteix el fragment ni la consulta del joc', () => {
+    const base = 'https://eltauler.cat/remigi?partida=dia#resum';
+    expect(modeShareUrl(base, 'dia')).toBe('https://eltauler.cat/remigi/partida-del-dia/');
+    expect(modeShareUrl(base, 'tretigis')).toBe('https://eltauler.cat/remigi/tretigis/');
+  });
+
+  it('detecta el mode a la ruta i no a l’inici del joc', () => {
+    expect(modeFromSharePath('/remigi/partida-del-dia/')).toBe('dia');
+    expect(modeFromSharePath('/remigi/tretigis/index.html')).toBe('tretigis');
+    expect(modeFromSharePath('/tretigis/')).toBe('tretigis');
+    expect(modeFromSharePath('/remigi/')).toBeNull();
+  });
+});

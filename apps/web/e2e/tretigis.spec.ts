@@ -115,7 +115,7 @@ test('el Tretigis té música i efectes que es poden apagar, i es pot compartir'
   await page.locator('.tretigis-cap').getByRole('button', { name: /Comparteix/ }).click();
   const shared = (await page.evaluate(() => (window as unknown as { shared: { text: string } }).shared)) as { text: string };
   expect(shared.text).toContain('Tretigis');
-  expect(shared.text).toContain('?partida=tretigis');
+  expect(shared.text).toContain('https://eltauler.cat/remigi/tretigis/');
 });
 
 test('a la configuració de la partida hi ha el Tretigis i, a la dreta dels jugadors, tornar a l’inici', async ({ page }) => {

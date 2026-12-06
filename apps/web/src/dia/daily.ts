@@ -1,4 +1,5 @@
 import { createRng } from '@remigi/core';
+import { modeShareUrl } from '../ui/shareUrl';
 
 /**
  * La partida del dia: cada dia, una partida igual per a tothom. Les catorze
@@ -358,13 +359,7 @@ export function shareText(state: DailyState, result: DailyResult, url: string, l
 
 /** L'enllaç que obre directament la partida del dia. */
 export function dailyInviteUrl(base: string): string {
-  try {
-    const url = new URL(base);
-    url.searchParams.set('partida', 'dia');
-    return url.toString();
-  } catch {
-    return base;
-  }
+  return modeShareUrl(base, 'dia');
 }
 
 /** La invitació a la partida del dia (per sumar-hi gent). */

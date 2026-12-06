@@ -553,6 +553,17 @@ Feina demanada un cop tancades les set fases. S'apunta aquí perquè aquest
 document continuï sent l'estat de la veritat, amb el mateix protocol: criteris
 comprovats de debò i problemes registrats.
 
+### Targetes per compartir la Partida del dia i el Tretigis ✅ Feta (2026-12-06)
+
+- [x] Cada modalitat té una adreça pròpia, amb títol, descripció i imatge de
+      1200 × 630 píxels ja a l'HTML, sense JavaScript per llegir la targeta.
+- [x] Els botons de compartir conserven el resultat o la invitació i ara fan
+      servir l'adreça de la modalitat. Els enllaços antics amb `?partida=` continuen funcionant.
+
+**Criteris d'acceptació (verificats)**: `npm run typecheck`, `npm test`,
+`npm run build` i 26 proves de navegador (ordinador i mòbil) de compartir,
+Partida del dia i Tretigis.
+
 ### Explicar com s'obre ✅ Feta (2026-08-22)
 
 Un jugador va provar d'obrir amb un 6 i dos 12 («sumen 30») i el joc li va

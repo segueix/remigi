@@ -163,7 +163,7 @@ describe('la ratxa de partides guanyades', () => {
     expect(text).toContain('Guanyada en 9 jugades');
     expect(text).toContain('2 partides guanyades seguides');
     expect(text).toContain('Em superes?');
-    expect(text.endsWith('https://exemple.cat/remigi/?partida=dia')).toBe(true);
+    expect(text.endsWith('https://exemple.cat/remigi/partida-del-dia/')).toBe(true);
   });
 });
 
@@ -201,14 +201,14 @@ describe('la ratxa que ve del compte', () => {
 
 describe('convidar a la partida del dia', () => {
   it('l’enllaç obre directament la partida del dia', () => {
-    expect(dailyInviteUrl('https://eltauler.cat/remigi/')).toBe('https://eltauler.cat/remigi/?partida=dia');
+    expect(dailyInviteUrl('https://eltauler.cat/remigi/')).toBe('https://eltauler.cat/remigi/partida-del-dia/');
   });
 
   it('la invitació porta el número del dia, la ratxa si n’hi ha i l’enllaç', () => {
     const amb = inviteText('2026-11-21', 'https://eltauler.cat/remigi/', 3);
     expect(amb).toContain('Partida del dia #2');
     expect(amb).toContain('3 partides guanyades seguides');
-    expect(amb.endsWith('?partida=dia')).toBe(true);
+    expect(amb.endsWith('/partida-del-dia/')).toBe(true);
     expect(inviteText('2026-11-21', 'https://eltauler.cat/remigi/')).toContain('T’hi apuntes?');
   });
 });
