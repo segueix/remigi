@@ -4508,12 +4508,11 @@ i `e2e/remicrack.spec.ts` (motiu en jugar la pista, dau que roda, llindars d'est
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`: cadenes),
 `e2e/tretigis.spec.ts` (fi de partida) i `e2e/remicrack.spec.ts`.
 
-### RemiCrack: el nivell no s'acaba sol en arribar a l'objectiu ✅ Feta (2026-12-06)
+### RemiCrack: el nivell no s'acaba en arribar a l'objectiu ✅ Feta (2026-12-06)
 
-- [x] El nivell només s'acaba sol en gastar tots els moviments.
-- [x] En arribar a l'objectiu amb moviments de sobres, avís «Objectiu aconseguit!» amb «Acaba ara» (+100 per
-      moviment, amb el total) o «Continua jugant»; després, botó «Acaba el nivell (+N)».
-- [x] Textos que expliquen quan s'acaba el nivell; la pantalla final diu si s'ha acabat amb moviments de sobres,
-      amb tots els moviments o sense arribar a l'objectiu.
+- [x] Arribar a l'objectiu no acaba el nivell: es juguen tots els moviments sense preguntar.
+- [x] Només s'acaba abans en arribar a ★★★ (el doble de l'objectiu); llavors els moviments que queden sumen 100.
+- [x] Textos que ho expliquen (sota la barra, a l'inici del nivell i a la pantalla final).
 
-**Criteris d'acceptació**: `npm run typecheck`, `npm test` i `e2e/remicrack.spec.ts` (avís, continuar i acabar).
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i `e2e/remicrack.spec.ts` (continuar sense
+preguntar; acabar sol a les 3 estrelles).

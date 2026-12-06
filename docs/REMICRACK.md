@@ -52,14 +52,12 @@ des de l'enllaç petit «RemiCrack» a baix de tot de l'inici).
 | Línies de més en el mateix pas | +×0,5 cadascuna |
 | Moviment que sobra en passar el nivell | +100 |
 
-Cada nivell: un objectiu de punts en 20 moviments. **El nivell només s'acaba
-sol quan es gasten tots els moviments.** En arribar a l'objectiu (★) amb
-moviments de sobres, surt un avís amb les dues opcions i el que val cadascuna:
-**Acaba ara** (cada moviment que queda suma 100) o **Continua jugant** per
-arribar a ★★ o ★★★; mentre es continua, el botó «Acaba el nivell (+N)» permet
-plegar quan es vulgui, i els moviments que no s'hagin fet sumen 100 cadascun.
-Abans el nivell s'acabava de cop en arribar a l'objectiu, i no s'entenia per
-què. Estrelles: 1 a l'objectiu, 2 a
+Cada nivell: un objectiu de punts en 20 moviments. **Arribar a l'objectiu no
+acaba el nivell**: es continuen jugant els moviments, sense cap pregunta, per
+a més estrelles. El nivell s'acaba quan es gasten tots els moviments, o abans
+si s'arriba a les 3 estrelles (el doble de l'objectiu): llavors cada moviment
+que queda suma 100. Abans el nivell s'acabava de cop en arribar a l'objectiu,
+i no s'entenia per què. Estrelles: 1 a l'objectiu, 2 a
 1,5 vegades, 3 al doble. Cada partida genera un tauler nou a l'atzar (sense
 combinacions fetes i amb jugades).
 

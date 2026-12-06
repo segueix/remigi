@@ -35,15 +35,15 @@ test('RemiCrack: graella 9×9 amb daus, jugar una pista, el dau roda i la partid
   await pista.nth(1).click();
   await expect(page.locator('.remicrack-cel.motiu').first()).toBeVisible();
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
-  // Amb les cadenes, una sola jugada pot arribar a l'objectiu: surt l'avís i es continua jugant.
-  const superat = page.getByRole('dialog', { name: 'Objectiu aconseguit' });
+  // Amb les cadenes, una sola jugada pot arribar a les 3 estrelles i acabar el nivell: llavors se'n comença un altre.
+  const superat = page.getByRole('dialog', { name: 'Nivell superat' });
   await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ }).or(superat)).toBeVisible({ timeout: 30000 });
   await expect(async () => {
     if (await superat.isVisible()) return;
     await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled();
   }).toPass({ timeout: 60000 });
-  if (await superat.isVisible()) await superat.getByRole('button', { name: 'Continua jugant' }).click();
-  const nivellSuperat = false;
+  const nivellSuperat = await superat.isVisible();
+  if (nivellSuperat) await superat.getByRole('button', { name: /^Nivell/ }).click();
   const abans = Number(await page.locator('[data-moviments]').getAttribute('data-moviments'));
 
   const dau = page.locator('.remicrack-cel[aria-label^="Dau"]').first();
@@ -78,36 +78,43 @@ test('RemiCrack: graella 9×9 amb daus, jugar una pista, el dau roda i la partid
   if (!nivellSuperat) await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled({ timeout: 15000 });
 });
 
-test('en arribar a l’objectiu, el nivell no s’acaba sol: es pot acabar ara o continuar', async ({ page }) => {
+/** Desa una partida amb `punts(objectiu)` punts i la reprèn. */
+async function partidaAmb(page: import('@playwright/test').Page, punts: (objectiu: number) => number) {
   await page.goto('./');
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
   await page.getByRole('button', { name: 'Comença' }).click();
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '20');
-  // Una partida desada a 100 punts de l'objectiu.
   await page.goto('./');
-  await page.evaluate(() => {
+  await page.evaluate((f) => {
     const g = JSON.parse(localStorage.getItem('remigi:remicrack:partida')!);
-    g.score = g.target - 100;
+    g.score = new Function('t', `return (${f})(t)`)(g.target);
     localStorage.setItem('remigi:remicrack:partida', JSON.stringify(g));
-  });
+  }, punts.toString());
   await page.reload();
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
   await page.getByRole('button', { name: 'Continua' }).click();
-  await expect(page.locator('.rc-regla')).toContainText('El nivell s’acaba quan gastes els 20 moviments');
+  // Es juga la pista.
   await page.getByRole('button', { name: /^Pista \(/ }).click();
   const pista = page.locator('.remicrack-cel.pista');
   await pista.nth(0).click();
   await pista.nth(1).click();
-  const avis = page.getByRole('dialog', { name: 'Objectiu aconseguit' });
-  await expect(avis).toBeVisible({ timeout: 60000 });
-  await expect(avis).toContainText('et queden 19 moviments');
-  // Continuar: es torna a jugar, amb el botó per acabar quan es vulgui.
-  await avis.getByRole('button', { name: 'Continua jugant' }).click();
-  await expect(avis).toBeHidden();
-  const acaba = page.getByRole('button', { name: /^Acaba el nivell \(\+1\.900\)/ });
-  await expect(acaba).toBeEnabled();
-  await acaba.click();
+}
+
+test('arribar a l’objectiu no acaba el nivell: es continua jugant sense preguntar', async ({ page }) => {
+  await partidaAmb(page, (t) => t - 100);
+  await expect(page.locator('.rc-regla')).toContainText('Objectiu aconseguit: continua jugant', { timeout: 60000 });
+  await expect(page.locator('.rc-regla')).toContainText('El nivell s’acaba quan gastes els 20 moviments');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled({ timeout: 60000 });
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('arribar a les 3 estrelles acaba el nivell, i els moviments que queden sumen 100', async ({ page }) => {
+  await partidaAmb(page, (t) => 2 * t - 100);
   const final = page.getByRole('dialog', { name: 'Nivell superat' });
-  await expect(final).toContainText('19 moviments de sobres');
+  await expect(final).toBeVisible({ timeout: 60000 });
+  await expect(final).toContainText('Has arribat a ★★★ amb 19 moviments de sobres');
   await expect(final).toContainText('19 moviments sobrants × 100');
+  await expect(final.getByLabel('3 estrelles')).toBeVisible();
 });
