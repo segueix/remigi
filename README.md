@@ -38,6 +38,10 @@ Grau (veus Matxa): partides en directe entre bots o les teves de l'historial,
 veient tots els faristols com al pòquer per la tele, amb les jugades que s'ha
 deixat cadascú. Detall a [`docs/REMIGI-TV.md`](docs/REMIGI-TV.md).
 
+El **Tretigis** (botó petit de l'inici) és un joc a banda: les fitxes cauen
+d'una en una i s'han de fer trios i escales de tres, en horitzontal o en
+vertical, movent també les ja posades. Detall a [`docs/TRETIGIS.md`](docs/TRETIGIS.md).
+
 Sota els tres modes hi ha la **partida del dia**: una partida al dia igual per a
 tothom (mateixa mà, el sac en el mateix ordre i els mateixos rivals). Si
 guanyes, compten les jugades; si no, els punts que et queden a la mà. La ratxa

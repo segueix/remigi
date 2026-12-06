@@ -4305,3 +4305,25 @@ Chromium de recuperació de les frases en recarregar, amb Matxa simulat.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i proves de la TV
 a Chromium, amb 30 fitxes visibles en vertical i en apaïsat als dos reptes.
+
+### Tretigis: fitxes que cauen per fer trios i escales ✅ Feta (2026-12-06)
+
+- [x] Lògica pura a `apps/web/src/tretigis/tretigis.ts`: graella 6×10,
+      fitxes de l'1 al 6 en quatre colors, trios i escales de tres (o més) en
+      horitzontal i vertical, gravetat, cadenes que multipliquen els punts,
+      intercanvi d'una casella amb la del costat i nivells que acceleren.
+- [x] Pantalla `TretigisScreen`: fletxes, espai i P a l'ordinador; clic a una
+      fitxa posada i a la del costat per intercanviar-les (la fitxa moguda
+      queda triada). Al mòbil, tocar o lliscar per intercanviar i botons
+      ◀ ▼ ▶ sota la graella. Pausa automàtica en amagar la pestanya.
+- [x] Botó petit «Tretigis» a l'inici, sota les maneres de jugar.
+- [x] Documentació a `docs/TRETIGIS.md`.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i
+`e2e/tretigis.spec.ts` a Chromium, a l'escriptori i al mòbil.
+
+### Problemes trobats
+
+- [2026-12-06] Una fitxa moguda cap a una casella buida de la columna de la
+  fitxa que cau, per sobre d'ella, la travessaria en caure — no es deixa fer
+  aquest moviment.
