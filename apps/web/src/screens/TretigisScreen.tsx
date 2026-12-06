@@ -9,6 +9,7 @@ import { holdUpdates } from '../pwa/updates';
 import { createTretigisSound, type SoundSettings, type TretigisSound } from '../tretigis/so';
 import { ShareIcon } from '../components/icons';
 import { gameUrl } from '../ui/gameUrl';
+import { modeShareUrl } from '../ui/shareUrl';
 import { whatsappUrl } from '../lliga/champion';
 import {
   COLS,
@@ -48,13 +49,7 @@ interface Props {
 
 /** L'enllaç que obre directament el Tretigis (vegeu `takeSharedLink` a `App`). */
 export function tretigisUrl(base = gameUrl()): string {
-  try {
-    const url = new URL(base);
-    url.searchParams.set('partida', 'tretigis');
-    return url.toString();
-  } catch {
-    return base;
-  }
+  return modeShareUrl(base, 'tretigis');
 }
 
 /** El text per compartir: amb punts, un repte; sense, una invitació. */

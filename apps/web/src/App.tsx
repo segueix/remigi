@@ -66,6 +66,7 @@ import { RepteInterlude, type LastGame } from './screens/RepteInterlude';
 import { RepteCarousel } from './screens/RepteCarousel';
 import { LligaScreen } from './screens/LligaScreen';
 import { TretigisScreen } from './screens/TretigisScreen';
+import { modeFromSharePath, type SharedMode } from './ui/shareUrl';
 import type { RankingTab } from './screens/DiaRanking';
 import { readRecord as readTretigisRecord } from './tretigis/record';
 import { MusicScreen } from './screens/MusicScreen';
@@ -185,13 +186,15 @@ function lastGameOf(game: GameState): LastGame {
  * la seva partida a mitges, i es reprèn en tornar-hi.
  */
 /**
- * Si l'adreça porta `?partida=<quina>` (un enllaç compartit), el treu de
- * l'adreça, perquè recarregar no hi torni, i diu que s'ha d'obrir.
+ * L'enllaç nou porta el mode a la ruta. Els enllaços antics amb
+ * `?partida=<quina>` també funcionen i es treuen de l'adreça en obrir-se.
  */
-function takeSharedLink(which: 'dia' | 'tretigis'): boolean {
+function takeSharedLink(which: SharedMode): boolean {
   if (typeof window === 'undefined') return false;
   try {
     const url = new URL(window.location.href);
+    const mode = modeFromSharePath(url.pathname);
+    if (mode) return mode === which;
     if (url.searchParams.get('partida') !== which) return false;
     url.searchParams.delete('partida');
     window.history.replaceState(null, '', url.toString());
@@ -202,13 +205,8 @@ function takeSharedLink(which: 'dia' | 'tretigis'): boolean {
 }
 
 export function App() {
-  /* L'enllaç compartit del Tretigis (`?partida=tretigis`) l'obre directament. */
+  /* Els enllaços compartits obren directament la modalitat que indiquen. */
   const [view, setView] = useState<View>(() => (takeSharedLink('tretigis') ? 'tretigis' : 'home'));
-  /*
-   * L'enllaç compartit de la partida del dia (`?partida=dia`) l'obre
-   * directament en acabar de carregar; després es treu de l'adreça perquè
-   * recarregar no hi torni.
-   */
   const [openDaily, setOpenDaily] = useState(() => takeSharedLink('dia'));
   const [statsOpen, setStatsOpen] = useState(false);
   /* La partida gravada que s'ha d'obrir en entrar a la Remigi TV (des del final de partida o l'historial). */

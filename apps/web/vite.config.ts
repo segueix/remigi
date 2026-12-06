@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 // De `vitest/config` i no de `vite`, perquè la config porta l'apartat `test`.
 import { defineConfig } from 'vitest/config';
@@ -19,6 +20,13 @@ export default defineConfig(({ command, isPreview }) => ({
   // de l'arrel, les rutes dels fitxers no lligarien i les proves de navegador
   // no estarien comprovant el que es publica de debò.
   base: command === 'build' || isPreview ? BASE_PATH : '/',
+  build: {
+    // Una entrada HTML per modalitat perquè cada enllaç tingui les seves metadades.
+    rolldownOptions: {
+      input: ['index.html', 'partida-del-dia/index.html', 'tretigis/index.html']
+        .map((path) => fileURLToPath(new URL(path, import.meta.url))),
+    },
+  },
   plugins: [react(), {
     name: 'remigi-publication-version',
     apply: 'build',
