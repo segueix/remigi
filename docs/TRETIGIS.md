@@ -121,6 +121,22 @@ fitxes posades es poden moure, el 6 deixa prou marge per buscar-les sense que
 cada fitxa encaixi a tot arreu. És `MAX_NUMBER` a
 `apps/web/src/tretigis/tretigis.ts`, per si s'ha d'ajustar.
 
+## D'on surten les fitxes
+
+Les fitxes surten d'un **sac barrejat** amb exactament les fitxes del Remigi
+de l'1 al 6 (dues de cada número i color, 48) i els 2 comodins: 50 fitxes.
+Quan s'acaba, se n'omple un de nou. Així, a cada tanda de 50 cada color surt
+exactament 12 vegades i cada número 8, i cap color no queda enrere per mala
+sort (abans cada fitxa es triava a l'atzar per separat: de mitjana era igual,
+però hi podia haver ratxes d'un color que gairebé no sortia).
+
+## Mida del tauler
+
+A l'ordinador la graella s'adapta a la pantalla: cada casella fa
+`min(6,5rem, (ample − 16rem) / 6, (alt − 6,5rem − 14px) / 10)`, és a dir,
+gairebé tota l'alçada, amb el marcador al costat. Amb pantalla tàctil gran
+(tauleta) es deixa lloc als botons de sota; al mòbil, la fórmula de sempre.
+
 ## Música i efectes
 
 - **Música**: piano sense fi, composta en directe compàs a compàs

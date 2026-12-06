@@ -56,8 +56,49 @@ let nextId = 0;
  */
 export const JOKER_CHANCE = JOKER_COUNT / (COLORS.length * MAX_NUMBER * COPIES_PER_TILE + JOKER_COUNT);
 
+/** Quantes fitxes té el sac del Tretigis: 4 colors × 6 números × 2 còpies + 2 comodins = 50. */
+export const BAG_SIZE = COLORS.length * MAX_NUMBER * COPIES_PER_TILE + JOKER_COUNT;
+
 /**
- * Una fitxa a l'atzar: un comodí amb probabilitat `JOKER_CHANCE` i, si no, un
+ * El sac del Tretigis: les fitxes surten d'un sac barrejat amb exactament les
+ * fitxes del Remigi de l'1 al 6 (dues de cada número i color) i els dos
+ * comodins; quan es buida, se n'omple un de nou. Així, a cada tanda de 50
+ * fitxes cada color hi surt exactament 12 vegades i cada número 8: cap color
+ * no pot quedar enrere per mala sort, com podia passar triant cada fitxa a
+ * l'atzar per separat.
+ */
+export function createTileBag(random: () => number = Math.random): () => Tile {
+  let bag: Tile[] = [];
+  const fill = () => {
+    const tiles: Tile[] = [];
+    for (const color of COLORS) {
+      for (let value = 1; value <= MAX_NUMBER; value++) {
+        for (let copy = 0; copy < COPIES_PER_TILE; copy++) {
+          nextId += 1;
+          tiles.push({ id: `tretigis-${nextId}`, kind: 'number', color, value });
+        }
+      }
+    }
+    for (let j = 0; j < JOKER_COUNT; j++) {
+      nextId += 1;
+      tiles.push({ id: `tretigis-${nextId}`, kind: 'joker' });
+    }
+    // Fisher–Yates.
+    for (let i = tiles.length - 1; i > 0; i--) {
+      const k = Math.floor(random() * (i + 1));
+      [tiles[i], tiles[k]] = [tiles[k]!, tiles[i]!];
+    }
+    bag = tiles;
+  };
+  return () => {
+    if (bag.length === 0) fill();
+    return bag.pop()!;
+  };
+}
+
+/**
+ * Una fitxa a l'atzar, sense sac (la pantalla fa servir `createTileBag`): un
+ * comodí amb probabilitat `JOKER_CHANCE` i, si no, un
  * dels quatre colors i un número de l'1 a `MAX_NUMBER`.
  */
 export function randomTile(random: () => number = Math.random): Tile {

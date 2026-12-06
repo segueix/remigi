@@ -29,7 +29,7 @@ import {
   type DropBurst,
   levelFor,
   stackHeight,
-  randomTile,
+  createTileBag,
   stepPoints,
   usefulSwap,
   type Grid,
@@ -135,11 +135,11 @@ interface State {
   bonus: number;
 }
 
-function freshState(): State {
+function freshState(draw: () => Tile): State {
   return {
     grid: emptyGrid(),
     falling: null,
-    next: randomTile(),
+    next: draw(),
     score: 0,
     cleared: 0,
     placed: 0,
@@ -198,7 +198,9 @@ function tileName(tile: Tile): string {
  * costat, i amb els botons de sota per a la que cau.
  */
 export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
-  const state = useRef<State>(freshState());
+  /* D'on surten les fitxes: un sac barrejat, en la proporció del Remigi (vegeu `createTileBag`). */
+  const drawTile = useRef<() => Tile>(createTileBag());
+  const state = useRef<State>(freshState(drawTile.current));
   const [, setVersion] = useState(0);
   const [record, setRecord] = useState(readRecord);
   const cloud = useCloudContext();
@@ -275,7 +277,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
       return;
     }
     current.falling = { tile: current.next, row: 0, col: SPAWN_COL };
-    current.next = randomTile();
+    current.next = drawTile.current();
     current.phase = 'falling';
     // Clics pendents d'un doble o triple clic: aquesta també cau de cop, un moment després de sortir.
     if (burstStillValid(burst.current, Date.now())) {
@@ -412,7 +414,9 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     // Dins del gest (clic o tecla): així el navegador deixa sonar l'àudio, també a l'iPhone.
     sound.current?.unlock();
     if (timer.current) clearTimeout(timer.current);
-    state.current = freshState();
+    // Cada partida comença amb un sac nou.
+    drawTile.current = createTileBag();
+    state.current = freshState(drawTile.current);
     burst.current = NO_BURST;
     spawn();
     render();

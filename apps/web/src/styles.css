@@ -8786,10 +8786,24 @@ button.amb-icona {
 
 /* La pantalla del joc. */
 .tretigis {
-  /* La mida de cada casella: cap a l'ample i cap a l'alt de la pantalla. */
-  --cel: min(3.4rem, calc((100vw - 2rem) / 6), calc((100dvh - 15rem) / 10));
-  max-width: 44rem;
+  /*
+   * La mida de cada casella s'adapta a la pantalla: a l'ordinador, la graella
+   * ocupa gairebé tota l'alçada (menys la capçalera, els marges i el marc de
+   * 14 px) i deixa lloc al marcador al costat; com a molt 6,5rem per casella.
+   */
+  --cel: min(6.5rem, calc((100vw - 16rem) / 6), calc((100dvh - 6.5rem - 14px) / 10));
   margin: 0 auto;
+}
+
+/* La pàgina deixa d'estar limitada a l'ample d'una columna de text. */
+.app:has(.tretigis) {
+  max-width: none;
+  padding-bottom: 1rem;
+}
+
+.tretigis .tretigis-cap {
+  max-width: calc(var(--cel) * 6 + 16rem);
+  margin-inline: auto;
 }
 
 .tretigis-cap {
@@ -9015,6 +9029,10 @@ button.amb-icona {
 
 /* Amb el dit: els botons de sota per moure la fitxa que cau. */
 @media (pointer: coarse) {
+  .tretigis {
+    /* Amb pantalla tàctil gran (tauleta), també cal lloc per als botons de sota. */
+    --cel: min(6.5rem, calc((100vw - 16rem) / 6), calc((100dvh - 11rem - 14px) / 10));
+  }
   .tretigis-controls {
     display: flex;
   }
