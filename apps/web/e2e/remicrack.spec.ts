@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 
+// Amb «reduir el moviment», les animacions (i les cadenes llargues) van més de pressa.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
 /**
  * RemiCrack: s'obre des de l'enllaç petit de l'inici, té una graella de 9×9
  * amb daus, moure un dau gasta un moviment i, si l'app es tanca, la partida
@@ -32,7 +35,16 @@ test('RemiCrack: graella 9×9 amb daus, jugar una pista, el dau roda i la partid
   await pista.nth(1).click();
   await expect(page.locator('.remicrack-cel.motiu').first()).toBeVisible();
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
-  await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled({ timeout: 30000 });
+  // Amb les cadenes, una sola jugada pot passar el primer nivell: llavors se'n comença un altre.
+  const superat = page.getByRole('dialog', { name: 'Nivell superat' });
+  await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ }).or(superat)).toBeVisible({ timeout: 30000 });
+  await expect(async () => {
+    if (await superat.isVisible()) return;
+    await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled();
+  }).toPass({ timeout: 60000 });
+  const nivellSuperat = await superat.isVisible();
+  if (nivellSuperat) await superat.getByRole('button', { name: /^Nivell/ }).click();
+  const abans = Number(await page.locator('[data-moviments]').getAttribute('data-moviments'));
 
   const dau = page.locator('.remicrack-cel[aria-label^="Dau"]').first();
   await expect(dau).toBeVisible();
@@ -43,7 +55,7 @@ test('RemiCrack: graella 9×9 amb daus, jugar una pista, el dau roda i la partid
   await vei.click();
   // El dau roda (un cub en 3D) fins a la casella veïna.
   await expect(page.locator('.rc-cub')).toBeVisible();
-  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '18');
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', String(abans - 1));
   // Les dades de la partida es van omplint al voltant del tauler.
   await expect(page.getByText('Daus esclatats')).toBeVisible();
   await expect(page.locator('[data-moviments]')).toBeVisible();
@@ -53,7 +65,7 @@ test('RemiCrack: graella 9×9 amb daus, jugar una pista, el dau roda i la partid
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Partida desada' })).toBeVisible();
   await page.getByRole('button', { name: 'Continua' }).click();
-  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '18');
-  // La pista gastada no torna.
-  await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled({ timeout: 15000 });
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', String(abans - 1));
+  // La pista gastada no torna (en un nivell nou, n'hi ha de noves).
+  if (!nivellSuperat) await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled({ timeout: 15000 });
 });

@@ -179,3 +179,30 @@ test('si l’app es tanca a mitja partida, es reprèn on era i el rècord no es 
   await page.locator('.tretigis-capa').getByRole('button', { name: 'Continua' }).click();
   await expect(page.locator('.tretigis-cel.cau, .tretigis-fitxa.cau').first()).toBeVisible();
 });
+
+test('en acabar, el resultat surt gran al centre amb «Torna a jugar» i «Inici», sense tornar sol a l’inici', async ({ page, isMobile }) => {
+  test.setTimeout(120_000);
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
+  await page.getByRole('button', { name: 'Comença' }).click();
+  const final = page.getByRole('dialog', { name: 'Fi de la partida' });
+  for (let i = 0; i < 300 && !(await final.isVisible()); i++) {
+    if (isMobile) await page.getByRole('button', { name: 'Deixa anar la fitxa' }).click({ timeout: 2000 }).catch(() => undefined);
+    else await page.keyboard.press('Space');
+    await page.waitForTimeout(120);
+  }
+  await expect(final).toBeVisible();
+  const resultat = final.locator('.tretigis-resultat');
+  await expect(resultat).toBeVisible();
+  // El número és al centre de la pantalla.
+  const box = (await resultat.boundingBox())!;
+  const view = page.viewportSize()!;
+  expect(Math.abs(box.x + box.width / 2 - view.width / 2)).toBeLessThan(view.width * 0.1);
+  await expect(final.getByRole('button', { name: '← Inici' })).toBeVisible();
+  // No es tanca sol: al cap d'una estona continua a la vista.
+  await page.waitForTimeout(1500);
+  await expect(final).toBeVisible();
+  await final.getByRole('button', { name: '↻ Torna a jugar' }).click();
+  await expect(final).toBeHidden();
+  await expect(page.locator('.tretigis-tauler')).toBeVisible();
+});

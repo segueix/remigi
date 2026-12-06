@@ -30,7 +30,11 @@ des de l'enllaç petit «RemiCrack» a baix de tot de l'inici).
 6. **Dos daus junts** (moure'n un damunt de l'altre): desapareixen i
    s'emporten a l'atzar tantes fitxes com sumen les cares.
 7. Les peces cauen, n'entren de noves per dalt i les combinacions que es formen
-   soles esclaten en cadena (multipliquen els punts: ×2, ×3…).
+   soles esclaten en cadena: cada pas multiplica els punts com la successió
+   de Fibonacci (×1, ×2, ×3, ×5, ×8, fins a ×13), i cada línia de més en el
+   mateix pas hi suma la meitat (2 línies ×1,5; 3 línies ×2…). Després de cada
+   pas de cadena, les peces noves porten més daus (6 % en lloc del 4 %; el
+   límit de 8 daus al tauler no canvia).
 8. **Mai no es barreja**: si després d'una jugada no quedés cap jugada que
    combini, es tornen a sortejar només les peces que acaben d'entrar (encara no
    s'han vist).
@@ -44,7 +48,8 @@ des de l'enllaç petit «RemiCrack» a baix de tot de l'inici).
 | Cada dau que esclata | +60 |
 | Construcció | +150 |
 | Dos daus junts | suma de les cares × 20 |
-| Cadena | ×2, ×3… |
+| Pas de cadena | ×1, ×2, ×3, ×5, ×8, ×13 |
+| Línies de més en el mateix pas | +×0,5 cadascuna |
 | Moviment que sobra en passar el nivell | +100 |
 
 Cada nivell: un objectiu de punts en 20 moviments. En arribar-hi, el nivell es
@@ -60,8 +65,9 @@ les peces noves (la probabilitat que una peça nova s'assembli a una veïna):
 - Passar un nivell: grau +1 (objectiu un 5 % més alt, una mica menys d'ajuda).
 - No passar-lo: grau −1,4 (un 7 % més baix). Dos intents fallats seguits: 2
   moviments de més. Cap salt no passa del 8 %.
-- L'objectiu va de 6.000 punts (grau 0, ajuda 15 %) fins a 10.200, i no passa
-  mai del 60 % del que fa de mitjana un jugador que tria a l'atzar sense ajuda.
+- L'objectiu va de 6.000 punts (grau 0, ajuda 15 %) fins a unes 20.400 (grau
+  25), i no passa mai del 35 % del que fa de mitjana un jugador que tria a
+  l'atzar sense ajuda (les puntuacions tenen una cua molt llarga).
   Més enllà, la dificultat la posa l'ajuda, que baixa fins a 0.
 - Ajuda discreta: a partir de mitja partida, si vas per sota del 80 % del
   ritme necessari, les peces noves encaixen una mica més (com a molt +5 punts
@@ -69,23 +75,23 @@ les peces noves (la probabilitat que una peça nova s'assembli a una veïna):
 
 ### Calibratge (simulació, desembre del 2026)
 
-20 moviments, 16–40 partides per valor:
+Amb el multiplicador de Fibonacci i més daus després de les cadenes; 20
+moviments, 24 partides per valor, jugador que tria a l'atzar. Mitjana de
+punts en 20 moviments: 58.400 sense ajuda, 71.200 (5 %), 82.900 (10 %),
+139.400 (15 %); abans, 17.000–24.100.
 
-| Grau | Objectiu | Ajuda | Èxit jugant a l'atzar |
-|---|---|---|---|
-| 0 | 6.000 | 15 % | 40/40 |
-| 5 | 7.660 | 12,5 % | 39/40 |
-| 10 | 9.770 | 10 % | 38/40 |
-| 15 | 10.200 | 7,5 % | 37/40 |
-| 30 | 10.200 | 0 % | 35/40 |
-| 50 | 10.200 | 0 % | 33/40 |
+| Objectiu | Ajuda | Passa | ★ | ★★ | ★★★ |
+|---|---|---|---|---|---|
+| 6.000 (grau 0) | 15 % | 24/24 | 9 | 3 | 12 |
+| 15.000 | 0 % | 23/24 | 14 | 5 | 4 |
+| 20.000 (≈ sostre) | 0 % | 21/24 | 14 | 3 | 4 |
+| 25.000 | 0 % | 18/24 | 12 | 1 | 5 |
 
-**Observació**: un jugador que tria la jugada amb més punts visibles fa
-gairebé els mateixos punts que un que tria a l'atzar (mitjana ~17.000 contra
-~17.000 sense ajuda), i la variació és molt gran (de 7.000 a 35.000). Amb
-aquestes regles les cadenes de línies i daus pesen més que l'habilitat: és
-el primer que caldrà ajustar perquè jugar bé es noti (p. ex. limitar el
-multiplicador de cadena o les línies per jugada).
+Abans del canvi, amb el sostre de 10.200 sense ajuda, el mateix jugador
+passava 35 de 40 nivells i gairebé mai no feia més d'una estrella. Ara les
+cadenes fan que la darrera jugada passi sovint de l'objectiu i les 2 o 3
+estrelles són a l'abast. Un augment de daus més gran (fins al 12–20 %)
+feia cadenes interminables (milions de punts) i es va descartar.
 
 ## Pantalla i pistes
 
@@ -115,7 +121,7 @@ multiplicador de cadena o les línies per jugada).
 - **Motiu**: abans d'esborrar cada pas, les peces del trio o l'escala (o els
   dos daus junts) **parpellegen en blanc amb el número negre**, totes al
   mateix ritme (cada 0,5 s): 1 s en el primer pas i 2 s en cada pas de
-  **reacció en cadena**, amb el rètol «Reacció en cadena ×N». Després el raig
+  **reacció en cadena**, amb el rètol «Reacció en cadena: pas N, punts ×M». Després el raig
   recorre la línia i les peces esclaten; els daus fan una explosió més gran.
 - **Estrelles**: la barra va fins a les 3 estrelles (el doble de
   l'objectiu), amb una marca a cada llindar i els valors a sota (★ objectiu,

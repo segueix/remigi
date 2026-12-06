@@ -527,10 +527,11 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   });
 
   /*
-   * Mentre hi ha una partida, una publicació nova no recarrega la pàgina (la
-   * tancaria de cop): s'espera que s'acabi o que se surti del Tretigis.
+   * Mentre hi ha una partida, i també a la pantalla final, una publicació nova
+   * no recarrega la pàgina (la tancaria de cop i portaria a l'inici sense
+   * veure el resultat): s'espera que se surti del Tretigis.
    */
-  const inGame = s.phase === 'falling' || s.phase === 'resolving' || s.phase === 'paused';
+  const inGame = s.phase === 'falling' || s.phase === 'resolving' || s.phase === 'paused' || s.phase === 'over';
   useEffect(() => (inGame ? holdUpdates() : undefined), [inGame]);
 
   /* En amagar-se la pàgina o sortir, la partida es desa per reprendre-la. */
@@ -851,11 +852,14 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
             </div>
           )}
           {s.phase === 'over' && (
-            <div className="tretigis-capa" role="dialog" aria-label="Fi de la partida">
+            <div className="tretigis-capa tretigis-final" role="dialog" aria-label="Fi de la partida">
               <h3>S’ha omplert!</h3>
-              <p>
-                <strong>{s.score}</strong> punts · {s.cleared} fitxes eliminades
+              {/* El resultat, gran i al centre de la pantalla. */}
+              <p className="tretigis-resultat" data-resultat={s.score}>
+                <strong>{s.score.toLocaleString('ca')}</strong>
+                <span>punts</span>
               </p>
+              <p>{s.cleared} fitxes eliminades</p>
               {s.score > 0 && s.score >= record && <p>🏆 Nou rècord!</p>}
               <p className="small tretigis-sync">
                 {!uid
@@ -866,17 +870,17 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
                       ? 'No s’ha pogut desar el rècord a la classificació; es tornarà a provar.'
                       : `El teu rècord a la classificació: ${record.toLocaleString('ca')} punts.`}
               </p>
-              <div className="row tretigis-capa-botons">
+              <div className="row tretigis-capa-botons tretigis-final-botons">
                 <button type="button" onClick={start}>
-                  Torna-hi
-                </button>
-                <button type="button" className="secondary" onClick={onRanking}>
-                  Classificació
+                  ↻ Torna a jugar
                 </button>
                 <button type="button" className="secondary" onClick={onHome}>
-                  Inici
+                  ← Inici
                 </button>
               </div>
+              <button type="button" className="dia-boto-enllac tretigis-final-classificacio" onClick={onRanking}>
+                Classificació
+              </button>
               <TretigisShare score={s.score} label="Comparteix · Em superes?" />
             </div>
           )}

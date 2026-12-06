@@ -91,6 +91,7 @@ const STAR_FACTORS = [1, 1.5, 2] as const;
 
 const key = ({ row, col }: Pos) => `${row},${col}`;
 const fmt = (n: number) => n.toLocaleString('ca');
+const fmtMult = (n: number) => n.toLocaleString('ca', { maximumFractionDigits: 1 });
 
 function newGame(progress: Progress): State {
   const params = levelParams(progress.step, progress.fails);
@@ -377,7 +378,7 @@ export function RemiCrackScreen({ onHome }: Props) {
         if (motiuMs > 0) {
           later(() => {
             c.motiu = new Set(step.matched.map(key));
-            c.banner = step.chain > 1 ? `Reacció en cadena ×${step.chain}` : null;
+            c.banner = step.chain > 1 ? `Reacció en cadena: pas ${step.chain}, punts ×${fmtMult(step.multiplier)}` : null;
             if (step.chain > 1) sfx.chain(step.chain, 0);
             for (let t = 0; t < motiuMs - 50; t += BLINK_MS * pace) sfx.blink(step.chain, t / 1000);
             render();
@@ -393,7 +394,7 @@ export function RemiCrackScreen({ onHome }: Props) {
           c.motiu = new Set();
           c.clearing = new Map([...timeline.clearing].map(([k, d]) => [k, d * speed]));
           c.lines = timeline.lines.map((l) => ({ ...l, delay: l.delay * speed }));
-          c.banner = `+${fmt(step.points)}${step.chain > 1 ? ` · cadena ×${step.chain}` : ''}${
+          c.banner = `+${fmt(step.points)}${step.multiplier > 1 ? ` · ×${fmtMult(step.multiplier)}` : ''}${
             step.dice > 0 ? ` · ${step.dice === 1 ? '1 dau' : `${step.dice} daus`}` : ''
           }${step.construction ? ' · creu!' : ''}`;
           for (const l of c.lines) sfx.ray(l.delay / 1000);
@@ -482,8 +483,8 @@ export function RemiCrackScreen({ onHome }: Props) {
     if (!sound) sfx.select();
   };
 
-  /* Mentre es juga, una publicació nova no recarrega la pàgina. */
-  const inGame = s.phase === 'playing' || s.phase === 'animating' || s.phase === 'paused';
+  /* Mentre es juga, i a la pantalla final, una publicació nova no recarrega la pàgina. */
+  const inGame = s.phase !== 'ready';
   useEffect(() => (inGame ? holdUpdates() : undefined), [inGame]);
 
   /* En amagar la pàgina o sortir, es desa la partida; res no queda corrent ni sonant. */

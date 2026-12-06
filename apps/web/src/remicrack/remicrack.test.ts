@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHAIN_DIE_CHANCE,
+  DIE_CHANCE,
   MAX_NUMBER,
   SIZE,
+  chainMultiplier,
   clearSet,
+  dieChanceAfter,
   createBoard,
   createRng,
   emptyGrid,
@@ -14,11 +18,12 @@ import {
   playMove,
   scoringMoves,
   starsFor,
+  stepMultiplier,
   swapped,
   type Grid,
   type Piece,
 } from './remicrack';
-import { afterLevel, botMean, hintsFor, levelParams, START_PROGRESS } from './dificultat';
+import { afterLevel, botMean, hintsFor, levelParams, MAX_SHARE, START_PROGRESS } from './dificultat';
 import { parseGame } from './desat';
 
 let n = 0;
@@ -89,6 +94,34 @@ describe('esborrar línies i daus', () => {
     const matches = findMatches(g).filter((m) => m.dir === 'col' && m.cells[0]!.col === 5);
     const set = clearSet(g, matches);
     expect(set.lines.sort()).toEqual(['c5', 'r8']);
+  });
+});
+
+describe('cadenes', () => {
+  it('el multiplicador creix amb la cadena (×1, ×2, ×3, ×5, ×8, ×13) i cada línia de més suma la meitat', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 12].map(chainMultiplier)).toEqual([1, 2, 3, 5, 8, 13, 13, 13]);
+    expect(stepMultiplier(1, 1)).toBe(1);
+    expect(stepMultiplier(1, 2)).toBe(1.5);
+    expect(stepMultiplier(3, 3)).toBe(6);
+  });
+
+  it('després d’un pas de cadena entren més daus que de costum', () => {
+    expect(dieChanceAfter(1)).toBe(DIE_CHANCE);
+    expect(dieChanceAfter(2)).toBe(CHAIN_DIE_CHANCE);
+    expect(CHAIN_DIE_CHANCE).toBeGreaterThan(DIE_CHANCE);
+  });
+
+  it('els punts de cada pas porten el seu multiplicador', () => {
+    const rng = createRng(42);
+    let g = createBoard(rng);
+    for (let i = 0; i < 30; i++) {
+      const [a, b] = scoringMoves(g)[0]!;
+      const r = playMove(g, a, b, rng, { help: 0.2 });
+      for (const step of r.steps) {
+        if (step.lines.length) expect(step.multiplier).toBe(stepMultiplier(step.chain, step.lines.length));
+      }
+      g = r.grid;
+    }
   });
 });
 
@@ -201,7 +234,7 @@ describe('dificultat adaptativa', () => {
   it('l’objectiu sempre queda per sota del que fa el jugador automàtic', () => {
     for (let step = 0; step < 80; step++) {
       const { target, help } = levelParams(step);
-      expect(target).toBeLessThanOrEqual(botMean(help) * 0.6 + 10);
+      expect(target).toBeLessThanOrEqual(botMean(help) * MAX_SHARE + 10);
     }
   });
 });
