@@ -1,0 +1,215 @@
+import { COLORS, type NumberTile } from '@remigi/core';
+
+/**
+ * Tretigis: les fitxes del Remigi cauen d'una en una per una graella i es
+ * tracta de fer **trios** (tres fitxes del mateix número i de colors
+ * diferents) i **escales** (tres números seguits del mateix color, amunt o
+ * avall) en línia, en horitzontal o en vertical. Quan n'hi ha, desapareixen i
+ * les de dalt cauen. Les fitxes ja posades es poden moure d'una casella a la
+ * del costat (dalt, baix, dreta o esquerra) intercanviant-se amb la que hi ha.
+ *
+ * Tot el que hi ha aquí són funcions pures sobre la graella: la pantalla
+ * (`TretigisScreen`) s'encarrega del temps, de les tecles i del tacte.
+ */
+
+/** Amplada de la graella: les columnes on pot caure la fitxa. */
+export const COLS = 6;
+/** Alçada de la graella. */
+export const ROWS = 10;
+/**
+ * El número més alt de les fitxes. Amb 4 colors i números de l'1 al 6 hi ha
+ * 24 fitxes diferents: prou escales possibles (1-2-3 fins a 4-5-6) i trios
+ * prou sovint per poder-los buscar, sense que cada fitxa encaixi a tot arreu.
+ */
+export const MAX_NUMBER = 6;
+/** La columna on apareix cada fitxa nova (la del mig, arrodonint a l'esquerra). */
+export const SPAWN_COL = Math.floor((COLS - 1) / 2);
+
+export type Cell = NumberTile | null;
+/** La graella, fila a fila de dalt a baix: `grid[fila][columna]`. */
+export type Grid = Cell[][];
+
+export interface Pos {
+  row: number;
+  col: number;
+}
+
+export function emptyGrid(rows = ROWS, cols = COLS): Grid {
+  return Array.from({ length: rows }, () => Array.from({ length: cols }, () => null));
+}
+
+export function cloneGrid(grid: Grid): Grid {
+  return grid.map((row) => row.slice());
+}
+
+let nextId = 0;
+
+/** Una fitxa a l'atzar: un dels quatre colors i un número de l'1 a `MAX_NUMBER`. */
+export function randomTile(random: () => number = Math.random): NumberTile {
+  const color = COLORS[Math.floor(random() * COLORS.length)]!;
+  const value = 1 + Math.floor(random() * MAX_NUMBER);
+  nextId += 1;
+  return { id: `tretigis-${nextId}`, kind: 'number', color, value };
+}
+
+/** Tres fitxes del mateix número i de tres colors diferents. */
+export function isTrio(a: NumberTile, b: NumberTile, c: NumberTile): boolean {
+  return (
+    a.value === b.value &&
+    b.value === c.value &&
+    a.color !== b.color &&
+    b.color !== c.color &&
+    a.color !== c.color
+  );
+}
+
+/** Tres números seguits del mateix color, en ordre pujant o baixant (3-4-5 o 5-4-3). */
+export function isEscala(a: NumberTile, b: NumberTile, c: NumberTile): boolean {
+  if (a.color !== b.color || b.color !== c.color) return false;
+  const step = b.value - a.value;
+  return (step === 1 || step === -1) && c.value - b.value === step;
+}
+
+export function isCombination(a: NumberTile, b: NumberTile, c: NumberTile): boolean {
+  return isTrio(a, b, c) || isEscala(a, b, c);
+}
+
+/**
+ * Les caselles que formen part d'algun trio o escala. Es mira cada tres
+ * caselles seguides de cada fila i cada columna; una línia més llarga (un
+ * trio de quatre colors o una escala de quatre o més) surt sola perquè hi
+ * encaixen trossos de tres que es solapen.
+ */
+export function findMatches(grid: Grid): Pos[] {
+  const rows = grid.length;
+  const cols = grid[0]?.length ?? 0;
+  const marked = new Set<string>();
+  const check = (cells: Pos[]) => {
+    const tiles = cells.map(({ row, col }) => grid[row]?.[col] ?? null);
+    const [a, b, c] = tiles;
+    if (a && b && c && isCombination(a, b, c)) {
+      for (const cell of cells) marked.add(`${cell.row},${cell.col}`);
+    }
+  };
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (col + 2 < cols) {
+        check([
+          { row, col },
+          { row, col: col + 1 },
+          { row, col: col + 2 },
+        ]);
+      }
+      if (row + 2 < rows) {
+        check([
+          { row, col },
+          { row: row + 1, col },
+          { row: row + 2, col },
+        ]);
+      }
+    }
+  }
+  return [...marked].map((key) => {
+    const [row, col] = key.split(',').map(Number);
+    return { row: row!, col: col! };
+  });
+}
+
+/** Les fitxes cauen fins a tocar el fons o una altra fitxa, columna a columna. */
+export function applyGravity(grid: Grid): Grid {
+  const rows = grid.length;
+  const cols = grid[0]?.length ?? 0;
+  const next = emptyGrid(rows, cols);
+  for (let col = 0; col < cols; col++) {
+    let target = rows - 1;
+    for (let row = rows - 1; row >= 0; row--) {
+      const tile = grid[row]![col];
+      if (tile) {
+        next[target]![col] = tile;
+        target -= 1;
+      }
+    }
+  }
+  return next;
+}
+
+export function areAdjacent(a: Pos, b: Pos): boolean {
+  return Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1;
+}
+
+export function inside(grid: Grid, pos: Pos): boolean {
+  return pos.row >= 0 && pos.row < grid.length && pos.col >= 0 && pos.col < (grid[0]?.length ?? 0);
+}
+
+/**
+ * Mou la fitxa de `from` a la casella del costat `to`, intercanviant-la amb
+ * la que hi hagi; si `to` és buida, la fitxa hi passa i després cau. Torna la
+ * graella nova (amb la gravetat aplicada) o `null` si el moviment no es pot
+ * fer: caselles que no són veïnes, fora de la graella o sense fitxa a `from`.
+ */
+export function swapTiles(grid: Grid, from: Pos, to: Pos): Grid | null {
+  if (!inside(grid, from) || !inside(grid, to) || !areAdjacent(from, to)) return null;
+  if (!grid[from.row]![from.col]) return null;
+  const next = cloneGrid(grid);
+  const moving = next[from.row]![from.col]!;
+  next[from.row]![from.col] = next[to.row]![to.col]!;
+  next[to.row]![to.col] = moving;
+  return applyGravity(next);
+}
+
+/** On és la fitxa amb aquest identificador, o `null` si ja no hi és. */
+export function findTile(grid: Grid, id: string): Pos | null {
+  for (let row = 0; row < grid.length; row++) {
+    for (let col = 0; col < grid[row]!.length; col++) {
+      if (grid[row]![col]?.id === id) return { row, col };
+    }
+  }
+  return null;
+}
+
+/** La fila on s'aturaria una fitxa que cau per aquesta columna des de `fromRow`. */
+export function landingRow(grid: Grid, col: number, fromRow = 0): number {
+  let row = fromRow;
+  while (row + 1 < grid.length && !grid[row + 1]![col]) row += 1;
+  return row;
+}
+
+/** Un pas de la cadena: quines fitxes desapareixen i com queda la graella després de caure. */
+export interface ClearStep {
+  removed: Pos[];
+  grid: Grid;
+  /** Punts d'aquest pas: 10 per fitxa, multiplicat per la posició a la cadena. */
+  points: number;
+}
+
+/** Punts d'un pas de la cadena (el primer és el pas 1). */
+export function stepPoints(removed: number, chain: number): number {
+  return removed * 10 * chain;
+}
+
+/**
+ * Treu les combinacions, fa caure les fitxes i torna a mirar, fins que no en
+ * queda cap: cada volta és un pas de la cadena i val el doble, el triple...
+ */
+export function resolveAll(grid: Grid): ClearStep[] {
+  const steps: ClearStep[] = [];
+  let current = grid;
+  for (;;) {
+    const removed = findMatches(current);
+    if (removed.length === 0) return steps;
+    const cleared = cloneGrid(current);
+    for (const { row, col } of removed) cleared[row]![col] = null;
+    current = applyGravity(cleared);
+    steps.push({ removed, grid: current, points: stepPoints(removed.length, steps.length + 1) });
+  }
+}
+
+/** El nivell segons les fitxes eliminades: un nivell nou cada 15. */
+export function levelFor(cleared: number): number {
+  return 1 + Math.floor(cleared / 15);
+}
+
+/** Cada quant baixa una fila la fitxa que cau, en mil·lisegons, segons el nivell. */
+export function fallInterval(level: number): number {
+  return Math.max(220, 1000 - (level - 1) * 90);
+}

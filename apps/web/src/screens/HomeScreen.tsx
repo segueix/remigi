@@ -75,9 +75,19 @@ interface Props {
   onHistory(): void;
   /** Obre la Remigi TV: les revisions de les teves partides, amb comentaris. */
   onTv(): void;
+  /** Obre el Tretigis: les fitxes cauen i s'han de fer trios i escales. */
+  onTretigis(): void;
 }
 
 /** Les fitxes en ventall del faristol de l'inici: un grup de tres 13, com al Rummikub. */
+/** Les tres fitxes del botó del Tretigis: una escala del 4 al 6, que és el que s'hi fa. */
+const TRETIGIS: Tile[] = [4, 5, 6].map((value) => ({
+  id: `inici-tretigis-${value}`,
+  kind: 'number',
+  color: 'blue',
+  value,
+}));
+
 const VENTALL: Tile[] = (['red', 'blue', 'orange'] as const).map((color) => ({
   id: `inici-ventall-${color}`,
   kind: 'number',
@@ -113,6 +123,7 @@ export function HomeScreen({
   onLeague,
   onHistory,
   onTv,
+  onTretigis,
 }: Props) {
   const calibrating = profile.adaptiveCalibrating === true;
 
@@ -446,6 +457,17 @@ export function HomeScreen({
             </p>
           </div>
         )}
+        {/* El Tretigis, en petit: un joc a banda, sense rivals. */}
+        <button type="button" className="inici-tretigis" onClick={onTretigis} aria-label="Tretigis">
+          <span className="inici-tretigis-fitxes" aria-hidden="true">
+            {TRETIGIS.map((tile) => (
+              <TileView key={tile.id} tile={tile} />
+            ))}
+          </span>
+          <strong>Tretigis</strong>
+          <span className="inici-tretigis-text">Fes trios i escales amb les fitxes que cauen</span>
+          <ArrowIcon />
+        </button>
         <span className="marca-taula" aria-hidden="true">
           Remigi
         </span>

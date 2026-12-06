@@ -8769,3 +8769,330 @@ button.amb-icona {
 .tv-estrelles-final .quiz-encert-estrella {
   animation-delay: 0.3s;
 }
+
+/* ---------- Tretigis ---------- */
+
+/* El botó petit de l'inici, sota les maneres de jugar. */
+.inici-tretigis {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  align-self: flex-start;
+  margin-top: 0.9rem;
+  padding: 0.45rem 0.9rem 0.45rem 0.55rem;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.22);
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.inici-tretigis:hover {
+  background: rgb(0 0 0 / 0.32);
+}
+
+.inici-tretigis-fitxes {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.inici-tretigis-fitxes .tile {
+  width: 1.2rem;
+  height: 1.55rem;
+  font-size: 0.75rem;
+  border-radius: 0.2rem;
+}
+
+.inici-tretigis-fitxes .tile-forma {
+  display: none;
+}
+
+.inici-tretigis-text {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.inici-tretigis svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (max-width: 40rem) {
+  .inici-tretigis-text {
+    display: none;
+  }
+}
+
+/* La pantalla del joc. */
+.tretigis {
+  /* La mida de cada casella: cap a l'ample i cap a l'alt de la pantalla. */
+  --cel: min(3.4rem, calc((100vw - 2rem) / 6), calc((100dvh - 15rem) / 10));
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.tretigis-cap {
+  justify-content: space-between;
+}
+
+.tretigis-joc {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    'tauler marcador'
+    'controls controls';
+  justify-content: center;
+  align-items: start;
+  gap: 0.9rem 1.2rem;
+}
+
+.tretigis-marcador {
+  grid-area: marcador;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 6rem;
+}
+
+.tretigis-dada {
+  display: flex;
+  flex-direction: column;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--vora);
+  border-radius: 0.5rem;
+  background: var(--superficie);
+}
+
+.tretigis-dada span {
+  color: var(--text-suau);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.tretigis-dada strong {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tretigis-seguent .tile {
+  width: 2.2rem;
+  height: 2.85rem;
+  margin-top: 0.25rem;
+  font-size: 1.15rem;
+}
+
+.tretigis-tauler-embolcall {
+  grid-area: tauler;
+  position: relative;
+}
+
+.tretigis-tauler {
+  display: grid;
+  grid-auto-rows: var(--cel);
+  padding: 4px;
+  border: 3px solid var(--feltre-vora);
+  border-radius: 0.6rem;
+  background: radial-gradient(circle at 50% 30%, var(--feltre-1), var(--feltre-2) 70%, var(--feltre-3));
+  box-shadow: inset 0 0 18px rgb(0 0 0 / 0.35);
+  /* El dit llisca les fitxes, no la pàgina. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tretigis-cel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cel);
+  height: var(--cel);
+  cursor: pointer;
+}
+
+.tretigis-cel.columna {
+  background: rgb(255 255 255 / 0.05);
+}
+
+.tretigis-cel.desti::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 2px dashed rgb(255 255 255 / 0.55);
+  border-radius: 0.35rem;
+  pointer-events: none;
+}
+
+.tretigis .tretigis-fitxa {
+  width: calc(var(--cel) - 4px);
+  height: calc(var(--cel) - 4px);
+  font-size: calc(var(--cel) * 0.48);
+  border-radius: 0.35rem;
+  pointer-events: none;
+  transition: transform 0.12s ease;
+}
+
+.tretigis-fitxa.triada {
+  outline: 3px solid #facc15;
+  outline-offset: 1px;
+  transform: scale(1.06);
+  z-index: 1;
+}
+
+.tretigis-fitxa.cau {
+  box-shadow:
+    0 4px 10px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.8);
+}
+
+.tretigis-fitxa.esborra {
+  animation: tretigis-esborra 0.28s ease-in forwards;
+}
+
+@keyframes tretigis-esborra {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  40% {
+    transform: scale(1.15);
+    filter: brightness(1.6);
+  }
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+/* On es posarà la fitxa que cau. */
+.tretigis-fantasma {
+  width: calc(var(--cel) - 8px);
+  height: calc(var(--cel) - 8px);
+  border: 2px dashed rgb(255 255 255 / 0.4);
+  border-radius: 0.35rem;
+}
+
+.tretigis-cadena {
+  position: absolute;
+  top: 35%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #facc15;
+  font-size: 2.6rem;
+  font-weight: 800;
+  text-shadow: 0 2px 6px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+
+.tretigis-capa {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: 0.6rem;
+  background: rgb(10 30 22 / 0.86);
+  color: #fff;
+  text-align: center;
+}
+
+.tretigis-capa h3 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.tretigis-capa p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.tretigis-capa kbd {
+  padding: 0 0.3rem;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 0.25rem;
+  font-family: inherit;
+}
+
+.tretigis-capa-botons {
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.tretigis-controls {
+  grid-area: controls;
+  display: none;
+  justify-content: center;
+  gap: 0.8rem;
+}
+
+.tretigis-fletxa {
+  min-width: 4.5rem;
+  min-height: 3.4rem;
+  font-size: 1.5rem;
+  touch-action: manipulation;
+}
+
+.tretigis-baixa {
+  min-width: 3.4rem;
+  background: var(--superficie);
+  color: var(--text);
+  border-color: var(--vora);
+}
+
+.tretigis-nomes-mobil {
+  display: none;
+}
+
+/* Amb el dit: els botons de sota per moure la fitxa que cau. */
+@media (pointer: coarse) {
+  .tretigis-controls {
+    display: flex;
+  }
+  .tretigis-nomes-mobil {
+    display: block;
+  }
+  .tretigis-nomes-ordinador {
+    display: none;
+  }
+}
+
+/* Al mòbil, el marcador va a dalt, en una fila, i la graella ocupa l'ample. */
+@media (max-width: 40rem) {
+  .tretigis {
+    --cel: min(3.4rem, calc((100vw - 1.5rem) / 6), calc((100dvh - 17rem) / 10));
+  }
+  .tretigis-joc {
+    grid-template-columns: auto;
+    grid-template-areas:
+      'marcador'
+      'tauler'
+      'controls';
+    gap: 0.6rem;
+  }
+  .tretigis-marcador {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  .tretigis-dada {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.5rem;
+  }
+  .tretigis-dada strong {
+    font-size: 1.05rem;
+  }
+  .tretigis-seguent .tile {
+    width: 1.6rem;
+    height: 2rem;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+}

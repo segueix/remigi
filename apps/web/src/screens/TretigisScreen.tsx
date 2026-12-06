@@ -1,0 +1,569 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { NumberTile } from '@remigi/core';
+import { ColorShape } from '../components/TileView';
+import {
+  COLS,
+  MAX_NUMBER,
+  ROWS,
+  SPAWN_COL,
+  applyGravity,
+  areAdjacent,
+  cloneGrid,
+  emptyGrid,
+  fallInterval,
+  findMatches,
+  findTile,
+  inside,
+  landingRow,
+  levelFor,
+  randomTile,
+  stepPoints,
+  swapTiles,
+  type Grid,
+  type Pos,
+} from '../tretigis/tretigis';
+
+interface Props {
+  onHome(): void;
+}
+
+const RECORD_KEY = 'remigi:tretigis:record';
+/** Quant es veuen les fitxes que desapareixen abans de treure-les. */
+const CLEAR_MS = 280;
+/** A partir de quants píxels un toc es llegeix com a lliscar el dit. */
+const SWIPE_PX = 18;
+
+type Phase = 'ready' | 'falling' | 'resolving' | 'paused' | 'over';
+
+interface Falling {
+  tile: NumberTile;
+  row: number;
+  col: number;
+}
+
+interface State {
+  grid: Grid;
+  falling: Falling | null;
+  next: NumberTile;
+  score: number;
+  cleared: number;
+  phase: Phase;
+  /** Fase on es tornarà en treure la pausa. */
+  resumeTo: Phase;
+  /** Les fitxes que estan a punt de desaparèixer (s'il·luminen). */
+  clearing: Set<string>;
+  /** La fitxa triada per moure, pel seu identificador: la segueix encara que caigui. */
+  selected: string | null;
+  /** L'última cadena: «×2», «×3»... es mostra un moment. */
+  chain: number;
+}
+
+function readRecord(): number {
+  try {
+    return Number(localStorage.getItem(RECORD_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveRecord(score: number): void {
+  try {
+    localStorage.setItem(RECORD_KEY, String(score));
+  } catch {
+    /* sense desar: el rècord només dura la sessió */
+  }
+}
+
+function freshState(): State {
+  return {
+    grid: emptyGrid(),
+    falling: null,
+    next: randomTile(),
+    score: 0,
+    cleared: 0,
+    phase: 'ready',
+    resumeTo: 'falling',
+    clearing: new Set(),
+    selected: null,
+    chain: 0,
+  };
+}
+
+/** Una fitxa del Remigi dins d'una casella, amb el mateix aspecte que a la partida. */
+function TretigisTile({ tile, className }: { tile: NumberTile; className?: string }) {
+  return (
+    <span className={`tile tile-${tile.color} tretigis-fitxa${className ? ` ${className}` : ''}`}>
+      {tile.value}
+      <ColorShape color={tile.color} />
+    </span>
+  );
+}
+
+const COLOR_NAMES: Record<NumberTile['color'], string> = {
+  red: 'vermell',
+  blue: 'blau',
+  black: 'negre',
+  orange: 'groc',
+};
+
+/**
+ * Tretigis: les fitxes del Remigi cauen d'una en una i s'han de fer trios i
+ * escales de tres, en horitzontal o en vertical. A l'ordinador la fitxa que
+ * cau es mou amb les fletxes, i les ja posades es mouen clicant-ne una i
+ * després la del costat. Al mòbil, tocant (o lliscant) una fitxa cap a la del
+ * costat, i amb els botons de sota per a la que cau.
+ */
+export function TretigisScreen({ onHome }: Props) {
+  const state = useRef<State>(freshState());
+  const [, setVersion] = useState(0);
+  const [record, setRecord] = useState(readRecord);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointer = useRef<{ pos: Pos; x: number; y: number; id: number } | null>(null);
+
+  const render = useCallback(() => setVersion((v) => v + 1), []);
+  const s = state.current;
+  const level = levelFor(s.cleared);
+
+  const finish = useCallback(() => {
+    const current = state.current;
+    current.phase = 'over';
+    current.falling = null;
+    current.selected = null;
+    if (current.score > readRecord()) {
+      saveRecord(current.score);
+      setRecord(current.score);
+    }
+  }, []);
+
+  /** Treu una fitxa nova per dalt; si la casella ja és plena, s'ha acabat. */
+  const spawn = useCallback(() => {
+    const current = state.current;
+    if (current.grid[0]![SPAWN_COL]) {
+      finish();
+      return;
+    }
+    current.falling = { tile: current.next, row: 0, col: SPAWN_COL };
+    current.next = randomTile();
+    current.phase = 'falling';
+  }, [finish]);
+
+  /**
+   * Treu els trios i les escales, un pas de la cadena cada vegada (perquè es
+   * vegi què desapareix), i després continua: amb la fitxa que queia, si n'hi
+   * havia, o amb una de nova.
+   */
+  const resolve = useCallback(
+    (chain = 1) => {
+      const current = state.current;
+      const matches = findMatches(current.grid);
+      if (matches.length === 0) {
+        if (current.falling) current.phase = 'falling';
+        else spawn();
+        // Si la fitxa triada ha desaparegut, ja no n'hi ha cap de triada.
+        if (current.selected && !findTile(current.grid, current.selected)) current.selected = null;
+        render();
+        return;
+      }
+      current.phase = 'resolving';
+      current.chain = chain;
+      current.clearing = new Set(matches.map(({ row, col }) => current.grid[row]![col]!.id));
+      render();
+      timer.current = setTimeout(() => {
+        const next = cloneGrid(current.grid);
+        for (const { row, col } of matches) next[row]![col] = null;
+        current.grid = applyGravity(next);
+        current.score += stepPoints(matches.length, chain);
+        current.cleared += matches.length;
+        current.clearing = new Set();
+        resolve(chain + 1);
+      }, CLEAR_MS);
+    },
+    [render, spawn],
+  );
+
+  /** La fitxa que cau toca a baix: es queda a la graella i es miren les combinacions. */
+  const land = useCallback(() => {
+    const current = state.current;
+    const falling = current.falling;
+    if (!falling) return;
+    current.grid = cloneGrid(current.grid);
+    current.grid[falling.row]![falling.col] = falling.tile;
+    current.falling = null;
+    resolve();
+  }, [resolve]);
+
+  const stepDown = useCallback(
+    (manual: boolean) => {
+      const current = state.current;
+      const falling = current.falling;
+      if (current.phase !== 'falling' || !falling) return;
+      if (falling.row + 1 < ROWS && !current.grid[falling.row + 1]![falling.col]) {
+        current.falling = { ...falling, row: falling.row + 1 };
+        if (manual) current.score += 1;
+        render();
+      } else {
+        land();
+      }
+    },
+    [land, render],
+  );
+
+  const moveFalling = useCallback(
+    (dx: number) => {
+      const current = state.current;
+      const falling = current.falling;
+      if (current.phase !== 'falling' || !falling) return;
+      const col = falling.col + dx;
+      if (col < 0 || col >= COLS || current.grid[falling.row]![col]) return;
+      current.falling = { ...falling, col };
+      render();
+    },
+    [render],
+  );
+
+  const drop = useCallback(() => {
+    const current = state.current;
+    const falling = current.falling;
+    if (current.phase !== 'falling' || !falling) return;
+    const row = landingRow(current.grid, falling.col, falling.row);
+    current.score += 2 * (row - falling.row);
+    current.falling = { ...falling, row };
+    land();
+  }, [land]);
+
+  /** Mou la fitxa de `from` a la casella veïna `to` i la deixa triada per continuar movent-la. */
+  const swap = useCallback(
+    (from: Pos, to: Pos) => {
+      const current = state.current;
+      if (current.phase !== 'falling') return false;
+      const tile = current.grid[from.row]?.[from.col];
+      if (!tile || !inside(current.grid, to)) return false;
+      const falling = current.falling;
+      // No es pot posar cap fitxa damunt (o a sobre) de la que cau.
+      if (falling && to.col === falling.col && to.row <= falling.row) return false;
+      const next = swapTiles(current.grid, from, to);
+      if (!next) return false;
+      current.grid = next;
+      current.selected = tile.id;
+      resolve();
+      return true;
+    },
+    [resolve],
+  );
+
+  const start = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    state.current = freshState();
+    spawn();
+    render();
+  }, [render, spawn]);
+
+  const togglePause = useCallback(() => {
+    const current = state.current;
+    if (current.phase === 'paused') {
+      current.phase = current.resumeTo;
+      if (current.phase === 'resolving') resolve(current.chain || 1);
+    } else if (current.phase === 'falling' || current.phase === 'resolving') {
+      if (timer.current) clearTimeout(timer.current);
+      current.resumeTo = current.phase;
+      current.clearing = new Set();
+      current.phase = 'paused';
+    }
+    render();
+  }, [render, resolve]);
+
+  /* La fitxa baixa sola, cada vegada més de pressa. */
+  useEffect(() => {
+    if (s.phase !== 'falling') return;
+    const id = setInterval(() => stepDown(false), fallInterval(level));
+    return () => clearInterval(id);
+  }, [s.phase, level, stepDown]);
+
+  /* Res no queda corrent en sortir. */
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  /* Si es canvia de pestanya o d'app, es posa en pausa. */
+  useEffect(() => {
+    const onHidden = () => {
+      const phase = state.current.phase;
+      if (document.hidden && (phase === 'falling' || phase === 'resolving')) togglePause();
+    };
+    document.addEventListener('visibilitychange', onHidden);
+    return () => document.removeEventListener('visibilitychange', onHidden);
+  }, [togglePause]);
+
+  /* Les tecles: fletxes per a la fitxa que cau, espai per deixar-la anar, P per a la pausa. */
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const phase = state.current.phase;
+      switch (event.key) {
+        case 'ArrowLeft':
+          moveFalling(-1);
+          break;
+        case 'ArrowRight':
+          moveFalling(1);
+          break;
+        case 'ArrowDown':
+          stepDown(true);
+          break;
+        case ' ':
+        case 'ArrowUp':
+          if (phase === 'ready' || phase === 'over') {
+            if (event.key === ' ') start();
+          } else {
+            drop();
+          }
+          break;
+        case 'p':
+        case 'P':
+          togglePause();
+          break;
+        case 'Escape':
+          if (state.current.selected) {
+            state.current.selected = null;
+            render();
+          } else return;
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drop, moveFalling, render, start, stepDown, togglePause]);
+
+  /* ---------- Clic i tacte sobre la graella ---------- */
+
+  function cellAt(event: React.PointerEvent): Pos | null {
+    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-fila]');
+    if (!target) return null;
+    return { row: Number(target.dataset.fila), col: Number(target.dataset.col) };
+  }
+
+  function onPointerDown(event: React.PointerEvent) {
+    if (state.current.phase !== 'falling') return;
+    const pos = cellAt(event);
+    if (!pos) return;
+    pointer.current = { pos, x: event.clientX, y: event.clientY, id: event.pointerId };
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+  }
+
+  function onPointerUp(event: React.PointerEvent) {
+    const down = pointer.current;
+    pointer.current = null;
+    if (!down || down.id !== event.pointerId) return;
+    const current = state.current;
+    if (current.phase !== 'falling') return;
+    const dx = event.clientX - down.x;
+    const dy = event.clientY - down.y;
+    const tile = current.grid[down.pos.row]![down.pos.col];
+
+    // Lliscar el dit (o arrossegar) sobre una fitxa: es mou cap a aquell costat.
+    if (tile && Math.max(Math.abs(dx), Math.abs(dy)) >= SWIPE_PX) {
+      const to =
+        Math.abs(dx) > Math.abs(dy)
+          ? { row: down.pos.row, col: down.pos.col + Math.sign(dx) }
+          : { row: down.pos.row + Math.sign(dy), col: down.pos.col };
+      swap(down.pos, to);
+      return;
+    }
+
+    // Un toc: tria la fitxa, o mou la triada a la casella del costat.
+    const selectedAt = current.selected ? findTile(current.grid, current.selected) : null;
+    if (selectedAt && areAdjacent(selectedAt, down.pos)) {
+      if (swap(selectedAt, down.pos)) return;
+    }
+    current.selected = tile && tile.id !== current.selected ? tile.id : null;
+    render();
+  }
+
+  /* ---------- Pintat ---------- */
+
+  const selectedAt = s.selected ? findTile(s.grid, s.selected) : null;
+  const falling = s.falling;
+  const ghostRow = falling ? landingRow(s.grid, falling.col, falling.row) : -1;
+  const cells = [];
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const tile = s.grid[row]![col];
+      const isFalling = falling && falling.row === row && falling.col === col;
+      const isGhost = falling && !isFalling && falling.col === col && ghostRow === row;
+      const isTarget = selectedAt !== null && areAdjacent(selectedAt, { row, col });
+      const classes = ['tretigis-cel'];
+      if (isTarget) classes.push('desti');
+      if (falling && falling.col === col && row <= ghostRow) classes.push('columna');
+      let content = null;
+      if (isFalling) {
+        content = <TretigisTile tile={falling.tile} className="cau" />;
+      } else if (tile) {
+        const extra = [];
+        if (tile.id === s.selected) extra.push('triada');
+        if (s.clearing.has(tile.id)) extra.push('esborra');
+        content = <TretigisTile tile={tile} className={extra.join(' ')} />;
+      } else if (isGhost) {
+        content = <span className="tretigis-fantasma" aria-hidden="true" />;
+      }
+      cells.push(
+        <div
+          key={`${row}-${col}`}
+          className={classes.join(' ')}
+          data-fila={row}
+          data-col={col}
+          role="gridcell"
+          aria-selected={tile?.id === s.selected}
+          aria-label={
+            isFalling
+              ? `Cau: ${falling.tile.value} ${COLOR_NAMES[falling.tile.color]}`
+              : tile
+                ? `${tile.value} ${COLOR_NAMES[tile.color]}`
+                : 'Buida'
+          }
+        >
+          {content}
+        </div>,
+      );
+    }
+  }
+
+  const playing = s.phase === 'falling' || s.phase === 'resolving';
+
+  return (
+    <section className="tretigis">
+      <div className="row mode-cap tretigis-cap">
+        <h2>Tretigis</h2>
+        <button type="button" className="secondary" onClick={onHome}>
+          ← Inici
+        </button>
+      </div>
+
+      <div className="tretigis-joc">
+        <div className="tretigis-marcador" aria-live="polite">
+          <div className="tretigis-dada">
+            <span>Punts</span>
+            <strong>{s.score}</strong>
+          </div>
+          <div className="tretigis-dada">
+            <span>Nivell</span>
+            <strong>{level}</strong>
+          </div>
+          <div className="tretigis-dada">
+            <span>Rècord</span>
+            <strong>{Math.max(record, s.score)}</strong>
+          </div>
+          <div className="tretigis-dada tretigis-seguent">
+            <span>Següent</span>
+            <TretigisTile tile={s.next} />
+          </div>
+          <button
+            type="button"
+            className="secondary tretigis-pausa"
+            onClick={togglePause}
+            disabled={!playing && s.phase !== 'paused'}
+          >
+            {s.phase === 'paused' ? 'Continua' : 'Pausa'}
+          </button>
+        </div>
+
+        <div className="tretigis-tauler-embolcall">
+          <div
+            className="tretigis-tauler"
+            role="grid"
+            aria-label="Graella del Tretigis"
+            style={{ gridTemplateColumns: `repeat(${COLS}, var(--cel))` }}
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
+            onPointerCancel={() => (pointer.current = null)}
+          >
+            {cells}
+          </div>
+          {s.phase === 'resolving' && s.chain > 1 && <div className="tretigis-cadena">×{s.chain}</div>}
+
+          {s.phase === 'ready' && (
+            <div className="tretigis-capa">
+              <h3>Tretigis</h3>
+              <p>
+                Les fitxes cauen d’una en una. Fes <strong>trios</strong> (el mateix número en tres colors) o{' '}
+                <strong>escales</strong> (tres números seguits del mateix color), en horitzontal o en vertical, i
+                desapareixen.
+              </p>
+              <p className="tretigis-nomes-ordinador">
+                Mou la fitxa que cau amb <kbd>←</kbd> <kbd>→</kbd>, baixa-la amb <kbd>↓</kbd> i deixa-la anar amb{' '}
+                <kbd>espai</kbd>. Clica una fitxa posada i després la del costat per intercanviar-les.
+              </p>
+              <p className="tretigis-nomes-mobil">
+                Mou la fitxa que cau amb els botons de sota. Per intercanviar dues fitxes posades, llisca’n una cap
+                a la del costat o toca-les una rere l’altra.
+              </p>
+              <p className="small">Fitxes de l’1 al {MAX_NUMBER} en quatre colors.</p>
+              <button type="button" onClick={start}>
+                Comença
+              </button>
+            </div>
+          )}
+          {s.phase === 'paused' && (
+            <div className="tretigis-capa">
+              <h3>En pausa</h3>
+              <button type="button" onClick={togglePause}>
+                Continua
+              </button>
+            </div>
+          )}
+          {s.phase === 'over' && (
+            <div className="tretigis-capa" role="dialog" aria-label="Fi de la partida">
+              <h3>S’ha omplert!</h3>
+              <p>
+                <strong>{s.score}</strong> punts · {s.cleared} fitxes eliminades
+              </p>
+              {s.score > 0 && s.score >= record && <p>🏆 Nou rècord!</p>}
+              <div className="row tretigis-capa-botons">
+                <button type="button" onClick={start}>
+                  Torna-hi
+                </button>
+                <button type="button" className="secondary" onClick={onHome}>
+                  Inici
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="tretigis-controls" aria-label="Mou la fitxa que cau">
+          <button
+            type="button"
+            className="tretigis-fletxa"
+            onClick={() => moveFalling(-1)}
+            disabled={s.phase !== 'falling'}
+            aria-label="Mou la fitxa a l’esquerra"
+          >
+            ◀
+          </button>
+          <button
+            type="button"
+            className="tretigis-fletxa tretigis-baixa"
+            onClick={drop}
+            disabled={s.phase !== 'falling'}
+            aria-label="Deixa anar la fitxa"
+          >
+            ▼
+          </button>
+          <button
+            type="button"
+            className="tretigis-fletxa"
+            onClick={() => moveFalling(1)}
+            disabled={s.phase !== 'falling'}
+            aria-label="Mou la fitxa a la dreta"
+          >
+            ▶
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
