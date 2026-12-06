@@ -242,3 +242,46 @@ export function starRanking(
   }
   return placed;
 }
+
+/**
+ * La classificació del Tretigis (`tretigis/{uid}`): la millor puntuació que
+ * ha fet mai cada jugador. Només puja: una partida pitjor no la toca.
+ */
+export interface TretigisEntry {
+  alias: string;
+  best: number;
+}
+
+/** El màxim que s'accepta (el mateix que `firestore.rules`). */
+export const TRETIGIS_MAX = 100_000_000;
+
+export function tretigisEntry(best: number, alias: string): TretigisEntry {
+  return { alias: cleanAlias(alias), best: Math.max(0, Math.min(Math.floor(best), TRETIGIS_MAX)) };
+}
+
+export function parseTretigisEntry(value: unknown): TretigisEntry | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  if (typeof v.alias !== 'string' || !isCount(v.best, TRETIGIS_MAX)) return null;
+  return { alias: cleanAlias(v.alias), best: v.best };
+}
+
+/**
+ * La classificació del Tretigis, de més a menys punts (sense els que en tenen
+ * zero). Si no hi ets però tens rècord, la teva fila va a sota, separada.
+ */
+export function tretigisRanking(
+  rows: readonly { id: string; data: unknown }[],
+  you: string | null,
+  mine: TretigisEntry | null = null,
+): RankRow<TretigisEntry>[] {
+  const parsed = rows
+    .map(({ id, data }) => ({ id, entry: parseTretigisEntry(data) }))
+    .filter((row): row is { id: string; entry: TretigisEntry } => row.entry !== null && row.entry.best > 0)
+    .sort((a, b) => b.entry.best - a.entry.best);
+  const placed = placeRows(parsed, (e) => -e.best, you).slice(0, RANKING_SIZE);
+  if (you && mine && mine.best > 0 && !placed.some((row) => row.you)) {
+    placed.push({ id: you, place: 0, entry: mine, you: true, gap: true });
+  }
+  return placed;
+}

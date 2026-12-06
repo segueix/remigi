@@ -13,7 +13,7 @@ import {
   type DailyState,
 } from '../dia/daily';
 import { whatsappUrl } from '../lliga/champion';
-import { DiaRanking } from './DiaRanking';
+import { DiaRanking, type RankingTab } from './DiaRanking';
 
 interface Props {
   state: DailyState;
@@ -23,6 +23,8 @@ interface Props {
   rankingVersion: number;
   onPlay(): void;
   onHome(): void;
+  /** La pestanya del rànquing que s'obre (des del Tretigis, la seva). */
+  rankingTab?: RankingTab;
 }
 
 /**
@@ -30,7 +32,7 @@ interface Props {
  * teu resultat amb el botó de compartir-lo («Em superes?»); i el rànquing.
  * (Per jugar-la, el bàner de l'inici porta directament a la partida.)
  */
-export function DiaScreen({ state, today, playerName, rankingVersion, onPlay, onHome }: Props) {
+export function DiaScreen({ state, today, playerName, rankingVersion, onPlay, onHome, rankingTab }: Props) {
   const todayResult = resultFor(state, today);
 
   return (
@@ -64,6 +66,7 @@ export function DiaScreen({ state, today, playerName, rankingVersion, onPlay, on
         mine={todayResult}
         mineYesterday={resultFor(state, previousDay(today))}
         version={rankingVersion}
+        initialTab={rankingTab}
       />
     </section>
   );

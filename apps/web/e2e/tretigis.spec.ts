@@ -39,3 +39,17 @@ test('el Tretigis s’obre des de l’inici i s’hi pot moure una fitxa posada'
   // La fitxa moguda continua triada per seguir-la movent.
   await expect(b).toHaveAttribute('aria-selected', 'true');
 });
+
+test('el bàner del Tretigis mostra el rècord i porta a la seva classificació', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('remigi:tretigis:record', '1240'));
+  await page.goto('./');
+  const banner = page.locator('.tretigis-banner');
+  await expect(banner).toContainText('El teu rècord: 1.240 punts');
+  await expect(banner.getByRole('button', { name: 'Tretigis', exact: true })).toContainText('Supera’l');
+  await banner.getByRole('button', { name: 'Classificació del Tretigis' }).click();
+  await expect(page.getByRole('tab', { name: 'Tretigis' })).toHaveAttribute('aria-selected', 'true');
+  // Des de la partida del dia, en canvi, s'obre la pestanya d'avui.
+  await page.getByRole('button', { name: '← Inici' }).click();
+  await page.getByRole('button', { name: 'Classificació', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Avui' })).toHaveAttribute('aria-selected', 'true');
+});

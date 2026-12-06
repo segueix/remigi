@@ -94,7 +94,7 @@ test('l’enllaç compartit obre directament la partida del dia; a dalt de l’i
   await expect(page.locator('.inici-faristol .inici-google')).toHaveText('Entra amb Google');
 });
 
-test('el bàner explica com funciona i porta a la classificació (avui, ahir, setmana, mes, ratxes i estrelles)', async ({ page }) => {
+test('el bàner explica com funciona i porta a la classificació (avui, ahir, setmana, mes, ratxes, estrelles i Tretigis)', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('e2e:net')) return;
     localStorage.clear();
@@ -107,9 +107,9 @@ test('el bàner explica com funciona i porta a la classificació (avui, ahir, se
   await expect(page.locator('#dia-info')).toContainText('sense rellotge');
   await info.click();
   await expect(page.locator('#dia-info')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Classificació' }).click();
+  await page.getByRole('button', { name: 'Classificació', exact: true }).click();
   await expect(page.locator('.dia h2')).toContainText('Partida del dia #');
-  await expect(page.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'Setmana', 'Mes', 'Ratxes', 'Estrelles']);
+  await expect(page.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'Setmana', 'Mes', 'Ratxes', 'Estrelles', 'Tretigis']);
   // La classificació d'estrelles explica que es guanyen amb els jeroglífics de la TV.
   await page.getByRole('tab', { name: 'Estrelles' }).click();
   await expect(page.locator('.dia-ranking-nota')).toContainText('jeroglífics');

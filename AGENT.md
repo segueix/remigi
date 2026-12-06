@@ -4344,3 +4344,26 @@ a Chromium, amb 30 fitxes visibles en vertical i en apaïsat als dos reptes.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test`,
 `e2e/tretigis.spec.ts` i `e2e/tv.spec.ts` a Chromium, a l'escriptori i al mòbil.
+
+### Tretigis: classificació, línies de quatre i bàner de l'inici ✅ Feta (2026-12-06)
+
+- [x] Decisió: els trios continuen sent de tres. Exigir els quatre colors en
+      línia (0,04 % de quatre fitxes a l'atzar, contra l'1,04 % d'un trio) el
+      faria gairebé injugable. El grup complet de quatre colors i l'escala de
+      quatre donen 50 punts de bonificació (×cadena), amb l'avís «Quatre!».
+- [x] Classificació del Tretigis: pestanya nova als rànquings amb la millor
+      puntuació de cada jugador (`tretigis/{uid}`), que només puja. Sincronia
+      a `cloud/tretigisSync.ts`; regles noves a `firestore.rules`.
+- [x] Bàner del Tretigis a baix de l'inici (substitueix el botó petit): graella
+      en miniatura animada, rècord propi i accés a la classificació.
+- [x] Proves: unitàries (bonificació, classificació) i `e2e/tretigis.spec.ts`;
+      `e2e/dia.spec.ts` compta la pestanya nova.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i proves de
+navegador del Tretigis, la partida del dia i l'inici, a l'escriptori i al mòbil.
+
+### Problemes trobats
+
+- [2026-12-06] Cal publicar `firestore.rules` a la consola de Firebase perquè
+  funcioni la classificació del Tretigis (l'agent no hi té accés). Fins
+  aleshores la pestanya no carrega i el rècord queda només a l'aparell.

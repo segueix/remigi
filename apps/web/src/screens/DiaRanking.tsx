@@ -6,6 +6,7 @@ import {
   fetchStarRanking,
   fetchStreakRanking,
   fetchStreakRecord,
+  fetchTretigisRanking,
   type DayView,
   type PeriodView,
 } from '../cloud/firebase';
@@ -25,19 +26,25 @@ import {
   starEntry,
   starRanking,
   streakRanking,
+  tretigisEntry,
+  tretigisRanking,
   type DayEntry,
   type PlayerEntry,
   type RankRow,
   type StarEntry,
   type StreakRecord,
+  type TretigisEntry,
 } from '../cloud/ranking';
 import { safeStorage } from '../musica/useMusicPrefs';
 import { loadStars, saveStars } from '../tv/stars';
 import { syncStars } from '../cloud/starSync';
+import { syncTretigis } from '../cloud/tretigisSync';
+import { readRecord, saveRecord } from '../tretigis/record';
 import { useCloudContext } from '../cloud/useCloud';
 import { previousDay, resultText, type DailyResult } from '../dia/daily';
 
-type Tab = 'avui' | 'ahir' | 'setmana' | 'mes' | 'ratxes' | 'estrelles';
+export type RankingTab = 'avui' | 'ahir' | 'setmana' | 'mes' | 'ratxes' | 'estrelles' | 'tretigis';
+type Tab = RankingTab;
 
 type Load<T> = { state: 'carregant' } | { state: 'error' } | { state: 'fet'; rows: RankRow<T>[] };
 
@@ -51,6 +58,8 @@ interface Props {
   mineYesterday?: DailyResult | null;
   /** Canvia quan hi ha un resultat nou pujat: es torna a carregar. */
   version: number;
+  /** La pestanya que s'obre (per defecte, la d'avui). */
+  initialTab?: RankingTab;
 }
 
 /**
@@ -61,9 +70,10 @@ interface Props {
  * guanyades seguides.
  * Per sortir-hi cal entrar amb Google (a dalt de l'inici); per mirar-los, no.
  */
-export function DiaRanking({ today, alias, mine = null, mineYesterday = null, version }: Props) {
+export function DiaRanking({ today, alias, mine = null, mineYesterday = null, version, initialTab = 'avui' }: Props) {
   const cloud = useCloudContext();
-  const [tab, setTab] = useState<Tab>('avui');
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const [tretigis, setTretigis] = useState<Load<TretigisEntry>>({ state: 'carregant' });
   const [day, setDay] = useState<Load<DayEntry>>({ state: 'carregant' });
   const [streaks, setStreaks] = useState<Load<PlayerEntry>>({ state: 'carregant' });
   const [stars, setStars] = useState<Load<StarEntry>>({ state: 'carregant' });
@@ -108,6 +118,19 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
           setPeriodMeta(view.meta);
         })
         .catch(() => !cancelled && setPeriod({ state: 'error' }));
+    } else if (tab === 'tretigis') {
+      setTretigis({ state: 'carregant' });
+      setRecord(null);
+      const local = readRecord();
+      // Amb el compte, primer s'hi puja el rècord pendent (si falla, es mira igual).
+      (uid ? syncTretigis(uid, alias, local).catch(() => local) : Promise.resolve(local))
+        .then(async (best) => {
+          saveRecord(best);
+          const rows = await fetchTretigisRanking();
+          return tretigisRanking(rows, uid, uid ? tretigisEntry(best, alias) : null);
+        })
+        .then((rows) => !cancelled && setTretigis({ state: 'fet', rows }))
+        .catch(() => !cancelled && setTretigis({ state: 'error' }));
     } else if (tab === 'estrelles') {
       setStars({ state: 'carregant' });
       setRecord(null);
@@ -152,6 +175,7 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
               ['mes', 'Mes'],
               ['ratxes', 'Ratxes'],
               ['estrelles', 'Estrelles'],
+              ['tretigis', 'Tretigis'],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -190,6 +214,21 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
             good={() => true}
           />
           <PeriodNote meta={periodMeta} today={today} />
+        </>
+      ) : tab === 'tretigis' ? (
+        <>
+          <p className="muted small dia-ranking-nota" role="note">
+            🧩 La millor partida de cada jugador al Tretigis. Només canvia quan en fas una de millor. Per sortir a la
+            classificació cal entrar amb Google.
+          </p>
+          <RankList
+            load={tretigis}
+            empty="Encara no hi ha ningú al Tretigis. Juga-hi des de l’inici i posa el primer rècord!"
+            column="Punts"
+            value={(e) => e.best.toLocaleString('ca')}
+            label={(e) => `${e.best} punts al Tretigis`}
+            good={() => true}
+          />
         </>
       ) : tab === 'estrelles' ? (
         <>

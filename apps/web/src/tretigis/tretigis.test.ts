@@ -5,6 +5,8 @@ import {
   MAX_NUMBER,
   ROWS,
   applyGravity,
+  countBonusLines,
+  stepPoints,
   emptyGrid,
   fallInterval,
   findMatches,
@@ -78,6 +80,37 @@ describe('Tretigis: combinacions', () => {
     put(g, 2, 0, t('red', 1));
     put(g, 0, 0, t('red', 3));
     expect(findMatches(g)).toEqual([]);
+  });
+});
+
+describe('Tretigis: línies de quatre', () => {
+  it('el trio dels quatre colors i l’escala de quatre donen bonificació; un trio normal, no', () => {
+    const g = grid4();
+    put(g, 3, 0, t('red', 3));
+    put(g, 3, 1, t('blue', 3));
+    put(g, 3, 2, t('orange', 3));
+    put(g, 3, 3, t('black', 3));
+    put(g, 0, 0, t('blue', 6));
+    put(g, 1, 0, t('blue', 5));
+    put(g, 2, 0, t('blue', 4));
+    expect(countBonusLines(g)).toBe(1);
+    g[3]![0] = t('blue', 3);
+    expect(countBonusLines(g)).toBe(1); // ara l'escala 6-5-4-3 en vertical, i a baix ja no hi ha quatre colors
+    g[0]![0] = t('red', 6);
+    expect(countBonusLines(g)).toBe(0);
+  });
+
+  it('cada línia de quatre val 50 punts més, també multiplicats per la cadena', () => {
+    expect(stepPoints(4, 1, 1)).toBe(90);
+    expect(stepPoints(4, 2, 1)).toBe(180);
+    expect(resolveAll((() => {
+      const g = grid4();
+      put(g, 3, 0, t('red', 2));
+      put(g, 3, 1, t('blue', 2));
+      put(g, 3, 2, t('orange', 2));
+      put(g, 3, 3, t('black', 2));
+      return g;
+    })())[0]!.points).toBe(90);
   });
 });
 

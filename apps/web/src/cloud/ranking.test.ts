@@ -116,3 +116,29 @@ describe('streakRecord', () => {
     expect(streakRecord([], '2026-12-01')).toBeNull();
   });
 });
+
+describe('classificació del Tretigis', () => {
+  it('ordena per millor puntuació, treu els zeros i les fitxes dolentes', async () => {
+    const { tretigisRanking } = await import('./ranking');
+    const rows = tretigisRanking(
+      [
+        { id: 'a', data: { alias: 'Anna', best: 300 } },
+        { id: 'b', data: { alias: 'Biel', best: 900 } },
+        { id: 'c', data: { alias: 'Cesc', best: 0 } },
+        { id: 'd', data: { alias: 'Dani', best: -5 } },
+        { id: 'e', data: { best: 50 } },
+      ],
+      'a',
+    );
+    expect(rows.map((r) => [r.entry.alias, r.place, r.you])).toEqual([
+      ['Biel', 1, false],
+      ['Anna', 2, true],
+    ]);
+  });
+
+  it('si no hi ets però tens rècord, la teva fila va a sota', async () => {
+    const { tretigisRanking, tretigisEntry } = await import('./ranking');
+    const rows = tretigisRanking([{ id: 'b', data: { alias: 'Biel', best: 900 } }], 'me', tretigisEntry(120.7, 'Jo'));
+    expect(rows.at(-1)).toMatchObject({ id: 'me', you: true, gap: true, entry: { alias: 'Jo', best: 120 } });
+  });
+});
