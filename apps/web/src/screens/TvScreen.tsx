@@ -44,7 +44,7 @@ import {
   solutionLine,
   challengeSolvedLine,
   selectHighlights,
-  skipLine,
+  transitionLines,
   summaryIntro,
   summaryScript,
   type Highlights,
@@ -248,11 +248,6 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
             setArchive(loadRevisions(store));
             setSource(null);
           }}
-          onFullGame={
-            source.kind === 'arxiu' && source.mode === 'resum'
-              ? () => setSource({ kind: 'arxiu', entry: source.entry, recording: source.recording, mode: 'sencera' })
-              : undefined
-          }
         />
       </TvErrorBoundary>
     );
@@ -306,9 +301,8 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
         </button>
       </div>
       <p className="muted">
-        Les revisions de les teves partides, amb els comentaris de l’Èlia i en Grau, que expliquen com va
-        anar i quines jugades se t’han escapat. Com al pòquer per la tele, tu veus tots els faristols i ells
-        només el seu.
+        Els moments clau de les teves partides, amb l’Èlia i en Grau. Descobreix les jugades decisives,
+        resol els «Ho veus?» i els jeroglífics, i guanya estrelles.
       </p>
 
       <StarsPanel stars={stars} />
@@ -365,17 +359,9 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
                       <PlayIcon />
                       {preparing === entry.id ? 'Preparant…' : 'Resum'}
                     </button>
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={preparing !== null}
-                      onClick={() => void watch(entry, 'sencera')}
-                    >
-                      Sencera
-                    </button>
                   </>
                 ) : (
-                  <button type="button" className="amb-icona" onClick={() => void watch(entry, 'sencera')}>
+                  <button type="button" className="amb-icona" onClick={() => void watch(entry, 'resum')}>
                     <PlayIcon />
                     Mira-la
                   </button>
@@ -548,12 +534,10 @@ function PlayerBadge({ player }: { player: PlayerState }) {
 function TvViewer({
   source,
   onExit,
-  onFullGame,
   onPuzzleDone,
 }: {
   source: Source;
   onExit(): void;
-  onFullGame?(): void;
   /** Un jeroglífic de la repetició acabat: se n'apunten les estrelles (vegeu `tv/stars.ts`). */
   onPuzzleDone(outcome: PuzzleOutcome, hints: number, kind?: PuzzleKind): StarResult;
 }) {
@@ -576,7 +560,7 @@ function TvViewer({
   /* Al resum, les parades: just després de cada moment destacat. */
   const stops = useMemo(() => (plan ? plan.highlights.indexes.map((index) => index + 1) : []), [plan]);
   /* La frase de l'Èlia després d'un salt del resum (la diu a la posició `at`). */
-  const [jump, setJump] = useState<{ at: number; line: Line } | null>(null);
+  const [jump, setJump] = useState<{ at: number; lines: Line[] } | null>(null);
   /* «Mostra-ho»: acaba abans d'hora la pausa per buscar la jugada. */
   const reveal = useRef(false);
   /*
@@ -841,6 +825,7 @@ function TvViewer({
         offerLineAt,
         solutionLineAt,
         repeatedAt,
+        context.focusId,
       );
       if (!started.current) setPreparing({ done: 0, total: script.length });
       const since = performance.now();
@@ -868,7 +853,7 @@ function TvViewer({
       });
     })();
     return () => controller.abort();
-  }, [plan, source, ensureStep, offerLineAt, solutionLineAt, repeatedAt, puzzleAt, voice]);
+  }, [plan, source, ensureStep, offerLineAt, solutionLineAt, repeatedAt, puzzleAt, voice, context.focusId]);
 
   /* La partida en directe, un cop acabada, també queda gravada a l'arxiu. */
   useEffect(() => {
@@ -918,7 +903,7 @@ function TvViewer({
         plan && position === 0
           ? plan.intro
           : jump && jump.at === position
-            ? [jump.line]
+            ? jump.lines
             : current
               ? commentsAt(position - 1, 'després')
               : [];
@@ -934,8 +919,8 @@ function TvViewer({
           /* calculant (sense anàlisi: ràpid) */
         }
         const to = Math.min(target, steps.current.length);
-        const line = skipLine(plan.states, source.kind === 'arxiu' ? source.recording.moves : [], position, to);
-        setJump(line ? { at: to, line } : null);
+        const lines = transitionLines(plan.states, position, to, context.focusId ?? '', plan.highlights.errors.has(to) && !repeatedAt(to));
+        setJump(lines.length ? { at: to, lines } : null);
         setPosition(to);
         return;
       }
@@ -957,6 +942,11 @@ function TvViewer({
       }
       await say(arrival);
       if (cancelled) return;
+      // També hi ha conversa entre dos moments consecutius: no encadenem reptes sense context.
+      if (plan && next && shown.has(position) && jump?.at !== position) {
+        await say(transitionLines(plan.states, position, position, context.focusId ?? '', plan.highlights.errors.has(position) && !repeatedAt(position)));
+        if (cancelled) return;
+      }
       if (current?.move.type === 'play') {
         const left = turnTiming('jugada').holdPlay - (Date.now() - shownAt);
         if (left > 0) await wait(left);
@@ -1183,7 +1173,7 @@ function TvViewer({
       announcer.current?.cancel();
       setPhase({ kind: 'cap' });
     };
-  }, [playing, position, current, ensureStep, voice, state, plan, shown, jump, source, shouldOffer, offerLineAt, solutionLineAt, repeatedAt, commentsAt]);
+  }, [playing, position, current, ensureStep, voice, state, plan, shown, jump, source, shouldOffer, offerLineAt, solutionLineAt, repeatedAt, commentsAt, context.focusId]);
 
   /*
    * La música de fons: sempre una melodia relaxant de piano, composta de nou
@@ -1371,7 +1361,7 @@ function TvViewer({
 
   const lines =
     caption?.lines ??
-    (plan && position === 0 ? plan.intro : jump && jump.at === position ? [jump.line] : current?.comment.lines ?? []);
+    (plan && position === 0 ? plan.intro : jump && jump.at === position ? jump.lines : current?.comment.lines ?? []);
   const speaking = caption?.speaking ?? null;
   useEffect(() => {
     const box = subtitles.current;
@@ -1536,11 +1526,6 @@ function TvViewer({
 
               <button type="button" onClick={openQuiz}>
                 Fes els jeroglífics d’aquesta partida
-              </button>
-            )}
-            {onFullGame && (
-              <button type="button" className="secondary" onClick={onFullGame}>
-                Mira la partida sencera
               </button>
             )}
           </div>
