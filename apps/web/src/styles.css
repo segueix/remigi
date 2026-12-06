@@ -9493,3 +9493,303 @@ button.amb-icona {
     opacity: 0.18;
   }
 }
+
+/* ---------- RemiCrack ---------- */
+
+.remicrack {
+  /* La casella: cap a l'ample i cap a l'alt de la pantalla (9×9). */
+  --rc-cel: min(4.2rem, calc((100vw - 2rem - 16px) / 9), calc((100dvh - 13rem) / 9));
+  margin: 0 auto;
+}
+
+.app:has(.remicrack) {
+  max-width: none;
+}
+
+.remicrack-cap,
+.remicrack-marcador {
+  max-width: calc(var(--rc-cel) * 9 + 16px);
+  margin-inline: auto;
+}
+
+.remicrack-cap {
+  justify-content: space-between;
+}
+
+.remicrack-marcador {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.remicrack-dada {
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--vora);
+  border-radius: 0.6rem;
+  background: var(--superficie);
+}
+
+.remicrack-dada > span {
+  color: var(--text-suau);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.remicrack-dada > strong {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.remicrack-objectiu {
+  flex: 1;
+  gap: 0.3rem;
+}
+
+.remicrack-objectiu strong {
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.remicrack-barra {
+  position: relative;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vora) 70%, transparent);
+  overflow: hidden;
+}
+
+.remicrack-barra > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #f59e0b, #e11d48);
+  transition: width 0.3s ease;
+}
+
+.remicrack-barra > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--superficie);
+}
+
+.remicrack-embolcall {
+  position: relative;
+  width: max-content;
+  margin: 0 auto;
+}
+
+.remicrack-tauler {
+  display: grid;
+  grid-auto-rows: var(--rc-cel);
+  padding: 5px;
+  border: 3px solid var(--feltre-vora);
+  border-radius: 0.8rem;
+  background: radial-gradient(circle at 50% 30%, var(--feltre-1), var(--feltre-2) 70%, var(--feltre-3));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.remicrack-cel {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 0.5rem;
+}
+
+.remicrack-cel.triada > * {
+  outline: 3px solid #fde047;
+  outline-offset: 1px;
+  transform: scale(1.08);
+}
+
+.remicrack-cel.pista > * {
+  animation: remicrack-pista 0.9s ease-in-out infinite;
+}
+
+.remicrack-cel.esclata > * {
+  animation: remicrack-esclata 0.32s ease-in forwards;
+}
+
+@keyframes remicrack-pista {
+  50% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 3px #fff, 0 0 14px 4px #fde047;
+  }
+}
+
+@keyframes remicrack-esclata {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  40% {
+    transform: scale(1.18);
+    filter: brightness(1.8);
+  }
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+/* Les fitxes: el fons del seu color, el número en blanc i el símbol a la cantonada. */
+.rc-fitxa {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--rc-cel) - 5px);
+  height: calc(var(--rc-cel) - 5px);
+  border-radius: 0.55rem;
+  color: #fff;
+  font-weight: 800;
+  font-size: calc(var(--rc-cel) * 0.5);
+  line-height: 1;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25), inset 0 2px 0 rgb(255 255 255 / 0.35), 0 2px 4px rgb(0 0 0 / 0.35);
+}
+
+.rc-fitxa .rc-num {
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+}
+
+.rc-fitxa .tile-forma {
+  position: absolute;
+  top: 9%;
+  right: 9%;
+  width: 24%;
+  height: 24%;
+  fill: #fff;
+  opacity: 0.9;
+}
+
+.rc-red {
+  background: radial-gradient(circle at 35% 28%, #f2546d, #d0153b 60%, #9f1239);
+}
+
+.rc-blue {
+  background: radial-gradient(circle at 35% 28%, #5b9bff, #1d4ed8 60%, #1e3a8a);
+}
+
+.rc-black {
+  background: radial-gradient(circle at 35% 28%, #6b6b75, #27272a 60%, #09090b);
+}
+
+/* El groc, amb el número blanc vorejat de fosc perquè es llegeixi. */
+.rc-orange {
+  background: radial-gradient(circle at 35% 28%, #fcd34d, #e39b0b 60%, #a16207);
+}
+
+.rc-orange .rc-num {
+  -webkit-text-stroke: 1.5px #5b3a00;
+  paint-order: stroke fill;
+  text-shadow: 0 1px 0 #5b3a00;
+}
+
+/* Els daus: blancs amb els punts liles. */
+.rc-dau {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 6%;
+  box-sizing: border-box;
+  width: calc(var(--rc-cel) - 6px);
+  height: calc(var(--rc-cel) - 6px);
+  padding: 15%;
+  border-radius: 0.6rem;
+  background: linear-gradient(145deg, #ffffff, #e9e3f5);
+  box-shadow: inset 0 -3px 0 rgb(76 29 149 / 0.2), 0 2px 4px rgb(0 0 0 / 0.35);
+}
+
+.rc-dau i {
+  border-radius: 50%;
+}
+
+.rc-dau i.on {
+  background: #7c3aed;
+}
+
+.remicrack-punts {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fde047;
+  font-size: 1.6rem;
+  font-weight: 800;
+  pointer-events: none;
+  animation: remicrack-puja 0.9s ease-out forwards;
+}
+
+@keyframes remicrack-puja {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -20%);
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -120%);
+  }
+}
+
+.remicrack-capa {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1.2rem;
+  border-radius: 0.8rem;
+  background: rgb(10 28 22 / 0.86);
+  color: #fff;
+  text-align: center;
+}
+
+.remicrack-capa h3 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.remicrack-capa p {
+  margin: 0;
+  max-width: 28rem;
+}
+
+.remicrack-capa-botons {
+  justify-content: center;
+}
+
+.remicrack-estrelles {
+  color: #fde047;
+  font-size: 2.2rem;
+  letter-spacing: 0.2rem;
+}
+
+.remicrack-estrelles span {
+  color: rgb(255 255 255 / 0.25);
+}
+
+.remicrack-enllac {
+  margin: 1.2rem 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .remicrack-cel.pista > *,
+  .remicrack-punts {
+    animation: none;
+  }
+}

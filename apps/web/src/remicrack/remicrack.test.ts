@@ -1,0 +1,212 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MAX_NUMBER,
+  SIZE,
+  clearSet,
+  createBoard,
+  createRng,
+  emptyGrid,
+  findMatches,
+  isEscala,
+  isTrio,
+  moveKind,
+  nextRandom,
+  playMove,
+  scoringMoves,
+  starsFor,
+  swapped,
+  type Grid,
+  type Piece,
+} from './remicrack';
+import { afterLevel, botMean, levelParams, START_PROGRESS } from './dificultat';
+import { parseGame } from './desat';
+
+let n = 0;
+const t = (color: 'red' | 'blue' | 'black' | 'orange', value: number): Piece => ({ id: `t${++n}`, kind: 'tile', color, value });
+const d = (face: number): Piece => ({ id: `d${++n}`, kind: 'die', face });
+
+/** Un tauler ple sense cap combinació: colors i números que no fan ni trio ni escala. */
+function quietGrid(): Grid {
+  const g = emptyGrid();
+  const colors = ['red', 'blue', 'black', 'orange'] as const;
+  for (let r = 0; r < SIZE; r++)
+    for (let c = 0; c < SIZE; c++) g[r]![c] = t(colors[(r + c) % 4]!, ((r * 2 + c * 3) % 2) * 3 + 1 + ((r + c) % 2 === 0 ? 0 : 1));
+  return g;
+}
+
+describe('combinacions', () => {
+  it('trio: mateix número, colors diferents; el dau fa de qualsevol color', () => {
+    expect(isTrio([t('red', 3), t('blue', 3), t('black', 3)])).toBe(true);
+    expect(isTrio([t('red', 3), t('red', 3), t('black', 3)])).toBe(false);
+    expect(isTrio([t('red', 3), d(3), t('black', 3)])).toBe(true);
+    expect(isTrio([t('red', 3), d(4), t('black', 3)])).toBe(false);
+  });
+
+  it('escala: seguits i del mateix color, pujant o baixant, sense fer la volta', () => {
+    expect(isEscala([t('red', 3), t('red', 4), t('red', 5)])).toBe(true);
+    expect(isEscala([t('blue', 6), t('blue', 5), t('blue', 4)])).toBe(true);
+    expect(isEscala([t('red', 3), t('blue', 4), t('red', 5)])).toBe(false);
+    expect(isEscala([t('red', 5), t('red', 6), t('red', 1)])).toBe(false);
+    expect(isEscala([t('red', 3), d(4), t('red', 5)])).toBe(true);
+  });
+});
+
+describe('esborrar línies i daus', () => {
+  it('una escala horitzontal esborra tota la fila', () => {
+    const g = quietGrid();
+    g[4]![2] = t('red', 3);
+    g[4]![3] = t('red', 4);
+    g[4]![4] = t('red', 5);
+    const matches = findMatches(g).filter((m) => m.cells[0]!.row === 4);
+    expect(matches.length).toBeGreaterThan(0);
+    const set = clearSet(g, matches);
+    expect(set.lines).toEqual(['r4']);
+    expect(set.removed).toHaveLength(SIZE);
+  });
+
+  it('un dau a la fila esborrada esclata i esborra la seva columna; en cadena', () => {
+    const g = quietGrid();
+    g[4]![2] = t('red', 3);
+    g[4]![3] = t('red', 4);
+    g[4]![4] = t('red', 5);
+    g[4]![7] = d(2); // a la fila 4 → esborra la columna 7
+    g[1]![7] = d(5); // a la columna 7 → esborra la fila 1
+    const matches = findMatches(g).filter((m) => m.cells[0]!.row === 4 && m.dir === 'row');
+    const set = clearSet(g, matches);
+    expect(set.lines.sort()).toEqual(['c7', 'r1', 'r4']);
+    expect(set.dice).toBe(2);
+  });
+
+  it('un trio vertical esborra la columna i el dau d’aquella columna, la seva fila', () => {
+    const g = quietGrid();
+    g[2]![5] = t('red', 2);
+    g[3]![5] = t('blue', 2);
+    g[4]![5] = t('black', 2);
+    g[8]![5] = d(1);
+    const matches = findMatches(g).filter((m) => m.dir === 'col' && m.cells[0]!.col === 5);
+    const set = clearSet(g, matches);
+    expect(set.lines.sort()).toEqual(['c5', 'r8']);
+  });
+});
+
+describe('moviments', () => {
+  it('dues fitxes només s’intercanvien si combinen; amb un dau, sempre, i la cara puja', () => {
+    const g = quietGrid();
+    expect(moveKind(g, { row: 0, col: 0 }, { row: 0, col: 1 })).toBe('invalid');
+    g[0]![0] = d(6);
+    expect(['die', 'match']).toContain(moveKind(g, { row: 0, col: 0 }, { row: 0, col: 1 }));
+    const after = swapped(g, { row: 0, col: 0 }, { row: 0, col: 1 });
+    expect(after[0]![1]).toMatchObject({ kind: 'die', face: 1 }); // del 6 passa a l'1
+  });
+
+  it('dos daus junts s’emporten tantes fitxes com sumen', () => {
+    const g = quietGrid();
+    g[0]![0] = d(3);
+    g[0]![1] = d(4);
+    expect(moveKind(g, { row: 0, col: 0 }, { row: 0, col: 1 })).toBe('dice');
+    const result = playMove(g, { row: 0, col: 0 }, { row: 0, col: 1 }, createRng(1), { help: 0 });
+    expect(result.used).toBe(true);
+    expect(result.steps[0]!.removed).toHaveLength(2 + 7);
+  });
+});
+
+describe('tauler nou', () => {
+  it('cada partida és diferent, sense combinacions fetes i amb jugades', () => {
+    const a = createBoard(createRng(1));
+    const b = createBoard(createRng(2));
+    expect(JSON.stringify(a)).not.toEqual(JSON.stringify(b));
+    for (const g of [a, b]) {
+      expect(findMatches(g)).toHaveLength(0);
+      expect(scoringMoves(g).length).toBeGreaterThanOrEqual(3);
+      for (const row of g) for (const p of row) {
+        expect(p).not.toBeNull();
+        if (p!.kind === 'tile') expect(p!.value).toBeLessThanOrEqual(MAX_NUMBER);
+      }
+    }
+  });
+
+  it('després de cada jugada el tauler queda quiet i amb alguna jugada que combina', () => {
+    const rng = createRng(42);
+    let g = createBoard(rng);
+    for (let i = 0; i < 40; i++) {
+      const moves = scoringMoves(g);
+      expect(moves.length).toBeGreaterThan(0);
+      const [a, b] = moves[i % moves.length]!;
+      g = playMove(g, a, b, rng, { help: 0.2 }).grid;
+      expect(findMatches(g)).toHaveLength(0);
+    }
+  });
+});
+
+describe('dificultat adaptativa', () => {
+  it('guanyar puja una mica, perdre baixa una mica; mai salts de més del 8 %', () => {
+    let p = START_PROGRESS;
+    const first = levelParams(p.step, p.fails).target;
+    p = afterLevel(p, true, 3000);
+    const second = levelParams(p.step, p.fails).target;
+    expect(second).toBeGreaterThan(first);
+    expect(second / first).toBeLessThanOrEqual(1.08);
+    p = afterLevel(p, false, 1000);
+    const third = levelParams(p.step, p.fails).target;
+    expect(third).toBeLessThan(second);
+    expect(second / third).toBeLessThanOrEqual(1.08);
+    expect(p.level).toBe(2);
+  });
+
+  it('dos intents fallats seguits donen 2 moviments de més', () => {
+    let p = afterLevel(afterLevel({ ...START_PROGRESS, step: 5 }, false, 0), false, 0);
+    expect(levelParams(p.step, p.fails).moves).toBe(22);
+    p = afterLevel(p, true, 9999);
+    expect(levelParams(p.step, p.fails).moves).toBe(20);
+  });
+
+  it('l’objectiu no baixa mai en pujar de grau', () => {
+    for (let step = 1; step < 80; step++) {
+      expect(levelParams(step).target).toBeGreaterThanOrEqual(levelParams(step - 1).target);
+    }
+  });
+
+  it('jugant a l’atzar, el primer nivell es passa gairebé sempre', () => {
+    const { target, moves, help } = levelParams(0);
+    let won = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const rng = createRng(seed * 7919);
+      const pick = createRng(seed);
+      let g = createBoard(rng);
+      let score = 0;
+      for (let m = 0; m < moves && score < target; m++) {
+        const options = scoringMoves(g);
+        const [a, b] = options[Math.floor(nextRandom(pick) * options.length)]!;
+        const r = playMove(g, a, b, rng, { help });
+        g = r.grid;
+        score += r.points;
+      }
+      if (score >= target) won++;
+    }
+    expect(won).toBeGreaterThanOrEqual(5);
+  }, 60_000);
+
+  it('l’objectiu sempre queda per sota del que fa el jugador automàtic', () => {
+    for (let step = 0; step < 80; step++) {
+      const { target, help } = levelParams(step);
+      expect(target).toBeLessThanOrEqual(botMean(help) * 0.6 + 10);
+    }
+  });
+});
+
+describe('resultats i desat', () => {
+  it('estrelles: 1 a l’objectiu, 2 a 1,5 vegades, 3 al doble', () => {
+    expect(starsFor(900, 1000)).toBe(0);
+    expect(starsFor(1000, 1000)).toBe(1);
+    expect(starsFor(1500, 1000)).toBe(2);
+    expect(starsFor(2000, 1000)).toBe(3);
+  });
+
+  it('una partida desada es torna a llegir; el que no és vàlid es descarta', () => {
+    const rng = createRng(5);
+    const game = { grid: createBoard(rng), rng, score: 120, movesLeft: 12, target: 2500, moves: 20, help: 0.3 };
+    expect(parseGame(JSON.parse(JSON.stringify(game)))).toEqual(game);
+    expect(parseGame({ ...game, score: -1 })).toBeNull();
+    expect(parseGame({ ...game, grid: [] })).toBeNull();
+  });
+});

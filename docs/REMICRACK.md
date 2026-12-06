@@ -1,0 +1,102 @@
+# RemiCrack
+
+Joc de combinar fitxes del Remigi en una graella de 9×9 (en proves: s'obre
+des de l'enllaç petit «RemiCrack» a baix de tot de l'inici).
+
+## Peces
+
+- **Fitxes** de l'1 al 6 en els quatre colors, a l'atzar: fons del seu color,
+  número en blanc (el groc, vorejat de fosc perquè es llegeixi) i el símbol del
+  color a la cantonada de dalt a la dreta.
+- **Daus** blancs amb els punts liles (5 en començar, com a molt 8 alhora; un
+  4 % de les peces noves).
+
+## Regles
+
+1. S'intercanvien dues peces veïnes (clic i clic, o lliscar el dit). Dues
+   fitxes només s'intercanvien si fan una combinació; si no, tornen al seu lloc
+   i no gasten moviment.
+2. **Trio** (mateix número, colors diferents) o **escala** (tres números
+   seguits del mateix color; no fa la volta, 5-6-1 no ho és): desapareix tota
+   la **fila** (si és horitzontal) o la **columna** (si és vertical).
+3. **Daus d'una línia esborrada**: esclaten i esborren la línia perpendicular
+   que hi passa (la seva columna si la línia era una fila, la seva fila si era
+   una columna). En cadena: cada dau esclata una vegada.
+4. **Construcció**: una escala i un trio que comparteixen casella esborren la
+   fila i la columna (en creu) i les caselles veïnes de la figura.
+5. **Daus**: es mouen sempre (gasten un moviment encara que no combinin) i, a
+   cada moviment, la cara puja un número (del 6 passa a l'1). Dins d'una
+   combinació compten pel número de la cara i fan de qualsevol color.
+6. **Dos daus junts** (moure'n un damunt de l'altre): desapareixen i
+   s'emporten a l'atzar tantes fitxes com sumen les cares.
+7. Les peces cauen, n'entren de noves per dalt i les combinacions que es formen
+   soles esclaten en cadena (multipliquen els punts: ×2, ×3…).
+8. **Mai no es barreja**: si després d'una jugada no quedés cap jugada que
+   combini, es tornen a sortejar només les peces que acaben d'entrar (encara no
+   s'han vist).
+
+## Punts i nivells
+
+| Acció | Punts |
+|---|---|
+| Cada peça eliminada | 10 |
+| Cada línia esborrada | +40 |
+| Cada dau que esclata | +60 |
+| Construcció | +150 |
+| Dos daus junts | suma de les cares × 20 |
+| Cadena | ×2, ×3… |
+| Moviment que sobra en passar el nivell | +100 |
+
+Cada nivell: un objectiu de punts en 20 moviments. En arribar-hi, el nivell es
+passa i els moviments que sobren sumen punts. Estrelles: 1 a l'objectiu, 2 a
+1,5 vegades, 3 al doble. Cada partida genera un tauler nou a l'atzar (sense
+combinacions fetes i amb jugades).
+
+## Dificultat adaptativa
+
+Un grau de dificultat (`remicrack/dificultat.ts`) mou l'objectiu i l'ajuda de
+les peces noves (la probabilitat que una peça nova s'assembli a una veïna):
+
+- Passar un nivell: grau +1 (objectiu un 5 % més alt, una mica menys d'ajuda).
+- No passar-lo: grau −1,4 (un 7 % més baix). Dos intents fallats seguits: 2
+  moviments de més. Cap salt no passa del 8 %.
+- L'objectiu va de 6.000 punts (grau 0, ajuda 15 %) fins a 10.200, i no passa
+  mai del 60 % del que fa de mitjana un jugador que tria a l'atzar sense ajuda.
+  Més enllà, la dificultat la posa l'ajuda, que baixa fins a 0.
+- Ajuda discreta: a partir de mitja partida, si vas per sota del 80 % del
+  ritme necessari, les peces noves encaixen una mica més (com a molt +5 punts
+  per jugada, fins al 45 %).
+
+### Calibratge (simulació, desembre del 2026)
+
+20 moviments, 16–40 partides per valor:
+
+| Grau | Objectiu | Ajuda | Èxit jugant a l'atzar |
+|---|---|---|---|
+| 0 | 6.000 | 15 % | 40/40 |
+| 5 | 7.660 | 12,5 % | 39/40 |
+| 10 | 9.770 | 10 % | 38/40 |
+| 15 | 10.200 | 7,5 % | 37/40 |
+| 30 | 10.200 | 0 % | 35/40 |
+| 50 | 10.200 | 0 % | 33/40 |
+
+**Observació**: un jugador que tria la jugada amb més punts visibles fa
+gairebé els mateixos punts que un que tria a l'atzar (mitjana ~17.000 contra
+~17.000 sense ajuda), i la variació és molt gran (de 7.000 a 35.000). Amb
+aquestes regles les cadenes de línies i daus pesen més que l'habilitat: és
+el primer que caldrà ajustar perquè jugar bé es noti (p. ex. limitar el
+multiplicador de cadena o les línies per jugada).
+
+## Desat
+
+- `remigi:remicrack`: nivell, grau, intents fallats seguits i millor puntuació.
+- `remigi:remicrack:partida`: la partida a mitges (es reprèn en pausa).
+- Mentre es juga, una publicació nova no recarrega la pàgina.
+
+## Codi
+
+- `apps/web/src/remicrack/remicrack.ts`: regles pures (combinacions, línies,
+  daus, cadena, peces noves, tauler nou), amb proves a `remicrack.test.ts`.
+- `apps/web/src/remicrack/dificultat.ts` i `desat.ts`.
+- `apps/web/src/screens/RemiCrackScreen.tsx`: la pantalla.
+- `apps/web/e2e/remicrack.spec.ts`: prova de navegador.
