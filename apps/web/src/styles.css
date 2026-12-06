@@ -9497,8 +9497,10 @@ button.amb-icona {
 /* ---------- RemiCrack ---------- */
 
 .remicrack {
-  /* La casella: cap a l'ample i cap a l'alt de la pantalla (9×9). */
-  --rc-cel: min(4.2rem, calc((100vw - 2rem - 16px) / 9), calc((100dvh - 13rem) / 9));
+  /* La casella: cap a l'ample i cap a l'alt de la pantalla (9×9), deixant lloc a les dades de dalt i de baix. */
+  --rc-cel: min(4.2rem, calc((100vw - 1.5rem - 16px) / 9), calc((100dvh - 21rem) / 9));
+  position: relative;
+  isolation: isolate;
   margin: 0 auto;
 }
 
@@ -9506,55 +9508,182 @@ button.amb-icona {
   max-width: none;
 }
 
-.remicrack-cap,
-.remicrack-marcador {
+/* El fons: un paisatge (cel, sol, muntanyes i turons) molt difuminat. */
+.rc-paisatge {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(180deg, #6fa8dc 0%, #a9cde8 38%, #f6d8a8 62%, #f2b880 100%);
+  pointer-events: none;
+}
+
+.rc-paisatge > span {
+  position: absolute;
+  filter: blur(14px);
+}
+
+.rc-paisatge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(6px);
+  background: rgb(255 255 255 / 0.12);
+}
+
+.rc-sol {
+  top: 14%;
+  left: 68%;
+  width: 18vmin;
+  height: 18vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff7d6, #ffd36b 55%, transparent 72%);
+}
+
+.rc-muntanya {
+  bottom: 30%;
+  height: 42%;
+  background: linear-gradient(180deg, #8a9bb8, #5b6f8f);
+  clip-path: polygon(0 100%, 18% 40%, 30% 62%, 48% 12%, 63% 55%, 78% 30%, 100% 100%);
+}
+
+.rc-muntanya-1 {
+  left: -10%;
+  width: 75%;
+}
+
+.rc-muntanya-2 {
+  right: -12%;
+  width: 70%;
+  height: 34%;
+  background: linear-gradient(180deg, #7d90ae, #4d607d);
+  clip-path: polygon(0 100%, 22% 35%, 40% 60%, 58% 18%, 80% 52%, 100% 100%);
+}
+
+.rc-turo {
+  border-radius: 50% 50% 0 0;
+}
+
+.rc-turo-1 {
+  bottom: -18%;
+  left: -20%;
+  width: 90%;
+  height: 52%;
+  background: linear-gradient(180deg, #6fae5c, #3f7d3a);
+}
+
+.rc-turo-2 {
+  bottom: -24%;
+  right: -25%;
+  width: 95%;
+  height: 50%;
+  background: linear-gradient(180deg, #5c9a4e, #2f6a33);
+}
+
+.remicrack-cap {
+  max-width: calc(var(--rc-cel) * 9 + 16px);
+  margin-inline: auto;
+  justify-content: space-between;
+}
+
+.remicrack-cap h2 {
+  color: #fff;
+  text-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+}
+
+/* Al mòbil: les dades a dalt, el tauler al mig i les estadístiques a baix, tot centrat a la pantalla. */
+.rc-cos {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: calc(100dvh - 7.5rem);
+}
+
+.rc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
   max-width: calc(var(--rc-cel) * 9 + 16px);
   margin-inline: auto;
 }
 
-.remicrack-cap {
-  justify-content: space-between;
+.rc-files {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
 }
 
-.remicrack-marcador {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.6rem;
-}
-
-.remicrack-dada {
+.rc-dada {
   display: flex;
   flex-direction: column;
-  padding: 0.35rem 0.6rem;
-  border: 1px solid var(--vora);
+  min-width: 0;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid rgb(255 255 255 / 0.5);
   border-radius: 0.6rem;
-  background: var(--superficie);
+  background: color-mix(in srgb, var(--superficie) 82%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
 }
 
-.remicrack-dada > span {
+.rc-dada > span {
+  overflow: hidden;
   color: var(--text-suau);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.remicrack-dada > strong {
-  font-size: 1.3rem;
+.rc-dada > strong {
+  font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
 
-.remicrack-objectiu {
-  flex: 1;
+.rc-objectiu {
   gap: 0.3rem;
 }
 
-.remicrack-objectiu strong {
+.rc-objectiu > span:first-child {
+  font-size: 0.78rem;
+}
+
+.rc-objectiu > span {
+  white-space: normal;
+}
+
+.rc-objectiu strong {
   color: var(--text);
-  font-size: 1rem;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-ritme {
+  color: var(--text-suau);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-estrelles-mini {
+  color: #f59e0b;
+  letter-spacing: 0.08em;
+}
+
+.rc-estrelles-mini span {
+  color: color-mix(in srgb, var(--text-suau) 40%, transparent);
+}
+
+.rc-pista {
+  width: 100%;
+  background: color-mix(in srgb, var(--superficie) 85%, transparent);
+  backdrop-filter: blur(6px);
 }
 
 .remicrack-barra {
   position: relative;
+  display: block;
   height: 0.6rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--vora) 70%, transparent);
@@ -9565,7 +9694,7 @@ button.amb-icona {
   position: absolute;
   inset: 0 auto 0 0;
   background: linear-gradient(90deg, #f59e0b, #e11d48);
-  transition: width 0.3s ease;
+  transition: width 0.5s ease;
 }
 
 .remicrack-barra > i {
@@ -9576,6 +9705,56 @@ button.amb-icona {
   background: var(--superficie);
 }
 
+/* A l'ordinador: dades a l'esquerra, el tauler al mig i les estadístiques a la dreta. */
+@media (min-width: 60rem) {
+  .remicrack {
+    --rc-cel: min(4.6rem, calc((100dvh - 10rem) / 9));
+  }
+
+  .remicrack-cap {
+    max-width: calc(var(--rc-cel) * 9 + 16px + 34rem);
+  }
+
+  .rc-cos {
+    display: grid;
+    grid-template-columns: 15rem auto 15rem;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+    min-height: calc(100dvh - 8rem);
+  }
+
+  .rc-info {
+    max-width: none;
+    gap: 0.7rem;
+  }
+
+  .rc-files {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+
+  .rc-info-dalt .rc-files {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .rc-info-dalt .rc-files > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .rc-dada {
+    padding: 0.55rem 0.9rem;
+  }
+
+  .rc-dada > span {
+    font-size: 0.75rem;
+  }
+
+  .rc-dada > strong {
+    font-size: 1.7rem;
+  }
+}
+
 .remicrack-embolcall {
   position: relative;
   width: max-content;
@@ -9583,12 +9762,15 @@ button.amb-icona {
 }
 
 .remicrack-tauler {
+  position: relative;
   display: grid;
   grid-auto-rows: var(--rc-cel);
   padding: 5px;
   border: 3px solid var(--feltre-vora);
   border-radius: 0.8rem;
   background: radial-gradient(circle at 50% 30%, var(--feltre-1), var(--feltre-2) 70%, var(--feltre-3));
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  overflow: hidden;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -9611,8 +9793,14 @@ button.amb-icona {
   animation: remicrack-pista 0.9s ease-in-out infinite;
 }
 
+/* Cada peça esclata quan hi passa el raig: primer s'il·lumina, després s'infla i desapareix. */
 .remicrack-cel.esclata > * {
-  animation: remicrack-esclata 0.32s ease-in forwards;
+  animation: remicrack-esclata 0.52s ease-in var(--retard, 0ms) forwards;
+}
+
+/* Les peces noves cauen des de dalt. */
+.remicrack-cel.nova > * {
+  animation: remicrack-cau 0.42s cubic-bezier(0.3, 0.7, 0.4, 1.15) both;
 }
 
 @keyframes remicrack-pista {
@@ -9627,13 +9815,89 @@ button.amb-icona {
     transform: scale(1);
     filter: brightness(1);
   }
-  40% {
-    transform: scale(1.18);
-    filter: brightness(1.8);
+  25% {
+    transform: scale(1.1);
+    filter: brightness(2.2);
+    box-shadow: 0 0 0 3px #fff, 0 0 22px 8px #fde047;
+  }
+  60% {
+    transform: scale(1.3) rotate(8deg);
+    opacity: 0.8;
   }
   100% {
-    transform: scale(0.2);
+    transform: scale(0.1) rotate(25deg);
     opacity: 0;
+  }
+}
+
+@keyframes remicrack-cau {
+  from {
+    transform: translateY(calc(var(--rc-cel) * -2));
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* El raig que recorre la fila o la columna que s'esborra. */
+.rc-raig {
+  position: absolute;
+  z-index: 2;
+  border-radius: 0.5rem;
+  pointer-events: none;
+  opacity: 0;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-out;
+  animation-delay: var(--retard, 0ms);
+  animation-fill-mode: forwards;
+}
+
+.rc-raig-fila {
+  left: 5px;
+  width: calc(var(--rc-cel) * 9);
+  height: var(--rc-cel);
+  background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.85) 70%, #fde047);
+  transform-origin: left center;
+  animation-name: remicrack-raig-fila;
+}
+
+.rc-raig-columna {
+  top: 5px;
+  width: var(--rc-cel);
+  height: calc(var(--rc-cel) * 9);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.85) 70%, #fde047);
+  transform-origin: center top;
+  animation-name: remicrack-raig-columna;
+}
+
+@keyframes remicrack-raig-fila {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  45% {
+    opacity: 0.9;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes remicrack-raig-columna {
+  0% {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+  45% {
+    opacity: 0.9;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
   }
 }
 
@@ -9721,10 +9985,12 @@ button.amb-icona {
   border-radius: 999px;
   background: rgb(0 0 0 / 0.6);
   color: #fde047;
-  font-size: 1.6rem;
+  font-size: 1.3rem;
   font-weight: 800;
   pointer-events: none;
-  animation: remicrack-puja 0.9s ease-out forwards;
+  z-index: 3;
+  white-space: nowrap;
+  animation: remicrack-puja 1.6s ease-out forwards;
 }
 
 @keyframes remicrack-puja {
@@ -9789,7 +10055,13 @@ button.amb-icona {
 
 @media (prefers-reduced-motion: reduce) {
   .remicrack-cel.pista > *,
-  .remicrack-punts {
+  .remicrack-punts,
+  .rc-raig {
     animation: none;
+  }
+
+  .remicrack-cel.esclata > *,
+  .remicrack-cel.nova > * {
+    animation-duration: 0.15s;
   }
 }

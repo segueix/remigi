@@ -16,6 +16,13 @@ test('RemiCrack: graella 9×9 amb daus, moure un dau gasta un moviment i la part
   // Les fitxes porten el símbol del color a la cantonada.
   await expect(page.locator('.rc-fitxa .tile-forma').first()).toBeVisible();
 
+  // No hi ha pistes automàtiques: només si es demanen, i n'hi ha un nombre limitat.
+  await page.waitForTimeout(5500);
+  await expect(page.locator('.remicrack-cel.pista')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Pista \(en queden 3\)/ }).click();
+  await expect(page.locator('.remicrack-cel.pista')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeDisabled();
+
   const dau = page.locator('.remicrack-cel[aria-label^="Dau"]').first();
   await expect(dau).toBeVisible();
   const row = Number(await dau.getAttribute('data-fila'));
@@ -24,6 +31,9 @@ test('RemiCrack: graella 9×9 amb daus, moure un dau gasta un moviment i la part
   await dau.click();
   await vei.click();
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
+  // Les dades de la partida es van omplint al voltant del tauler.
+  await expect(page.getByText('Daus esclatats')).toBeVisible();
+  await expect(page.locator('[data-moviments]')).toBeVisible();
 
   // L'app es tanca i es torna a obrir: la partida es reprèn.
   await page.reload();
@@ -31,4 +41,6 @@ test('RemiCrack: graella 9×9 amb daus, moure un dau gasta un moviment i la part
   await expect(page.getByRole('heading', { name: 'Partida desada' })).toBeVisible();
   await page.getByRole('button', { name: 'Continua' }).click();
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
+  // La pista gastada no torna.
+  await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled({ timeout: 15000 });
 });
