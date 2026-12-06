@@ -154,3 +154,28 @@ test('a la configuració de la partida hi ha el Tretigis i, a la dreta dels juga
   await page.getByRole('button', { name: /Torna a l’inici/ }).click();
   await expect(page.locator('.tretigis-banner')).toBeVisible();
 });
+
+test('si l’app es tanca a mitja partida, es reprèn on era i el rècord no es perd', async ({ page, isMobile }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
+  await page.getByRole('button', { name: 'Comença' }).click();
+  for (let i = 0; i < 3; i++) {
+    if (isMobile) await page.getByRole('button', { name: 'Deixa anar la fitxa' }).click();
+    else await page.keyboard.press('Space');
+    await page.waitForTimeout(450);
+  }
+  const tauler = page.locator('.tretigis-tauler');
+  await expect(tauler).toHaveAttribute('data-colocades', '3');
+  const punts = Number(await page.locator('.tretigis-dada').first().locator('strong').textContent());
+  expect(punts).toBeGreaterThan(0);
+  // El rècord ja és a l'aparell, encara que la partida no s'hagi acabat.
+  expect(Number(await page.evaluate(() => localStorage.getItem('remigi:tretigis:record')))).toBeGreaterThanOrEqual(punts);
+
+  // L'app es tanca i es torna a obrir.
+  await page.reload();
+  await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Partida desada' })).toBeVisible();
+  await expect(tauler).toHaveAttribute('data-colocades', '3');
+  await page.locator('.tretigis-capa').getByRole('button', { name: 'Continua' }).click();
+  await expect(page.locator('.tretigis-cel.cau, .tretigis-fitxa.cau').first()).toBeVisible();
+});

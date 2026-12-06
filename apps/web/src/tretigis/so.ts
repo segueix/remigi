@@ -6,7 +6,7 @@
  * El context d'àudio es crea en el primer gest de la persona (els navegadors
  * no deixen sonar res abans). Sense Web Audio, no sona res i no passa res.
  */
-import { loadPianoSamples, type PianoSample } from '../tv/piano';
+import { PIANO_SAMPLE_FILES } from '../tv/piano';
 import { STEPS_PER_BAR, clearArpeggio, composeBar, tempoFor } from './musica';
 
 /** Què sona: la música i els efectes, cadascun per separat. Es desa al dispositiu. */
@@ -36,7 +36,6 @@ export function saveSoundSettings(settings: SoundSettings): void {
 
 interface LoadedSample {
   midi: number;
-  loud: boolean;
   buffer: AudioBuffer;
 }
 
@@ -105,28 +104,35 @@ export function createTretigisSound(baseUrl = `${import.meta.env.BASE_URL}tv/pia
     return context;
   }
 
+  /*
+   * Només la dinàmica mitjana (11 gravacions, no 22), descodificades
+   * directament a AudioBuffer sense còpies: al mòbil, poca memòria (la manca
+   * de memòria pot fer que el sistema tanqui la pestanya). La intensitat la
+   * fa el volum de cada nota.
+   */
   function loadSamples() {
     if (loading || !context) return;
     const ctx = context;
-    loading = loadPianoSamples(ctx, baseUrl)
-      .then((list: PianoSample[]) => {
-        samples = list.map((sample) => {
-          const buffer = ctx.createBuffer(1, sample.data.length, sample.rate);
-          buffer.getChannelData(0).set(sample.data);
-          return { midi: sample.midi, loud: sample.loud, buffer };
-        });
-      })
-      .catch(() => {
-        // Sense gravacions, les notes sonen amb un oscil·lador senzill.
-        samples = [];
-      });
+    loading = Promise.all(
+      PIANO_SAMPLE_FILES.filter((file) => !file.loud).map(async ({ file, midi }): Promise<LoadedSample | null> => {
+        try {
+          const response = await fetch(baseUrl + file);
+          if (!response.ok) return null;
+          const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+          return { midi, buffer };
+        } catch {
+          return null;
+        }
+      }),
+    ).then((list) => {
+      // Sense gravacions, les notes sonen amb un oscil·lador senzill.
+      samples = list.filter((sample): sample is LoadedSample => sample !== null);
+    });
   }
 
-  function sampleFor(midi: number, vel: number): LoadedSample | undefined {
-    const loud = vel >= 0.7;
-    const layer = samples.some((s) => s.loud === loud) ? samples.filter((s) => s.loud === loud) : samples;
+  function sampleFor(midi: number): LoadedSample | undefined {
     let best: LoadedSample | undefined;
-    for (const sample of layer) {
+    for (const sample of samples) {
       if (!best || Math.abs(sample.midi - midi) < Math.abs(best.midi - midi)) best = sample;
     }
     return best;
@@ -135,7 +141,7 @@ export function createTretigisSound(baseUrl = `${import.meta.env.BASE_URL}tv/pia
   /** Una nota de piano a l'instant `when`, que dura `seconds`. */
   function note(midi: number, when: number, seconds: number, vel: number, out: AudioNode) {
     if (!context) return;
-    const sample = sampleFor(midi, vel);
+    const sample = sampleFor(midi);
     const gain = context.createGain();
     gain.connect(out);
     const level = 0.35 + 0.55 * vel;

@@ -47,6 +47,11 @@ export function cloneGrid(grid: Grid): Grid {
 }
 
 let nextId = 0;
+/*
+ * Un prefix per sessió: les fitxes d'una partida desada (vegeu `partida.ts`)
+ * no comparteixen identificador amb les noves després de recarregar.
+ */
+const SESSION = Math.floor(Math.random() * 36 ** 4).toString(36);
 
 /**
  * La probabilitat que la fitxa nova sigui un comodí, proporcional al sac del
@@ -75,13 +80,13 @@ export function createTileBag(random: () => number = Math.random): () => Tile {
       for (let value = 1; value <= MAX_NUMBER; value++) {
         for (let copy = 0; copy < COPIES_PER_TILE; copy++) {
           nextId += 1;
-          tiles.push({ id: `tretigis-${nextId}`, kind: 'number', color, value });
+          tiles.push({ id: `tretigis-${SESSION}-${nextId}`, kind: 'number', color, value });
         }
       }
     }
     for (let j = 0; j < JOKER_COUNT; j++) {
       nextId += 1;
-      tiles.push({ id: `tretigis-${nextId}`, kind: 'joker' });
+      tiles.push({ id: `tretigis-${SESSION}-${nextId}`, kind: 'joker' });
     }
     // Fisher–Yates.
     for (let i = tiles.length - 1; i > 0; i--) {
@@ -103,10 +108,10 @@ export function createTileBag(random: () => number = Math.random): () => Tile {
  */
 export function randomTile(random: () => number = Math.random): Tile {
   nextId += 1;
-  if (random() < JOKER_CHANCE) return { id: `tretigis-${nextId}`, kind: 'joker' };
+  if (random() < JOKER_CHANCE) return { id: `tretigis-${SESSION}-${nextId}`, kind: 'joker' };
   const color = COLORS[Math.floor(random() * COLORS.length)]!;
   const value = 1 + Math.floor(random() * MAX_NUMBER);
-  return { id: `tretigis-${nextId}`, kind: 'number', color, value };
+  return { id: `tretigis-${SESSION}-${nextId}`, kind: 'number', color, value };
 }
 
 /**

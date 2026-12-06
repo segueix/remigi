@@ -137,6 +137,25 @@ A l'ordinador la graella s'adapta a la pantalla: cada casella fa
 gairebé tota l'alçada, amb el marcador al costat. Amb pantalla tàctil gran
 (tauleta) es deixa lloc als botons de sota; al mòbil, la fórmula de sempre.
 
+## Fons de l'ordinador
+
+A l'ordinador (pantalla ampla i ratolí), darrere del tauler hi ha un mosaic de
+fitxes grans del Remigi, inclinades, difuminades i apagades: es reconeixen,
+però no es llegeixen ni distreuen. Sempre el mateix dibuix, quiet. Al mòbil
+no hi és.
+
+## Si l'app es tanca a mitja partida
+
+- **La partida es desa** a l'aparell (`tretigis/partida.ts`,
+  `remigi:tretigis:partida`) cada vegada que una fitxa toca a baix, en
+  amagar-se la pàgina i en sortir. En tornar-hi, surt «Partida desada» en
+  pausa: «Continua» o «Partida nova».
+- **El rècord es desa tan bon punt se supera**, no només en acabar.
+- **Les publicacions noves no recarreguen la pàgina** durant una partida
+  (`holdUpdates`): abans, una actualització tancava el joc de cop.
+- **Menys memòria al so**: només les 11 gravacions de dinàmica mitjana del
+  piano, descodificades directament, sense còpies.
+
 ## Música i efectes
 
 - **Música**: piano sense fi, composta en directe compàs a compàs

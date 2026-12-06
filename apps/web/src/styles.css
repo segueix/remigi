@@ -9440,3 +9440,56 @@ button.amb-icona {
     display: inline;
   }
 }
+
+/* ---------- Tretigis: el fons de mosaic de l'ordinador ---------- */
+
+.tretigis-fons {
+  display: none;
+}
+
+@media (min-width: 40.01rem) and (pointer: fine) {
+  .tretigis-fons {
+    position: fixed;
+    inset: -3rem;
+    z-index: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 7.5rem);
+    grid-auto-rows: 9.5rem;
+    gap: 0.9rem;
+    justify-content: center;
+    align-content: center;
+    overflow: hidden;
+    pointer-events: none;
+    /* Difuminat i apagat: es reconeixen les fitxes, però no es llegeixen. */
+    filter: blur(7px) saturate(0.85);
+    opacity: 0.3;
+  }
+  .tretigis-fons .tile {
+    width: 7.5rem;
+    height: 9.5rem;
+    font-size: 4.2rem;
+    border-radius: 0.9rem;
+    cursor: default;
+  }
+  .tretigis-fons .tile .tile-forma {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .tretigis-fons .fons-gir-a {
+    transform: rotate(-4deg);
+  }
+  .tretigis-fons .fons-gir-b {
+    transform: rotate(3deg) translateY(0.8rem);
+  }
+  /* El joc, per sobre del mosaic. */
+  .tretigis > :not(.tretigis-fons) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+@media (min-width: 40.01rem) and (pointer: fine) and (prefers-reduced-transparency: reduce) {
+  .tretigis-fons {
+    opacity: 0.18;
+  }
+}
