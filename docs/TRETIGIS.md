@@ -151,8 +151,13 @@ no hi és.
   amagar-se la pàgina i en sortir. En tornar-hi, surt «Partida desada» en
   pausa: «Continua» o «Partida nova».
 - **El rècord es desa tan bon punt se supera**, no només en acabar.
-- **Les publicacions noves no recarreguen la pàgina** durant una partida
-  (`holdUpdates`): abans, una actualització tancava el joc de cop.
+- **Les publicacions noves no recarreguen la pàgina** durant una partida ni a
+  la pantalla final (`holdUpdates`): abans, una actualització tancava el joc
+  de cop, i en acabar la partida la pàgina es recarregava i tornava a l'inici
+  sense deixar veure el resultat.
+- **Fi de la partida**: a tota la pantalla, amb els punts en gran al centre,
+  les fitxes eliminades, el rècord, «↻ Torna a jugar», «← Inici», l'enllaç a la
+  classificació i «Comparteix».
 - **Menys memòria al so**: només les 11 gravacions de dinàmica mitjana del
   piano, descodificades directament, sense còpies.
 

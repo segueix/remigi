@@ -151,6 +151,33 @@ export const POINTS = {
   spareMove: 100,
 } as const;
 
+/**
+ * El multiplicador d'un pas: creix amb cada pas de la reacció en cadena com
+ * la successió de Fibonacci (×1, ×2, ×3, ×5, ×8, fins a ×13), i cada línia de
+ * més esborrada en el mateix pas hi suma la meitat (2 línies, ×1,5; 3, ×2…).
+ */
+export const CHAIN_MULTIPLIERS = [1, 2, 3, 5, 8, 13] as const;
+
+export function chainMultiplier(chain: number): number {
+  return CHAIN_MULTIPLIERS[Math.min(CHAIN_MULTIPLIERS.length, Math.max(1, chain)) - 1]!;
+}
+
+export function stepMultiplier(chain: number, lines: number): number {
+  return chainMultiplier(chain) * (1 + 0.5 * Math.max(0, lines - 1));
+}
+
+/**
+ * La probabilitat de dau de les peces que entren després d'un pas: la normal
+ * (`DIE_CHANCE`, 4 %) i, després de cada pas d'una reacció en cadena, una i
+ * mitja vegades més (6 %). El límit de daus al tauler (`MAX_DICE`) no canvia:
+ * així les cadenes porten més daus sense fer-se interminables.
+ */
+export const CHAIN_DIE_CHANCE = 0.06;
+
+export function dieChanceAfter(chain: number): number {
+  return chain >= 2 ? CHAIN_DIE_CHANCE : DIE_CHANCE;
+}
+
 /* ---------- Esborrar ---------- */
 
 export interface ClearStep {
@@ -165,8 +192,10 @@ export interface ClearStep {
   /** Daus que han esclatat. */
   dice: number;
   construction: boolean;
-  /** Pas de la cadena (1, 2, 3…): multiplica els punts. */
+  /** Pas de la cadena (1, 2, 3…). */
   chain: number;
+  /** El multiplicador dels punts d'aquest pas (`stepMultiplier`). */
+  multiplier: number;
   points: number;
   /** El tauler després de treure les peces, fer-les caure i omplir els forats. */
   grid: Grid;
@@ -260,6 +289,8 @@ export function applyGravity(grid: Grid): Grid {
 export interface Spawn {
   /** Probabilitat que una peça nova encaixi amb una veïna (mateix número o escala). */
   help: number;
+  /** Probabilitat que surti un dau (per defecte, `DIE_CHANCE`; més alta després d'una cadena). */
+  dieChance?: number;
 }
 
 /**
@@ -268,7 +299,7 @@ export interface Spawn {
  * costat del mateix color), cosa que fa més fàcil combinar.
  */
 export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece {
-  if (nextRandom(rng) < DIE_CHANCE && countDice(grid) < MAX_DICE) return randomDie(rng);
+  if (nextRandom(rng) < (spawn.dieChance ?? DIE_CHANCE) && countDice(grid) < MAX_DICE) return randomDie(rng);
   if (nextRandom(rng) < spawn.help) {
     const neighbours: Piece[] = [];
     for (const [dr, dc] of [[1, 0], [0, 1], [0, -1], [2, 0]] as const) {
@@ -388,7 +419,9 @@ export function resolve(grid: Grid, rng: Rng, spawn: Spawn, firstChain = 1, step
     const next = cloneGrid(current);
     for (const p of set.removed) next[p.row]![p.col] = null;
     const fallen = applyGravity(next);
-    lastAdded = refill(fallen, rng, spawn);
+    // Després d'una reacció en cadena, entren més daus que de costum.
+    lastAdded = refill(fallen, rng, { ...spawn, dieChance: dieChanceAfter(chain) });
+    const multiplier = stepMultiplier(chain, set.lines.length);
     steps.push({
       removed: set.removed,
       lines: set.lines,
@@ -397,7 +430,8 @@ export function resolve(grid: Grid, rng: Rng, spawn: Spawn, firstChain = 1, step
       dice: set.dice,
       construction: set.construction,
       chain,
-      points: base * chain,
+      multiplier,
+      points: Math.round(base * multiplier),
       grid: cloneGrid(fallen),
     });
     current = fallen;
@@ -432,7 +466,7 @@ export function playMove(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): Mo
     const fallen = applyGravity(next);
     refill(fallen, rng, spawn);
     const points = removed.length * POINTS.piece + total * POINTS.diceSum;
-    steps.push({ removed, lines: [], matched: [a, b], diceAt: [a, b], dice: 2, construction: false, chain: 1, points, grid: cloneGrid(fallen) });
+    steps.push({ removed, lines: [], matched: [a, b], diceAt: [a, b], dice: 2, construction: false, chain: 1, multiplier: 1, points, grid: cloneGrid(fallen) });
     current = resolve(fallen, rng, spawn, 2, steps);
   } else {
     current = resolve(swapped(grid, a, b), rng, spawn, 1, steps);

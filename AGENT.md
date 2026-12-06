@@ -4495,3 +4495,15 @@ i `e2e/remicrack.spec.ts` (cap pista sola, el botó en gasta una).
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`: motiu i daus de `clearSet`)
 i `e2e/remicrack.spec.ts` (motiu en jugar la pista, dau que roda, llindars d'estrelles).
+
+### RemiCrack: cadenes que multipliquen més i porten daus; Tretigis: resultat al centre ✅ Feta (2026-12-06)
+
+- [x] RemiCrack: multiplicador de cadena de Fibonacci (×1, ×2, ×3, ×5, ×8, ×13) i +×0,5 per línia de més en un pas.
+- [x] RemiCrack: després de cada pas de cadena, 6 % de daus (en lloc del 4 %), amb el mateix límit de 8 al tauler.
+- [x] RemiCrack: recalibrat (sostre de l'objectiu ~20.400; `docs/REMICRACK.md`); les 2 i 3 estrelles són a l'abast.
+- [x] Tretigis: el resultat surt gran al centre de la pantalla amb «↻ Torna a jugar» i «← Inici».
+- [x] Tretigis i RemiCrack: la pantalla final ja no es tanca sola. La causa: en acabar la partida es
+      deixava anar la recàrrega per versió nova i, si n'hi havia una de pendent, la pàgina tornava a l'inici.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`: cadenes),
+`e2e/tretigis.spec.ts` (fi de partida) i `e2e/remicrack.spec.ts`.

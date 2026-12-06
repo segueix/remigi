@@ -28,22 +28,27 @@ export const GROWTH = 1.05;
 /**
  * Punts de mitjana en 20 moviments d'un jugador automàtic que tria a l'atzar
  * entre les jugades que combinen (un jugador poc expert), segons l'ajuda de
- * les peces noves. Simulació de 16 partides per valor (desembre del 2026): un
- * jugador que tria la jugada amb més punts visibles en fa gairebé els mateixos,
- * perquè les cadenes de línies i daus pesen més que l'habilitat; per això es
- * calibra amb el jugador a l'atzar.
+ * les peces noves. Simulació de 24 partides per valor (desembre del 2026,
+ * amb el multiplicador de cadena de Fibonacci i més daus després de les
+ * cadenes). Les puntuacions tenen una cua molt llarga (alguna partida passa
+ * dels 100.000), per això el sostre de l'objectiu és només una fracció petita
+ * de la mitjana (`MAX_SHARE`).
  */
 export const BOT_MEAN: readonly (readonly [help: number, points: number])[] = [
-  [0, 17000],
-  [0.05, 20600],
-  [0.1, 24100],
-  [0.15, 24100],
+  [0, 58400],
+  [0.05, 71200],
+  [0.1, 82900],
+  [0.15, 139400],
 ];
 
 /** L'objectiu del primer nivell (grau 0): gairebé tothom el passa. */
 export const BASE_TARGET = 6000;
-/** L'objectiu no passa mai d'aquesta fracció del que fa el jugador automàtic. */
-export const MAX_SHARE = 0.6;
+/**
+ * L'objectiu no passa mai d'aquesta fracció del que fa el jugador automàtic
+ * sense ajuda: unes 20.400. Simulat: amb 20.000 i sense ajuda, el jugador a
+ * l'atzar passa 21 de 24 nivells (el mateix 87 % que abans amb 10.200).
+ */
+export const MAX_SHARE = 0.35;
 
 /** L'ajuda: del 15 % al primer nivell fins a cap ajuda al grau 30. */
 export function helpFor(step: number): number {

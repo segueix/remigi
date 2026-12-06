@@ -8979,6 +8979,48 @@ button.amb-icona {
   text-align: center;
 }
 
+/* La fi de la partida: a tota la pantalla, amb el resultat gran al centre. */
+.tretigis-capa.tretigis-final {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  border-radius: 0;
+  background: rgb(8 24 18 / 0.92);
+  backdrop-filter: blur(4px);
+}
+
+.tretigis-resultat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.tretigis-capa .tretigis-resultat strong {
+  font-size: clamp(3.5rem, 16vw, 6.5rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fde047;
+  text-shadow: 0 4px 18px rgb(0 0 0 / 0.5);
+}
+
+.tretigis-capa .tretigis-resultat span {
+  margin-top: 0.3rem;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  opacity: 0.85;
+}
+
+.tretigis-final-botons button {
+  min-width: 9rem;
+  font-size: 1.1rem;
+}
+
+.tretigis-final-classificacio {
+  color: #fff;
+}
+
 .tretigis-capa h3 {
   margin: 0;
   font-size: 1.6rem;
