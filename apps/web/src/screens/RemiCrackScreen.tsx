@@ -26,6 +26,11 @@ interface Props {
   onHome(): void;
 }
 
+/**
+ * El nivell s'acaba en gastar tots els moviments, o abans si s'arriba a les 3
+ * estrelles (llavors cada moviment que queda suma 100). Arribar a l'objectiu
+ * no l'acaba: es continua jugant per a més estrelles.
+ */
 type Phase = 'ready' | 'paused' | 'playing' | 'animating' | 'won' | 'lost';
 
 /** Com es mou una peça en l'intercanvi: cap a on (en caselles) i, si és un dau, quina cara roda. */
@@ -439,8 +444,9 @@ export function RemiCrackScreen({ onHome }: Props) {
         c.motiu = new Set();
         c.banner = null;
         c.phase = 'playing';
-        if (c.score >= c.target) finish(true);
-        else if (c.movesLeft <= 0) finish(false);
+        if (c.movesLeft <= 0) finish(c.score >= c.target);
+        // Amb les 3 estrelles ja no hi ha res més a guanyar: s'acaba sol i els moviments que queden sumen.
+        else if (c.score >= c.target * STAR_FACTORS[2]) finish(true);
         else persist();
         render();
       }, at);
@@ -611,8 +617,9 @@ export function RemiCrackScreen({ onHome }: Props) {
               {fmt(perMove)} per moviment · en calen {fmt(needed)} per moviment
             </span>
             <span className="rc-regla">
-              En arribar a l’objectiu el nivell s’acaba i cada moviment que quedi suma {POINTS.spareMove}
-              {s.movesLeft > 0 && ` (ara serien +${fmt(s.movesLeft * POINTS.spareMove)})`}.
+              {s.score >= s.target ? 'Objectiu aconseguit: continua jugant per a més estrelles. ' : ''}
+              El nivell s’acaba quan gastes els {s.moves} moviments, o abans si arribes a ★★★ (
+              {fmt(s.target * STAR_FACTORS[2])}): llavors cada moviment que quedi suma {POINTS.spareMove}.
             </span>
           </div>
         </div>
@@ -709,8 +716,9 @@ export function RemiCrackScreen({ onHome }: Props) {
               </p>
               <p className="small">
                 Estrelles: ★ en arribar a l’objectiu, ★★ a {fmt(Math.round(s.target * 1.5))} i ★★★ a{' '}
-                {fmt(s.target * 2)}. En arribar a l’objectiu el nivell s’acaba, i cada moviment que quedi suma{' '}
-                {POINTS.spareMove}: com més aviat hi arribis, i com més gran sigui la darrera jugada, més estrelles.
+                {fmt(s.target * 2)}. El nivell s’acaba quan gastes tots els moviments, encara que ja hagis arribat a
+                l’objectiu; només s’acaba abans si arribes a ★★★, i llavors cada moviment que et quedi suma{' '}
+                {POINTS.spareMove}.
               </p>
               <p className="small">
                 {levelHints > 0
@@ -741,6 +749,13 @@ export function RemiCrackScreen({ onHome }: Props) {
           {(s.phase === 'won' || s.phase === 'lost') && (
             <div className="remicrack-capa" role="dialog" aria-label={s.phase === 'won' ? 'Nivell superat' : 'Nivell no superat'}>
               <h3>{s.phase === 'won' ? 'Nivell superat!' : 'Gairebé!'}</h3>
+              <p className="small">
+                {s.phase === 'lost'
+                  ? `S’han acabat els ${s.moves} moviments i t’han faltat ${fmt(s.target - s.score)} punts per a l’objectiu.`
+                  : s.movesLeft > 0
+                    ? `Has arribat a ★★★ amb ${s.movesLeft} ${s.movesLeft === 1 ? 'moviment' : 'moviments'} de sobres: sumen ${POINTS.spareMove} cadascun.`
+                    : `Has fet servir els ${s.moves} moviments.`}
+              </p>
               {s.phase === 'won' && (
                 <p className="remicrack-estrelles" aria-label={`${stars} estrelles`}>
                   {'★'.repeat(stars)}
@@ -753,7 +768,7 @@ export function RemiCrackScreen({ onHome }: Props) {
                     <th scope="row">Punts de les jugades</th>
                     <td>{fmt(playScore)}</td>
                   </tr>
-                  {s.phase === 'won' && (
+                  {s.phase === 'won' && s.bonus > 0 && (
                     <tr>
                       <th scope="row">
                         {s.movesLeft} {s.movesLeft === 1 ? 'moviment sobrant' : 'moviments sobrants'} × {POINTS.spareMove}
@@ -781,9 +796,8 @@ export function RemiCrackScreen({ onHome }: Props) {
               </ul>
               {s.phase === 'won' && nextStar !== undefined && (
                 <p className="small">
-                  {Math.ceil((nextStar - s.score) / POINTS.spareMove) <= s.moves - s.movesLeft
-                    ? `Per a la següent: ${Math.ceil((nextStar - s.score) / POINTS.spareMove)} moviments més de sobres, o una darrera jugada més gran (cadenes, daus, creus).`
-                    : 'Per a la següent calia una darrera jugada molt més gran: cadenes llargues, daus que esclaten i creus.'}
+                  Per a la següent en calien {fmt(nextStar - s.score)} més: busca cadenes, daus que esclatin i creus
+                  (cada pas de cadena multiplica més).
                 </p>
               )}
               <p className="small">

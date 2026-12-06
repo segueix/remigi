@@ -52,8 +52,12 @@ des de l'enllaç petit «RemiCrack» a baix de tot de l'inici).
 | Línies de més en el mateix pas | +×0,5 cadascuna |
 | Moviment que sobra en passar el nivell | +100 |
 
-Cada nivell: un objectiu de punts en 20 moviments. En arribar-hi, el nivell es
-passa i els moviments que sobren sumen punts. Estrelles: 1 a l'objectiu, 2 a
+Cada nivell: un objectiu de punts en 20 moviments. **Arribar a l'objectiu no
+acaba el nivell**: es continuen jugant els moviments, sense cap pregunta, per
+a més estrelles. El nivell s'acaba quan es gasten tots els moviments, o abans
+si s'arriba a les 3 estrelles (el doble de l'objectiu): llavors cada moviment
+que queda suma 100. Abans el nivell s'acabava de cop en arribar a l'objectiu,
+i no s'entenia per què. Estrelles: 1 a l'objectiu, 2 a
 1,5 vegades, 3 al doble. Cada partida genera un tauler nou a l'atzar (sense
 combinacions fetes i amb jugades).
 
@@ -126,9 +130,9 @@ feia cadenes interminables (milions de punts) i es va descartar.
 - **Estrelles**: la barra va fins a les 3 estrelles (el doble de
   l'objectiu), amb una marca a cada llindar i els valors a sota (★ objectiu,
   ★★ 1,5 vegades, ★★★ el doble), marcats quan s'assoleixen. Una línia
-  recorda que en arribar a l'objectiu el nivell s'acaba i cada moviment que
-  quedi suma 100. En acabar, el desglossament: punts de les jugades,
-  moviments sobrants × 100, total, i què ha faltat per a cada estrella.
+  explica quan s'acaba el nivell i què val cada moviment que quedi. En
+  acabar, el desglossament: punts de les jugades, moviments sobrants × 100,
+  total, i què ha faltat per a cada estrella.
 - **So** (`remicrack/so.ts`, sintetitzat amb Web Audio, es pot apagar amb el
   botó 🔊): triar, intercanviar, rodar el dau, xoc de daus, jugada no vàlida,
   cada parpelleig del motiu (més agut com més llarga la cadena), cadena, raig
