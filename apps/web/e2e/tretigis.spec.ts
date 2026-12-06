@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { entraAlJocLliure, obreMenu } from './ajudants';
 
 /**
  * Tretigis: s'obre des de l'inici, la fitxa que cau es mou (fletxes o botons
@@ -84,4 +85,72 @@ test('un clic deixa anar només la fitxa que cau; dos o tres clics seguits, les 
   await expect(graella).toHaveAttribute('data-colocades', '6', { timeout: 4000 });
   await page.waitForTimeout(900);
   await expect(graella).toHaveAttribute('data-colocades', '6');
+});
+
+test('el Tretigis té música i efectes que es poden apagar, i es pot compartir', async ({ page }) => {
+  await page.goto('./?partida=tretigis');
+  // L'enllaç compartit obre directament el Tretigis (i es treu de l'adreça).
+  await expect(page.getByRole('button', { name: 'Comença' })).toBeVisible();
+  await expect(page).not.toHaveURL(/partida=tretigis/);
+
+  const musica = page.getByRole('button', { name: /^Música / });
+  await expect(musica).toHaveAttribute('aria-pressed', 'true');
+  await musica.click();
+  await expect(musica).toHaveAttribute('aria-pressed', 'false');
+  const efectes = page.getByRole('button', { name: /^Efectes de so/ });
+  await efectes.click();
+  await expect(efectes).toHaveAttribute('aria-pressed', 'false');
+  // Es recorda en tornar a obrir-lo.
+  await page.reload();
+  await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Música / })).toHaveAttribute('aria-pressed', 'false');
+
+  // Compartir: el menú del mòbil (aquí, simulat) amb l'enllaç que obre el Tretigis.
+  await page.evaluate(() => {
+    (window as unknown as { shared: unknown }).shared = null;
+    navigator.share = async (data) => {
+      (window as unknown as { shared: unknown }).shared = data;
+    };
+  });
+  await page.locator('.tretigis-cap').getByRole('button', { name: /Comparteix/ }).click();
+  const shared = (await page.evaluate(() => (window as unknown as { shared: { text: string } }).shared)) as { text: string };
+  expect(shared.text).toContain('Tretigis');
+  expect(shared.text).toContain('?partida=tretigis');
+});
+
+test('a la configuració de la partida hi ha el Tretigis i, a la dreta dels jugadors, tornar a l’inici', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('e2e:net')) return;
+    localStorage.clear();
+    localStorage.setItem('e2e:net', '1');
+    localStorage.setItem('remigi:temps-torn', 'cap');
+  });
+  await page.goto('./');
+  await entraAlJocLliure(page);
+
+  // El botó d'inici és a la mateixa franja que els jugadors, a la dreta.
+  const torna = page.getByRole('button', { name: /Torna a l’inici/ });
+  await expect(torna).toBeVisible();
+  const jugadors = (await page.locator('ul.players').boundingBox())!;
+  const boto = (await torna.boundingBox())!;
+  expect(boto.x).toBeGreaterThanOrEqual(jugadors.x + jugadors.width - 1);
+
+  // La configuració (el menú del jugador) ofereix el Tretigis entre els modes.
+  await obreMenu(page);
+  const tretigis = page.locator('.canvia-mode').getByRole('button', { name: 'Tretigis' });
+  await expect(tretigis).toBeVisible();
+  // Totes les icones de les opcions són rodones.
+  for (const icona of await page.locator('.menu-seccio-icona, .canvia-mode-icona').all()) {
+    const radius = await icona.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+    const width = await icona.evaluate((el) => el.getBoundingClientRect().width);
+    expect(parseFloat(radius)).toBeGreaterThanOrEqual(width / 2 - 1);
+  }
+  await tretigis.click();
+  await expect(page.getByRole('button', { name: 'Comença' })).toBeVisible();
+
+  // Torna a la partida, i des de la capçalera, a l'inici.
+  await page.getByRole('button', { name: '← Inici' }).click();
+  await entraAlJocLliure(page);
+  await page.getByRole('button', { name: /Torna a l’inici/ }).click();
+  await expect(page.locator('.tretigis-banner')).toBeVisible();
 });

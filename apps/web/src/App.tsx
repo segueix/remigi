@@ -1,3 +1,4 @@
+import type { ModeChoice } from './components/ModeSwitch';
 import { finalScores, rackPoints, randomSeed, type GameState } from '@remigi/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameMode, GameSetup } from './game/useGame';
@@ -183,25 +184,32 @@ function lastGameOf(game: GameState): LastGame {
  * (la partida de sempre), al mig el repte i a la dreta la lliga. Cada mode té
  * la seva partida a mitges, i es reprèn en tornar-hi.
  */
+/**
+ * Si l'adreça porta `?partida=<quina>` (un enllaç compartit), el treu de
+ * l'adreça, perquè recarregar no hi torni, i diu que s'ha d'obrir.
+ */
+function takeSharedLink(which: 'dia' | 'tretigis'): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('partida') !== which) return false;
+    url.searchParams.delete('partida');
+    window.history.replaceState(null, '', url.toString());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function App() {
-  const [view, setView] = useState<View>('home');
+  /* L'enllaç compartit del Tretigis (`?partida=tretigis`) l'obre directament. */
+  const [view, setView] = useState<View>(() => (takeSharedLink('tretigis') ? 'tretigis' : 'home'));
   /*
    * L'enllaç compartit de la partida del dia (`?partida=dia`) l'obre
    * directament en acabar de carregar; després es treu de l'adreça perquè
    * recarregar no hi torni.
    */
-  const [openDaily, setOpenDaily] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      const url = new URL(window.location.href);
-      if (url.searchParams.get('partida') !== 'dia') return false;
-      url.searchParams.delete('partida');
-      window.history.replaceState(null, '', url.toString());
-      return true;
-    } catch {
-      return false;
-    }
-  });
+  const [openDaily, setOpenDaily] = useState(() => takeSharedLink('dia'));
   const [statsOpen, setStatsOpen] = useState(false);
   /* La partida gravada que s'ha d'obrir en entrar a la Remigi TV (des del final de partida o l'historial). */
   const [tvEntry, setTvEntry] = useState<string | null>(null);
@@ -633,8 +641,9 @@ export function App() {
    * la partida que es deixa es queda desada, com en tornar a l'inici.
    */
   const switchMode = useCallback(
-    (mode: GameMode) => {
-      if (mode === 'lliure') void startFree();
+    (mode: ModeChoice) => {
+      if (mode === 'tretigis') goTo('tretigis');
+      else if (mode === 'lliure') void startFree();
       else if (mode === 'dia') void playDaily();
       else goTo(mode);
     },

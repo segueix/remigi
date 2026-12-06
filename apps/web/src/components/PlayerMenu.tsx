@@ -19,7 +19,7 @@ import { MIN_JEROGLIFICS } from '../state/useJeroglifics';
 import type { TileStyle } from '../state/useTileStyle';
 import { CloseButton, useEscapeToClose } from './CloseButton';
 import { ComEsJuga } from './ComEsJuga';
-import { ModeSwitch } from './ModeSwitch';
+import { ModeSwitch, type ModeChoice } from './ModeSwitch';
 import { PlayerAvatar } from './PlayerAvatar';
 import { SettingsPanel } from './SettingsPanel';
 
@@ -40,7 +40,7 @@ interface Props {
   /** Torna a la pantalla d'inici. */
   onHome(): void;
   /** Passa a un altre mode (la partida d'ara es queda desada). */
-  onSwitchMode?(mode: GameMode): void;
+  onSwitchMode?(mode: ModeChoice): void;
 }
 
 type OpponentCount = 1 | 2 | 3;

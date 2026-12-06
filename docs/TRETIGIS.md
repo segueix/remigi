@@ -121,6 +121,32 @@ fitxes posades es poden moure, el 6 deixa prou marge per buscar-les sense que
 cada fitxa encaixi a tot arreu. És `MAX_NUMBER` a
 `apps/web/src/tretigis/tretigis.ts`, per si s'ha d'ajustar.
 
+## Música i efectes
+
+- **Música**: piano sense fi, composta en directe compàs a compàs
+  (`tretigis/musica.ts`). És música pròpia, generada a partir d'una llavor:
+  un baix que salta d'octava a corxeres (el motor que empeny), un acord suau
+  als temps forts i una melodia en mode menor harmònic que repeteix i varia
+  un motiu (frases A A B A). Cada 16 compassos canvia de to (La, Re, Mi, Sol
+  o Do menor) i de progressió; la primera secció sempre és en La menor. El
+  tempo segueix el ritme de caiguda: de 112 a 168 negres per minut.
+  Sona amb les gravacions del piano de la Remigi TV (`public/tv/piano/`); fins
+  que arriben, amb un so de campaneta. S'atura en pausa i en acabar.
+- **Efectes** (`tretigis/so.ts`): un cop greu i sec en deixar anar una fitxa
+  de cop, un «blip» que puja en intercanviar dues fitxes i un arpegi de piano
+  quan desapareix un trio o una escala (més agut com més llarga és la cadena,
+  i més llarg amb una línia de quatre).
+- A la capçalera, ♫ apaga o engega la música i 🔊 els efectes; es recorda a
+  l'aparell (`remigi:tretigis:so`).
+
+## Compartir
+
+«Comparteix» (a la capçalera i en acabar la partida) obre el menú de compartir
+del mòbil o, a l'ordinador, WhatsApp, amb el rècord o els punts («Em
+superes?») i l'enllaç `https://eltauler.cat/remigi/?partida=tretigis`, que obre
+directament el Tretigis. El Tretigis també surt a la configuració, entre les
+maneres de jugar.
+
 ## Codi
 
 - `apps/web/src/tretigis/tretigis.ts`: regles pures (combinacions, gravetat,
@@ -128,6 +154,8 @@ cada fitxa encaixi a tot arreu. És `MAX_NUMBER` a
 - `apps/web/src/screens/TretigisScreen.tsx`: la pantalla (temps, tecles,
   clic i tacte).
 - `apps/web/src/tretigis/record.ts`: el rècord a l'aparell.
+- `apps/web/src/tretigis/musica.ts` (pur, amb proves a `musica.test.ts`) i
+  `tretigis/so.ts` (Web Audio): la música i els efectes.
 - `apps/web/src/cloud/tretigisSync.ts` i `cloud/ranking.ts`
   (`tretigisRanking`): la classificació.
 - `apps/web/e2e/tretigis.spec.ts`: proves de navegador a l'escriptori i al mòbil.

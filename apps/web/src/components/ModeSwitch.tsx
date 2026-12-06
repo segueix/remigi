@@ -1,20 +1,24 @@
 import type { GameMode } from '../game/useGame';
-import { ChallengeIcon, DailyIcon, FreePlayIcon, LeagueIcon } from './icons';
+import { ChallengeIcon, DailyIcon, FallingIcon, FreePlayIcon, LeagueIcon } from './icons';
 
-const MODES: { mode: GameMode; label: string; className: string; Icon: () => React.JSX.Element }[] = [
+/** Les maneres de jugar que es poden triar a la configuració: els modes de partida i el Tretigis. */
+export type ModeChoice = GameMode | 'tretigis';
+
+const MODES: { mode: ModeChoice; label: string; className: string; Icon: () => React.JSX.Element }[] = [
   { mode: 'lliure', label: 'Joc lliure', className: 'mode-lliure', Icon: FreePlayIcon },
   { mode: 'repte', label: 'Repte', className: 'mode-repte', Icon: ChallengeIcon },
   { mode: 'lliga', label: 'Lliga', className: 'mode-lliga', Icon: LeagueIcon },
   { mode: 'dia', label: 'Partida del dia', className: 'mode-dia', Icon: DailyIcon },
+  { mode: 'tretigis', label: 'Tretigis', className: 'mode-tretigis', Icon: FallingIcon },
 ];
 
 /**
  * A la configuració, les altres maneres de jugar: des del joc lliure, el repte
  * i la lliga; des del repte, el joc lliure i la lliga; des de la lliga, el joc
  * lliure i el repte. La partida que deixes es queda desada i la reprens quan
- * hi tornes. Sense mode (des de l'inici), totes tres.
+ * hi tornes. Sense mode (des de l'inici), totes. El Tretigis hi és sempre.
  */
-export function ModeSwitch({ current, onSwitch }: { current?: GameMode | null; onSwitch(mode: GameMode): void }) {
+export function ModeSwitch({ current, onSwitch }: { current?: GameMode | null; onSwitch(mode: ModeChoice): void }) {
   const others = MODES.filter(({ mode }) => mode !== current);
   return (
     <section className="menu-seccio canvia-mode" aria-label="Canvia de mode">

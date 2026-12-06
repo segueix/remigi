@@ -4,6 +4,10 @@ import { ColorShape } from '../components/TileView';
 import { useCloudContext } from '../cloud/useCloud';
 import { syncTretigis } from '../cloud/tretigisSync';
 import { readRecord, saveRecord } from '../tretigis/record';
+import { createTretigisSound, type SoundSettings, type TretigisSound } from '../tretigis/so';
+import { ShareIcon } from '../components/icons';
+import { gameUrl } from '../ui/gameUrl';
+import { whatsappUrl } from '../lliga/champion';
 import {
   COLS,
   MAX_NUMBER,
@@ -38,6 +42,63 @@ interface Props {
   playerName: string;
   /** Obre la classificació del Tretigis. */
   onRanking(): void;
+}
+
+/** L'enllaç que obre directament el Tretigis (vegeu `takeSharedLink` a `App`). */
+export function tretigisUrl(base = gameUrl()): string {
+  try {
+    const url = new URL(base);
+    url.searchParams.set('partida', 'tretigis');
+    return url.toString();
+  } catch {
+    return base;
+  }
+}
+
+/** El text per compartir: amb punts, un repte; sense, una invitació. */
+export function tretigisShareText(score: number, url = tretigisUrl()): string {
+  const head =
+    score > 0
+      ? `He fet ${score.toLocaleString('ca')} punts al Tretigis 🧩 Em superes?`
+      : 'Juga al Tretigis 🧩: fes trios i escales amb les fitxes del Remigi que cauen.';
+  return `${head}\n${url}`;
+}
+
+/**
+ * Compartir el Tretigis: el menú de compartir del mòbil (WhatsApp, Telegram…)
+ * o, a l'ordinador, WhatsApp. Amb punts, «Em superes?».
+ */
+function TretigisShare({ score, label = 'Comparteix' }: { score: number; label?: string }) {
+  const [note, setNote] = useState<string | null>(null);
+  const share = async () => {
+    const text = tretigisShareText(score);
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ text, title: 'Tretigis · Remigi' });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    try {
+      window.open(whatsappUrl(text), '_blank', 'noopener,noreferrer');
+    } catch {
+      setNote('No s’ha pogut obrir WhatsApp.');
+    }
+  };
+  return (
+    <>
+      <button type="button" className="secondary tretigis-comparteix" aria-label={label} onClick={() => void share()}>
+        <ShareIcon />
+        <span>{label}</span>
+      </button>
+      {note && (
+        <p className="small" role="status">
+          {note}
+        </p>
+      )}
+    </>
+  );
 }
 
 /** Quant es veuen les fitxes que desapareixen abans de treure-les. */
@@ -176,6 +237,16 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   const burstTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /* La fitxa que baixava quan es va prémer ↓: mantenir-la premuda no passa a la següent. */
   const softDropId = useRef<string | null>(null);
+  /* La música i els efectes (el context d'àudio es crea en el primer gest). */
+  const sound = useRef<TretigisSound | null>(null);
+  sound.current ??= createTretigisSound();
+  const [soundSettings, setSoundSettings] = useState<SoundSettings>(() => sound.current!.settings());
+  const toggleSound = (key: keyof SoundSettings) => {
+    const next = { ...soundSettings, [key]: !soundSettings[key] };
+    sound.current?.setSettings(next);
+    sound.current?.unlock();
+    setSoundSettings(next);
+  };
 
   const render = useCallback(() => setVersion((v) => v + 1), []);
   const s = state.current;
@@ -235,6 +306,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
       current.phase = 'resolving';
       current.chain = chain;
       current.bonus = countBonusLines(current.grid);
+      sound.current?.clear(chain, current.bonus > 0);
       current.clearing = new Set(matches.map(({ row, col }) => current.grid[row]![col]!.id));
       render();
       timer.current = setTimeout(() => {
@@ -299,6 +371,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     const row = landingRow(current.grid, falling.col, falling.row);
     current.score += 2 * (row - falling.row);
     current.falling = { ...falling, row };
+    sound.current?.hardDrop();
     land();
   }, [land]);
 
@@ -328,6 +401,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
       if (!next) return false;
       current.grid = next;
       current.selected = tile.id;
+      sound.current?.swap();
       resolve();
       return true;
     },
@@ -335,6 +409,8 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   );
 
   const start = useCallback(() => {
+    // Dins del gest (clic o tecla): així el navegador deixa sonar l'àudio, també a l'iPhone.
+    sound.current?.unlock();
     if (timer.current) clearTimeout(timer.current);
     state.current = freshState();
     burst.current = NO_BURST;
@@ -345,6 +421,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   const togglePause = useCallback(() => {
     const current = state.current;
     if (current.phase === 'paused') {
+      sound.current?.unlock();
       current.phase = current.resumeTo;
       if (current.phase === 'resolving') resolve(current.chain || 1);
     } else if (current.phase === 'falling' || current.phase === 'resolving') {
@@ -367,20 +444,31 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     let id: ReturnType<typeof setTimeout>;
     const next = () => {
       const current = state.current;
+      const ms = fallInterval(current.cleared, stackHeight(current.grid));
+      sound.current?.setFallMs(ms);
       id = setTimeout(() => {
         stepDown(false);
         if (state.current.phase === 'falling') next();
-      }, fallInterval(current.cleared, stackHeight(current.grid)));
+      }, ms);
     };
     next();
     return () => clearTimeout(id);
   }, [s.phase, stepDown]);
 
-  /* Res no queda corrent en sortir. */
+  /* La música sona mentre es juga; en pausa o en acabar, s'atura. */
+  const musicOn = (s.phase === 'falling' || s.phase === 'resolving') && soundSettings.music;
+  useEffect(() => {
+    if (musicOn) sound.current?.startMusic();
+    else sound.current?.stopMusic();
+  }, [musicOn]);
+
+  /* Res no queda corrent (ni sonant) en sortir. */
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
       if (burstTimer.current) clearTimeout(burstTimer.current);
+      sound.current?.dispose();
+      sound.current = null;
     },
     [],
   );
@@ -543,9 +631,32 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     <section className="tretigis" data-no-app-swipe>
       <div className="row mode-cap tretigis-cap">
         <h2>Tretigis</h2>
-        <button type="button" className="secondary" onClick={onHome}>
-          ← Inici
-        </button>
+        <div className="tretigis-cap-botons">
+          <button
+            type="button"
+            className="secondary tretigis-so"
+            aria-pressed={soundSettings.music}
+            aria-label={soundSettings.music ? 'Música activada' : 'Música desactivada'}
+            title={soundSettings.music ? 'Apaga la música' : 'Engega la música'}
+            onClick={() => toggleSound('music')}
+          >
+            <span aria-hidden="true">♫</span>
+          </button>
+          <button
+            type="button"
+            className="secondary tretigis-so"
+            aria-pressed={soundSettings.effects}
+            aria-label={soundSettings.effects ? 'Efectes de so activats' : 'Efectes de so desactivats'}
+            title={soundSettings.effects ? 'Apaga els efectes' : 'Engega els efectes'}
+            onClick={() => toggleSound('effects')}
+          >
+            <span aria-hidden="true">{soundSettings.effects ? '🔊' : '🔇'}</span>
+          </button>
+          <TretigisShare score={Math.max(record, s.score)} />
+          <button type="button" className="secondary" onClick={onHome}>
+            ← Inici
+          </button>
+        </div>
       </div>
 
       <div className="tretigis-joc">
@@ -663,6 +774,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
                   Inici
                 </button>
               </div>
+              <TretigisShare score={s.score} label="Comparteix · Em superes?" />
             </div>
           )}
         </div>

@@ -1,3 +1,4 @@
+import type { ModeChoice } from '../components/ModeSwitch';
 import {
   DIFFICULTIES,
   adaptiveLevelLabel,
@@ -85,7 +86,7 @@ interface Props {
   /** Torna a la pantalla d'inici (les tres maneres de jugar). */
   onHome(): void;
   /** Passa a un altre mode des del menú del jugador (la partida es queda desada). */
-  onSwitchMode?(mode: GameMode): void;
+  onSwitchMode?(mode: ModeChoice): void;
   /**
    * La partida s'ha acabat. Es crida una sola vegada per partida, amb la
    * configuració que s'ha jugat: el repte i la lliga hi apunten el resultat.
@@ -643,70 +644,84 @@ export function GameScreen({
   return (
     <section className="game">
       <header className="game-top">
-        <ul className="players">
-          {game.players.map((player, index) => {
-            const isHuman = player.kind === 'human';
-            const persona = isHuman ? null : botPersona(player.name);
-            const inner = (
-              <>
-                <span className="player-name">
-                  {/* L'avatar: el del bot amb els seus colors, o la teva inicial. */}
-                  <span
-                    className={
-                      persona
-                        ? isPersonName(player.name)
-                          ? 'player-color inicials'
-                          : 'player-color'
-                        : 'player-color amb-config'
-                    }
-                    aria-hidden="true"
-                    style={
-                      persona
-                        ? { background: `linear-gradient(135deg, ${persona.colors[0]}, ${persona.colors[1]})` }
-                        : undefined
-                    }
-                  >
-                    {persona ? persona.emoji : initialOf(profile.profile?.name ?? player.name)}
+        {/* Els jugadors i, a la seva dreta, el botó per tornar a l'inici. */}
+        <div className="game-top-fila">
+          <ul className="players">
+            {game.players.map((player, index) => {
+              const isHuman = player.kind === 'human';
+              const persona = isHuman ? null : botPersona(player.name);
+              const inner = (
+                <>
+                  <span className="player-name">
+                    {/* L'avatar: el del bot amb els seus colors, o la teva inicial. */}
+                    <span
+                      className={
+                        persona
+                          ? isPersonName(player.name)
+                            ? 'player-color inicials'
+                            : 'player-color'
+                          : 'player-color amb-config'
+                      }
+                      aria-hidden="true"
+                      style={
+                        persona
+                          ? { background: `linear-gradient(135deg, ${persona.colors[0]}, ${persona.colors[1]})` }
+                          : undefined
+                      }
+                    >
+                      {persona ? persona.emoji : initialOf(profile.profile?.name ?? player.name)}
+                    </span>
+                    <span className="player-nom">
+                      {isHuman ? (profile.profile?.name ?? player.name) : player.name}
+                    </span>
+                    {player.kind === 'ai' && (
+                      <span className="tag">{currentSetup.opponentRatings?.[index - 1] !== undefined
+                        ? difficultyByRating(currentSetup.opponentRatings[index - 1]).label
+                        : difficultyByKey(player.aiLevel).label}</span>
+                    )}
+                    {!player.hasOpened && <span className="tag">sense obrir</span>}
                   </span>
-                  <span className="player-nom">
-                    {isHuman ? (profile.profile?.name ?? player.name) : player.name}
-                  </span>
-                  {player.kind === 'ai' && (
-                    <span className="tag">{currentSetup.opponentRatings?.[index - 1] !== undefined
-                      ? difficultyByRating(currentSetup.opponentRatings[index - 1]).label
-                      : difficultyByKey(player.aiLevel).label}</span>
+                  <span className="muted">{player.rack.length} fitxes</span>
+                </>
+              );
+              return (
+                <li
+                  key={player.id}
+                  className={game.status === 'playing' && index === game.currentPlayer ? 'player active' : 'player'}
+                  /* Cada bot té color propi; aquí és on es veu de qui és cadascun. */
+                  data-bot={player.kind === 'ai' ? index : undefined}
+                >
+                  {isHuman ? (
+                    /* El teu jugador s'obre: nom, nivell, partida nova i historial. */
+                    <button
+                      type="button"
+                      className="player-obre"
+                      onClick={() => setMenuOpen((open) => !open)}
+                      aria-expanded={menuOpen}
+                      aria-label="El teu jugador i configuració"
+                    >
+                      {inner}
+                      <span className="fletxa" aria-hidden="true">▾</span>
+                    </button>
+                  ) : (
+                    inner
                   )}
-                  {!player.hasOpened && <span className="tag">sense obrir</span>}
-                </span>
-                <span className="muted">{player.rack.length} fitxes</span>
-              </>
-            );
-            return (
-              <li
-                key={player.id}
-                className={game.status === 'playing' && index === game.currentPlayer ? 'player active' : 'player'}
-                /* Cada bot té color propi; aquí és on es veu de qui és cadascun. */
-                data-bot={player.kind === 'ai' ? index : undefined}
-              >
-                {isHuman ? (
-                  /* El teu jugador s'obre: nom, nivell, partida nova i historial. */
-                  <button
-                    type="button"
-                    className="player-obre"
-                    onClick={() => setMenuOpen((open) => !open)}
-                    aria-expanded={menuOpen}
-                    aria-label="El teu jugador i configuració"
-                  >
-                    {inner}
-                    <span className="fletxa" aria-hidden="true">▾</span>
-                  </button>
-                ) : (
-                  inner
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* A la dreta dels jugadors, tornar a la pàgina principal (la partida queda desada). */}
+          <button
+            type="button"
+            className="secondary game-inici"
+            onClick={onHome}
+            aria-label="Torna a l’inici (la partida queda desada)"
+            title="Torna a l’inici (la partida queda desada)"
+          >
+            <span aria-hidden="true">←</span> <span className="game-inici-text">Inici</span>
+          </button>
+        </div>
 
         {menuOpen && (
           <PlayerMenu

@@ -2774,6 +2774,7 @@ button.link.danger {
   }
 
   .players,
+  .game-inici,
   .menu-fons,
   .menu-usuari,
   .quiz-cap {
@@ -3207,7 +3208,8 @@ button.link.danger {
   width: 2.25rem;
   height: 2.25rem;
   flex: none;
-  border-radius: 0.65rem;
+  /* Totes les icones de la configuració són rodones. */
+  border-radius: 50%;
   background: color-mix(in srgb, var(--bot-3) 18%, var(--superficie));
   font-size: 1.25rem;
 }
@@ -3625,6 +3627,16 @@ button.secondary.reset-nivell {
 .final-dia {
   --identitat: var(--mode-dia);
   --identitat-text: var(--mode-dia-text);
+}
+
+.mode-tretigis {
+  --identitat: #7c3aed;
+  --identitat-text: #ffffff;
+}
+
+:root[data-theme='dark'] .mode-tretigis {
+  --identitat: #c4b5fd;
+  --identitat-text: #2e1065;
 }
 
 /* ---------- Inici ---------- */
@@ -9324,4 +9336,89 @@ button.amb-icona {
 .tretigis-sync {
   max-width: 18rem;
   opacity: 0.85;
+}
+
+/* ---------- Partida: tornar a l'inici, a la dreta dels jugadors ---------- */
+
+.game-top-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.game-top-fila .players {
+  min-width: 0;
+}
+
+.game-inici {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.4rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+}
+
+@media (max-width: 40rem) {
+  .game-inici {
+    min-height: 2.2rem;
+    padding: 0.3rem 0.65rem;
+  }
+  .game-inici-text {
+    display: none;
+  }
+}
+
+/* ---------- Tretigis: so i compartir ---------- */
+
+.tretigis-cap-botons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.tretigis-so {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.tretigis-so[aria-pressed='false'] {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.tretigis-comparteix {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tretigis-comparteix .icona,
+.tretigis-comparteix svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.tretigis-capa .tretigis-comparteix {
+  margin-top: 0.6rem;
+}
+
+@media (max-width: 30rem) {
+  .tretigis-cap-botons .tretigis-comparteix span {
+    display: none;
+  }
+  .tretigis-capa .tretigis-comparteix span {
+    display: inline;
+  }
 }

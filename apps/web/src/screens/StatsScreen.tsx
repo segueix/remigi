@@ -2,7 +2,7 @@ import { DIFFICULTIES, STARTING_RATING, adaptiveLevelLabel, difficultyByRating, 
 import { useState } from 'react';
 import { CloseButton, useEscapeToClose } from '../components/CloseButton';
 import { GoogleSignOut } from '../components/GoogleAccount';
-import { ModeSwitch } from '../components/ModeSwitch';
+import { ModeSwitch, type ModeChoice } from '../components/ModeSwitch';
 import type { GameMode } from '../game/useGame';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { SettingsPanel } from '../components/SettingsPanel';
@@ -24,7 +24,7 @@ interface Props {
   /** El mode d'on vens (la partida, el repte o la lliga); a l'inici, cap. */
   currentMode?: GameMode | null;
   /** Passa a un altre mode. */
-  onSwitchMode?(mode: GameMode): void;
+  onSwitchMode?(mode: ModeChoice): void;
   /** L'aspecte de les fitxes (per a la configuració, com al menú de la partida). */
   tileStyle: TileStyle;
   onTileStyle(style: TileStyle): void;
