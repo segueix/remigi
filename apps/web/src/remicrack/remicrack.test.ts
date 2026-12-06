@@ -75,6 +75,9 @@ describe('esborrar línies i daus', () => {
     const set = clearSet(g, matches);
     expect(set.lines.sort()).toEqual(['c7', 'r1', 'r4']);
     expect(set.dice).toBe(2);
+    // El motiu: les tres fitxes de l'escala; i on eren els daus.
+    expect(set.matched).toEqual(expect.arrayContaining([{ row: 4, col: 2 }, { row: 4, col: 3 }, { row: 4, col: 4 }]));
+    expect(set.diceAt).toEqual(expect.arrayContaining([{ row: 4, col: 7 }, { row: 1, col: 7 }]));
   });
 
   it('un trio vertical esborra la columna i el dau d’aquella columna, la seva fila', () => {

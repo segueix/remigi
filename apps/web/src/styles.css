@@ -9652,6 +9652,35 @@ button.amb-icona {
 
 .rc-objectiu > span {
   white-space: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Al mòbil, tot més compacte perquè el tauler i les dades hi càpiguen sense desplaçar. */
+@media (max-width: 59.99rem) {
+  .rc-dada {
+    padding: 0.2rem 0.55rem;
+  }
+
+  .rc-dada > strong {
+    font-size: 1.05rem;
+  }
+
+  .rc-files {
+    gap: 0.35rem;
+  }
+
+  .rc-info {
+    gap: 0.35rem;
+  }
+
+  .rc-cos {
+    gap: 0.45rem;
+  }
+
+  .rc-pista {
+    padding-block: 0.35rem;
+  }
 }
 
 .rc-objectiu strong {
@@ -9757,6 +9786,7 @@ button.amb-icona {
 
 .remicrack-embolcall {
   position: relative;
+  z-index: 2;
   width: max-content;
   margin: 0 auto;
 }
@@ -9838,6 +9868,310 @@ button.amb-icona {
   40% {
     opacity: 1;
   }
+}
+
+/* L'intercanvi: la peça llisca fins a la casella veïna. */
+.remicrack-cel.mou,
+.remicrack-cel.xoca {
+  position: relative;
+  z-index: 3;
+}
+
+.remicrack-cel.mou > * {
+  animation: remicrack-mou 0.38s ease-in-out forwards;
+}
+
+.remicrack-cel.xoca > * {
+  animation: remicrack-xoca 0.38s ease-in-out forwards;
+}
+
+@keyframes remicrack-mou {
+  to {
+    transform: translate(calc(var(--dx) * var(--rc-cel)), calc(var(--dy) * var(--rc-cel)));
+  }
+}
+
+@keyframes remicrack-xoca {
+  50% {
+    transform: translate(calc(var(--dx) * var(--rc-cel) * 0.45), calc(var(--dy) * var(--rc-cel) * 0.45)) rotate(12deg);
+  }
+}
+
+/* Una jugada que no val: les dues peces tremolen. */
+.remicrack-cel.nega > * {
+  animation: remicrack-nega 0.34s ease-in-out;
+}
+
+@keyframes remicrack-nega {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+/* El dau que roda: un cub que gira 90° i deixa al davant la cara nova. */
+.rc-cub {
+  --rc-mig: calc((var(--rc-cel) - 6px) / 2);
+  display: block;
+  width: calc(var(--rc-cel) - 6px);
+  height: calc(var(--rc-cel) - 6px);
+  perspective: calc(var(--rc-cel) * 4);
+}
+
+.rc-cub-cos {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: 0.38s ease-in-out forwards;
+}
+
+.rc-cub-cos > .rc-dau {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.rc-cara-davant {
+  transform: translateZ(var(--rc-mig));
+}
+
+.rc-cara-dreta {
+  transform: rotateY(-90deg) translateZ(var(--rc-mig));
+}
+
+.rc-cara-esquerra {
+  transform: rotateY(90deg) translateZ(var(--rc-mig));
+}
+
+.rc-cara-avall {
+  transform: rotateX(90deg) translateZ(var(--rc-mig));
+}
+
+.rc-cara-amunt {
+  transform: rotateX(-90deg) translateZ(var(--rc-mig));
+}
+
+.rc-roda-dreta {
+  animation-name: remicrack-roda-dreta;
+}
+
+.rc-roda-esquerra {
+  animation-name: remicrack-roda-esquerra;
+}
+
+.rc-roda-avall {
+  animation-name: remicrack-roda-avall;
+}
+
+.rc-roda-amunt {
+  animation-name: remicrack-roda-amunt;
+}
+
+@keyframes remicrack-roda-dreta {
+  from {
+    transform: translateZ(calc(var(--rc-mig) * -1));
+  }
+  to {
+    transform: translateZ(calc(var(--rc-mig) * -1)) rotateY(90deg);
+  }
+}
+
+@keyframes remicrack-roda-esquerra {
+  from {
+    transform: translateZ(calc(var(--rc-mig) * -1));
+  }
+  to {
+    transform: translateZ(calc(var(--rc-mig) * -1)) rotateY(-90deg);
+  }
+}
+
+@keyframes remicrack-roda-avall {
+  from {
+    transform: translateZ(calc(var(--rc-mig) * -1));
+  }
+  to {
+    transform: translateZ(calc(var(--rc-mig) * -1)) rotateX(-90deg);
+  }
+}
+
+@keyframes remicrack-roda-amunt {
+  from {
+    transform: translateZ(calc(var(--rc-mig) * -1));
+  }
+  to {
+    transform: translateZ(calc(var(--rc-mig) * -1)) rotateX(90deg);
+  }
+}
+
+/* El motiu: les peces del trio o l'escala parpellegen en blanc amb el número negre, totes al mateix ritme. */
+.remicrack-cel.motiu > .rc-fitxa {
+  animation: remicrack-motiu 0.5s step-end infinite;
+}
+
+.remicrack-cel.motiu > .rc-fitxa .rc-num {
+  animation: remicrack-motiu-num 0.5s step-end infinite;
+}
+
+.remicrack-cel.motiu > .rc-fitxa .tile-forma {
+  animation: remicrack-motiu-forma 0.5s step-end infinite;
+}
+
+.remicrack-cel.motiu > .rc-dau {
+  animation: remicrack-motiu-dau 0.5s step-end infinite;
+}
+
+@keyframes remicrack-motiu {
+  0% {
+    background: #fff;
+    color: #111;
+    box-shadow: 0 0 0 3px #fde047, 0 0 16px 4px rgb(255 255 255 / 0.9);
+  }
+  50% {
+    background: var(--rc-fons);
+    color: #fff;
+    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25), inset 0 2px 0 rgb(255 255 255 / 0.35), 0 2px 4px rgb(0 0 0 / 0.35);
+  }
+}
+
+@keyframes remicrack-motiu-num {
+  0% {
+    text-shadow: none;
+  }
+  50% {
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+  }
+}
+
+.remicrack-cel.motiu > .rc-orange .rc-num {
+  animation-name: remicrack-motiu-num-groc;
+}
+
+@keyframes remicrack-motiu-num-groc {
+  0% {
+    -webkit-text-stroke: 0 transparent;
+    text-shadow: none;
+  }
+  50% {
+    -webkit-text-stroke: 1.5px #5b3a00;
+    text-shadow: 0 1px 0 #5b3a00;
+  }
+}
+
+@keyframes remicrack-motiu-forma {
+  0% {
+    fill: #111;
+  }
+  50% {
+    fill: #fff;
+  }
+}
+
+@keyframes remicrack-motiu-dau {
+  0% {
+    box-shadow: 0 0 0 3px #fde047, 0 0 16px 4px rgb(255 255 255 / 0.9);
+    filter: invert(1);
+  }
+  50% {
+    box-shadow: none;
+    filter: none;
+  }
+}
+
+/* El dau que esclata: un esclat més gran que les fitxes. */
+.remicrack-cel.esclata > .rc-dau {
+  animation-name: remicrack-boom;
+}
+
+@keyframes remicrack-boom {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.5);
+    filter: brightness(1.6);
+    box-shadow: 0 0 0 4px #fde047, 0 0 30px 14px #f97316;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+    box-shadow: 0 0 40px 24px rgb(249 115 22 / 0);
+  }
+}
+
+/* Les estrelles i els seus llindars, sota la barra. */
+.rc-llindars {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-suau);
+}
+
+.rc-llindars .assolit,
+.rc-estrelles-llista .assolit span {
+  color: #d97706;
+  font-weight: 700;
+}
+
+.rc-regla {
+  color: var(--text-suau);
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+.rc-cap-botons {
+  gap: 0.4rem;
+}
+
+.rc-so {
+  min-width: 2.6rem;
+}
+
+.rc-desglossament {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-desglossament th {
+  padding: 0.1rem 1rem 0.1rem 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.rc-desglossament td {
+  text-align: right;
+}
+
+.rc-desglossament .rc-total th,
+.rc-desglossament .rc-total td {
+  padding-top: 0.25rem;
+  border-top: 1px solid rgb(255 255 255 / 0.4);
+  font-weight: 800;
+}
+
+.rc-estrelles-llista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-estrelles-llista span {
+  display: inline-block;
+  min-width: 2.4rem;
+  color: rgb(255 255 255 / 0.4);
+}
+
+.rc-estrelles-llista .assolit span {
+  color: #fde047;
 }
 
 /* El raig que recorre la fila o la columna que s'esborra. */
@@ -9931,20 +10265,24 @@ button.amb-icona {
 }
 
 .rc-red {
-  background: radial-gradient(circle at 35% 28%, #f2546d, #d0153b 60%, #9f1239);
+  --rc-fons: radial-gradient(circle at 35% 28%, #f2546d, #d0153b 60%, #9f1239);
+  background: var(--rc-fons);
 }
 
 .rc-blue {
-  background: radial-gradient(circle at 35% 28%, #5b9bff, #1d4ed8 60%, #1e3a8a);
+  --rc-fons: radial-gradient(circle at 35% 28%, #5b9bff, #1d4ed8 60%, #1e3a8a);
+  background: var(--rc-fons);
 }
 
 .rc-black {
-  background: radial-gradient(circle at 35% 28%, #6b6b75, #27272a 60%, #09090b);
+  --rc-fons: radial-gradient(circle at 35% 28%, #6b6b75, #27272a 60%, #09090b);
+  background: var(--rc-fons);
 }
 
 /* El groc, amb el número blanc vorejat de fosc perquè es llegeixi. */
 .rc-orange {
-  background: radial-gradient(circle at 35% 28%, #fcd34d, #e39b0b 60%, #a16207);
+  --rc-fons: radial-gradient(circle at 35% 28%, #fcd34d, #e39b0b 60%, #a16207);
+  background: var(--rc-fons);
 }
 
 .rc-orange .rc-num {
@@ -10013,18 +10351,29 @@ button.amb-icona {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 1.2rem;
+  justify-content: safe center;
+  gap: 0.5rem;
+  padding: 1rem;
+  overflow-y: auto;
   border-radius: 0.8rem;
-  background: rgb(10 28 22 / 0.86);
+  background: rgb(10 28 22 / 0.9);
   color: #fff;
   text-align: center;
 }
 
 .remicrack-capa h3 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.45rem;
+}
+
+.remicrack-capa .rc-desglossament,
+.remicrack-capa .rc-estrelles-llista {
+  font-size: 0.88rem;
+}
+
+.remicrack-capa p.small {
+  font-size: 0.8rem;
+  line-height: 1.35;
 }
 
 .remicrack-capa p {
@@ -10037,8 +10386,10 @@ button.amb-icona {
 }
 
 .remicrack-estrelles {
+  margin: 0;
   color: #fde047;
-  font-size: 2.2rem;
+  font-size: 1.9rem;
+  line-height: 1;
   letter-spacing: 0.2rem;
 }
 
@@ -10061,7 +10412,9 @@ button.amb-icona {
   }
 
   .remicrack-cel.esclata > *,
-  .remicrack-cel.nova > * {
+  .remicrack-cel.nova > *,
+  .remicrack-cel.mou > *,
+  .rc-cub-cos {
     animation-duration: 0.15s;
   }
 }

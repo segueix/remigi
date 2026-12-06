@@ -158,6 +158,10 @@ export interface ClearStep {
   removed: Pos[];
   /** Les línies esborrades (`r3`, `c5`), per dibuixar-les. */
   lines: string[];
+  /** El motiu: les caselles del trio o l'escala (o els dos daus junts) que fan esclatar el pas. */
+  matched: Pos[];
+  /** On són els daus que esclaten (cadascun esborra la seva perpendicular). */
+  diceAt: Pos[];
   /** Daus que han esclatat. */
   dice: number;
   construction: boolean;
@@ -179,6 +183,7 @@ export function clearSet(grid: Grid, matches: readonly Match[]) {
   const remove = new Set<string>();
   const lines = new Set<string>();
   const exploded = new Set<string>();
+  const diceAt: Pos[] = [];
   const queue: { dir: 'row' | 'col'; index: number }[] = [];
   const push = (dir: 'row' | 'col', index: number) => {
     const key = `${dir === 'row' ? 'r' : 'c'}${index}`;
@@ -218,6 +223,7 @@ export function clearSet(grid: Grid, matches: readonly Match[]) {
       remove.add(`${pos.row},${pos.col}`);
       if (piece.kind === 'die' && !exploded.has(piece.id)) {
         exploded.add(piece.id);
+        diceAt.push(pos);
         // El dau esborra la perpendicular: la seva columna si era una fila, i al revés.
         if (dir === 'row') push('col', pos.col);
         else push('row', pos.row);
@@ -230,7 +236,9 @@ export function clearSet(grid: Grid, matches: readonly Match[]) {
     const [row, col] = key.split(',').map(Number);
     return { row: row!, col: col! };
   });
-  return { removed, lines: [...lines], dice: exploded.size, construction };
+  const matched = new Map<string, Pos>();
+  for (const m of matches) for (const p of m.cells) matched.set(`${p.row},${p.col}`, p);
+  return { removed, lines: [...lines], dice: exploded.size, diceAt, matched: [...matched.values()], construction };
 }
 
 /** Les peces cauen cap avall per omplir els forats. Retorna les caselles buides que queden a dalt. */
@@ -381,7 +389,17 @@ export function resolve(grid: Grid, rng: Rng, spawn: Spawn, firstChain = 1, step
     for (const p of set.removed) next[p.row]![p.col] = null;
     const fallen = applyGravity(next);
     lastAdded = refill(fallen, rng, spawn);
-    steps.push({ removed: set.removed, lines: set.lines, dice: set.dice, construction: set.construction, chain, points: base * chain, grid: cloneGrid(fallen) });
+    steps.push({
+      removed: set.removed,
+      lines: set.lines,
+      matched: set.matched,
+      diceAt: set.diceAt,
+      dice: set.dice,
+      construction: set.construction,
+      chain,
+      points: base * chain,
+      grid: cloneGrid(fallen),
+    });
     current = fallen;
     chain++;
   }
@@ -414,7 +432,7 @@ export function playMove(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): Mo
     const fallen = applyGravity(next);
     refill(fallen, rng, spawn);
     const points = removed.length * POINTS.piece + total * POINTS.diceSum;
-    steps.push({ removed, lines: [], dice: 2, construction: false, chain: 1, points, grid: cloneGrid(fallen) });
+    steps.push({ removed, lines: [], matched: [a, b], diceAt: [a, b], dice: 2, construction: false, chain: 1, points, grid: cloneGrid(fallen) });
     current = resolve(fallen, rng, spawn, 2, steps);
   } else {
     current = resolve(swapped(grid, a, b), rng, spawn, 1, steps);

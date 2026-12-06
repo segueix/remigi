@@ -4485,3 +4485,13 @@ i `e2e/remicrack.spec.ts` a l'escriptori i al mòbil.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`)
 i `e2e/remicrack.spec.ts` (cap pista sola, el botó en gasta una).
+
+### RemiCrack: dau que roda, motiu que parpelleja, estrelles explicades i so ✅ Feta (2026-12-06)
+
+- [x] El dau roda com un cub en 3D en moure'l; les fitxes llisquen; dos daus xoquen; jugada no vàlida tremola.
+- [x] Abans d'esborrar, les peces del trio o l'escala parpellegen en blanc amb número negre (2 s en les reaccions en cadena).
+- [x] Barra fins a ★★★ amb els llindars; desglossament de punts i què falta per a cada estrella en acabar.
+- [x] Efectes sonors per a cada acció, canvi, eliminació i explosió, amb botó per apagar-los.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`: motiu i daus de `clearSet`)
+i `e2e/remicrack.spec.ts` (motiu en jugar la pista, dau que roda, llindars d'estrelles).

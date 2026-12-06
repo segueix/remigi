@@ -106,6 +106,30 @@ multiplicador de cadena o les línies per jugada).
   graus (`hintsFor`): a partir del grau 12 no n'hi ha. Les que queden es
   desen amb la partida.
 
+## Animacions, estrelles i so
+
+- **Intercanvi**: les fitxes llisquen fins a la casella veïna; el dau **roda**
+  com un cub (gira 90° en la direcció del moviment i queda al davant la cara
+  nova, un número més). Dos daus junts xoquen. Una jugada que no val fa
+  tremolar les dues peces.
+- **Motiu**: abans d'esborrar cada pas, les peces del trio o l'escala (o els
+  dos daus junts) **parpellegen en blanc amb el número negre**, totes al
+  mateix ritme (cada 0,5 s): 1 s en el primer pas i 2 s en cada pas de
+  **reacció en cadena**, amb el rètol «Reacció en cadena ×N». Després el raig
+  recorre la línia i les peces esclaten; els daus fan una explosió més gran.
+- **Estrelles**: la barra va fins a les 3 estrelles (el doble de
+  l'objectiu), amb una marca a cada llindar i els valors a sota (★ objectiu,
+  ★★ 1,5 vegades, ★★★ el doble), marcats quan s'assoleixen. Una línia
+  recorda que en arribar a l'objectiu el nivell s'acaba i cada moviment que
+  quedi suma 100. En acabar, el desglossament: punts de les jugades,
+  moviments sobrants × 100, total, i què ha faltat per a cada estrella.
+- **So** (`remicrack/so.ts`, sintetitzat amb Web Audio, es pot apagar amb el
+  botó 🔊): triar, intercanviar, rodar el dau, xoc de daus, jugada no vàlida,
+  cada parpelleig del motiu (més agut com més llarga la cadena), cadena, raig
+  de cada línia, cada peça que esclata, explosió de dau, creu, peces que
+  cauen, punts, estrella nova, pista, començar, moviments sobrants, guanyar i
+  perdre.
+
 ## Desat
 
 - `remigi:remicrack`: nivell, grau, intents fallats seguits i millor puntuació.
