@@ -69,6 +69,7 @@ import { TretigisScreen } from './screens/TretigisScreen';
 import { modeFromSharePath, type SharedMode } from './ui/shareUrl';
 import type { RankingTab } from './screens/DiaRanking';
 import { readRecord as readTretigisRecord } from './tretigis/record';
+import { RemiCrackScreen } from './screens/RemiCrackScreen';
 import { MusicScreen } from './screens/MusicScreen';
 import { RepteScreen } from './screens/RepteScreen';
 import { StatsScreen } from './screens/StatsScreen';
@@ -95,7 +96,7 @@ import { useTileStyle } from './state/useTileStyle';
 import { leaguePoints, ordinal, signed } from './ui/format';
 
 /** Pantalles: l'inici amb les tres maneres de jugar, la partida i les del repte, la lliga i la partida del dia. */
-export type View = 'home' | 'game' | 'repte' | 'lliga' | 'dia' | 'musica' | 'tv' | 'tretigis';
+export type View = 'home' | 'game' | 'repte' | 'lliga' | 'dia' | 'musica' | 'tv' | 'tretigis' | 'remicrack';
 
 export const CHALLENGE_KEY = 'remigi:repte';
 export const LEAGUE_KEY = 'remigi:lliga';
@@ -908,6 +909,7 @@ export function App() {
             setView('dia');
           }}
           tretigisRecord={readTretigisRecord()}
+          onRemiCrack={() => setView('remicrack')}
         />
       )}
 
@@ -921,6 +923,8 @@ export function App() {
           }}
         />
       )}
+
+      {!statsOpen && view === 'remicrack' && <RemiCrackScreen onHome={() => goTo('home')} />}
 
       {!statsOpen && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}
 

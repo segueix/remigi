@@ -82,6 +82,8 @@ interface Props {
   onTretigisRanking(): void;
   /** El teu rècord al Tretigis en aquest aparell (0 si encara no hi has jugat). */
   tretigisRecord: number;
+  /** Obre RemiCrack (en proves, a baix de tot). */
+  onRemiCrack?(): void;
 }
 
 /** Les fitxes en ventall del faristol de l'inici: un grup de tres 13, com al Rummikub. */
@@ -134,6 +136,7 @@ export function HomeScreen({
   onTv,
   onTretigis,
   onTretigisRanking,
+  onRemiCrack,
   tretigisRecord,
 }: Props) {
   const calibrating = profile.adaptiveCalibrating === true;
@@ -534,6 +537,14 @@ export function HomeScreen({
 
 
       <ComEsJuga obertPerDefecte={profile.gamesPlayed === 0 && !season && !current} />
+
+      {onRemiCrack && (
+        <p className="remicrack-enllac">
+          <button type="button" className="dia-boto-enllac" onClick={onRemiCrack}>
+            RemiCrack
+          </button>
+        </p>
+      )}
 
     </section>
   );

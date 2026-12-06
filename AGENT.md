@@ -4453,3 +4453,21 @@ navegador del Tretigis, la partida del dia i l'inici, a l'escriptori i al mòbil
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`partida.test.ts`)
 i `e2e/tretigis.spec.ts` a l'escriptori i al mòbil (reprendre després de
 recarregar).
+
+### RemiCrack: primera versió jugable ✅ Feta (2026-12-06)
+
+- [x] Graella 9×9 amb fitxes de l'1 al 6 (fons del color, número blanc,
+      símbol a la cantonada) i daus blancs amb punts liles.
+- [x] Trio o escala esborra la fila o la columna; els daus d'aquella línia
+      esclaten la perpendicular (en cadena). Construcció en creu. Daus que es
+      mouen sempre i pugen de cara; dos daus junts eliminen la suma a l'atzar.
+- [x] Mai no es barreja: si no queda jugada, es tornen a sortejar les peces que
+      acaben d'entrar.
+- [x] Objectiu de punts en 20 moviments, estrelles, dificultat adaptativa
+      calibrada amb simulacions (`docs/REMICRACK.md`).
+- [x] Partida i progrés desats; enllaç petit «RemiCrack» a baix de l'inici.
+- [ ] Pendent: fer que l'habilitat pesi més que la sort (vegeu l'observació
+      del calibratge), so, classificació.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`)
+i `e2e/remicrack.spec.ts` a l'escriptori i al mòbil.
