@@ -16,6 +16,7 @@ import {
   randomTile,
   resolveAll,
   swapTiles,
+  usefulSwap,
   type Grid,
 } from './tretigis';
 
@@ -110,6 +111,18 @@ describe('Tretigis: moviments', () => {
     const top = put(g, 2, 0, t('blue', 2));
     const moved = swapTiles(g, { row: 2, col: 0 }, { row: 2, col: 1 })!;
     expect(findTile(moved, top.id)).toEqual({ row: 3, col: 1 });
+  });
+
+  it('pujar una fitxa a una casella buida no és cap moviment; pujar-la canviant-la amb la de dalt, sí', () => {
+    const g = grid4();
+    const low = put(g, 3, 0, t('red', 1));
+    const high = put(g, 2, 0, t('blue', 2));
+    expect(usefulSwap(g, { row: 2, col: 0 }, { row: 1, col: 0 })).toBeNull();
+    const up = usefulSwap(g, { row: 3, col: 0 }, { row: 2, col: 0 })!;
+    expect(findTile(up, low.id)).toEqual({ row: 2, col: 0 });
+    expect(findTile(up, high.id)).toEqual({ row: 3, col: 0 });
+    // Cap a la dreta, a una casella buida, sí que es mou (i cau).
+    expect(usefulSwap(g, { row: 2, col: 0 }, { row: 2, col: 1 })).not.toBeNull();
   });
 
   it('la fitxa que cau s’atura damunt de la primera que troba', () => {

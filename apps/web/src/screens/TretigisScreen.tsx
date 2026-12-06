@@ -18,7 +18,7 @@ import {
   levelFor,
   randomTile,
   stepPoints,
-  swapTiles,
+  usefulSwap,
   type Grid,
   type Pos,
 } from '../tretigis/tretigis';
@@ -97,6 +97,18 @@ function TretigisTile({ tile, className }: { tile: NumberTile; className?: strin
       <ColorShape color={tile.color} />
     </span>
   );
+}
+
+/**
+ * La graella després de moure la fitxa de `from` a `to`, o `null` si no es pot
+ * o no canvia res. Tampoc es pot posar cap fitxa damunt de la que cau (la
+ * travessaria en caure).
+ */
+function moveResult(current: State, from: Pos, to: Pos): Grid | null {
+  if (!inside(current.grid, to)) return null;
+  const falling = current.falling;
+  if (falling && to.col === falling.col && to.row <= falling.row) return null;
+  return usefulSwap(current.grid, from, to);
 }
 
 const COLOR_NAMES: Record<NumberTile['color'], string> = {
@@ -237,11 +249,8 @@ export function TretigisScreen({ onHome }: Props) {
       const current = state.current;
       if (current.phase !== 'falling') return false;
       const tile = current.grid[from.row]?.[from.col];
-      if (!tile || !inside(current.grid, to)) return false;
-      const falling = current.falling;
-      // No es pot posar cap fitxa damunt (o a sobre) de la que cau.
-      if (falling && to.col === falling.col && to.row <= falling.row) return false;
-      const next = swapTiles(current.grid, from, to);
+      if (!tile) return false;
+      const next = moveResult(current, from, to);
       if (!next) return false;
       current.grid = next;
       current.selected = tile.id;
@@ -395,7 +404,8 @@ export function TretigisScreen({ onHome }: Props) {
       const tile = s.grid[row]![col];
       const isFalling = falling && falling.row === row && falling.col === col;
       const isGhost = falling && !isFalling && falling.col === col && ghostRow === row;
-      const isTarget = selectedAt !== null && areAdjacent(selectedAt, { row, col });
+      const isTarget =
+        selectedAt !== null && areAdjacent(selectedAt, { row, col }) && moveResult(s, selectedAt, { row, col }) !== null;
       const classes = ['tretigis-cel'];
       if (isTarget) classes.push('desti');
       if (falling && falling.col === col && row <= ghostRow) classes.push('columna');
@@ -435,7 +445,7 @@ export function TretigisScreen({ onHome }: Props) {
   const playing = s.phase === 'falling' || s.phase === 'resolving';
 
   return (
-    <section className="tretigis">
+    <section className="tretigis" data-no-app-swipe>
       <div className="row mode-cap tretigis-cap">
         <h2>Tretigis</h2>
         <button type="button" className="secondary" onClick={onHome}>

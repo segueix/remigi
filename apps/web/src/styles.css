@@ -8885,6 +8885,9 @@ button.amb-icona {
 .tretigis-tauler-embolcall {
   grid-area: tauler;
   position: relative;
+  /* Tan ample com la graella: cap espai buit que sembli una columna més. */
+  justify-self: center;
+  width: max-content;
 }
 
 .tretigis-tauler {
@@ -9063,7 +9066,14 @@ button.amb-icona {
 /* Al mòbil, el marcador va a dalt, en una fila, i la graella ocupa l'ample. */
 @media (max-width: 40rem) {
   .tretigis {
-    --cel: min(3.4rem, calc((100vw - 1.5rem) / 6), calc((100dvh - 17rem) / 10));
+    /* L'ample menys el marge de la pàgina i el marc de la graella (14 px). */
+    --cel: min(3.4rem, calc((100vw - 1.5rem - 14px) / 6), calc((100dvh - 14rem) / 10));
+  }
+  .tretigis-cap {
+    margin-bottom: 0.2rem;
+  }
+  .tretigis-cap h2 {
+    margin: 0;
   }
   .tretigis-joc {
     grid-template-columns: auto;
@@ -9075,24 +9085,34 @@ button.amb-icona {
   }
   .tretigis-marcador {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
   }
   .tretigis-dada {
-    flex-direction: row;
+    flex-direction: column;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.25rem 0.5rem;
+    gap: 0;
+    padding: 0.15rem 0.45rem;
+  }
+  .tretigis-dada span {
+    font-size: 0.6rem;
+  }
+  .tretigis-pausa {
+    padding: 0.4rem 0.6rem;
   }
   .tretigis-dada strong {
     font-size: 1.05rem;
   }
+  .tretigis-seguent {
+    flex-direction: row;
+    gap: 0.3rem;
+  }
   .tretigis-seguent .tile {
-    width: 1.6rem;
-    height: 2rem;
+    width: 1.5rem;
+    height: 1.9rem;
     margin: 0;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
   }
 }
