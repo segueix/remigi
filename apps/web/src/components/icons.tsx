@@ -362,3 +362,38 @@ export const LeafIcon = () => (
     <path d="M5 19c3-4 6-6.5 9.5-8.5" />
   </Icon>
 );
+
+/** RemiCrack, ajuda «martell»: treu una peça. */
+export const HammerIcon = () => (
+  <Icon>
+    <path d="M13.5 6.5 9 2.8 6.2 5.6l3.6 4.5" />
+    <path d="M7.5 4.2 4.3 7.4l1.8 1.8 3.2-3.2" />
+    <path d="M11.6 8.4l8.6 8.6a1.9 1.9 0 0 1-2.7 2.7L8.9 11.1" />
+  </Icon>
+);
+
+/** RemiCrack, ajuda «intercanvi lliure»: dues fletxes que es creuen. */
+export const SwapIcon = () => (
+  <Icon>
+    <path d="M4 8h13M14 4.5 17.5 8 14 11.5" />
+    <path d="M20 16H7M10 12.5 6.5 16l3.5 3.5" />
+  </Icon>
+);
+
+/** RemiCrack, ajuda «+3 moviments»: un rellotge amb un més. */
+export const MovesIcon = () => (
+  <Icon>
+    <circle cx="10.5" cy="13" r="7" />
+    <path d="M10.5 9.5V13l2.5 1.6" />
+    <path d="M18.5 3v5M16 5.5h5" />
+  </Icon>
+);
+
+/** RemiCrack: un regal (el regal del dia). */
+export const GiftIcon = () => (
+  <Icon>
+    <rect x="3.5" y="9" width="17" height="11.5" rx="1.5" />
+    <path d="M2.8 9h18.4M12 9v11.5" />
+    <path d="M12 9c-1.5-3.5-5.5-4.5-5.5-2S10 9 12 9c1.5-3.5 5.5-4.5 5.5-2S14 9 12 9Z" />
+  </Icon>
+);

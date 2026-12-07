@@ -63,14 +63,28 @@ export type ElementId =
   | 'clepsidra'
   | 'gerro'
   | 'clau'
-  | 'cofre';
+  | 'cofre'
+  | 'bombeta'
+  | 'estrella';
 
-export type ElementGroup = 'obstacle' | 'ajuda' | 'casella' | 'objectiu';
+export type ElementGroup = 'obstacle' | 'ajuda' | 'casella' | 'objectiu' | 'nadal';
+
+export const GROUP_NAMES: Record<ElementGroup, string> = {
+  obstacle: 'Obstacle',
+  ajuda: 'Ajuda',
+  casella: 'Casella',
+  objectiu: 'Objectiu',
+  nadal: 'Nadal',
+};
 
 export interface ElementInfo {
   name: string;
   /** Què fa, en una frase (a l'entrada del nivell i a l'ajuda). */
   text: string;
+  /** Com s'activa o com te'n desfàs (a la presentació de l'element). */
+  how: string;
+  /** Un consell per treure'n profit. */
+  tip: string;
   group: ElementGroup;
   /** Quants n'hi ha en començar: el mínim (el nivell que l'introdueix) i el màxim. */
   start: readonly [number, number];
@@ -79,36 +93,198 @@ export interface ElementInfo {
 }
 
 export const ELEMENTS: Record<ElementId, ElementInfo> = {
-  bloc: { name: 'Bloc gris', group: 'obstacle', start: [3, 5], text: 'No cau, no es mou ni combina. Només el trenca un raig.' },
-  caixa: { name: 'Caixa', group: 'obstacle', start: [4, 6], spawn: { caixa: 0.015 }, text: 'Cau i no combina. Es trenca amb una combinació al costat o un raig.' },
-  caixa2: { name: 'Caixa reforçada', group: 'obstacle', start: [3, 4], text: 'Com la caixa, però li calen dos cops.' },
-  gel: { name: 'Gel', group: 'obstacle', start: [4, 6], spawn: { gel: 0.01 }, text: 'La fitxa combina però no es pot moure. El primer raig trenca el gel.' },
-  cadena: { name: 'Cadena', group: 'obstacle', start: [3, 5], text: 'La fitxa no es mou ni cau. S’allibera amb una combinació al costat o un raig.' },
-  molsa: { name: 'Molsa', group: 'obstacle', start: [2, 3], text: 'Si en un moviment no la toques, s’escampa a una fitxa veïna.' },
-  teranyina: { name: 'Teranyina', group: 'obstacle', start: [3, 4], text: 'La peça que hi és queda enganxada fins que l’esborres.' },
-  compte: { name: 'Compte enrere', group: 'obstacle', start: [1, 2], spawn: { compte: 0.004 }, text: `Si arriba a zero, esclata i perds 3 moviments. Esborra-la abans.` },
-  tapada: { name: 'Fitxa tapada', group: 'obstacle', start: [5, 7], spawn: { tapada: 0.02 }, text: 'No se’n veu el color ni el número fins que hi ha una combinació al costat.' },
-  camaleo: { name: 'Camaleó', group: 'obstacle', start: [2, 3], spawn: { camaleo: 0.01 }, text: 'Canvia de color a cada moviment.' },
-  comodi: { name: 'Comodí', group: 'ajuda', start: [2, 2], spawn: { comodi: 0.012 }, text: 'Fa de qualsevol color i número. En un trio o una escala, esborra les dues diagonals.' },
-  bomba: { name: 'Bomba', group: 'ajuda', start: [2, 2], spawn: { bomba: 0.012 }, text: 'En un trio o una escala, esborra el quadrat de 3×3 del voltant.' },
-  fletxa: { name: 'Fletxa', group: 'ajuda', start: [2, 2], spawn: { fletxaH: 0.007, fletxaV: 0.007 }, text: 'En un trio o una escala, esborra tota la fila (↔) o la columna (↕).' },
-  llamp: { name: 'Llamp de color', group: 'ajuda', start: [1, 1], spawn: { llamp: 0.006 }, text: 'En un trio o una escala, esborra totes les fitxes del seu color.' },
-  numero: { name: 'Número daurat', group: 'ajuda', start: [1, 1], spawn: { numero: 0.006 }, text: 'En un trio o una escala, esborra totes les fitxes amb el seu número.' },
-  pinzell: { name: 'Pinzell', group: 'ajuda', start: [2, 2], spawn: { pinzell: 0.01 }, text: 'En un trio o una escala, pinta del seu color les fitxes veïnes.' },
-  remoli: { name: 'Remolí', group: 'ajuda', start: [2, 2], spawn: { remoli: 0.01 }, text: 'En un trio o una escala, barreja les peces del voltant.' },
-  doble: { name: 'Fitxa ×2', group: 'ajuda', start: [2, 2], spawn: { doble: 0.01 }, text: 'En un trio o una escala, dobla els punts d’aquell pas.' },
-  trucat: { name: 'Dau trucat', group: 'ajuda', start: [2, 2], spawn: { trucat: 0.008 }, text: 'Un dau que, quan esclata, esborra la fila i la columna, en creu.' },
-  ou: { name: 'Ou', group: 'ajuda', start: [2, 2], spawn: { ou: 0.006 }, text: 'No combina. Amb dos cops es trenca i en surt un comodí.' },
-  daurada: { name: 'Casella daurada', group: 'casella', start: [5, 7], text: 'Les combinacions que hi passen per sobre valen el doble.' },
-  bruta: { name: 'Rajola bruta', group: 'casella', start: [8, 12], text: `Es neteja esborrant-hi una peça: cada una suma 100 punts.` },
-  mirall: { name: 'Mirall', group: 'casella', start: [2, 2], text: 'Un raig que hi passa es desvia i esborra també la perpendicular.' },
-  portal: { name: 'Portals', group: 'casella', start: [2, 2], text: 'Les peces dels dos portals es poden intercanviar com si fossin veïnes.' },
-  cinta: { name: 'Cinta transportadora', group: 'casella', start: [1, 1], text: 'A cada moviment, les peces de la fila avancen una casella.' },
-  font: { name: 'Font de daus', group: 'casella', start: [1, 2], text: 'Cada 4 moviments, la fitxa que hi ha es converteix en un dau.' },
-  clepsidra: { name: 'Clepsidra', group: 'objectiu', start: [2, 2], spawn: { clepsidra: 0.006 }, text: 'Si l’esborres, tens 2 moviments més.' },
-  gerro: { name: 'Gerro', group: 'objectiu', start: [2, 2], text: 'No combina. Fes-lo baixar fins a baix de tot: suma 500 punts.' },
-  clau: { name: 'Clau i cadenats', group: 'objectiu', start: [3, 4], text: 'Fes baixar la clau fins a baix de tot: obre tots els cadenats.' },
-  cofre: { name: 'Cofre', group: 'objectiu', start: [1, 2], text: 'Amb tres cops s’obre: en surten un comodí i dos daus.' },
+  bloc: {
+    name: 'Bloc gris', group: 'obstacle', start: [3, 5],
+    text: 'Una pedra que no cau, no es mou ni combina.',
+    how: 'Només la trenca un raig de fila o columna que hi passi per sobre.',
+    tip: 'Les peces de sobre s’hi aturen: fes rajos a la seva fila o columna.',
+  },
+  caixa: {
+    name: 'Caixa', group: 'obstacle', start: [4, 6], spawn: { caixa: 0.015 },
+    text: 'Cau com una fitxa, però no combina.',
+    how: 'Es trenca amb una combinació just al costat o amb un raig.',
+    tip: 'Combina al seu costat: un sol cop n’hi ha prou.',
+  },
+  caixa2: {
+    name: 'Caixa reforçada', group: 'obstacle', start: [3, 4],
+    text: 'Una caixa amb reforços de ferro.',
+    how: 'Li calen dos cops: el primer li treu els reforços i el segon la trenca.',
+    tip: 'Un raig i una combinació al costat compten com dos cops.',
+  },
+  gel: {
+    name: 'Gel', group: 'obstacle', start: [4, 6], spawn: { gel: 0.01 },
+    text: 'La fitxa queda glaçada: combina, però no es pot moure.',
+    how: 'El primer raig (o la combinació en què entri) trenca el gel.',
+    tip: 'Mou les peces del voltant per fer una combinació amb la fitxa glaçada.',
+  },
+  cadena: {
+    name: 'Cadena', group: 'obstacle', start: [3, 5],
+    text: 'La fitxa encadenada no es mou ni cau.',
+    how: 'S’allibera amb una combinació just al costat o amb un raig.',
+    tip: 'Mentre està encadenada, fa de terra: les de sobre no cauen.',
+  },
+  molsa: {
+    name: 'Molsa', group: 'obstacle', start: [2, 3],
+    text: 'Creix: si en un moviment no la toques, s’escampa a una fitxa veïna.',
+    how: 'Desapareix amb una combinació al costat o un raig.',
+    tip: 'Atura-la aviat: com més n’hi ha, més costa.',
+  },
+  teranyina: {
+    name: 'Teranyina', group: 'obstacle', start: [3, 4],
+    text: 'La peça de la casella queda enganxada: no es mou ni cau.',
+    how: 'S’esborra quan la peça que hi ha desapareix en una combinació o un raig.',
+    tip: 'La peça enganxada encara combina: fes-la servir de pal de paller.',
+  },
+  compte: {
+    name: 'Compte enrere', group: 'obstacle', start: [1, 2], spawn: { compte: 0.004 },
+    text: 'Una fitxa amb un número que baixa a cada moviment.',
+    how: `Si arriba a zero, esclata i perds ${3} moviments. Esborra-la abans.`,
+    tip: 'Vigila el número petit: quan és baix, és la prioritat.',
+  },
+  tapada: {
+    name: 'Fitxa tapada', group: 'obstacle', start: [5, 7], spawn: { tapada: 0.02 },
+    text: 'No se’n veu el color ni el número.',
+    how: 'Es destapa amb una combinació just al costat (o un raig).',
+    tip: 'Destapa-les aviat: amaguen jugades.',
+  },
+  camaleo: {
+    name: 'Camaleó', group: 'obstacle', start: [2, 3], spawn: { camaleo: 0.01 },
+    text: 'Canvia de color a cada moviment (vermell, blau, groc, negre…).',
+    how: 'Combina com una fitxa normal amb el color que tingui en aquell moment.',
+    tip: 'Mira quin color tindrà al moviment següent i prepara-li la jugada.',
+  },
+  comodi: {
+    name: 'Comodí', group: 'ajuda', start: [2, 2], spawn: { comodi: 0.012 },
+    text: 'Fa de qualsevol color i de qualsevol número.',
+    how: 'En un trio o una escala, a més de la línia, esborra les dues diagonals.',
+    tip: 'Posa’l al mig del tauler: les diagonals són més llargues.',
+  },
+  bomba: {
+    name: 'Bomba', group: 'ajuda', start: [2, 2], spawn: { bomba: 0.012 },
+    text: 'Una fitxa amb una bomba.',
+    how: 'Quan entra en un trio o una escala, esclata el quadrat de 3×3 del voltant.',
+    tip: 'Fes-la esclatar al costat d’obstacles: els trenca de cop.',
+  },
+  fletxa: {
+    name: 'Fletxa', group: 'ajuda', start: [2, 2], spawn: { fletxaH: 0.007, fletxaV: 0.007 },
+    text: 'Una fitxa amb una fletxa ↔ o ↕.',
+    how: 'En un trio o una escala, esborra també tota la seva fila (↔) o columna (↕).',
+    tip: 'Una fletxa en una combinació de l’altra direcció fa una creu.',
+  },
+  llamp: {
+    name: 'Llamp de color', group: 'ajuda', start: [1, 1], spawn: { llamp: 0.006 },
+    text: 'Una fitxa amb un llamp.',
+    how: 'En un trio o una escala, esborra totes les fitxes del seu color.',
+    tip: 'Com més fitxes del seu color, més punts.',
+  },
+  numero: {
+    name: 'Número daurat', group: 'ajuda', start: [1, 1], spawn: { numero: 0.006 },
+    text: 'Una fitxa amb el número daurat.',
+    how: 'En un trio o una escala, esborra totes les fitxes que tenen el seu número.',
+    tip: 'Ideal per buidar el tauler i fer cadenes.',
+  },
+  pinzell: {
+    name: 'Pinzell', group: 'ajuda', start: [2, 2], spawn: { pinzell: 0.01 },
+    text: 'Una fitxa amb un pinzell.',
+    how: 'En un trio o una escala, pinta del seu color les fitxes veïnes.',
+    tip: 'Pintar del mateix color prepara escales noves.',
+  },
+  remoli: {
+    name: 'Remolí', group: 'ajuda', start: [2, 2], spawn: { remoli: 0.01 },
+    text: 'Una fitxa amb un remolí.',
+    how: 'En un trio o una escala, barreja les peces del quadrat de 3×3 del voltant.',
+    tip: 'Fes-lo servir quan una zona s’ha quedat sense jugades.',
+  },
+  doble: {
+    name: 'Fitxa ×2', group: 'ajuda', start: [2, 2], spawn: { doble: 0.01 },
+    text: 'Una fitxa que porta ×2.',
+    how: 'En un trio o una escala, dobla els punts de tot aquell pas.',
+    tip: 'Guarda-la per a una jugada gran o una cadena.',
+  },
+  trucat: {
+    name: 'Dau trucat', group: 'ajuda', start: [2, 2], spawn: { trucat: 0.008 },
+    text: 'Un dau vermell.',
+    how: 'Quan esclata, esborra la seva fila i la seva columna, en creu.',
+    tip: 'Fes-lo esclatar amb un raig: la creu pot encadenar més daus.',
+  },
+  ou: {
+    name: 'Ou', group: 'ajuda', start: [2, 2], spawn: { ou: 0.006 },
+    text: 'Un ou que no combina.',
+    how: 'Amb dos cops (combinacions al costat o rajos) es trenca i en surt un comodí.',
+    tip: 'Clivella’l aviat: el comodí és una gran ajuda.',
+  },
+  daurada: {
+    name: 'Casella daurada', group: 'casella', start: [5, 7],
+    text: 'Una casella amb una estrella daurada.',
+    how: 'Si una de les peces del trio o l’escala és a sobre, el pas val el doble.',
+    tip: 'Busca combinacions que passin per les caselles daurades.',
+  },
+  bruta: {
+    name: 'Rajola bruta', group: 'casella', start: [8, 12],
+    text: 'Una casella tacada.',
+    how: `Es neteja quan s’hi esborra una peça: cada una suma 100 punts.`,
+    tip: 'Els rajos en netegen moltes de cop.',
+  },
+  mirall: {
+    name: 'Mirall', group: 'casella', start: [2, 2],
+    text: 'Una casella de vidre platejat.',
+    how: 'Un raig que hi passa es desvia i esborra també la línia perpendicular.',
+    tip: 'Un sol raig pot fer una creu: apunta als miralls.',
+  },
+  portal: {
+    name: 'Portals', group: 'casella', start: [2, 2],
+    text: 'Dues caselles lliures connectades, lluny l’una de l’altra.',
+    how: 'Les peces dels dos portals es poden intercanviar com si fossin veïnes.',
+    tip: 'Porta una peça d’una punta a l’altra per acabar una combinació.',
+  },
+  cinta: {
+    name: 'Cinta transportadora', group: 'casella', start: [1, 1],
+    text: 'Una fila amb una cinta que es mou.',
+    how: 'A cada moviment, les peces de la fila avancen una casella cap a la dreta.',
+    tip: 'Pensa on quedarà cada peça després del moviment.',
+  },
+  font: {
+    name: 'Font de daus', group: 'casella', start: [1, 2],
+    text: 'Una casella que fabrica daus.',
+    how: 'Cada 4 moviments, la fitxa que hi ha es converteix en un dau.',
+    tip: 'El número petit diu quants moviments falten.',
+  },
+  clepsidra: {
+    name: 'Clepsidra', group: 'objectiu', start: [2, 2], spawn: { clepsidra: 0.006 },
+    text: 'Una fitxa amb un rellotge de sorra.',
+    how: 'Si l’esborres (en una combinació o un raig), tens 2 moviments més.',
+    tip: 'Cada clepsidra és temps extra: no la deixis escapar.',
+  },
+  gerro: {
+    name: 'Gerro', group: 'objectiu', start: [2, 2],
+    text: 'Un gerro que no combina.',
+    how: 'Fes-lo baixar fins a baix de tot del tauler: surt i suma 500 punts.',
+    tip: 'Es pot intercanviar: baixa’l esborrant les peces de sota.',
+  },
+  clau: {
+    name: 'Clau i cadenats', group: 'objectiu', start: [3, 4],
+    text: 'Una clau a dalt i una filera de cadenats a baix.',
+    how: 'Fes baixar la clau fins a baix de tot: obre tots els cadenats (+100 cada un).',
+    tip: 'Els cadenats no deixen caure res: obre’ls tan aviat com puguis.',
+  },
+  cofre: {
+    name: 'Cofre', group: 'objectiu', start: [1, 2],
+    text: 'Un cofre del tresor amb tres panys.',
+    how: 'Amb tres cops (combinacions al costat o rajos) s’obre: en surten un comodí i dos daus.',
+    tip: 'El número diu quants cops falten.',
+  },
+  bombeta: {
+    name: 'Bombeta de l’arbre', group: 'nadal', start: [3, 4], spawn: { bombeta: 0.02 },
+    text: 'Una bombeta de Nadal de color vermell, blau, groc o negre.',
+    how: 'Fa de qualsevol fitxa del seu color: de qualsevol número, però només d’aquell color.',
+    tip: 'Encaixa en qualsevol escala del seu color i en qualsevol trio on falti el seu color.',
+  },
+  estrella: {
+    name: 'Estrella de Nadal', group: 'nadal', start: [1, 1],
+    text: 'L’estrella de dalt de l’arbre. Només n’hi ha una a tota la partida.',
+    how: 'Si un raig de fila o columna hi passa per sobre, esclata tot el tauler. No combina ni té cap altra utilitat.',
+    tip: 'Prepara un trio o una escala a la seva fila o columna: és la jugada més gran del nivell.',
+  },
 };
 
 /**
@@ -260,11 +436,25 @@ export const TARGET_EFFECT: Record<ElementId, number> = {
   gerro: 1.25,
   clau: 0.95,
   cofre: 1.3,
+  bombeta: 1.45,
+  estrella: 1.05,
 };
 
 export function elementsFactor(ids: readonly ElementId[]): number {
   const f = ids.reduce((acc, id) => acc * TARGET_EFFECT[id], 1);
   return Math.min(2.5, Math.max(0.75, f));
+}
+
+/* ---------- Nadal ---------- */
+
+/** Els elements de Nadal (tot el desembre): les bombetes de l'arbre i una estrella per partida. */
+export const CHRISTMAS_ELEMENTS: readonly ElementId[] = ['bombeta', 'estrella'];
+
+export const isChristmasDate = (date: Date) => date.getMonth() === 11;
+
+/** Els elements d'un nivell amb els de la temporada (al desembre, els de Nadal hi són a tots els nivells). */
+export function withSeason(ids: readonly ElementId[], date: Date): ElementId[] {
+  return isChristmasDate(date) ? [...ids.filter((id) => !CHRISTMAS_ELEMENTS.includes(id)), ...CHRISTMAS_ELEMENTS] : [...ids];
 }
 
 /* ---------- Col·locació al tauler ---------- */
@@ -378,6 +568,27 @@ export function placeElements(grid: Grid, cells: Cells, mask: Mask, ids: readonl
         if (!b) return false;
         cells[a.row]![a.col] = { kind: 'portal' };
         cells[b.row]![b.col] = { kind: 'portal' };
+        break;
+      }
+      case 'bombeta': {
+        // Cada bombeta, on no faci ja una combinació (fa de qualsevol número del seu color).
+        const list = free();
+        let placed = 0;
+        while (placed < count && list.length) {
+          const p = take(list)!;
+          const before = grid[p.row]![p.col];
+          grid[p.row]![p.col] = { ...tileAt(p), value: 1, special: 'bombeta' };
+          if (findMatches(grid).length) grid[p.row]![p.col] = before;
+          else placed++;
+        }
+        if (!placed) return false;
+        break;
+      }
+      case 'estrella': {
+        // Una sola estrella, a dalt, perquè vagi baixant.
+        const [p] = many(1, (q) => q.row <= 2 && !runBottom(q));
+        if (!p) return false;
+        grid[p.row]![p.col] = { id: `estrella-${p.row}-${p.col}-${rng.n++}`, kind: 'estrella' };
         break;
       }
       case 'cinta': {

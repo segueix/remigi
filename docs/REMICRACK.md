@@ -277,7 +277,7 @@ feia cadenes interminables (milions de punts) i es va descartar.
 
 ## Elements (generador v3)
 
-Trenta elements (`remicrack/elements.ts`) que fan que cada nivell sigui
+Trenta elements, més dos de Nadal (`remicrack/elements.ts`), que fan que cada nivell sigui
 diferent. Les regles generals no canvien: un element especial només actua
 quan forma part del trio o l'escala (o, si no combina, quan el toca un raig o
 una combinació al costat).
@@ -314,10 +314,56 @@ una combinació al costat).
 | Objectiu | Gerro | No combina; fes-lo baixar fins a baix de tot: +500 punts. |
 | Objectiu | Clau i cadenats | Fes baixar la clau fins a baix: obre tots els cadenats (+100 cada un). |
 | Objectiu | Cofre | Amb tres cops s'obre: en surten un comodí i dos daus. |
+| Nadal | Bombeta de l'arbre | Vermella, blava, groga o negra: fa de qualsevol fitxa del seu color (qualsevol número, només aquell color). |
+| Nadal | Estrella de Nadal | No combina ni té cap altra utilitat; si un raig de fila o columna hi passa, esclata tot el tauler. Una per partida. |
 
 Simplificacions respecte de la proposta: els portals no teletransporten
 peces, només fan veïnes les dues caselles; els objectius (gerro, rajoles,
 clau) donen punts en lloc de ser obligatoris per passar el nivell.
+
+### Nadal (tot el desembre)
+
+Al desembre, **tots els nivells** porten els dos elements de Nadal, a més
+dels seus (`withSeason`, `CHRISTMAS_ELEMENTS`):
+
+- **Bombetes de l'arbre** (3–4 en començar i un 2 % de les peces noves): una
+  fitxa amb una bombeta del seu color en lloc del número. En un trio fa de
+  qualsevol número (i compta pel seu color); en una escala, del número que
+  falti del seu color. No es pinta (pinzell) ni l'esborra el número daurat.
+  Es col·loquen on no facin cap combinació.
+- **Estrella de Nadal**: una sola per partida, a les tres primeres files, i
+  no n'entra cap més. Cau com una peça, però no es mou ni combina. Només la
+  desperta un **raig** de fila o columna (el d'una combinació, el d'un dau,
+  una fletxa o un mirall): llavors esclata tot el tauler (les fitxes amb gel
+  o cadena, senceres; les caixes, també; l'ou i el cofre perden un cop). Una
+  bomba, les diagonals del comodí o la creu no la desperten.
+- Calibratge (quadrat, grau 12, 50 partides per jugador): bombetes ×1,56 de
+  punts, estrella ×1,05 (els jugadors automàtics no la busquen), totes dues
+  ×1,63. Factors de l'objectiu: bombeta 1,45 i estrella 1,05.
+- Una partida desada amb bombetes o l'estrella les conserva encara que
+  s'acabi el desembre.
+
+### Presentació de cada element
+
+La primera vegada que un element surt en un nivell, abans de l'entrada es
+presenta en una targeta a pantalla completa: la peça en gran, el grup
+(obstacle, ajuda, casella, objectiu o Nadal), **què és**, **com funciona** i
+un **consell** (`ELEMENTS[id].text`, `how` i `tip`). Si un nivell en porta
+uns quants de nous, surten un rere l'altre. Els ja presentats es desen
+(`remigi:remicrack:vistos`). A l'entrada, cada element es pot tocar per
+tornar a veure'n la targeta; l'ajuda (?) mostra les targetes dels elements
+del nivell i la llista dels altres que ja coneixes.
+
+### Disseny
+
+Les fitxes que ajuden porten un medalló blanc amb la icona (del color de la
+fitxa) i una vora daurada amb un reflex que les travessa. Obstacles: bloc de
+pedra esquerdat, caixa de taulons, caixa reforçada amb bandes i cantoneres de
+ferro, cadena de baules d'acer en aspa, gel translúcid. Camaleó amb un ull i
+la vora que canvia de color; portal amb un remolí que gira; mirall amb marc
+platejat; gerro i clau amb una fletxa avall. Bombeta: el vidre del seu color
+que s'encén i s'apaga sobre verd d'avet; estrella daurada sobre un cel de nit
+que fa pampallugues, i quan esclata, tot el tauler s'il·lumina de daurat.
 
 ### Com apareixen
 
@@ -455,6 +501,33 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
     començar un capítol (tema de fons nou) i un batec quan queden 3, 2 i 1
     moviments.
 
+## Ajudes
+
+Tres ajudes (`remigi:remicrack:ajudes`), a sota del tauler, amb les que
+queden en un globus:
+
+- **Martell**: treu la peça que toquis (la fitxa sencera, encara que tingui
+  gel o cadena; la caixa, l'ou i el cofre perden un cop). No pica el gerro,
+  la clau, el cadenat ni l'estrella. Les de sobre cauen i les combinacions que
+  surtin esclaten en cadena (`hammer`).
+- **Intercanvi lliure**: dues peces veïnes que es poden moure canvien de lloc
+  encara que no combinin (`freeSwap`).
+- **+3 moviments** per al nivell.
+
+Cap ajuda gasta moviment ni fa córrer el que passa en acabar un moviment
+(compte enrere, camaleó, cinta…). Se'n tenen **2 de cada** en començar, se'n
+regala **una cada dia** la primera vegada que s'obre el camí (va canviant) i
+se'n guanya una cada vegada que es fa ★★★. Com a molt, 9 de cada.
+
+## Nivells de cada dia
+
+De sortida hi ha **10 nivells** oberts i cada dia se n'obren **10 més**
+(`openLevels`, `remigi:remicrack:dies`: el dia que es va començar i els
+nivells oberts aquell dia). Qui ja jugava conserva els que tenia, arrodonits
+a la desena de dalt. Al camí, una tanca («Demà, 10 nivells nous», amb el
+temps que falta fins a mitjanit) separa els oberts dels de demà, que queden
+enfosquits; si ja s'han superat tots, el botó diu «Torna demà».
+
 ## El camí dels nivells
 
 RemiCrack s'obre pel camí (`RemiCrackMapa.tsx`, `remicrack/cami.ts`): un mapa
@@ -491,6 +564,9 @@ mai el cel) cap amunt.
   les estrelles de les darreres 5 partides (0 si es va perdre).
 - `remigi:remicrack:estrelles`: les estrelles de cada nivell superat (la
   millor vegada), per al camí.
+- `remigi:remicrack:dies`, `remigi:remicrack:ajudes` i
+  `remigi:remicrack:vistos`: els nivells oberts, les ajudes i el regal del
+  dia, i els elements ja presentats. «Començar de zero» també els esborra.
 - `remigi:remicrack:partida`: la partida a mitges (es reprèn en pausa), amb la
   màscara (files de «1» i «0»), el rang de números, el nivell, la família, el
   nom, la versió del generador i les caselles especials (daurades, portals,
@@ -517,5 +593,7 @@ mai el cel) cap amunt.
   partides antigues i recorregut dels nivells 1–100).
 - `apps/web/src/remicrack/calibratge.ts` i `calibratge.test.ts`: simulacions.
 - `apps/web/src/remicrack/dificultat.ts` i `desat.ts`.
-- `apps/web/src/screens/RemiCrackScreen.tsx`: la pantalla.
+- `apps/web/src/screens/RemiCrackScreen.tsx`: la pantalla;
+  `RemiCrackPeces.tsx`, com es dibuixa cada peça i la presentació dels
+  elements. Proves de Nadal, ajudes i nivells per dia a `nadal.test.ts`.
 - `apps/web/e2e/remicrack.spec.ts`: prova de navegador.

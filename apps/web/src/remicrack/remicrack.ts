@@ -39,7 +39,8 @@ export type Special =
   | 'doble'
   | 'clepsidra'
   | 'camaleo'
-  | 'compte';
+  | 'compte'
+  | 'bombeta';
 
 export interface TilePiece {
   id: string;
@@ -66,9 +67,10 @@ export interface DiePiece {
 /**
  * Peces que no combinen: el bloc gris (fix), la caixa (cau), la molsa (fixa,
  * s'escampa), l'ou i el cofre (es trenquen a cops), el gerro i la clau (cal
- * fer-los baixar) i el cadenat (fix; l'obre la clau).
+ * fer-los baixar), el cadenat (fix; l'obre la clau) i l'estrella de Nadal
+ * (cau; si la toca un raig, esclata tot el tauler).
  */
-export type ObstacleKind = 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat';
+export type ObstacleKind = 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat' | 'estrella';
 
 export interface ObstaclePiece {
   id: string;
@@ -235,10 +237,14 @@ export function countElements(grid: Grid): number {
 }
 
 const isWild = (p: Piece) => p.kind === 'tile' && p.special === 'comodi';
+/** La bombeta de l'arbre: fa de qualsevol número, però només del seu color. */
+export const isBulb = (p: Piece | null | undefined): boolean => p?.kind === 'tile' && p.special === 'bombeta';
+/** Fa de qualsevol número (comodí o bombeta): no té un número propi que compti. */
+const anyNumber = (p: Piece) => isWild(p) || isBulb(p);
 
-/** El número que compta d'una peça: el de la fitxa o la cara del dau (el comodí, cap). */
+/** El número que compta d'una peça: el de la fitxa o la cara del dau (el comodí i la bombeta, cap). */
 const numberOf = (piece: Piece): number | null =>
-  piece.kind === 'tile' ? (isWild(piece) ? null : piece.value) : piece.kind === 'die' ? piece.face : null;
+  piece.kind === 'tile' ? (anyNumber(piece) ? null : piece.value) : piece.kind === 'die' ? piece.face : null;
 
 /** El color d'una peça (els daus i els comodins fan de qualsevol color). */
 const colorOf = (piece: Piece): TileColor | null => (piece.kind === 'tile' && !isWild(piece) ? piece.color : null);
@@ -246,7 +252,8 @@ const colorOf = (piece: Piece): TileColor | null => (piece.kind === 'tile' && !i
 /**
  * Tres peces formen un trio: el mateix número i colors diferents. Els daus
  * compten pel número de la cara i fan de qualsevol color; el comodí fa de
- * qualsevol color i de qualsevol número.
+ * qualsevol color i de qualsevol número; la bombeta, de qualsevol número del
+ * seu color.
  */
 export function isTrio(pieces: readonly Piece[]): boolean {
   if (!pieces.every((p) => isMatchable(p))) return false;
@@ -259,8 +266,8 @@ export function isTrio(pieces: readonly Piece[]): boolean {
 /**
  * Tres peces formen una escala: números seguits (pujant o baixant) del
  * mateix color. Els daus fan de qualsevol color amb el número de la cara; el
- * comodí, de qualsevol color i del número que falti. No fa la volta: 5-6-1 no
- * és escala.
+ * comodí, de qualsevol color i del número que falti; la bombeta, del número
+ * que falti del seu color. No fa la volta: 5-6-1 no és escala.
  */
 export function isEscala(pieces: readonly Piece[]): boolean {
   if (!pieces.every((p) => isMatchable(p))) return false;
@@ -403,7 +410,10 @@ export type ElementEvent =
   | 'camaleo'
   | 'cinta'
   | 'font'
-  | 'portal';
+  | 'portal'
+  | 'bombeta'
+  | 'estrella'
+  | 'martell';
 
 export interface ClearStep {
   kind?: StepKind;
@@ -431,6 +441,8 @@ export interface ClearStep {
   label?: string;
   /** Els elements que s'activen en aquest pas (cada un sona d'una manera). */
   events?: ElementEvent[];
+  /** On era l'estrella de Nadal que ha fet esclatar tot el tauler. */
+  star?: Pos;
   /** El tauler després de treure les peces, fer-les caure i omplir els forats. */
   grid: Grid;
   /** Les caselles especials després del pas. */
@@ -462,6 +474,7 @@ const SPECIAL_EVENT: Partial<Record<Special, ElementEvent>> = {
   pinzell: 'pinzell',
   remoli: 'remoli',
   doble: 'doble',
+  bombeta: 'bombeta',
 };
 
 /**
@@ -486,6 +499,8 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
   const diceAt: Pos[] = [];
   const dieLines: string[] = [];
   const events = new Set<ElementEvent>();
+  /** L'estrella de Nadal que toca un raig (fa esclatar tot el tauler). */
+  let star: Pos | null = null;
   const queue: { dir: 'row' | 'col'; index: number }[] = [];
   const push = (dir: 'row' | 'col', index: number, byDie = false) => {
     const key = `${dir === 'row' ? 'r' : 'c'}${index}`;
@@ -551,6 +566,10 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
       const piece = grid[pos.row]![pos.col];
       if (!piece) continue;
       remove.add(at);
+      if (piece.kind === 'estrella' && !star) {
+        star = pos;
+        events.add('estrella');
+      }
       if (piece.kind === 'die' && !exploded.has(piece.id)) {
         exploded.add(piece.id);
         if (piece.trucat) events.add('trucat');
@@ -562,7 +581,10 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
     }
   }
   const hit = (p: Pos) => {
-    if (inside(p) && grid[p.row]![p.col]) remove.add(`${p.row},${p.col}`);
+    if (!inside(p)) return;
+    const piece = grid[p.row]![p.col];
+    // L'estrella de Nadal només la desperta un raig de fila o columna.
+    if (piece && (piece.kind !== 'estrella' || star)) remove.add(`${p.row},${p.col}`);
   };
   for (const p of ring) hit(p);
 
@@ -578,10 +600,14 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
         for (let col = 0; col < SIZE; col++) {
           const q = grid[row]![col];
           if (q?.kind !== 'tile' || isWild(q)) continue;
-          if (piece.special === 'llamp' ? q.color === piece.color : q.value === piece.value) hit({ row, col });
+          if (piece.special === 'llamp' ? q.color === piece.color : !isBulb(q) && q.value === piece.value) hit({ row, col });
         }
     }
   }
+
+  // L'estrella de Nadal tocada per un raig: esclata tot el tauler.
+  if (star)
+    for (let row = 0; row < SIZE; row++) for (let col = 0; col < SIZE; col++) hit({ row, col });
 
   const weak = new Set<string>();
   for (const p of matched.values())
@@ -605,6 +631,7 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
     matched: [...matched.values()],
     specials,
     construction,
+    star: star as Pos | null,
     events: [...events],
   };
 }
@@ -628,7 +655,7 @@ interface HitResult {
  * els cofres perden un cop, la molsa desapareix, les fitxes tapades es destapen
  * i les cadenes s'obren.
  */
-function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Pos[], rng: Rng, numbers: number): HitResult {
+function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Pos[], rng: Rng, numbers: number, smash = false): HitResult {
   const next = cloneGrid(grid);
   const removed: Pos[] = [];
   let bonus = 0;
@@ -682,7 +709,9 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
   for (const p of strong) {
     const piece = next[p.row]![p.col];
     if (!piece) continue;
-    if (piece.kind === 'tile' && piece.guard) {
+    if (piece.kind === 'estrella') removeAt(p);
+    else if (smash && (piece.kind === 'tile' || piece.kind === 'caixa')) removeAt(p);
+    else if (piece.kind === 'tile' && piece.guard) {
       events.add(piece.guard);
       const { guard: _guard, ...rest } = piece;
       next[p.row]![p.col] = rest;
@@ -718,13 +747,13 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
   return { grid: next, removed, bonus, moves, moss, events };
 }
 
-/** Els efectes de després d'esborrar: el pinzell pinta les veïnes del seu color i el remolí barreja el 3×3. */
+/** Els efectes de després d'esborrar: el pinzell pinta les veïnes del seu color i el remolí barreja el 3×3 (les bombetes no canvien de color). */
 function afterEffects(grid: Grid, cells: Cells | undefined, specials: { pos: Pos; piece: TilePiece }[], rng: Rng) {
   for (const { pos, piece } of specials) {
     if (piece.special === 'pinzell') {
       for (const [dr, dc] of NEXT_TO) {
         const q = grid[pos.row + dr]?.[pos.col + dc];
-        if (q?.kind === 'tile' && !isWild(q)) q.color = piece.color;
+        if (q?.kind === 'tile' && !isWild(q) && !isBulb(q)) q.color = piece.color;
       }
     } else if (piece.special === 'remoli') {
       const spots: Pos[] = [];
@@ -773,6 +802,9 @@ export function applyGravity(grid: Grid, mask?: Mask, cells?: Cells): Grid {
 /** El que pot entrar per dalt durant la partida, a part de les fitxes i els daus. */
 export type SpawnKind = Special | 'trucat' | 'caixa' | 'ou' | 'tapada' | 'gel';
 
+/** El número que porta una bombeta (no compta: fa de qualsevol). */
+export const BULB_VALUE = 1;
+
 /**
  * Com surten les peces noves i on: l'ajuda (0–1), si es poden fer daus, el
  * rang de números de les fitxes i la forma del tauler.
@@ -805,6 +837,7 @@ export function elementPiece(kind: SpawnKind, rng: Rng, numbers: number): Piece 
   if (kind === 'tapada') return { ...tile, hidden: true };
   if (kind === 'gel') return { ...tile, guard: 'gel' };
   if (kind === 'compte') return { ...tile, special: 'compte', count: COUNTDOWN_START };
+  if (kind === 'bombeta') return { ...tile, value: BULB_VALUE, special: 'bombeta' };
   return { ...tile, special: kind };
 }
 
@@ -830,7 +863,7 @@ export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece 
     const neighbours: TilePiece[] = [];
     for (const [dr, dc] of [[1, 0], [0, 1], [0, -1], [2, 0]] as const) {
       const p = grid[pos.row + dr]?.[pos.col + dc];
-      if (p?.kind === 'tile' && !isWild(p)) neighbours.push(p);
+      if (p?.kind === 'tile' && !anyNumber(p)) neighbours.push(p);
     }
     if (neighbours.length) {
       const near = neighbours[pickInt(rng, neighbours.length)]!;
@@ -1164,7 +1197,7 @@ export function resolve(
       continue;
     }
     const set = clearSet(current, matches, ctx.cells);
-    const hits = applyHits(current, ctx.cells, set.removed, set.weak, rng, numbers);
+    const hits = applyHits(current, ctx.cells, set.removed, set.weak, rng, numbers, set.star !== null);
     if (hits.moss) ctx.moss = true;
     afterEffects(hits.grid, ctx.cells, set.specials, rng);
     // Les caselles daurades del motiu i les fitxes ×2 doblen els punts del pas.
@@ -1198,6 +1231,7 @@ export function resolve(
       multiplier,
       points: Math.round(base * multiplier),
       ...(hits.moves ? { moves: hits.moves } : {}),
+      ...(set.star ? { label: 'Estrella de Nadal: esclata tot el tauler!', star: set.star } : {}),
       ...(events.size ? { events: [...events] } : {}),
       grid: cloneGrid(fallen),
       ...(ctx.cells ? { cells: cloneCells(ctx.cells) } : {}),
@@ -1267,6 +1301,76 @@ export function playMove(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): Mo
     moves: steps.reduce((sum, s) => sum + (s.moves ?? 0), 0),
     used: true,
   };
+}
+
+/* ---------- Ajudes (`ajudes.ts`): no gasten moviment ---------- */
+
+/** El martell pot picar aquesta peça: fitxes, daus i obstacles que es trenquen (no el gerro, la clau, el cadenat ni l'estrella). */
+export function canHammer(p: Piece | null | undefined): boolean {
+  if (!p) return false;
+  return p.kind !== 'gerro' && p.kind !== 'clau' && p.kind !== 'cadenat' && p.kind !== 'estrella';
+}
+
+/** Resol el tauler després d'una ajuda, sense els efectes de final de moviment (no se'n gasta cap). */
+function afterHelp(start: Grid, first: ClearStep | null, rng: Rng, spawn: Spawn, cells: Cells | undefined, added: Pos[]): MoveResult {
+  const ctx: Ctx = { spawn: { ...spawn, cells }, cells, moss: true, ended: true };
+  const steps: ClearStep[] = first ? [first] : [];
+  const current = resolve(start, rng, ctx.spawn, 1, steps, added, ctx);
+  return {
+    steps,
+    grid: current,
+    cells,
+    points: steps.reduce((sum, s) => sum + s.points, 0),
+    moves: steps.reduce((sum, s) => sum + (s.moves ?? 0), 0),
+    used: true,
+  };
+}
+
+/**
+ * El martell: treu la peça d'una casella (la fitxa amb gel o cadena, sencera;
+ * la caixa, l'ou i el cofre perden un cop). Les de sobre cauen i el que en
+ * surti esclata en cadena.
+ */
+export function hammer(grid: Grid, at: Pos, rng: Rng, spawn: Spawn): MoveResult {
+  const piece = grid[at.row]?.[at.col];
+  if (!isActive(spawn.mask, at) || !canHammer(piece)) return { steps: [], grid, cells: spawn.cells, points: 0, moves: 0, used: false };
+  const cells = spawn.cells ? cloneCells(spawn.cells) : undefined;
+  const hits = applyHits(grid, cells, [at], [], rng, spawn.numbers ?? MAX_NUMBER, true);
+  const ctx: Ctx = { spawn: { ...spawn, cells }, cells, moss: true, ended: true };
+  const { fallen, added } = settle(hits.grid, rng, ctx, 1);
+  const step: ClearStep = {
+    kind: 'event',
+    removed: hits.removed.length ? hits.removed : [at],
+    lines: [],
+    dieLines: [],
+    matched: [],
+    diceAt: [],
+    dice: 0,
+    construction: false,
+    chain: 1,
+    multiplier: 1,
+    points: hits.removed.length * POINTS.piece + hits.bonus,
+    ...(hits.moves ? { moves: hits.moves } : {}),
+    label: 'Martell!',
+    events: ['martell', ...hits.events],
+    grid: cloneGrid(fallen),
+    ...(cells ? { cells: cloneCells(cells) } : {}),
+  };
+  return afterHelp(fallen, step, rng, spawn, cells, added);
+}
+
+/**
+ * L'intercanvi lliure: dues peces veïnes que es poden moure canvien de lloc
+ * encara que no facin cap combinació (si en fan, esclata com sempre).
+ */
+export function freeSwap(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): MoveResult {
+  const cells = spawn.cells;
+  if (!isActive(spawn.mask, a) || !isActive(spawn.mask, b) || !linked(a, b, cells)) return { steps: [], grid, cells, points: 0, moves: 0, used: false };
+  if (!canSwap(grid[a.row]![a.col], cellOf(cells, a)) || !canSwap(grid[b.row]![b.col], cellOf(cells, b)))
+    return { steps: [], grid, cells, points: 0, moves: 0, used: false };
+  const next = cloneGrid(grid);
+  [next[a.row]![a.col], next[b.row]![b.col]] = [next[b.row]![b.col]!, next[a.row]![a.col]!];
+  return afterHelp(next, null, rng, spawn, cells ? cloneCells(cells) : undefined, []);
 }
 
 /* ---------- Tauler nou ---------- */

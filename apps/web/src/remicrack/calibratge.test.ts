@@ -132,4 +132,19 @@ describe.skipIf(!on)('calibratge', () => {
       console.log(`${id} | ${Math.round(r.med)} | ${(r.med / base.med).toFixed(2)} | ${pct(r.wins)}`);
     }
   }, 3_600_000);
+
+  it.runIf(part === 'nadal')('els elements de Nadal: bombetes, estrella i tots dos (al quadrat, grau 12)', () => {
+    const games = Number(process.env.RC_PARTIDES ?? 60);
+    const layout = levelLayout(1);
+    const p = levelParams(12, 0, layout.family);
+    const run = (elements: ('bombeta' | 'estrella')[]) => {
+      let med = 0;
+      for (const player of ['atzar', 'linies'] as Player[]) med += gameReport({ mask: layout.mask, numbers: layout.numbers, elements }, player, p.target, p.help, p.moves, games, 7).median / 2;
+      return med;
+    };
+    const base = run([]);
+    console.log(`\nNadal · quadrat · grau 12 · ${games} partides per jugador`);
+    for (const ids of [['bombeta'], ['estrella'], ['bombeta', 'estrella']] as ('bombeta' | 'estrella')[][])
+      console.log(`${ids.join('+')} | ${Math.round(run(ids))} | ${(run(ids) / base).toFixed(2)}`);
+  }, 3_600_000);
 });

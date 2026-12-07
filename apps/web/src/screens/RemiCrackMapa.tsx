@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { TileColor } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
-import { BackIcon, SpeakerIcon } from '../components/icons';
+import { BackIcon, GiftIcon, HammerIcon, MovesIcon, SpeakerIcon, SwapIcon } from '../components/icons';
+import { LEVELS_PER_DAY, type Helps } from '../remicrack/desat';
 import {
   MID,
   SPACING,
@@ -84,6 +85,13 @@ export function RemiCrackLogo() {
 interface Props {
   /** El nivell que toca jugar (els d'abans ja són fets). */
   current: number;
+  /** Fins a quin nivell es pot jugar avui (n'entren 10 de nous cada dia). */
+  open: number;
+  /** Les ajudes que té el jugador. */
+  helps: Helps;
+  /** El regal del dia (el nom de l'ajuda), si se n'acaba de donar un. */
+  gift: string | null;
+  onGiftSeen(): void;
   /** Les estrelles de cada nivell fet. */
   stars: Record<number, number>;
   /** Acabes de superar un nivell: les estrelles hi surten i el personatge camina fins al següent. */
@@ -103,11 +111,13 @@ interface Props {
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
-export function RemiCrackMapa({ current, stars, celebrate, sound, onToggleSound, onPlay, onHome, onLocked, now }: Props) {
+export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, celebrate, sound, onToggleSound, onPlay, onHome, onLocked, now }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
-  const [avatarAt, setAvatarAt] = useState(celebrate ? celebrate.level : current);
+  // El personatge és al nivell que toca, o a l'últim obert si toca esperar a demà.
+  const reach = Math.min(current, open);
+  const [avatarAt, setAvatarAt] = useState(celebrate ? celebrate.level : reach);
   const [shake, setShake] = useState<number | null>(null);
 
   useEffect(() => {
@@ -120,12 +130,19 @@ export function RemiCrackMapa({ current, stars, celebrate, sound, onToggleSound,
     };
   }, [now]);
 
+  // El regal del dia es mostra uns segons.
+  useEffect(() => {
+    if (!gift) return;
+    const t = setTimeout(onGiftSeen, 4500);
+    return () => clearTimeout(t);
+  }, [gift, onGiftSeen]);
+
   // Després de superar un nivell: el personatge camina fins al nivell nou.
   useEffect(() => {
     if (!celebrate) return;
-    const t = setTimeout(() => setAvatarAt(current), 900);
+    const t = setTimeout(() => setAvatarAt(reach), 900);
     return () => clearTimeout(t);
-  }, [celebrate, current]);
+  }, [celebrate, reach]);
 
   const christmas = isChristmas(clock);
   const light = lightAt(clock.getHours() + clock.getMinutes() / 60);
@@ -160,7 +177,7 @@ export function RemiCrackMapa({ current, stars, celebrate, sound, onToggleSound,
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const target = celebrate ? celebrate.level : current;
+    const target = celebrate ? celebrate.level : reach;
     el.scrollTop = py(nodePos(target).y) - el.clientHeight * 0.58;
     // Només en obrir el mapa.
   }, []);
@@ -168,10 +185,18 @@ export function RemiCrackMapa({ current, stars, celebrate, sound, onToggleSound,
   const levels: number[] = [];
   for (let l = (first - 1) * CHAPTER_LENGTH + 1; l <= last * CHAPTER_LENGTH; l++) levels.push(l);
   const avatar = nodePos(avatarAt);
+  // La tanca dels nivells que encara no s'han obert: entre l'últim obert i el següent.
+  const gateY = (nodePos(open).y + nodePos(open + 1).y) / 2;
+  const gateShown = open < last * CHAPTER_LENGTH;
+  const waiting = current > open;
+  const midnight = new Date(clock);
+  midnight.setHours(24, 0, 0, 0);
+  const minutes = Math.max(1, Math.ceil((midnight.getTime() - clock.getTime()) / 60_000));
+  const untilMidnight = minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`;
   const tileSize = Math.round(30 * Math.min(scale, 1.25));
 
   const tap = (level: number) => {
-    if (level > current) {
+    if (level > current || level > open) {
       setShake(level);
       onLocked?.();
       setTimeout(() => setShake(null), 500);
@@ -237,9 +262,17 @@ export function RemiCrackMapa({ current, stars, celebrate, sound, onToggleSound,
           {/* Els nivells. */}
           {levels.map((l) => {
             const p = nodePos(l);
-            const state = l < current ? 'fet' : l === current ? 'ara' : 'tancat';
+            const state = l < current ? 'fet' : l > open ? 'aviat' : l === current ? 'ara' : 'tancat';
             const got = stars[l] ?? 0;
-            const label = state === 'fet' ? `Nivell ${l}, superat${got ? `, ${got} ${got === 1 ? 'estrella' : 'estrelles'}` : ''}` : state === 'ara' ? `Nivell ${l}, el que toca` : `Nivell ${l}, tancat`;
+            const days = Math.ceil((l - open) / LEVELS_PER_DAY);
+            const label =
+              state === 'fet'
+                ? `Nivell ${l}, superat${got ? `, ${got} ${got === 1 ? 'estrella' : 'estrelles'}` : ''}`
+                : state === 'ara'
+                  ? `Nivell ${l}, el que toca`
+                  : state === 'aviat'
+                    ? `Nivell ${l}, s’obre ${days === 1 ? 'demà' : `d’aquí a ${days} dies`}`
+                    : `Nivell ${l}, tancat`;
             return (
               <button
                 key={l}
@@ -252,10 +285,20 @@ export function RemiCrackMapa({ current, stars, celebrate, sound, onToggleSound,
               >
                 {state === 'fet' && <Estrelles stars={got} pop={celebrate?.level === l} />}
                 <NodeTiles level={l} />
-                {state === 'tancat' && <span className="rc-node-cadenat" aria-hidden="true" />}
+                {(state === 'tancat' || state === 'aviat') && <span className="rc-node-cadenat" aria-hidden="true" />}
               </button>
             );
           })}
+          {/* Els nivells de demà: una tanca i el camí enboirat. */}
+          {gateShown && (
+            <>
+              <div className="rc-mapa-dema" style={{ height: Math.max(0, py(gateY)) }} aria-hidden="true" />
+              <div className="rc-mapa-tanca" style={{ top: py(gateY) }}>
+                <strong>Demà, {LEVELS_PER_DAY} nivells nous</strong>
+                <small>S’obren d’aquí a {untilMidnight}</small>
+              </div>
+            </>
+          )}
           {/* El jugador. */}
           <div className="rc-mapa-jo" style={{ left: px(avatar.x), top: py(avatar.y) }} aria-hidden="true">
             <span className="rc-mapa-jo-cara">{christmas && <i className="rc-barret" />}</span>
@@ -264,25 +307,57 @@ export function RemiCrackMapa({ current, stars, celebrate, sound, onToggleSound,
       </div>
 
       <header className="rc-mapa-cap">
-        <div className="rc-mapa-botons">
-          <button type="button" className="rc-boto-rodo" aria-label="Inici" onClick={onHome}>
-            <BackIcon />
-          </button>
-          <button type="button" className="rc-boto-rodo rc-so" aria-label="Efectes sonors" aria-pressed={sound} onClick={onToggleSound}>
-            <SpeakerIcon off={!sound} />
-          </button>
+        <div className="rc-mapa-esquerra">
+          <div className="rc-mapa-botons">
+            <button type="button" className="rc-boto-rodo" aria-label="Inici" onClick={onHome}>
+              <BackIcon />
+            </button>
+            <button type="button" className="rc-boto-rodo rc-so" aria-label="Efectes sonors" aria-pressed={sound} onClick={onToggleSound}>
+              <SpeakerIcon off={!sound} />
+            </button>
+          </div>
+          <p className="rc-mapa-ajudes" aria-label={`Ajudes: ${helps.martell} martells, ${helps.canvi} intercanvis lliures, ${helps.moviments} de +3 moviments`}>
+            <span>
+              <HammerIcon />
+              {helps.martell}
+            </span>
+            <span>
+              <SwapIcon />
+              {helps.canvi}
+            </span>
+            <span>
+              <MovesIcon />
+              {helps.moviments}
+            </span>
+          </p>
         </div>
         <RemiCrackLogo />
       </header>
+
+      {gift && (
+        <button type="button" className="rc-mapa-regal" onClick={onGiftSeen}>
+          <GiftIcon />
+          <span>
+            <strong>Regal del dia</strong>
+            {gift}
+          </span>
+        </button>
+      )}
 
       <footer className="rc-mapa-peu">
         <p className="rc-mapa-on">
           Capítol {here} · {chapterMap(here, christmas).land.name}
           {christmas ? ' · Nadal' : ''}
         </p>
-        <button type="button" className="rc-boto-gran rc-mapa-juga" onClick={() => onPlay(current)}>
-          Juga el nivell {current}
-        </button>
+        {waiting ? (
+          <button type="button" className="rc-boto-gran rc-mapa-juga rc-mapa-espera" disabled>
+            Torna demà: {LEVELS_PER_DAY} nivells nous
+          </button>
+        ) : (
+          <button type="button" className="rc-boto-gran rc-mapa-juga" onClick={() => onPlay(current)}>
+            Juga el nivell {current}
+          </button>
+        )}
       </footer>
     </div>
   );
