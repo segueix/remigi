@@ -11106,14 +11106,30 @@ button.amb-icona {
 }
 
 .rc-vidre {
-  fill: var(--rc-llum);
-  stroke: rgb(0 0 0 / 0.35);
+  /* El color intens de les fitxes normals. */
+  fill: var(--rc-vidre);
+  stroke: rgb(0 0 0 / 0.4);
   stroke-width: 0.8;
 }
 
+.rc-esp-bombeta.rc-red {
+  --rc-vidre: #d0153b;
+}
+
+.rc-esp-bombeta.rc-blue {
+  --rc-vidre: #1d4ed8;
+}
+
+.rc-esp-bombeta.rc-orange {
+  --rc-vidre: #f5a90b;
+}
+
+.rc-esp-bombeta.rc-black {
+  --rc-vidre: #18181b;
+}
+
 .rc-esp-bombeta.rc-black .rc-vidre {
-  fill: #3f3f46;
-  stroke: #d4d4d8;
+  stroke: #a1a1aa;
 }
 
 @keyframes rc-bombeta {
