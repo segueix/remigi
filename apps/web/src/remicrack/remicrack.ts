@@ -1,6 +1,8 @@
 /**
- * RemiCrack: graella de 9×9 amb fitxes del Remigi (de l'1 al 6, quatre
- * colors) i daus. S'intercanvien dues peces veïnes; un trio (mateix número,
+ * RemiCrack: graella de com a molt 9×9 amb fitxes del Remigi (de l'1 al 6, o
+ * menys segons el nivell; quatre colors) i daus. Una màscara (`Mask`) diu
+ * quines caselles són actives: els buits permanents no admeten peces i tallen
+ * l'adjacència. S'intercanvien dues peces veïnes; un trio (mateix número,
  * colors diferents) o una escala (tres seguits del mateix color) fa
  * desaparèixer tota la seva fila o columna. Els daus d'aquella línia esclaten
  * i esborren la línia perpendicular que hi passa (en cadena). Regles completes:
@@ -24,6 +26,8 @@ export type Piece =
   | { id: string; kind: 'tile'; color: TileColor; value: number }
   | { id: string; kind: 'die'; face: number };
 export type Grid = (Piece | null)[][];
+/** Les caselles actives del tauler (`true`); la resta són buits permanents. */
+export type Mask = boolean[][];
 export interface Pos {
   row: number;
   col: number;
@@ -52,8 +56,9 @@ export function nextRandom(rng: Rng): number {
 const pickInt = (rng: Rng, n: number) => Math.floor(nextRandom(rng) * n);
 const newId = (rng: Rng) => `rc-${rng.s.toString(36)}-${++rng.n}`;
 
-export function randomTile(rng: Rng): Piece {
-  return { id: newId(rng), kind: 'tile', color: COLORS[pickInt(rng, COLORS.length)]!, value: 1 + pickInt(rng, MAX_NUMBER) };
+/** Una fitxa a l'atzar, de l'1 a `numbers` (el rang del nivell; per defecte, de l'1 al 6). */
+export function randomTile(rng: Rng, numbers = MAX_NUMBER): Piece {
+  return { id: newId(rng), kind: 'tile', color: COLORS[pickInt(rng, COLORS.length)]!, value: 1 + pickInt(rng, numbers) };
 }
 
 export function randomDie(rng: Rng): Piece {
@@ -71,6 +76,41 @@ export function cloneGrid(grid: Grid): Grid {
 }
 
 export const inside = ({ row, col }: Pos) => row >= 0 && row < SIZE && col >= 0 && col < SIZE;
+
+/** El quadrat sencer de 9×9: la forma de les partides d'abans de les màscares. */
+export function fullMask(): Mask {
+  return Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => true));
+}
+
+/** La casella és dins del tauler i activa. Sense màscara, totes ho són. */
+export const isActive = (mask: Mask | undefined, { row, col }: Pos) =>
+  row >= 0 && row < SIZE && col >= 0 && col < SIZE && (mask ? mask[row]![col] === true : true);
+
+/**
+ * Els trams actius d'una línia (`r3`, `c5`): els trossos continus de caselles
+ * actives, de `from` a `to` (inclosos). El raig es dibuixa només damunt d'aquests.
+ */
+export function activeRuns(mask: Mask | undefined, line: string): { from: number; to: number }[] {
+  const index = Number(line.slice(1));
+  const runs: { from: number; to: number }[] = [];
+  let start = -1;
+  for (let k = 0; k <= SIZE; k++) {
+    const on = k < SIZE && isActive(mask, line[0] === 'r' ? { row: index, col: k } : { row: k, col: index });
+    if (on && start < 0) start = k;
+    if (!on && start >= 0) {
+      runs.push({ from: start, to: k - 1 });
+      start = -1;
+    }
+  }
+  return runs;
+}
+
+export function countActive(mask: Mask | undefined): number {
+  if (!mask) return SIZE * SIZE;
+  let n = 0;
+  for (const row of mask) for (const on of row) if (on) n++;
+  return n;
+}
 export const areAdjacent = (a: Pos, b: Pos) => Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1;
 
 export function countDice(grid: Grid): number {
@@ -183,8 +223,10 @@ export function dieChanceAfter(chain: number): number {
 export interface ClearStep {
   /** Les caselles que desapareixen en aquest pas (per il·luminar-les). */
   removed: Pos[];
-  /** Les línies esborrades (`r3`, `c5`), per dibuixar-les. */
+  /** Les línies esborrades (`r3`, `c5`), per dibuixar-les, en ordre: primer les de les combinacions. */
   lines: string[];
+  /** Les línies que s'esborren pel raig perpendicular d'un dau (també són a `lines`). */
+  dieLines: string[];
   /** El motiu: les caselles del trio o l'escala (o els dos daus junts) que fan esclatar el pas. */
   matched: Pos[];
   /** On són els daus que esclaten (cadascun esborra la seva perpendicular). */
@@ -202,7 +244,9 @@ export interface ClearStep {
 }
 
 /**
- * Què desapareix amb unes combinacions: les seves línies senceres; cada dau
+ * Què desapareix amb unes combinacions: les seves línies senceres (totes les
+ * caselles actives de la línia, també les de l'altra banda d'un buit: els
+ * buits no tenen peces i se salten); cada dau
  * d'una línia esborrada esclata i esborra la perpendicular que hi passa (i així
  * en cadena, cada dau una vegada). Una escala i un trio que comparteixen
  * casella fan, a més, la creu: la fila i la columna, i les caselles veïnes de
@@ -213,11 +257,14 @@ export function clearSet(grid: Grid, matches: readonly Match[]) {
   const lines = new Set<string>();
   const exploded = new Set<string>();
   const diceAt: Pos[] = [];
+  const dieLines: string[] = [];
   const queue: { dir: 'row' | 'col'; index: number }[] = [];
-  const push = (dir: 'row' | 'col', index: number) => {
+  const push = (dir: 'row' | 'col', index: number, byDie = false) => {
     const key = `${dir === 'row' ? 'r' : 'c'}${index}`;
+    // Cada línia compta una sola vegada, encara que hi arribin dues combinacions o un dau.
     if (lines.has(key)) return;
     lines.add(key);
+    if (byDie) dieLines.push(key);
     queue.push({ dir, index });
   };
   for (const m of matches) push(m.dir, m.dir === 'row' ? m.cells[0]!.row : m.cells[0]!.col);
@@ -254,8 +301,8 @@ export function clearSet(grid: Grid, matches: readonly Match[]) {
         exploded.add(piece.id);
         diceAt.push(pos);
         // El dau esborra la perpendicular: la seva columna si era una fila, i al revés.
-        if (dir === 'row') push('col', pos.col);
-        else push('row', pos.row);
+        if (dir === 'row') push('col', pos.col, true);
+        else push('row', pos.row, true);
       }
     }
   }
@@ -267,17 +314,23 @@ export function clearSet(grid: Grid, matches: readonly Match[]) {
   });
   const matched = new Map<string, Pos>();
   for (const m of matches) for (const p of m.cells) matched.set(`${p.row},${p.col}`, p);
-  return { removed, lines: [...lines], dice: exploded.size, diceAt, matched: [...matched.values()], construction };
+  return { removed, lines: [...lines], dieLines, dice: exploded.size, diceAt, matched: [...matched.values()], construction };
 }
 
-/** Les peces cauen cap avall per omplir els forats. Retorna les caselles buides que queden a dalt. */
-export function applyGravity(grid: Grid): Grid {
+/**
+ * Les peces cauen cap avall per omplir els forats, dins de cada tram vertical
+ * continu de caselles actives: un buit permanent les atura. Els forats queden
+ * a la capçalera de cada tram, per on entren les peces noves.
+ */
+export function applyGravity(grid: Grid, mask?: Mask): Grid {
   const next = emptyGrid();
   for (let col = 0; col < SIZE; col++) {
-    let row = SIZE - 1;
-    for (let r = SIZE - 1; r >= 0; r--) {
-      const piece = grid[r]![col];
-      if (piece) next[row--]![col] = piece;
+    for (const { from, to } of activeRuns(mask, `c${col}`)) {
+      let row = to;
+      for (let r = to; r >= from; r--) {
+        const piece = grid[r]![col];
+        if (piece) next[row--]![col] = piece;
+      }
     }
   }
   return next;
@@ -285,12 +338,19 @@ export function applyGravity(grid: Grid): Grid {
 
 /* ---------- Peces noves ---------- */
 
-/** Com surten les peces noves: l'ajuda (0–1) i si es poden fer daus. */
+/**
+ * Com surten les peces noves i on: l'ajuda (0–1), si es poden fer daus, el
+ * rang de números de les fitxes i la forma del tauler.
+ */
 export interface Spawn {
   /** Probabilitat que una peça nova encaixi amb una veïna (mateix número o escala). */
   help: number;
   /** Probabilitat que surti un dau (per defecte, `DIE_CHANCE`; més alta després d'una cadena). */
   dieChance?: number;
+  /** Les fitxes van de l'1 a aquest número (per defecte, 6). Els daus sempre tenen sis cares. */
+  numbers?: number;
+  /** Les caselles actives (per defecte, totes). */
+  mask?: Mask;
 }
 
 /**
@@ -299,6 +359,7 @@ export interface Spawn {
  * costat del mateix color), cosa que fa més fàcil combinar.
  */
 export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece {
+  const numbers = spawn.numbers ?? MAX_NUMBER;
   if (nextRandom(rng) < (spawn.dieChance ?? DIE_CHANCE) && countDice(grid) < MAX_DICE) return randomDie(rng);
   if (nextRandom(rng) < spawn.help) {
     const neighbours: Piece[] = [];
@@ -312,20 +373,20 @@ export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece 
         const others = COLORS.filter((c) => c !== near.color);
         return { id: newId(rng), kind: 'tile', color: others[pickInt(rng, others.length)]!, value: near.value };
       }
-      const options = [near.value - 1, near.value + 1].filter((v) => v >= 1 && v <= MAX_NUMBER);
+      const options = [near.value - 1, near.value + 1].filter((v) => v >= 1 && v <= numbers);
       return { id: newId(rng), kind: 'tile', color: near.color, value: options[pickInt(rng, options.length)]! };
     }
   }
-  return randomTile(rng);
+  return randomTile(rng, numbers);
 }
 
-/** Omple els forats de dalt amb peces noves; retorna on n'han entrat. */
+/** Omple els forats de les caselles actives amb peces noves; retorna on n'han entrat. */
 export function refill(grid: Grid, rng: Rng, spawn: Spawn): Pos[] {
   const added: Pos[] = [];
   // De baix a dalt, perquè l'ajuda es fixi en les peces que ja hi són.
   for (let row = SIZE - 1; row >= 0; row--) {
     for (let col = 0; col < SIZE; col++) {
-      if (grid[row]![col]) continue;
+      if (grid[row]![col] || !isActive(spawn.mask, { row, col })) continue;
       grid[row]![col] = spawnPiece(grid, { row, col }, rng, spawn);
       added.push({ row, col });
     }
@@ -353,8 +414,8 @@ export type MoveKind = 'invalid' | 'match' | 'die' | 'dice';
  * (`match`); amb un dau, sempre (`die`, gasta un moviment encara que no
  * combini); dos daus, la combinació de daus (`dice`).
  */
-export function moveKind(grid: Grid, a: Pos, b: Pos): MoveKind {
-  if (!inside(a) || !inside(b) || !areAdjacent(a, b)) return 'invalid';
+export function moveKind(grid: Grid, a: Pos, b: Pos, mask?: Mask): MoveKind {
+  if (!isActive(mask, a) || !isActive(mask, b) || !areAdjacent(a, b)) return 'invalid';
   const pa = grid[a.row]![a.col];
   const pb = grid[b.row]![b.col];
   if (!pa || !pb) return 'invalid';
@@ -364,13 +425,13 @@ export function moveKind(grid: Grid, a: Pos, b: Pos): MoveKind {
 }
 
 /** Les jugades que fan combinació (o combinen dos daus). */
-export function scoringMoves(grid: Grid): [Pos, Pos][] {
+export function scoringMoves(grid: Grid, mask?: Mask): [Pos, Pos][] {
   const moves: [Pos, Pos][] = [];
   for (let row = 0; row < SIZE; row++) {
     for (let col = 0; col < SIZE; col++) {
       for (const b of [{ row, col: col + 1 }, { row: row + 1, col }]) {
         if (!inside(b)) continue;
-        const kind = moveKind(grid, { row, col }, b);
+        const kind = moveKind(grid, { row, col }, b, mask);
         if (kind === 'match' || kind === 'dice') moves.push([{ row, col }, b]);
       }
     }
@@ -392,14 +453,21 @@ export interface MoveResult {
  * si no queda cap jugada que combini, es tornen a sortejar les peces que
  * acaben d'entrar (encara no s'han vist): mai no es barreja el tauler.
  */
-export function resolve(grid: Grid, rng: Rng, spawn: Spawn, firstChain = 1, steps: ClearStep[] = []): Grid {
+export function resolve(
+  grid: Grid,
+  rng: Rng,
+  spawn: Spawn,
+  firstChain = 1,
+  steps: ClearStep[] = [],
+  justAdded: Pos[] = [],
+): Grid {
   let current = grid;
   let chain = firstChain;
-  let lastAdded: Pos[] = [];
+  let lastAdded: Pos[] = justAdded;
   for (let guard = 0; guard < 200; guard++) {
     const matches = findMatches(current);
     if (matches.length === 0) {
-      if (scoringMoves(current).length > 0 || lastAdded.length === 0) return current;
+      if (scoringMoves(current, spawn.mask).length > 0 || lastAdded.length === 0) return current;
       // Cap jugada: es tornen a sortejar les peces que acaben d'entrar.
       for (const p of lastAdded) current[p.row]![p.col] = null;
       for (const p of lastAdded) current[p.row]![p.col] = spawnPiece(current, p, rng, spawn);
@@ -418,13 +486,14 @@ export function resolve(grid: Grid, rng: Rng, spawn: Spawn, firstChain = 1, step
       (set.construction ? POINTS.construction : 0);
     const next = cloneGrid(current);
     for (const p of set.removed) next[p.row]![p.col] = null;
-    const fallen = applyGravity(next);
+    const fallen = applyGravity(next, spawn.mask);
     // Després d'una reacció en cadena, entren més daus que de costum.
     lastAdded = refill(fallen, rng, { ...spawn, dieChance: dieChanceAfter(chain) });
     const multiplier = stepMultiplier(chain, set.lines.length);
     steps.push({
       removed: set.removed,
       lines: set.lines,
+      dieLines: set.dieLines,
       matched: set.matched,
       diceAt: set.diceAt,
       dice: set.dice,
@@ -442,7 +511,7 @@ export function resolve(grid: Grid, rng: Rng, spawn: Spawn, firstChain = 1, step
 
 /** Fa una jugada: intercanvi i tot el que en surt. */
 export function playMove(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): MoveResult {
-  const kind = moveKind(grid, a, b);
+  const kind = moveKind(grid, a, b, spawn.mask);
   if (kind === 'invalid') return { steps: [], grid, points: 0, used: false };
   const steps: ClearStep[] = [];
   let current: Grid;
@@ -463,11 +532,12 @@ export function playMove(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): Mo
       next[p!.row]![p!.col] = null;
       removed.push(p!);
     }
-    const fallen = applyGravity(next);
-    refill(fallen, rng, spawn);
+    const fallen = applyGravity(next, spawn.mask);
+    const added = refill(fallen, rng, spawn);
     const points = removed.length * POINTS.piece + total * POINTS.diceSum;
-    steps.push({ removed, lines: [], matched: [a, b], diceAt: [a, b], dice: 2, construction: false, chain: 1, multiplier: 1, points, grid: cloneGrid(fallen) });
-    current = resolve(fallen, rng, spawn, 2, steps);
+    steps.push({ removed, lines: [], dieLines: [], matched: [a, b], diceAt: [a, b], dice: 2, construction: false, chain: 1, multiplier: 1, points, grid: cloneGrid(fallen) });
+    // Si no quedés cap jugada, es tornarien a sortejar les peces que acaben d'entrar.
+    current = resolve(fallen, rng, spawn, 2, steps, added);
   } else {
     current = resolve(swapped(grid, a, b), rng, spawn, 1, steps);
   }
@@ -476,24 +546,44 @@ export function playMove(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): Mo
 
 /* ---------- Tauler nou ---------- */
 
+/** Com es genera un tauler: la forma, el rang de números i els daus de l'inici. */
+export interface BoardOptions {
+  mask?: Mask;
+  /** Les fitxes van de l'1 a aquest número (per defecte, 6). */
+  numbers?: number;
+  /** Jugades que puntuen, com a mínim, a l'inici. */
+  minMoves?: number;
+  /** Intents abans de rendir-se (llavors es llança un error i cal una forma de reserva). */
+  attempts?: number;
+}
+
+/** Els daus de l'inici: 5 al quadrat sencer, i proporcionalment menys en una forma més petita (com a mínim 2). */
+export function startDice(mask?: Mask): number {
+  return Math.max(2, Math.round((START_DICE * countActive(mask)) / (SIZE * SIZE)));
+}
+
 /**
- * Un tauler nou a l'atzar: sense cap combinació feta, amb uns quants daus i
- * com a mínim `minMoves` jugades que combinen. Cada partida en genera un de nou.
+ * Un tauler nou a l'atzar dins de la forma: sense cap combinació feta, amb uns
+ * quants daus i com a mínim `minMoves` jugades que puntuen. Cada partida (i
+ * cada reintent) en genera un de nou.
  */
-export function createBoard(rng: Rng, minMoves = 3): Grid {
-  for (let attempt = 0; attempt < 500; attempt++) {
+export function createBoard(rng: Rng, minMovesOrOptions: number | BoardOptions = 3): Grid {
+  const opts = typeof minMovesOrOptions === 'number' ? { minMoves: minMovesOrOptions } : minMovesOrOptions;
+  const { mask, numbers = MAX_NUMBER, minMoves = 3, attempts = 500 } = opts;
+  const cells: Pos[] = [];
+  for (let row = 0; row < SIZE; row++) for (let col = 0; col < SIZE; col++) if (isActive(mask, { row, col })) cells.push({ row, col });
+  const diceCount = Math.min(startDice(mask), cells.length);
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const grid = emptyGrid();
     const dice = new Set<number>();
-    while (dice.size < START_DICE) dice.add(pickInt(rng, SIZE * SIZE));
-    for (let row = 0; row < SIZE; row++) {
-      for (let col = 0; col < SIZE; col++) {
-        for (let tries = 0; tries < 30; tries++) {
-          grid[row]![col] = dice.has(row * SIZE + col) && tries < 10 ? randomDie(rng) : randomTile(rng);
-          if (!makesMatchAt(grid, row, col)) break;
-        }
+    while (dice.size < diceCount) dice.add(pickInt(rng, cells.length));
+    cells.forEach(({ row, col }, i) => {
+      for (let tries = 0; tries < 30; tries++) {
+        grid[row]![col] = dice.has(i) && tries < 10 ? randomDie(rng) : randomTile(rng, numbers);
+        if (!makesMatchAt(grid, row, col)) break;
       }
-    }
-    if (findMatches(grid).length === 0 && scoringMoves(grid).length >= minMoves) return grid;
+    });
+    if (findMatches(grid).length === 0 && scoringMoves(grid, mask).length >= minMoves) return grid;
   }
   throw new Error('No s’ha pogut generar el tauler');
 }

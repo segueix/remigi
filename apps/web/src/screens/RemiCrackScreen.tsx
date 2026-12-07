@@ -5,8 +5,9 @@ import {
   MAX_NUMBER,
   POINTS,
   SIZE,
-  createBoard,
+  activeRuns,
   createRng,
+  isActive,
   moveKind,
   playMove,
   scoringMoves,
@@ -14,14 +15,24 @@ import {
   swapped,
   type ClearStep,
   type Grid,
+  type Mask,
   type Piece,
   type Pos,
   type Rng,
 } from '../remicrack/remicrack';
 import { afterLevel, levelParams, type Progress } from '../remicrack/dificultat';
-import { NO_STATS, clearGame, loadGame, readProgress, saveGame, saveProgress, type GameStats } from '../remicrack/desat';
+import { NO_STATS, clearGame, loadGame, readProgress, saveGame, saveProgress, type GameStats, type SavedGame } from '../remicrack/desat';
+import {
+  CHAPTER_LENGTH,
+  GENERATOR_VERSION,
+  chapterName,
+  createLevelBoard,
+  legacyLayout,
+  levelLayout,
+  paletteOf,
+  type Layout,
+} from '../remicrack/nivells';
 import { setSoundOn, sfx, soundOn, stopAll } from '../remicrack/so';
-
 interface Props {
   onHome(): void;
 }
@@ -42,8 +53,22 @@ interface Motion {
   clash?: boolean;
 }
 
+/** Una línia que s'esborra: d'on surt el raig (la casella de la combinació o del dau) i quan. */
+interface Ray {
+  id: string;
+  delay: number;
+  /** La casella de la línia d'on surt el raig (cap als dos costats). */
+  origin: number;
+  /** El raig perpendicular d'un dau. */
+  byDie: boolean;
+}
+
 interface State {
   phase: Phase;
+  /** El nivell que es juga (pot ser un de ja superat, si es repeteix). */
+  level: number;
+  /** La forma del tauler, el nom i el rang de números. */
+  layout: Layout;
   grid: Grid;
   rng: Rng;
   score: number;
@@ -53,6 +78,8 @@ interface State {
   /** L'ajuda de les peces noves en aquesta partida (pot pujar una mica si vas just). */
   help: number;
   hintsLeft: number;
+  /** Les pistes del nivell en començar. */
+  levelHints: number;
   stats: GameStats;
   selected: Pos | null;
   /** Les peces que es mouen ara (intercanvi), per la casella d'on surten. */
@@ -63,14 +90,16 @@ interface State {
   motiu: Set<string>;
   /** Les caselles que esclaten, amb el retard de cadascuna (ms): el raig recorre la línia. */
   clearing: Map<string, number>;
-  /** Les línies que s'esborren ara (`r3`, `c5`), amb el seu retard. */
-  lines: { id: string; delay: number }[];
+  /** Les línies que s'esborren ara. */
+  lines: Ray[];
   /** Les peces que acaben d'entrar per dalt (cauen). */
   fresh: Set<string>;
   /** La pista demanada (fins a la jugada següent). */
   hint: [Pos, Pos] | null;
   /** El que surt sobre el tauler en cada pas: punts, cadena. */
   banner: string | null;
+  /** El pas de la cadena que es mostra (1 en la jugada; 2, 3… en la reacció en cadena). */
+  chain: number;
   bonus: number;
   restored: boolean;
 }
@@ -87,6 +116,8 @@ const BLINK_MS = 500;
 const CELL_STEP_MS = 45;
 /** Retard entre una línia i la següent (els daus en cadena). */
 const LINE_STEP_MS = 260;
+/** Retard entre dues línies de combinacions del mateix pas. */
+const MATCH_LINE_STEP_MS = 120;
 /** Quant dura l'explosió d'una peça. */
 const EXPLODE_MS = 520;
 /** Quant triguen a caure les peces noves. */
@@ -98,12 +129,19 @@ const key = ({ row, col }: Pos) => `${row},${col}`;
 const fmt = (n: number) => n.toLocaleString('ca');
 const fmtMult = (n: number) => n.toLocaleString('ca', { maximumFractionDigits: 1 });
 
-function newGame(progress: Progress): State {
-  const params = levelParams(progress.step, progress.fails);
+/** Una partida nova d'un nivell: la seva forma i una distribució nova de peces. */
+function newGame(progress: Progress, level = progress.level): State {
+  const replay = level < progress.level;
+  // Repetir un nivell ja superat es fa amb la dificultat d'ara, sense els moviments de més dels intents fallats.
+  const shape = levelLayout(level);
+  const params = levelParams(progress.step, replay ? 0 : progress.fails, shape.family);
   const rng = createRng(Math.floor(Math.random() * 2 ** 31));
+  const { grid, layout } = createLevelBoard(shape, rng);
   return {
     phase: 'ready',
-    grid: createBoard(rng, 3),
+    level,
+    layout,
+    grid,
     rng,
     score: 0,
     movesLeft: params.moves,
@@ -111,6 +149,7 @@ function newGame(progress: Progress): State {
     target: params.target,
     help: params.help,
     hintsLeft: params.hints,
+    levelHints: params.hints,
     stats: NO_STATS,
     selected: null,
     moving: new Map(),
@@ -121,40 +160,82 @@ function newGame(progress: Progress): State {
     fresh: new Set(),
     hint: null,
     banner: null,
+    chain: 0,
     bonus: 0,
     restored: false,
   };
 }
 
+/** La forma d'una partida desada: la que es va desar (les antigues, el quadrat de 9×9 amb l'1–6). */
+function savedLayout(saved: SavedGame, level: number): Layout {
+  if (!saved.family) return { ...legacyLayout(level), mask: saved.mask, numbers: saved.numbers };
+  const base = levelLayout(level, saved.version ?? GENERATOR_VERSION);
+  return { ...base, family: saved.family, name: saved.name ?? base.name, mask: saved.mask, numbers: saved.numbers };
+}
+
 function initialState(progress: Progress): State {
   const saved = loadGame();
   if (!saved) return newGame(progress);
-  return { ...newGame(progress), ...saved, phase: 'paused', restored: true };
+  const level = saved.level ?? progress.level;
+  const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, ...rest } = saved;
+  return {
+    ...newGame(progress, level),
+    ...rest,
+    level,
+    layout: savedLayout(saved, level),
+    levelHints: levelParams(progress.step, progress.fails).hints,
+    phase: 'paused',
+    restored: true,
+  };
 }
 
 /**
- * El retard de cada casella que esclata: les línies, una rere l'altra (primer
- * les de les combinacions, després les dels daus en cadena), i dins de cada
- * línia, peça a peça, com un raig que la recorre.
+ * Primer les línies de les combinacions (el raig surt del trio o l'escala cap
+ * als dos costats) i, quan ja s'han netejat, els raigs perpendiculars dels
+ * daus, un rere l'altre (surten del dau). Dins de cada línia, peça a peça; els
+ * buits se salten.
  */
-function clearTimeline(step: ClearStep) {
+function clearTimeline(step: ClearStep, mask: Mask) {
   const delays = new Map<string, number>();
-  const lines = step.lines.map((id, i) => ({ id, delay: i * LINE_STEP_MS }));
-  for (const { id, delay } of lines) {
-    const index = Number(id.slice(1));
+  const rays: Ray[] = [];
+  const along = (id: string, pos: Pos) => (id[0] === 'r' ? pos.col : pos.row);
+  const onLine = (id: string, pos: Pos) => (id[0] === 'r' ? pos.row : pos.col) === Number(id.slice(1));
+  const sweep = (ray: Ray) => {
+    const index = Number(ray.id.slice(1));
+    let end = ray.delay;
     for (let k = 0; k < SIZE; k++) {
-      const pos = id[0] === 'r' ? { row: index, col: k } : { row: k, col: index };
-      const d = delay + k * CELL_STEP_MS;
+      const pos = ray.id[0] === 'r' ? { row: index, col: k } : { row: k, col: index };
+      if (!isActive(mask, pos)) continue;
+      const d = ray.delay + Math.abs(k - ray.origin) * CELL_STEP_MS;
+      end = Math.max(end, d);
       const prev = delays.get(key(pos));
       if (prev === undefined || d < prev) delays.set(key(pos), d);
     }
+    rays.push(ray);
+    return end;
+  };
+  const dieLines = new Set(step.dieLines);
+  let end = 0;
+  step.lines
+    .filter((id) => !dieLines.has(id))
+    .forEach((id, i) => {
+      const cells = step.matched.filter((p) => onLine(id, p)).map((p) => along(id, p));
+      const origin = cells.length ? cells[Math.floor(cells.length / 2)]! : 0;
+      end = Math.max(end, sweep({ id, delay: i * MATCH_LINE_STEP_MS, origin, byDie: false }));
+    });
+  let at = end + 120;
+  for (const id of step.lines.filter((l) => dieLines.has(l))) {
+    // El dau que obre aquesta línia: és sobre la línia, a la creu amb una línia anterior.
+    const die = step.diceAt.find((p) => onLine(id, p));
+    sweep({ id, delay: at, origin: die ? along(id, die) : 0, byDie: true });
+    at += LINE_STEP_MS;
   }
-  const last = lines.length ? (lines.length - 1) * LINE_STEP_MS + SIZE * CELL_STEP_MS : 0;
+  const last = Math.max(0, ...delays.values());
   // El que no és de cap línia (la creu de la construcció, els daus junts) esclata al final.
   const clearing = new Map<string, number>();
   for (const p of step.removed) clearing.set(key(p), delays.get(key(p)) ?? last);
   const total = Math.max(0, ...clearing.values()) + EXPLODE_MS;
-  return { clearing, lines, total };
+  return { clearing, rays, total };
 }
 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -185,7 +266,7 @@ function RollingDie({ from, to, dx, dy }: { from: number; to: number; dx: number
   );
 }
 
-/** Una fitxa del Remigi amb el fons del seu color, el número en blanc i el símbol a la cantonada. */
+/** Una fitxa del Remigi amb el fons del seu color, el número gran en blanc i el símbol a la cantonada. */
 function PieceView({ piece }: { piece: Piece }) {
   if (piece.kind === 'die') return <DieFace face={piece.face} />;
   return (
@@ -212,33 +293,103 @@ function Dada({ label: name, value }: { label: string; value: string | number })
   );
 }
 
-/** Les estrelles i els seus llindars, marcant les que ja s'han assolit. */
-function Llindars({ score, target }: { score: number; target: number }) {
+/** La silueta d'una forma, en petit (a l'entrada del nivell i al botó per continuar). */
+export function Silueta({ mask, className }: { mask: Mask; className?: string }) {
   return (
-    <span className="rc-llindars">
-      {STAR_FACTORS.map((f, i) => {
-        const value = Math.round(target * f);
-        return (
-          <span key={f} className={score >= value ? 'assolit' : undefined}>
-            {'★'.repeat(i + 1)} {fmt(value)}
-          </span>
-        );
-      })}
+    <span className={className ? `rc-silueta ${className}` : 'rc-silueta'} aria-hidden="true">
+      {mask.flatMap((row, r) => row.map((on, c) => <i key={`${r},${c}`} className={on ? 'on' : undefined} />))}
+    </span>
+  );
+}
+
+/** Les deu posicions del capítol: les superades, la d'ara i les que vénen. */
+function Capitol({ level }: { level: number }) {
+  const slot = (level - 1) % CHAPTER_LENGTH;
+  const chapter = Math.ceil(level / CHAPTER_LENGTH);
+  return (
+    <span className="rc-capitol" role="img" aria-label={`Capítol ${chapter}: nivell ${slot + 1} de ${CHAPTER_LENGTH}`}>
+      {Array.from({ length: CHAPTER_LENGTH }, (_, i) => (
+        <i key={i} className={i < slot ? 'fet' : i === slot ? 'ara' : undefined} />
+      ))}
     </span>
   );
 }
 
 /**
+ * La safata: el fons del tauler, que ressegueix les caselles actives. Cada
+ * casella activa sap quins costats toquen un buit (o la vora) i hi dibuixa el
+ * contorn, amb la cantonada arrodonida quan dos costats ho són.
+ */
+function Safata({ mask }: { mask: Mask }) {
+  return (
+    <div className="rc-safata" aria-hidden="true">
+      {mask.flatMap((row, r) =>
+        row.map((on, c) => {
+          if (!on) return <i key={`${r},${c}`} />;
+          const edge = (dr: number, dc: number) => !isActive(mask, { row: r + dr, col: c + dc });
+          const cls = ['rc-slot', (r + c) % 2 ? 'senar' : 'parell', edge(-1, 0) && 'v-n', edge(1, 0) && 'v-s', edge(0, -1) && 'v-o', edge(0, 1) && 'v-e']
+            .filter(Boolean)
+            .join(' ');
+          return <i key={`${r},${c}`} className={cls} />;
+        }),
+      )}
+    </div>
+  );
+}
+
+/** Les estrelles grans del final: les guanyades apareixen una rere l'altra. */
+function EstrellesFinal({ stars }: { stars: number }) {
+  return (
+    <p className="rc-final-estrelles" aria-label={`${stars} ${stars === 1 ? 'estrella' : 'estrelles'}`}>
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={i < stars ? 'guanyada' : undefined} style={{ '--n': i } as React.CSSProperties}>
+          ★
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** L'explicació llarga de les regles (a l'ajuda). */
+function Regles({ target, moves, numbers }: { target: number; moves: number; numbers: number }) {
+  return (
+    <>
+      <p>
+        Intercanvia dues peces veïnes (toca-les una rere l’altra o llisca el dit). Un <strong>trio</strong> (mateix
+        número, colors diferents) o una <strong>escala</strong> (tres seguits del mateix color) esborra tota la fila o
+        la columna, també a l’altra banda dels buits.
+      </p>
+      <p>
+        Els <strong>daus</strong> d’aquella línia esclaten i esborren la seva perpendicular. Es mouen sempre (rodant: la
+        cara puja un número) i fan de qualsevol color; dos daus junts s’emporten tantes fitxes com sumen.
+      </p>
+      <p>
+        Els buits tallen el tauler: no s’hi pot moure res a través. Les peces cauen dins de cada tram i n’entren de noves
+        per dalt de cada tram. Les combinacions que es formen soles fan una <strong>reacció en cadena</strong>, que
+        multiplica els punts (×2, ×3, ×5…).
+      </p>
+      <p>
+        En aquest nivell, les fitxes van de l’1 al {numbers}. Estrelles: ★ en arribar a {fmt(target)}, ★★ a{' '}
+        {fmt(Math.round(target * 1.5))} i ★★★ a {fmt(target * 2)}. El nivell s’acaba quan gastes els {moves} moviments,
+        encara que ja hagis arribat a l’objectiu; només s’acaba abans si arribes a ★★★, i llavors cada moviment que et
+        quedi suma {POINTS.spareMove}.
+      </p>
+    </>
+  );
+}
+
+/**
  * RemiCrack: intercanvia dues peces veïnes; un trio o una escala esborra tota
- * la fila o la columna, i els daus que hi ha esclaten la perpendicular. Cal
- * arribar a l'objectiu de punts amb els moviments que hi ha. Regles:
- * `docs/REMICRACK.md`.
+ * la fila o la columna, i els daus que hi ha esclaten la perpendicular. Cada
+ * nivell té la seva forma. Cal arribar a l'objectiu de punts amb els moviments
+ * que hi ha. Regles: `docs/REMICRACK.md`.
  */
 export function RemiCrackScreen({ onHome }: Props) {
   const [progress, setProgress] = useState<Progress>(readProgress);
   const state = useRef<State>(initialState(progress));
   const [, setVersion] = useState(0);
   const [sound, setSound] = useState(soundOn);
+  const [help, setHelp] = useState(false);
   const render = useCallback(() => setVersion((v) => v + 1), []);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const pointer = useRef<{ pos: Pos; x: number; y: number } | null>(null);
@@ -264,6 +415,12 @@ export function RemiCrackScreen({ onHome }: Props) {
       help: c.help,
       hintsLeft: c.hintsLeft,
       stats: end?.stats ?? c.stats,
+      mask: c.layout.mask,
+      numbers: c.layout.numbers,
+      level: c.level,
+      family: c.layout.family,
+      name: c.layout.name,
+      version: c.layout.version,
     });
   }, []);
 
@@ -280,7 +437,7 @@ export function RemiCrackScreen({ onHome }: Props) {
       sfx.win(starsFor(c.score, c.target));
     } else sfx.lose();
     clearGame();
-    const next = afterLevel(readProgress(), won, c.score);
+    const next = afterLevel(readProgress(), won, c.score, c.level);
     saveProgress(next);
     setProgress(next);
   }, []);
@@ -303,17 +460,18 @@ export function RemiCrackScreen({ onHome }: Props) {
 
   /**
    * Fa la jugada i l'anima a poc a poc: l'intercanvi (el dau roda), el motiu
-   * de cada pas parpellejant, el raig que recorre cada línia que s'esborra,
-   * les peces que esclaten una rere l'altra i les noves que cauen. Cada cosa
-   * amb el seu so.
+   * de cada pas parpellejant, el raig que recorre cada línia que s'esborra (i
+   * després el perpendicular de cada dau), les peces que esclaten una rere
+   * l'altra i les noves que cauen. Cada cosa amb el seu so.
    */
   const play = useCallback(
     (a: Pos, b: Pos) => {
       const c = state.current;
       if (c.phase !== 'playing') return;
-      const kind = moveKind(c.grid, a, b);
+      const mask = c.layout.mask;
+      const kind = moveKind(c.grid, a, b, mask);
       if (kind === 'invalid') {
-        if (c.grid[b.row]?.[b.col]) refuse(a, b);
+        if (isActive(mask, b) && c.grid[b.row]?.[b.col]) refuse(a, b);
         else {
           c.selected = null;
           render();
@@ -325,7 +483,7 @@ export function RemiCrackScreen({ onHome }: Props) {
       if (used >= c.moves / 2 && c.score < ((c.target * used) / c.moves) * 0.8) c.help = Math.min(0.45, c.help + 0.05);
       const pa = c.grid[a.row]![a.col]!;
       const pb = c.grid[b.row]![b.col]!;
-      const result = playMove(c.grid, a, b, c.rng, { help: c.help });
+      const result = playMove(c.grid, a, b, c.rng, { help: c.help, mask, numbers: c.layout.numbers });
       c.movesLeft -= 1;
       c.selected = null;
       c.hint = null;
@@ -378,12 +536,13 @@ export function RemiCrackScreen({ onHome }: Props) {
       at += 30;
 
       for (const step of result.steps) {
-        // 2. El motiu: les peces del trio o l'escala parpellegen en blanc (més estona en les reaccions en cadena).
+        // 2. El motiu: primer, les peces que han fet la jugada parpellegen (més estona en les reaccions en cadena).
         const motiuMs = step.matched.length ? (step.chain > 1 ? MOTIU_CHAIN_MS : MOTIU_MS) * pace : 0;
         if (motiuMs > 0) {
           later(() => {
             c.motiu = new Set(step.matched.map(key));
-            c.banner = step.chain > 1 ? `Reacció en cadena: pas ${step.chain}, punts ×${fmtMult(step.multiplier)}` : null;
+            c.chain = step.chain;
+            c.banner = step.chain > 1 ? `Cadena ${step.chain} · punts ×${fmtMult(step.multiplier)}` : null;
             if (step.chain > 1) sfx.chain(step.chain, 0);
             for (let t = 0; t < motiuMs - 50; t += BLINK_MS * pace) sfx.blink(step.chain, t / 1000);
             render();
@@ -391,14 +550,15 @@ export function RemiCrackScreen({ onHome }: Props) {
           at += motiuMs;
         }
 
-        // 3. El raig recorre cada línia i les peces esclaten una rere l'altra (els daus, amb una explosió).
-        const timeline = clearTimeline(step);
+        // 3. Després, el raig de la línia i, quan s'ha netejat, el raig perpendicular de cada dau.
+        const timeline = clearTimeline(step, mask);
         // Les cadenes llargues, una mica més àgils.
         const speed = pace * (step.chain > 2 ? 0.8 : 1);
         later(() => {
           c.motiu = new Set();
+          c.chain = step.chain;
           c.clearing = new Map([...timeline.clearing].map(([k, d]) => [k, d * speed]));
-          c.lines = timeline.lines.map((l) => ({ ...l, delay: l.delay * speed }));
+          c.lines = timeline.rays.map((l) => ({ ...l, delay: l.delay * speed }));
           c.banner = `+${fmt(step.points)}${step.multiplier > 1 ? ` · ×${fmtMult(step.multiplier)}` : ''}${
             step.dice > 0 ? ` · ${step.dice === 1 ? '1 dau' : `${step.dice} daus`}` : ''
           }${step.construction ? ' · creu!' : ''}`;
@@ -443,6 +603,7 @@ export function RemiCrackScreen({ onHome }: Props) {
         c.fresh = new Set();
         c.motiu = new Set();
         c.banner = null;
+        c.chain = 0;
         c.phase = 'playing';
         if (c.movesLeft <= 0) finish(c.score >= c.target);
         // Amb les 3 estrelles ja no hi ha res més a guanyar: s'acaba sol i els moviments que queden sumen.
@@ -454,14 +615,28 @@ export function RemiCrackScreen({ onHome }: Props) {
     [render, finish, persist, refuse],
   );
 
+  /** Prepara un nivell (per defecte, el que toca): la seva forma, amb una distribució nova de peces. */
+  const prepare = useCallback(
+    (level?: number) => {
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+      clearGame();
+      setHelp(false);
+      const p = readProgress();
+      state.current = newGame(p, level ?? p.level);
+      render();
+    },
+    [render],
+  );
+
   const start = useCallback(() => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-    clearGame();
-    state.current = { ...newGame(readProgress()), phase: 'playing' };
+    const c = state.current;
+    if (c.phase !== 'ready') return;
+    c.phase = 'playing';
     sfx.start();
+    persist();
     render();
-  }, [render]);
+  }, [render, persist]);
 
   const resume = useCallback(() => {
     state.current.phase = 'playing';
@@ -474,7 +649,7 @@ export function RemiCrackScreen({ onHome }: Props) {
   const askHint = () => {
     const c = state.current;
     if (c.phase !== 'playing' || c.hint || c.hintsLeft <= 0) return;
-    const moves = scoringMoves(c.grid);
+    const moves = scoringMoves(c.grid, c.layout.mask);
     if (!moves.length) return;
     c.hint = moves[Math.floor(Math.random() * moves.length)]!;
     c.hintsLeft -= 1;
@@ -507,7 +682,7 @@ export function RemiCrackScreen({ onHome }: Props) {
     };
   }, [persist]);
 
-  /* Clic (o toc) per triar i clic a la veïna; o lliscar el dit cap a la veïna. */
+  /* Clic (o toc) per triar i clic a la veïna; o lliscar el dit cap a la veïna. Els buits no responen. */
   const cellAt = (target: EventTarget | null): Pos | null => {
     const el = (target as HTMLElement | null)?.closest<HTMLElement>('[data-fila]');
     if (!el) return null;
@@ -543,22 +718,24 @@ export function RemiCrackScreen({ onHome }: Props) {
     }
   };
 
+  const mask = s.layout.mask;
   const hintKeys = new Set(s.hint ? s.hint.map(key) : []);
   const maxScore = s.target * STAR_FACTORS[2];
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
   const stars = starsFor(s.score, s.target);
-  const levelHints = levelParams(progress.step, progress.fails).hints;
-  const used = s.moves - s.movesLeft;
-  const perMove = used > 0 ? Math.round(s.score / used) : 0;
-  const needed = s.movesLeft > 0 ? Math.max(0, Math.ceil((s.target - s.score) / s.movesLeft)) : 0;
+  const title = `Nivell ${s.level} · ${s.layout.name}`;
+  const ended = s.phase === 'won' || s.phase === 'lost';
+  /* El nivell que ve després d'una victòria (el que toca jugar ara) i la seva forma. */
+  const nextLevel = progress.level;
+  const nextLayout = s.phase === 'won' ? levelLayout(nextLevel) : null;
 
   /* El desglossament del final: d'on surten els punts i què ha faltat per a cada estrella. */
   const playScore = s.score - s.bonus;
   const nextStar = STAR_FACTORS.map((f) => Math.round(s.target * f)).find((v) => s.score < v);
 
   return (
-    <section className="remicrack" data-no-app-swipe>
-      {/* El fons: un paisatge difuminat. */}
+    <section className="remicrack" data-no-app-swipe data-paleta={paletteOf(s.layout.chapter)}>
+      {/* El fons: un paisatge difuminat, amb la paleta del capítol. */}
       <div className="rc-paisatge" aria-hidden="true">
         <span className="rc-sol" />
         <span className="rc-muntanya rc-muntanya-1" />
@@ -567,69 +744,94 @@ export function RemiCrackScreen({ onHome }: Props) {
         <span className="rc-turo rc-turo-2" />
       </div>
 
-      <div className="row mode-cap remicrack-cap">
-        <h2>RemiCrack</h2>
-        <div className="row rc-cap-botons">
+      <div className="rc-columna">
+        <header className="rc-cap">
+          <button type="button" className="rc-boto-rodo" aria-label="Inici" onClick={onHome}>
+            ←
+          </button>
+          <div className="rc-titol">
+            <h2>{title}</h2>
+            <span className="rc-subtitol">
+              <Capitol level={s.level} />
+              <span>{chapterName(s.layout.chapter)}</span>
+            </span>
+          </div>
           <button
             type="button"
-            className="secondary rc-so"
-            aria-label="Efectes sonors"
-            aria-pressed={sound}
-            onClick={toggleSound}
+            className="rc-boto-rodo"
+            aria-label="Com es juga"
+            aria-pressed={help}
+            onClick={() => setHelp((h) => !h)}
           >
+            ?
+          </button>
+          <button type="button" className="rc-boto-rodo rc-so" aria-label="Efectes sonors" aria-pressed={sound} onClick={toggleSound}>
             {sound ? '🔊' : '🔇'}
           </button>
-          <button type="button" className="secondary" onClick={onHome}>
-            ← Inici
-          </button>
-        </div>
-      </div>
+        </header>
 
-      <div className="rc-cos">
-        <div className="rc-info rc-info-dalt" aria-live="polite">
-          <div className="rc-files">
-            <Dada label="Nivell" value={progress.level} />
-            <div className="rc-dada">
-              <span>Moviments</span>
-              <strong data-moviments={s.movesLeft}>{s.movesLeft}</strong>
-            </div>
-            <div className="rc-dada">
-              <span>Estrelles</span>
-              <strong className="rc-estrelles-mini" aria-label={`${stars} estrelles`}>
-                {'★'.repeat(stars)}
-                <span>{'★'.repeat(3 - stars)}</span>
-              </strong>
-            </div>
+        <div className="rc-hud" aria-live="polite">
+          <div className="rc-moviments" data-pocs={s.movesLeft <= 3 ? '' : undefined}>
+            <strong data-moviments={s.movesLeft}>{s.movesLeft}</strong>
+            <span>{s.movesLeft === 1 ? 'moviment' : 'moviments'}</span>
           </div>
-          <div className="rc-dada rc-objectiu">
-            <span>
-              Punts <strong data-punts={s.score}>{fmt(s.score)}</strong> · objectiu {fmt(s.target)}
-            </span>
-            {/* La barra va fins a les 3 estrelles (el doble de l'objectiu), amb una marca a cada estrella. */}
-            <span className="remicrack-barra" aria-hidden="true">
-              <span style={{ width: `${progressPct}%` }} />
-              {STAR_FACTORS.map((f) => (
-                <i key={f} style={{ left: `${(f / STAR_FACTORS[2]) * 100}%` }} />
-              ))}
-            </span>
-            <Llindars score={s.score} target={s.target} />
-            <span className="rc-ritme">
-              {fmt(perMove)} per moviment · en calen {fmt(needed)} per moviment
-            </span>
-            <span className="rc-regla">
-              {s.score >= s.target ? 'Objectiu aconseguit: continua jugant per a més estrelles. ' : ''}
-              El nivell s’acaba quan gastes els {s.moves} moviments, o abans si arribes a ★★★ (
-              {fmt(s.target * STAR_FACTORS[2])}): llavors cada moviment que quedi suma {POINTS.spareMove}.
+          <div className="rc-marcador">
+            <div className="rc-punts-linia">
+              <strong data-punts={s.score}>{fmt(s.score)}</strong>
+              <span className="rc-objectiu">
+                {s.score >= s.target ? (
+                  <>Objectiu assolit: continua</>
+                ) : (
+                  <>
+                    objectiu <b>{fmt(s.target)}</b>
+                  </>
+                )}
+              </span>
+            </div>
+            {/* Una sola barra fins a les 3 estrelles (el doble de l'objectiu), amb cada estrella al seu llindar real. */}
+            <div
+              className="remicrack-barra"
+              role="meter"
+              aria-label="Punts"
+              aria-valuemin={0}
+              aria-valuemax={maxScore}
+              aria-valuenow={Math.min(s.score, maxScore)}
+            >
+              <span className="rc-barra-ple" style={{ width: `${progressPct}%` }} />
+              {STAR_FACTORS.map((f, i) => {
+                const value = Math.round(s.target * f);
+                return (
+                  <span
+                    key={f}
+                    className={s.score >= value ? 'rc-fita assolit' : 'rc-fita'}
+                    style={{ left: `${(f / STAR_FACTORS[2]) * 100}%` }}
+                    title={`${'★'.repeat(i + 1)} ${fmt(value)}`}
+                  >
+                    ★
+                  </span>
+                );
+              })}
+            </div>
+            <span className="rc-llindars">
+              {STAR_FACTORS.map((f, i) => {
+                const value = Math.round(s.target * f);
+                return (
+                  <span key={f} className={s.score >= value ? 'assolit' : undefined} style={{ left: `${(f / STAR_FACTORS[2]) * 100}%` }}>
+                    <span className="rc-amagat">{'★'.repeat(i + 1)} </span>
+                    {fmt(value)}
+                  </span>
+                );
+              })}
             </span>
           </div>
         </div>
 
-        <div className="remicrack-embolcall">
+        <div className="remicrack-embolcall" data-cadena={s.chain > 1 ? Math.min(s.chain, 6) : undefined}>
+          <Safata mask={mask} />
           <div
             className="remicrack-tauler"
             role="grid"
-            aria-label="Graella de RemiCrack"
-            style={{ gridTemplateColumns: `repeat(${SIZE}, var(--rc-cel))` }}
+            aria-label={`Tauler: ${s.layout.name}`}
             onPointerDown={onPointerDown}
             onPointerUp={onPointerUp}
             onPointerCancel={() => (pointer.current = null)}
@@ -637,6 +839,8 @@ export function RemiCrackScreen({ onHome }: Props) {
             {s.grid.map((row, r) =>
               row.map((piece, c) => {
                 const k = `${r},${c}`;
+                // Els buits permanents: no admeten peces ni tocs.
+                if (!mask[r]![c]) return <div key={`buit-${k}`} className="remicrack-buit" aria-hidden="true" />;
                 const sel = s.selected?.row === r && s.selected.col === c;
                 const delay = s.clearing.get(k);
                 const motion = s.moving.get(k);
@@ -653,6 +857,7 @@ export function RemiCrackScreen({ onHome }: Props) {
                   .filter(Boolean)
                   .join(' ');
                 const style = {
+                  '--i': r + c,
                   ...(delay !== undefined ? { '--retard': `${delay}ms` } : {}),
                   ...(motion ? { '--dx': motion.dx, '--dy': motion.dy } : {}),
                 } as unknown as React.CSSProperties;
@@ -677,161 +882,194 @@ export function RemiCrackScreen({ onHome }: Props) {
                 );
               }),
             )}
-            {s.lines.map(({ id, delay }) => {
+            {/* Els raigs, només damunt dels trams actius de cada línia (un buit no s'il·lumina). */}
+            {s.lines.flatMap(({ id, delay, origin, byDie }) => {
               const index = Number(id.slice(1));
               const row = id[0] === 'r';
-              return (
-                <span
-                  key={id}
-                  className={row ? 'rc-raig rc-raig-fila' : 'rc-raig rc-raig-columna'}
-                  style={
-                    {
-                      '--retard': `${delay}ms`,
-                      [row ? 'top' : 'left']: `calc(5px + var(--rc-cel) * ${index})`,
-                    } as unknown as React.CSSProperties
-                  }
-                  aria-hidden="true"
-                />
-              );
+              return activeRuns(mask, id).map(({ from, to }) => {
+                const length = to - from + 1;
+                const pivot = Math.min(100, Math.max(0, ((origin - from + 0.5) / length) * 100));
+                return (
+                  <span
+                    key={`${id}-${from}`}
+                    className={`rc-raig ${row ? 'rc-raig-fila' : 'rc-raig-columna'}${byDie ? ' rc-raig-dau' : ''}`}
+                    style={
+                      {
+                        '--retard': `${delay}ms`,
+                        '--llarg': length,
+                        '--origen': `${pivot}%`,
+                        [row ? 'top' : 'left']: `calc(var(--rc-marge) + var(--rc-cel) * ${index})`,
+                        [row ? 'left' : 'top']: `calc(var(--rc-marge) + var(--rc-cel) * ${from})`,
+                      } as unknown as React.CSSProperties
+                    }
+                    aria-hidden="true"
+                  />
+                );
+              });
             })}
           </div>
           {s.banner && (
-            <div className="remicrack-punts" key={s.banner + s.score}>
+            <div className={s.chain > 1 ? 'remicrack-punts rc-cadena' : 'remicrack-punts'} key={s.banner + s.score}>
               {s.banner}
             </div>
           )}
 
-          {s.phase === 'ready' && (
-            <div className="remicrack-capa">
-              <h3>Nivell {progress.level}</h3>
-              <p>
-                Fes <strong>{fmt(s.target)} punts</strong> en {s.moves} moviments.
-              </p>
-              <p className="small">
-                Intercanvia dues peces veïnes. Un <strong>trio</strong> (mateix número, colors diferents) o una{' '}
-                <strong>escala</strong> (tres seguits del mateix color) esborra tota la fila o la columna. Els{' '}
-                <strong>daus</strong> d’aquella línia esclaten i esborren la seva perpendicular. Els daus es mouen
-                sempre (rodant: la cara puja un número) i fan de qualsevol color; dos daus junts s’emporten tantes
-                fitxes com sumen.
-              </p>
-              <p className="small">
-                Estrelles: ★ en arribar a l’objectiu, ★★ a {fmt(Math.round(s.target * 1.5))} i ★★★ a{' '}
-                {fmt(s.target * 2)}. El nivell s’acaba quan gastes tots els moviments, encara que ja hagis arribat a
-                l’objectiu; només s’acaba abans si arribes a ★★★, i llavors cada moviment que et quedi suma{' '}
-                {POINTS.spareMove}.
-              </p>
-              <p className="small">
-                {levelHints > 0
-                  ? `Tens ${levelHints === 1 ? '1 pista' : `${levelHints} pistes`} en aquest nivell.`
-                  : 'En aquest nivell no hi ha pistes.'}
-              </p>
-              <button type="button" onClick={start}>
-                Comença
-              </button>
-            </div>
-          )}
-          {s.phase === 'paused' && (
-            <div className="remicrack-capa">
-              <h3>Partida desada</h3>
-              <p>
-                Nivell {progress.level}: {fmt(s.score)} de {fmt(s.target)} punts, {s.movesLeft} moviments.
-              </p>
-              <div className="row remicrack-capa-botons">
-                <button type="button" onClick={resume}>
-                  Continua
-                </button>
-                <button type="button" className="secondary" onClick={start}>
-                  Torna a començar
+          {s.phase === 'ready' && !help && (
+            <div className="remicrack-capa rc-capa-entrada">
+              <div className="rc-targeta">
+                <p className="rc-capitol-nom">
+                  Capítol {s.layout.chapter} · {chapterName(s.layout.chapter)}
+                </p>
+                <h3>{title}</h3>
+                <Capitol level={s.level} />
+                <Silueta mask={mask} />
+                <p className="rc-entrada-objectiu">
+                  Fes <strong>{fmt(s.target)} punts</strong> en <strong>{s.moves} moviments</strong>
+                </p>
+                <p className="small">
+                  Fitxes de l’1 al {s.layout.numbers} ·{' '}
+                  {s.levelHints > 0 ? (s.levelHints === 1 ? '1 pista' : `${s.levelHints} pistes`) : 'sense pistes'}
+                  {s.level < progress.level ? ' · nivell ja superat' : ''}
+                </p>
+                <button type="button" className="rc-boto-gran" onClick={start}>
+                  Comença
                 </button>
               </div>
             </div>
           )}
-          {(s.phase === 'won' || s.phase === 'lost') && (
-            <div className="remicrack-capa" role="dialog" aria-label={s.phase === 'won' ? 'Nivell superat' : 'Nivell no superat'}>
-              <h3>{s.phase === 'won' ? 'Nivell superat!' : 'Gairebé!'}</h3>
-              <p className="small">
-                {s.phase === 'lost'
-                  ? `S’han acabat els ${s.moves} moviments i t’han faltat ${fmt(s.target - s.score)} punts per a l’objectiu.`
-                  : s.movesLeft > 0
-                    ? `Has arribat a ★★★ amb ${s.movesLeft} ${s.movesLeft === 1 ? 'moviment' : 'moviments'} de sobres: sumen ${POINTS.spareMove} cadascun.`
-                    : `Has fet servir els ${s.moves} moviments.`}
-              </p>
-              {s.phase === 'won' && (
-                <p className="remicrack-estrelles" aria-label={`${stars} estrelles`}>
-                  {'★'.repeat(stars)}
-                  <span>{'★'.repeat(3 - stars)}</span>
+          {s.phase === 'paused' && !help && (
+            <div className="remicrack-capa">
+              <div className="rc-targeta">
+                <h3>Partida desada</h3>
+                <p>
+                  {title}: {fmt(s.score)} de {fmt(s.target)} punts, {s.movesLeft} moviments.
                 </p>
-              )}
-              <table className="rc-desglossament">
-                <tbody>
-                  <tr>
-                    <th scope="row">Punts de les jugades</th>
-                    <td>{fmt(playScore)}</td>
-                  </tr>
-                  {s.phase === 'won' && s.bonus > 0 && (
-                    <tr>
-                      <th scope="row">
-                        {s.movesLeft} {s.movesLeft === 1 ? 'moviment sobrant' : 'moviments sobrants'} × {POINTS.spareMove}
-                      </th>
-                      <td>+{fmt(s.bonus)}</td>
-                    </tr>
-                  )}
-                  <tr className="rc-total">
-                    <th scope="row">Total</th>
-                    <td>{fmt(s.score)}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <ul className="rc-estrelles-llista">
-                {STAR_FACTORS.map((f, i) => {
-                  const value = Math.round(s.target * f);
-                  const ok = s.score >= value;
-                  return (
-                    <li key={f} className={ok ? 'assolit' : undefined}>
-                      <span>{'★'.repeat(i + 1)}</span> {fmt(value)} —{' '}
-                      {ok ? 'aconseguida' : `en falten ${fmt(value - s.score)}`}
-                    </li>
-                  );
-                })}
-              </ul>
-              {s.phase === 'won' && nextStar !== undefined && (
+                <div className="row remicrack-capa-botons">
+                  <button type="button" className="rc-boto-gran" onClick={resume}>
+                    Continua
+                  </button>
+                  <button type="button" className="secondary" onClick={() => prepare(s.level)}>
+                    Torna a començar
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {ended && !help && (
+            <div className="remicrack-capa rc-capa-final" role="dialog" aria-label={s.phase === 'won' ? 'Nivell superat' : 'Nivell no superat'}>
+              <div className="rc-targeta">
+                <EstrellesFinal stars={s.phase === 'won' ? stars : 0} />
+                <h3>{s.phase === 'won' ? 'Nivell superat!' : 'Gairebé!'}</h3>
+                <p className="rc-final-punts">
+                  <strong>{fmt(s.score)}</strong> punts
+                </p>
                 <p className="small">
-                  Per a la següent en calien {fmt(nextStar - s.score)} més: busca cadenes, daus que esclatin i creus
-                  (cada pas de cadena multiplica més).
+                  {s.phase === 'lost'
+                    ? `T’han faltat ${fmt(s.target - s.score)} punts per a l’objectiu.`
+                    : s.movesLeft > 0
+                      ? `★★★ amb ${s.movesLeft} ${s.movesLeft === 1 ? 'moviment' : 'moviments'} de sobres: +${fmt(s.bonus)}.`
+                      : nextStar !== undefined
+                        ? `Per a la següent estrella en calien ${fmt(nextStar - s.score)} més.`
+                        : `Has fet servir els ${s.moves} moviments.`}
                 </p>
-              )}
-              <p className="small">
-                {s.phase === 'won' ? 'El següent nivell serà una mica més difícil.' : 'El tornaràs a provar una mica més fàcil.'}
-              </p>
-              <div className="row remicrack-capa-botons">
-                <button type="button" onClick={start}>
-                  {s.phase === 'won' ? `Nivell ${progress.level}` : 'Torna-hi'}
-                </button>
-                <button type="button" className="secondary" onClick={onHome}>
-                  Inici
+                <div className="rc-final-botons">
+                  {s.phase === 'won' && nextLayout ? (
+                    <>
+                      <button type="button" className="rc-boto-gran rc-seguent" onClick={() => prepare(nextLevel)}>
+                        <Silueta mask={nextLayout.mask} className="rc-silueta-boto" />
+                        <span>
+                          Nivell {nextLevel} →<small>{nextLayout.name}</small>
+                        </span>
+                      </button>
+                      <button type="button" className="secondary rc-repeteix" onClick={() => prepare(s.level)}>
+                        ↻ Repeteix el nivell {s.level}
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" className="rc-boto-gran rc-repeteix" onClick={() => prepare(s.level)}>
+                      ↻ Torna-hi · nivell {s.level}
+                    </button>
+                  )}
+                </div>
+                <details className="rc-resum">
+                  <summary>Resum de la partida</summary>
+                  <table className="rc-desglossament">
+                    <tbody>
+                      <tr>
+                        <th scope="row">Punts de les jugades</th>
+                        <td>{fmt(playScore)}</td>
+                      </tr>
+                      {s.phase === 'won' && s.bonus > 0 && (
+                        <tr>
+                          <th scope="row">
+                            {s.movesLeft} {s.movesLeft === 1 ? 'moviment sobrant' : 'moviments sobrants'} × {POINTS.spareMove}
+                          </th>
+                          <td>+{fmt(s.bonus)}</td>
+                        </tr>
+                      )}
+                      <tr className="rc-total">
+                        <th scope="row">Total</th>
+                        <td>{fmt(s.score)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <ul className="rc-estrelles-llista">
+                    {STAR_FACTORS.map((f, i) => {
+                      const value = Math.round(s.target * f);
+                      const ok = s.score >= value;
+                      return (
+                        <li key={f} className={ok ? 'assolit' : undefined}>
+                          <span>{'★'.repeat(i + 1)}</span> {fmt(value)} — {ok ? 'aconseguida' : `en falten ${fmt(value - s.score)}`}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="rc-estadistiques">
+                    <Dada label="Línies" value={s.stats.lines} />
+                    <Dada label="Daus esclatats" value={s.stats.dice} />
+                    <Dada label="Cadena màx." value={`×${Math.max(1, s.stats.maxChain)}`} />
+                    <Dada label="Millor jugada" value={s.stats.bestMove} />
+                    <Dada label="Peces" value={s.stats.pieces} />
+                    <Dada label="Rècord" value={Math.max(progress.best, s.score)} />
+                  </div>
+                </details>
+              </div>
+            </div>
+          )}
+          {help && (
+            <div className="remicrack-capa rc-capa-ajuda" role="dialog" aria-label="Com es juga">
+              <div className="rc-targeta rc-ajuda">
+                <h3>Com es juga</h3>
+                <Regles target={s.target} moves={s.moves} numbers={s.layout.numbers} />
+                <button type="button" className="rc-boto-gran" onClick={() => setHelp(false)}>
+                  Entesos
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        <div className="rc-info rc-info-baix">
-          <div className="rc-files rc-estadistiques">
-            <Dada label="Línies" value={s.stats.lines} />
-            <Dada label="Daus esclatats" value={s.stats.dice} />
-            <Dada label="Cadena màx." value={`×${Math.max(1, s.stats.maxChain)}`} />
-            <Dada label="Millor jugada" value={s.stats.bestMove} />
-            <Dada label="Peces" value={s.stats.pieces} />
-            <Dada label="Rècord" value={Math.max(progress.best, s.score)} />
-          </div>
+        <div className="rc-peu">
+          <details className="rc-detalls">
+            <summary>📊 Dades</summary>
+            <div className="rc-estadistiques">
+              <Dada label="Línies" value={s.stats.lines} />
+              <Dada label="Daus esclatats" value={s.stats.dice} />
+              <Dada label="Cadena màx." value={`×${Math.max(1, s.stats.maxChain)}`} />
+              <Dada label="Millor jugada" value={s.stats.bestMove} />
+              <Dada label="Peces" value={s.stats.pieces} />
+              <Dada label="Rècord" value={Math.max(progress.best, s.score)} />
+            </div>
+          </details>
           <button
             type="button"
-            className="secondary rc-pista"
+            className="rc-pista"
             onClick={askHint}
             disabled={s.phase !== 'playing' || s.hintsLeft <= 0 || s.hint !== null}
           >
-            {levelHints === 0
-              ? 'Sense pistes en aquest nivell'
+            {s.levelHints > 0 && s.hintsLeft > 0 && <span aria-hidden="true">💡 </span>}
+            {s.levelHints === 0
+              ? 'Sense pistes'
               : s.hintsLeft > 0
                 ? `Pista (${s.hintsLeft === 1 ? 'en queda 1' : `en queden ${s.hintsLeft}`})`
                 : 'No queden pistes'}

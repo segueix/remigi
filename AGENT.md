@@ -4516,3 +4516,29 @@ i `e2e/remicrack.spec.ts` (motiu en jugar la pista, dau que roda, llindars d'est
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i `e2e/remicrack.spec.ts` (continuar sense
 preguntar; acabar sol a les 3 estrelles).
+
+### RemiCrack: nivells amb forma i intenció, tauler protagonista ✅ Feta (2026-12-07)
+
+- [x] Màscara de caselles actives (9×9 com a molt) independent de les peces; buits que tallen l'adjacència,
+      gravetat per trams verticals, peces noves per la capçalera de cada tram, raigs a través dels buits
+      (dibuixats només als trams actius, línia comptada una vegada); construcció, daus junts i cascades amb màscara.
+- [x] Generador reproduïble per nivell i versió (`nivells.ts`): capítols de deu, 1–3 obert, 4–9 cantonades i
+      terrasses, 10 «La corona», 12 «El pont»; després formes obertes i estretes alternades; validació, límit
+      d'intents i forma de reserva. Rang de números per família (1–6, 1–5, 1–4).
+- [x] Calibratge fora de la partida (`calibratge.test.ts`): rang per família i factor de l'objectiu; dos
+      jugadors automàtics, medianes i victòries (`docs/REMICRACK.md`).
+- [x] Pantalla: capçalera compacta, barra única amb les estrelles als llindars reals, pista a baix, dades
+      desplegables, regles a l'ajuda, safata que ressegueix la forma, paleta per capítol, entrada amb silueta,
+      final al mig del tauler amb estrelles animades i botons per repetir o continuar (amb miniatura i número),
+      brillantor que respira a les fitxes.
+- [x] Partides antigues: es reprenen al quadrat de 9×9 amb l'1–6.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`, `nivells.test.ts`),
+`npm run build` i `e2e/remicrack.spec.ts` (nivell 1 i «El pont», escriptori i mòbil).
+
+**Problemes trobats**
+- [2026-12-07] El Playwright del projecte (1.56) no troba el navegador de l'entorn de proves — s'ha executat amb
+  una configuració temporal (no inclosa) que apunta al Chromium instal·lat.
+- [2026-12-07] Després d'una jugada de dos daus no es tornaven a sortejar les peces noves si no quedava cap
+  jugada — ara `resolve` rep les peces que acaben d'entrar.
+

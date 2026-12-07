@@ -1,0 +1,370 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MAX_NUMBER,
+  SIZE,
+  activeRuns,
+  applyGravity,
+  clearSet,
+  countDice,
+  createBoard,
+  createRng,
+  emptyGrid,
+  findMatches,
+  fullMask,
+  moveKind,
+  nextRandom,
+  playMove,
+  refill,
+  scoringMoves,
+  type Grid,
+  type Mask,
+  type Piece,
+} from './remicrack';
+import {
+  CHAPTER_LENGTH,
+  FAMILY_NUMBERS,
+  GENERATOR_VERSION,
+  createLevelBoard,
+  levelLayout,
+  maskToRows,
+  reserveLayout,
+  rowsToMask,
+  sameMask,
+  validMask,
+} from './nivells';
+import { parseGame } from './desat';
+import { START_PROGRESS, afterLevel, levelParams } from './dificultat';
+
+let n = 0;
+const t = (color: 'red' | 'blue' | 'black' | 'orange', value: number): Piece => ({ id: `t${++n}`, kind: 'tile', color, value });
+const d = (face: number): Piece => ({ id: `d${++n}`, kind: 'die', face });
+
+/** Un tauler ple (dins la màscara) sense cap combinació. */
+function quietGrid(mask: Mask = fullMask()): Grid {
+  const g = emptyGrid();
+  const colors = ['red', 'blue', 'black', 'orange'] as const;
+  for (let r = 0; r < SIZE; r++)
+    for (let c = 0; c < SIZE; c++)
+      if (mask[r]![c]) g[r]![c] = t(colors[(r + c) % 4]!, ((r * 2 + c * 3) % 2) * 3 + 1 + ((r + c) % 2 === 0 ? 0 : 1));
+  return g;
+}
+
+/** Les caselles actives tenen peça i els buits no. */
+function fitsMask(grid: Grid, mask: Mask) {
+  return grid.every((row, r) => row.every((p, c) => (mask[r]![c] ? p !== null : p === null)));
+}
+
+describe('generació de nivells', () => {
+  it('és reproduïble a partir del nivell i de la versió', () => {
+    for (const level of [1, 7, 12, 23, 58, 99]) {
+      const a = levelLayout(level);
+      const b = levelLayout(level, GENERATOR_VERSION);
+      expect(maskToRows(a.mask)).toEqual(maskToRows(b.mask));
+      expect(a.family).toBe(b.family);
+      expect(a.params).toEqual(b.params);
+      expect(a.chapter).toBe(Math.ceil(level / CHAPTER_LENGTH));
+    }
+  });
+
+  it('el primer capítol ensenya: 1–3 obert, 4–9 cantonades i terrasses, 10 la corona', () => {
+    expect([1, 2, 3].map((l) => levelLayout(l).family)).toEqual(['obert', 'obert', 'obert']);
+    for (let l = 4; l <= 9; l++) expect(levelLayout(l).family).toBe(l % 2 === 0 ? 'cantonades' : 'terrasses');
+    expect(levelLayout(10).family).toBe('corona');
+    expect(levelLayout(1).numbers).toBe(6);
+  });
+
+  it('el nivell 12 és «El pont»: dues ales unides per tres files centrals completes', () => {
+    const pont = levelLayout(12);
+    expect(pont.name).toBe('El pont');
+    expect(maskToRows(pont.mask)).toEqual([
+      '111000111',
+      '111000111',
+      '111000111',
+      '111111111',
+      '111111111',
+      '111111111',
+      '111000111',
+      '111000111',
+      '111000111',
+    ]);
+  });
+
+  it('a partir del capítol 2, formes obertes i estretes alternades; la desena, una corona', () => {
+    for (let level = 13; level <= 100; level++) {
+      const l = levelLayout(level);
+      if (l.slot === CHAPTER_LENGTH - 1) expect(l.family).toBe('corona');
+      else if (l.slot % 2 === 0) expect(['obert', 'cantonades', 'terrasses', 'finestres']).toContain(l.family);
+      else expect(['pont', 'copa', 'rellotge', 'creu', 'passadis']).toContain(l.family);
+    }
+  });
+
+  it('la forma de reserva és vàlida', () => {
+    expect(validMask(reserveLayout(1).mask)).toBe(true);
+    expect(validMask(fullMask())).toBe(true);
+    // Una forma partida en dues no ho és.
+    const split = fullMask().map((row) => row.map((_, c) => c !== 4));
+    expect(validMask(split)).toBe(false);
+  });
+
+  it('la màscara es desa com a files i es torna a llegir', () => {
+    const mask = levelLayout(12).mask;
+    expect(sameMask(rowsToMask(maskToRows(mask))!, mask)).toBe(true);
+    expect(rowsToMask(['1'])).toBeNull();
+  });
+});
+
+describe('formes i regles', () => {
+  const pont = levelLayout(12).mask;
+
+  it('la gravetat actua dins de cada tram vertical i entren peces per la capçalera de cada tram', () => {
+    // Una columna amb un buit a les files 3–4: dos trams (0–2 i 5–8).
+    const mask = fullMask();
+    mask[3]![0] = false;
+    mask[4]![0] = false;
+    const g = quietGrid(mask);
+    const top = g[0]![0]!;
+    const above = g[1]![0]!;
+    g[2]![0] = null; // forat al tram de dalt
+    g[8]![0] = null; // forat al tram de baix
+    const fallen = applyGravity(g, mask);
+    // Al tram de dalt, les peces cauen fins a la fila 2 i no travessen el buit.
+    expect(fallen[2]![0]).toBe(above);
+    expect(fallen[1]![0]).toBe(top);
+    expect(fallen[0]![0]).toBeNull();
+    expect(fallen[3]![0]).toBeNull();
+    expect(fallen[4]![0]).toBeNull();
+    // Al tram de baix, la capçalera (fila 5) queda buida.
+    expect(fallen[5]![0]).toBeNull();
+    const added = refill(fallen, createRng(3), { help: 0, mask });
+    expect(added).toEqual(expect.arrayContaining([{ row: 0, col: 0 }, { row: 5, col: 0 }]));
+    expect(added.some((p) => !mask[p.row]![p.col])).toBe(false);
+    expect(fitsMask(fallen, mask)).toBe(true);
+  });
+
+  it('un buit talla l’adjacència: no hi ha combinacions, tocs ni pistes que el travessin', () => {
+    const mask = fullMask();
+    mask[0]![3] = false;
+    const g = quietGrid(mask);
+    // 2 2 · 2: el buit separa les peces.
+    g[0]![1] = t('red', 2);
+    g[0]![2] = t('blue', 2);
+    g[0]![4] = t('black', 2);
+    expect(findMatches(g).filter((m) => m.cells.some((p) => p.row === 0 && p.col === 3))).toHaveLength(0);
+    expect(moveKind(g, { row: 0, col: 2 }, { row: 0, col: 3 }, mask)).toBe('invalid');
+    expect(moveKind(g, { row: 0, col: 4 }, { row: 0, col: 3 }, mask)).toBe('invalid');
+    for (const [a, b] of scoringMoves(g, mask)) {
+      expect(mask[a.row]![a.col] && mask[b.row]![b.col]).toBe(true);
+    }
+  });
+
+  it('el raig esborra totes les caselles actives de la línia, també a l’altra banda d’un buit, i la compta una vegada', () => {
+    const g = quietGrid(pont);
+    // Una escala vertical a la columna 4 (només hi ha les files 3–5 del pont): esborra la columna.
+    g[3]![4] = t('red', 3);
+    g[4]![4] = t('red', 4);
+    g[5]![4] = t('red', 5);
+    // Un dau a la fila 4: el seu raig perpendicular recorre tot el pont, d'ala a ala.
+    g[4]![4] = d(4);
+    const matches = findMatches(g).filter((m) => m.dir === 'col' && m.cells[0]!.col === 4);
+    expect(matches.length).toBeGreaterThan(0);
+    const set = clearSet(g, matches);
+    expect(set.lines.filter((l) => l === 'c4')).toHaveLength(1);
+    expect(set.dieLines).toEqual(['r4']);
+    for (let c = 0; c < SIZE; c++) expect(set.removed).toContainEqual({ row: 4, col: c });
+    // Una fila amb un buit al mig: el raig salta el buit i arriba a l'altra banda; només es dibuixa als trams actius.
+    expect(activeRuns(pont, 'r0')).toEqual([
+      { from: 0, to: 2 },
+      { from: 6, to: 8 },
+    ]);
+    const rowSet = clearSet(g, [{ kind: 'trio', dir: 'row', cells: [{ row: 0, col: 0 }, { row: 0, col: 1 }, { row: 0, col: 2 }] }]);
+    expect(rowSet.removed).toHaveLength(6);
+    expect(rowSet.removed).toContainEqual({ row: 0, col: 8 });
+  });
+
+  it('dos daus junts i les cascades respecten la màscara', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const rng = createRng(seed);
+      let g = createBoard(rng, { mask: pont, numbers: 4 });
+      for (let m = 0; m < 12; m++) {
+        const options = scoringMoves(g, pont);
+        expect(options.length).toBeGreaterThan(0);
+        const [a, b] = options[Math.floor(nextRandom(rng) * options.length)]!;
+        const r = playMove(g, a, b, rng, { help: 0.1, mask: pont, numbers: 4 });
+        for (const step of r.steps) {
+          expect(fitsMask(step.grid, pont)).toBe(true);
+          expect(step.removed.every((p) => pont[p.row]![p.col])).toBe(true);
+        }
+        g = r.grid;
+        expect(fitsMask(g, pont)).toBe(true);
+        expect(findMatches(g)).toHaveLength(0);
+      }
+    }
+    const g = quietGrid(pont);
+    g[4]![3] = d(3);
+    g[4]![4] = d(5);
+    const r = playMove(g, { row: 4, col: 3 }, { row: 4, col: 4 }, createRng(9), { help: 0, mask: pont });
+    expect(r.steps[0]!.removed).toHaveLength(2 + 8);
+    expect(r.steps[0]!.removed.every((p) => pont[p.row]![p.col])).toBe(true);
+    expect(fitsMask(r.grid, pont)).toBe(true);
+  });
+});
+
+describe('rang de números', () => {
+  it('cada família té el seu rang (de l’1 al 4, 5 o 6) i s’aplica a les fitxes inicials i a les que entren', () => {
+    expect(new Set(Object.values(FAMILY_NUMBERS))).toEqual(new Set([4, 5, 6]));
+    const layout = levelLayout(12);
+    expect(layout.numbers).toBe(4);
+    const rng = createRng(77);
+    let g = createLevelBoard(layout, rng).grid;
+    const check = (grid: Grid) => {
+      for (const row of grid)
+        for (const p of row) {
+          if (p?.kind === 'tile') expect(p.value).toBeLessThanOrEqual(layout.numbers);
+          if (p?.kind === 'die') expect(p.face).toBeLessThanOrEqual(MAX_NUMBER);
+        }
+    };
+    check(g);
+    for (let m = 0; m < 15; m++) {
+      const [a, b] = scoringMoves(g, layout.mask)[0]!;
+      g = playMove(g, a, b, rng, { help: 0.3, mask: layout.mask, numbers: layout.numbers }).grid;
+      check(g);
+    }
+  });
+});
+
+describe('desat i represa', () => {
+  it('es reprèn durant una cascada: el tauler i l’estat aleatori són exactament els desats', () => {
+    // Una jugada amb reacció en cadena; mentre s'anima, es desa el final de la jugada i l'atzar d'aquell moment.
+    let found = false;
+    for (let seed = 1; seed < 60 && !found; seed++) {
+      const layout = levelLayout(12);
+      const rng = createRng(seed);
+      const grid = createLevelBoard(layout, rng).grid;
+      for (const [a, b] of scoringMoves(grid, layout.mask)) {
+        const probe = { ...rng };
+        const result = playMove(grid, a, b, probe, { help: 0.1, mask: layout.mask, numbers: layout.numbers });
+        if (result.steps.length < 2) continue;
+        found = true;
+        const saved = {
+          grid: result.grid,
+          rng: probe,
+          score: result.points,
+          movesLeft: 19,
+          target: 5000,
+          moves: 20,
+          help: 0.1,
+          hintsLeft: 1,
+          stats: { lines: 2, dice: 0, maxChain: 2, bestMove: result.points, pieces: 10 },
+          mask: maskToRows(layout.mask),
+          numbers: layout.numbers,
+          level: 12,
+          family: layout.family,
+          name: layout.name,
+          version: GENERATOR_VERSION,
+        };
+        const back = parseGame(JSON.parse(JSON.stringify(saved)))!;
+        expect(back).not.toBeNull();
+        expect(back.grid).toEqual(result.grid);
+        expect(back.rng).toEqual(probe);
+        expect(sameMask(back.mask, layout.mask)).toBe(true);
+        expect(back.numbers).toBe(4);
+        expect(back.level).toBe(12);
+        // Continuar des del desat dona el mateix que continuar sense tancar l'app.
+        const [c, e] = scoringMoves(back.grid, back.mask)[0]!;
+        const live = playMove(result.grid, c, e, { ...probe }, { help: 0.1, mask: layout.mask, numbers: 4 });
+        const resumed = playMove(back.grid, c, e, back.rng, { help: 0.1, mask: back.mask, numbers: back.numbers });
+        expect(resumed.grid).toEqual(live.grid);
+        expect(resumed.points).toBe(live.points);
+        break;
+      }
+    }
+    expect(found).toBe(true);
+  });
+
+  it('les partides antigues (sense màscara) es reprenen al quadrat de 9×9 amb l’1–6 i el que tenien desat', () => {
+    const rng = createRng(11);
+    const old = {
+      grid: createBoard(rng),
+      rng,
+      score: 3210,
+      movesLeft: 7,
+      target: 6300,
+      moves: 20,
+      help: 0.15,
+      hintsLeft: 2,
+      stats: { lines: 9, dice: 2, maxChain: 3, bestMove: 1200, pieces: 80 },
+    };
+    const back = parseGame(JSON.parse(JSON.stringify(old)))!;
+    expect(back).not.toBeNull();
+    expect(sameMask(back.mask, fullMask())).toBe(true);
+    expect(back.numbers).toBe(6);
+    expect(back.family).toBeUndefined();
+    expect(back).toMatchObject({ score: 3210, movesLeft: 7, hintsLeft: 2, target: 6300 });
+    expect(back.grid).toEqual(old.grid);
+    // Es pot continuar jugant fins al final en el quadrat original.
+    let g = back.grid;
+    for (let m = 0; m < back.movesLeft; m++) {
+      const [a, b] = scoringMoves(g)[0]!;
+      g = playMove(g, a, b, back.rng, { help: back.help, mask: back.mask, numbers: back.numbers }).grid;
+      expect(fitsMask(g, fullMask())).toBe(true);
+    }
+  });
+
+  it('una fitxa fora del rang del nivell o una peça en un buit fan descartar la partida', () => {
+    const layout = levelLayout(12);
+    const rng = createRng(4);
+    const grid = createLevelBoard(layout, rng).grid;
+    const base = { rng, score: 0, movesLeft: 20, target: 5000, moves: 20, help: 0, hintsLeft: 0, stats: {}, mask: maskToRows(layout.mask), numbers: 4 };
+    expect(parseGame(JSON.parse(JSON.stringify({ ...base, grid })))).not.toBeNull();
+    const inGap = grid.map((row) => [...row]);
+    inGap[0]![4] = t('red', 1);
+    expect(parseGame(JSON.parse(JSON.stringify({ ...base, grid: inGap })))).toBeNull();
+    const outOfRange = grid.map((row) => [...row]);
+    outOfRange[0]![0] = t('red', 6);
+    expect(parseGame(JSON.parse(JSON.stringify({ ...base, grid: outOfRange })))).toBeNull();
+  });
+
+  it('repetir un nivell ja superat no canvia el nivell ni la dificultat (només el rècord)', () => {
+    const p = { ...START_PROGRESS, level: 13, step: 12, best: 100 };
+    expect(afterLevel(p, true, 5000, 12)).toEqual({ ...p, best: 5000 });
+    expect(afterLevel(p, false, 50, 12)).toEqual(p);
+    expect(afterLevel(p, true, 5000, 13).level).toBe(14);
+  });
+});
+
+describe('recorregut dels nivells 1–100', () => {
+  it('formes vàlides, sense siluetes repetides seguides, inicis vàlids i sense bloquejos', () => {
+    let previous: Mask | null = null;
+    const distinct = new Set<string>();
+    for (let level = 1; level <= 100; level++) {
+      const layout = levelLayout(level);
+      expect(validMask(layout.mask), `nivell ${level}`).toBe(true);
+      expect(layout.reserve, `nivell ${level}: forma de reserva`).toBeUndefined();
+      if (previous && level > 3) expect(sameMask(layout.mask, previous), `nivell ${level} repeteix la silueta`).toBe(false);
+      previous = layout.mask;
+      distinct.add(maskToRows(layout.mask).join('/'));
+      expect(levelParams(level - 1, 0, layout.family).target).toBeGreaterThan(0);
+
+      const rng = createRng(level * 101);
+      const { grid, layout: used } = createLevelBoard(layout, rng);
+      expect(used.reserve, `nivell ${level}: tauler de reserva`).toBeUndefined();
+      expect(fitsMask(grid, layout.mask)).toBe(true);
+      expect(findMatches(grid), `nivell ${level}: combinació feta a l'inici`).toHaveLength(0);
+      expect(scoringMoves(grid, layout.mask).length, `nivell ${level}: poques jugades`).toBeGreaterThanOrEqual(3);
+
+      // Unes quantes jugades: després de cada una, el tauler queda quiet i amb joc.
+      let g = grid;
+      for (let m = 0; m < 4; m++) {
+        const options = scoringMoves(g, layout.mask);
+        expect(options.length > 0 || countDice(g) > 0, `nivell ${level}: bloquejat`).toBe(true);
+        if (!options.length) break;
+        const [a, b] = options[Math.floor(nextRandom(rng) * options.length)]!;
+        g = playMove(g, a, b, rng, { help: 0.1, mask: layout.mask, numbers: layout.numbers }).grid;
+        expect(findMatches(g)).toHaveLength(0);
+        expect(fitsMask(g, layout.mask)).toBe(true);
+      }
+    }
+    // Moltes siluetes diferents (els nivells 1–3 comparteixen el tauler obert).
+    expect(distinct.size).toBeGreaterThanOrEqual(30);
+  }, 120_000);
+});

@@ -9538,55 +9538,173 @@ button.amb-icona {
 
 /* ---------- RemiCrack ---------- */
 
+/*
+ * El tauler mana: una capçalera compacta (nivell i nom, moviments, punts i una
+ * sola barra amb les tres estrelles), el tauler en forma de safata i, a baix,
+ * la pista a l'abast del polze. A 360 px d'amplada es veuen alhora el tauler
+ * sencer, els moviments i l'objectiu.
+ */
 .remicrack {
-  /* La casella: cap a l'ample i cap a l'alt de la pantalla (9×9), deixant lloc a les dades de dalt i de baix. */
-  --rc-cel: min(4.2rem, calc((100vw - 1.5rem - 16px) / 9), calc((100dvh - 21rem) / 9));
+  /* El marge de la safata al voltant de les caselles. */
+  --rc-marge: 7px;
+  /* La casella: cap a l'ample i cap a l'alt de la pantalla (9×9), deixant lloc a la capçalera i la pista. */
+  --rc-cel: min(4.6rem, calc((100vw - 1rem - 2 * var(--rc-marge)) / 9), calc((100dvh - 13.5rem) / 9));
+  /* La paleta del capítol 1 (dia clar); les altres, a sota. */
+  --rc-cel-1: #5f9fd8;
+  --rc-cel-2: #a3cbea;
+  --rc-cel-3: #f4d7a6;
+  --rc-cel-4: #efb27a;
+  --rc-sol-1: #fff7d6;
+  --rc-sol-2: #ffd36b;
+  --rc-lluny-1: #9fb0cc;
+  --rc-lluny-2: #7186a8;
+  --rc-a-prop-1: #6fae5c;
+  --rc-a-prop-2: #2f6a33;
+  --rc-safata: #1d3557;
+  --rc-safata-clar: #28466f;
+  --rc-safata-vora: #e8f1ff;
+  --rc-accent: #7c3aed;
   position: relative;
   isolation: isolate;
   margin: 0 auto;
+  color: #fff;
+}
+
+/* Capítol 2: posta de sol. */
+.remicrack[data-paleta='2'] {
+  --rc-cel-1: #3b2c6b;
+  --rc-cel-2: #8d4f8f;
+  --rc-cel-3: #f08a6c;
+  --rc-cel-4: #fcc47c;
+  --rc-sol-1: #fff1c9;
+  --rc-sol-2: #ff9f6b;
+  --rc-lluny-1: #7b5c93;
+  --rc-lluny-2: #4c3a6d;
+  --rc-a-prop-1: #5b4a86;
+  --rc-a-prop-2: #2b2148;
+  --rc-safata: #2a1b4a;
+  --rc-safata-clar: #3a2a62;
+  --rc-safata-vora: #ffe1c7;
+  --rc-accent: #db2777;
+}
+
+/* Capítol 3: mar i illes. */
+.remicrack[data-paleta='3'] {
+  --rc-cel-1: #0e7490;
+  --rc-cel-2: #5ec8d8;
+  --rc-cel-3: #c4f1e6;
+  --rc-cel-4: #f7e6b5;
+  --rc-sol-1: #ffffff;
+  --rc-sol-2: #fde68a;
+  --rc-lluny-1: #6bb7b0;
+  --rc-lluny-2: #2f8a86;
+  --rc-a-prop-1: #1aa39a;
+  --rc-a-prop-2: #0b5e66;
+  --rc-safata: #0b3a4a;
+  --rc-safata-clar: #114e60;
+  --rc-safata-vora: #d9fbff;
+  --rc-accent: #0891b2;
+}
+
+/* Capítol 4: tardor. */
+.remicrack[data-paleta='4'] {
+  --rc-cel-1: #8c4a2f;
+  --rc-cel-2: #d98b4c;
+  --rc-cel-3: #f3c77d;
+  --rc-cel-4: #f6e2b3;
+  --rc-sol-1: #fff4d6;
+  --rc-sol-2: #ffb347;
+  --rc-lluny-1: #b0714b;
+  --rc-lluny-2: #7a4a31;
+  --rc-a-prop-1: #c2662d;
+  --rc-a-prop-2: #6b2f17;
+  --rc-safata: #3f2316;
+  --rc-safata-clar: #57321f;
+  --rc-safata-vora: #ffe7c2;
+  --rc-accent: #c2410c;
+}
+
+/* Capítol 5: nit d'estrelles. */
+.remicrack[data-paleta='5'] {
+  --rc-cel-1: #0b1030;
+  --rc-cel-2: #1e2a6b;
+  --rc-cel-3: #3a3f8f;
+  --rc-cel-4: #6c5aa8;
+  --rc-sol-1: #ffffff;
+  --rc-sol-2: #c7d2fe;
+  --rc-lluny-1: #2c3474;
+  --rc-lluny-2: #1a1f4d;
+  --rc-a-prop-1: #262c66;
+  --rc-a-prop-2: #0f1233;
+  --rc-safata: #151a45;
+  --rc-safata-clar: #20265c;
+  --rc-safata-vora: #c7d2fe;
+  --rc-accent: #6366f1;
+}
+
+/* Capítol 6: primavera. */
+.remicrack[data-paleta='6'] {
+  --rc-cel-1: #7cc6a4;
+  --rc-cel-2: #c3ecd4;
+  --rc-cel-3: #fbe7f0;
+  --rc-cel-4: #f9c6d8;
+  --rc-sol-1: #ffffff;
+  --rc-sol-2: #fff1a8;
+  --rc-lluny-1: #93c9a8;
+  --rc-lluny-2: #5fa07c;
+  --rc-a-prop-1: #8fd07a;
+  --rc-a-prop-2: #3e8a4a;
+  --rc-safata: #1f4a3a;
+  --rc-safata-clar: #2a5e4a;
+  --rc-safata-vora: #f0fff6;
+  --rc-accent: #16a34a;
 }
 
 .app:has(.remicrack) {
   max-width: none;
+  padding: 0.5rem 0.5rem 1rem;
 }
 
-/* El fons: un paisatge (cel, sol, muntanyes i turons) molt difuminat. */
+/* El fons: cel, sol, muntanyes llunyanes (molt difuminades) i turons a prop (menys), amb la paleta del capítol. */
 .rc-paisatge {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  background: linear-gradient(180deg, #6fa8dc 0%, #a9cde8 38%, #f6d8a8 62%, #f2b880 100%);
+  background: linear-gradient(180deg, var(--rc-cel-1) 0%, var(--rc-cel-2) 38%, var(--rc-cel-3) 64%, var(--rc-cel-4) 100%);
   pointer-events: none;
+  transition: background 0.8s ease;
 }
 
 .rc-paisatge > span {
   position: absolute;
-  filter: blur(14px);
 }
 
+/* Una vinyeta suau: el centre (el tauler) queda més clar i el fons, més fondo. */
 .rc-paisatge::after {
   content: '';
   position: absolute;
   inset: 0;
-  backdrop-filter: blur(6px);
-  background: rgb(255 255 255 / 0.12);
+  background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgb(0 0 0 / 0.28) 100%);
 }
 
 .rc-sol {
-  top: 14%;
+  top: 10%;
   left: 68%;
-  width: 18vmin;
-  height: 18vmin;
+  width: 20vmin;
+  height: 20vmin;
   border-radius: 50%;
-  background: radial-gradient(circle, #fff7d6, #ffd36b 55%, transparent 72%);
+  background: radial-gradient(circle, var(--rc-sol-1), var(--rc-sol-2) 55%, transparent 72%);
+  filter: blur(6px);
 }
 
 .rc-muntanya {
-  bottom: 30%;
+  bottom: 28%;
   height: 42%;
-  background: linear-gradient(180deg, #8a9bb8, #5b6f8f);
+  background: linear-gradient(180deg, var(--rc-lluny-1), var(--rc-lluny-2));
   clip-path: polygon(0 100%, 18% 40%, 30% 62%, 48% 12%, 63% 55%, 78% 30%, 100% 100%);
+  filter: blur(10px);
+  opacity: 0.85;
 }
 
 .rc-muntanya-1 {
@@ -9598,233 +9716,290 @@ button.amb-icona {
   right: -12%;
   width: 70%;
   height: 34%;
-  background: linear-gradient(180deg, #7d90ae, #4d607d);
   clip-path: polygon(0 100%, 22% 35%, 40% 60%, 58% 18%, 80% 52%, 100% 100%);
+  opacity: 0.7;
 }
 
 .rc-turo {
   border-radius: 50% 50% 0 0;
+  background: linear-gradient(180deg, var(--rc-a-prop-1), var(--rc-a-prop-2));
+  filter: blur(4px);
 }
 
 .rc-turo-1 {
   bottom: -18%;
   left: -20%;
   width: 90%;
-  height: 52%;
-  background: linear-gradient(180deg, #6fae5c, #3f7d3a);
+  height: 50%;
 }
 
 .rc-turo-2 {
-  bottom: -24%;
+  bottom: -26%;
   right: -25%;
   width: 95%;
   height: 50%;
-  background: linear-gradient(180deg, #5c9a4e, #2f6a33);
+  filter: blur(2px) brightness(0.85);
 }
 
-.remicrack-cap {
-  max-width: calc(var(--rc-cel) * 9 + 16px);
-  margin-inline: auto;
-  justify-content: space-between;
-}
-
-.remicrack-cap h2 {
-  color: #fff;
-  text-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
-}
-
-/* Al mòbil: les dades a dalt, el tauler al mig i les estadístiques a baix, tot centrat a la pantalla. */
-.rc-cos {
+/* Una sola columna, de l'amplada del tauler. */
+.rc-columna {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.6rem;
-  min-height: calc(100dvh - 7.5rem);
+  gap: 0.5rem;
+  width: calc(var(--rc-cel) * 9 + 2 * var(--rc-marge));
+  max-width: 100%;
+  min-height: calc(100dvh - 1.5rem);
+  margin: 0 auto;
 }
 
-.rc-info {
+/* La capçalera: inici, nivell i nom (amb el progrés del capítol), ajuda i so. */
+.rc-cap {
   display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  width: 100%;
-  max-width: calc(var(--rc-cel) * 9 + 16px);
-  margin-inline: auto;
+  align-items: center;
+  gap: 0.4rem;
 }
 
-.rc-files {
+.rc-boto-rodo {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.45rem;
+  place-items: center;
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 2px solid rgb(255 255 255 / 0.7);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.22);
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
 }
 
-.rc-dada {
-  display: flex;
-  flex-direction: column;
+.rc-boto-rodo[aria-pressed='true']:not(.rc-so) {
+  background: #fff;
+  color: var(--rc-safata);
+}
+
+.rc-titol {
+  flex: 1;
   min-width: 0;
-  padding: 0.3rem 0.6rem;
-  border: 1px solid rgb(255 255 255 / 0.5);
-  border-radius: 0.6rem;
-  background: color-mix(in srgb, var(--superficie) 82%, transparent);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
 }
 
-.rc-dada > span {
+.rc-titol h2 {
+  margin: 0;
   overflow: hidden;
-  color: var(--text-suau);
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: #fff;
+  font-size: 1.1rem;
+  line-height: 1.2;
   white-space: nowrap;
   text-overflow: ellipsis;
+  text-shadow: 0 2px 4px rgb(0 0 0 / 0.5);
 }
 
-.rc-dada > strong {
-  font-size: 1.25rem;
+.rc-subtitol {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  font-size: 0.7rem;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+}
+
+.rc-subtitol > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.9;
+}
+
+/* Les deu posicions del capítol: fetes (daurades), la d'ara (anell) i les que vénen. */
+.rc-capitol {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+}
+
+.rc-capitol i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.25);
+}
+
+.rc-capitol i.fet {
+  background: #fcd34d;
+}
+
+.rc-capitol i.ara {
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--rc-accent);
+}
+
+/* Els moviments i els punts, en una franja de vidre. */
+.rc-hud {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.75rem 0.3rem 0.35rem;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.82);
+  color: #1f1b2e;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+}
+
+.rc-moviments {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.6rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rc-accent) 80%, #fff), var(--rc-accent));
+  color: #fff;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
+}
+
+.rc-moviments strong {
+  font-size: 1.6rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-moviments span {
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Queden pocs moviments: la bombolla es torna vermella i batega. */
+.rc-moviments[data-pocs] {
+  background: linear-gradient(180deg, #f87171, #dc2626);
+  animation: rc-pocs 1s ease-in-out infinite;
+}
+
+@keyframes rc-pocs {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.rc-marcador {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.rc-punts-linia {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.rc-punts-linia strong {
+  font-size: 1.3rem;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
 .rc-objectiu {
-  gap: 0.3rem;
-}
-
-.rc-objectiu > span:first-child {
-  font-size: 0.78rem;
-}
-
-.rc-objectiu > span {
-  white-space: normal;
-  text-transform: none;
-  letter-spacing: 0;
-}
-
-/* Al mòbil, tot més compacte perquè el tauler i les dades hi càpiguen sense desplaçar. */
-@media (max-width: 59.99rem) {
-  .rc-dada {
-    padding: 0.2rem 0.55rem;
-  }
-
-  .rc-dada > strong {
-    font-size: 1.05rem;
-  }
-
-  .rc-files {
-    gap: 0.35rem;
-  }
-
-  .rc-info {
-    gap: 0.35rem;
-  }
-
-  .rc-cos {
-    gap: 0.45rem;
-  }
-
-  .rc-pista {
-    padding-block: 0.35rem;
-  }
-}
-
-.rc-objectiu strong {
-  color: var(--text);
-  font-size: 1.05rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.rc-ritme {
-  color: var(--text-suau);
+  overflow: hidden;
+  color: #57506b;
   font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.rc-estrelles-mini {
-  color: #f59e0b;
-  letter-spacing: 0.08em;
+.rc-objectiu b {
+  color: #1f1b2e;
 }
 
-.rc-estrelles-mini span {
-  color: color-mix(in srgb, var(--text-suau) 40%, transparent);
-}
-
-.rc-pista {
-  width: 100%;
-  background: color-mix(in srgb, var(--superficie) 85%, transparent);
-  backdrop-filter: blur(6px);
-}
-
+/* La barra fins a les 3 estrelles, amb cada estrella al seu llindar real (50 %, 75 % i 100 %). */
 .remicrack-barra {
   position: relative;
   display: block;
-  height: 0.6rem;
+  height: 0.7rem;
+  margin: 0.2rem 0.55rem 0 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--vora) 70%, transparent);
-  overflow: hidden;
+  background: #e4e0ef;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.2);
 }
 
-.remicrack-barra > span {
+.rc-barra-ple {
   position: absolute;
   inset: 0 auto 0 0;
-  background: linear-gradient(90deg, #f59e0b, #e11d48);
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fbbf24, #f97316 55%, #e11d48);
   transition: width 0.5s ease;
 }
 
-.remicrack-barra > i {
+.rc-fita {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--superficie);
+  top: 50%;
+  color: #bdb6cf;
+  font-size: 1.15rem;
+  line-height: 1;
+  transform: translate(-50%, -54%);
+  text-shadow: 0 0 2px #fff, 0 1px 1px rgb(0 0 0 / 0.3);
+  transition: color 0.3s ease;
 }
 
-/* A l'ordinador: dades a l'esquerra, el tauler al mig i les estadístiques a la dreta. */
-@media (min-width: 60rem) {
-  .remicrack {
-    --rc-cel: min(4.6rem, calc((100dvh - 10rem) / 9));
-  }
+.rc-fita.assolit {
+  color: #f59e0b;
+  animation: rc-fita 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+  text-shadow: 0 0 6px #fde047, 0 1px 1px rgb(0 0 0 / 0.35);
+}
 
-  .remicrack-cap {
-    max-width: calc(var(--rc-cel) * 9 + 16px + 34rem);
-  }
-
-  .rc-cos {
-    display: grid;
-    grid-template-columns: 15rem auto 15rem;
-    align-items: center;
-    justify-content: center;
-    gap: 2rem;
-    min-height: calc(100dvh - 8rem);
-  }
-
-  .rc-info {
-    max-width: none;
-    gap: 0.7rem;
-  }
-
-  .rc-files {
-    grid-template-columns: 1fr;
-    gap: 0.6rem;
-  }
-
-  .rc-info-dalt .rc-files {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .rc-info-dalt .rc-files > :first-child {
-    grid-column: 1 / -1;
-  }
-
-  .rc-dada {
-    padding: 0.55rem 0.9rem;
-  }
-
-  .rc-dada > span {
-    font-size: 0.75rem;
-  }
-
-  .rc-dada > strong {
-    font-size: 1.7rem;
+@keyframes rc-fita {
+  from {
+    transform: translate(-50%, -54%) scale(0.4);
   }
 }
+
+.rc-llindars {
+  position: relative;
+  display: block;
+  height: 0.8rem;
+  margin-right: 0.55rem;
+  color: #6b6480;
+  font-size: 0.6rem;
+  line-height: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-llindars > span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.rc-llindars > span:last-child {
+  transform: translateX(-70%);
+}
+
+.rc-llindars .assolit {
+  color: #b45309;
+  font-weight: 700;
+}
+
+.rc-amagat {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ----- El tauler: una safata de joc que ressegueix les caselles actives ----- */
 
 .remicrack-embolcall {
   position: relative;
@@ -9833,15 +10008,60 @@ button.amb-icona {
   margin: 0 auto;
 }
 
+/*
+ * La safata és una capa quieta sota les peces. Les ombres encadenades
+ * engrandeixen la forma: primer el color de la safata (el marge), després la
+ * vora clara que en fa el contorn i, finalment, l'ombra que la separa del fons.
+ * Com que la capa no s'anima, el filtre es calcula una sola vegada.
+ */
+.rc-safata {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(9, var(--rc-cel));
+  grid-auto-rows: var(--rc-cel);
+  padding: var(--rc-marge);
+  pointer-events: none;
+  filter: drop-shadow(4px 0 0 var(--rc-safata)) drop-shadow(-4px 0 0 var(--rc-safata)) drop-shadow(0 4px 0 var(--rc-safata))
+    drop-shadow(0 -4px 0 var(--rc-safata)) drop-shadow(2.5px 0 0 var(--rc-safata-vora))
+    drop-shadow(-2.5px 0 0 var(--rc-safata-vora)) drop-shadow(0 2.5px 0 var(--rc-safata-vora))
+    drop-shadow(0 -2.5px 0 var(--rc-safata-vora)) drop-shadow(0 8px 10px rgb(0 0 0 / 0.4));
+}
+
+/* Cada casella de la safata: un forat una mica més fosc, en escaquer. */
+.rc-slot {
+  display: block;
+  background: var(--rc-safata);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+
+.rc-slot.parell {
+  background: var(--rc-safata-clar);
+}
+
+.rc-slot.v-n.v-o {
+  border-top-left-radius: 0.6rem;
+}
+
+.rc-slot.v-n.v-e {
+  border-top-right-radius: 0.6rem;
+}
+
+.rc-slot.v-s.v-o {
+  border-bottom-left-radius: 0.6rem;
+}
+
+.rc-slot.v-s.v-e {
+  border-bottom-right-radius: 0.6rem;
+}
+
 .remicrack-tauler {
   position: relative;
   display: grid;
+  grid-template-columns: repeat(9, var(--rc-cel));
   grid-auto-rows: var(--rc-cel);
-  padding: 5px;
-  border: 3px solid var(--feltre-vora);
+  padding: var(--rc-marge);
   border-radius: 0.8rem;
-  background: radial-gradient(circle at 50% 30%, var(--feltre-1), var(--feltre-2) 70%, var(--feltre-3));
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
   overflow: hidden;
   touch-action: none;
   user-select: none;
@@ -9853,6 +10073,11 @@ button.amb-icona {
   place-items: center;
   cursor: pointer;
   border-radius: 0.5rem;
+}
+
+/* Un buit permanent: no admet peces ni tocs. */
+.remicrack-buit {
+  pointer-events: none;
 }
 
 .remicrack-cel.triada > * {
@@ -10146,34 +10371,196 @@ button.amb-icona {
   }
 }
 
-/* Les estrelles i els seus llindars, sota la barra. */
-.rc-llindars {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.4rem;
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-suau);
+
+/* El raig que recorre la línia que s'esborra: surt de la combinació (o del dau) cap als dos costats, només pels trams actius. */
+.rc-raig {
+  position: absolute;
+  z-index: 2;
+  border-radius: 0.5rem;
+  pointer-events: none;
+  opacity: 0;
+  animation-duration: 0.95s;
+  animation-timing-function: ease-out;
+  animation-delay: var(--retard, 0ms);
+  animation-fill-mode: forwards;
 }
 
-.rc-llindars .assolit,
-.rc-estrelles-llista .assolit span {
-  color: #d97706;
-  font-weight: 700;
+.rc-raig-fila {
+  width: calc(var(--rc-cel) * var(--llarg, 9));
+  height: var(--rc-cel);
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.9) var(--origen, 50%), rgb(255 255 255 / 0.2));
+  box-shadow: 0 0 14px 4px rgb(253 224 71 / 0.75);
+  transform-origin: var(--origen, 50%) center;
+  animation-name: remicrack-raig-fila;
 }
 
-.rc-regla {
-  color: var(--text-suau);
-  font-size: 0.68rem;
-  line-height: 1.25;
+.rc-raig-columna {
+  width: var(--rc-cel);
+  height: calc(var(--rc-cel) * var(--llarg, 9));
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.9) var(--origen, 50%), rgb(255 255 255 / 0.2));
+  box-shadow: 0 0 14px 4px rgb(253 224 71 / 0.75);
+  transform-origin: center var(--origen, 50%);
+  animation-name: remicrack-raig-columna;
 }
 
-.rc-cap-botons {
-  gap: 0.4rem;
+/* El raig perpendicular d'un dau: lila, com els seus punts, perquè es distingeixi del de la combinació. */
+.rc-raig-dau.rc-raig-fila {
+  background: linear-gradient(90deg, rgb(196 181 253 / 0.25), rgb(245 240 255 / 0.95) var(--origen, 50%), rgb(196 181 253 / 0.25));
+  box-shadow: 0 0 16px 5px rgb(167 139 250 / 0.85);
 }
 
-.rc-so {
-  min-width: 2.6rem;
+.rc-raig-dau.rc-raig-columna {
+  background: linear-gradient(180deg, rgb(196 181 253 / 0.25), rgb(245 240 255 / 0.95) var(--origen, 50%), rgb(196 181 253 / 0.25));
+  box-shadow: 0 0 16px 5px rgb(167 139 250 / 0.85);
+}
+
+@keyframes remicrack-raig-fila {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  45% {
+    opacity: 0.95;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes remicrack-raig-columna {
+  0% {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+  45% {
+    opacity: 0.95;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+/* Les fitxes: el fons del seu color amb relleu, el número gran en blanc (domina) i el símbol petit a la cantonada. */
+.rc-fitxa {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--rc-cel) - 5px);
+  height: calc(var(--rc-cel) - 5px);
+  border-radius: 0.55rem;
+  color: #fff;
+  font-weight: 900;
+  font-size: calc(var(--rc-cel) * 0.6);
+  line-height: 1;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.28), inset 0 2px 0 rgb(255 255 255 / 0.4), 0 2px 3px rgb(0 0 0 / 0.4);
+}
+
+.rc-fitxa .rc-num {
+  position: relative;
+  top: 0.04em;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
+}
+
+.rc-fitxa .tile-forma {
+  position: absolute;
+  top: 8%;
+  right: 8%;
+  width: 21%;
+  height: 21%;
+  fill: #fff;
+  opacity: 0.92;
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.3));
+}
+
+.rc-red {
+  --rc-fons: radial-gradient(circle at 35% 28%, #f2546d, #d0153b 60%, #9f1239);
+  background: var(--rc-fons);
+}
+
+.rc-blue {
+  --rc-fons: radial-gradient(circle at 35% 28%, #5b9bff, #1d4ed8 60%, #1e3a8a);
+  background: var(--rc-fons);
+}
+
+.rc-black {
+  --rc-fons: radial-gradient(circle at 35% 28%, #6b6b75, #27272a 60%, #09090b);
+  background: var(--rc-fons);
+}
+
+/* El groc, amb el número blanc vorejat de fosc perquè es llegeixi. */
+.rc-orange {
+  --rc-fons: radial-gradient(circle at 35% 28%, #fcd34d, #e39b0b 60%, #a16207);
+  background: var(--rc-fons);
+}
+
+.rc-orange .rc-num {
+  -webkit-text-stroke: 1.5px #5b3a00;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #5b3a00;
+}
+
+/* Els daus: blancs amb punts liles grans i una vora lila, perquè es distingeixin d'un cop d'ull. */
+.rc-dau {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 5%;
+  box-sizing: border-box;
+  width: calc(var(--rc-cel) - 6px);
+  height: calc(var(--rc-cel) - 6px);
+  padding: 13%;
+  border: 2px solid #a78bfa;
+  border-radius: 0.65rem;
+  background: radial-gradient(circle at 30% 25%, #ffffff, #f3efff 60%, #ddd3fa);
+  box-shadow: inset 0 -3px 0 rgb(76 29 149 / 0.25), 0 0 0 1px rgb(255 255 255 / 0.6), 0 2px 4px rgb(0 0 0 / 0.4);
+}
+
+.rc-dau i {
+  border-radius: 50%;
+}
+
+.rc-dau i.on {
+  background: radial-gradient(circle at 35% 35%, #a78bfa, #6d28d9 70%);
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.3);
+}
+
+/*
+ * El tauler respira: cada peça té una brillantor molt suau que puja i baixa a
+ * poc a poc, en una onada en diagonal (el retard surt de fila + columna). Només
+ * es mou l'opacitat d'una capa, que no costa gairebé res de dibuixar.
+ */
+.rc-fitxa::after,
+.rc-dau::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.15) 55%, transparent 75%);
+  opacity: 0;
+  pointer-events: none;
+  animation: rc-respira 4.2s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.28s);
+}
+
+.rc-dau::after {
+  inset: -2px;
+}
+
+@keyframes rc-respira {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* El parpelleig del motiu ja il·lumina la peça: sense la respiració al damunt. */
+.remicrack-cel.motiu > ::after,
+.remicrack-cel.esclata > ::after {
+  animation: none;
 }
 
 .rc-desglossament {
@@ -10216,161 +10603,33 @@ button.amb-icona {
   color: #fde047;
 }
 
-/* El raig que recorre la fila o la columna que s'esborra. */
-.rc-raig {
-  position: absolute;
-  z-index: 2;
-  border-radius: 0.5rem;
-  pointer-events: none;
-  opacity: 0;
-  animation-duration: 0.95s;
-  animation-timing-function: ease-out;
-  animation-delay: var(--retard, 0ms);
-  animation-fill-mode: forwards;
-}
-
-.rc-raig-fila {
-  left: 5px;
-  width: calc(var(--rc-cel) * 9);
-  height: var(--rc-cel);
-  background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.85) 70%, #fde047);
-  transform-origin: left center;
-  animation-name: remicrack-raig-fila;
-}
-
-.rc-raig-columna {
-  top: 5px;
-  width: var(--rc-cel);
-  height: calc(var(--rc-cel) * 9);
-  background: linear-gradient(180deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.85) 70%, #fde047);
-  transform-origin: center top;
-  animation-name: remicrack-raig-columna;
-}
-
-@keyframes remicrack-raig-fila {
-  0% {
-    opacity: 1;
-    transform: scaleX(0);
-  }
-  45% {
-    opacity: 0.9;
-    transform: scaleX(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes remicrack-raig-columna {
-  0% {
-    opacity: 1;
-    transform: scaleY(0);
-  }
-  45% {
-    opacity: 0.9;
-    transform: scaleY(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scaleY(1);
-  }
-}
-
-/* Les fitxes: el fons del seu color, el número en blanc i el símbol a la cantonada. */
-.rc-fitxa {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: calc(var(--rc-cel) - 5px);
-  height: calc(var(--rc-cel) - 5px);
-  border-radius: 0.55rem;
-  color: #fff;
-  font-weight: 800;
-  font-size: calc(var(--rc-cel) * 0.5);
-  line-height: 1;
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25), inset 0 2px 0 rgb(255 255 255 / 0.35), 0 2px 4px rgb(0 0 0 / 0.35);
-}
-
-.rc-fitxa .rc-num {
-  text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
-}
-
-.rc-fitxa .tile-forma {
-  position: absolute;
-  top: 9%;
-  right: 9%;
-  width: 24%;
-  height: 24%;
-  fill: #fff;
-  opacity: 0.9;
-}
-
-.rc-red {
-  --rc-fons: radial-gradient(circle at 35% 28%, #f2546d, #d0153b 60%, #9f1239);
-  background: var(--rc-fons);
-}
-
-.rc-blue {
-  --rc-fons: radial-gradient(circle at 35% 28%, #5b9bff, #1d4ed8 60%, #1e3a8a);
-  background: var(--rc-fons);
-}
-
-.rc-black {
-  --rc-fons: radial-gradient(circle at 35% 28%, #6b6b75, #27272a 60%, #09090b);
-  background: var(--rc-fons);
-}
-
-/* El groc, amb el número blanc vorejat de fosc perquè es llegeixi. */
-.rc-orange {
-  --rc-fons: radial-gradient(circle at 35% 28%, #fcd34d, #e39b0b 60%, #a16207);
-  background: var(--rc-fons);
-}
-
-.rc-orange .rc-num {
-  -webkit-text-stroke: 1.5px #5b3a00;
-  paint-order: stroke fill;
-  text-shadow: 0 1px 0 #5b3a00;
-}
-
-/* Els daus: blancs amb els punts liles. */
-.rc-dau {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  gap: 6%;
-  box-sizing: border-box;
-  width: calc(var(--rc-cel) - 6px);
-  height: calc(var(--rc-cel) - 6px);
-  padding: 15%;
-  border-radius: 0.6rem;
-  background: linear-gradient(145deg, #ffffff, #e9e3f5);
-  box-shadow: inset 0 -3px 0 rgb(76 29 149 / 0.2), 0 2px 4px rgb(0 0 0 / 0.35);
-}
-
-.rc-dau i {
-  border-radius: 50%;
-}
-
-.rc-dau i.on {
-  background: #7c3aed;
-}
-
+/* Els punts de cada pas, sobre el tauler. */
 .remicrack-punts {
   position: absolute;
   top: 40%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  padding: 0.3rem 0.8rem;
+  z-index: 3;
+  padding: 0.3rem 0.9rem;
+  border: 2px solid rgb(255 255 255 / 0.6);
   border-radius: 999px;
-  background: rgb(0 0 0 / 0.6);
+  background: rgb(20 12 40 / 0.72);
   color: #fde047;
   font-size: 1.3rem;
-  font-weight: 800;
-  pointer-events: none;
-  z-index: 3;
+  font-weight: 900;
   white-space: nowrap;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.4);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
   animation: remicrack-puja 1.6s ease-out forwards;
+}
+
+/* La reacció en cadena: un rètol més gran, que no es confon amb els punts. */
+.remicrack-punts.rc-cadena {
+  top: 30%;
+  background: linear-gradient(180deg, #a855f7, #6d28d9);
+  color: #fff;
+  font-size: 1.45rem;
+  animation: remicrack-cadena 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
 
 @keyframes remicrack-puja {
@@ -10387,56 +10646,372 @@ button.amb-icona {
   }
 }
 
+@keyframes remicrack-cadena {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+}
+
+/* ----- Les capes sobre el tauler: entrada, partida desada, final i ajuda ----- */
+
 .remicrack-capa {
   position: absolute;
   inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 0.4rem;
+  border-radius: 0.9rem;
+  background: rgb(12 8 30 / 0.38);
+}
+
+.rc-targeta {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: safe center;
-  gap: 0.5rem;
-  padding: 1rem;
+  gap: 0.45rem;
+  width: min(100%, 22rem);
+  max-height: 100%;
   overflow-y: auto;
-  border-radius: 0.8rem;
-  background: rgb(10 28 22 / 0.9);
+  padding: 0.9rem 1rem;
+  border: 3px solid rgb(255 255 255 / 0.75);
+  border-radius: 1.2rem;
+  background: linear-gradient(180deg, #4c2f8f, #2a1a57);
   color: #fff;
   text-align: center;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.45), inset 0 2px 0 rgb(255 255 255 / 0.25);
+  animation: rc-entra 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
-.remicrack-capa h3 {
+@keyframes rc-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+.rc-targeta h3 {
   margin: 0;
-  font-size: 1.45rem;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
 }
 
-.remicrack-capa .rc-desglossament,
-.remicrack-capa .rc-estrelles-llista {
-  font-size: 0.88rem;
+.rc-targeta p {
+  margin: 0;
 }
 
-.remicrack-capa p.small {
+.rc-targeta p.small {
   font-size: 0.8rem;
   line-height: 1.35;
+  opacity: 0.9;
 }
 
-.remicrack-capa p {
-  margin: 0;
-  max-width: 28rem;
+.rc-capitol-nom {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.rc-entrada-objectiu {
+  font-size: 1rem;
+}
+
+/* A l'entrada, la capa deixa veure el tauler: la forma ja és a la vista. */
+.rc-capa-entrada {
+  background: rgb(12 8 30 / 0.2);
+}
+
+/* La silueta de la forma, en petit. */
+.rc-silueta {
+  --rc-sil: 4.6rem;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 1px;
+  width: var(--rc-sil);
+  height: var(--rc-sil);
+  flex: none;
+}
+
+.rc-silueta i {
+  border-radius: 1.5px;
+}
+
+.rc-silueta i.on {
+  background: #fff;
+  box-shadow: 0 0 2px rgb(253 224 71 / 0.6);
+}
+
+.rc-targeta .rc-capitol i {
+  width: 0.55rem;
+  height: 0.55rem;
+}
+
+/* Els botons grans, com caramels. */
+.rc-boto-gran {
+  min-height: 2.8rem;
+  padding: 0.55rem 1.5rem;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.3);
+  box-shadow: 0 4px 0 #166534, 0 6px 12px rgb(0 0 0 / 0.3);
+}
+
+.rc-boto-gran:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #166534, 0 2px 6px rgb(0 0 0 / 0.3);
 }
 
 .remicrack-capa-botons {
   justify-content: center;
+  gap: 0.5rem;
 }
 
-.remicrack-estrelles {
+/* ----- El final: les estrelles guanyades al mig del tauler, repetir o continuar ----- */
+
+.rc-capa-final {
+  background: rgb(12 8 30 / 0.55);
+}
+
+.rc-final-estrelles {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.2rem;
   margin: 0;
-  color: #fde047;
-  font-size: 1.9rem;
   line-height: 1;
-  letter-spacing: 0.2rem;
 }
 
-.remicrack-estrelles span {
-  color: rgb(255 255 255 / 0.25);
+.rc-final-estrelles span {
+  color: rgb(255 255 255 / 0.18);
+  font-size: 2.7rem;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+}
+
+.rc-final-estrelles span:nth-child(2) {
+  font-size: 3.4rem;
+  transform: translateY(-0.4rem);
+}
+
+/* Cada estrella guanyada cau del cel girant i rebota, una rere l'altra (al compàs del so). */
+.rc-final-estrelles span.guanyada {
+  color: #fde047;
+  text-shadow: 0 0 12px rgb(253 224 71 / 0.9), 0 2px 0 #b45309;
+  animation:
+    rc-estrella 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) calc(0.8s + var(--n) * 0.4s) both,
+    rc-estrella-brilla 2.4s ease-in-out calc(1.6s + var(--n) * 0.4s) infinite;
+}
+
+.rc-final-estrelles span.guanyada:nth-child(2) {
+  --pujada: -0.4rem;
+}
+
+@keyframes rc-estrella {
+  from {
+    opacity: 0;
+    transform: translateY(var(--pujada, 0)) scale(3) rotate(-160deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(var(--pujada, 0)) scale(0.85) rotate(10deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(var(--pujada, 0)) scale(1) rotate(0);
+  }
+}
+
+@keyframes rc-estrella-brilla {
+  50% {
+    text-shadow: 0 0 22px rgb(253 224 71 / 1), 0 2px 0 #b45309;
+  }
+}
+
+.rc-final-punts {
+  font-size: 0.95rem;
+}
+
+.rc-final-punts strong {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-final-botons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+/* Continuar: la miniatura del tauler següent i el seu número. */
+.rc-seguent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding-block: 0.45rem;
+}
+
+.rc-seguent > span:last-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.rc-seguent small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.rc-silueta-boto {
+  --rc-sil: 2.5rem;
+  padding: 3px;
+  border-radius: 0.4rem;
+  background: rgb(0 0 0 / 0.25);
+}
+
+.rc-silueta-boto i.on {
+  box-shadow: none;
+}
+
+.rc-repeteix.secondary {
+  border: 2px solid rgb(255 255 255 / 0.5);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+
+.rc-resum {
+  width: 100%;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.rc-resum summary {
+  cursor: pointer;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.rc-resum[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.rc-resum .rc-estadistiques .rc-dada {
+  border-color: rgb(255 255 255 / 0.25);
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
+.rc-resum .rc-dada > span {
+  color: rgb(255 255 255 / 0.75);
+}
+
+/* L'ajuda: l'explicació llarga de les regles. */
+.rc-ajuda {
+  align-items: stretch;
+  text-align: left;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.rc-ajuda h3,
+.rc-ajuda .rc-boto-gran {
+  align-self: center;
+}
+
+/* ----- A baix: les dades (desplegables) i la pista, a l'abast del polze ----- */
+
+.rc-peu {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.rc-detalls {
+  flex: 1;
+  min-width: 0;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.78);
+  color: #1f1b2e;
+}
+
+.rc-detalls summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.8rem;
+  padding: 0 0.8rem;
+  overflow: hidden;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rc-detalls .rc-estadistiques {
+  padding: 0 0.5rem 0.5rem;
+}
+
+.rc-estadistiques {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+}
+
+.rc-dada {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-radius: 0.6rem;
+  background: rgb(255 255 255 / 0.7);
+}
+
+.rc-dada > span {
+  overflow: hidden;
+  color: #6b6480;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rc-dada > strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-pista {
+  flex: none;
+  min-height: 2.8rem;
+  padding: 0.45rem 1.1rem;
+  border: 2px solid rgb(255 255 255 / 0.7);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  color: #3b2300;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #b45309, 0 6px 12px rgb(0 0 0 / 0.25);
+}
+
+.rc-pista:disabled {
+  opacity: 0.6;
+  box-shadow: 0 2px 0 #b45309;
 }
 
 .remicrack-enllac {
@@ -10446,11 +11021,71 @@ button.amb-icona {
   opacity: 0.8;
 }
 
+/* A l'ordinador, tot més gran: el tauler continua manant. */
+@media (min-width: 60rem) {
+  .remicrack {
+    --rc-marge: 9px;
+    --rc-cel: min(4.6rem, calc((100dvh - 17rem) / 9));
+  }
+
+  .rc-titol h2 {
+    font-size: 1.35rem;
+  }
+
+  .rc-subtitol {
+    font-size: 0.8rem;
+  }
+
+  .rc-punts-linia strong {
+    font-size: 1.6rem;
+  }
+
+  .rc-objectiu {
+    font-size: 0.85rem;
+  }
+
+  .rc-llindars {
+    font-size: 0.7rem;
+  }
+
+  .rc-targeta {
+    width: min(100%, 25rem);
+    padding: 1.3rem 1.4rem;
+    gap: 0.6rem;
+  }
+
+  .rc-silueta {
+    --rc-sil: 5.5rem;
+  }
+
+  .rc-silueta-boto {
+    --rc-sil: 2.8rem;
+  }
+
+  .rc-final-estrelles span {
+    font-size: 3.4rem;
+  }
+
+  .rc-final-estrelles span:nth-child(2) {
+    font-size: 4.2rem;
+  }
+}
+
+/* Amb «reduir el moviment», tot va més de pressa i el tauler no respira. */
 @media (prefers-reduced-motion: reduce) {
   .remicrack-cel.pista > *,
   .remicrack-punts,
-  .rc-raig {
+  .rc-raig,
+  .rc-fitxa::after,
+  .rc-dau::after,
+  .rc-moviments[data-pocs],
+  .rc-fita.assolit,
+  .rc-targeta {
     animation: none;
+  }
+
+  .rc-raig {
+    opacity: 0.8;
   }
 
   .remicrack-cel.esclata > *,
@@ -10458,5 +11093,15 @@ button.amb-icona {
   .remicrack-cel.mou > *,
   .rc-cub-cos {
     animation-duration: 0.15s;
+  }
+
+  .rc-final-estrelles span.guanyada {
+    animation: rc-estrella-suau 0.2s ease-out calc(var(--n) * 0.15s) both;
+  }
+}
+
+@keyframes rc-estrella-suau {
+  from {
+    opacity: 0;
   }
 }

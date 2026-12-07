@@ -11,6 +11,7 @@ import {
   createRng,
   emptyGrid,
   findMatches,
+  fullMask,
   isEscala,
   isTrio,
   moveKind,
@@ -250,7 +251,8 @@ describe('resultats i desat', () => {
   it('una partida desada es torna a llegir; el que no és vàlid es descarta', () => {
     const rng = createRng(5);
     const game = { grid: createBoard(rng), rng, score: 120, movesLeft: 12, target: 2500, moves: 20, help: 0.3, hintsLeft: 2, stats: { lines: 3, dice: 1, maxChain: 2, bestMove: 900, pieces: 30 } };
-    expect(parseGame(JSON.parse(JSON.stringify(game)))).toEqual(game);
+    // Sense màscara (una partida d'abans de les formes): el quadrat sencer i fitxes de l'1 al 6.
+    expect(parseGame(JSON.parse(JSON.stringify(game)))).toEqual({ ...game, mask: fullMask(), numbers: 6 });
     expect(parseGame({ ...game, score: -1 })).toBeNull();
     expect(parseGame({ ...game, grid: [] })).toBeNull();
   });
