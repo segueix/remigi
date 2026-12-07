@@ -138,6 +138,24 @@ body {
   line-height: 1.5;
 }
 
+/*
+ * A tota l'app el text no es pot seleccionar (ni el menú de mantenir premut
+ * al mòbil): és un joc, no una pàgina per copiar. Els camps d'escriure sí.
+ */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
 .app {
   max-width: 42rem;
   margin: 0 auto;
