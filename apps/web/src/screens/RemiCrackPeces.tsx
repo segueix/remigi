@@ -1,0 +1,424 @@
+/**
+ * Com es dibuixen les peces de RemiCrack (fitxes, daus, elements i caselles)
+ * i la presentació de cada element (`ElementCard`): què és, com funciona i un
+ * consell. Es fa servir al tauler, a l'entrada del nivell i a l'ajuda.
+ */
+import { ColorShape } from '../components/TileView';
+import type { Cell, Piece, TilePiece } from '../remicrack/remicrack';
+import { ELEMENTS, GROUP_NAMES, type ElementId } from '../remicrack/elements';
+
+const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+export function DieFace({ face, className }: { face: number; className?: string }) {
+  return (
+    <span className={className ? `rc-dau ${className}` : 'rc-dau'} data-cara={face}>
+      {Array.from({ length: 9 }, (_, i) => (
+        <i key={i} className={PIPS[face]!.includes(i) ? 'on' : undefined} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * El dau que roda una casella: un cub amb la cara d'ara al davant i la nova
+ * al costat d'on ve, que gira 90° mentre avança, com si rodés per la taula.
+ */
+export function RollingDie({ from, to, dx, dy }: { from: number; to: number; dx: number; dy: number }) {
+  const dir = dx > 0 ? 'dreta' : dx < 0 ? 'esquerra' : dy > 0 ? 'avall' : 'amunt';
+  return (
+    <span className="rc-cub">
+      <span className={`rc-cub-cos rc-roda-${dir}`}>
+        <DieFace face={from} className="rc-cara-davant" />
+        <DieFace face={to} className={`rc-cara-${dir}`} />
+      </span>
+    </span>
+  );
+}
+
+type Special = NonNullable<TilePiece['special']>;
+
+/** Les icones de les fitxes especials (traç, com les de l'app), en un medalló a la cantonada. */
+const MARKS: Partial<Record<Special, React.ReactNode>> = {
+  bomba: (
+    <>
+      <circle cx="11" cy="14" r="6.5" fill="currentColor" stroke="none" />
+      <path d="M15.5 9.5l2.5-2.5" />
+      <path d="M18 3.5v2M20.5 6h-2M19.8 4.2l-1.2 1.2" stroke="#f97316" />
+      <circle cx="9" cy="12" r="1.6" fill="#fff" stroke="none" />
+    </>
+  ),
+  fletxaH: <path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" />,
+  fletxaV: <path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" />,
+  llamp: <path d="M13.5 2.5 5.5 13.5h5.5L9.5 21.5l9-12h-5.5Z" fill="#facc15" stroke="#854d0e" strokeWidth="1.6" />,
+  pinzell: (
+    <>
+      <path d="M14 4.5 19.5 10l-7 7-5.5-5.5Z" />
+      <path d="M7 11.5c-2 0-3.5 1.5-3.5 4 0 1.8-1 2.8-1 2.8s4.5.7 6.5-1.3" fill="currentColor" />
+    </>
+  ),
+  remoli: <path d="M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6 8 8 0 0 1 8-8" />,
+  doble: (
+    <text x="12" y="16.5" textAnchor="middle" fontSize="12" fontWeight="900" fill="currentColor" stroke="none">
+      ×2
+    </text>
+  ),
+  clepsidra: (
+    <>
+      <path d="M6.5 3.5h11M6.5 20.5h11" />
+      <path d="M7.5 3.5c0 5 9 5 9 8.5s-9 3.5-9 8.5M16.5 3.5c0 5-9 5-9 8.5s9 3.5 9 8.5" />
+      <path d="M9.5 18.5h5l-2.5-2.5Z" fill="#f59e0b" stroke="none" />
+    </>
+  ),
+  camaleo: (
+    <>
+      <circle cx="12" cy="12" r="7.5" />
+      <circle cx="13" cy="11" r="3.2" fill="currentColor" stroke="none" />
+      <circle cx="14" cy="10" r="1" fill="#fff" stroke="none" />
+    </>
+  ),
+};
+
+function SpecialMark({ special }: { special: Special }) {
+  const path = MARKS[special];
+  if (!path) return null;
+  return (
+    <svg
+      className={`rc-marca rc-marca-${special}`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {path}
+    </svg>
+  );
+}
+
+/** La bombeta de l'arbre: vidre del color de la fitxa, amb la rosca daurada. */
+function Bulb() {
+  return (
+    <svg className="rc-bombeta-svg" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9.2 4.2h5.6v3.4H9.2z" fill="#fcd34d" stroke="#92400e" strokeWidth="0.9" />
+      <path d="M9.2 5.4h5.6M9.2 6.6h5.6" stroke="#b45309" strokeWidth="0.7" />
+      <path d="M12 7.4c-4.3 0-6.4 3.6-6.4 7.1 0 3.8 2.8 6.6 6.4 6.6s6.4-2.8 6.4-6.6c0-3.5-2.1-7.1-6.4-7.1Z" className="rc-vidre" />
+      <ellipse cx="9.6" cy="12.6" rx="1.4" ry="2.6" fill="#fff" opacity="0.75" transform="rotate(20 9.6 12.6)" />
+    </svg>
+  );
+}
+
+/** Les peces que no són fitxes ni daus: dibuixades amb SVG, en el mateix estil. */
+function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { kind: 'die' }> }) {
+  const hp = piece.hp ?? 1;
+  const draw: Record<typeof piece.kind, React.ReactNode> = {
+    bloc: (
+      <>
+        <path d="M7 4.5 10 9l-2.5 3.5M10 9l4.5-1.5M17 14l-3.5 1.5-1 4" />
+        <path d="M5 17.5l3-1.5" />
+      </>
+    ),
+    molsa: null,
+    caixa:
+      hp > 1 ? (
+        <>
+          {/* Els reforços de ferro: bandes i cantoneres reblonades. */}
+          <path d="M3.5 8.5h17M3.5 15.5h17" stroke="#4b5563" strokeWidth="3" />
+          <path d="M3.5 3.5h5M3.5 3.5v5M20.5 3.5h-5M20.5 3.5v5M3.5 20.5h5M3.5 20.5v-5M20.5 20.5h-5M20.5 20.5v-5" stroke="#374151" strokeWidth="3" />
+          <circle cx="7" cy="8.5" r="0.9" fill="#d1d5db" stroke="none" />
+          <circle cx="17" cy="8.5" r="0.9" fill="#d1d5db" stroke="none" />
+          <circle cx="7" cy="15.5" r="0.9" fill="#d1d5db" stroke="none" />
+          <circle cx="17" cy="15.5" r="0.9" fill="#d1d5db" stroke="none" />
+        </>
+      ) : (
+        <path d="M5 5l14 14M19 5 5 19" />
+      ),
+    ou: hp > 1 ? null : <path d="M7 11l2.5 2 2-3 2.5 2.5 2.5-2" />,
+    cofre: (
+      <>
+        <path d="M4 10h16v9.5H4z" fill="#92400e" />
+        <path d="M4 10a8 5 0 0 1 16 0" fill="#b45309" />
+        <path d="M4 13h16" stroke="#fcd34d" />
+        <rect x="10.2" y="11.6" width="3.6" height="4.2" rx="0.8" fill="#fcd34d" stroke="#78350f" strokeWidth="1" />
+      </>
+    ),
+    gerro: (
+      <>
+        <path d="M9 3.5h6M10 3.5v3c-3.5 1.5-5 4.5-5 7.5 0 3.5 3 6.5 7 6.5s7-3 7-6.5c0-3-1.5-6-5-7.5v-3" fill="#fff" fillOpacity="0.35" />
+        <path d="M7.2 12.5c3 1.5 6.6 1.5 9.6 0M6.8 16c3.4 1.6 7 1.6 10.4 0" />
+      </>
+    ),
+    clau: (
+      <>
+        <circle cx="8" cy="8" r="4" />
+        <path d="M11 11l8.5 8.5M16 16l2-2M18.5 18.5l2-2" />
+      </>
+    ),
+    cadenat: (
+      <>
+        <rect x="5" y="10.5" width="14" height="10" rx="2" fill="currentColor" fillOpacity="0.25" />
+        <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+        <path d="M12 14.5v2.5" />
+      </>
+    ),
+    estrella: (
+      <>
+        <path
+          d="M12 1.8l2.9 6.4 7 .7-5.2 4.7 1.5 6.9L12 17l-6.2 3.5 1.5-6.9L2.1 8.9l7-.7Z"
+          fill="url(#rc-or)"
+          stroke="#92400e"
+          strokeWidth="1.1"
+        />
+        <path d="M12 5.5l1.6 3.6 3.9.4" stroke="#fff" strokeOpacity="0.85" strokeWidth="1.2" />
+      </>
+    ),
+  };
+  return (
+    <span
+      className={`rc-obstacle rc-${piece.kind}`}
+      data-cops={piece.kind === 'cofre' || piece.kind === 'caixa' || piece.kind === 'ou' ? hp : undefined}
+    >
+      {draw[piece.kind] && (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {piece.kind === 'estrella' && (
+            <defs>
+              <linearGradient id="rc-or" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#fff7c2" />
+                <stop offset="0.45" stopColor="#facc15" />
+                <stop offset="1" stopColor="#d97706" />
+              </linearGradient>
+            </defs>
+          )}
+          {draw[piece.kind]}
+        </svg>
+      )}
+      {piece.kind === 'cofre' && <span className="rc-cops">{hp}</span>}
+    </span>
+  );
+}
+
+/** La cadena: baules metàl·liques en diagonal per sobre de la fitxa. */
+function Chain() {
+  return (
+    <svg className="rc-cadena-svg" viewBox="0 0 24 24" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={`a${i}`} x={1.5 + i * 4.4} y={1.5 + i * 4.4} width="5.4" height="3.4" rx="1.7" transform={`rotate(45 ${4.2 + i * 4.4} ${3.2 + i * 4.4})`} />
+      ))}
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={`b${i}`} x={17.1 - i * 4.4} y={1.5 + i * 4.4} width="5.4" height="3.4" rx="1.7" transform={`rotate(-45 ${19.8 - i * 4.4} ${3.2 + i * 4.4})`} />
+      ))}
+    </svg>
+  );
+}
+
+/** Una fitxa del Remigi amb el fons del seu color, el número gran en blanc i el símbol a la cantonada; i els daus i els elements. */
+export function PieceView({ piece }: { piece: Piece }) {
+  if (piece.kind === 'die') return <DieFace face={piece.face} className={piece.trucat ? 'rc-trucat' : undefined} />;
+  if (piece.kind !== 'tile') return <ObstacleView piece={piece} />;
+  if (piece.hidden)
+    return (
+      <span className="rc-fitxa rc-tapada">
+        <span className="rc-num">?</span>
+      </span>
+    );
+  const wild = piece.special === 'comodi';
+  const bulb = piece.special === 'bombeta';
+  const helper = piece.special && !['comodi', 'camaleo', 'compte', 'bombeta'].includes(piece.special);
+  const cls = [
+    'rc-fitxa',
+    wild ? 'rc-comodi' : `rc-${piece.color}`,
+    piece.special && `rc-esp-${piece.special}`,
+    helper && 'rc-especial',
+    piece.guard && `rc-${piece.guard}`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <span className={cls}>
+      {bulb ? <Bulb /> : <span className="rc-num">{wild ? '✦' : piece.value}</span>}
+      {!wild && <ColorShape color={piece.color} />}
+      {piece.special && <SpecialMark special={piece.special} />}
+      {piece.special === 'compte' && <span className="rc-compte">{piece.count}</span>}
+      {piece.guard === 'cadena' && <Chain />}
+    </span>
+  );
+}
+
+const COLOR_NAMES = { red: 'vermell', blue: 'blau', black: 'negre', orange: 'groc' } as const;
+const OBSTACLE_NAMES = {
+  bloc: 'Bloc gris',
+  caixa: 'Caixa',
+  molsa: 'Molsa',
+  ou: 'Ou',
+  cofre: 'Cofre',
+  gerro: 'Gerro',
+  clau: 'Clau',
+  cadenat: 'Cadenat',
+  estrella: 'Estrella de Nadal',
+} as const;
+const SPECIAL_NAMES: Record<Special, string> = {
+  comodi: 'comodí',
+  bomba: 'bomba',
+  fletxaH: 'fletxa de fila',
+  fletxaV: 'fletxa de columna',
+  llamp: 'llamp',
+  numero: 'número daurat',
+  pinzell: 'pinzell',
+  remoli: 'remolí',
+  doble: '×2',
+  clepsidra: 'clepsidra',
+  camaleo: 'camaleó',
+  compte: 'compte enrere',
+  bombeta: 'bombeta',
+};
+
+export const ELEMENT_CELL_NAMES: Record<Cell['kind'], string> = {
+  daurada: 'casella daurada',
+  bruta: 'rajola bruta',
+  mirall: 'mirall',
+  portal: 'portal',
+  cinta: 'cinta',
+  font: 'font de daus',
+  teranyina: 'teranyina',
+};
+
+/** El nom d'una casella per als lectors de pantalla. */
+export function label(piece: Piece | null, cell?: Cell | null): string {
+  const where = cell ? ` (${ELEMENT_CELL_NAMES[cell.kind]})` : '';
+  if (!piece) return `Buida${where}`;
+  if (piece.kind === 'die') return `Dau ${piece.face}${piece.trucat ? ' trucat' : ''}${where}`;
+  if (piece.kind !== 'tile') return `${OBSTACLE_NAMES[piece.kind]}${where}`;
+  if (piece.hidden) return `Fitxa tapada${where}`;
+  if (piece.special === 'comodi') return `Comodí${where}`;
+  if (piece.special === 'bombeta') return `Bombeta ${COLOR_NAMES[piece.color]}${piece.guard ? `, ${piece.guard}` : ''}${where}`;
+  const extra = [piece.special && SPECIAL_NAMES[piece.special], piece.special === 'compte' && `${piece.count}`, piece.guard].filter(Boolean);
+  return `${piece.value} ${COLOR_NAMES[piece.color]}${extra.length ? `, ${extra.join(', ')}` : ''}${where}`;
+}
+
+/** La mostra d'un element (a l'entrada del nivell, a l'ajuda i a la presentació). */
+const SAMPLE: Record<ElementId, { piece?: Piece; cell?: Cell['kind'] }> = {
+  bloc: { piece: { id: 's', kind: 'bloc' } },
+  caixa: { piece: { id: 's', kind: 'caixa', hp: 1 } },
+  caixa2: { piece: { id: 's', kind: 'caixa', hp: 2 } },
+  gel: { piece: { id: 's', kind: 'tile', color: 'blue', value: 3, guard: 'gel' } },
+  cadena: { piece: { id: 's', kind: 'tile', color: 'red', value: 4, guard: 'cadena' } },
+  molsa: { piece: { id: 's', kind: 'molsa' } },
+  teranyina: { piece: { id: 's', kind: 'tile', color: 'black', value: 2 }, cell: 'teranyina' },
+  compte: { piece: { id: 's', kind: 'tile', color: 'orange', value: 5, special: 'compte', count: 9 } },
+  tapada: { piece: { id: 's', kind: 'tile', color: 'red', value: 1, hidden: true } },
+  camaleo: { piece: { id: 's', kind: 'tile', color: 'blue', value: 2, special: 'camaleo' } },
+  comodi: { piece: { id: 's', kind: 'tile', color: 'red', value: 1, special: 'comodi' } },
+  bomba: { piece: { id: 's', kind: 'tile', color: 'black', value: 3, special: 'bomba' } },
+  fletxa: { piece: { id: 's', kind: 'tile', color: 'orange', value: 4, special: 'fletxaH' } },
+  llamp: { piece: { id: 's', kind: 'tile', color: 'blue', value: 5, special: 'llamp' } },
+  numero: { piece: { id: 's', kind: 'tile', color: 'red', value: 6, special: 'numero' } },
+  pinzell: { piece: { id: 's', kind: 'tile', color: 'orange', value: 2, special: 'pinzell' } },
+  remoli: { piece: { id: 's', kind: 'tile', color: 'black', value: 1, special: 'remoli' } },
+  doble: { piece: { id: 's', kind: 'tile', color: 'blue', value: 4, special: 'doble' } },
+  trucat: { piece: { id: 's', kind: 'die', face: 5, trucat: true } },
+  ou: { piece: { id: 's', kind: 'ou', hp: 2 } },
+  daurada: { piece: { id: 's', kind: 'tile', color: 'red', value: 3 }, cell: 'daurada' },
+  bruta: { piece: { id: 's', kind: 'tile', color: 'blue', value: 1 }, cell: 'bruta' },
+  mirall: { cell: 'mirall' },
+  portal: { cell: 'portal' },
+  cinta: { piece: { id: 's', kind: 'tile', color: 'black', value: 5 }, cell: 'cinta' },
+  font: { piece: { id: 's', kind: 'tile', color: 'orange', value: 2 }, cell: 'font' },
+  clepsidra: { piece: { id: 's', kind: 'tile', color: 'orange', value: 3, special: 'clepsidra' } },
+  gerro: { piece: { id: 's', kind: 'gerro' } },
+  clau: { piece: { id: 's', kind: 'clau' } },
+  cofre: { piece: { id: 's', kind: 'cofre', hp: 3 } },
+  bombeta: { piece: { id: 's', kind: 'tile', color: 'red', value: 1, special: 'bombeta' } },
+  estrella: { piece: { id: 's', kind: 'estrella' } },
+};
+
+export function ElementSample({ id, big }: { id: ElementId; big?: boolean }) {
+  const { piece, cell } = SAMPLE[id];
+  return (
+    <span className={big ? 'rc-mostra rc-mostra-gran' : 'rc-mostra'} aria-hidden="true">
+      {piece && <PieceView piece={piece} />}
+      {cell && <span className={`rc-casella rc-casella-${cell}`} data-n={cell === 'font' ? 4 : undefined} />}
+    </span>
+  );
+}
+
+/** Les quatre bombetes, una de cada color (a la presentació). */
+function Bulbs() {
+  return (
+    <span className="rc-mostra-fila" aria-hidden="true">
+      {(['red', 'blue', 'orange', 'black'] as const).map((color) => (
+        <span key={color} className="rc-mostra">
+          <PieceView piece={{ id: color, kind: 'tile', color, value: 1, special: 'bombeta' }} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Els elements d'un nivell, en xips: es poden tocar per veure'n la presentació. */
+export function ElementList({ ids, intro, onOpen, full }: { ids: readonly ElementId[]; intro: ElementId | null; onOpen?(id: ElementId): void; full?: boolean }) {
+  if (!ids.length) return null;
+  return (
+    <ul className="rc-elements">
+      {ids.map((id) => {
+        const body = (
+          <>
+            <ElementSample id={id} />
+            <span>
+              <strong>
+                {ELEMENTS[id].name}
+                {id === intro && <em> · Nou!</em>}
+              </strong>
+              {full && <small>{ELEMENTS[id].text} {ELEMENTS[id].how}</small>}
+            </span>
+          </>
+        );
+        return (
+          <li key={id} className={[id === intro && 'rc-nou', `rc-grup-${ELEMENTS[id].group}`].filter(Boolean).join(' ')}>
+            {onOpen ? (
+              <button type="button" className="rc-element-boto" onClick={() => onOpen(id)} aria-label={`${ELEMENTS[id].name}: com funciona`}>
+                {body}
+              </button>
+            ) : (
+              body
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * La presentació d'un element: la peça en gran, el grup, què és, com
+ * funciona i un consell. Surt la primera vegada que apareix a un nivell i
+ * sempre que es toca a l'entrada o a l'ajuda.
+ */
+export function ElementCard({ id, isNew }: { id: ElementId; isNew?: boolean }) {
+  const info = ELEMENTS[id];
+  return (
+    <article className={`rc-presentacio rc-grup-${info.group}`} aria-label={info.name}>
+      <div className="rc-presentacio-cap">
+        {id === 'bombeta' ? <Bulbs /> : <ElementSample id={id} big />}
+        <div>
+          <span className="rc-grup">{isNew ? `${GROUP_NAMES[info.group]} · Nou!` : GROUP_NAMES[info.group]}</span>
+          <h3>{info.name}</h3>
+        </div>
+      </div>
+      <dl>
+        <div>
+          <dt>Què és</dt>
+          <dd>{info.text}</dd>
+        </div>
+        <div>
+          <dt>Com funciona</dt>
+          <dd>{info.how}</dd>
+        </div>
+        <div className="rc-consell">
+          <dt>Consell</dt>
+          <dd>{info.tip}</dd>
+        </div>
+      </dl>
+    </article>
+  );
+}

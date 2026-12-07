@@ -392,6 +392,25 @@ export const ELEMENT_SFX: Record<ElementEvent, (at: number) => void> = {
     tone({ freq: 110, to: 190, dur: 0.35, gain: 0.08, type: 'sawtooth', at });
     arp([1046.5, 1318.51, 1567.98, 2093, 2637], { step: 0.06, dur: 0.2, gain: 0.08, at: at + 0.3 });
   },
+  // Nadal.
+  bombeta: (at) => {
+    // Un dring de vidre i una llum que s'encén.
+    tone({ freq: 2349.32, dur: 0.25, gain: 0.07, type: 'sine', at });
+    tone({ freq: 3135.96, dur: 0.3, gain: 0.04, type: 'sine', at: at + 0.04 });
+    tone({ freq: 1174.66, to: 1567.98, dur: 0.18, gain: 0.05, type: 'triangle', at: at + 0.06 });
+  },
+  estrella: (at) => {
+    // Cascavells i un acord gran que s'obre: tot el tauler esclata.
+    for (let i = 0; i < 10; i++) hiss({ dur: 0.04, from: 6000 + (i % 3) * 1200, filter: 'highpass', gain: 0.1, at: at + i * 0.06 });
+    hiss({ dur: 1.1, from: 1500, to: 60, filter: 'lowpass', gain: 0.45, at: at + 0.1 });
+    tone({ freq: 98, to: 40, dur: 0.9, gain: 0.35, at: at + 0.1 });
+    arp([783.99, 987.77, 1174.66, 1567.98, 1975.53, 2349.32], { step: 0.07, dur: 0.4, gain: 0.08, at: at + 0.2 });
+    chord([392, 493.88, 587.33, 783.99], { dur: 1.4, gain: 0.05, at: at + 0.5 });
+  },
+  martell: (at) => {
+    tone({ freq: 140, to: 55, dur: 0.22, gain: 0.4, type: 'square', at });
+    hiss({ dur: 0.2, from: 2500, to: 300, filter: 'lowpass', gain: 0.35, at });
+  },
 };
 
 /** Com a molt, tants sons d'element en un mateix pas (perquè no se saturi). */
@@ -414,6 +433,15 @@ export const sfxMore = {
   tema() {
     chord([261.63, 392, 523.25], { dur: 1.2, gain: 0.05, type: 'sine' });
     arp([659.25, 783.99, 1046.5], { step: 0.15, dur: 0.5, gain: 0.05, type: 'sine', at: 0.2 });
+  },
+  /** Una ajuda que es fa servir (o +3 moviments). */
+  ajuda() {
+    arp([659.25, 880, 1174.66], { step: 0.06, dur: 0.18, gain: 0.09 });
+  },
+  /** El regal del dia o una ajuda guanyada. */
+  regal() {
+    for (let i = 0; i < 6; i++) hiss({ dur: 0.04, from: 7000, filter: 'highpass', gain: 0.08, at: i * 0.08 });
+    arp([1046.5, 1318.51, 1567.98, 2093], { step: 0.09, dur: 0.3, gain: 0.08, at: 0.1 });
   },
   /** Queden pocs moviments (3, 2, 1): un batec. */
   alerta(left: number) {

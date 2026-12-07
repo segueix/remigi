@@ -10,6 +10,133 @@ import { FAMILY_NUMBERS, maskToRows, rowsToMask, type Family } from './nivells';
 export const PROGRESS_KEY = 'remigi:remicrack';
 export const GAME_KEY = 'remigi:remicrack:partida';
 export const STARS_KEY = 'remigi:remicrack:estrelles';
+/** Quan es va començar a jugar i quants nivells hi havia oberts (n'entren 10 de nous cada dia). */
+export const DAYS_KEY = 'remigi:remicrack:dies';
+/** Les ajudes que té el jugador (martell, intercanvi lliure, moviments) i el darrer regal del dia. */
+export const HELPS_KEY = 'remigi:remicrack:ajudes';
+/** Els elements que ja s'han presentat (la targeta «Element nou» només surt una vegada). */
+export const SEEN_KEY = 'remigi:remicrack:vistos';
+
+function readJson(key: string): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+function writeJson(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Sense espai.
+  }
+}
+
+/* ---------- Nivells oberts: 10 de sortida i 10 de nous cada dia ---------- */
+
+export const LEVELS_AT_START = 10;
+export const LEVELS_PER_DAY = 10;
+
+/** El dia local (AAAA-MM-DD). */
+export function dayKey(date: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+}
+
+/** Dies sencers entre dos dies locals (AAAA-MM-DD). */
+export function daysBetween(from: string, to: string): number {
+  const at = (k: string) => {
+    const [y, m, d] = k.split('-').map(Number);
+    return Date.UTC(y!, m! - 1, d!);
+  };
+  return Math.round((at(to) - at(from)) / 86_400_000);
+}
+
+/**
+ * Fins a quin nivell es pot jugar avui: 10 el primer dia i 10 més cada dia.
+ * Qui ja jugava abans conserva el que tenia (arrodonit a la desena de dalt).
+ */
+export function openLevels(level: number, now: Date): number {
+  const raw = readJson(DAYS_KEY) as { start?: unknown; base?: unknown } | null;
+  const today = dayKey(now);
+  let start = typeof raw?.start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.start) ? raw.start : null;
+  let base = Number.isInteger(raw?.base) && (raw!.base as number) >= LEVELS_AT_START ? (raw!.base as number) : null;
+  if (!start || base === null) {
+    start = today;
+    base = Math.max(LEVELS_AT_START, Math.ceil(level / LEVELS_PER_DAY) * LEVELS_PER_DAY);
+    writeJson(DAYS_KEY, { start, base });
+  }
+  return base + LEVELS_PER_DAY * Math.max(0, daysBetween(start, today));
+}
+
+/* ---------- Ajudes ---------- */
+
+export type HelpId = 'martell' | 'canvi' | 'moviments';
+export const HELP_IDS: readonly HelpId[] = ['martell', 'canvi', 'moviments'];
+export type Helps = Record<HelpId, number>;
+/** Les ajudes de sortida, el màxim de cada una i els moviments que dona «+3». */
+export const START_HELPS = 2;
+export const MAX_HELPS = 9;
+export const EXTRA_MOVES = 3;
+
+export function readHelps(): Helps & { gift?: string } {
+  const raw = readJson(HELPS_KEY) as Record<string, unknown> | null;
+  const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(MAX_HELPS, v as number) : START_HELPS);
+  const out: Helps & { gift?: string } = { martell: n(raw?.martell), canvi: n(raw?.canvi), moviments: n(raw?.moviments) };
+  if (typeof raw?.gift === 'string') out.gift = raw.gift;
+  return out;
+}
+
+function saveHelps(helps: Helps & { gift?: string }): void {
+  writeJson(HELPS_KEY, helps);
+}
+
+/** Gasta una ajuda (si en queda); torna les que queden. */
+export function spendHelp(id: HelpId): Helps & { gift?: string } {
+  const helps = readHelps();
+  if (helps[id] > 0) helps[id]--;
+  saveHelps(helps);
+  return helps;
+}
+
+/** Guanya una ajuda (fins al màxim); torna les que queden. */
+export function gainHelp(id: HelpId): Helps & { gift?: string } {
+  const helps = readHelps();
+  helps[id] = Math.min(MAX_HELPS, helps[id] + 1);
+  saveHelps(helps);
+  return helps;
+}
+
+/** L'ajuda que toca regalar un dia (va canviant). */
+export const giftOf = (day: string) => HELP_IDS[Math.abs(daysBetween('2026-01-01', day)) % HELP_IDS.length]!;
+
+/** El regal del dia: la primera vegada que s'obre el camí cada dia, una ajuda. Torna quina, o null si ja s'ha donat. */
+export function dailyGift(now: Date): HelpId | null {
+  const helps = readHelps();
+  const today = dayKey(now);
+  if (helps.gift === today) return null;
+  const id = giftOf(today);
+  // El primer dia ja es tenen les de sortida: el regal comença l'endemà.
+  const first = helps.gift === undefined && localStorage.getItem(HELPS_KEY) === null;
+  helps.gift = today;
+  if (!first) helps[id] = Math.min(MAX_HELPS, helps[id] + 1);
+  saveHelps(helps);
+  return first ? null : id;
+}
+
+/* ---------- Elements ja presentats ---------- */
+
+export function readSeen(): Set<string> {
+  const raw = readJson(SEEN_KEY);
+  return new Set(Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : []);
+}
+
+export function markSeen(ids: readonly string[]): void {
+  const seen = readSeen();
+  for (const id of ids) seen.add(id);
+  writeJson(SEEN_KEY, [...seen]);
+}
 
 /** Les estrelles de cada nivell superat (la millor vegada), per al camí. */
 export function readStars(): Record<number, number> {
@@ -114,8 +241,8 @@ function parseStats(raw: unknown): GameStats {
   return { lines: n(s.lines), dice: n(s.dice), maxChain: n(s.maxChain), bestMove: n(s.bestMove), pieces: n(s.pieces) };
 }
 
-const SPECIALS = ['comodi', 'bomba', 'fletxaH', 'fletxaV', 'llamp', 'numero', 'pinzell', 'remoli', 'doble', 'clepsidra', 'camaleo', 'compte'];
-const OBSTACLES = ['bloc', 'caixa', 'molsa', 'ou', 'cofre', 'gerro', 'clau', 'cadenat'];
+const SPECIALS = ['comodi', 'bomba', 'fletxaH', 'fletxaV', 'llamp', 'numero', 'pinzell', 'remoli', 'doble', 'clepsidra', 'camaleo', 'compte', 'bombeta'];
+const OBSTACLES = ['bloc', 'caixa', 'molsa', 'ou', 'cofre', 'gerro', 'clau', 'cadenat', 'estrella'];
 const CELL_KINDS = ['daurada', 'bruta', 'mirall', 'portal', 'cinta', 'font', 'teranyina'];
 
 function isPiece(value: unknown, numbers = MAX_NUMBER): value is Piece {
@@ -220,10 +347,10 @@ export function saveGame(game: SavedGame): void {
   }
 }
 
-/** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, estrelles, partida i so). */
+/** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, estrelles, dies, ajudes, elements vistos, partida i so). */
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
   } catch {
     // Res.
   }

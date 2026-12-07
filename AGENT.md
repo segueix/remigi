@@ -4604,3 +4604,15 @@ emet el seu so), `npm run build` i `e2e/remicrack.spec.ts`.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`cami.test.ts`), `npm run build` i
 `e2e/remicrack.spec.ts` (camí, nivell tancat, tornar al camí; escriptori i mòbil).
+
+### RemiCrack: Nadal (bombetes i estrella), presentació dels elements, ajudes i 10 nivells al dia ✅ Feta (2026-12-07)
+
+- [x] Al desembre, tots els nivells porten bombetes de l'arbre (fan de qualsevol fitxa del seu color) i una
+      estrella de Nadal per partida (un raig hi passa: esclata tot el tauler; no té cap altra utilitat). Calibrades.
+- [x] Revisats els 32 elements: dibuix nou (medalló de les especials, pedra, caixa reforçada, cadena, portal,
+      mirall…) i una presentació a pantalla completa (què és, com funciona, consell) la primera vegada que surten.
+- [x] Ajudes: martell, intercanvi lliure i +3 moviments; 2 de cada, una de regal cada dia i una per cada ★★★.
+- [x] De sortida, 10 nivells, i 10 de nous cada dia (tanca al camí).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nadal.test.ts`), `npm run build` i
+`e2e/remicrack.spec.ts` (presentació, ajudes, nivells per dia; escriptori i mòbil).
