@@ -11194,9 +11194,17 @@ button.amb-icona {
   inset: 0;
   z-index: 6;
   border-radius: 1rem;
-  background: radial-gradient(circle, rgb(255 251 214 / 0.95), rgb(253 224 71 / 0.5) 45%, transparent 75%);
+  background: radial-gradient(circle, rgb(255 251 214 / 0.55), rgb(253 224 71 / 0.28) 45%, transparent 75%);
   pointer-events: none;
-  animation: rc-esclat-estrella 1.1s ease-out both;
+  /* Comença quan l'estrella esclata i dura mentre l'ona travessa el tauler. */
+  animation: rc-esclat-estrella 2.4s ease-out var(--rc-estrella-retard, 0ms) both;
+}
+
+/* Amb l'estrella, cada peça esclata més a poc a poc, amb una llum daurada. */
+.remicrack-embolcall[data-estrella] .remicrack-cel.esclata > * {
+  animation-duration: 0.9s;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1);
+  filter: drop-shadow(0 0 6px rgb(253 224 71 / 0.9));
 }
 
 @keyframes rc-esclat-estrella {
