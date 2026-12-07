@@ -455,10 +455,42 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
     començar un capítol (tema de fons nou) i un batec quan queden 3, 2 i 1
     moviments.
 
+## El camí dels nivells
+
+RemiCrack s'obre pel camí (`RemiCrackMapa.tsx`, `remicrack/cami.ts`): un mapa
+que puja sense fi, del punt de sortida (un arbre gran amb regals; no es veu
+mai el cel) cap amunt.
+
+- Cada nivell és un número fet amb fitxes del Remigi, amb el color i el símbol
+  de cada valor (vermell triangle, blau cercle, taronja rombe, negre quadrat).
+  Es fan servir fitxes de l'1 al 13: 101 = 10 + 1; un 0 que no es pot enganxar
+  va sol (100 = 10 + 0).
+- Només es pot jugar el nivell que toca; els fets es poden repetir i els de
+  més amunt surten apagats, amb un cadenat. Després de superar un nivell, el
+  botó «Camí: nivell N» torna al mapa: les estrelles hi surten i el personatge
+  camina fins al nivell nou. Les estrelles de cada nivell es desen.
+- Terres: canvien cada 30 nivells (tres capítols), en aquest ordre: el prat,
+  la taula de joc, l'arxipèlag, el bosc, el poble, el desert i els cims.
+  Després, combinacions (el terra d'una i els objectes de dues), sense repetir
+  mai el terra d'abans. Cada capítol de la terra fa servir una variant, i el
+  primer capítol d'una terra nova comença amb una franja de l'anterior.
+- Al costat del camí hi surten objectes de la terra (arbres, cartes, daus,
+  barques, cases…). La trena que uneix els nivells té dos fils de colors que
+  canvien a cada capítol; la part per jugar és grisa.
+- Nadal: tot el desembre, neu (i gel a l'aigua), un 42 % d'objectes nadalencs
+  (avets, regals, bastons, ninots de neu, garlandes), trena vermella i verda,
+  barret al personatge i neu que cau.
+- La llum segueix l'hora del jugador (nit, alba, matí, migdia, tarda, posta,
+  vespre) i es posa al dia cada minut; de nit s'encenen els fanals.
+- A dalt a la dreta, «RemiCrack» en lletres blanques rodones; a l'ordinador es
+  veu més terra als costats del camí.
+
 ## Desat
 
 - `remigi:remicrack`: nivell, grau, intents fallats seguits, millor puntuació i
   les estrelles de les darreres 5 partides (0 si es va perdre).
+- `remigi:remicrack:estrelles`: les estrelles de cada nivell superat (la
+  millor vegada), per al camí.
 - `remigi:remicrack:partida`: la partida a mitges (es reprèn en pausa), amb la
   màscara (files de «1» i «0»), el rang de números, el nivell, la família, el
   nom, la versió del generador i les caselles especials (daurades, portals,
@@ -472,6 +504,9 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   daus, cadena, peces noves, tauler nou), amb proves a `remicrack.test.ts`.
 - `apps/web/src/remicrack/fons.ts`: el generador de fons, amb proves a
   `fons.test.ts`; `screens/RemiCrackFons.tsx` el dibuixa.
+- `apps/web/src/remicrack/cami.ts`: el camí (terres, objectes, trena, Nadal i
+  llum de l'hora), amb proves a `cami.test.ts`; `screens/RemiCrackMapa.tsx` el
+  dibuixa i fa els números amb fitxes.
 - `apps/web/src/remicrack/so.ts`: els efectes sonors i el so de cada element.
 - `apps/web/src/remicrack/elements.ts`: els 30 elements, la selecció per
   nivell, la col·locació i els factors de l'objectiu, amb proves a

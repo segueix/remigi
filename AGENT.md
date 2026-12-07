@@ -4593,3 +4593,14 @@ nivells 1–120, la forma canvia a cada nivell), `npm run build` i `e2e/remicrac
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`fons.test.ts`; `elements.test.ts`: cada element
 emet el seu so), `npm run build` i `e2e/remicrack.spec.ts`.
+
+### RemiCrack: el camí dels nivells, amb Nadal al desembre ✅ Feta (2026-12-07)
+
+- [x] RemiCrack s'obre pel camí (`cami.ts`, `RemiCrackMapa.tsx`): infinit, terra nova cada 30 nivells (set terres
+      i després combinacions), objectes al costat del camí, trena de dos fils de colors i llum de l'hora real.
+- [x] Números amb fitxes del Remigi (color i símbol; 101 = 10 + 1). Només es juga el nivell que toca; en
+      superar-lo es torna al camí, que marca les estrelles (`remigi:remicrack:estrelles`).
+- [x] Al desembre, estil nevat de Nadal. «RemiCrack» blanc a dalt a la dreta; mòbil i ordinador.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`cami.test.ts`), `npm run build` i
+`e2e/remicrack.spec.ts` (camí, nivell tancat, tornar al camí; escriptori i mòbil).
