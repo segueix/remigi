@@ -3,7 +3,7 @@
  * millor puntuació) i la partida a mitges, per reprendre-la si l'app es tanca.
  */
 import { COLORS } from '@remigi/core';
-import { MAX_NUMBER, SIZE, fullMask, type Grid, type Mask, type Piece, type Rng } from './remicrack';
+import { MAX_NUMBER, SIZE, emptyCells, fullMask, type Cell, type Cells, type Grid, type Mask, type Piece, type Rng } from './remicrack';
 import { START_PROGRESS, type Progress } from './dificultat';
 import { FAMILY_NUMBERS, maskToRows, rowsToMask, type Family } from './nivells';
 
@@ -60,6 +60,8 @@ export interface SavedGame {
   family?: Family;
   name?: string;
   version?: number;
+  /** Les caselles especials (daurades, brutes, miralls…). Les partides d'abans dels elements no en tenen. */
+  cells?: Cells;
 }
 
 /** Les dades de la partida que es mostren al voltant del tauler. */
@@ -84,14 +86,46 @@ function parseStats(raw: unknown): GameStats {
   return { lines: n(s.lines), dice: n(s.dice), maxChain: n(s.maxChain), bestMove: n(s.bestMove), pieces: n(s.pieces) };
 }
 
+const SPECIALS = ['comodi', 'bomba', 'fletxaH', 'fletxaV', 'llamp', 'numero', 'pinzell', 'remoli', 'doble', 'clepsidra', 'camaleo', 'compte'];
+const OBSTACLES = ['bloc', 'caixa', 'molsa', 'ou', 'cofre', 'gerro', 'clau', 'cadenat'];
+const CELL_KINDS = ['daurada', 'bruta', 'mirall', 'portal', 'cinta', 'font', 'teranyina'];
+
 function isPiece(value: unknown, numbers = MAX_NUMBER): value is Piece {
   if (!value || typeof value !== 'object') return false;
   const p = value as Record<string, unknown>;
   const inRange = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= max;
+  const optional = (v: unknown, ok: (x: unknown) => boolean) => v === undefined || ok(v);
   if (typeof p.id !== 'string') return false;
   // Els daus sempre tenen sis cares; les fitxes, el rang del nivell.
-  if (p.kind === 'die') return inRange(p.face, MAX_NUMBER);
-  return p.kind === 'tile' && (COLORS as readonly unknown[]).includes(p.color) && inRange(p.value, numbers);
+  if (p.kind === 'die') return inRange(p.face, MAX_NUMBER) && optional(p.trucat, (v) => typeof v === 'boolean');
+  if (OBSTACLES.includes(p.kind as string)) return optional(p.hp, (v) => inRange(v, 3));
+  return (
+    p.kind === 'tile' &&
+    (COLORS as readonly unknown[]).includes(p.color) &&
+    inRange(p.value, numbers) &&
+    optional(p.special, (v) => SPECIALS.includes(v as string)) &&
+    optional(p.count, (v) => inRange(v, 20)) &&
+    optional(p.guard, (v) => v === 'gel' || v === 'cadena') &&
+    optional(p.hidden, (v) => typeof v === 'boolean')
+  );
+}
+
+function parseCells(raw: unknown): Cells | null {
+  if (raw === undefined) return emptyCells();
+  if (!Array.isArray(raw) || raw.length !== SIZE) return null;
+  const cells = emptyCells();
+  for (let r = 0; r < SIZE; r++) {
+    const row = raw[r] as unknown;
+    if (!Array.isArray(row) || row.length !== SIZE) return null;
+    for (let c = 0; c < SIZE; c++) {
+      const cell = row[c] as Record<string, unknown> | null;
+      if (cell === null) continue;
+      if (!cell || !CELL_KINDS.includes(cell.kind as string)) return null;
+      if (cell.n !== undefined && !(Number.isInteger(cell.n) && (cell.n as number) >= 0 && (cell.n as number) < 4)) return null;
+      cells[r]![c] = { kind: cell.kind, ...(cell.n !== undefined ? { n: cell.n } : {}) } as Cell;
+    }
+  }
+  return cells;
 }
 
 const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
@@ -114,6 +148,8 @@ export function parseGame(raw: unknown): SavedGame | null {
       if (mask[r]![c] ? !isPiece(row[c], numbers as number) : row[c] !== null) return null;
     }
   }
+  const cells = parseCells(g.cells);
+  if (!cells) return null;
   const rng = g.rng as Record<string, unknown> | undefined;
   if (!rng || !isCount(rng.s) || !isCount(rng.n)) return null;
   if (!isCount(g.score) || !isCount(g.movesLeft) || !isCount(g.target) || !isCount(g.moves)) return null;
@@ -134,6 +170,7 @@ export function parseGame(raw: unknown): SavedGame | null {
     ...(typeof g.family === 'string' && g.family in FAMILY_NUMBERS ? { family: g.family as Family } : {}),
     ...(typeof g.name === 'string' && g.name.length <= 40 ? { name: g.name } : {}),
     ...(isCount(g.version) ? { version: g.version } : {}),
+    ...(g.cells !== undefined ? { cells } : {}),
   };
 }
 

@@ -223,20 +223,19 @@ describe('dificultat adaptativa', () => {
 
   it('sense replà: quan l’objectiu toca sostre, cada cop menys moviments (fins a 16)', () => {
     expect(movesFor(0)).toBe(20);
-    expect(movesFor(25)).toBe(20);
-    expect(movesFor(26)).toBe(19);
-    expect(movesFor(32)).toBe(18);
+    expect(movesFor(23)).toBe(20);
+    expect(movesFor(24)).toBe(19);
+    expect(movesFor(30)).toBe(18);
     expect(movesFor(200)).toBe(16);
     for (let step = 1; step < 80; step++) expect(movesFor(step)).toBeLessThanOrEqual(movesFor(step - 1));
   });
 
-  it('pistes: 3 als primers nivells, cada cop menys, i cap a partir del grau 12', () => {
-    expect(hintsFor(0)).toBe(3);
-    expect(hintsFor(4)).toBe(2);
-    expect(hintsFor(8)).toBe(1);
-    expect(hintsFor(12)).toBe(0);
+  it('pistes: 2 als primers nivells, després 1, i cap a partir del grau 8', () => {
+    expect(hintsFor(0)).toBe(2);
+    expect(hintsFor(4)).toBe(1);
+    expect(hintsFor(8)).toBe(0);
     expect(hintsFor(40)).toBe(0);
-    expect(levelParams(0).hints).toBe(3);
+    expect(levelParams(0).hints).toBe(2);
   });
 
   it('l’objectiu no baixa mai en pujar de grau', () => {

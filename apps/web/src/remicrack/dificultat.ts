@@ -1,22 +1,21 @@
 /**
  * La dificultat de RemiCrack s'adapta al jugador, nivell a nivell:
  *
- * - Un «grau» (`step`) mou tres palanques alhora: l'objectiu de punts, l'ajuda
- *   de les peces noves (quantes surten encaixant amb les veïnes) i, si cal,
- *   moviments de més.
- * - Passar un nivell puja el grau (+1: l'objectiu, un 5 % més amunt, i una mica
- *   menys d'ajuda); no passar-lo el baixa (−1,4: un 7 % més avall). Després de
- *   dos intents fallats seguits, 2 moviments de més. Cap salt no passa del 8 %.
- * - L'objectiu sempre queda per sota del que fa un jugador automàtic senzill
- *   amb aquella ajuda (vegeu `BOT_MEAN`): és assolible jugant bé, sense haver
- *   de ser perfecte.
+ * - Un «grau» (`step`) mou les palanques alhora: l'ajuda de les peces noves
+ *   (quantes surten encaixant amb les veïnes), la fracció del que fa un
+ *   jugador automàtic que cal fer (l'objectiu) i, al final, els moviments.
+ * - L'objectiu és una fracció (del 22 % al 45 %) del que fa de mitjana un
+ *   jugador automàtic senzill amb aquella ajuda (`BOT_MEAN`): és assolible
+ *   jugant bé, sense haver de ser perfecte, i no baixa mai en pujar de grau.
  *
  * - Cada família de formes (`nivells.ts`) multiplica l'objectiu per un factor
- *   (`FAMILY_FACTOR`): les formes que donen menys punts el tenen més baix.
+ *   (`FAMILY_FACTOR`): les formes que donen menys punts el tenen més baix. I
+ *   els elements del nivell (`elements.ts`), pel seu (`elementsFactor`).
  *
  * Calibratge: `remicrack.test.ts`, `calibratge.test.ts` (i `docs/REMICRACK.md`).
  */
 import type { Family } from './nivells';
+import { elementsFactor, type ElementId } from './elements';
 
 /** Moviments de cada nivell. */
 export const BASE_MOVES = 20;
@@ -35,17 +34,14 @@ export const RHYTHM_STEP = 0.4;
 export const RECENT = 5;
 export const WIN_RATE_HIGH = 0.85;
 export const WIN_RATE_LOW = 0.6;
-/** Cada grau, l'objectiu creix un 5 %. */
-export const GROWTH = 1.05;
-
 /**
  * Punts de mitjana en 20 moviments d'un jugador automàtic que tria a l'atzar
  * entre les jugades que combinen (un jugador poc expert), segons l'ajuda de
- * les peces noves. Simulació de 24 partides per valor (desembre del 2026,
- * amb el multiplicador de cadena de Fibonacci i més daus després de les
- * cadenes). Les puntuacions tenen una cua molt llarga (alguna partida passa
- * dels 100.000), per això el sostre de l'objectiu és només una fracció petita
- * de la mitjana (`MAX_SHARE`).
+ * les peces noves, al quadrat de 9×9 de referència. Simulació de 24 partides
+ * per valor (desembre del 2026, amb el multiplicador de cadena de Fibonacci i
+ * més daus després de les cadenes). Les puntuacions tenen una cua molt llarga
+ * (alguna partida passa dels 100.000), per això l'objectiu és només una
+ * fracció de la mitjana.
  */
 export const BOT_MEAN: readonly (readonly [help: number, points: number])[] = [
   [0, 58400],
@@ -54,18 +50,19 @@ export const BOT_MEAN: readonly (readonly [help: number, points: number])[] = [
   [0.15, 139400],
 ];
 
-/** L'objectiu del primer nivell (grau 0): gairebé tothom el passa. */
-export const BASE_TARGET = 6000;
 /**
- * L'objectiu no passa mai d'aquesta fracció del que fa el jugador automàtic
- * sense ajuda: unes 20.400. Simulat: amb 20.000 i sense ajuda, el jugador a
- * l'atzar passa 21 de 24 nivells (el mateix 87 % que abans amb 10.200).
+ * La fracció del que fa el jugador automàtic que cal fer: el 32 % al grau 0
+ * i el 55 % a partir del grau 24 (`SHARE_STEPS`). Abans de començar a
+ * jugar més difícil (desembre del 2026), el primer nivell demanava el 4 % i
+ * el sostre, el 35 %: es passava tot amb facilitat.
  */
-export const MAX_SHARE = 0.35;
+export const START_SHARE = 0.32;
+export const MAX_SHARE = 0.55;
+export const SHARE_STEPS = 24;
 
-/** L'ajuda: del 15 % al primer nivell fins a cap ajuda al grau 30. */
+/** L'ajuda: del 10 % al primer nivell fins a cap ajuda al grau 20. */
 export function helpFor(step: number): number {
-  return Math.max(0, 0.15 - 0.005 * step);
+  return Math.max(0, 0.1 - 0.005 * step);
 }
 
 /** Interpola la taula del jugador automàtic per a una ajuda. */
@@ -81,6 +78,15 @@ export function botMean(help: number): number {
 }
 
 const round10 = (n: number) => Math.round(n / 10) * 10;
+
+const rawTarget = (step: number) => (START_SHARE + (MAX_SHARE - START_SHARE) * Math.min(1, step / SHARE_STEPS)) * botMean(helpFor(step));
+
+/** L'objectiu del quadrat de 9×9 de referència a un grau: no baixa mai en pujar de grau. */
+export function baseTarget(step: number): number {
+  let best = rawTarget(step);
+  for (let k = 0; k < step; k++) best = Math.max(best, rawTarget(k));
+  return best;
+}
 
 /**
  * El ritme en dents de serra: a cada tanda de sis nivells, el cinquè és
@@ -111,15 +117,15 @@ export interface LevelParams {
  * grau 12. Allà depèn només de l'habilitat.
  */
 export function hintsFor(step: number): number {
-  return Math.max(0, 3 - Math.floor(step / 4));
+  return Math.max(0, 2 - Math.floor(step / 4));
 }
 
 /**
- * Sense replà: quan l'objectiu ja és al sostre (cap al grau 26), cada 6 graus
+ * Sense replà: quan l'objectiu ja és al sostre (grau 24), cada 6 graus
  * hi ha un moviment menys, fins a 16.
  */
 export function movesFor(step: number): number {
-  return BASE_MOVES - (step < 26 ? 0 : Math.min(4, 1 + Math.floor((step - 26) / 6)));
+  return BASE_MOVES - (step < SHARE_STEPS ? 0 : Math.min(4, 1 + Math.floor((step - SHARE_STEPS) / 6)));
 }
 
 /**
@@ -156,19 +162,13 @@ export const FAMILY_FACTOR: Record<Family, number> = {
  * fallats seguits donen 3 moviments de més; el tercer, a més, un objectiu un
  * 20 % més baix: ningú no es queda encallat.
  */
-export function levelParams(step: number, fails = 0, family?: Family, level?: number): LevelParams {
+export function levelParams(step: number, fails = 0, family?: Family, level?: number, elements: readonly ElementId[] = []): LevelParams {
   const help = helpFor(step);
   const moves = movesFor(step) + (fails >= 2 ? EXTRA_MOVES : 0);
-  /*
-   * Sostre: la fracció del que fa el jugador automàtic sense cap ajuda (el cas
-   * més difícil), perquè l'objectiu no baixi mai en pujar de grau. Més enllà,
-   * la dificultat la posen l'ajuda, que va minvant, i els moviments.
-   */
-  const reachable = botMean(0) * MAX_SHARE;
-  const base = Math.min(BASE_TARGET * Math.pow(GROWTH, step), reachable);
   const rhythm = level ? rhythmOf(level) : 'normal';
-  const factor = (family ? FAMILY_FACTOR[family] : 1) * RHYTHM_FACTOR[rhythm] * (fails >= 3 ? 0.8 : 1);
-  return { target: round10(base * factor), moves, help, hints: hintsFor(step), rhythm };
+  const factor =
+    (family ? FAMILY_FACTOR[family] : 1) * RHYTHM_FACTOR[rhythm] * elementsFactor(elements) * (fails >= 3 ? 0.8 : 1);
+  return { target: round10(baseTarget(step) * factor), moves, help, hints: hintsFor(step), rhythm };
 }
 
 /** El progrés del jugador a RemiCrack (es desa a l'aparell). */

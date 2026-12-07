@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ColorShape } from '../components/TileView';
+import { BackIcon, FlameIcon, HelpIcon, HintIcon, LeafIcon, NextIcon, ReplayIcon, ResetIcon, SpeakerIcon, StatsIcon } from '../components/icons';
 import { holdUpdates } from '../pwa/updates';
 import {
   MAX_NUMBER,
@@ -8,18 +9,24 @@ import {
   activeRuns,
   createRng,
   isActive,
+  linked,
   moveKind,
   playMove,
   scoringMoves,
   starsFor,
   swapped,
+  emptyCells,
+  type Cell,
+  type Cells,
   type ClearStep,
   type Grid,
   type Mask,
   type Piece,
   type Pos,
   type Rng,
+  type TilePiece,
 } from '../remicrack/remicrack';
+import { ELEMENTS, spawnExtras, type ElementId } from '../remicrack/elements';
 import { afterLevel, levelParams, type Progress, type Rhythm } from '../remicrack/dificultat';
 import { NO_STATS, clearGame, loadGame, readProgress, resetAll, saveGame, saveProgress, type GameStats, type SavedGame } from '../remicrack/desat';
 import {
@@ -71,6 +78,8 @@ interface State {
   /** La forma del tauler, el nom i el rang de números. */
   layout: Layout;
   grid: Grid;
+  /** Les caselles especials (daurades, brutes, miralls, portals…). */
+  cells: Cells;
   rng: Rng;
   score: number;
   movesLeft: number;
@@ -137,14 +146,15 @@ function newGame(progress: Progress, level = progress.level): State {
   const replay = level < progress.level;
   // Repetir un nivell ja superat es fa amb la dificultat d'ara, sense els moviments de més dels intents fallats.
   const shape = levelLayout(level);
-  const params = levelParams(progress.step, replay ? 0 : progress.fails, shape.family, level);
   const rng = createRng(Math.floor(Math.random() * 2 ** 31));
-  const { grid, layout } = createLevelBoard(shape, rng);
+  const { grid, cells, layout } = createLevelBoard(shape, rng);
+  const params = levelParams(progress.step, replay ? 0 : progress.fails, layout.family, level, layout.elements);
   return {
     phase: 'ready',
     level,
     layout,
     grid,
+    cells,
     rng,
     score: 0,
     movesLeft: params.moves,
@@ -181,12 +191,13 @@ function initialState(progress: Progress): State {
   const saved = loadGame();
   if (!saved) return newGame(progress);
   const level = saved.level ?? progress.level;
-  const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, ...rest } = saved;
+  const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, cells: _cells, ...rest } = saved;
   return {
     ...newGame(progress, level),
     ...rest,
     level,
     layout: savedLayout(saved, level),
+    cells: saved.cells ?? emptyCells(),
     levelHints: levelParams(progress.step, progress.fails).hints,
     rhythm: 'normal',
     phase: 'paused',
@@ -239,7 +250,7 @@ function clearTimeline(step: ClearStep, mask: Mask) {
   // El que no és de cap línia (la creu de la construcció, els daus junts) esclata al final.
   const clearing = new Map<string, number>();
   for (const p of step.removed) clearing.set(key(p), delays.get(key(p)) ?? last);
-  const total = Math.max(0, ...clearing.values()) + EXPLODE_MS;
+  const total = clearing.size ? Math.max(0, ...clearing.values()) + EXPLODE_MS : 0;
   return { clearing, rays, total };
 }
 
@@ -271,22 +282,217 @@ function RollingDie({ from, to, dx, dy }: { from: number; to: number; dx: number
   );
 }
 
-/** Una fitxa del Remigi amb el fons del seu color, el número gran en blanc i el símbol a la cantonada. */
-function PieceView({ piece }: { piece: Piece }) {
-  if (piece.kind === 'die') return <DieFace face={piece.face} />;
+/** Petites icones de les fitxes especials (traç, com les de l'app). */
+const SPECIAL_MARK: Partial<Record<NonNullable<TilePiece['special']>, string>> = {
+  fletxaH: '↔',
+  fletxaV: '↕',
+  doble: '×2',
+};
+
+function SpecialMark({ special }: { special: NonNullable<TilePiece['special']> }) {
+  const text = SPECIAL_MARK[special];
+  if (text) return <span className="rc-marca">{text}</span>;
+  const paths: Partial<Record<NonNullable<TilePiece['special']>, React.ReactNode>> = {
+    bomba: (
+      <>
+        <circle cx="11" cy="14" r="6.5" />
+        <path d="M15.5 9.5l2.5-2.5" />
+        <path d="M18 4v2M20 6h-2M19.6 4.4l-1.2 1.2" />
+      </>
+    ),
+    llamp: <path d="M13.5 3 6 13.5h5.5L10 21l8-11h-5.5Z" />,
+    pinzell: (
+      <>
+        <path d="M14 4.5 19.5 10l-7 7-5.5-5.5Z" />
+        <path d="M7 11.5c-2 0-3.5 1.5-3.5 4 0 1.8-1 2.8-1 2.8s4.5.7 6.5-1.3" />
+      </>
+    ),
+    remoli: <path d="M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6 8 8 0 0 1 8-8" />,
+    clepsidra: (
+      <>
+        <path d="M6.5 3.5h11M6.5 20.5h11" />
+        <path d="M7.5 3.5c0 5 9 5 9 8.5s-9 3.5-9 8.5M16.5 3.5c0 5-9 5-9 8.5s9 3.5 9 8.5" />
+      </>
+    ),
+  };
+  const path = paths[special];
+  if (!path) return null;
   return (
-    <span className={`rc-fitxa rc-${piece.color}`}>
-      <span className="rc-num">{piece.value}</span>
-      <ColorShape color={piece.color} />
+    <svg className="rc-marca rc-marca-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {path}
+    </svg>
+  );
+}
+
+/** Les peces que no són fitxes ni daus: dibuixades amb SVG, en el mateix estil. */
+function ObstacleView({ piece }: { piece: Extract<Piece, { kind: 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat' }> }) {
+  const hp = piece.hp ?? 1;
+  const draw: Record<typeof piece.kind, React.ReactNode> = {
+    bloc: null,
+    molsa: null,
+    caixa: hp > 1 ? <path d="M4 9h16M4 15h16" /> : <path d="M5 5l14 14M19 5 5 19" />,
+    ou: hp > 1 ? null : <path d="M8 11l2.5 2 2-3 2.5 2.5" />,
+    cofre: (
+      <>
+        <path d="M4 10h16v9H4z" />
+        <path d="M4 10a8 5 0 0 1 16 0" />
+        <rect x="10.5" y="12" width="3" height="3.5" rx="0.6" />
+      </>
+    ),
+    gerro: <path d="M9 3.5h6M10 3.5v3c-3.5 1.5-5 4.5-5 7.5 0 3.5 3 6.5 7 6.5s7-3 7-6.5c0-3-1.5-6-5-7.5v-3" />,
+    clau: (
+      <>
+        <circle cx="8" cy="8" r="4" />
+        <path d="M11 11l8.5 8.5M16 16l2-2M18.5 18.5l2-2" />
+      </>
+    ),
+    cadenat: (
+      <>
+        <rect x="5" y="10.5" width="14" height="10" rx="2" />
+        <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+        <path d="M12 14.5v2.5" />
+      </>
+    ),
+  };
+  return (
+    <span className={`rc-obstacle rc-${piece.kind}`} data-cops={piece.kind === 'cofre' || piece.kind === 'caixa' || piece.kind === 'ou' ? hp : undefined}>
+      {draw[piece.kind] && (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {draw[piece.kind]}
+        </svg>
+      )}
+      {piece.kind === 'cofre' && <span className="rc-cops">{hp}</span>}
     </span>
   );
 }
 
-function label(piece: Piece | null): string {
-  if (!piece) return 'Buida';
-  if (piece.kind === 'die') return `Dau ${piece.face}`;
-  const colors = { red: 'vermell', blue: 'blau', black: 'negre', orange: 'groc' } as const;
-  return `${piece.value} ${colors[piece.color]}`;
+/** Una fitxa del Remigi amb el fons del seu color, el número gran en blanc i el símbol a la cantonada; i els daus i els elements. */
+function PieceView({ piece }: { piece: Piece }) {
+  if (piece.kind === 'die') return <DieFace face={piece.face} className={piece.trucat ? 'rc-trucat' : undefined} />;
+  if (piece.kind !== 'tile') return <ObstacleView piece={piece} />;
+  if (piece.hidden)
+    return (
+      <span className="rc-fitxa rc-tapada">
+        <span className="rc-num">?</span>
+      </span>
+    );
+  const wild = piece.special === 'comodi';
+  const cls = ['rc-fitxa', wild ? 'rc-comodi' : `rc-${piece.color}`, piece.special && `rc-esp-${piece.special}`, piece.guard && `rc-${piece.guard}`]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <span className={cls}>
+      <span className="rc-num">{wild ? '✦' : piece.value}</span>
+      {!wild && <ColorShape color={piece.color} />}
+      {piece.special && piece.special !== 'comodi' && piece.special !== 'camaleo' && piece.special !== 'numero' && piece.special !== 'compte' && (
+        <SpecialMark special={piece.special} />
+      )}
+      {piece.special === 'compte' && <span className="rc-compte">{piece.count}</span>}
+    </span>
+  );
+}
+
+const COLOR_NAMES = { red: 'vermell', blue: 'blau', black: 'negre', orange: 'groc' } as const;
+const OBSTACLE_NAMES = { bloc: 'Bloc gris', caixa: 'Caixa', molsa: 'Molsa', ou: 'Ou', cofre: 'Cofre', gerro: 'Gerro', clau: 'Clau', cadenat: 'Cadenat' } as const;
+const SPECIAL_NAMES: Record<NonNullable<TilePiece['special']>, string> = {
+  comodi: 'comodí',
+  bomba: 'bomba',
+  fletxaH: 'fletxa de fila',
+  fletxaV: 'fletxa de columna',
+  llamp: 'llamp',
+  numero: 'número daurat',
+  pinzell: 'pinzell',
+  remoli: 'remolí',
+  doble: '×2',
+  clepsidra: 'clepsidra',
+  camaleo: 'camaleó',
+  compte: 'compte enrere',
+};
+
+function label(piece: Piece | null, cell?: Cell | null): string {
+  const where = cell ? ` (${ELEMENT_CELL_NAMES[cell.kind]})` : '';
+  if (!piece) return `Buida${where}`;
+  if (piece.kind === 'die') return `Dau ${piece.face}${piece.trucat ? ' trucat' : ''}${where}`;
+  if (piece.kind !== 'tile') return `${OBSTACLE_NAMES[piece.kind]}${where}`;
+  if (piece.hidden) return `Fitxa tapada${where}`;
+  if (piece.special === 'comodi') return `Comodí${where}`;
+  const extra = [piece.special && SPECIAL_NAMES[piece.special], piece.special === 'compte' && `${piece.count}`, piece.guard].filter(Boolean);
+  return `${piece.value} ${COLOR_NAMES[piece.color]}${extra.length ? `, ${extra.join(', ')}` : ''}${where}`;
+}
+
+const ELEMENT_CELL_NAMES: Record<Cell['kind'], string> = {
+  daurada: 'casella daurada',
+  bruta: 'rajola bruta',
+  mirall: 'mirall',
+  portal: 'portal',
+  cinta: 'cinta',
+  font: 'font de daus',
+  teranyina: 'teranyina',
+};
+
+/** La mostra d'un element (a l'entrada del nivell i a l'ajuda). */
+const SAMPLE: Record<ElementId, { piece?: Piece; cell?: Cell['kind'] }> = {
+  bloc: { piece: { id: 's', kind: 'bloc' } },
+  caixa: { piece: { id: 's', kind: 'caixa', hp: 1 } },
+  caixa2: { piece: { id: 's', kind: 'caixa', hp: 2 } },
+  gel: { piece: { id: 's', kind: 'tile', color: 'blue', value: 3, guard: 'gel' } },
+  cadena: { piece: { id: 's', kind: 'tile', color: 'red', value: 4, guard: 'cadena' } },
+  molsa: { piece: { id: 's', kind: 'molsa' } },
+  teranyina: { piece: { id: 's', kind: 'tile', color: 'black', value: 2 }, cell: 'teranyina' },
+  compte: { piece: { id: 's', kind: 'tile', color: 'orange', value: 5, special: 'compte', count: 9 } },
+  tapada: { piece: { id: 's', kind: 'tile', color: 'red', value: 1, hidden: true } },
+  camaleo: { piece: { id: 's', kind: 'tile', color: 'blue', value: 2, special: 'camaleo' } },
+  comodi: { piece: { id: 's', kind: 'tile', color: 'red', value: 1, special: 'comodi' } },
+  bomba: { piece: { id: 's', kind: 'tile', color: 'black', value: 3, special: 'bomba' } },
+  fletxa: { piece: { id: 's', kind: 'tile', color: 'orange', value: 4, special: 'fletxaH' } },
+  llamp: { piece: { id: 's', kind: 'tile', color: 'blue', value: 5, special: 'llamp' } },
+  numero: { piece: { id: 's', kind: 'tile', color: 'red', value: 6, special: 'numero' } },
+  pinzell: { piece: { id: 's', kind: 'tile', color: 'orange', value: 2, special: 'pinzell' } },
+  remoli: { piece: { id: 's', kind: 'tile', color: 'black', value: 1, special: 'remoli' } },
+  doble: { piece: { id: 's', kind: 'tile', color: 'blue', value: 4, special: 'doble' } },
+  trucat: { piece: { id: 's', kind: 'die', face: 5, trucat: true } },
+  ou: { piece: { id: 's', kind: 'ou', hp: 2 } },
+  daurada: { piece: { id: 's', kind: 'tile', color: 'red', value: 3 }, cell: 'daurada' },
+  bruta: { piece: { id: 's', kind: 'tile', color: 'blue', value: 1 }, cell: 'bruta' },
+  mirall: { cell: 'mirall' },
+  portal: { cell: 'portal' },
+  cinta: { cell: 'cinta' },
+  font: { cell: 'font' },
+  clepsidra: { piece: { id: 's', kind: 'tile', color: 'orange', value: 3, special: 'clepsidra' } },
+  gerro: { piece: { id: 's', kind: 'gerro' } },
+  clau: { piece: { id: 's', kind: 'clau' } },
+  cofre: { piece: { id: 's', kind: 'cofre', hp: 3 } },
+};
+
+function ElementSample({ id }: { id: ElementId }) {
+  const { piece, cell } = SAMPLE[id];
+  return (
+    <span className="rc-mostra" aria-hidden="true">
+      {piece && <PieceView piece={piece} />}
+      {cell && <span className={`rc-casella rc-casella-${cell}`} />}
+    </span>
+  );
+}
+
+/** Els elements d'un nivell: el nou, amb l'explicació; els altres, amb el nom (i l'explicació a l'ajuda). */
+function ElementList({ ids, intro, full }: { ids: readonly ElementId[]; intro: ElementId | null; full?: boolean }) {
+  if (!ids.length) return null;
+  return (
+    <ul className="rc-elements">
+      {ids.map((id) => (
+        <li key={id} className={id === intro ? 'rc-nou' : undefined}>
+          <ElementSample id={id} />
+          <span>
+            <strong>
+              {ELEMENTS[id].name}
+              {id === intro && <em> · Nou!</em>}
+            </strong>
+            {(full || id === intro) && <small>{ELEMENTS[id].text}</small>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function Dada({ label: name, value }: { label: string; value: string | number }) {
@@ -411,7 +617,7 @@ export function RemiCrackScreen({ onHome }: Props) {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const pointer = useRef<{ pos: Pos; x: number; y: number } | null>(null);
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */
-  const pending = useRef<{ grid: Grid; score: number; stats: GameStats } | null>(null);
+  const pending = useRef<{ grid: Grid; cells: Cells; score: number; movesLeft: number; stats: GameStats } | null>(null);
   const s = state.current;
 
   const later = (fn: () => void, ms: number) => {
@@ -424,9 +630,10 @@ export function RemiCrackScreen({ onHome }: Props) {
     const end = c.phase === 'animating' ? pending.current : null;
     saveGame({
       grid: end?.grid ?? c.grid,
+      cells: end?.cells ?? c.cells,
       rng: c.rng,
       score: end?.score ?? c.score,
-      movesLeft: c.movesLeft,
+      movesLeft: end?.movesLeft ?? c.movesLeft,
       target: c.target,
       moves: c.moves,
       help: c.help,
@@ -486,7 +693,7 @@ export function RemiCrackScreen({ onHome }: Props) {
       const c = state.current;
       if (c.phase !== 'playing') return;
       const mask = c.layout.mask;
-      const kind = moveKind(c.grid, a, b, mask);
+      const kind = moveKind(c.grid, a, b, mask, c.cells);
       if (kind === 'invalid') {
         if (isActive(mask, b) && c.grid[b.row]?.[b.col]) refuse(a, b);
         else {
@@ -500,7 +707,13 @@ export function RemiCrackScreen({ onHome }: Props) {
       if (used >= c.moves / 2 && c.score < ((c.target * used) / c.moves) * 0.8) c.help = Math.min(0.45, c.help + 0.05);
       const pa = c.grid[a.row]![a.col]!;
       const pb = c.grid[b.row]![b.col]!;
-      const result = playMove(c.grid, a, b, c.rng, { help: c.help, mask, numbers: c.layout.numbers });
+      const result = playMove(c.grid, a, b, c.rng, {
+        help: c.help,
+        mask,
+        numbers: c.layout.numbers,
+        cells: c.cells,
+        extras: spawnExtras(c.layout.elements),
+      });
       c.movesLeft -= 1;
       c.selected = null;
       c.hint = null;
@@ -508,6 +721,8 @@ export function RemiCrackScreen({ onHome }: Props) {
       c.stats = { ...c.stats, bestMove: Math.max(c.stats.bestMove, result.points) };
       pending.current = {
         grid: result.grid,
+        cells: result.cells ?? c.cells,
+        movesLeft: Math.max(0, c.movesLeft + result.moves),
         score: c.score + result.points,
         stats: result.steps.reduce(
           (st, step) => ({
@@ -576,9 +791,18 @@ export function RemiCrackScreen({ onHome }: Props) {
           c.chain = step.chain;
           c.clearing = new Map([...timeline.clearing].map(([k, d]) => [k, d * speed]));
           c.lines = timeline.rays.map((l) => ({ ...l, delay: l.delay * speed }));
-          c.banner = `+${fmt(step.points)}${step.multiplier > 1 ? ` · ×${fmtMult(step.multiplier)}` : ''}${
-            step.dice > 0 ? ` · ${step.dice === 1 ? '1 dau' : `${step.dice} daus`}` : ''
-          }${step.construction ? ' · creu!' : ''}`;
+          const extra = [
+            step.moves && step.moves > 0 && `+${step.moves} moviments`,
+            step.label,
+          ].filter(Boolean);
+          c.banner =
+            step.points > 0
+              ? `+${fmt(step.points)}${step.multiplier > 1 ? ` · ×${fmtMult(step.multiplier)}` : ''}${
+                  step.dice > 0 ? ` · ${step.dice === 1 ? '1 dau' : `${step.dice} daus`}` : ''
+                }${step.construction ? ' · creu!' : ''}${extra.length ? ` · ${extra.join(' · ')}` : ''}`
+              : extra.length
+                ? extra.join(' · ')
+                : null;
           for (const l of c.lines) sfx.ray(l.delay / 1000);
           const dice = new Set(step.diceAt.map(key));
           for (const [k, d] of c.clearing) (dice.has(k) ? sfx.boom : sfx.pop)(d / 1000);
@@ -594,6 +818,8 @@ export function RemiCrackScreen({ onHome }: Props) {
           c.clearing = new Map();
           c.lines = [];
           c.grid = step.grid;
+          if (step.cells) c.cells = step.cells;
+          if (step.moves) c.movesLeft = Math.max(0, c.movesLeft + step.moves);
           c.fresh = new Set(step.grid.flatMap((row) => row.flatMap((p) => (p && !before.has(p.id) ? [p.id] : []))));
           c.score += step.points;
           c.stats = {
@@ -614,6 +840,8 @@ export function RemiCrackScreen({ onHome }: Props) {
 
       later(() => {
         c.grid = result.grid;
+        c.cells = pending.current?.cells ?? c.cells;
+        c.movesLeft = pending.current?.movesLeft ?? c.movesLeft;
         c.score = pending.current?.score ?? c.score;
         c.stats = pending.current?.stats ?? c.stats;
         pending.current = null;
@@ -675,7 +903,7 @@ export function RemiCrackScreen({ onHome }: Props) {
   const askHint = () => {
     const c = state.current;
     if (c.phase !== 'playing' || c.hint || c.hintsLeft <= 0) return;
-    const moves = scoringMoves(c.grid, c.layout.mask);
+    const moves = scoringMoves(c.grid, c.layout.mask, c.cells);
     if (!moves.length) return;
     c.hint = moves[Math.floor(Math.random() * moves.length)]!;
     c.hintsLeft -= 1;
@@ -735,7 +963,7 @@ export function RemiCrackScreen({ onHome }: Props) {
       return;
     }
     const sel = c.selected;
-    if (sel && Math.abs(sel.row - from.pos.row) + Math.abs(sel.col - from.pos.col) === 1) {
+    if (sel && linked(sel, from.pos, c.cells)) {
       play(sel, from.pos);
     } else {
       c.selected = sel && sel.row === from.pos.row && sel.col === from.pos.col ? null : from.pos;
@@ -777,7 +1005,7 @@ export function RemiCrackScreen({ onHome }: Props) {
       <div className="rc-columna">
         <header className="rc-cap">
           <button type="button" className="rc-boto-rodo" aria-label="Inici" onClick={onHome}>
-            ←
+            <BackIcon />
           </button>
           <div className="rc-titol">
             <h2>{title}</h2>
@@ -793,10 +1021,10 @@ export function RemiCrackScreen({ onHome }: Props) {
             aria-pressed={help}
             onClick={() => setHelp((h) => !h)}
           >
-            ?
+            <HelpIcon />
           </button>
           <button type="button" className="rc-boto-rodo rc-so" aria-label="Efectes sonors" aria-pressed={sound} onClick={toggleSound}>
-            {sound ? '🔊' : '🔇'}
+            <SpeakerIcon off={!sound} />
           </button>
         </header>
 
@@ -899,7 +1127,7 @@ export function RemiCrackScreen({ onHome }: Props) {
                     data-fila={r}
                     data-col={c}
                     role="gridcell"
-                    aria-label={label(piece)}
+                    aria-label={label(piece, s.cells[r]![c])}
                     aria-selected={sel}
                   >
                     {piece &&
@@ -911,6 +1139,27 @@ export function RemiCrackScreen({ onHome }: Props) {
                   </div>
                 );
               }),
+            )}
+            {/* Les caselles especials, damunt de les peces (no reben tocs). */}
+            {s.cells.slice(0, size).flatMap((row, r) =>
+              row.slice(0, size).flatMap((cell, c) =>
+                cell && mask[r]![c]
+                  ? [
+                      <span
+                        key={`casella-${r},${c}`}
+                        className={`rc-casella rc-casella-${cell.kind}`}
+                        data-n={cell.kind === 'font' ? 4 - (cell.n ?? 0) : undefined}
+                        style={
+                          {
+                            top: `calc(var(--rc-marge) + var(--rc-cel) * ${r})`,
+                            left: `calc(var(--rc-marge) + var(--rc-cel) * ${c})`,
+                          } as React.CSSProperties
+                        }
+                        aria-hidden="true"
+                      />,
+                    ]
+                  : [],
+              ),
             )}
             {/* Els raigs, només damunt dels trams actius de cada línia (un buit no s'il·lumina). */}
             {s.lines.flatMap(({ id, delay, origin, byDie }) => {
@@ -946,16 +1195,20 @@ export function RemiCrackScreen({ onHome }: Props) {
 
           {s.phase === 'ready' && !help && (
             <div className="remicrack-capa rc-capa-entrada">
-              <div className="rc-targeta">
+              <div className={s.layout.elements.length ? 'rc-targeta rc-amb-elements' : 'rc-targeta'}>
                 <p className="rc-capitol-nom">
                   Capítol {s.layout.chapter} · {chapterName(s.layout.chapter)}
                 </p>
                 <h3>{title}</h3>
                 {s.rhythm !== 'normal' && s.level >= progress.level && (
-                  <p className={`rc-ritme rc-ritme-${s.rhythm}`}>{s.rhythm === 'dificil' ? '🔥 Nivell difícil' : '🌿 Nivell de descans'}</p>
+                  <p className={`rc-ritme rc-ritme-${s.rhythm}`}>
+                    {s.rhythm === 'dificil' ? <FlameIcon /> : <LeafIcon />}
+                    {s.rhythm === 'dificil' ? 'Nivell difícil' : 'Nivell de descans'}
+                  </p>
                 )}
-                <Capitol level={s.level} />
+                {!s.layout.elements.length && <Capitol level={s.level} />}
                 <Silueta mask={mask} />
+                <ElementList ids={s.layout.elements} intro={s.layout.intro} />
                 <p className="rc-entrada-objectiu">
                   Fes <strong>{fmt(s.target)} punts</strong> en <strong>{s.moves} moviments</strong>
                 </p>
@@ -996,7 +1249,8 @@ export function RemiCrackScreen({ onHome }: Props) {
                   {s.phase === 'won' && nextLayout && (
                     <button type="button" className="rc-boto-gran rc-seguent" onClick={() => prepare(nextLevel)}>
                       <Silueta mask={nextLayout.mask} className="rc-silueta-boto" />
-                      <span>Nivell {nextLevel} ▶</span>
+                      <span>Nivell {nextLevel}</span>
+                      <NextIcon />
                     </button>
                   )}
                   <button
@@ -1004,7 +1258,8 @@ export function RemiCrackScreen({ onHome }: Props) {
                     className={s.phase === 'won' ? 'rc-boto-gran rc-repeteix rc-boto-blanc' : 'rc-boto-gran rc-repeteix'}
                     onClick={() => prepare(s.level)}
                   >
-                    ↻ Torna a jugar
+                    <ReplayIcon />
+                    Torna a jugar
                   </button>
                 </div>
               </div>
@@ -1015,6 +1270,12 @@ export function RemiCrackScreen({ onHome }: Props) {
               <div className="rc-targeta rc-ajuda">
                 <h3>Com es juga</h3>
                 <Regles target={s.target} moves={s.moves} numbers={s.layout.numbers} />
+                {s.layout.elements.length > 0 && (
+                  <>
+                    <h4>En aquest nivell</h4>
+                    <ElementList ids={s.layout.elements} intro={null} full />
+                  </>
+                )}
                 <button type="button" className="rc-boto-gran" onClick={() => setHelp(false)}>
                   Entesos
                 </button>
@@ -1032,7 +1293,8 @@ export function RemiCrackScreen({ onHome }: Props) {
                   </div>
                 ) : (
                   <button type="button" className="rc-zero-boto" onClick={() => setConfirmReset(true)}>
-                    ⟲ Començar de zero
+                    <ResetIcon />
+                    Començar de zero
                   </button>
                 )}
               </div>
@@ -1042,7 +1304,10 @@ export function RemiCrackScreen({ onHome }: Props) {
 
         <div className="rc-peu">
           <details className="rc-detalls">
-            <summary>📊 Dades</summary>
+            <summary>
+              <StatsIcon />
+              Dades
+            </summary>
             <div className="rc-estadistiques">
               <Dada label="Línies" value={s.stats.lines} />
               <Dada label="Daus esclatats" value={s.stats.dice} />
@@ -1058,7 +1323,7 @@ export function RemiCrackScreen({ onHome }: Props) {
             onClick={askHint}
             disabled={s.phase !== 'playing' || s.hintsLeft <= 0 || s.hint !== null}
           >
-            {s.levelHints > 0 && s.hintsLeft > 0 && <span aria-hidden="true">💡 </span>}
+            {s.levelHints > 0 && s.hintsLeft > 0 && <HintIcon />}
             {s.levelHints === 0
               ? 'Sense pistes'
               : s.hintsLeft > 0

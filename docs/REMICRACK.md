@@ -162,15 +162,34 @@ al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
   del 85 %, cada victòria puja 0,4 més; si menys del 60 %, cada derrota baixa
   0,4 més.
 - **Dents de serra**: de cada sis nivells, el cinquè és difícil (objectiu
-  ×1,1, «🔥 Nivell difícil» a l'entrada) i el sisè, de descans (×0,85,
-  «🌿 Nivell de descans»).
+  ×1,1, «Nivell difícil» amb una flama a l'entrada) i el sisè, de descans (×0,85,
+  «Nivell de descans», amb una fulla).
 - **Ningú no s'encalla**: dos intents fallats seguits donen 3 moviments de
   més; el tercer, a més, un objectiu un 20 % més baix.
-- L'objectiu va de 6.000 punts (grau 0, ajuda 15 %) fins a unes 20.400 (grau
-  25) per el factor de la forma, i no passa mai del 35 % del que fa de mitjana
-  un jugador que tria a l'atzar sense ajuda. Més enllà, la dificultat la posa
-  l'ajuda, que baixa fins a 0, i **sense replà**: a partir del grau 26, cada
-  6 graus un moviment menys, fins a 16.
+- **Més difícil des del primer nivell** (desembre del 2026): l'objectiu és
+  una fracció de la mitjana del jugador automàtic per a l'ajuda d'aquell grau
+  (`BOT_MEAN`): el 32 % al grau 0 i fins al 55 % al grau 24, per el factor de
+  la forma i el dels elements del nivell. L'ajuda de les peces noves baixa del
+  10 % (grau 0) a cap (grau 20). L'objectiu no baixa mai en pujar de grau.
+  Abans (versió publicada) el grau 0 demanava el 4 % i el sostre, el 35 %:
+  es passava tot amb facilitat.
+- **Sense replà**: a partir del grau 24, un moviment menys cada 6 graus, fins
+  a 16.
+- Pistes: 2 als graus 0–3, 1 als graus 4–7 i cap a partir del 8.
+- Corba mesurada (30 partides per punt i jugador; quadrat, pont i escala):
+
+  | Grau | Moviments | Passa (robots) | ★★★ (robots) | Amb el 22–45 %: passa / ★★★ |
+  |---|---|---|---|---|
+  | 0 | 20 | 83–100 % | 53–70 % | 96–100 % / 72–84 % |
+  | 8 | 20 | 73–100 % | 47–63 % | 90–100 % / 66–80 % |
+  | 12 | 20 | 70–93 % | 10–53 % | 82–100 % / 46–72 % |
+  | 20 | 20 | 67–87 % | 23–43 % | 82–96 % / 42–58 % |
+  | 24 | 19 | 70–87 % | 23–53 % | 76–94 % / 34–52 % |
+  | 36 | 17 | 57–80 % | 13–40 % | 76–92 % / 22–44 % |
+
+  Els robots juguen pitjor que una persona (un tria a l'atzar entre les
+  jugades que combinen; l'altre, la que fa més línies): per a una persona,
+  els percentatges són més alts.
 - Ajuda discreta: a partir de mitja partida, si vas per sota del 80 % del
   ritme necessari, les peces noves encaixen una mica més.
 - Repetir un nivell ja superat no canvia res, només el rècord.
@@ -256,6 +275,92 @@ cadenes fan que la darrera jugada passi sovint de l'objectiu i les 2 o 3
 estrelles són a l'abast. Un augment de daus més gran (fins al 12–20 %)
 feia cadenes interminables (milions de punts) i es va descartar.
 
+## Elements (generador v3)
+
+Trenta elements (`remicrack/elements.ts`) que fan que cada nivell sigui
+diferent. Les regles generals no canvien: un element especial només actua
+quan forma part del trio o l'escala (o, si no combina, quan el toca un raig o
+una combinació al costat).
+
+| Grup | Element | Què fa |
+|---|---|---|
+| Obstacle | Bloc gris | No cau, no es mou ni combina. Només el trenca un raig. |
+| Obstacle | Caixa | Cau i no combina. Es trenca amb una combinació al costat o un raig. |
+| Obstacle | Caixa reforçada | Com la caixa, però li calen dos cops. |
+| Obstacle | Gel | La fitxa combina però no es pot moure. El primer raig trenca el gel. |
+| Obstacle | Cadena | La fitxa no es mou ni cau. S'allibera amb una combinació al costat o un raig. |
+| Obstacle | Molsa | Si en un moviment no la toques, s'escampa a una fitxa veïna. |
+| Obstacle | Teranyina | La peça que hi és queda enganxada fins que l'esborres. |
+| Obstacle | Compte enrere | Si arriba a zero, esclata i perds 3 moviments. |
+| Obstacle | Fitxa tapada | No se'n veu el color ni el número fins que hi ha una combinació al costat. |
+| Obstacle | Camaleó | Canvia de color a cada moviment. |
+| Ajuda | Comodí | Fa de qualsevol color i número; en una combinació esborra les dues diagonals. |
+| Ajuda | Bomba | En una combinació, esborra el quadrat de 3×3. |
+| Ajuda | Fletxa | En una combinació, esborra tota la fila (↔) o la columna (↕). |
+| Ajuda | Llamp de color | En una combinació, esborra totes les fitxes del seu color. |
+| Ajuda | Número daurat | En una combinació, esborra totes les fitxes amb el seu número. |
+| Ajuda | Pinzell | En una combinació, pinta del seu color les fitxes veïnes. |
+| Ajuda | Remolí | En una combinació, barreja les peces del voltant. |
+| Ajuda | Fitxa ×2 | En una combinació, dobla els punts d'aquell pas. |
+| Ajuda | Dau trucat | Quan esclata, esborra la fila i la columna, en creu. |
+| Ajuda | Ou | No combina; amb dos cops es trenca i en surt un comodí. |
+| Casella | Casella daurada | Les combinacions que hi passen valen el doble. |
+| Casella | Rajola bruta | Es neteja esborrant-hi una peça: +100 punts. |
+| Casella | Mirall | Un raig que hi passa esborra també la perpendicular. |
+| Casella | Portals | Les peces dels dos portals es poden intercanviar com si fossin veïnes. |
+| Casella | Cinta transportadora | A cada moviment, les peces de la fila avancen una casella. |
+| Casella | Font de daus | Cada 4 moviments, la fitxa que hi ha es converteix en un dau. |
+| Objectiu | Clepsidra | Si l'esborres, +2 moviments. |
+| Objectiu | Gerro | No combina; fes-lo baixar fins a baix de tot: +500 punts. |
+| Objectiu | Clau i cadenats | Fes baixar la clau fins a baix: obre tots els cadenats (+100 cada un). |
+| Objectiu | Cofre | Amb tres cops s'obre: en surten un comodí i dos daus. |
+
+Simplificacions respecte de la proposta: els portals no teletransporten
+peces, només fan veïnes les dues caselles; els objectius (gerro, rajoles,
+clau) donen punts en lloc de ser obligatoris per passar el nivell.
+
+### Com apareixen
+
+- **Introducció** (nivells 4–93): el nivell 4 introdueix el primer element i,
+  a partir d'allà, un de nou cada 3 nivells (el darrer, el cofre, al 91).
+  L'ordre alterna els que costen i els que ajuden. El nivell que l'introdueix
+  el porta **sol** (amb el mínim de peces i la targeta «Nou!» a l'entrada);
+  els dos següents hi afegeixen un i dos dels ja coneguts, triats a l'atzar.
+- **Quan ja hi són tots** (a partir del nivell 94): una **baralla** de les 30
+  remenada a cada volta de 10 nivells, 3 per nivell. Tots surten igual de
+  sovint, cap no es repeteix dins d'una volta ni entre el darrer nivell d'una
+  volta i el primer de la següent. Amb 18 formes en voltes remenades, les
+  variants i les posicions a l'atzar de cada partida, una mateixa combinació
+  de forma i elements no torna gairebé mai.
+- **Màxims**: 3 elements per nivell i 14 peces especials al tauler alhora
+  (`MAX_ELEMENTS`); les que entren per dalt durant la partida (comodí, bomba,
+  caixa…) tenen probabilitats petites i respecten el límit.
+- Tot és reproduïble a partir del número de nivell i de la versió del
+  generador (v3); les formes segueixen la seqüència de la v2. Si un element
+  no hi cap (60 intents), el nivell es juga sense.
+- L'entrada del nivell mostra els elements amb la seva icona; l'ajuda (?) en
+  té la llista completa.
+
+### Calibratge dels elements (desembre del 2026)
+
+Cada element sol, al quadrat del nivell 1 i al grau 12, 50 partides per
+jugador automàtic: la mediana de punts en vegades la del nivell sense
+elements (28.111). L'objectiu del nivell es multiplica per aquesta relació
+esmorteïda (relació^0,85, arrodonida a 0,05; `TARGET_EFFECT`), i el producte
+dels elements d'un nivell queda entre 0,75 i 2,5.
+
+| Element | Relació | Factor | | Element | Relació | Factor |
+|---|---|---|---|---|---|---|
+| mirall | 2,91 | 2,5 | | gerro | 1,30 | 1,25 |
+| comodí | 2,43 | 2,1 | | teranyina | 1,17 | 1,15 |
+| cinta | 1,74 | 1,6 | | número | 1,07 | 1,05 |
+| font | 1,57 | 1,45 | | llamp | 1,05 | 1,05 |
+| daurada | 1,56 | 1,45 | | bomba | 0,92 | 0,95 |
+| cofre | 1,38 | 1,3 | | clau | 0,93 | 0,95 |
+| clepsidra | 1,38 | 1,3 | | molsa | 0,91 | 0,9 |
+| trucat | 1,37 | 1,3 | | remolí | 0,89 | 0,9 |
+| ou | 1,36 | 1,3 | | la resta | 0,96–1,06 | 1 |
+
 ## Pantalla i pistes
 
 - El tauler mana. A dalt, una capçalera compacta: ← inici, «Nivell 12 · El
@@ -268,7 +373,10 @@ feia cadenes interminables (milions de punts) i es va descartar.
 - El tauler és una **safata** que ressegueix les caselles actives: una capa
   quieta sota les peces, amb escaquer, contorn clar i ombra (ombres
   encadenades, calculades una sola vegada).
-- A baix, a l'abast del polze: «📊 Dades» (les sis estadístiques, desplegables)
+- Icones de l'aplicació (`components/icons.tsx`), no emojis: tornar, ajuda,
+  altaveu (ratllat sense so), pista, dades, nivell següent, tornar a jugar,
+  començar de zero, flama i fulla.
+- A baix, a l'abast del polze: «Dades» (les sis estadístiques, desplegables)
   i la **Pista**.
 - **Entrada del nivell**: «Nivell 12 · El pont», el capítol, la silueta,
   l'objectiu, els moviments, el rang de números i les pistes.
@@ -279,8 +387,8 @@ feia cadenes interminables (milions de punts) i es va descartar.
   (4,2 s, només l'opacitat d'una capa), en una onada en diagonal. No ho fa amb
   «reduir el moviment».
 - **Pistes**: el joc no en dona mai sol. El botó «Pista» marca una jugada
-  que combina; n'hi ha 3 per nivell als primers graus i una menys cada 4
-  graus (`hintsFor`): a partir del grau 12 no n'hi ha. Les que queden es
+  que combina; n'hi ha 2 per nivell als graus 0–3, 1 als graus 4–7 i cap a
+  partir del grau 8 (`hintsFor`). Les que queden es
   desen amb la partida.
 
 ## Animacions, estrelles i so
@@ -324,7 +432,8 @@ feia cadenes interminables (milions de punts) i es va descartar.
   les estrelles de les darreres 5 partides (0 si es va perdre).
 - `remigi:remicrack:partida`: la partida a mitges (es reprèn en pausa), amb la
   màscara (files de «1» i «0»), el rang de números, el nivell, la família, el
-  nom i la versió del generador. Si es tanca a mitja cascada, es desa el final
+  nom, la versió del generador i les caselles especials (daurades, portals,
+  cinta…). Si es tanca a mitja cascada, es desa el final
   de la jugada i l'estat aleatori d'aquell moment.
 - Mentre es juga, una publicació nova no recarrega la pàgina.
 
@@ -332,6 +441,9 @@ feia cadenes interminables (milions de punts) i es va descartar.
 
 - `apps/web/src/remicrack/remicrack.ts`: regles pures (combinacions, línies,
   daus, cadena, peces noves, tauler nou), amb proves a `remicrack.test.ts`.
+- `apps/web/src/remicrack/elements.ts`: els 30 elements, la selecció per
+  nivell, la col·locació i els factors de l'objectiu, amb proves a
+  `elements.test.ts`.
 - `apps/web/src/remicrack/nivells.ts`: famílies de formes, selecció per nivell,
   validació i reserva, amb proves a `nivells.test.ts` (generació reproduïble,
   gravetat per trams, raigs a través dels buits, represa durant una cascada,

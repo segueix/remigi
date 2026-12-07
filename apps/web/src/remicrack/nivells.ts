@@ -19,10 +19,31 @@
  *
  * Regles i calibratge: `docs/REMICRACK.md`.
  */
-import { MAX_NUMBER, SIZE, countActive, createBoard, createRng, fullMask, nextRandom, type Grid, type Mask, type Rng } from './remicrack';
+import {
+  MAX_NUMBER,
+  SIZE,
+  countActive,
+  createBoard,
+  createRng,
+  emptyCells,
+  fullMask,
+  nextRandom,
+  scoringMoves,
+  type Cells,
+  type Grid,
+  type Mask,
+  type Rng,
+} from './remicrack';
+import { introducedAt, levelElements, placeElements, type ElementId } from './elements';
 
-/** La versió del generador. Si canvien les formes o la selecció, puja (les partides desades conserven la seva forma). */
-export const GENERATOR_VERSION = 2;
+/**
+ * La versió del generador. Si canvien les formes o la selecció, puja (les
+ * partides desades conserven la seva forma). La 3 afegeix els elements
+ * (`elements.ts`); les formes són les mateixes que a la 2.
+ */
+export const GENERATOR_VERSION = 3;
+/** La versió de la tria de formes: la 3 fa servir les mateixes formes que la 2. */
+const shapeVersion = (version: number) => Math.min(version, 2);
 
 /** La mida de les formes: 8×8. */
 export const BOARD = 8;
@@ -81,6 +102,10 @@ export interface Layout {
   numbers: number;
   /** És la forma de reserva (la triada no era vàlida). */
   reserve?: boolean;
+  /** Els elements del nivell (obstacles, peces que ajuden, caselles, objectius). */
+  elements: ElementId[];
+  /** L'element que s'estrena en aquest nivell, si n'hi ha. */
+  intro: ElementId | null;
 }
 
 /* ---------- Atzar del nivell ---------- */
@@ -186,8 +211,8 @@ function familyOf(level: number, version: number): Family {
   if (level <= N) return SHAPE_ORDER[level - 1]!;
   const round = Math.floor((level - 1) / N);
   const index = (level - 1) % N;
-  const cards = deck(round, version);
-  const last = round === 1 ? SHAPE_ORDER[N - 1]! : deck(round - 1, version)[N - 1]!;
+  const cards = deck(round, shapeVersion(version));
+  const last = round === 1 ? SHAPE_ORDER[N - 1]! : deck(round - 1, shapeVersion(version))[N - 1]!;
   // Si la primera coincidiria amb la darrera de la volta anterior, s'intercanvia amb la segona.
   if (cards[0] === last) [cards[0], cards[1]] = [cards[1]!, cards[0]!];
   return cards[index]!;
@@ -196,7 +221,7 @@ function familyOf(level: number, version: number): Family {
 /** La variant d'un nivell: a partir de la segona volta, a vegades com en un mirall o capgirada. */
 function variantOf(level: number, version: number, salt = 0): { mirror: boolean; flip: boolean } {
   if (level <= N) return { mirror: false, flip: false };
-  const rng = seededRng(version, level, 100 + salt);
+  const rng = seededRng(shapeVersion(version), level, 100 + salt);
   return { mirror: nextRandom(rng) < 0.5, flip: nextRandom(rng) < 0.25 };
 }
 
@@ -212,6 +237,8 @@ function buildLayout(level: number, version: number, family: Family, mirror = fa
     mask: buildMask(family, mirror, flip),
     numbers: SHAPES[family].numbers,
     ...(reserve ? { reserve } : {}),
+    elements: levelElements(level, version),
+    intro: introducedAt(level, version),
   };
 }
 
@@ -244,20 +271,29 @@ export function reserveLayout(level: number, version = GENERATOR_VERSION): Layou
 
 /** La forma de les partides antigues (sense màscara): el quadrat de 9×9 i fitxes de l'1 al 6. */
 export function legacyLayout(level: number): Layout {
-  return { ...buildLayout(Math.max(1, Math.floor(level)), 0, 'quadrat'), name: 'Tauler obert', mask: fullMask(), numbers: MAX_NUMBER };
+  return { ...buildLayout(Math.max(1, Math.floor(level)), 0, 'quadrat'), name: 'Tauler obert', mask: fullMask(), numbers: MAX_NUMBER, elements: [], intro: null };
 }
 
 /**
  * El tauler d'un nivell: dins de la seva forma, amb el seu rang de números,
- * sense combinacions fetes i amb almenys tres jugades que puntuen. Si no se'n
- * pot fer cap en un nombre limitat d'intents, la forma de reserva.
+ * els seus elements (posats a l'atzar de la partida), sense combinacions fetes
+ * i amb almenys tres jugades que puntuen. Si no se'n pot fer cap en un nombre
+ * limitat d'intents, la forma de reserva.
  */
-export function createLevelBoard(layout: Layout, rng: Rng): { grid: Grid; layout: Layout } {
+export function createLevelBoard(layout: Layout, rng: Rng): { grid: Grid; cells: Cells; layout: Layout } {
   try {
-    return { grid: createBoard(rng, { mask: layout.mask, numbers: layout.numbers, minMoves: 3, attempts: 300 }), layout };
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const grid = createBoard(rng, { mask: layout.mask, numbers: layout.numbers, minMoves: 3, attempts: 300 });
+      const cells = emptyCells();
+      if (!layout.elements.length) return { grid, cells, layout };
+      if (placeElements(grid, cells, layout.mask, layout.elements, rng, layout.numbers, layout.intro) && scoringMoves(grid, layout.mask, cells).length >= 3)
+        return { grid, cells, layout };
+    }
+    // Si els elements no hi caben, el nivell es juga sense.
+    return { grid: createBoard(rng, { mask: layout.mask, numbers: layout.numbers, minMoves: 3, attempts: 300 }), cells: emptyCells(), layout: { ...layout, elements: [], intro: null } };
   } catch {
     const reserve = reserveLayout(layout.level, layout.version);
-    return { grid: createBoard(rng, { mask: reserve.mask, numbers: reserve.numbers, minMoves: 3 }), layout: reserve };
+    return { grid: createBoard(rng, { mask: reserve.mask, numbers: reserve.numbers, minMoves: 3 }), cells: emptyCells(), layout: { ...reserve, elements: [], intro: null } };
   }
 }
 
@@ -266,7 +302,8 @@ export function createLevelBoard(layout: Layout, rng: Rng): { grid: Grid; layout
 const CHAPTER_NAMES = ['Primeres formes', 'Ponts i finestres', 'Terrasses al vent', 'La vall dels daus', 'Nit de corones'];
 
 export function chapterName(chapter: number): string {
-  return CHAPTER_NAMES[chapter - 1] ?? `Capítol ${chapter}`;
+  // Els noms es reprenen, com les paletes.
+  return CHAPTER_NAMES[(chapter - 1) % CHAPTER_NAMES.length]!;
 }
 
 /** Paletes de fons dels capítols (es reprenen cíclicament). */
