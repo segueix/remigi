@@ -43,57 +43,74 @@ té una forma pròpia (vegeu *Nivells i formes*).
 
 ## Nivells i formes
 
-La graella és de 9×9 com a molt, amb una **màscara** de caselles actives
-independent de les peces (`remicrack/nivells.ts`). Del número de nivell i de
-la versió del generador (`GENERATOR_VERSION`) surten, de manera reproduïble, el
-capítol, la família de forma, els seus paràmetres i el rang de números. No hi
-ha cap fitxer per pantalla.
+El tauler és de **8×8** (el motor treballa en una graella de 9×9 amb la
+darrera fila i la darrera columna sempre buides; la pantalla només en mostra
+8×8). Una **màscara** de caselles actives, independent de les peces
+(`remicrack/nivells.ts`), dona la forma de cada nivell. Del número de nivell i
+de la versió del generador (`GENERATOR_VERSION = 2`) surten, de manera
+reproduïble, la forma, la variant i el rang de números. Les fitxes tenen la
+mateixa mida en totes les formes.
 
+- **Nivells 1–18**: les 18 formes en ordre: el quadrat, l'octàgon, el cercle,
+  la piràmide, el rectangle, el rombe, la creu, la copa, el marc, el pont,
+  l'embut, l'arc, les finestres, la te, el rellotge, la ziga-zaga, l'escaire i
+  l'escala.
+- **A partir del 19**: cada volta de 18 nivells remena les 18 formes (a
+  l'atzar, però reproduïble); la primera d'una volta mai no és la darrera de
+  l'anterior, de manera que **la forma canvia a cada nivell**. Algunes surten
+  en mirall (50 %) o capgirades (25 %); en les formes simètriques no canvia
+  res. En 120 nivells surten 22 siluetes diferents.
 - **Capítols de deu nivells**, cadascun amb la seva paleta de fons (6 paletes
   que es reprenen) i deu posicions marcades a la capçalera.
-- **Capítol 1**: 1–3 tauler obert (aprendre trios, escales i daus); 4–9
-  cantonades retallades i terrasses alternades; 10 «La corona», que celebra el
-  final del capítol.
-- **Nivell 12, «El pont»**: dues ales de tres columnes unides per tres files
-  centrals completes. Un dau portat a una d'aquestes files i activat amb una
-  combinació vertical escombra el pont sencer.
-- **A partir del capítol 2**: posicions parelles, una família oberta (obert,
-  cantonades, terrasses, finestres); senars, una d'estreta (pont, copa/arc,
-  rellotge, creu, passadís); la desena, una corona. Els paràmetres (amplades,
-  profunditats, orientacions compatibles amb la gravetat) surten del nivell. No
-  es repeteix la família de dos nivells abans dins del capítol ni la silueta
-  del nivell anterior (després dels nivells 1–3).
 - **Validació**: forma connectada, prou gran, cada casella activa dins d'un tram
   de 3 o més i trams de 3 en les dues direccions. Si no ho és, s'hi proven
-  altres paràmetres (8 intents) i, si no, la **forma de reserva** (cantonades
-  d'una casella). El tauler inicial es genera amb 300 intents com a molt; si no
-  n'hi ha cap de vàlid, també es fa servir la forma de reserva.
+  altres variants i, si no, la **forma de reserva** (el quadrat). El tauler
+  inicial es genera amb 300 intents com a molt; si no n'hi ha cap de vàlid,
+  també es fa servir la forma de reserva.
 - **Reintentar** un nivell conserva la silueta i reparteix les peces de nou.
   **Reprendre** recupera exactament el tauler i l'estat aleatori desats.
-- **Els daus** són l'únic element mòbil d'aquesta primera versió.
 
-### Rang de números per família
+### Rang de números i objectiu per forma
 
-Cada família defineix de l'1 a quin número van les fitxes de cada color, tant
-les inicials com les que entren després. Com més limita la forma les
-combinacions, menys números, perquè hi hagi jugades per triar:
+Cada forma defineix de l'1 a quin número van les fitxes (les inicials i les
+que entren) i un factor de l'objectiu. El rang surt de les jugades possibles a
+l'inici (8–12 de mitjana; amb menys números, més jugades). El factor és la
+mediana de punts de la forma sense ajuda dividida per la del quadrat de 9×9
+amb què es va calibrar el grau (60 partides, dos jugadors automàtics,
+desembre del 2026):
 
-| Família | Números | Factor de l'objectiu |
-|---|---|---|
-| Obert | 1–6 | ×1 |
-| Cantonades | 1–6 | ×0,85 |
-| Terrasses | 1–5 | ×1,1 |
-| Finestres | 1–5 | ×1,1 |
-| Corona | 1–5 | ×1,1 |
-| Rellotge | 1–5 | ×0,85 |
-| Pont | 1–4 | ×0,9 |
-| Copa / arc | 1–4 | ×1,05 |
-| Creu | 1–4 | ×0,95 |
-| Passadís | 1–4 | ×0,85 |
+| Forma | Números | Jugades a l'inici | Mediana sense ajuda | Factor |
+|---|---|---|---|---|
+| Quadrat 9×9 (referència) | 1–6 | 14,4 | 49.600 | ×1 |
+| Quadrat | 1–6 | 11,3 | 22.400 | ×0,45 |
+| Octàgon | 1–6 | 10,2 | 19.600 | ×0,4 |
+| Cercle | 1–6 | 8,3 | 14.000 | ×0,3 |
+| Piràmide | 1–5 | 8,6 | 14.900 | ×0,3 |
+| Rectangle | 1–5 | 9,6 | 20.800 | ×0,4 |
+| Rombe | 1–4 | 9,0 | 22.600 | ×0,45 |
+| Creu | 1–5 | 9,1 | 19.800 | ×0,4 |
+| Copa | 1–5 | 9,3 | 19.300 | ×0,4 |
+| Marc | 1–4 | 7,4 | 19.500 | ×0,4 |
+| Pont | 1–4 | 10,1 | 32.200 | ×0,65 |
+| Embut | 1–5 | 8,5 | 20.000 | ×0,4 |
+| Arc | 1–5 | 9,3 | 24.800 | ×0,5 |
+| Finestres | 1–4 | 6,8 | 27.100 | ×0,55 |
+| Te | 1–4 | 10,3 | 36.400 | ×0,75 |
+| Rellotge | 1–4 | 12,0 | 59.100 | ×1,2 |
+| Ziga-zaga | 1–4 | 8,2 | 11.600 | ×0,25 |
+| Escaire | 1–4 | 7,8 | 15.200 | ×0,3 |
+| Escala | 1–4 | 7,1 | 7.400 | ×0,15 |
 
-Les partides desades d'abans de les formes (sense màscara) es reprenen al
-quadrat de 9×9 amb l'1–6, amb el nivell, el rècord, les pistes i els moviments
-desats.
+Comprovació amb els factors (sostre, sense ajuda, 60 partides per forma i
+jugador): cada forma es passa entre el 83 % i el 100 % de les vegades (el
+9×9 de referència, el 92 %), i fa ★★★ entre el 52 % i el 75 %; abans del
+factor anaven del 0 % de l'escala al 95 % del rellotge. Cap bloqueig. Els
+jugadors automàtics no aprofiten les pistes ni l'ajuda discreta; el 75–80 %
+de victòries d'una persona el busca l'ajust adaptatiu (moviments i grau).
+
+Les partides desades d'abans de les formes de 8×8 es reprenen amb la màscara
+desada (o el quadrat de 9×9 amb l'1–6 si no en tenien), amb el nivell, el
+rècord, les pistes i els moviments desats.
 
 ## Formes i regles
 
@@ -134,21 +151,35 @@ combinacions fetes i amb jugades).
 
 ## Dificultat adaptativa
 
-Un grau de dificultat (`remicrack/dificultat.ts`) mou l'objectiu i l'ajuda de
-les peces noves (la probabilitat que una peça nova s'assembli a una veïna):
+Un grau de dificultat (`remicrack/dificultat.ts`) mou l'objectiu, l'ajuda de
+les peces noves (la probabilitat que una peça nova s'assembli a una veïna) i,
+al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
+75–80 % de les vegades i sempre tingui ganes de fer el nivell següent:
 
-- Passar un nivell: grau +1 (objectiu un 5 % més alt, una mica menys d'ajuda).
-- No passar-lo: grau −1,4 (un 7 % més baix). Dos intents fallats seguits: 2
-  moviments de més. Cap salt no passa del 8 %.
+- **Guanyar** puja el grau segons les estrelles: ★ +0,6, ★★ +1, ★★★ +1,4.
+  **Perdre** el baixa 1,4.
+- **Ritme de les darreres 5 partides** (a partir de 4): si n'has guanyat més
+  del 85 %, cada victòria puja 0,4 més; si menys del 60 %, cada derrota baixa
+  0,4 més.
+- **Dents de serra**: de cada sis nivells, el cinquè és difícil (objectiu
+  ×1,1, «🔥 Nivell difícil» a l'entrada) i el sisè, de descans (×0,85,
+  «🌿 Nivell de descans»).
+- **Ningú no s'encalla**: dos intents fallats seguits donen 3 moviments de
+  més; el tercer, a més, un objectiu un 20 % més baix.
 - L'objectiu va de 6.000 punts (grau 0, ajuda 15 %) fins a unes 20.400 (grau
-  25), i no passa mai del 35 % del que fa de mitjana un jugador que tria a
-  l'atzar sense ajuda (les puntuacions tenen una cua molt llarga).
-  Més enllà, la dificultat la posa l'ajuda, que baixa fins a 0.
+  25) per el factor de la forma, i no passa mai del 35 % del que fa de mitjana
+  un jugador que tria a l'atzar sense ajuda. Més enllà, la dificultat la posa
+  l'ajuda, que baixa fins a 0, i **sense replà**: a partir del grau 26, cada
+  6 graus un moviment menys, fins a 16.
 - Ajuda discreta: a partir de mitja partida, si vas per sota del 80 % del
-  ritme necessari, les peces noves encaixen una mica més (com a molt +5 punts
-  per jugada, fins al 45 %).
+  ritme necessari, les peces noves encaixen una mica més.
+- Repetir un nivell ja superat no canvia res, només el rècord.
 
-### Calibratge de les formes (simulació, desembre del 2026)
+### Calibratge de les formes de 9×9 (generador v1, històric)
+
+Aquestes formes ja no surten (el generador v2 fa servir les 18 formes de 8×8
+de la taula de dalt), però el quadrat de 9×9 continua sent la referència del
+grau.
 
 `src/remicrack/calibratge.test.ts` (lent; `RC_CALIBRATGE=1 npx vitest run
 src/remicrack/calibratge.test.ts`). Referència, al quadrat de 9×9, 400 inicis
@@ -273,12 +304,13 @@ feia cadenes interminables (milions de punts) i es va descartar.
   explica quan s'acaba el nivell i què val cada moviment que quedi. En
   acabar, el desglossament: punts de les jugades, moviments sobrants × 100,
   total, i què ha faltat per a cada estrella.
-- **Final del nivell**, al mig del tauler: les estrelles guanyades cauen girant
-  una rere l'altra (al compàs del so), els punts i dos botons: «Nivell 13 →»
-  amb la miniatura del tauler següent i el seu nom, i «↻ Repeteix el nivell
-  12» (si no s'ha superat, «↻ Torna-hi · nivell 12»). El desglossament i les
-  estadístiques, a «Resum de la partida». Repetir un nivell ja superat no
-  canvia el nivell ni la dificultat, només el rècord.
+- **Final del nivell**, al mig del tauler, en un plafó daurat: només les
+  estrelles, com als jeroglífics (cauen girant una rere l'altra, al compàs del
+  so), i dos botons: «Nivell N ▶» amb la miniatura de la forma següent i
+  «↻ Torna a jugar». Cap altra informació: els punts i les dades són a la
+  barra i a «Dades».
+- **Començar de zero**, a l'ajuda: amb confirmació, esborra el nivell, la
+  dificultat, el rècord, la partida i la preferència de so.
 - **So** (`remicrack/so.ts`, sintetitzat amb Web Audio, es pot apagar amb el
   botó 🔊): triar, intercanviar, rodar el dau, xoc de daus, jugada no vàlida,
   cada parpelleig del motiu (més agut com més llarga la cadena), cadena, raig
@@ -288,7 +320,8 @@ feia cadenes interminables (milions de punts) i es va descartar.
 
 ## Desat
 
-- `remigi:remicrack`: nivell, grau, intents fallats seguits i millor puntuació.
+- `remigi:remicrack`: nivell, grau, intents fallats seguits, millor puntuació i
+  les estrelles de les darreres 5 partides (0 si es va perdre).
 - `remigi:remicrack:partida`: la partida a mitges (es reprèn en pausa), amb la
   màscara (files de «1» i «0»), el rang de números, el nivell, la família, el
   nom i la versió del generador. Si es tanca a mitja cascada, es desa el final

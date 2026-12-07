@@ -24,7 +24,7 @@ import {
   type Grid,
   type Piece,
 } from './remicrack';
-import { afterLevel, botMean, hintsFor, levelParams, MAX_SHARE, START_PROGRESS } from './dificultat';
+import { afterLevel, botMean, hintsFor, levelParams, MAX_SHARE, movesFor, rhythmOf, START_PROGRESS } from './dificultat';
 import { parseGame } from './desat';
 
 let n = 0;
@@ -190,11 +190,44 @@ describe('dificultat adaptativa', () => {
     expect(p.level).toBe(2);
   });
 
-  it('dos intents fallats seguits donen 2 moviments de més', () => {
+  it('dos intents fallats seguits donen 3 moviments de més; el tercer, un objectiu un 20 % més baix', () => {
     let p = afterLevel(afterLevel({ ...START_PROGRESS, step: 5 }, false, 0), false, 0);
-    expect(levelParams(p.step, p.fails).moves).toBe(22);
+    expect(levelParams(p.step, p.fails).moves).toBe(23);
+    const twoFails = levelParams(p.step, p.fails).target;
+    p = afterLevel(p, false, 0);
+    expect(levelParams(p.step, p.fails).target).toBeLessThan(twoFails * 0.85);
     p = afterLevel(p, true, 9999);
+    expect(p.fails).toBe(0);
     expect(levelParams(p.step, p.fails).moves).toBe(20);
+  });
+
+  it('les estrelles marquen quant puja el grau; el ritme de les darreres partides el corregeix', () => {
+    const base = { ...START_PROGRESS, step: 10 };
+    expect(afterLevel(base, true, 0, 1, 1).step).toBeCloseTo(10.6);
+    expect(afterLevel(base, true, 0, 1, 2).step).toBeCloseTo(11);
+    expect(afterLevel(base, true, 0, 1, 3).step).toBeCloseTo(11.4);
+    expect(afterLevel(base, false, 0).step).toBeCloseTo(8.6);
+    // Guanyant-ho gairebé tot, cada victòria puja més; perdent sovint, cada derrota baixa més.
+    expect(afterLevel({ ...base, recent: [2, 2, 3, 1] }, true, 0, 1, 2).step).toBeCloseTo(11.4);
+    expect(afterLevel({ ...base, recent: [0, 1, 0, 0] }, false, 0).step).toBeCloseTo(8.2);
+    // Només es recorden les cinc darreres.
+    expect(afterLevel({ ...base, recent: [1, 1, 1, 1, 1] }, false, 0).recent).toEqual([1, 1, 1, 1, 0]);
+  });
+
+  it('dents de serra: a cada sis nivells, un de difícil i després un de descans', () => {
+    expect([1, 2, 3, 4, 5, 6, 11, 12].map(rhythmOf)).toEqual(['normal', 'normal', 'normal', 'normal', 'dificil', 'descans', 'dificil', 'descans']);
+    const normal = levelParams(10, 0, 'quadrat', 4).target;
+    expect(levelParams(10, 0, 'quadrat', 5).target).toBeGreaterThan(normal);
+    expect(levelParams(10, 0, 'quadrat', 6).target).toBeLessThan(normal);
+  });
+
+  it('sense replà: quan l’objectiu toca sostre, cada cop menys moviments (fins a 16)', () => {
+    expect(movesFor(0)).toBe(20);
+    expect(movesFor(25)).toBe(20);
+    expect(movesFor(26)).toBe(19);
+    expect(movesFor(32)).toBe(18);
+    expect(movesFor(200)).toBe(16);
+    for (let step = 1; step < 80; step++) expect(movesFor(step)).toBeLessThanOrEqual(movesFor(step - 1));
   });
 
   it('pistes: 3 als primers nivells, cada cop menys, i cap a partir del grau 12', () => {

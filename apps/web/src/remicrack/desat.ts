@@ -20,6 +20,9 @@ export function readProgress(): Progress {
       fails: Math.floor(num(raw.fails, 0, 0)),
       level: Math.floor(num(raw.level, 1, 1)),
       best: Math.floor(num(raw.best, 0, 0)),
+      recent: Array.isArray(raw.recent)
+        ? raw.recent.filter((s): s is number => Number.isInteger(s) && s >= 0 && s <= 3).slice(-5)
+        : [],
     };
   } catch {
     return START_PROGRESS;
@@ -149,6 +152,15 @@ export function saveGame(game: SavedGame): void {
     localStorage.setItem(GAME_KEY, JSON.stringify({ ...game, mask: maskToRows(game.mask) }));
   } catch {
     // Sense espai.
+  }
+}
+
+/** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, partida i so). */
+export function resetAll(): void {
+  try {
+    for (const key of [PROGRESS_KEY, GAME_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
+  } catch {
+    // Res.
   }
 }
 

@@ -8,7 +8,7 @@
  */
 import { describe, it } from 'vitest';
 import { firstMoveReport, gameReport, type Player } from './calibratge';
-import { levelLayout, sameMask, type Family, type Layout } from './nivells';
+import { SHAPE_ORDER, legacyLayout, levelLayout, type Family, type Layout } from './nivells';
 import { fullMask } from './remicrack';
 import { FAMILY_FACTOR, levelParams } from './dificultat';
 
@@ -16,15 +16,11 @@ const on = Boolean(process.env.RC_CALIBRATGE);
 const part = process.env.RC_PART ?? 'tot';
 const pct = (n: number) => `${n.toFixed(1)} %`;
 
-/** Les formes diferents de cada família que surten als nivells 1–100. */
-function shapesByFamily(): Map<Family, Layout[]> {
-  const byFamily = new Map<Family, Layout[]>();
-  for (let level = 1; level <= 100; level++) {
-    const layout = levelLayout(level);
-    const list = byFamily.get(layout.family) ?? [];
-    if (!list.some((l) => sameMask(l.mask, layout.mask))) list.push(layout);
-    byFamily.set(layout.family, list);
-  }
+/** Les 18 formes (la dels nivells 1–18) i, com a referència, el quadrat de 9×9 amb què es va calibrar el grau. */
+function shapesByFamily(): Map<string, Layout[]> {
+  const byFamily = new Map<string, Layout[]>();
+  byFamily.set('quadrat 9×9 (referència)', [legacyLayout(1)]);
+  SHAPE_ORDER.forEach((family, i) => byFamily.set(family, [levelLayout(i + 1)]));
   return byFamily;
 }
 
@@ -78,7 +74,7 @@ describe.skipIf(!on)('calibratge', () => {
           let wins = 0;
           let three = 0;
           let blocked = 0;
-          const factor = FAMILY_FACTOR[family];
+          const factor = FAMILY_FACTOR[family as Family] ?? 1;
           for (const [i, l] of layouts.entries()) {
             const r = gameReport({ mask: l.mask, numbers: l.numbers }, player, Math.round(t * factor), h, 20, Math.ceil(games / layouts.length), i + 1);
             med += r.median;

@@ -1,306 +1,122 @@
 /**
- * Els nivells de RemiCrack: cada nivell té una forma (la màscara de caselles
- * actives dins de la graella de 9×9) i una intenció. Tot surt, de manera
- * reproduïble, del número de nivell i de la versió del generador
- * (`GENERATOR_VERSION`): el capítol, la família de forma, els seus paràmetres
- * i el rang de números de les fitxes. No hi ha cap fitxer per pantalla.
+ * Els nivells de RemiCrack: cada nivell té una forma geomètrica (la màscara de
+ * caselles actives) que cap dins de 8×8. Les peces sempre tenen la mateixa
+ * mida: el tauler del nivell 1 és el quadrat sencer de 8×8 i les altres formes
+ * en són retalls. Tot surt, de manera reproduïble, del número de nivell i de la
+ * versió del generador (`GENERATOR_VERSION`).
  *
- * - Capítols de deu nivells. El primer ensenya: 1–3 tauler obert; 4–9
- *   cantonades retallades i terrasses alternades; el 10, «La corona», celebra
- *   el final del capítol.
- * - A partir del capítol 2, les formes s'alternen: obertes a les posicions
- *   parelles i estretes a les senars; la desena és sempre una corona. El nivell
- *   12 és «El pont»: dues ales unides per tres files centrals completes.
- * - En reintentar un nivell, la silueta és la mateixa (surt del número de
- *   nivell) i les peces es tornen a repartir (amb una llavor nova).
+ * - Nivells 1–18: les 18 formes en ordre, de la més oberta (quadrat) a la més
+ *   estreta (escala).
+ * - A partir del 19: les formes tornen en un ordre a l'atzar, com una baralla
+ *   que es remena a cada volta, sense repetir mai la del nivell anterior i
+ *   amb variants (girades com en un mirall).
+ * - En reintentar un nivell, la silueta és la mateixa i les peces es tornen a
+ *   repartir.
+ *
+ * El motor treballa en una graella de 9×9 (la de les partides d'abans): les
+ * formes noves deixen la darrera fila i la darrera columna buides, i la
+ * pantalla només dibuixa les 8×8 de dalt a l'esquerra.
  *
  * Regles i calibratge: `docs/REMICRACK.md`.
  */
 import { MAX_NUMBER, SIZE, countActive, createBoard, createRng, fullMask, nextRandom, type Grid, type Mask, type Rng } from './remicrack';
 
-/** La versió del generador. Si canvien les famílies o la selecció, puja (les partides desades conserven la seva forma). */
-export const GENERATOR_VERSION = 1;
+/** La versió del generador. Si canvien les formes o la selecció, puja (les partides desades conserven la seva forma). */
+export const GENERATOR_VERSION = 2;
 
-/** Nivells per capítol. */
+/** La mida de les formes: 8×8. */
+export const BOARD = 8;
+
+/** Nivells per capítol (la paleta del fons i les deu posicions de la capçalera). */
 export const CHAPTER_LENGTH = 10;
 
-export type Family =
-  | 'obert'
-  | 'cantonades'
-  | 'terrasses'
-  | 'finestres'
-  | 'corona'
-  | 'pont'
-  | 'copa'
-  | 'rellotge'
-  | 'creu'
-  | 'passadis';
+/** Les 18 formes, en l'ordre dels nivells 1–18 (`#`, casella activa). */
+const SHAPES = {
+  quadrat: { name: 'El quadrat', numbers: 6, rows: ['########', '########', '########', '########', '########', '########', '########', '########'] },
+  octagon: { name: "L'octàgon", numbers: 6, rows: ['.######.', '########', '########', '########', '########', '########', '########', '.######.'] },
+  cercle: { name: 'El cercle', numbers: 6, rows: ['..####..', '.######.', '########', '########', '########', '########', '.######.', '..####..'] },
+  piramide: { name: 'La piràmide', numbers: 5, rows: ['...##...', '..####..', '..####..', '.######.', '.######.', '########', '########', '########'] },
+  rectangle: { name: 'El rectangle', numbers: 5, rows: ['........', '########', '########', '########', '########', '########', '########', '........'] },
+  rombe: { name: 'El rombe', numbers: 4, rows: ['...##...', '..####..', '.######.', '########', '########', '.######.', '..####..', '...##...'] },
+  creu: { name: 'La creu', numbers: 5, rows: ['..####..', '..####..', '########', '########', '########', '########', '..####..', '..####..'] },
+  copa: { name: 'La copa', numbers: 5, rows: ['###..###', '###..###', '###..###', '###..###', '########', '########', '########', '########'] },
+  marc: { name: 'El marc', numbers: 4, rows: ['########', '########', '##....##', '##....##', '##....##', '##....##', '########', '########'] },
+  pont: { name: 'El pont', numbers: 4, rows: ['###..###', '###..###', '###..###', '########', '########', '###..###', '###..###', '###..###'] },
+  embut: { name: "L'embut", numbers: 5, rows: ['########', '########', '########', '.######.', '.######.', '..####..', '..####..', '...##...'] },
+  arc: { name: "L'arc", numbers: 5, rows: ['########', '########', '########', '########', '###..###', '###..###', '###..###', '###..###'] },
+  finestres: { name: 'Les finestres', numbers: 4, rows: ['########', '#..##..#', '#..##..#', '########', '########', '#..##..#', '#..##..#', '########'] },
+  te: { name: 'La te', numbers: 4, rows: ['########', '########', '########', '..####..', '..####..', '..####..', '..####..', '..####..'] },
+  rellotge: { name: 'El rellotge', numbers: 4, rows: ['########', '########', '.######.', '..####..', '..####..', '.######.', '########', '########'] },
+  ziga: { name: 'La ziga-zaga', numbers: 4, rows: ['....####', '....####', '....####', '########', '########', '####....', '####....', '####....'] },
+  escaire: { name: "L'escaire", numbers: 4, rows: ['###.....', '###.....', '###.....', '###.....', '###.....', '########', '########', '########'] },
+  escala: { name: "L'escala", numbers: 4, rows: ['###.....', '####....', '#####...', '.#####..', '..#####.', '...#####', '....####', '.....###'] },
+} as const;
 
-/** Les famílies obertes (molt espai per combinar) i les estretes (la forma limita les combinacions). */
-export const OPEN_FAMILIES: readonly Family[] = ['obert', 'cantonades', 'terrasses', 'finestres'];
-export const NARROW_FAMILIES: readonly Family[] = ['pont', 'copa', 'rellotge', 'creu', 'passadis'];
+export type Family = keyof typeof SHAPES;
+
+/** L'ordre dels nivells 1–18. */
+export const SHAPE_ORDER = Object.keys(SHAPES) as Family[];
 
 /**
- * Quants números diferents tenen les fitxes de cada color en cada família
- * (de l'1 a N). Com més limita la forma les combinacions, menys números, perquè
- * hi hagi prou jugades per triar. Calibratge: `calibratge.ts` i `docs/REMICRACK.md`.
+ * Quants números diferents tenen les fitxes de cada color en cada forma (de
+ * l'1 a N): 6 a les obertes, 5 a les mitjanes i 4 a les estretes, perquè
+ * sempre hi hagi jugades per triar. Calibratge: `calibratge.test.ts`.
  */
-export const FAMILY_NUMBERS: Record<Family, number> = {
-  obert: 6,
-  cantonades: 6,
-  terrasses: 5,
-  finestres: 5,
-  corona: 5,
-  pont: 4,
-  copa: 4,
-  rellotge: 5,
-  creu: 4,
-  passadis: 4,
-};
+export const FAMILY_NUMBERS = Object.fromEntries(SHAPE_ORDER.map((f) => [f, SHAPES[f].numbers])) as Record<Family, number>;
 
 export interface Layout {
   version: number;
   level: number;
-  /** El capítol (1, 2, 3…). */
+  /** El capítol (1, 2, 3…), de deu nivells. */
   chapter: number;
   /** La posició dins del capítol (0–9). */
   slot: number;
   family: Family;
-  /** El nom que es mostra: «El pont», «Les terrasses»… */
+  /** El nom que es mostra: «El pont», «La piràmide»… */
   name: string;
-  /** Els paràmetres de la família (amplades, profunditats, orientació…). */
+  /** La variant: `mirall` (esquerra ↔ dreta) i `capgirat` (dalt ↔ baix). */
   params: Record<string, number | string>;
   mask: Mask;
   /** Les fitxes van de l'1 a aquest número. */
   numbers: number;
-  /** És la forma de reserva (la generada no era vàlida). */
+  /** És la forma de reserva (la triada no era vàlida). */
   reserve?: boolean;
 }
 
 /* ---------- Atzar del nivell ---------- */
 
-/** Una llavor reproduïble a partir de la versió i el nivell. */
-function levelRng(version: number, level: number, salt = 0): Rng {
-  let h = Math.imul(level ^ 0x5bd1e995, 0x9e3779b1) ^ Math.imul(version + 17, 0x85ebca6b) ^ Math.imul(salt + 1, 0xc2b2ae35);
+/** Una llavor reproduïble a partir de la versió i d'un número (la volta de la baralla o el nivell). */
+function seededRng(version: number, n: number, salt = 0): Rng {
+  let h = Math.imul(n ^ 0x5bd1e995, 0x9e3779b1) ^ Math.imul(version + 17, 0x85ebca6b) ^ Math.imul(salt + 1, 0xc2b2ae35);
   h ^= h >>> 15;
   return createRng(h >>> 0);
 }
 
-const pick = <T>(rng: Rng, list: readonly T[]): T => list[Math.floor(nextRandom(rng) * list.length)]!;
+/* ---------- Màscares ---------- */
 
-/* ---------- Construir màscares ---------- */
-
-function blank(): Mask {
-  return Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => false));
-}
-
-function fill(mask: Mask, rows: [number, number], cols: [number, number], on = true): Mask {
-  for (let r = rows[0]; r <= rows[1]; r++) for (let c = cols[0]; c <= cols[1]; c++) mask[r]![c] = on;
+/** La forma dins de la graella de 9×9 del motor: la darrera fila i la darrera columna, buides. */
+function buildMask(family: Family, mirror = false, flip = false): Mask {
+  const rows = SHAPES[family].rows;
+  const mask: Mask = Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => false));
+  for (let r = 0; r < BOARD; r++) {
+    for (let c = 0; c < BOARD; c++) {
+      const src = rows[flip ? BOARD - 1 - r : r]!;
+      mask[r]![c] = src[mirror ? BOARD - 1 - c : c] === '#';
+    }
+  }
   return mask;
 }
 
-/** Retalla les cantonades en esglaó: les caselles amb distància (fila + columna) < `size` a la cantonada. */
-function cutCorner(mask: Mask, corner: 'nw' | 'ne' | 'sw' | 'se', size: number): void {
-  for (let i = 0; i < size; i++) {
-    for (let j = 0; j < size - i; j++) {
-      const row = corner[0] === 'n' ? i : SIZE - 1 - i;
-      const col = corner[1] === 'w' ? j : SIZE - 1 - j;
-      mask[row]![col] = false;
-    }
-  }
+/** La mida de la vista d'una màscara: 8 si cap a 8×8 (les formes noves), 9 si és de les partides d'abans. */
+export function maskSize(mask: Mask): number {
+  for (let k = 0; k < SIZE; k++) if (mask[SIZE - 1]![k] || mask[k]![SIZE - 1]) return SIZE;
+  return BOARD;
 }
-
-/* ---------- Les famílies ---------- */
-
-type Params = Record<string, number | string>;
-
-interface FamilyDef {
-  name: (p: Params) => string;
-  /** Uns paràmetres a l'atzar (reproduïbles amb el `rng` del nivell). */
-  params: (rng: Rng) => Params;
-  build: (p: Params) => Mask;
-}
-
-const FAMILIES: Record<Family, FamilyDef> = {
-  obert: {
-    name: () => 'Tauler obert',
-    params: () => ({}),
-    build: () => fullMask(),
-  },
-
-  /** Les cantonades retallades en esglaó (1–3 caselles), a dalt, a baix o a totes. */
-  cantonades: {
-    name: (p) => (Number(p.mida) >= 3 ? 'El diamant' : 'Cantonades'),
-    params: (rng) => ({ mida: pick(rng, [1, 2, 2, 3]), on: pick(rng, ['totes', 'dalt', 'baix', 'totes']) }),
-    build: (p) => {
-      const mask = fullMask();
-      const size = Number(p.mida);
-      const corners = p.on === 'dalt' ? (['nw', 'ne'] as const) : p.on === 'baix' ? (['sw', 'se'] as const) : (['nw', 'ne', 'sw', 'se'] as const);
-      for (const c of corners) cutCorner(mask, c, size);
-      return mask;
-    },
-  },
-
-  /**
-   * Terrasses: franges de columnes amb amplades diferents, cadascuna amb el
-   * sostre (o el terra) a una altura diferent. Retallar per dalt o per baix
-   * respecta la gravetat: cada columna és un sol tram.
-   */
-  terrasses: {
-    name: () => 'Les terrasses',
-    params: (rng) => ({
-      amplades: pick(rng, ['3-3-3', '2-3-4', '4-3-2', '2-5-2', '3-2-4']),
-      perfil: pick(rng, ['puja', 'baixa', 'piramide', 'vall']),
-      costat: pick(rng, ['dalt', 'dalt', 'baix']),
-      pas: pick(rng, [1, 2]),
-    }),
-    build: (p) => {
-      const mask = fullMask();
-      const widths = String(p.amplades).split('-').map(Number);
-      const step = Number(p.pas);
-      const n = widths.length;
-      const levels =
-        p.perfil === 'puja'
-          ? widths.map((_, i) => i)
-          : p.perfil === 'baixa'
-            ? widths.map((_, i) => n - 1 - i)
-            : p.perfil === 'piramide'
-              ? widths.map((_, i) => Math.abs(i - (n - 1) / 2) * 2)
-              : widths.map((_, i) => (n - 1) / 2 * 2 - Math.abs(i - (n - 1) / 2) * 2);
-      let col = 0;
-      widths.forEach((w, i) => {
-        const cut = Math.min(4, Math.round(levels[i]! * step));
-        for (let c = col; c < col + w; c++) {
-          for (let k = 0; k < cut; k++) mask[p.costat === 'baix' ? SIZE - 1 - k : k]![c] = false;
-        }
-        col += w;
-      });
-      return mask;
-    },
-  },
-
-  /** Finestres: forats de 2×2 dins del tauler; les columnes queden en dos trams i entren peces per la capçalera de cadascun. */
-  finestres: {
-    name: () => 'Les finestres',
-    params: (rng) => ({ disposicio: pick(rng, ['dues', 'diagonal', 'quatre', 'centre']) }),
-    build: (p) => {
-      const mask = fullMask();
-      const holes: [number, number][] =
-        p.disposicio === 'dues'
-          ? [[3, 2], [3, 5]]
-          : p.disposicio === 'diagonal'
-            ? [[2, 2], [5, 5]]
-            : p.disposicio === 'quatre'
-              ? [[2, 2], [2, 5], [5, 2], [5, 5]]
-              : [[3, 3]];
-      for (const [r, c] of holes) fill(mask, [r, r + (p.disposicio === 'centre' ? 2 : 1)], [c, c + (p.disposicio === 'centre' ? 2 : 1)], false);
-      return mask;
-    },
-  },
-
-  /** La corona: el final de cada capítol. Una base ampla i puntes amunt. */
-  corona: {
-    name: () => 'La corona',
-    params: (rng) => ({ puntes: pick(rng, [3, 3, 4]), alcada: pick(rng, [2, 3]) }),
-    build: (p) => {
-      const mask = fullMask();
-      const h = Number(p.alcada);
-      // Les valls entre les puntes (columnes buides a dalt) i les puntes, més altes al mig.
-      const valleys = Number(p.puntes) === 4 ? [2, 4, 6] : [2, 6];
-      for (const c of valleys) for (let r = 0; r < h; r++) mask[r]![c] = false;
-      if (Number(p.puntes) === 3) {
-        mask[0]![0] = mask[0]![1] = mask[0]![7] = mask[0]![8] = false;
-      }
-      return mask;
-    },
-  },
-
-  /**
-   * El pont: dues ales de dalt a baix unides per tres files centrals completes.
-   * Un dau portat a una d'aquestes files i activat amb una combinació vertical
-   * escombra el pont sencer.
-   */
-  pont: {
-    name: () => 'El pont',
-    params: (rng) => ({ ala: pick(rng, [3, 3, 2]), fila: pick(rng, [3, 3, 2, 4]) }),
-    build: (p) => {
-      const mask = blank();
-      const wing = Number(p.ala);
-      const top = Number(p.fila);
-      fill(mask, [0, SIZE - 1], [0, wing - 1]);
-      fill(mask, [0, SIZE - 1], [SIZE - wing, SIZE - 1]);
-      fill(mask, [top, top + 2], [0, SIZE - 1]);
-      return mask;
-    },
-  },
-
-  /** La copa (o l'arc, al revés): dues parets altes i el mig només a baix (o a dalt). */
-  copa: {
-    name: (p) => (p.forma === 'arc' ? "L'arc" : 'La copa'),
-    params: (rng) => ({ forma: pick(rng, ['copa', 'copa', 'arc']), fons: pick(rng, [3, 4]), paret: pick(rng, [3, 2]) }),
-    build: (p) => {
-      const mask = fullMask();
-      const wall = Number(p.paret);
-      const depth = Number(p.fons);
-      for (let c = wall; c < SIZE - wall; c++) {
-        for (let r = 0; r < SIZE - depth; r++) mask[p.forma === 'arc' ? SIZE - 1 - r : r]![c] = false;
-      }
-      return mask;
-    },
-  },
-
-  /** El rellotge de sorra: ample a dalt i a baix, amb un coll estret al mig. */
-  rellotge: {
-    name: () => 'El rellotge',
-    params: (rng) => ({ coll: pick(rng, [3, 5]), alt: pick(rng, [3, 3, 2]) }),
-    build: (p) => {
-      const mask = blank();
-      const neck = Number(p.coll);
-      const band = Number(p.alt);
-      const from = (SIZE - neck) / 2;
-      fill(mask, [0, band - 1], [0, SIZE - 1]);
-      fill(mask, [SIZE - band, SIZE - 1], [0, SIZE - 1]);
-      fill(mask, [0, SIZE - 1], [from, from + neck - 1]);
-      return mask;
-    },
-  },
-
-  /** La creu: una franja horitzontal i una de vertical que es creuen. */
-  creu: {
-    name: () => 'La creu',
-    params: (rng) => ({ braç: pick(rng, [3, 3, 4]), centre: pick(rng, [3, 4, 2]) }),
-    build: (p) => {
-      const mask = blank();
-      const arm = Number(p.braç);
-      const at = Number(p.centre);
-      fill(mask, [at, at + arm - 1], [0, SIZE - 1]);
-      const from = Math.floor((SIZE - arm) / 2);
-      fill(mask, [0, SIZE - 1], [from, from + arm - 1]);
-      return mask;
-    },
-  },
-
-  /** El passadís: una franja estreta de dalt a baix, o de banda a banda. */
-  passadis: {
-    name: () => 'El passadís',
-    params: (rng) => ({ sentit: pick(rng, ['vertical', 'horitzontal']), ample: pick(rng, [5, 4]), lloc: pick(rng, [0, 1, 2]) }),
-    build: (p) => {
-      const mask = blank();
-      const width = Number(p.ample);
-      const from = Math.min(SIZE - width, Number(p.lloc) + Math.floor((SIZE - width) / 2) - 1);
-      if (p.sentit === 'vertical') fill(mask, [0, SIZE - 1], [from, from + width - 1]);
-      else fill(mask, [from, from + width - 1], [0, SIZE - 1]);
-      return mask;
-    },
-  },
-};
-
-/* ---------- Validació ---------- */
 
 /**
  * Una forma és vàlida si és connectada, prou gran, cada casella activa és dins
  * d'un tram de 3 o més (en fila o en columna) i hi ha trams de 3 en les dues
- * direccions: hi ha espai per fer trios i escales en horitzontal i en vertical.
+ * direccions: hi ha espai per fer trios i escales.
  */
 export function validMask(mask: Mask): boolean {
   const active = countActive(mask);
@@ -333,7 +149,6 @@ export function validMask(mask: Mask): boolean {
     }
   }
   if (!rows || !cols || !first) return false;
-  // Connectada (veïns de dalt, baix, esquerra i dreta).
   const seen = new Set<string>([first.join(',')]);
   const queue = [first];
   while (queue.length) {
@@ -353,89 +168,83 @@ export const sameMask = (a: Mask, b: Mask) => a.every((row, r) => row.every((on,
 
 /* ---------- Selecció per nivell ---------- */
 
-/** La família de cada nivell del primer capítol (el que ensenya). */
-const CHAPTER_ONE: readonly (readonly [Family, Params?])[] = [
-  ['obert'],
-  ['obert'],
-  ['obert'],
-  ['cantonades', { mida: 1, on: 'totes' }],
-  ['terrasses', { amplades: '3-3-3', perfil: 'puja', costat: 'dalt', pas: 1 }],
-  ['cantonades', { mida: 2, on: 'dalt' }],
-  ['terrasses', { amplades: '2-5-2', perfil: 'piramide', costat: 'dalt', pas: 1 }],
-  ['cantonades', { mida: 3, on: 'totes' }],
-  ['terrasses', { amplades: '2-3-4', perfil: 'vall', costat: 'baix', pas: 1 }],
-  ['corona', { puntes: 3, alcada: 2 }],
-];
+const N = SHAPE_ORDER.length;
 
-/** El nivell 12: «El pont», tres files centrals completes que uneixen dues ales de tres columnes. */
-const BRIDGE_LEVEL = 12;
-const BRIDGE_PARAMS: Params = { ala: 3, fila: 3 };
-
-/** La forma de reserva, validada: les cantonades retallades d'una casella. */
-export const RESERVE: { family: Family; params: Params } = { family: 'cantonades', params: { mida: 1, on: 'totes' } };
-
-/** La família i els paràmetres d'un nivell (sense validar). */
-function rawChoice(level: number, version: number): { family: Family; params: Params } {
-  const chapter = Math.ceil(level / CHAPTER_LENGTH);
-  const slot = (level - 1) % CHAPTER_LENGTH;
-  if (chapter === 1) {
-    const [family, params] = CHAPTER_ONE[slot]!;
-    return { family, params: params ?? {} };
+/** La baralla d'una volta (a partir de la segona): les 18 formes remenades. */
+function deck(round: number, version: number): Family[] {
+  const rng = seededRng(version, round);
+  const cards = [...SHAPE_ORDER];
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRandom(rng) * (i + 1));
+    [cards[i], cards[j]] = [cards[j]!, cards[i]!];
   }
-  if (level === BRIDGE_LEVEL) return { family: 'pont', params: BRIDGE_PARAMS };
-  const rng = levelRng(version, level);
-  if (slot === CHAPTER_LENGTH - 1) return { family: 'corona', params: FAMILIES.corona.params(rng) };
-  // Posicions parelles, oberta; senars, estreta. No es repeteix la família de dos nivells abans (dins del capítol).
-  const pool = slot % 2 === 0 ? OPEN_FAMILIES : NARROW_FAMILIES;
-  const before = slot >= 2 ? rawChoice(level - 2, version).family : null;
-  const options = pool.filter((f) => f !== before);
-  const family = pick(rng, options);
-  return { family, params: FAMILIES[family].params(rng) };
+  return cards;
 }
 
-function buildLayout(level: number, version: number, family: Family, params: Params, reserve = false): Layout {
-  const def = FAMILIES[family];
+/** La forma (sense variant) d'un nivell. La primera de cada volta mai no és la darrera de l'anterior. */
+function familyOf(level: number, version: number): Family {
+  if (level <= N) return SHAPE_ORDER[level - 1]!;
+  const round = Math.floor((level - 1) / N);
+  const index = (level - 1) % N;
+  const cards = deck(round, version);
+  const last = round === 1 ? SHAPE_ORDER[N - 1]! : deck(round - 1, version)[N - 1]!;
+  // Si la primera coincidiria amb la darrera de la volta anterior, s'intercanvia amb la segona.
+  if (cards[0] === last) [cards[0], cards[1]] = [cards[1]!, cards[0]!];
+  return cards[index]!;
+}
+
+/** La variant d'un nivell: a partir de la segona volta, a vegades com en un mirall o capgirada. */
+function variantOf(level: number, version: number, salt = 0): { mirror: boolean; flip: boolean } {
+  if (level <= N) return { mirror: false, flip: false };
+  const rng = seededRng(version, level, 100 + salt);
+  return { mirror: nextRandom(rng) < 0.5, flip: nextRandom(rng) < 0.25 };
+}
+
+function buildLayout(level: number, version: number, family: Family, mirror = false, flip = false, reserve = false): Layout {
   return {
     version,
     level,
     chapter: Math.ceil(level / CHAPTER_LENGTH),
     slot: (level - 1) % CHAPTER_LENGTH,
     family,
-    name: def.name(params),
-    params,
-    mask: def.build(params),
-    numbers: FAMILY_NUMBERS[family],
+    name: SHAPES[family].name,
+    params: { ...(mirror ? { mirall: 1 } : {}), ...(flip ? { capgirat: 1 } : {}) },
+    mask: buildMask(family, mirror, flip),
+    numbers: SHAPES[family].numbers,
     ...(reserve ? { reserve } : {}),
   };
 }
 
+/** La forma d'un nivell sense comprovar el nivell anterior. */
+function rawLayout(level: number, version: number, salt = 0): Layout {
+  const family = familyOf(level, version);
+  const { mirror, flip } = variantOf(level, version, salt);
+  return buildLayout(level, version, family, mirror, flip);
+}
+
 /**
  * La forma d'un nivell: reproduïble a partir del número de nivell i de la
- * versió del generador. Si la forma triada no és vàlida, o repeteix la
- * silueta del nivell anterior (després de la introducció), es prova amb uns
- * altres paràmetres; després d'uns quants intents, la forma de reserva.
+ * versió del generador. Mai no és la mateixa silueta que la del nivell
+ * anterior; si la triada no fos vàlida, la forma de reserva (el quadrat).
  */
 export function levelLayout(level: number, version = GENERATOR_VERSION): Layout {
   const lv = Math.max(1, Math.floor(level));
-  const first = rawChoice(lv, version);
-  const previous = lv > 3 ? FAMILIES[rawChoice(lv - 1, version).family].build(rawChoice(lv - 1, version).params) : null;
-  let { family, params } = first;
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const mask = FAMILIES[family].build(params);
-    if (validMask(mask) && !(previous && sameMask(mask, previous))) return buildLayout(lv, version, family, params);
-    params = FAMILIES[family].params(levelRng(version, lv, attempt + 1));
+  const previous = lv > 1 ? rawLayout(lv - 1, version).mask : null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const layout = rawLayout(lv, version, attempt);
+    if (validMask(layout.mask) && !(previous && sameMask(layout.mask, previous))) return layout;
   }
-  return buildLayout(lv, version, RESERVE.family, RESERVE.params, true);
+  return reserveLayout(lv, version);
 }
 
-/** La forma de reserva d'un nivell (si no s'hi pot generar cap tauler vàlid). */
+/** La forma de reserva d'un nivell: el quadrat de 8×8. */
 export function reserveLayout(level: number, version = GENERATOR_VERSION): Layout {
-  return buildLayout(Math.max(1, Math.floor(level)), version, RESERVE.family, RESERVE.params, true);
+  return buildLayout(Math.max(1, Math.floor(level)), version, 'quadrat', false, false, true);
 }
 
 /** La forma de les partides antigues (sense màscara): el quadrat de 9×9 i fitxes de l'1 al 6. */
 export function legacyLayout(level: number): Layout {
-  return { ...buildLayout(Math.max(1, Math.floor(level)), 0, 'obert', {}), numbers: MAX_NUMBER };
+  return { ...buildLayout(Math.max(1, Math.floor(level)), 0, 'quadrat'), name: 'Tauler obert', mask: fullMask(), numbers: MAX_NUMBER };
 }
 
 /**
@@ -454,8 +263,7 @@ export function createLevelBoard(layout: Layout, rng: Rng): { grid: Grid; layout
 
 /* ---------- Capítols ---------- */
 
-/** El nom de cada capítol (després del darrer, «Capítol N»). */
-const CHAPTER_NAMES = ['Primeres jugades', 'Ponts i passadissos', 'Terrasses al vent', 'La vall dels daus', 'Nit de corones'];
+const CHAPTER_NAMES = ['Primeres formes', 'Ponts i finestres', 'Terrasses al vent', 'La vall dels daus', 'Nit de corones'];
 
 export function chapterName(chapter: number): string {
   return CHAPTER_NAMES[chapter - 1] ?? `Capítol ${chapter}`;
