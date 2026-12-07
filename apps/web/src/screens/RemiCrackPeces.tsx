@@ -103,8 +103,19 @@ function Bulb() {
     <svg className="rc-bombeta-svg" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M9.2 4.2h5.6v3.4H9.2z" fill="#fcd34d" stroke="#92400e" strokeWidth="0.9" />
       <path d="M9.2 5.4h5.6M9.2 6.6h5.6" stroke="#b45309" strokeWidth="0.7" />
+      <defs>
+        {/* L'ombra que dona volum a la bola: clara a dalt a l'esquerra, fosca a baix. */}
+        <radialGradient id="rc-volum" cx="0.36" cy="0.32" r="0.75">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.28" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.45" />
+        </radialGradient>
+      </defs>
       <path d="M12 7.4c-4.3 0-6.4 3.6-6.4 7.1 0 3.8 2.8 6.6 6.4 6.6s6.4-2.8 6.4-6.6c0-3.5-2.1-7.1-6.4-7.1Z" className="rc-vidre" />
-      <ellipse cx="9.6" cy="12.6" rx="1.4" ry="2.6" fill="#fff" opacity="0.75" transform="rotate(20 9.6 12.6)" />
+      <path d="M12 7.4c-4.3 0-6.4 3.6-6.4 7.1 0 3.8 2.8 6.6 6.4 6.6s6.4-2.8 6.4-6.6c0-3.5-2.1-7.1-6.4-7.1Z" fill="url(#rc-volum)" />
+      {/* El reflex: un punt blanc. */}
+      <circle cx="9.5" cy="11.6" r="1.35" fill="#fff" />
+      <circle cx="8.6" cy="13.9" r="0.5" fill="#fff" opacity="0.7" />
     </svg>
   );
 }
