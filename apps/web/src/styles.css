@@ -11432,3 +11432,535 @@ button.amb-icona {
 .rc-targeta.rc-amb-elements .rc-capitol-nom {
   display: none;
 }
+
+/* ===== RemiCrack: el camí dels nivells (`RemiCrackMapa.tsx`, `remicrack/cami.ts`) ===== */
+
+.rc-vista-mapa {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+}
+
+.rc-mapa {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #2f6b2f;
+  color: #fff;
+}
+
+.rc-mapa-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.rc-mapa-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.rc-mapa-mon {
+  position: relative;
+  isolation: isolate;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.rc-mapa-terra,
+.rc-mapa-trena {
+  position: absolute;
+  left: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.rc-mapa-terra {
+  z-index: 0;
+}
+
+/* La llum de l'hora: tenyeix el terra (a sota de la trena i els nivells). */
+.rc-mapa-llum {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  transition: opacity 2s ease, background 2s ease;
+}
+
+.rc-mapa-trena {
+  z-index: 2;
+}
+
+/* Els fanalets s'encenen quan es fa fosc. */
+.rc-mapa-trena .llum {
+  opacity: var(--rc-nit);
+  animation: rc-llum-batec 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes rc-llum-batec {
+  to {
+    filter: brightness(1.25);
+  }
+}
+
+.rc-mapa-boira {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.75) 45%, transparent);
+  color: #475569;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.rc-mapa-boira span {
+  margin-top: 4.5rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.7);
+}
+
+/* Rètols de fusta: el capítol i, quan comença un terra nou, el seu nom. */
+.rc-mapa-retol {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  padding: 0.25rem 0.65rem;
+  border: 2px solid #7c4a1e;
+  border-radius: 0.5rem;
+  background: linear-gradient(180deg, #d9a066, #b87333);
+  color: #fff8ec;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.4);
+  box-shadow: 0 3px 0 #6b3d14, 0 5px 10px rgb(0 0 0 / 0.3);
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+
+.rc-mapa-retol small {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.rc-mapa-retol strong {
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.rc-mapa-retol.rc-terra-nova {
+  background: linear-gradient(180deg, #ffd166, #f59e0b);
+  border-color: #b45309;
+  box-shadow: 0 3px 0 #92400e, 0 5px 12px rgb(0 0 0 / 0.3);
+}
+
+.rc-mapa-sortida {
+  position: absolute;
+  z-index: 3;
+  padding: 0.35rem 0.9rem;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f43f5e, #be123c);
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 #881337, 0 6px 14px rgb(0 0 0 / 0.35);
+  transform: translate(-50%, -50%) rotate(-3deg);
+  pointer-events: none;
+}
+
+/* Els nivells: el número fet amb fitxes del Remigi (color i símbol), com les del tauler. */
+.rc-node {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0.35rem;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rc-node:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.rc-cami-fitxes {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 0.8rem;
+  background: rgb(255 255 255 / 0.85);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.25), 0 6px 12px rgb(0 0 0 / 0.3);
+}
+
+.rc-cami-fitxes .rc-fitxa {
+  width: var(--rc-cel);
+  height: calc(var(--rc-cel) * 1.15);
+  font-size: calc(var(--rc-cel) * 0.58);
+  border-radius: 0.45rem;
+  transform: rotate(var(--gir, 0deg));
+}
+
+.rc-cami-fitxes .rc-fitxa.rc-cami-ample {
+  width: calc(var(--rc-cel) * 1.3);
+  font-size: calc(var(--rc-cel) * 0.52);
+}
+
+.rc-cami-fitxes .rc-fitxa .tile-forma {
+  top: 6%;
+  right: 6%;
+  width: 26%;
+  height: 26%;
+}
+
+.rc-node-fet .rc-cami-fitxes {
+  background: rgb(255 248 220 / 0.92);
+}
+
+/* El que toca: més gran, amb un halo que batega. */
+.rc-node-ara {
+  z-index: 5;
+}
+
+.rc-node-ara .rc-cami-fitxes {
+  background: #fff;
+  transform: scale(1.22);
+  animation: rc-node-ara 1.3s ease-in-out infinite;
+}
+
+@keyframes rc-node-ara {
+  0%,
+  100% {
+    box-shadow: 0 4px 0 rgb(0 0 0 / 0.25), 0 0 0 0 rgb(255 255 255 / 0.85);
+  }
+  50% {
+    box-shadow: 0 4px 0 rgb(0 0 0 / 0.25), 0 0 0 12px rgb(255 255 255 / 0);
+  }
+}
+
+/* Els tancats: apagats i amb un cadenat. */
+.rc-node-tancat .rc-cami-fitxes {
+  filter: grayscale(0.85) brightness(0.85);
+  opacity: 0.82;
+}
+
+.rc-node-cadenat {
+  position: absolute;
+  right: -2px;
+  bottom: 0;
+  width: 18px;
+  height: 15px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fcd34d, #d97706);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+.rc-node-cadenat::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: -9px;
+  width: 12px;
+  height: 12px;
+  border: 3px solid #b45309;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  box-sizing: border-box;
+}
+
+.rc-tremola {
+  animation: rc-tremola 0.45s ease;
+}
+
+@keyframes rc-tremola {
+  20% {
+    transform: translate(calc(-50% - 6px), -50%);
+  }
+  40% {
+    transform: translate(calc(-50% + 6px), -50%);
+  }
+  60% {
+    transform: translate(calc(-50% - 4px), -50%);
+  }
+  80% {
+    transform: translate(calc(-50% + 3px), -50%);
+  }
+}
+
+.rc-cami-estrelles {
+  display: flex;
+  gap: 1px;
+  color: rgb(0 0 0 / 0.28);
+  font-size: 0.95rem;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+.rc-cami-estrelles span:nth-child(2) {
+  transform: translateY(-3px) scale(1.15);
+}
+
+.rc-cami-estrelles .plena {
+  color: #facc15;
+  text-shadow: 0 1px 0 #a16207, 0 0 6px rgb(250 204 21 / 0.7);
+}
+
+.rc-cami-estrelles.rc-pop .plena {
+  animation: rc-estrella-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation-delay: calc(0.25s + var(--i) * 0.18s);
+}
+
+@keyframes rc-estrella-pop {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(-40deg);
+  }
+}
+
+/* El jugador: una fitxa amb cara que salta; camina de nivell a nivell. */
+.rc-mapa-jo {
+  position: absolute;
+  z-index: 6;
+  width: 0;
+  height: 0;
+  transition: left 0.9s cubic-bezier(0.5, 0, 0.3, 1), top 0.9s cubic-bezier(0.5, 0, 0.3, 1);
+  pointer-events: none;
+}
+
+.rc-mapa-jo-cara {
+  position: absolute;
+  left: -17px;
+  bottom: 30px;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #a78bfa, #6d28d9 70%);
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.25), 0 8px 14px rgb(0 0 0 / 0.35);
+  animation: rc-jo-salta 0.9s ease-in-out infinite alternate;
+}
+
+/* Els ulls i el somriure. */
+.rc-mapa-jo-cara::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 10px;
+  width: 5px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 9px 0 0 #fff;
+}
+
+.rc-mapa-jo-cara::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 16px;
+  width: 11px;
+  height: 6px;
+  border: 2px solid #fff;
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+}
+
+@keyframes rc-jo-salta {
+  to {
+    transform: translateY(-7px);
+  }
+}
+
+/* A Nadal, amb barret. */
+.rc-barret {
+  position: absolute;
+  left: 3px;
+  top: -15px;
+  width: 26px;
+  height: 18px;
+  background: linear-gradient(170deg, #ef4444, #b91c1c);
+  clip-path: polygon(0 100%, 100% 100%, 62% 0);
+}
+
+.rc-barret::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: 0;
+  height: 5px;
+  border-radius: 3px;
+  background: #fff;
+}
+
+/* La capçalera: botons a l'esquerra, el nom a la dreta. */
+.rc-mapa-cap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: calc(env(safe-area-inset-top, 0px) + 0.6rem) 0.75rem 1.2rem;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.35), transparent);
+  pointer-events: none;
+}
+
+.rc-mapa-botons {
+  display: flex;
+  gap: 0.45rem;
+  pointer-events: auto;
+}
+
+/* «RemiCrack»: lletres blanques, rodones i gruixudes, que ballen. */
+.rc-logo {
+  display: flex;
+  margin: 0;
+  font-family: ui-rounded, 'Arial Rounded MT Bold', 'Varela Round', 'Nunito', 'Trebuchet MS', 'Comic Sans MS', system-ui, sans-serif;
+  font-size: clamp(1.7rem, 7vw, 2.8rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #fff;
+  pointer-events: none;
+}
+
+.rc-logo span {
+  display: inline-block;
+  -webkit-text-stroke: 1.5px #5b21b6;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #7c3aed, 0 4px 0 #5b21b6, 0 6px 0 #3b0764, 0 8px 12px rgb(0 0 0 / 0.45);
+  transform: rotate(calc((var(--i) - 4) * 1.5deg + (var(--i) * 2 % 3 - 1) * 5deg)) translateY(calc((var(--i) * 7 % 3 - 1) * 2px));
+  animation: rc-logo-balla 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.29s);
+}
+
+/* «Crack» una mica més gran. */
+.rc-logo span:nth-child(n + 5) {
+  font-size: 1.12em;
+}
+
+@keyframes rc-logo-balla {
+  50% {
+    translate: 0 -3px;
+  }
+}
+
+.rc-mapa[data-nadal] .rc-logo span {
+  -webkit-text-stroke-color: #b91c1c;
+  text-shadow: 0 2px 0 #ef4444, 0 4px 0 #b91c1c, 0 6px 0 #7f1d1d, 0 8px 12px rgb(0 0 0 / 0.45);
+}
+
+/* El peu: on ets i el botó de jugar. */
+.rc-mapa-peu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 1.6rem 0.75rem calc(env(safe-area-inset-bottom, 0px) + 0.9rem);
+  background: linear-gradient(0deg, rgb(0 0 0 / 0.45), transparent);
+  pointer-events: none;
+}
+
+.rc-mapa-on {
+  margin: 0;
+  padding: 0.2rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.rc-mapa-juga {
+  min-width: 14rem;
+  font-size: 1.2rem;
+  pointer-events: auto;
+  animation: rc-juga 1.6s ease-in-out infinite;
+}
+
+@keyframes rc-juga {
+  50% {
+    scale: 1.05;
+  }
+}
+
+.rc-mapa[data-nadal] .rc-mapa-juga {
+  background: linear-gradient(180deg, #f87171, #dc2626);
+  box-shadow: 0 4px 0 #991b1b, 0 6px 12px rgb(0 0 0 / 0.3);
+}
+
+/* La neu que cau, al desembre. */
+.rc-mapa[data-nadal]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background-image:
+    radial-gradient(3px 3px at 20px 30px, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 90px 120px, #fff 50%, transparent 51%),
+    radial-gradient(4px 4px at 160px 60px, rgb(255 255 255 / 0.9) 50%, transparent 51%),
+    radial-gradient(2px 2px at 230px 180px, #fff 50%, transparent 51%),
+    radial-gradient(3px 3px at 60px 210px, rgb(255 255 255 / 0.85) 50%, transparent 51%),
+    radial-gradient(2px 2px at 280px 20px, #fff 50%, transparent 51%);
+  background-size: 300px 240px;
+  opacity: 0.85;
+  animation: rc-neva 12s linear infinite;
+}
+
+@keyframes rc-neva {
+  to {
+    background-position: 40px 240px;
+  }
+}
+
+/* A l'ordinador: el camí al mig, més aire als costats. */
+@media (min-width: 760px) {
+  .rc-mapa-cap {
+    padding: 1rem 1.5rem 1.5rem;
+  }
+
+  .rc-mapa-peu {
+    padding-bottom: 1.4rem;
+  }
+
+  .rc-mapa-retol strong {
+    font-size: 1.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-logo span,
+  .rc-mapa-jo-cara,
+  .rc-mapa-juga,
+  .rc-node-ara .rc-cami-fitxes,
+  .rc-mapa[data-nadal]::after,
+  .rc-mapa-trena .llum {
+    animation: none;
+  }
+
+  .rc-mapa-jo {
+    transition: none;
+  }
+}

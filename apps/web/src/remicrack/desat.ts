@@ -9,6 +9,34 @@ import { FAMILY_NUMBERS, maskToRows, rowsToMask, type Family } from './nivells';
 
 export const PROGRESS_KEY = 'remigi:remicrack';
 export const GAME_KEY = 'remigi:remicrack:partida';
+export const STARS_KEY = 'remigi:remicrack:estrelles';
+
+/** Les estrelles de cada nivell superat (la millor vegada), per al camí. */
+export function readStars(): Record<number, number> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STARS_KEY) ?? 'null') as Record<string, unknown> | null;
+    const out: Record<number, number> = {};
+    if (raw && typeof raw === 'object')
+      for (const [k, v] of Object.entries(raw)) if (Number.isInteger(Number(k)) && Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 3) out[Number(k)] = v as number;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Desa les estrelles d'un nivell si són més que les d'abans; torna totes les estrelles. */
+export function recordStars(level: number, stars: number): Record<number, number> {
+  const all = readStars();
+  if (stars >= 1 && stars > (all[level] ?? 0)) {
+    all[level] = Math.min(3, stars);
+    try {
+      localStorage.setItem(STARS_KEY, JSON.stringify(all));
+    } catch {
+      // Sense espai.
+    }
+  }
+  return all;
+}
 
 export function readProgress(): Progress {
   try {
@@ -192,10 +220,10 @@ export function saveGame(game: SavedGame): void {
   }
 }
 
-/** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, partida i so). */
+/** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, estrelles, partida i so). */
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
   } catch {
     // Res.
   }

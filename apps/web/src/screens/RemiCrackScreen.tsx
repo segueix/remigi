@@ -28,7 +28,8 @@ import {
 } from '../remicrack/remicrack';
 import { ELEMENTS, spawnExtras, type ElementId } from '../remicrack/elements';
 import { afterLevel, levelParams, type Progress, type Rhythm } from '../remicrack/dificultat';
-import { NO_STATS, clearGame, loadGame, readProgress, resetAll, saveGame, saveProgress, type GameStats, type SavedGame } from '../remicrack/desat';
+import { NO_STATS, clearGame, loadGame, readProgress, readStars, recordStars, resetAll, saveGame, saveProgress, type GameStats, type SavedGame } from '../remicrack/desat';
+import { RemiCrackMapa } from './RemiCrackMapa';
 import {
   CHAPTER_LENGTH,
   GENERATOR_VERSION,
@@ -614,6 +615,10 @@ export function RemiCrackScreen({ onHome }: Props) {
   const [sound, setSound] = useState(soundOn);
   const [help, setHelp] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  /** S'obre pel camí dels nivells; el joc, en triar-ne un. */
+  const [view, setView] = useState<'mapa' | 'joc'>('mapa');
+  const [levelStars, setLevelStars] = useState<Record<number, number>>(readStars);
+  const [celebrate, setCelebrate] = useState<{ level: number; stars: number } | null>(null);
   const render = useCallback(() => setVersion((v) => v + 1), []);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const pointer = useRef<{ pos: Pos; x: number; y: number } | null>(null);
@@ -662,6 +667,7 @@ export function RemiCrackScreen({ onHome }: Props) {
       sfx.win(starsFor(c.score, c.target));
     } else sfx.lose();
     clearGame();
+    if (won) setLevelStars(recordStars(c.level, starsFor(c.score, c.target)));
     const next = afterLevel(readProgress(), won, c.score, c.level, starsFor(c.score, c.target));
     saveProgress(next);
     setProgress(next);
@@ -888,8 +894,44 @@ export function RemiCrackScreen({ onHome }: Props) {
     setSound(soundOn());
     setConfirmReset(false);
     setProgress(readProgress());
+    setLevelStars({});
+    setCelebrate(null);
     prepare(1);
+    setView('mapa');
   }, [prepare]);
+
+  /** Des del camí: el nivell que toca (si hi ha una partida desada, es reprèn) o un de fet, per repetir-lo. */
+  const openLevel = useCallback(
+    (level: number) => {
+      const c = state.current;
+      setCelebrate(null);
+      if (!(c.level === level && (c.phase === 'paused' || c.phase === 'ready'))) prepare(level);
+      sfx.select();
+      setView('joc');
+    },
+    [prepare],
+  );
+
+  /** Tornar al camí: la partida es desa i queda en pausa. */
+  const toMap = useCallback(() => {
+    const c = state.current;
+    if (c.phase === 'playing' || c.phase === 'animating') {
+      persist();
+      c.phase = 'paused';
+      c.restored = true;
+      c.selected = null;
+    }
+    setHelp(false);
+    setView('mapa');
+  }, [persist]);
+
+  /** Després de superar un nivell: al camí, amb les estrelles noves i el personatge que avança. */
+  const continueOnMap = useCallback(() => {
+    const c = state.current;
+    setCelebrate(c.level === progress.level - 1 ? { level: c.level, stars: starsFor(c.score, c.target) } : null);
+    prepare(progress.level);
+    setView('mapa');
+  }, [prepare, progress.level]);
 
   const start = useCallback(() => {
     const c = state.current;
@@ -929,7 +971,7 @@ export function RemiCrackScreen({ onHome }: Props) {
   };
 
   /* Mentre es juga, i a la pantalla final, una publicació nova no recarrega la pàgina. */
-  const inGame = s.phase !== 'ready';
+  const inGame = view === 'joc' && s.phase !== 'ready';
   useEffect(() => (inGame ? holdUpdates() : undefined), [inGame]);
 
   /* En amagar la pàgina o sortir, es desa la partida; res no queda corrent ni sonant. */
@@ -996,6 +1038,22 @@ export function RemiCrackScreen({ onHome }: Props) {
   const nextLayout = s.phase === 'won' ? levelLayout(nextLevel) : null;
   const scene = sceneFor(s.layout.level);
 
+  if (view === 'mapa') {
+    return (
+      <section className="remicrack rc-vista-mapa" data-no-app-swipe>
+        <RemiCrackMapa
+          current={progress.level}
+          stars={levelStars}
+          celebrate={celebrate}
+          sound={sound}
+          onToggleSound={toggleSound}
+          onPlay={openLevel}
+          onHome={onHome}
+          onLocked={() => sfx.refuse()}
+        />
+      </section>
+    );
+  }
 
   return (
     <section
@@ -1009,7 +1067,7 @@ export function RemiCrackScreen({ onHome }: Props) {
 
       <div className="rc-columna">
         <header className="rc-cap">
-          <button type="button" className="rc-boto-rodo" aria-label="Inici" onClick={onHome}>
+          <button type="button" className="rc-boto-rodo" aria-label="Camí" onClick={toMap}>
             <BackIcon />
           </button>
           <div className="rc-titol">
@@ -1252,10 +1310,16 @@ export function RemiCrackScreen({ onHome }: Props) {
                 <EstrellesFinal stars={s.phase === 'won' ? stars : 0} />
                 <div className="rc-final-botons">
                   {s.phase === 'won' && nextLayout && (
-                    <button type="button" className="rc-boto-gran rc-seguent" onClick={() => prepare(nextLevel)}>
+                    <button type="button" className="rc-boto-gran rc-seguent" onClick={continueOnMap}>
                       <Silueta mask={nextLayout.mask} className="rc-silueta-boto" />
-                      <span>Nivell {nextLevel}</span>
+                      <span>Camí: nivell {nextLevel}</span>
                       <NextIcon />
+                    </button>
+                  )}
+                  {s.phase === 'lost' && (
+                    <button type="button" className="rc-boto-gran rc-boto-blanc" onClick={toMap}>
+                      <BackIcon />
+                      Camí
                     </button>
                   )}
                   <button
