@@ -4581,3 +4581,15 @@ nivells 1–120, la forma canvia a cada nivell), `npm run build` i `e2e/remicrac
 - [2026-12-07] La targeta d'entrada no cabia al mòbil amb tres elements — ara és compacta (xips i silueta petita).
 - [2026-12-07] Simplificacions: els portals només fan veïnes dues caselles; gerro, rajoles i clau donen punts
       en lloc de ser obligatoris.
+
+### RemiCrack: un so per a cada element i fons generats per capítol ✅ Feta (2026-12-07)
+
+- [x] El motor anota a cada pas els elements que s'hi activen (`ClearStep.events`) i cada un té el seu so
+      sintetitzat (`ELEMENT_SFX`, `so.ts`); com a molt 4 per pas. Sons nous per a l'element que s'estrena,
+      el capítol nou i els 3 darrers moviments.
+- [x] Generador de fons (`fons.ts`): 10 temes, un per capítol de 10 nivells (després, voltes remenades sense
+      repetir dos capítols seguits); dins del capítol, 10 moments del dia diferents i un dibuix a l'atzar per
+      nivell. La safata i l'accent, a joc; el nom del capítol és el del tema.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`fons.test.ts`; `elements.test.ts`: cada element
+emet el seu so), `npm run build` i `e2e/remicrack.spec.ts`.

@@ -380,9 +380,24 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   i la **Pista**.
 - **Entrada del nivell**: «Nivell 12 · El pont», el capítol, la silueta,
   l'objectiu, els moviments, el rang de números i les pistes.
-- Fons: un paisatge (cel, sol, muntanyes llunyanes molt difuminades i turons a
-  prop) amb una vinyeta i la **paleta del capítol** (dia, posta, mar, tardor,
-  nit, primavera).
+- **Fons** (`remicrack/fons.ts`, `screens/RemiCrackFons.tsx`): un generador
+  d'escenes en SVG, amb les capes llunyanes més difuminades i una vinyeta.
+  - **Un tema per capítol de 10 nivells**: valls i muntanyes, mar i illes, el
+    bosc, les dunes, cims nevats, la ciutat, l'espai, sota l'aigua, terra de
+    volcans i aurora boreal. Els 10 primers capítols els fan en aquest ordre;
+    després, voltes de 10 capítols amb l'ordre remenat, sense repetir mai el
+    tema de dos capítols seguits. El nom del capítol és el del tema.
+  - **Una escena diferent a cada nivell**: cada un dels 10 nivells del capítol
+    té un moment diferent (alba, matí, migdia, tarda, posta, capvespre, nit,
+    boira, tempesta i hora daurada), en un ordre remenat per capítol (el
+    nivell 1, sempre de matí), i el dibuix (serralades, illes, pins, dunes,
+    edificis amb finestres enceses de nit, planetes, algues i bombolles,
+    volcans, bandes d'aurora, núvols i estrelles) es genera a l'atzar a partir
+    del número de nivell. El mateix nivell fa sempre la mateixa escena.
+  - La safata i l'accent es posen a joc amb el tema (la safata, sempre fosca).
+  - L'SVG és de 200×200 i ancorat a baix (`xMidYMax slice`): el que importa és
+    a la franja central i a la meitat de baix, que es veu al mòbil i a
+    l'escriptori. En canviar de nivell, el fons es fon (0,9 s).
 - **El tauler respira**: cada peça té una brillantor molt suau que puja i baixa
   (4,2 s, només l'opacitat d'una capa), en una onada en diagonal. No ho fa amb
   «reduir el moviment».
@@ -420,11 +435,25 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 - **Començar de zero**, a l'ajuda: amb confirmació, esborra el nivell, la
   dificultat, el rècord, la partida i la preferència de so.
 - **So** (`remicrack/so.ts`, sintetitzat amb Web Audio, es pot apagar amb el
-  botó 🔊): triar, intercanviar, rodar el dau, xoc de daus, jugada no vàlida,
-  cada parpelleig del motiu (més agut com més llarga la cadena), cadena, raig
-  de cada línia, cada peça que esclata, explosió de dau, creu, peces que
-  cauen, punts, estrella nova, pista, començar, moviments sobrants, guanyar i
-  perdre.
+  botó de l'altaveu): triar, intercanviar, rodar el dau, xoc de daus, jugada
+  no vàlida, cada parpelleig del motiu (més agut com més llarga la cadena),
+  cadena, raig de cada línia, cada peça que esclata, explosió de dau, creu,
+  peces que cauen, punts, estrella nova, pista, començar, moviments sobrants,
+  guanyar i perdre. A més:
+  - **Cada element té el seu so quan s'activa** (`ELEMENT_SFX`): el motor
+    anota a cada pas quins elements s'hi han activat (`ClearStep.events`) i la
+    pantalla els fa sonar quan surt el raig, com a molt 4 per pas, un rere
+    l'altre. Els que ajuden sonen brillants i cap amunt (arpegi del comodí,
+    explosió de la bomba, xiulet de la fletxa, espurnes del llamp, campana del
+    número daurat…); els obstacles, sords o metàl·lics (pedra del bloc, fusta
+    de la caixa, vidre del gel, cadena, molsa…); les caselles i els objectius,
+    amb caràcter propi (mirall, portal, cinta, font, rellotge de sorra,
+    gerro, clau, cofre). Alguns en tenen dos: l'ou i el cofre (cop i
+    obertura), el compte enrere (tic i alarma) i la molsa (trencar-la i
+    escampar-se).
+  - Una fanfàrria en començar un nivell que estrena un element, un acord en
+    començar un capítol (tema de fons nou) i un batec quan queden 3, 2 i 1
+    moviments.
 
 ## Desat
 
@@ -441,6 +470,9 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 
 - `apps/web/src/remicrack/remicrack.ts`: regles pures (combinacions, línies,
   daus, cadena, peces noves, tauler nou), amb proves a `remicrack.test.ts`.
+- `apps/web/src/remicrack/fons.ts`: el generador de fons, amb proves a
+  `fons.test.ts`; `screens/RemiCrackFons.tsx` el dibuixa.
+- `apps/web/src/remicrack/so.ts`: els efectes sonors i el so de cada element.
 - `apps/web/src/remicrack/elements.ts`: els 30 elements, la selecció per
   nivell, la col·locació i els factors de l'objectiu, amb proves a
   `elements.test.ts`.

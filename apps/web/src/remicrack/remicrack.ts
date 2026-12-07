@@ -364,6 +364,47 @@ export function dieChanceAfter(chain: number): number {
 /** Què és un pas: una combinació (i la seva cadena), dos daus junts, un gerro o una clau que arriben a baix, o el que passa en acabar el moviment. */
 export type StepKind = 'match' | 'dice' | 'collect' | 'event';
 
+/**
+ * Un element que s'activa en un pas, perquè soni (`so.ts`): cada un dels 30
+ * elements en té com a mínim un, i alguns dos (l'ou que es clivella o que
+ * s'obre, el compte enrere que fa tic o que esclata…).
+ */
+export type ElementEvent =
+  | 'comodi'
+  | 'bomba'
+  | 'fletxa'
+  | 'llamp'
+  | 'numero'
+  | 'pinzell'
+  | 'remoli'
+  | 'doble'
+  | 'trucat'
+  | 'mirall'
+  | 'gel'
+  | 'cadena'
+  | 'caixa'
+  | 'caixa2'
+  | 'ou'
+  | 'ou-obert'
+  | 'cofre'
+  | 'cofre-obert'
+  | 'bloc'
+  | 'molsa'
+  | 'molsa-creix'
+  | 'teranyina'
+  | 'tapada'
+  | 'clepsidra'
+  | 'bruta'
+  | 'daurada'
+  | 'gerro'
+  | 'clau'
+  | 'compte'
+  | 'compte-esclata'
+  | 'camaleo'
+  | 'cinta'
+  | 'font'
+  | 'portal';
+
 export interface ClearStep {
   kind?: StepKind;
   /** Les caselles que desapareixen en aquest pas (per il·luminar-les). */
@@ -388,6 +429,8 @@ export interface ClearStep {
   moves?: number;
   /** El que ha passat, per al rètol: «Gerro a baix!», «La cinta avança»… */
   label?: string;
+  /** Els elements que s'activen en aquest pas (cada un sona d'una manera). */
+  events?: ElementEvent[];
   /** El tauler després de treure les peces, fer-les caure i omplir els forats. */
   grid: Grid;
   /** Les caselles especials després del pas. */
@@ -407,6 +450,19 @@ const NEXT_TO = [
   [0, 1],
   [0, -1],
 ] as const;
+
+/** El so de cada fitxa especial quan forma part del motiu. */
+const SPECIAL_EVENT: Partial<Record<Special, ElementEvent>> = {
+  comodi: 'comodi',
+  bomba: 'bomba',
+  fletxaH: 'fletxa',
+  fletxaV: 'fletxa',
+  llamp: 'llamp',
+  numero: 'numero',
+  pinzell: 'pinzell',
+  remoli: 'remoli',
+  doble: 'doble',
+};
 
 /**
  * Què desapareix amb unes combinacions: les seves línies senceres (totes les
@@ -429,6 +485,7 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
   const mirrored = new Set<string>();
   const diceAt: Pos[] = [];
   const dieLines: string[] = [];
+  const events = new Set<ElementEvent>();
   const queue: { dir: 'row' | 'col'; index: number }[] = [];
   const push = (dir: 'row' | 'col', index: number, byDie = false) => {
     const key = `${dir === 'row' ? 'r' : 'c'}${index}`;
@@ -446,6 +503,10 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
   for (const p of matched.values()) {
     const piece = grid[p.row]![p.col];
     if (piece?.kind === 'tile' && piece.special) specials.push({ pos: p, piece });
+  }
+  for (const { piece } of specials) {
+    const event = SPECIAL_EVENT[piece.special!];
+    if (event) events.add(event);
   }
   // La fletxa del motiu esborra la seva fila o columna.
   for (const { pos, piece } of specials) {
@@ -482,6 +543,7 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
       // El mirall desvia el raig: també s'esborra la perpendicular que hi passa.
       if (cellOf(cells, pos)?.kind === 'mirall' && !mirrored.has(at)) {
         mirrored.add(at);
+        events.add('mirall');
         diceAt.push(pos);
         if (dir === 'row') push('col', pos.col, true);
         else push('row', pos.row, true);
@@ -491,6 +553,7 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
       remove.add(at);
       if (piece.kind === 'die' && !exploded.has(piece.id)) {
         exploded.add(piece.id);
+        if (piece.trucat) events.add('trucat');
         diceAt.push(pos);
         // El dau esborra la perpendicular: la seva columna si era una fila, i al revés. El trucat, les dues.
         if (dir === 'row' || piece.trucat) push('col', pos.col, true);
@@ -542,6 +605,7 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
     matched: [...matched.values()],
     specials,
     construction,
+    events: [...events],
   };
 }
 
@@ -553,6 +617,7 @@ interface HitResult {
   moves: number;
   /** S'ha tocat alguna molsa (llavors no s'escampa). */
   moss: boolean;
+  events: Set<ElementEvent>;
 }
 
 /**
@@ -569,20 +634,33 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
   let bonus = 0;
   let moves = 0;
   let moss = false;
+  const events = new Set<ElementEvent>();
   const gone = new Set<string>();
   const removeAt = (p: Pos) => {
     const piece = next[p.row]![p.col];
     if (!piece) return;
-    if (piece.kind === 'molsa') moss = true;
-    if (piece.kind === 'tile' && piece.special === 'clepsidra') moves += HOURGLASS_MOVES;
+    if (piece.kind === 'molsa') {
+      moss = true;
+      events.add('molsa');
+    }
+    if (piece.kind === 'bloc') events.add('bloc');
+    if (piece.kind === 'caixa') events.add('caixa');
+    if (piece.kind === 'tile' && piece.special === 'clepsidra') {
+      moves += HOURGLASS_MOVES;
+      events.add('clepsidra');
+    }
     next[p.row]![p.col] = null;
     removed.push(p);
     gone.add(`${p.row},${p.col}`);
     const cell = cellOf(cells, p);
-    if (cell?.kind === 'teranyina') cells![p.row]![p.col] = null;
+    if (cell?.kind === 'teranyina') {
+      cells![p.row]![p.col] = null;
+      events.add('teranyina');
+    }
     if (cell?.kind === 'bruta') {
       cells![p.row]![p.col] = null;
       bonus += POINTS.clean;
+      events.add('bruta');
     }
   };
   const opened: Pos[] = [];
@@ -590,8 +668,10 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     const hp = (piece.hp ?? 1) - 1;
     if (hp > 0) {
       next[p.row]![p.col] = { ...piece, hp };
+      events.add(piece.kind === 'caixa' ? 'caixa2' : piece.kind === 'ou' ? 'ou' : 'cofre');
       return;
     }
+    if (piece.kind === 'ou' || piece.kind === 'cofre') events.add(`${piece.kind}-obert`);
     if (piece.kind === 'caixa') removeAt(p);
     else if (piece.kind === 'ou' || piece.kind === 'cofre') {
       // L'ou es trenca i en surt un comodí; el cofre, un comodí i dos daus.
@@ -603,6 +683,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     const piece = next[p.row]![p.col];
     if (!piece) continue;
     if (piece.kind === 'tile' && piece.guard) {
+      events.add(piece.guard);
       const { guard: _guard, ...rest } = piece;
       next[p.row]![p.col] = rest;
     } else if (piece.kind === 'tile' || piece.kind === 'die' || piece.kind === 'bloc' || piece.kind === 'molsa') removeAt(p);
@@ -613,6 +694,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     if (!piece || gone.has(`${p.row},${p.col}`)) continue;
     if (piece.kind === 'tile') {
       if (piece.hidden || piece.guard === 'cadena') {
+        events.add(piece.hidden ? 'tapada' : 'cadena');
         const copy: TilePiece = { ...piece };
         delete copy.hidden;
         if (copy.guard === 'cadena') delete copy.guard;
@@ -633,7 +715,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
       next[t!.row]![t!.col] = randomDie(rng);
     }
   }
-  return { grid: next, removed, bonus, moves, moss };
+  return { grid: next, removed, bonus, moves, moss, events };
 }
 
 /** Els efectes de després d'esborrar: el pinzell pinta les veïnes del seu color i el remolí barreja el 3×3. */
@@ -893,6 +975,7 @@ function endOfMove(grid: Grid, rng: Rng, ctx: Ctx): { step: ClearStep; added: Po
   const cells = ctx.cells;
   const removed: Pos[] = [];
   const labels: string[] = [];
+  const events = new Set<ElementEvent>();
   let moves = 0;
   let changed = false;
   const mosses: Pos[] = [];
@@ -909,10 +992,15 @@ function endOfMove(grid: Grid, rng: Rng, ctx: Ctx): { step: ClearStep; added: Po
           removed.push({ row, col });
           moves -= COUNTDOWN_PENALTY;
           labels.push(`Compte enrere: −${COUNTDOWN_PENALTY} moviments`);
-        } else p.count = count;
+          events.add('compte-esclata');
+        } else {
+          p.count = count;
+          events.add('compte');
+        }
       } else if (p.special === 'camaleo') {
         p.color = COLORS[(COLORS.indexOf(p.color) + 1) % COLORS.length]!;
         changed = true;
+        events.add('camaleo');
       }
     }
   if (cells) {
@@ -927,6 +1015,7 @@ function endOfMove(grid: Grid, rng: Rng, ctx: Ctx): { step: ClearStep; added: Po
       const pieces = spots.map((q) => next[q.row]![q.col]!);
       spots.forEach((q, i) => (next[q.row]![q.col] = pieces[(i - 1 + pieces.length) % pieces.length]!));
       changed = true;
+      events.add('cinta');
     }
     for (let row = 0; row < SIZE; row++)
       for (let col = 0; col < SIZE; col++) {
@@ -938,6 +1027,7 @@ function endOfMove(grid: Grid, rng: Rng, ctx: Ctx): { step: ClearStep; added: Po
         if (cell.n === 0 && p?.kind === 'tile' && !p.special && !p.guard && !p.hidden) {
           next[row]![col] = { id: newId(rng), kind: 'die', face: p.value };
           labels.push('La font fa un dau');
+          events.add('font');
         }
       }
   }
@@ -953,6 +1043,7 @@ function endOfMove(grid: Grid, rng: Rng, ctx: Ctx): { step: ClearStep; added: Po
       const q = options[pickInt(rng, options.length)]!;
       next[q.row]![q.col] = { id: newId(rng), kind: 'molsa' };
       labels.push('La molsa s’escampa');
+      events.add('molsa-creix');
       changed = true;
     }
   }
@@ -972,6 +1063,7 @@ function endOfMove(grid: Grid, rng: Rng, ctx: Ctx): { step: ClearStep; added: Po
     points: 0,
     moves,
     ...(labels.length ? { label: labels.join(' · ') } : {}),
+    ...(events.size ? { events: [...events] } : {}),
     grid: cloneGrid(fallen),
     ...(cells ? { cells: cloneCells(cells) } : {}),
   };
@@ -1008,14 +1100,17 @@ export function resolve(
         const removed: Pos[] = [...collect];
         let bonus = 0;
         const labels: string[] = [];
+        const events = new Set<ElementEvent>();
         for (const p of collect) {
           const piece = next[p.row]![p.col]!;
           next[p.row]![p.col] = null;
           if (piece.kind === 'gerro') {
             bonus += POINTS.vase;
             labels.push('Gerro a baix!');
+            events.add('gerro');
           } else {
             labels.push('La clau obre els cadenats!');
+            events.add('clau');
             for (let row = 0; row < SIZE; row++)
               for (let col = 0; col < SIZE; col++)
                 if (next[row]![col]?.kind === 'cadenat') {
@@ -1040,6 +1135,7 @@ export function resolve(
           multiplier: 1,
           points: bonus,
           label: labels.join(' · '),
+          events: [...events],
           grid: cloneGrid(fallen),
           ...(ctx.cells ? { cells: cloneCells(ctx.cells) } : {}),
         });
@@ -1073,7 +1169,11 @@ export function resolve(
     afterEffects(hits.grid, ctx.cells, set.specials, rng);
     // Les caselles daurades del motiu i les fitxes ×2 doblen els punts del pas.
     let factor = 1;
-    if (set.matched.some((p) => cellOf(ctx.cells, p)?.kind === 'daurada')) factor *= 2;
+    const events = new Set<ElementEvent>([...set.events, ...hits.events]);
+    if (set.matched.some((p) => cellOf(ctx.cells, p)?.kind === 'daurada')) {
+      factor *= 2;
+      events.add('daurada');
+    }
     if (set.specials.some((s) => s.piece.special === 'doble')) factor *= 2;
     const base =
       hits.removed.length * POINTS.piece +
@@ -1098,6 +1198,7 @@ export function resolve(
       multiplier,
       points: Math.round(base * multiplier),
       ...(hits.moves ? { moves: hits.moves } : {}),
+      ...(events.size ? { events: [...events] } : {}),
       grid: cloneGrid(fallen),
       ...(ctx.cells ? { cells: cloneCells(ctx.cells) } : {}),
     });
@@ -1149,6 +1250,7 @@ export function playMove(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): Mo
       multiplier: 1,
       points,
       ...(hits.moves ? { moves: hits.moves } : {}),
+      ...(hits.events.size ? { events: [...hits.events] } : {}),
       grid: cloneGrid(fallen),
       ...(cells ? { cells: cloneCells(cells) } : {}),
     });

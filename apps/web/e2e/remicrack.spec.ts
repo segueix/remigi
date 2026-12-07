@@ -150,6 +150,8 @@ test('«El pont» (nivell 10): la forma té buits, les caselles actives i la mat
   const entrada = page.locator('.rc-capa-entrada');
   await expect(entrada.getByRole('heading', { name: 'Nivell 10 · El pont' })).toBeVisible();
   await expect(entrada).toContainText('Fitxes de l’1 al 4');
+  // El fons del primer capítol: valls i muntanyes, amb l'escena dibuixada.
+  await expect(page.locator('.rc-paisatge[data-tema="paisatge"] svg path').first()).toBeAttached();
   await page.getByRole('button', { name: 'Comença' }).click();
   // 64 − 12 caselles buides: 52 actives, i 12 buits que no responen.
   await expect(page.locator('.remicrack-cel')).toHaveCount(52);
