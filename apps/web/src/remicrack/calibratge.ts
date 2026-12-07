@@ -11,7 +11,7 @@
  * - `linies`: prioritza les línies i els daus que es veuen abans de moure (el
  *   primer pas de la jugada; les cascades no es veuen).
  */
-import { placeElements, spawnExtras, type ElementId } from './elements';
+import { dicedAsBulbs, placeElements, spawnExtras, type ElementId } from './elements';
 import {
   clearSet,
   createBoard,
@@ -42,7 +42,7 @@ export interface Shape {
 /** Un tauler d'inici amb els elements posats (com `createLevelBoard`). */
 function startBoard(shape: Shape, rng: Rng): { grid: Grid; cells: Cells } {
   for (let attempt = 0; attempt < 60; attempt++) {
-    const grid = createBoard(rng, { mask: shape.mask, numbers: shape.numbers });
+    const grid = createBoard(rng, { mask: shape.mask, numbers: shape.numbers, bulbs: dicedAsBulbs(shape.elements ?? []) });
     const cells = emptyCells();
     if (!shape.elements?.length) return { grid, cells };
     if (placeElements(grid, cells, shape.mask!, shape.elements, rng, shape.numbers, null) && scoringMoves(grid, shape.mask, cells).length >= 3)
@@ -147,7 +147,7 @@ export function gameReport(shape: Shape, player: Player, target: number, help: n
         blocked++;
         break;
       }
-      const r = playMove(grid, move[0], move[1], rng, { help, mask: shape.mask, numbers: shape.numbers, cells, extras });
+      const r = playMove(grid, move[0], move[1], rng, { help, mask: shape.mask, numbers: shape.numbers, cells, extras, bulbs: dicedAsBulbs(shape.elements ?? []) });
       grid = r.grid;
       cells = r.cells ?? cells;
       score += r.points;

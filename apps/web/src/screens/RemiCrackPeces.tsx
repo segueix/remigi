@@ -162,6 +162,21 @@ function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { ki
         <path d="M12 14.5v2.5" />
       </>
     ),
+    neu: (
+      <>
+        {/* Un pilot de neu tova amb volves que brillen. */}
+        <path d="M1.5 17.5c1.5-3 3.5-4.2 5.6-3.6 1-3.3 3.6-5 6.4-4.4 2.4.5 3.6 2.4 3.8 4.3 2.4-.4 4.4 1.1 5.2 3.7v5H1.5Z" fill="#fff" stroke="#bfdbfe" strokeWidth="1" />
+        <path d="M5 19.5c2.5-1 5-1.2 7.5-.6M13.5 16.5c1.6-.6 3-.5 4.3.2" stroke="#93c5fd" strokeWidth="0.9" />
+        <path d="M6 4.5v3M4.5 6h3M17.5 3v2.6M16.2 4.3h2.6M12 6.5v1.8M11.1 7.4h1.8" stroke="#fff" strokeWidth="1.1" />
+      </>
+    ),
+    glac: (
+      <>
+        {/* Una placa de glaç gruixut: reflexos i, després del primer cop, esquerdes. */}
+        <path d="M5 6.5l5-2.5M4.5 11l9-5.5M14 19l5.5-3.5" stroke="#fff" strokeOpacity="0.9" strokeWidth="1.4" />
+        {hp < 2 && <path d="M12 12 8 7.5M12 12l5-3M12 12l-1.5 6M12 12l6.5 3.5M12 12 5 14.5" stroke="#1e3a8a" strokeOpacity="0.55" strokeWidth="1" />}
+      </>
+    ),
     estrella: (
       <>
         <path
@@ -177,7 +192,7 @@ function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { ki
   return (
     <span
       className={`rc-obstacle rc-${piece.kind}`}
-      data-cops={piece.kind === 'cofre' || piece.kind === 'caixa' || piece.kind === 'ou' ? hp : undefined}
+      data-cops={piece.kind === 'cofre' || piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'glac' ? hp : undefined}
     >
       {draw[piece.kind] && (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -256,6 +271,8 @@ const OBSTACLE_NAMES = {
   clau: 'Clau',
   cadenat: 'Cadenat',
   estrella: 'Estrella de Nadal',
+  neu: 'Neu',
+  glac: 'Glaç',
 } as const;
 const SPECIAL_NAMES: Record<Special, string> = {
   comodi: 'comodí',
@@ -328,6 +345,8 @@ const SAMPLE: Record<ElementId, { piece?: Piece; cell?: Cell['kind'] }> = {
   gerro: { piece: { id: 's', kind: 'gerro' } },
   clau: { piece: { id: 's', kind: 'clau' } },
   cofre: { piece: { id: 's', kind: 'cofre', hp: 3 } },
+  neu: { piece: { id: 's', kind: 'neu', hp: 1 } },
+  glac: { piece: { id: 's', kind: 'glac', hp: 2 } },
   bombeta: { piece: { id: 's', kind: 'tile', color: 'red', value: 1, special: 'bombeta' } },
   estrella: { piece: { id: 's', kind: 'estrella' } },
 };

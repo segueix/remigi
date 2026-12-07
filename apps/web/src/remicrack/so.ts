@@ -407,6 +407,17 @@ export const ELEMENT_SFX: Record<ElementEvent, (at: number) => void> = {
     arp([783.99, 987.77, 1174.66, 1567.98, 1975.53, 2349.32], { step: 0.07, dur: 0.4, gain: 0.08, at: at + 0.2 });
     chord([392, 493.88, 587.33, 783.99], { dur: 1.4, gain: 0.05, at: at + 0.5 });
   },
+  neu: (at) => {
+    // Neu que s'esmicola: un fregadís suau i tou.
+    hiss({ dur: 0.28, from: 3500, to: 900, filter: 'lowpass', gain: 0.22, at });
+    hiss({ dur: 0.12, from: 6000, filter: 'highpass', gain: 0.05, at: at + 0.05 });
+  },
+  glac: (at) => {
+    // Glaç que s'esquerda: un cruixit sec i un dring fred.
+    hiss({ dur: 0.08, from: 5000, filter: 'highpass', gain: 0.3, at });
+    tone({ freq: 2637, to: 1975.53, dur: 0.22, gain: 0.05, type: 'triangle', at: at + 0.02 });
+    tone({ freq: 3951.07, dur: 0.18, gain: 0.03, type: 'sine', at: at + 0.06 });
+  },
   martell: (at) => {
     tone({ freq: 140, to: 55, dur: 0.22, gain: 0.4, type: 'square', at });
     hiss({ dur: 0.2, from: 2500, to: 300, filter: 'lowpass', gain: 0.35, at });

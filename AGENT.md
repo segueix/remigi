@@ -4616,3 +4616,13 @@ emet el seu so), `npm run build` i `e2e/remicrack.spec.ts`.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nadal.test.ts`), `npm run build` i
 `e2e/remicrack.spec.ts` (presentació, ajudes, nivells per dia; escriptori i mòbil).
+
+### RemiCrack: nadala de piano, bombetes en lloc de daus, elements al camí, neu i glaç ✅ Feta (2026-12-07)
+
+- [x] Una nadala de piano pròpia sona al camí i a les partides fins a l'1 de gener; es pot silenciar i es recorda.
+- [x] Per Nadal (fins a l'1 de gener), les bombetes surten en lloc dels daus i cada partida té una estrella. Objectiu recalibrat.
+- [x] Al camí, cada element és al nivell on surt per primera vegada (per Nadal, bombeta i estrella al nivell 1); en tocar-lo, s'explica.
+- [x] Nivells amb neu (2, 7, 12…) i amb glaç (5, 10, 15…) que tapen una part del tauler i s'han de trencar.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`hivern.test.ts`), `npm run build` i
+`e2e/remicrack.spec.ts` (prova «Nadal: …»; escriptori i mòbil).

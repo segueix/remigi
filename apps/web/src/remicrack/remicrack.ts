@@ -68,15 +68,27 @@ export interface DiePiece {
  * Peces que no combinen: el bloc gris (fix), la caixa (cau), la molsa (fixa,
  * s'escampa), l'ou i el cofre (es trenquen a cops), el gerro i la clau (cal
  * fer-los baixar), el cadenat (fix; l'obre la clau) i l'estrella de Nadal
- * (cau; si la toca un raig, esclata tot el tauler).
+ * (cau; si la toca un raig, esclata tot el tauler). La neu i el glaç tapen
+ * una fitxa (`under`): no es mouen ni cauen i, quan es trenquen (un cop la
+ * neu, dos el glaç), la fitxa de sota queda al seu lloc.
  */
-export type ObstacleKind = 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat' | 'estrella';
+export type ObstacleKind = 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat' | 'estrella' | 'neu' | 'glac';
 
 export interface ObstaclePiece {
   id: string;
   kind: ObstacleKind;
-  /** Els cops que queden (caixa, ou, cofre). */
+  /** Els cops que queden (caixa, ou, cofre, glaç). */
   hp?: number;
+  /** La fitxa tapada per la neu o el glaç. */
+  under?: TilePiece;
+}
+
+/** Els cops que calen per trencar la neu i el glaç. */
+export const COVER_HP = { neu: 1, glac: 2 } as const;
+
+/** Una capa de neu o de glaç sobre una fitxa. */
+export function coverPiece(kind: 'neu' | 'glac', under: TilePiece, id: string): ObstaclePiece {
+  return { id, kind, hp: COVER_HP[kind], under };
 }
 
 export type Piece = TilePiece | DiePiece | ObstaclePiece;
@@ -206,7 +218,7 @@ export const isMatchable = (p: Piece | null | undefined): p is TilePiece | DiePi
 /** La peça no cau ni es mou: bloc, molsa, cadenat, fitxa encadenada o peça enganxada a una teranyina. */
 export function isFixed(p: Piece | null | undefined, cell?: Cell | null): boolean {
   if (!p) return false;
-  if (p.kind === 'bloc' || p.kind === 'molsa' || p.kind === 'cadenat') return true;
+  if (p.kind === 'bloc' || p.kind === 'molsa' || p.kind === 'cadenat' || p.kind === 'neu' || p.kind === 'glac') return true;
   if (p.kind === 'tile' && p.guard === 'cadena') return true;
   return cell?.kind === 'teranyina';
 }
@@ -413,7 +425,9 @@ export type ElementEvent =
   | 'portal'
   | 'bombeta'
   | 'estrella'
-  | 'martell';
+  | 'martell'
+  | 'neu'
+  | 'glac';
 
 export interface ClearStep {
   kind?: StepKind;
@@ -691,6 +705,14 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     }
   };
   const opened: Pos[] = [];
+  /** La neu i el glaç perden un cop; quan no en queden, la fitxa de sota queda destapada. */
+  const crack = (p: Pos, piece: ObstaclePiece) => {
+    events.add(piece.kind as 'neu' | 'glac');
+    const hp = (piece.hp ?? 1) - 1;
+    if (hp > 0) next[p.row]![p.col] = { ...piece, hp };
+    else next[p.row]![p.col] = piece.under ?? randomTile(rng, numbers);
+    gone.add(`${p.row},${p.col}`);
+  };
   const damage = (p: Pos, piece: ObstaclePiece) => {
     const hp = (piece.hp ?? 1) - 1;
     if (hp > 0) {
@@ -710,7 +732,8 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     const piece = next[p.row]![p.col];
     if (!piece) continue;
     if (piece.kind === 'estrella') removeAt(p);
-    else if (smash && (piece.kind === 'tile' || piece.kind === 'caixa')) removeAt(p);
+    else if (smash && (piece.kind === 'tile' || piece.kind === 'caixa' || piece.kind === 'neu' || piece.kind === 'glac')) removeAt(p);
+    else if (piece.kind === 'neu' || piece.kind === 'glac') crack(p, piece);
     else if (piece.kind === 'tile' && piece.guard) {
       events.add(piece.guard);
       const { guard: _guard, ...rest } = piece;
@@ -730,6 +753,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
         next[p.row]![p.col] = copy;
       }
     } else if (piece.kind === 'molsa') removeAt(p);
+    else if (piece.kind === 'neu' || piece.kind === 'glac') crack(p, piece);
     else if (piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'cofre') damage(p, piece);
   }
   for (const p of opened) {
@@ -822,6 +846,15 @@ export interface Spawn {
   cells?: Cells;
   /** Probabilitat que una peça nova porti cada element del nivell. */
   extras?: Partial<Record<SpawnKind, number>>;
+  /** Per Nadal: les peces que serien daus surten com a bombetes de l'arbre. */
+  bulbs?: boolean;
+}
+
+/** Les bombetes del tauler. */
+export function countBulbs(grid: Grid): number {
+  let n = 0;
+  for (const row of grid) for (const p of row) if (p?.kind === 'tile' && p.special === 'bombeta') n++;
+  return n;
 }
 
 /** Elements especials al tauler, com a molt, perquè no l'omplin. */
@@ -848,7 +881,10 @@ export function elementPiece(kind: SpawnKind, rng: Rng, numbers: number): Piece 
  */
 export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece {
   const numbers = spawn.numbers ?? MAX_NUMBER;
-  if (nextRandom(rng) < (spawn.dieChance ?? DIE_CHANCE) && countDice(grid) < MAX_DICE) return randomDie(rng);
+  if (nextRandom(rng) < (spawn.dieChance ?? DIE_CHANCE)) {
+    if (!spawn.bulbs && countDice(grid) < MAX_DICE) return randomDie(rng);
+    if (spawn.bulbs && countBulbs(grid) < MAX_DICE) return elementPiece('bombeta', rng, numbers);
+  }
   if (spawn.extras) {
     const r = nextRandom(rng);
     if (countElements(grid) < MAX_ELEMENTS) {
@@ -1384,6 +1420,8 @@ export interface BoardOptions {
   minMoves?: number;
   /** Intents abans de rendir-se (llavors es llança un error i cal una forma de reserva). */
   attempts?: number;
+  /** Per Nadal: en lloc dels daus de l'inici, bombetes de l'arbre. */
+  bulbs?: boolean;
 }
 
 /** Els daus de l'inici: 5 al quadrat sencer, i proporcionalment menys en una forma més petita (com a mínim 2). */
@@ -1398,7 +1436,7 @@ export function startDice(mask?: Mask): number {
  */
 export function createBoard(rng: Rng, minMovesOrOptions: number | BoardOptions = 3): Grid {
   const opts = typeof minMovesOrOptions === 'number' ? { minMoves: minMovesOrOptions } : minMovesOrOptions;
-  const { mask, numbers = MAX_NUMBER, minMoves = 3, attempts = 500 } = opts;
+  const { mask, numbers = MAX_NUMBER, minMoves = 3, attempts = 500, bulbs = false } = opts;
   const cells: Pos[] = [];
   for (let row = 0; row < SIZE; row++) for (let col = 0; col < SIZE; col++) if (isActive(mask, { row, col })) cells.push({ row, col });
   const diceCount = Math.min(startDice(mask), cells.length);
@@ -1408,7 +1446,7 @@ export function createBoard(rng: Rng, minMovesOrOptions: number | BoardOptions =
     while (dice.size < diceCount) dice.add(pickInt(rng, cells.length));
     cells.forEach(({ row, col }, i) => {
       for (let tries = 0; tries < 30; tries++) {
-        grid[row]![col] = dice.has(i) && tries < 10 ? randomDie(rng) : randomTile(rng, numbers);
+        grid[row]![col] = dice.has(i) && tries < 10 ? (bulbs ? elementPiece('bombeta', rng, numbers) : randomDie(rng)) : randomTile(rng, numbers);
         if (!makesMatchAt(grid, row, col)) break;
       }
     });
