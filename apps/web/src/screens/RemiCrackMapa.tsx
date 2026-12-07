@@ -41,6 +41,10 @@ export function levelTiles(level: number): number[] {
   return best[s.length] ?? [level];
 }
 
+/** L'arc de la sortida: l'amplada (en unitats del món) i on toca a terra (sota l'inici de la trena). */
+const ARC_W = 190;
+const ARC_BASE = SPACING * 0.75;
+
 const TILE_COLORS: readonly TileColor[] = ['red', 'blue', 'orange', 'black'];
 /** El color de cada fitxa del número (i el seu símbol): un dels quatre del Remigi, segons el valor. */
 export const tileColor = (value: number): TileColor => TILE_COLORS[(Math.max(1, value) - 1) % TILE_COLORS.length]!;
@@ -68,6 +72,89 @@ function Estrelles({ stars, pop }: { stars: number; pop: boolean }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/**
+ * L'arc de triomf de la sortida: pedra clara amb columnes, cornisa daurada,
+ * banderes a dalt i la línia de sortida a quadres. La trena del camí neix a
+ * dins de l'arc i en surt per dalt. Per Nadal, una garlanda amb llums.
+ */
+function ArcSortida({ christmas }: { christmas: boolean }) {
+  return (
+    <svg className="rc-arc-svg" viewBox="0 0 200 190" aria-hidden="true">
+      <defs>
+        <linearGradient id="rc-arc-pedra" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#e7dcc7" />
+          <stop offset="0.5" stopColor="#fbf4e4" />
+          <stop offset="1" stopColor="#d6c6a6" />
+        </linearGradient>
+        <linearGradient id="rc-arc-or" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fde68a" />
+          <stop offset="1" stopColor="#d97706" />
+        </linearGradient>
+        <linearGradient id="rc-arc-dins" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1e293b" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#1e293b" stopOpacity="0.15" />
+        </linearGradient>
+        <pattern id="rc-arc-quadres" width="10" height="10" patternUnits="userSpaceOnUse">
+          <rect width="10" height="10" fill="#fff" />
+          <rect width="5" height="5" fill="#111827" />
+          <rect x="5" y="5" width="5" height="5" fill="#111827" />
+        </pattern>
+      </defs>
+      {/* Les banderes, cap enfora. */}
+      <path d="M22 40V6M178 40V6" stroke="#78350f" strokeWidth="2.2" strokeLinecap="round" />
+      <path className="rc-arc-bandera" d="M21 7c-8-3-14 4-22 1v12c8 3 14-4 22-1Z" fill="#e11d48" />
+      <path className="rc-arc-bandera rc-arc-bandera-b" d="M179 7c8-3 14 4 22 1v12c-8 3-14-4-22-1Z" fill="#2563eb" />
+      <circle cx="22" cy="5" r="2.4" fill="url(#rc-arc-or)" />
+      <circle cx="178" cy="5" r="2.4" fill="url(#rc-arc-or)" />
+      {/* L'àtic, amb la cornisa daurada. */}
+      <rect x="4" y="38" width="192" height="30" rx="3" fill="url(#rc-arc-pedra)" stroke="#a8916a" strokeWidth="1.5" />
+      <rect x="0" y="64" width="200" height="8" rx="2" fill="url(#rc-arc-or)" stroke="#92400e" strokeWidth="1" />
+      <rect x="2" y="34" width="196" height="6" rx="2" fill="url(#rc-arc-or)" stroke="#92400e" strokeWidth="1" />
+      {/* El cos de l'arc, amb l'obertura. */}
+      <path
+        d="M10 72h180v108h-48v-58a42 42 0 0 0-84 0v58H10Z"
+        fill="url(#rc-arc-pedra)"
+        stroke="#a8916a"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path d="M58 180v-58a42 42 0 0 1 84 0v58Z" fill="url(#rc-arc-dins)" />
+      {/* La clau de l'arc i les dovelles. */}
+      <path d="M93 78h14l-3 10h-8Z" fill="url(#rc-arc-or)" stroke="#92400e" strokeWidth="1" />
+      <path d="M62 102l-7-4M70 90l-5-6M138 102l7-4M130 90l5-6M84 82l-2-7M116 82l2-7" stroke="#bda57d" strokeWidth="1.6" strokeLinecap="round" />
+      {/* Les columnes. */}
+      {[18, 38, 150, 170].map((x) => (
+        <g key={x}>
+          <rect x={x - 5} y="80" width="10" height="94" rx="2" fill="#fffaf0" stroke="#bda57d" strokeWidth="1" />
+          <path d={`M${x - 2} 84v86M${x + 2} 84v86`} stroke="#e5d8bd" strokeWidth="1" />
+          <rect x={x - 7} y="76" width="14" height="5" rx="1" fill="url(#rc-arc-or)" />
+          <rect x={x - 7} y="172" width="14" height="6" rx="1" fill="#cbb892" />
+        </g>
+      ))}
+      {/* La línia de sortida, a quadres. */}
+      <path d="M58 172h84v10H58Z" fill="url(#rc-arc-quadres)" stroke="#111827" strokeWidth="1" />
+      {christmas && (
+        <g className="rc-arc-garlanda">
+          <path d="M14 74c20 14 40 14 60 4s40-10 52 0 40 10 60-4" fill="none" stroke="#166534" strokeWidth="6" strokeLinecap="round" />
+          <path d="M14 74c20 14 40 14 60 4s40-10 52 0 40 10 60-4" fill="none" stroke="#22c55e" strokeWidth="2" strokeDasharray="3 5" strokeLinecap="round" />
+          {[
+            [24, 81, '#ef4444'],
+            [44, 85, '#facc15'],
+            [64, 82, '#3b82f6'],
+            [86, 76, '#ef4444'],
+            [114, 76, '#facc15'],
+            [136, 82, '#3b82f6'],
+            [156, 85, '#ef4444'],
+            [176, 81, '#facc15'],
+          ].map(([x, y, c], i) => (
+            <circle key={i} className="rc-arc-llum" cx={x as number} cy={y as number} r="2.8" fill={c as string} style={{ '--i': i } as React.CSSProperties} />
+          ))}
+        </g>
+      )}
+    </svg>
   );
 }
 
@@ -252,9 +339,11 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, c
           {chapters.map((m) => {
             const lv = (m.chapter - 1) * CHAPTER_LENGTH + 1;
             const p = nodePos(lv);
-            const left = p.x > MID ? px(p.x) - 150 * Math.min(scale, 1.2) : px(p.x) + 50 * Math.min(scale, 1.2);
+            // El del capítol 1, a sota de l'arc de la sortida (que és on hi hauria el rètol).
+            const left = m.chapter === 1 ? px(MID) - 75 * Math.min(scale, 1.2) : p.x > MID ? px(p.x) - 150 * Math.min(scale, 1.2) : px(p.x) + 50 * Math.min(scale, 1.2);
+            const at = m.chapter === 1 ? py(ARC_BASE) + 14 : py(p.y) + 18;
             return (
-              <div key={`t${m.chapter}`} className={m.newLand || m.chapter === 1 ? 'rc-mapa-retol rc-terra-nova' : 'rc-mapa-retol'} style={{ left, top: py(p.y) + 18 }}>
+              <div key={`t${m.chapter}`} className={m.newLand || m.chapter === 1 ? 'rc-mapa-retol rc-terra-nova' : 'rc-mapa-retol'} style={{ left, top: at }}>
                 <small>Capítol {m.chapter}</small>
                 {(m.newLand || m.chapter === 1) && <strong>{m.land.name}</strong>}
               </div>
@@ -262,9 +351,15 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, c
           })}
           {/* La sortida. */}
           {first === 1 && (
-            <div className="rc-mapa-sortida" style={{ left: px(MID), top: py(SPACING * 1.2) }}>
-              {christmas ? 'Sortida · Bon Nadal!' : 'Sortida'}
-            </div>
+            <>
+              {/* L'arc de triomf: la trena neix a dins i en surt per dalt. */}
+              <div className="rc-mapa-arc" style={{ left: px(MID), top: py(ARC_BASE), width: ARC_W * scale, height: ARC_W * 0.95 * scale }}>
+                <ArcSortida christmas={christmas} />
+              </div>
+              <div className="rc-mapa-sortida" style={{ left: px(MID), top: py(ARC_BASE - ARC_W * 0.95 * 0.71) }}>
+                {christmas ? 'Sortida · Bon Nadal!' : 'Sortida'}
+              </div>
+            </>
           )}
           {/* Els nivells. */}
           {levels.map((l) => {
