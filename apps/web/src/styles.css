@@ -9483,54 +9483,62 @@ button.amb-icona {
   }
 }
 
-/* ---------- Tretigis: el fons de mosaic de l'ordinador ---------- */
+/* ---------- Tretigis: el fons de mosaic (ordinador i mòbil) ---------- */
 
 .tretigis-fons {
-  display: none;
+  --fons-w: 7.5rem;
+  position: fixed;
+  inset: -3rem;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--fons-w));
+  grid-auto-rows: calc(var(--fons-w) * 1.27);
+  gap: calc(var(--fons-w) * 0.12);
+  justify-content: center;
+  align-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  /* Difuminat i apagat: es reconeixen les fitxes, però no es llegeixen. */
+  filter: blur(7px) saturate(0.85);
+  opacity: 0.3;
 }
 
-@media (min-width: 40.01rem) and (pointer: fine) {
+.tretigis-fons .tile {
+  width: var(--fons-w);
+  height: calc(var(--fons-w) * 1.27);
+  font-size: calc(var(--fons-w) * 0.56);
+  border-radius: calc(var(--fons-w) * 0.12);
+  cursor: default;
+}
+
+.tretigis-fons .tile .tile-forma {
+  width: calc(var(--fons-w) * 0.21);
+  height: calc(var(--fons-w) * 0.21);
+}
+
+.tretigis-fons .fons-gir-a {
+  transform: rotate(-4deg);
+}
+
+.tretigis-fons .fons-gir-b {
+  transform: rotate(3deg) translateY(calc(var(--fons-w) * 0.1));
+}
+
+/* El joc, per sobre del mosaic. */
+.tretigis > :not(.tretigis-fons) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Al mòbil, el mateix mosaic amb les fitxes més petites i menys difuminades. */
+@media (max-width: 40rem), (pointer: coarse) {
   .tretigis-fons {
-    position: fixed;
-    inset: -3rem;
-    z-index: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, 7.5rem);
-    grid-auto-rows: 9.5rem;
-    gap: 0.9rem;
-    justify-content: center;
-    align-content: center;
-    overflow: hidden;
-    pointer-events: none;
-    /* Difuminat i apagat: es reconeixen les fitxes, però no es llegeixen. */
-    filter: blur(7px) saturate(0.85);
-    opacity: 0.3;
-  }
-  .tretigis-fons .tile {
-    width: 7.5rem;
-    height: 9.5rem;
-    font-size: 4.2rem;
-    border-radius: 0.9rem;
-    cursor: default;
-  }
-  .tretigis-fons .tile .tile-forma {
-    width: 1.6rem;
-    height: 1.6rem;
-  }
-  .tretigis-fons .fons-gir-a {
-    transform: rotate(-4deg);
-  }
-  .tretigis-fons .fons-gir-b {
-    transform: rotate(3deg) translateY(0.8rem);
-  }
-  /* El joc, per sobre del mosaic. */
-  .tretigis > :not(.tretigis-fons) {
-    position: relative;
-    z-index: 1;
+    --fons-w: 4.6rem;
+    filter: blur(4px) saturate(0.85);
   }
 }
 
-@media (min-width: 40.01rem) and (pointer: fine) and (prefers-reduced-transparency: reduce) {
+@media (prefers-reduced-transparency: reduce) {
   .tretigis-fons {
     opacity: 0.18;
   }
@@ -12725,6 +12733,65 @@ button.amb-icona {
 
 @media (prefers-reduced-motion: reduce) {
   .rc-mapa-element {
+    animation: none;
+  }
+}
+
+/* ---------- RemiCrack: l'arc de triomf de la sortida ---------- */
+
+.rc-mapa-arc {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.35));
+  pointer-events: none;
+}
+
+.rc-arc-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* El rètol de la sortida, a l'àtic de l'arc. */
+.rc-mapa-arc + .rc-mapa-sortida {
+  z-index: 4;
+  font-size: 0.85rem;
+  transform: translate(-50%, -50%);
+}
+
+.rc-arc-bandera {
+  transform-box: fill-box;
+  transform-origin: 100% 30%;
+  animation: rc-arc-bandera 1.6s ease-in-out infinite alternate;
+}
+
+.rc-arc-bandera-b {
+  transform-origin: 0% 30%;
+  animation-delay: -0.8s;
+}
+
+@keyframes rc-arc-bandera {
+  to {
+    transform: scaleX(0.82) skewY(5deg);
+  }
+}
+
+.rc-arc-llum {
+  animation: rc-arc-llum 1.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.3s);
+}
+
+@keyframes rc-arc-llum {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-arc-bandera,
+  .rc-arc-llum {
     animation: none;
   }
 }

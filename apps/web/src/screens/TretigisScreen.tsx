@@ -181,9 +181,9 @@ function TretigisTile({ tile, className }: { tile: Tile; className?: string }) {
 }
 
 /**
- * El fons de l'ordinador: un mosaic de fitxes grans del Remigi, difuminades
- * perquè no es vegin nítides i no distreguin del tauler. Sempre el mateix
- * dibuix (no depèn de l'atzar) i quiet; al mòbil no hi és.
+ * El fons (a l'ordinador i al mòbil): un mosaic de fitxes grans del Remigi,
+ * difuminades perquè no es vegin nítides i no distreguin del tauler. Sempre el
+ * mateix dibuix (no depèn de l'atzar) i quiet; al mòbil, amb fitxes més petites.
  */
 const MOSAIC: readonly Tile[] = Array.from({ length: 96 }, (_, i) => {
   if (i % 23 === 11) return { id: `fons-${i}`, kind: 'joker' as const };

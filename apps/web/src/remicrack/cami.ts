@@ -31,6 +31,8 @@ export const MID = WORLD_W / 2;
 export const LEVELS_PER_LAND = 30;
 /** Sota el nivell 1 hi ha la sortida. */
 export const START_PAD = SPACING * 2.9;
+/** On neix la trena: la línia de sortida, a la base de l'arc de triomf. */
+export const START_Y = SPACING * 0.6;
 
 type Rand = () => number;
 
@@ -59,7 +61,8 @@ const light = (c: string, t: number) => mix(c, '#ffffff', t);
 
 /** La posició d'un nivell al món (el 0 és la sortida). */
 export function nodePos(level: number): { x: number; y: number } {
-  if (level <= 0) return { x: MID, y: 0 };
+  // La sortida: la trena neix a la línia de sortida, a dins de l'arc de triomf.
+  if (level <= 0) return { x: MID, y: START_Y };
   const jitter = (rand(level * 7919 + 3)() - 0.5) * 22;
   return { x: r1(MID + 118 * Math.sin(level * 0.95 + 0.3) + jitter), y: -level * SPACING };
 }
@@ -76,7 +79,7 @@ export function chapterBounds(chapter: number): { top: number; bottom: number } 
 /** La línia del camí entre dos nivells (Catmull-Rom): punts amb el nivell i la fracció (`at`). */
 function centerline(from: number, to: number, per = 14): { x: number; y: number; at: number }[] {
   const out: { x: number; y: number; at: number }[] = [];
-  const p = (l: number) => (l < 0 ? { x: MID, y: SPACING } : nodePos(l));
+  const p = (l: number) => (l < 0 ? { x: MID, y: START_Y + SPACING } : nodePos(l));
   for (let l = from; l < to; l++) {
     const [a, b, c, d] = [p(l - 1), p(l), p(l + 1), p(l + 2)];
     for (let k = 0; k < per; k++) {
@@ -600,15 +603,15 @@ export interface ChapterMap {
   newLand: boolean;
 }
 
-/** La sortida: un pícnic amb bandera o, per Nadal, l'avet gros amb regals. */
+/** La sortida: als costats de l'arc de triomf, un pícnic o, per Nadal, l'avet gros amb regals. */
 function startArt(christmas: boolean): string {
   const { x, y } = { x: MID, y: SPACING * 0.62 };
   if (christmas) {
-    return `${D.xmasTree(x - 54, y + 6, 2.3)}${D.gift(x - 20, y + 30, -10, '#e63946')}${D.gift(x - 84, y + 34, 12, '#2f6fe4')}${D.gift(x - 60, y + 42, 4, '#2a9d4f')}${D.snowman(x + 62, y + 18)}${D.candyCane(x + 40, y + 34, 18)}`;
+    return `${D.xmasTree(x - 135, y + 6, 2.3)}${D.gift(x - 104, y + 30, -10, '#e63946')}${D.gift(x - 165, y + 34, 12, '#2f6fe4')}${D.gift(x - 140, y + 42, 4, '#2a9d4f')}${D.snowman(x + 135, y + 18)}${D.candyCane(x + 110, y + 34, 18)}`;
   }
-  let o = `<g transform="translate(${x - 92} ${y - 2}) rotate(-6)"><rect width="56" height="38" rx="3" fill="rgba(0,0,0,.2)" transform="translate(3 4)"/>`;
+  let o = `<g transform="translate(${x - 180} ${y - 2}) rotate(-6)"><rect width="56" height="38" rx="3" fill="rgba(0,0,0,.2)" transform="translate(3 4)"/>`;
   for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) o += `<rect x="${i * 8}" y="${r1(j * 7.6)}" width="8" height="7.6" fill="${(i + j) % 2 ? '#e63946' : '#fff'}"/>`;
-  return `${o}</g><circle cx="${x - 22}" cy="${y + 34}" r="9" fill="#c98a45" stroke="#7a4a2a" stroke-width="2"/>${D.tree(x + 74, y + 12, 1.3)}${D.sheep(x + 52, y + 44)}`;
+  return `${o}</g><circle cx="${x - 110}" cy="${y + 34}" r="9" fill="#c98a45" stroke="#7a4a2a" stroke-width="2"/>${D.tree(x + 140, y + 12, 1.3)}${D.sheep(x + 115, y + 44)}`;
 }
 
 const cache = new Map<string, ChapterMap>();
