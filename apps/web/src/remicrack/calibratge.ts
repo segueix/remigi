@@ -11,9 +11,11 @@
  * - `linies`: prioritza les línies i els daus que es veuen abans de moure (el
  *   primer pas de la jugada; les cascades no es veuen).
  */
+import { placeElements, spawnExtras, type ElementId } from './elements';
 import {
   clearSet,
   createBoard,
+  emptyCells,
   createRng,
   findMatches,
   moveKind,
@@ -21,6 +23,7 @@ import {
   playMove,
   scoringMoves,
   swapped,
+  type Cells,
   type Grid,
   type Mask,
   type Pos,
@@ -32,11 +35,25 @@ export type Player = 'atzar' | 'linies';
 export interface Shape {
   mask?: Mask;
   numbers: number;
+  /** Els elements del nivell (per mesurar com canvien els punts). */
+  elements?: ElementId[];
+}
+
+/** Un tauler d'inici amb els elements posats (com `createLevelBoard`). */
+function startBoard(shape: Shape, rng: Rng): { grid: Grid; cells: Cells } {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const grid = createBoard(rng, { mask: shape.mask, numbers: shape.numbers });
+    const cells = emptyCells();
+    if (!shape.elements?.length) return { grid, cells };
+    if (placeElements(grid, cells, shape.mask!, shape.elements, rng, shape.numbers, null) && scoringMoves(grid, shape.mask, cells).length >= 3)
+      return { grid, cells };
+  }
+  return { grid: createBoard(rng, { mask: shape.mask, numbers: shape.numbers }), cells: emptyCells() };
 }
 
 /** El que es veu d'una jugada abans de fer-la: línies del primer pas i daus que hi esclatarien. */
-export function visibleValue(grid: Grid, a: Pos, b: Pos, mask?: Mask): number {
-  const kind = moveKind(grid, a, b, mask);
+export function visibleValue(grid: Grid, a: Pos, b: Pos, mask?: Mask, cells?: Cells): number {
+  const kind = moveKind(grid, a, b, mask, cells);
   if (kind === 'dice') {
     const pa = grid[a.row]![a.col]!;
     const pb = grid[b.row]![b.col]!;
@@ -44,18 +61,18 @@ export function visibleValue(grid: Grid, a: Pos, b: Pos, mask?: Mask): number {
     return sum / 4;
   }
   const after = swapped(grid, a, b);
-  const set = clearSet(after, findMatches(after));
+  const set = clearSet(after, findMatches(after), cells);
   return set.lines.length + 2 * set.dice + (set.construction ? 2 : 0);
 }
 
-export function chooseMove(grid: Grid, player: Player, pick: Rng, mask?: Mask): [Pos, Pos] | null {
-  const options = scoringMoves(grid, mask);
+export function chooseMove(grid: Grid, player: Player, pick: Rng, mask?: Mask, cells?: Cells): [Pos, Pos] | null {
+  const options = scoringMoves(grid, mask, cells);
   if (!options.length) return null;
   if (player === 'atzar') return options[Math.floor(nextRandom(pick) * options.length)]!;
   let best: [Pos, Pos][] = [];
   let bestValue = -1;
   for (const m of options) {
-    const v = visibleValue(grid, m[0], m[1], mask);
+    const v = visibleValue(grid, m[0], m[1], mask, cells);
     if (v > bestValue) {
       bestValue = v;
       best = [m];
@@ -119,17 +136,22 @@ export function gameReport(shape: Shape, player: Player, target: number, help: n
   for (let i = 0; i < games; i++) {
     const rng = createRng(seed * 7_000_003 + i * 104_729);
     const pick = createRng(seed * 17 + i * 3);
-    let grid = createBoard(rng, { mask: shape.mask, numbers: shape.numbers });
+    let { grid, cells } = startBoard(shape, rng);
+    const extras = shape.elements ? spawnExtras(shape.elements) : undefined;
     let score = 0;
-    for (let m = 0; m < moves; m++) {
-      const move = chooseMove(grid, player, pick, shape.mask);
+    let left = moves;
+    while (left > 0) {
+      left--;
+      const move = chooseMove(grid, player, pick, shape.mask, cells);
       if (!move) {
         blocked++;
         break;
       }
-      const r = playMove(grid, move[0], move[1], rng, { help, mask: shape.mask, numbers: shape.numbers });
+      const r = playMove(grid, move[0], move[1], rng, { help, mask: shape.mask, numbers: shape.numbers, cells, extras });
       grid = r.grid;
+      cells = r.cells ?? cells;
       score += r.points;
+      left += r.moves;
     }
     scores.push(score);
     if (score >= target) wins++;

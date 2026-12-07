@@ -4562,3 +4562,22 @@ nivells 1–120, la forma canvia a cada nivell), `npm run build` i `e2e/remicrac
 **Problemes trobats**
 - [2026-12-07] Les formes de 8×8 fan molts menys punts que el quadrat de 9×9 i molt diferents entre elles
   (el rellotge, 8 vegades més que l'escala): sense factor per forma, l'escala no es passava mai al sostre.
+
+### RemiCrack: icones de l'app, més difícil des de l'inici i 30 elements ✅ Feta (2026-12-07)
+
+- [x] Totes les icones de RemiCrack són les de l'aplicació (`components/icons.tsx`): tornar, ajuda, altaveu,
+      pista, dades, nivell següent, tornar a jugar, començar de zero, flama i fulla.
+- [x] Més difícil des del primer nivell: objectiu del 32 % al 55 % de la mitjana del jugador automàtic (abans
+      4–35 %), ajuda del 10 % a cap, 2 pistes al principi i cap a partir del grau 8, menys moviments al sostre.
+- [x] 30 elements (obstacles, peces que ajuden, caselles i objectius; `remicrack/elements.ts`): el nivell 4
+      n'estrena el primer i un de nou cada 3 nivells; a partir del 94, baralla de 30 per voltes de 10 nivells.
+      Com a molt 3 per nivell i 14 peces especials al tauler.
+- [x] Factor de l'objectiu per element calibrat amb simulació; caselles desades amb la partida.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`elements.test.ts`, `remicrack.test.ts`,
+`nivells.test.ts`), `npm run build` i `e2e/remicrack.spec.ts` (nivell 4 amb el comodí i icones; escriptori i mòbil).
+
+**Problemes trobats**
+- [2026-12-07] La targeta d'entrada no cabia al mòbil amb tres elements — ara és compacta (xips i silueta petita).
+- [2026-12-07] Simplificacions: els portals només fan veïnes dues caselles; gerro, rajoles i clau donen punts
+      en lloc de ser obligatoris.

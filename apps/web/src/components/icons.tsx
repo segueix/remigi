@@ -283,3 +283,82 @@ export const FallingIcon = () => (
     <rect x="15.5" y="15" width="6" height="6" rx="1.2" />
   </Icon>
 );
+
+/** Tornar enrere: la fletxa cap a l'esquerra. */
+export const BackIcon = () => (
+  <Icon>
+    <line x1="19" y1="12" x2="5" y2="12" />
+    <polyline points="11 5.5 4.5 12 11 18.5" />
+  </Icon>
+);
+
+/** L'ajuda: un interrogant dins d'un cercle. */
+export const HelpIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.3 9.4a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.3-2.7 4" />
+    <line x1="12" y1="17.6" x2="12" y2="17.7" />
+  </Icon>
+);
+
+/** Els efectes sonors: un altaveu amb ones (ratllat si estan apagats). */
+export const SpeakerIcon = ({ off }: { off?: boolean }) => (
+  <Icon>
+    <path d="M4 9.5h3.5L12.5 5v14l-5-4.5H4Z" />
+    {off ? (
+      <>
+        <line x1="16" y1="9.5" x2="21" y2="14.5" />
+        <line x1="21" y1="9.5" x2="16" y2="14.5" />
+      </>
+    ) : (
+      <>
+        <path d="M16 9a4 4 0 0 1 0 6" />
+        <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+      </>
+    )}
+  </Icon>
+);
+
+/** Una pista: una bombeta. */
+export const HintIcon = () => (
+  <Icon>
+    <path d="M9 17.5h6" />
+    <path d="M10 20.5h4" />
+    <path d="M8.6 14.5a6 6 0 1 1 6.8 0c-.6.5-.9 1.2-.9 2v1h-5v-1c0-.8-.3-1.5-.9-2Z" />
+  </Icon>
+);
+
+/** Les dades de la partida: un gràfic de barres sobre un eix. */
+export const StatsIcon = () => (
+  <Icon>
+    <polyline points="3.5 3.5 3.5 20.5 20.5 20.5" />
+    <line x1="8" y1="16.5" x2="8" y2="12" />
+    <line x1="12.5" y1="16.5" x2="12.5" y2="7.5" />
+    <line x1="17" y1="16.5" x2="17" y2="10" />
+  </Icon>
+);
+
+/** Tornar a jugar: una fletxa que fa la volta. */
+export const ReplayIcon = () => (
+  <Icon>
+    <path d="M20 12a8 8 0 1 1-2.4-5.7" />
+    <polyline points="20.5 3.5 20.5 8.5 15.5 8.5" />
+  </Icon>
+);
+
+/** Començar de zero: la fletxa que torna enrere fins al principi. */
+export const ResetIcon = () => (
+  <Icon>
+    <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+    <polyline points="3.5 3.5 3.5 8.5 8.5 8.5" />
+    <line x1="12" y1="8" x2="12" y2="12.5" />
+  </Icon>
+);
+
+/** El descans: una fulla. */
+export const LeafIcon = () => (
+  <Icon>
+    <path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15" />
+    <path d="M5 19c3-4 6-6.5 9.5-8.5" />
+  </Icon>
+);

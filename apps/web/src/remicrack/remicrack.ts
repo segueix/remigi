@@ -22,9 +22,62 @@ export const DIE_CHANCE = 0.04;
 /** Daus al tauler en començar. */
 export const START_DICE = 5;
 
-export type Piece =
-  | { id: string; kind: 'tile'; color: TileColor; value: number }
-  | { id: string; kind: 'die'; face: number };
+/**
+ * Els elements especials que porten les fitxes (`elements.ts`): comodins i
+ * peces que ajuden quan participen en un trio o una escala, i la clepsidra,
+ * el camaleó i el compte enrere.
+ */
+export type Special =
+  | 'comodi'
+  | 'bomba'
+  | 'fletxaH'
+  | 'fletxaV'
+  | 'llamp'
+  | 'numero'
+  | 'pinzell'
+  | 'remoli'
+  | 'doble'
+  | 'clepsidra'
+  | 'camaleo'
+  | 'compte';
+
+export interface TilePiece {
+  id: string;
+  kind: 'tile';
+  color: TileColor;
+  value: number;
+  special?: Special;
+  /** El compte enrere (moviments que queden) de la fitxa `compte`. */
+  count?: number;
+  /** Gel (combina però no es mou) o cadena (no es mou ni cau). */
+  guard?: 'gel' | 'cadena';
+  /** Tapada: no es veu el color ni el número fins que hi ha una combinació al costat. */
+  hidden?: boolean;
+}
+
+export interface DiePiece {
+  id: string;
+  kind: 'die';
+  face: number;
+  /** El dau trucat esborra sempre la fila i la columna, en creu. */
+  trucat?: boolean;
+}
+
+/**
+ * Peces que no combinen: el bloc gris (fix), la caixa (cau), la molsa (fixa,
+ * s'escampa), l'ou i el cofre (es trenquen a cops), el gerro i la clau (cal
+ * fer-los baixar) i el cadenat (fix; l'obre la clau).
+ */
+export type ObstacleKind = 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat';
+
+export interface ObstaclePiece {
+  id: string;
+  kind: ObstacleKind;
+  /** Els cops que queden (caixa, ou, cofre). */
+  hp?: number;
+}
+
+export type Piece = TilePiece | DiePiece | ObstaclePiece;
 export type Grid = (Piece | null)[][];
 /** Les caselles actives del tauler (`true`); la resta són buits permanents. */
 export type Mask = boolean[][];
@@ -32,6 +85,20 @@ export interface Pos {
   row: number;
   col: number;
 }
+
+/**
+ * Caselles especials, sota les peces: daurada (punts ×2), bruta (es neteja
+ * esborrant-hi una peça), mirall (desvia el raig), portal (dues caselles
+ * veïnes a distància), cinta (la fila es desplaça), font (cada 4 moviments hi
+ * surt un dau) i teranyina (la peça que hi és no es mou ni cau).
+ */
+export type CellKind = 'daurada' | 'bruta' | 'mirall' | 'portal' | 'cinta' | 'font' | 'teranyina';
+export interface Cell {
+  kind: CellKind;
+  /** El comptador de moviments de la font. */
+  n?: number;
+}
+export type Cells = (Cell | null)[][];
 
 /* ---------- Atzar amb estat (mulberry32) ---------- */
 
@@ -57,11 +124,11 @@ const pickInt = (rng: Rng, n: number) => Math.floor(nextRandom(rng) * n);
 const newId = (rng: Rng) => `rc-${rng.s.toString(36)}-${++rng.n}`;
 
 /** Una fitxa a l'atzar, de l'1 a `numbers` (el rang del nivell; per defecte, de l'1 al 6). */
-export function randomTile(rng: Rng, numbers = MAX_NUMBER): Piece {
+export function randomTile(rng: Rng, numbers = MAX_NUMBER): TilePiece {
   return { id: newId(rng), kind: 'tile', color: COLORS[pickInt(rng, COLORS.length)]!, value: 1 + pickInt(rng, numbers) };
 }
 
-export function randomDie(rng: Rng): Piece {
+export function randomDie(rng: Rng): DiePiece {
   return { id: newId(rng), kind: 'die', face: 1 + pickInt(rng, MAX_NUMBER) };
 }
 
@@ -119,32 +186,96 @@ export function countDice(grid: Grid): number {
   return n;
 }
 
-/** El número que compta d'una peça: el de la fitxa o la cara del dau. */
-const numberOf = (piece: Piece) => (piece.kind === 'tile' ? piece.value : piece.face);
+/* ---------- Caselles i propietats de les peces ---------- */
+
+export function emptyCells(): Cells {
+  return Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => null));
+}
+
+export function cloneCells(cells: Cells): Cells {
+  return cells.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
+}
+
+const cellOf = (cells: Cells | undefined, { row, col }: Pos) => cells?.[row]?.[col] ?? null;
+
+/** Les peces que poden fer trios i escales: les fitxes i els daus. */
+export const isMatchable = (p: Piece | null | undefined): p is TilePiece | DiePiece => p?.kind === 'tile' || p?.kind === 'die';
+
+/** La peça no cau ni es mou: bloc, molsa, cadenat, fitxa encadenada o peça enganxada a una teranyina. */
+export function isFixed(p: Piece | null | undefined, cell?: Cell | null): boolean {
+  if (!p) return false;
+  if (p.kind === 'bloc' || p.kind === 'molsa' || p.kind === 'cadenat') return true;
+  if (p.kind === 'tile' && p.guard === 'cadena') return true;
+  return cell?.kind === 'teranyina';
+}
+
+/** La peça es pot intercanviar: fitxes (sense gel ni cadena), daus, gerros i claus. */
+export function canSwap(p: Piece | null | undefined, cell?: Cell | null): boolean {
+  if (!p || isFixed(p, cell)) return false;
+  if (p.kind === 'tile') return p.guard !== 'gel';
+  return p.kind === 'die' || p.kind === 'gerro' || p.kind === 'clau';
+}
+
+/** Les peces que no són fitxes ni daus (els obstacles i els objectius). */
+export function countKind(grid: Grid, kind: Piece['kind']): number {
+  let n = 0;
+  for (const row of grid) for (const piece of row) if (piece?.kind === kind) n++;
+  return n;
+}
+
+/** Peces amb alguna cosa especial (per limitar quantes n'entren). */
+export function countElements(grid: Grid): number {
+  let n = 0;
+  for (const row of grid)
+    for (const p of row) {
+      if (!p) continue;
+      if (p.kind === 'tile' ? p.special || p.guard || p.hidden : p.kind === 'die' ? p.trucat : true) n++;
+    }
+  return n;
+}
+
+const isWild = (p: Piece) => p.kind === 'tile' && p.special === 'comodi';
+
+/** El número que compta d'una peça: el de la fitxa o la cara del dau (el comodí, cap). */
+const numberOf = (piece: Piece): number | null =>
+  piece.kind === 'tile' ? (isWild(piece) ? null : piece.value) : piece.kind === 'die' ? piece.face : null;
+
+/** El color d'una peça (els daus i els comodins fan de qualsevol color). */
+const colorOf = (piece: Piece): TileColor | null => (piece.kind === 'tile' && !isWild(piece) ? piece.color : null);
 
 /**
  * Tres peces formen un trio: el mateix número i colors diferents. Els daus
- * compten pel número de la cara i fan de qualsevol color.
+ * compten pel número de la cara i fan de qualsevol color; el comodí fa de
+ * qualsevol color i de qualsevol número.
  */
 export function isTrio(pieces: readonly Piece[]): boolean {
-  const n = numberOf(pieces[0]!);
-  if (pieces.some((p) => numberOf(p) !== n)) return false;
-  const colors = pieces.flatMap((p) => (p.kind === 'tile' ? [p.color] : []));
+  if (!pieces.every((p) => isMatchable(p))) return false;
+  const numbers = pieces.map(numberOf).filter((n): n is number => n !== null);
+  if (numbers.some((n) => n !== numbers[0])) return false;
+  const colors = pieces.map(colorOf).filter((c): c is TileColor => c !== null);
   return new Set(colors).size === colors.length;
 }
 
 /**
  * Tres peces formen una escala: números seguits (pujant o baixant) del
- * mateix color. Els daus fan de qualsevol color amb el número de la cara.
- * No fa la volta: 5-6-1 no és escala.
+ * mateix color. Els daus fan de qualsevol color amb el número de la cara; el
+ * comodí, de qualsevol color i del número que falti. No fa la volta: 5-6-1 no
+ * és escala.
  */
 export function isEscala(pieces: readonly Piece[]): boolean {
-  const colors = new Set(pieces.flatMap((p) => (p.kind === 'tile' ? [p.color] : [])));
+  if (!pieces.every((p) => isMatchable(p))) return false;
+  const colors = new Set(pieces.map(colorOf).filter((c) => c !== null));
   if (colors.size > 1) return false;
   const values = pieces.map(numberOf);
-  const step = values[1]! - values[0]!;
-  if (step !== 1 && step !== -1) return false;
-  return values.every((v, i) => i === 0 || v - values[i - 1]! === step);
+  const first = values.findIndex((v) => v !== null);
+  if (first < 0) return true;
+  return [1, -1].some((step) => {
+    const base = values[first]! - step * first;
+    return values.every((v, i) => {
+      const want = base + step * i;
+      return want >= 1 && want <= MAX_NUMBER && (v === null || v === want);
+    });
+  });
 }
 
 export type MatchKind = 'trio' | 'escala';
@@ -164,7 +295,7 @@ export function findMatches(grid: Grid): Match[] {
       for (let b = 0; b + 2 < SIZE; b++) {
         const cells: Pos[] = [0, 1, 2].map((k) => (dir === 'row' ? { row: a, col: b + k } : { row: b + k, col: a }));
         const pieces = cells.map(({ row, col }) => grid[row]![col]);
-        if (pieces.some((p) => !p)) continue;
+        if (pieces.some((p) => !isMatchable(p))) continue;
         const list = pieces as Piece[];
         if (isEscala(list)) matches.push({ kind: 'escala', dir, cells });
         else if (isTrio(list)) matches.push({ kind: 'trio', dir, cells });
@@ -189,7 +320,17 @@ export const POINTS = {
   diceSum: 20,
   /** Cada moviment que sobra en passar el nivell. */
   spareMove: 100,
+  /** Cada rajola bruta que es neteja. */
+  clean: 100,
+  /** Cada gerro que arriba a baix. */
+  vase: 500,
+  /** Cada cadenat que obre la clau. */
+  lock: 100,
 } as const;
+
+/** Moviments que dona la clepsidra i que es perden si el compte enrere arriba a zero. */
+export const HOURGLASS_MOVES = 2;
+export const COUNTDOWN_PENALTY = 3;
 
 /**
  * El multiplicador d'un pas: creix amb cada pas de la reacció en cadena com
@@ -220,42 +361,72 @@ export function dieChanceAfter(chain: number): number {
 
 /* ---------- Esborrar ---------- */
 
+/** Què és un pas: una combinació (i la seva cadena), dos daus junts, un gerro o una clau que arriben a baix, o el que passa en acabar el moviment. */
+export type StepKind = 'match' | 'dice' | 'collect' | 'event';
+
 export interface ClearStep {
+  kind?: StepKind;
   /** Les caselles que desapareixen en aquest pas (per il·luminar-les). */
   removed: Pos[];
   /** Les línies esborrades (`r3`, `c5`), per dibuixar-les, en ordre: primer les de les combinacions. */
   lines: string[];
-  /** Les línies que s'esborren pel raig perpendicular d'un dau (també són a `lines`). */
+  /** Les línies que s'esborren pel raig perpendicular d'un dau o d'un mirall (també són a `lines`). */
   dieLines: string[];
   /** El motiu: les caselles del trio o l'escala (o els dos daus junts) que fan esclatar el pas. */
   matched: Pos[];
-  /** On són els daus que esclaten (cadascun esborra la seva perpendicular). */
+  /** On són els daus que esclaten i els miralls que desvien el raig (cadascun esborra la seva perpendicular). */
   diceAt: Pos[];
   /** Daus que han esclatat. */
   dice: number;
   construction: boolean;
   /** Pas de la cadena (1, 2, 3…). */
   chain: number;
-  /** El multiplicador dels punts d'aquest pas (`stepMultiplier`). */
+  /** El multiplicador dels punts d'aquest pas (`stepMultiplier`, per les caselles daurades i les fitxes ×2). */
   multiplier: number;
   points: number;
+  /** Moviments que es guanyen (clepsidra) o es perden (compte enrere) en aquest pas. */
+  moves?: number;
+  /** El que ha passat, per al rètol: «Gerro a baix!», «La cinta avança»… */
+  label?: string;
   /** El tauler després de treure les peces, fer-les caure i omplir els forats. */
   grid: Grid;
+  /** Les caselles especials després del pas. */
+  cells?: Cells;
 }
+
+const DIAGONALS = [
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+] as const;
+const AROUND = [-1, 0, 1].flatMap((dr) => [-1, 0, 1].map((dc) => [dr, dc] as const));
+const NEXT_TO = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
 
 /**
  * Què desapareix amb unes combinacions: les seves línies senceres (totes les
  * caselles actives de la línia, també les de l'altra banda d'un buit: els
- * buits no tenen peces i se salten); cada dau
- * d'una línia esborrada esclata i esborra la perpendicular que hi passa (i així
- * en cadena, cada dau una vegada). Una escala i un trio que comparteixen
- * casella fan, a més, la creu: la fila i la columna, i les caselles veïnes de
- * la figura.
+ * buits no tenen peces i se salten); cada dau d'una línia esborrada esclata i
+ * esborra la perpendicular que hi passa (i així en cadena, cada dau una
+ * vegada); un mirall desvia el raig cap a la perpendicular. Una escala i un
+ * trio que comparteixen casella fan, a més, la creu: la fila i la columna, i
+ * les caselles veïnes de la figura. Les fitxes especials del motiu hi afegeixen
+ * el seu efecte (fletxa, bomba, diagonals del comodí, llamp, número).
+ *
+ * `removed`: les caselles tocades de ple (les peces protegides només perden
+ * la protecció); `weak`: les veïnes del motiu (trenquen caixes, molsa, ous i
+ * cofres, destapen fitxes i obren cadenes).
  */
-export function clearSet(grid: Grid, matches: readonly Match[]) {
+export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
   const remove = new Set<string>();
   const lines = new Set<string>();
   const exploded = new Set<string>();
+  const mirrored = new Set<string>();
   const diceAt: Pos[] = [];
   const dieLines: string[] = [];
   const queue: { dir: 'row' | 'col'; index: number }[] = [];
@@ -268,6 +439,19 @@ export function clearSet(grid: Grid, matches: readonly Match[]) {
     queue.push({ dir, index });
   };
   for (const m of matches) push(m.dir, m.dir === 'row' ? m.cells[0]!.row : m.cells[0]!.col);
+
+  const matched = new Map<string, Pos>();
+  for (const m of matches) for (const p of m.cells) matched.set(`${p.row},${p.col}`, p);
+  const specials: { pos: Pos; piece: TilePiece }[] = [];
+  for (const p of matched.values()) {
+    const piece = grid[p.row]![p.col];
+    if (piece?.kind === 'tile' && piece.special) specials.push({ pos: p, piece });
+  }
+  // La fletxa del motiu esborra la seva fila o columna.
+  for (const { pos, piece } of specials) {
+    if (piece.special === 'fletxaH') push('row', pos.row);
+    if (piece.special === 'fletxaV') push('col', pos.col);
+  }
 
   // La construcció: una escala i un trio amb una casella en comú.
   let construction = false;
@@ -282,7 +466,7 @@ export function clearSet(grid: Grid, matches: readonly Match[]) {
       push('row', shared.row);
       push('col', shared.col);
       for (const p of [...a.cells, ...b.cells]) {
-        for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        for (const [dr, dc] of NEXT_TO) {
           const q = { row: p.row + dr, col: p.col + dc };
           if (inside(q)) ring.push(q);
         }
@@ -294,41 +478,207 @@ export function clearSet(grid: Grid, matches: readonly Match[]) {
     const { dir, index } = queue.shift()!;
     for (let k = 0; k < SIZE; k++) {
       const pos = dir === 'row' ? { row: index, col: k } : { row: k, col: index };
-      const piece = grid[pos.row]![pos.col];
-      if (!piece) continue;
-      remove.add(`${pos.row},${pos.col}`);
-      if (piece.kind === 'die' && !exploded.has(piece.id)) {
-        exploded.add(piece.id);
+      const at = `${pos.row},${pos.col}`;
+      // El mirall desvia el raig: també s'esborra la perpendicular que hi passa.
+      if (cellOf(cells, pos)?.kind === 'mirall' && !mirrored.has(at)) {
+        mirrored.add(at);
         diceAt.push(pos);
-        // El dau esborra la perpendicular: la seva columna si era una fila, i al revés.
         if (dir === 'row') push('col', pos.col, true);
         else push('row', pos.row, true);
       }
+      const piece = grid[pos.row]![pos.col];
+      if (!piece) continue;
+      remove.add(at);
+      if (piece.kind === 'die' && !exploded.has(piece.id)) {
+        exploded.add(piece.id);
+        diceAt.push(pos);
+        // El dau esborra la perpendicular: la seva columna si era una fila, i al revés. El trucat, les dues.
+        if (dir === 'row' || piece.trucat) push('col', pos.col, true);
+        if (dir === 'col' || piece.trucat) push('row', pos.row, true);
+      }
     }
   }
-  for (const p of ring) if (grid[p.row]![p.col]) remove.add(`${p.row},${p.col}`);
+  const hit = (p: Pos) => {
+    if (inside(p) && grid[p.row]![p.col]) remove.add(`${p.row},${p.col}`);
+  };
+  for (const p of ring) hit(p);
 
-  const removed = [...remove].map((key) => {
+  // Els efectes de les fitxes especials del motiu.
+  for (const { pos, piece } of specials) {
+    if (piece.special === 'comodi') {
+      for (const [dr, dc] of DIAGONALS)
+        for (let k = 1; k < SIZE; k++) hit({ row: pos.row + dr * k, col: pos.col + dc * k });
+    } else if (piece.special === 'bomba') {
+      for (const [dr, dc] of AROUND) hit({ row: pos.row + dr, col: pos.col + dc });
+    } else if (piece.special === 'llamp' || piece.special === 'numero') {
+      for (let row = 0; row < SIZE; row++)
+        for (let col = 0; col < SIZE; col++) {
+          const q = grid[row]![col];
+          if (q?.kind !== 'tile' || isWild(q)) continue;
+          if (piece.special === 'llamp' ? q.color === piece.color : q.value === piece.value) hit({ row, col });
+        }
+    }
+  }
+
+  const weak = new Set<string>();
+  for (const p of matched.values())
+    for (const [dr, dc] of NEXT_TO) {
+      const q = { row: p.row + dr, col: p.col + dc };
+      const at = `${q.row},${q.col}`;
+      if (inside(q) && grid[q.row]![q.col] && !remove.has(at)) weak.add(at);
+    }
+
+  const toPos = (key: string) => {
     const [row, col] = key.split(',').map(Number);
     return { row: row!, col: col! };
-  });
-  const matched = new Map<string, Pos>();
-  for (const m of matches) for (const p of m.cells) matched.set(`${p.row},${p.col}`, p);
-  return { removed, lines: [...lines], dieLines, dice: exploded.size, diceAt, matched: [...matched.values()], construction };
+  };
+  return {
+    removed: [...remove].map(toPos),
+    weak: [...weak].map(toPos),
+    lines: [...lines],
+    dieLines,
+    dice: exploded.size,
+    diceAt,
+    matched: [...matched.values()],
+    specials,
+    construction,
+  };
+}
+
+/** El que fa un pas sobre el tauler: el que realment desapareix, els punts de més i els moviments. */
+interface HitResult {
+  grid: Grid;
+  removed: Pos[];
+  bonus: number;
+  moves: number;
+  /** S'ha tocat alguna molsa (llavors no s'escampa). */
+  moss: boolean;
+}
+
+/**
+ * Aplica els cops d'un pas. De ple (`strong`): les fitxes i els daus
+ * desapareixen (si tenen gel o cadena, només perden la protecció), el bloc i
+ * la molsa també; la caixa, l'ou i el cofre perden un cop; el gerro, la clau i
+ * el cadenat no es toquen. Al costat del motiu (`weak`): les caixes, els ous i
+ * els cofres perden un cop, la molsa desapareix, les fitxes tapades es destapen
+ * i les cadenes s'obren.
+ */
+function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Pos[], rng: Rng, numbers: number): HitResult {
+  const next = cloneGrid(grid);
+  const removed: Pos[] = [];
+  let bonus = 0;
+  let moves = 0;
+  let moss = false;
+  const gone = new Set<string>();
+  const removeAt = (p: Pos) => {
+    const piece = next[p.row]![p.col];
+    if (!piece) return;
+    if (piece.kind === 'molsa') moss = true;
+    if (piece.kind === 'tile' && piece.special === 'clepsidra') moves += HOURGLASS_MOVES;
+    next[p.row]![p.col] = null;
+    removed.push(p);
+    gone.add(`${p.row},${p.col}`);
+    const cell = cellOf(cells, p);
+    if (cell?.kind === 'teranyina') cells![p.row]![p.col] = null;
+    if (cell?.kind === 'bruta') {
+      cells![p.row]![p.col] = null;
+      bonus += POINTS.clean;
+    }
+  };
+  const opened: Pos[] = [];
+  const damage = (p: Pos, piece: ObstaclePiece) => {
+    const hp = (piece.hp ?? 1) - 1;
+    if (hp > 0) {
+      next[p.row]![p.col] = { ...piece, hp };
+      return;
+    }
+    if (piece.kind === 'caixa') removeAt(p);
+    else if (piece.kind === 'ou' || piece.kind === 'cofre') {
+      // L'ou es trenca i en surt un comodí; el cofre, un comodí i dos daus.
+      next[p.row]![p.col] = { ...randomTile(rng, numbers), special: 'comodi' };
+      if (piece.kind === 'cofre') opened.push(p);
+    }
+  };
+  for (const p of strong) {
+    const piece = next[p.row]![p.col];
+    if (!piece) continue;
+    if (piece.kind === 'tile' && piece.guard) {
+      const { guard: _guard, ...rest } = piece;
+      next[p.row]![p.col] = rest;
+    } else if (piece.kind === 'tile' || piece.kind === 'die' || piece.kind === 'bloc' || piece.kind === 'molsa') removeAt(p);
+    else if (piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'cofre') damage(p, piece);
+  }
+  for (const p of weak) {
+    const piece = next[p.row]![p.col];
+    if (!piece || gone.has(`${p.row},${p.col}`)) continue;
+    if (piece.kind === 'tile') {
+      if (piece.hidden || piece.guard === 'cadena') {
+        const copy: TilePiece = { ...piece };
+        delete copy.hidden;
+        if (copy.guard === 'cadena') delete copy.guard;
+        next[p.row]![p.col] = copy;
+      }
+    } else if (piece.kind === 'molsa') removeAt(p);
+    else if (piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'cofre') damage(p, piece);
+  }
+  for (const p of opened) {
+    const tiles: Pos[] = [];
+    for (let row = 0; row < SIZE; row++)
+      for (let col = 0; col < SIZE; col++) {
+        const q = next[row]![col];
+        if (q?.kind === 'tile' && !q.special && !q.guard && !q.hidden && !(row === p.row && col === p.col)) tiles.push({ row, col });
+      }
+    for (let k = 0; k < 2 && tiles.length; k++) {
+      const [t] = tiles.splice(pickInt(rng, tiles.length), 1);
+      next[t!.row]![t!.col] = randomDie(rng);
+    }
+  }
+  return { grid: next, removed, bonus, moves, moss };
+}
+
+/** Els efectes de després d'esborrar: el pinzell pinta les veïnes del seu color i el remolí barreja el 3×3. */
+function afterEffects(grid: Grid, cells: Cells | undefined, specials: { pos: Pos; piece: TilePiece }[], rng: Rng) {
+  for (const { pos, piece } of specials) {
+    if (piece.special === 'pinzell') {
+      for (const [dr, dc] of NEXT_TO) {
+        const q = grid[pos.row + dr]?.[pos.col + dc];
+        if (q?.kind === 'tile' && !isWild(q)) q.color = piece.color;
+      }
+    } else if (piece.special === 'remoli') {
+      const spots: Pos[] = [];
+      for (const [dr, dc] of AROUND) {
+        const q = { row: pos.row + dr, col: pos.col + dc };
+        if (inside(q) && canSwap(grid[q.row]![q.col], cellOf(cells, q))) spots.push(q);
+      }
+      const pieces = spots.map((q) => grid[q.row]![q.col]!);
+      for (let i = pieces.length - 1; i > 0; i--) {
+        const j = pickInt(rng, i + 1);
+        [pieces[i], pieces[j]] = [pieces[j]!, pieces[i]!];
+      }
+      spots.forEach((q, i) => (grid[q.row]![q.col] = pieces[i]!));
+    }
+  }
 }
 
 /**
  * Les peces cauen cap avall per omplir els forats, dins de cada tram vertical
- * continu de caselles actives: un buit permanent les atura. Els forats queden
- * a la capçalera de cada tram, per on entren les peces noves.
+ * continu de caselles actives: un buit permanent les atura, i també una peça
+ * fixa (bloc, molsa, cadenat, cadena, teranyina). Els forats queden a la
+ * capçalera de cada tram, per on entren les peces noves.
  */
-export function applyGravity(grid: Grid, mask?: Mask): Grid {
+export function applyGravity(grid: Grid, mask?: Mask, cells?: Cells): Grid {
   const next = emptyGrid();
   for (let col = 0; col < SIZE; col++) {
     for (const { from, to } of activeRuns(mask, `c${col}`)) {
       let row = to;
       for (let r = to; r >= from; r--) {
         const piece = grid[r]![col];
+        if (isFixed(piece, cellOf(cells, { row: r, col }))) {
+          // Una peça fixa no cau i fa de terra de les de sobre.
+          next[r]![col] = piece;
+          row = r - 1;
+          continue;
+        }
         if (piece) next[row--]![col] = piece;
       }
     }
@@ -337,6 +687,9 @@ export function applyGravity(grid: Grid, mask?: Mask): Grid {
 }
 
 /* ---------- Peces noves ---------- */
+
+/** El que pot entrar per dalt durant la partida, a part de les fitxes i els daus. */
+export type SpawnKind = Special | 'trucat' | 'caixa' | 'ou' | 'tapada' | 'gel';
 
 /**
  * Com surten les peces noves i on: l'ajuda (0–1), si es poden fer daus, el
@@ -351,6 +704,26 @@ export interface Spawn {
   numbers?: number;
   /** Les caselles actives (per defecte, totes). */
   mask?: Mask;
+  /** Les caselles especials del tauler (es copien: el resultat les torna canviades). */
+  cells?: Cells;
+  /** Probabilitat que una peça nova porti cada element del nivell. */
+  extras?: Partial<Record<SpawnKind, number>>;
+}
+
+/** Elements especials al tauler, com a molt, perquè no l'omplin. */
+export const MAX_ELEMENTS = 14;
+const COUNTDOWN_START = 9;
+
+/** Una peça nova amb un element (la fitxa especial, el dau trucat, la caixa…). */
+export function elementPiece(kind: SpawnKind, rng: Rng, numbers: number): Piece {
+  if (kind === 'trucat') return { ...randomDie(rng), trucat: true };
+  if (kind === 'caixa') return { id: newId(rng), kind: 'caixa', hp: 1 };
+  if (kind === 'ou') return { id: newId(rng), kind: 'ou', hp: 2 };
+  const tile = randomTile(rng, numbers);
+  if (kind === 'tapada') return { ...tile, hidden: true };
+  if (kind === 'gel') return { ...tile, guard: 'gel' };
+  if (kind === 'compte') return { ...tile, special: 'compte', count: COUNTDOWN_START };
+  return { ...tile, special: kind };
 }
 
 /**
@@ -361,14 +734,24 @@ export interface Spawn {
 export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece {
   const numbers = spawn.numbers ?? MAX_NUMBER;
   if (nextRandom(rng) < (spawn.dieChance ?? DIE_CHANCE) && countDice(grid) < MAX_DICE) return randomDie(rng);
+  if (spawn.extras) {
+    const r = nextRandom(rng);
+    if (countElements(grid) < MAX_ELEMENTS) {
+      let acc = 0;
+      for (const [kind, chance] of Object.entries(spawn.extras) as [SpawnKind, number][]) {
+        acc += chance;
+        if (r < acc) return elementPiece(kind, rng, numbers);
+      }
+    }
+  }
   if (nextRandom(rng) < spawn.help) {
-    const neighbours: Piece[] = [];
+    const neighbours: TilePiece[] = [];
     for (const [dr, dc] of [[1, 0], [0, 1], [0, -1], [2, 0]] as const) {
       const p = grid[pos.row + dr]?.[pos.col + dc];
-      if (p?.kind === 'tile') neighbours.push(p);
+      if (p?.kind === 'tile' && !isWild(p)) neighbours.push(p);
     }
     if (neighbours.length) {
-      const near = neighbours[pickInt(rng, neighbours.length)]! as Extract<Piece, { kind: 'tile' }>;
+      const near = neighbours[pickInt(rng, neighbours.length)]!;
       if (nextRandom(rng) < 0.5) {
         const others = COLORS.filter((c) => c !== near.color);
         return { id: newId(rng), kind: 'tile', color: others[pickInt(rng, others.length)]!, value: near.value };
@@ -409,32 +792,52 @@ export function swapped(grid: Grid, a: Pos, b: Pos): Grid {
 
 export type MoveKind = 'invalid' | 'match' | 'die' | 'dice';
 
+/** Les dues caselles són veïnes: al costat, o els dos portals. */
+export function linked(a: Pos, b: Pos, cells?: Cells): boolean {
+  if (areAdjacent(a, b)) return true;
+  return cellOf(cells, a)?.kind === 'portal' && cellOf(cells, b)?.kind === 'portal' && (a.row !== b.row || a.col !== b.col);
+}
+
 /**
  * Què és intercanviar `a` i `b`: dues fitxes, només si fan una combinació
  * (`match`); amb un dau, sempre (`die`, gasta un moviment encara que no
- * combini); dos daus, la combinació de daus (`dice`).
+ * combini); dos daus, la combinació de daus (`dice`). Les peces fixes, les
+ * fitxes amb gel, els obstacles i els buits no es poden moure.
  */
-export function moveKind(grid: Grid, a: Pos, b: Pos, mask?: Mask): MoveKind {
-  if (!isActive(mask, a) || !isActive(mask, b) || !areAdjacent(a, b)) return 'invalid';
+export function moveKind(grid: Grid, a: Pos, b: Pos, mask?: Mask, cells?: Cells): MoveKind {
+  if (!isActive(mask, a) || !isActive(mask, b) || !linked(a, b, cells)) return 'invalid';
   const pa = grid[a.row]![a.col];
   const pb = grid[b.row]![b.col];
-  if (!pa || !pb) return 'invalid';
-  if (pa.kind === 'die' && pb.kind === 'die') return 'dice';
+  if (!canSwap(pa, cellOf(cells, a)) || !canSwap(pb, cellOf(cells, b))) return 'invalid';
+  if (pa!.kind === 'die' && pb!.kind === 'die') return 'dice';
   if (findMatches(swapped(grid, a, b)).length > 0) return 'match';
-  return pa.kind === 'die' || pb.kind === 'die' ? 'die' : 'invalid';
+  return pa!.kind === 'die' || pb!.kind === 'die' ? 'die' : 'invalid';
+}
+
+/** Els dos portals del tauler, si n'hi ha. */
+function portals(cells?: Cells): Pos[] {
+  const found: Pos[] = [];
+  if (!cells) return found;
+  for (let row = 0; row < SIZE; row++) for (let col = 0; col < SIZE; col++) if (cells[row]![col]?.kind === 'portal') found.push({ row, col });
+  return found;
 }
 
 /** Les jugades que fan combinació (o combinen dos daus). */
-export function scoringMoves(grid: Grid, mask?: Mask): [Pos, Pos][] {
+export function scoringMoves(grid: Grid, mask?: Mask, cells?: Cells): [Pos, Pos][] {
   const moves: [Pos, Pos][] = [];
   for (let row = 0; row < SIZE; row++) {
     for (let col = 0; col < SIZE; col++) {
       for (const b of [{ row, col: col + 1 }, { row: row + 1, col }]) {
         if (!inside(b)) continue;
-        const kind = moveKind(grid, { row, col }, b, mask);
+        const kind = moveKind(grid, { row, col }, b, mask, cells);
         if (kind === 'match' || kind === 'dice') moves.push([{ row, col }, b]);
       }
     }
+  }
+  const [p, q] = portals(cells);
+  if (p && q && !areAdjacent(p, q)) {
+    const kind = moveKind(grid, p, q, mask, cells);
+    if (kind === 'match' || kind === 'dice') moves.push([p, q]);
   }
   return moves;
 }
@@ -443,15 +846,144 @@ export interface MoveResult {
   /** Els passos per animar: el primer, la jugada; després, la cadena. */
   steps: ClearStep[];
   grid: Grid;
+  /** Les caselles especials en acabar (les brutes netejades, les teranyines trencades, la font…). */
+  cells?: Cells;
   points: number;
+  /** Moviments que es guanyen o es perden (clepsidra, compte enrere). */
+  moves: number;
   /** El moviment compta (els intercanvis invàlids no). */
   used: boolean;
 }
 
+/** Els gerros i les claus que han arribat a baix de tot del seu tram (sota seu, un buit o la vora). */
+function collectables(grid: Grid, mask?: Mask): Pos[] {
+  const found: Pos[] = [];
+  for (let row = 0; row < SIZE; row++)
+    for (let col = 0; col < SIZE; col++) {
+      const p = grid[row]![col];
+      if ((p?.kind === 'gerro' || p?.kind === 'clau') && !isActive(mask, { row: row + 1, col })) found.push({ row, col });
+    }
+  return found;
+}
+
+interface Ctx {
+  spawn: Spawn;
+  cells?: Cells;
+  /** S'ha tocat la molsa en aquest moviment. */
+  moss: boolean;
+  /** Ja s'han fet els efectes de final de moviment. */
+  ended: boolean;
+}
+
+/** Cau, entra i es desa el pas. */
+function settle(next: Grid, rng: Rng, ctx: Ctx, chain: number): { fallen: Grid; added: Pos[] } {
+  const fallen = applyGravity(next, ctx.spawn.mask, ctx.cells);
+  const added = refill(fallen, rng, { ...ctx.spawn, dieChance: dieChanceAfter(chain) });
+  return { fallen, added };
+}
+
 /**
- * Resol el tauler (combinacions i cadena) fins que queda quiet. En acabar,
- * si no queda cap jugada que combini, es tornen a sortejar les peces que
- * acaben d'entrar (encara no s'han vist): mai no es barreja el tauler.
+ * En acabar el moviment: el compte enrere baixa (a zero, esclata i es perden
+ * moviments), el camaleó canvia de color, la cinta avança una casella, la
+ * font fa un dau cada 4 moviments i, si no s'ha tocat, la molsa s'escampa.
+ * Retorna el pas, si ha canviat res.
+ */
+function endOfMove(grid: Grid, rng: Rng, ctx: Ctx): { step: ClearStep; added: Pos[] } | null {
+  const next = cloneGrid(grid);
+  const cells = ctx.cells;
+  const removed: Pos[] = [];
+  const labels: string[] = [];
+  let moves = 0;
+  let changed = false;
+  const mosses: Pos[] = [];
+  for (let row = 0; row < SIZE; row++)
+    for (let col = 0; col < SIZE; col++) {
+      const p = next[row]![col];
+      if (p?.kind === 'molsa') mosses.push({ row, col });
+      if (p?.kind !== 'tile') continue;
+      if (p.special === 'compte') {
+        const count = (p.count ?? COUNTDOWN_START) - 1;
+        changed = true;
+        if (count <= 0) {
+          next[row]![col] = null;
+          removed.push({ row, col });
+          moves -= COUNTDOWN_PENALTY;
+          labels.push(`Compte enrere: −${COUNTDOWN_PENALTY} moviments`);
+        } else p.count = count;
+      } else if (p.special === 'camaleo') {
+        p.color = COLORS[(COLORS.indexOf(p.color) + 1) % COLORS.length]!;
+        changed = true;
+      }
+    }
+  if (cells) {
+    // La cinta: les peces que es poden moure de la fila avancen una casella cap a la dreta (la de l'extrem torna a començar).
+    for (let row = 0; row < SIZE; row++) {
+      const spots: Pos[] = [];
+      for (let col = 0; col < SIZE; col++) {
+        const pos = { row, col };
+        if (cells[row]![col]?.kind === 'cinta' && canSwap(next[row]![col], cells[row]![col])) spots.push(pos);
+      }
+      if (spots.length < 2) continue;
+      const pieces = spots.map((q) => next[q.row]![q.col]!);
+      spots.forEach((q, i) => (next[q.row]![q.col] = pieces[(i - 1 + pieces.length) % pieces.length]!));
+      changed = true;
+    }
+    for (let row = 0; row < SIZE; row++)
+      for (let col = 0; col < SIZE; col++) {
+        const cell = cells[row]![col];
+        if (cell?.kind !== 'font') continue;
+        cell.n = ((cell.n ?? 0) + 1) % 4;
+        changed = true;
+        const p = next[row]![col];
+        if (cell.n === 0 && p?.kind === 'tile' && !p.special && !p.guard && !p.hidden) {
+          next[row]![col] = { id: newId(rng), kind: 'die', face: p.value };
+          labels.push('La font fa un dau');
+        }
+      }
+  }
+  if (mosses.length && !ctx.moss && mosses.length < 12) {
+    const from = mosses[pickInt(rng, mosses.length)]!;
+    const options: Pos[] = [];
+    for (const [dr, dc] of NEXT_TO) {
+      const q = { row: from.row + dr, col: from.col + dc };
+      const p = inside(q) ? next[q.row]![q.col] : null;
+      if (p?.kind === 'tile' && !p.special && !p.guard) options.push(q);
+    }
+    if (options.length) {
+      const q = options[pickInt(rng, options.length)]!;
+      next[q.row]![q.col] = { id: newId(rng), kind: 'molsa' };
+      labels.push('La molsa s’escampa');
+      changed = true;
+    }
+  }
+  if (!changed) return null;
+  const { fallen, added } = settle(next, rng, ctx, 1);
+  const step: ClearStep = {
+    kind: 'event',
+    removed,
+    lines: [],
+    dieLines: [],
+    matched: [],
+    diceAt: [],
+    dice: 0,
+    construction: false,
+    chain: 1,
+    multiplier: 1,
+    points: 0,
+    moves,
+    ...(labels.length ? { label: labels.join(' · ') } : {}),
+    grid: cloneGrid(fallen),
+    ...(cells ? { cells: cloneCells(cells) } : {}),
+  };
+  return { step, added };
+}
+
+/**
+ * Resol el tauler (combinacions i cadena) fins que queda quiet. Quan ja no
+ * combina res, els gerros i les claus que han arribat a baix surten, i
+ * després (un cop per moviment) passa el que toca en acabar el moviment. En
+ * acabar, si no queda cap jugada que combini, es tornen a sortejar les peces
+ * que acaben d'entrar (encara no s'han vist): mai no es barreja el tauler.
  */
 export function resolve(
   grid: Grid,
@@ -460,38 +992,102 @@ export function resolve(
   firstChain = 1,
   steps: ClearStep[] = [],
   justAdded: Pos[] = [],
+  ctx: Ctx = { spawn, cells: spawn.cells, moss: false, ended: true },
 ): Grid {
   let current = grid;
   let chain = firstChain;
   let lastAdded: Pos[] = justAdded;
+  const numbers = spawn.numbers ?? MAX_NUMBER;
   for (let guard = 0; guard < 200; guard++) {
     const matches = findMatches(current);
     if (matches.length === 0) {
-      if (scoringMoves(current, spawn.mask).length > 0 || lastAdded.length === 0) return current;
+      // Un gerro o una clau a baix de tot: surt (la clau obre tots els cadenats).
+      const collect = collectables(current, spawn.mask);
+      if (collect.length) {
+        const next = cloneGrid(current);
+        const removed: Pos[] = [...collect];
+        let bonus = 0;
+        const labels: string[] = [];
+        for (const p of collect) {
+          const piece = next[p.row]![p.col]!;
+          next[p.row]![p.col] = null;
+          if (piece.kind === 'gerro') {
+            bonus += POINTS.vase;
+            labels.push('Gerro a baix!');
+          } else {
+            labels.push('La clau obre els cadenats!');
+            for (let row = 0; row < SIZE; row++)
+              for (let col = 0; col < SIZE; col++)
+                if (next[row]![col]?.kind === 'cadenat') {
+                  next[row]![col] = null;
+                  removed.push({ row, col });
+                  bonus += POINTS.lock;
+                }
+          }
+        }
+        const { fallen, added } = settle(next, rng, ctx, chain);
+        lastAdded = added;
+        steps.push({
+          kind: 'collect',
+          removed,
+          lines: [],
+          dieLines: [],
+          matched: [],
+          diceAt: [],
+          dice: 0,
+          construction: false,
+          chain,
+          multiplier: 1,
+          points: bonus,
+          label: labels.join(' · '),
+          grid: cloneGrid(fallen),
+          ...(ctx.cells ? { cells: cloneCells(ctx.cells) } : {}),
+        });
+        current = fallen;
+        continue;
+      }
+      if (!ctx.ended) {
+        ctx.ended = true;
+        const end = endOfMove(current, rng, ctx);
+        if (end) {
+          steps.push(end.step);
+          current = cloneGrid(end.step.grid);
+          lastAdded = end.added;
+          continue;
+        }
+      }
+      if (scoringMoves(current, spawn.mask, ctx.cells).length > 0 || lastAdded.length === 0) return current;
       // Cap jugada: es tornen a sortejar les peces que acaben d'entrar.
       for (const p of lastAdded) current[p.row]![p.col] = null;
-      for (const p of lastAdded) current[p.row]![p.col] = spawnPiece(current, p, rng, spawn);
+      for (const p of lastAdded) if (isActive(spawn.mask, p)) current[p.row]![p.col] = spawnPiece(current, p, rng, spawn);
       if (guard > 150 && countDice(current) < MAX_DICE) {
         // Últim recurs (gairebé mai): un dau nou sempre dona joc.
-        const p = lastAdded[0]!;
-        current[p.row]![p.col] = randomDie(rng);
+        const p = lastAdded.find((q) => isActive(spawn.mask, q));
+        if (p) current[p.row]![p.col] = randomDie(rng);
       }
       continue;
     }
-    const set = clearSet(current, matches);
+    const set = clearSet(current, matches, ctx.cells);
+    const hits = applyHits(current, ctx.cells, set.removed, set.weak, rng, numbers);
+    if (hits.moss) ctx.moss = true;
+    afterEffects(hits.grid, ctx.cells, set.specials, rng);
+    // Les caselles daurades del motiu i les fitxes ×2 doblen els punts del pas.
+    let factor = 1;
+    if (set.matched.some((p) => cellOf(ctx.cells, p)?.kind === 'daurada')) factor *= 2;
+    if (set.specials.some((s) => s.piece.special === 'doble')) factor *= 2;
     const base =
-      set.removed.length * POINTS.piece +
+      hits.removed.length * POINTS.piece +
       set.lines.length * POINTS.line +
       set.dice * POINTS.die +
-      (set.construction ? POINTS.construction : 0);
-    const next = cloneGrid(current);
-    for (const p of set.removed) next[p.row]![p.col] = null;
-    const fallen = applyGravity(next, spawn.mask);
+      (set.construction ? POINTS.construction : 0) +
+      hits.bonus;
     // Després d'una reacció en cadena, entren més daus que de costum.
-    lastAdded = refill(fallen, rng, { ...spawn, dieChance: dieChanceAfter(chain) });
-    const multiplier = stepMultiplier(chain, set.lines.length);
+    const { fallen, added } = settle(hits.grid, rng, ctx, chain);
+    lastAdded = added;
+    const multiplier = stepMultiplier(chain, set.lines.length) * factor;
     steps.push({
-      removed: set.removed,
+      kind: 'match',
+      removed: hits.removed,
       lines: set.lines,
       dieLines: set.dieLines,
       matched: set.matched,
@@ -501,7 +1097,9 @@ export function resolve(
       chain,
       multiplier,
       points: Math.round(base * multiplier),
+      ...(hits.moves ? { moves: hits.moves } : {}),
       grid: cloneGrid(fallen),
+      ...(ctx.cells ? { cells: cloneCells(ctx.cells) } : {}),
     });
     current = fallen;
     chain++;
@@ -509,39 +1107,64 @@ export function resolve(
   return current;
 }
 
-/** Fa una jugada: intercanvi i tot el que en surt. */
+/** Fa una jugada: intercanvi i tot el que en surt (i, en acabar, el que passa en cada moviment). */
 export function playMove(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): MoveResult {
-  const kind = moveKind(grid, a, b, spawn.mask);
-  if (kind === 'invalid') return { steps: [], grid, points: 0, used: false };
+  const kind = moveKind(grid, a, b, spawn.mask, spawn.cells);
+  if (kind === 'invalid') return { steps: [], grid, cells: spawn.cells, points: 0, moves: 0, used: false };
+  const cells = spawn.cells ? cloneCells(spawn.cells) : undefined;
+  const ctx: Ctx = { spawn: { ...spawn, cells }, cells, moss: false, ended: false };
   const steps: ClearStep[] = [];
   let current: Grid;
   if (kind === 'dice') {
     // Dos daus junts: desapareixen i s'emporten tantes fitxes a l'atzar com sumen les cares.
-    const da = grid[a.row]![a.col] as Extract<Piece, { kind: 'die' }>;
-    const db = grid[b.row]![b.col] as Extract<Piece, { kind: 'die' }>;
+    const da = grid[a.row]![a.col] as DiePiece;
+    const db = grid[b.row]![b.col] as DiePiece;
     const total = da.face + db.face;
-    const next = cloneGrid(grid);
-    next[a.row]![a.col] = null;
-    next[b.row]![b.col] = null;
+    const start = cloneGrid(grid);
+    start[a.row]![a.col] = null;
+    start[b.row]![b.col] = null;
     const tiles: Pos[] = [];
     for (let row = 0; row < SIZE; row++)
-      for (let col = 0; col < SIZE; col++) if (next[row]![col]?.kind === 'tile') tiles.push({ row, col });
-    const removed: Pos[] = [a, b];
+      for (let col = 0; col < SIZE; col++) if (start[row]![col]?.kind === 'tile') tiles.push({ row, col });
+    const picked: Pos[] = [];
     for (let k = 0; k < total && tiles.length; k++) {
       const [p] = tiles.splice(pickInt(rng, tiles.length), 1);
-      next[p!.row]![p!.col] = null;
-      removed.push(p!);
+      picked.push(p!);
     }
-    const fallen = applyGravity(next, spawn.mask);
-    const added = refill(fallen, rng, spawn);
-    const points = removed.length * POINTS.piece + total * POINTS.diceSum;
-    steps.push({ removed, lines: [], dieLines: [], matched: [a, b], diceAt: [a, b], dice: 2, construction: false, chain: 1, multiplier: 1, points, grid: cloneGrid(fallen) });
+    const hits = applyHits(start, cells, picked, [], rng, spawn.numbers ?? MAX_NUMBER);
+    if (hits.moss) ctx.moss = true;
+    const removed: Pos[] = [a, b, ...hits.removed];
+    const { fallen, added } = settle(hits.grid, rng, ctx, 1);
+    const points = removed.length * POINTS.piece + total * POINTS.diceSum + hits.bonus;
+    steps.push({
+      kind: 'dice',
+      removed,
+      lines: [],
+      dieLines: [],
+      matched: [a, b],
+      diceAt: [a, b],
+      dice: 2,
+      construction: false,
+      chain: 1,
+      multiplier: 1,
+      points,
+      ...(hits.moves ? { moves: hits.moves } : {}),
+      grid: cloneGrid(fallen),
+      ...(cells ? { cells: cloneCells(cells) } : {}),
+    });
     // Si no quedés cap jugada, es tornarien a sortejar les peces que acaben d'entrar.
-    current = resolve(fallen, rng, spawn, 2, steps, added);
+    current = resolve(fallen, rng, ctx.spawn, 2, steps, added, ctx);
   } else {
-    current = resolve(swapped(grid, a, b), rng, spawn, 1, steps);
+    current = resolve(swapped(grid, a, b), rng, ctx.spawn, 1, steps, [], ctx);
   }
-  return { steps, grid: current, points: steps.reduce((sum, s) => sum + s.points, 0), used: true };
+  return {
+    steps,
+    grid: current,
+    cells,
+    points: steps.reduce((sum, s) => sum + s.points, 0),
+    moves: steps.reduce((sum, s) => sum + (s.moves ?? 0), 0),
+    used: true,
+  };
 }
 
 /* ---------- Tauler nou ---------- */

@@ -11,6 +11,7 @@ import { firstMoveReport, gameReport, type Player } from './calibratge';
 import { SHAPE_ORDER, legacyLayout, levelLayout, type Family, type Layout } from './nivells';
 import { fullMask } from './remicrack';
 import { FAMILY_FACTOR, levelParams } from './dificultat';
+import { ELEMENT_ORDER } from './elements';
 
 const on = Boolean(process.env.RC_CALIBRATGE);
 const part = process.env.RC_PART ?? 'tot';
@@ -89,6 +90,46 @@ describe.skipIf(!on)('calibratge', () => {
           );
         }
       }
+    }
+  }, 3_600_000);
+
+  it.runIf(part === 'corba')('la corba de dificultat: victòries i ★★★ per grau, en tres formes', () => {
+    const games = Number(process.env.RC_PARTIDES ?? 60);
+    console.log(`\nCorba de dificultat · ${games} partides per grau i forma`);
+    console.log('grau | forma | objectiu | moviments | ajuda | jugador | mediana | passa | ★★★');
+    for (const step of [0, 4, 8, 12, 16, 20, 24, 30, 36]) {
+      for (const level of [1, 10, 18]) {
+        const layout = levelLayout(level);
+        const p = levelParams(step, 0, layout.family);
+        for (const player of ['atzar', 'linies'] as Player[]) {
+          const r = gameReport({ mask: layout.mask, numbers: layout.numbers }, player, p.target, p.help, p.moves, games, step + 1);
+          console.log(`${step} | ${layout.family} | ${p.target} | ${p.moves} | ${p.help.toFixed(3)} | ${player} | ${Math.round(r.median)} | ${pct(r.wins)} | ${pct(r.threeStars)}`);
+        }
+      }
+    }
+  }, 3_600_000);
+
+  it.runIf(part === 'elements')('cada element: com canvien els punts (al quadrat, grau 12)', () => {
+    const games = Number(process.env.RC_PARTIDES ?? 60);
+    const layout = levelLayout(1);
+    const p = levelParams(12, 0, layout.family);
+    const run = (elements: typeof ELEMENT_ORDER[number][]) => {
+      let med = 0;
+      let wins = 0;
+      for (const player of ['atzar', 'linies'] as Player[]) {
+        const r = gameReport({ mask: layout.mask, numbers: layout.numbers, elements }, player, p.target, p.help, p.moves, games, 7);
+        med += r.median / 2;
+        wins += r.wins / 2;
+      }
+      return { med, wins };
+    };
+    const base = run([]);
+    console.log(`\nElements · quadrat · grau 12 · objectiu ${p.target} · ${games} partides per jugador`);
+    console.log(`element | mediana | relació | passa`);
+    console.log(`(cap) | ${Math.round(base.med)} | 1 | ${pct(base.wins)}`);
+    for (const id of ELEMENT_ORDER) {
+      const r = run([id]);
+      console.log(`${id} | ${Math.round(r.med)} | ${(r.med / base.med).toFixed(2)} | ${pct(r.wins)}`);
     }
   }, 3_600_000);
 });

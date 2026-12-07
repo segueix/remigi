@@ -26,9 +26,9 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   // No hi ha pistes automàtiques: només si es demanen, i n'hi ha un nombre limitat.
   await page.waitForTimeout(5500);
   await expect(page.locator('.remicrack-cel.pista')).toHaveCount(0);
-  await page.getByRole('button', { name: /^Pista \(en queden 3\)/ }).click();
+  await page.getByRole('button', { name: /^Pista \(en queden 2\)/ }).click();
   await expect(page.locator('.remicrack-cel.pista')).toHaveCount(2);
-  await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Pista \(en queda 1\)/ })).toBeDisabled();
   // Els llindars de les estrelles són a la vista: objectiu, 1,5 vegades i el doble.
   await expect(page.locator('.rc-llindars')).toContainText(/★★★ [\d.]+/);
   await expect(page.getByRole('button', { name: 'Efectes sonors' })).toHaveAttribute('aria-pressed', 'true');
@@ -41,10 +41,10 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
   // Amb les cadenes, una sola jugada pot arribar a les 3 estrelles i acabar el nivell: llavors se'n comença un altre.
   const superat = page.getByRole('dialog', { name: 'Nivell superat' });
-  await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ }).or(superat)).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole('button', { name: /^Pista \(en queda 1\)/ }).or(superat)).toBeVisible({ timeout: 30000 });
   await expect(async () => {
     if (await superat.isVisible()) return;
-    await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled();
+    await expect(page.getByRole('button', { name: /^Pista \(en queda 1\)/ })).toBeEnabled();
   }).toPass({ timeout: 60000 });
   const nivellSuperat = await superat.isVisible();
   if (nivellSuperat) {
@@ -83,7 +83,7 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   await page.getByRole('button', { name: 'Continua' }).click();
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', String(abans - 1));
   // La pista gastada no torna (en un nivell nou, n'hi ha de noves).
-  if (!nivellSuperat) await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled({ timeout: 15000 });
+  if (!nivellSuperat) await expect(page.getByRole('button', { name: /^Pista \(en queda 1\)/ })).toBeEnabled({ timeout: 15000 });
 });
 
 /** Desa una partida amb `punts(objectiu)` punts i la reprèn. */
@@ -118,7 +118,7 @@ test('arribar a l’objectiu no acaba el nivell: es continua jugant sense pregun
   await expect(page.getByRole('dialog', { name: 'Com es juga' })).toContainText('El nivell s’acaba quan gastes els 20 moviments');
   await page.getByRole('button', { name: 'Entesos' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled({ timeout: 60000 });
+  await expect(page.getByRole('button', { name: /^Pista \(en queda 1\)/ })).toBeEnabled({ timeout: 60000 });
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
@@ -131,7 +131,7 @@ test('arribar a les 3 estrelles acaba el nivell: al mig, només les estrelles i 
   await expect(final.getByLabel('3 estrelles')).toBeVisible();
   await expect(final.locator('.quiz-encert-estrella.plena')).toHaveCount(3);
   await expect(final.getByRole('button')).toHaveCount(2);
-  await expect(final.getByRole('button', { name: '↻ Torna a jugar' })).toBeVisible();
+  await expect(final.getByRole('button', { name: 'Torna a jugar' })).toBeVisible();
   await expect(final).not.toContainText('punts');
   const seguent = final.getByRole('button', { name: /^Nivell 2/ });
   await expect(seguent.locator('.rc-silueta')).toBeVisible();
@@ -188,4 +188,26 @@ test('«Començar de zero» ho esborra tot després de confirmar-ho', async ({ p
   await expect(page.locator('.rc-capa-entrada').getByRole('heading', { name: 'Nivell 1 · El quadrat' })).toBeVisible();
   const progres = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack') ?? 'null'));
   expect(progres === null || (progres.level === 1 && progres.best === 0)).toBe(true);
+});
+
+test('elements: el nivell 4 estrena el comodí (a l’entrada, «Nou!»), i els botons porten les icones de l’app', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 3, fails: 0, level: 4, best: 0, recent: [] }));
+    localStorage.removeItem('remigi:remicrack:partida');
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  const entrada = page.locator('.rc-capa-entrada');
+  await expect(entrada.locator('.rc-elements .rc-nou')).toContainText('Comodí');
+  await expect(entrada.locator('.rc-elements .rc-nou')).toContainText('Nou!');
+  await page.getByRole('button', { name: 'Comença' }).click();
+  await expect(page.locator('.rc-comodi').first()).toBeVisible();
+  // Les icones de l'app: altaveu, ajuda, inici, pista i dades.
+  for (const name of ['Efectes sonors', 'Com es juga', 'Inici']) await expect(page.getByRole('button', { name }).locator('svg.icona')).toBeVisible();
+  await expect(page.locator('.rc-pista svg.icona')).toBeVisible();
+  await expect(page.locator('.rc-detalls summary svg.icona')).toBeVisible();
+  // L'ajuda explica els elements del nivell.
+  await page.getByRole('button', { name: 'Com es juga' }).click();
+  await expect(page.getByRole('dialog', { name: 'Com es juga' })).toContainText('esborra les dues diagonals');
 });

@@ -10895,7 +10895,7 @@ button.amb-icona {
   padding-block: 0.45rem;
 }
 
-.rc-seguent > span:last-child {
+.rc-seguent > span:not(.rc-silueta) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -11123,4 +11123,451 @@ button.amb-icona {
   .rc-cub-cos {
     animation-duration: 0.15s;
   }
+}
+
+/* ---------- RemiCrack: elements (obstacles, peces que ajuden, caselles, objectius) ---------- */
+
+/* Les icones de l'app als botons de RemiCrack. */
+.rc-boto-rodo .icona {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.rc-pista,
+.rc-zero-boto,
+.rc-repeteix,
+.rc-seguent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.rc-ritme {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.rc-ritme .icona {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Les marques de les fitxes especials, a la cantonada de baix a l'esquerra. */
+.rc-marca {
+  position: absolute;
+  bottom: 6%;
+  left: 7%;
+  display: grid;
+  place-items: center;
+  min-width: 34%;
+  height: 34%;
+  padding: 0 4%;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  color: #1f2937;
+  font-size: calc(var(--rc-cel) * 0.22);
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+.rc-marca-svg {
+  width: 34%;
+  min-width: 0;
+  padding: 3%;
+  stroke-width: 2.6;
+}
+
+/* El comodí: tots els colors alhora i una estrella. */
+.rc-fitxa.rc-comodi {
+  background: conic-gradient(from 20deg, #f2546d, #fcd34d, #5b9bff, #3f3f46, #f2546d);
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.85), 0 0 10px rgb(255 255 255 / 0.6), 0 2px 3px rgb(0 0 0 / 0.4);
+}
+
+.rc-fitxa.rc-comodi .rc-num {
+  font-size: 0.85em;
+  text-shadow: 0 0 6px rgb(0 0 0 / 0.6);
+}
+
+/* El número daurat: un anell d'or. */
+/* El número daurat: el número en or, vorejat de fosc. */
+.rc-esp-numero .rc-num {
+  color: #fcd34d;
+  -webkit-text-stroke: 1.5px #422006;
+  paint-order: stroke fill;
+  text-shadow: 0 0 8px rgb(252 211 77 / 0.9);
+}
+
+/* El camaleó: la vora fa l'arc de Sant Martí. */
+.rc-esp-camaleo {
+  outline: 3px solid transparent;
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.25), 0 0 0 3px #22c55e, 0 2px 3px rgb(0 0 0 / 0.4);
+  animation: rc-camaleo 2.4s linear infinite;
+}
+
+@keyframes rc-camaleo {
+  33% {
+    box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.25), 0 0 0 3px #a855f7, 0 2px 3px rgb(0 0 0 / 0.4);
+  }
+  66% {
+    box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.25), 0 0 0 3px #f97316, 0 2px 3px rgb(0 0 0 / 0.4);
+  }
+}
+
+/* El compte enrere: un cercle vermell amb els moviments que queden. */
+.rc-compte {
+  position: absolute;
+  bottom: 5%;
+  left: 6%;
+  display: grid;
+  place-items: center;
+  width: 38%;
+  height: 38%;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #dc2626;
+  color: #fff;
+  font-size: calc(var(--rc-cel) * 0.22);
+  font-weight: 900;
+  box-shadow: 0 0 8px rgb(220 38 38 / 0.8);
+  animation: rc-batec 1s ease-in-out infinite;
+}
+
+@keyframes rc-batec {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+/* La fitxa tapada: grisa, amb un interrogant. */
+.rc-fitxa.rc-tapada {
+  background: repeating-linear-gradient(45deg, #9ca3af 0 6px, #a8b0bb 6px 12px);
+  color: #f9fafb;
+}
+
+/* El gel: una capa blava translúcida amb reflexos. */
+.rc-fitxa.rc-gel::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: 1;
+  border: 2px solid rgb(224 242 254 / 0.95);
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.65), rgb(186 230 253 / 0.45) 35%, rgb(125 211 252 / 0.35) 60%, rgb(255 255 255 / 0.55));
+  pointer-events: none;
+}
+
+/* La cadena: dues baules creuades. */
+.rc-fitxa.rc-cadena::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 40%, rgb(209 213 219 / 0.95) 40% 48%, transparent 48% 100%),
+    repeating-linear-gradient(-45deg, transparent 0 40%, rgb(156 163 175 / 0.95) 40% 48%, transparent 48% 100%);
+  pointer-events: none;
+}
+
+/* El dau trucat: la vora vermella i una creu. */
+.rc-dau.rc-trucat {
+  border-color: #ef4444;
+  background:
+    linear-gradient(90deg, transparent 46%, rgb(239 68 68 / 0.25) 46% 54%, transparent 54%),
+    linear-gradient(0deg, transparent 46%, rgb(239 68 68 / 0.25) 46% 54%, transparent 54%),
+    radial-gradient(circle at 30% 25%, #ffffff, #fff1f2 60%, #fecdd3);
+}
+
+.rc-dau.rc-trucat i.on {
+  background: radial-gradient(circle at 35% 35%, #f87171, #b91c1c 70%);
+}
+
+/* Els obstacles i els objectius. */
+.rc-obstacle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--rc-cel) - 5px);
+  height: calc(var(--rc-cel) - 5px);
+  border-radius: 0.55rem;
+  color: rgb(0 0 0 / 0.45);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.28), inset 0 2px 0 rgb(255 255 255 / 0.35), 0 2px 3px rgb(0 0 0 / 0.4);
+}
+
+.rc-obstacle svg {
+  width: 72%;
+  height: 72%;
+}
+
+.rc-bloc {
+  background:
+    radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.18) 0 12%, transparent 13%),
+    radial-gradient(circle at 70% 65%, rgb(0 0 0 / 0.12) 0 10%, transparent 11%),
+    linear-gradient(145deg, #a1a1aa, #71717a 55%, #52525b);
+}
+
+.rc-caixa {
+  background: repeating-linear-gradient(90deg, #b7791f 0 22%, #975a16 22% 25%), #b7791f;
+  color: #744210;
+}
+
+.rc-caixa[data-cops='2'] {
+  outline: 3px solid #4b5563;
+  outline-offset: -4px;
+  color: #374151;
+}
+
+.rc-molsa {
+  border-radius: 45% 55% 50% 50%;
+  background:
+    radial-gradient(circle at 25% 30%, #86efac 0 14%, transparent 15%),
+    radial-gradient(circle at 70% 40%, #4ade80 0 16%, transparent 17%),
+    radial-gradient(circle at 45% 72%, #22c55e 0 18%, transparent 19%),
+    radial-gradient(circle at 50% 50%, #15803d, #166534);
+}
+
+.rc-ou {
+  width: calc(var(--rc-cel) * 0.7);
+  border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%;
+  background: radial-gradient(circle at 35% 30%, #fffbeb, #fde68a 70%, #f59e0b);
+  color: #92400e;
+}
+
+.rc-cofre {
+  background: linear-gradient(180deg, #92400e, #78350f);
+  color: #fcd34d;
+}
+
+.rc-cops {
+  position: absolute;
+  top: 4%;
+  right: 6%;
+  font-size: calc(var(--rc-cel) * 0.2);
+  font-weight: 900;
+  color: #fde68a;
+}
+
+.rc-gerro {
+  background: radial-gradient(circle at 40% 35%, #e0f2fe, #7dd3fc 60%, #0284c7);
+  color: #0c4a6e;
+}
+
+.rc-clau {
+  background: radial-gradient(circle at 40% 35%, #fef9c3, #facc15 60%, #ca8a04);
+  color: #713f12;
+  animation: rc-batec 1.6s ease-in-out infinite;
+}
+
+.rc-cadenat {
+  background: linear-gradient(145deg, #4b5563, #1f2937);
+  color: #facc15;
+}
+
+/* Les caselles especials: damunt de les peces, sense rebre tocs. */
+.rc-casella {
+  position: absolute;
+  z-index: 1;
+  width: var(--rc-cel);
+  height: var(--rc-cel);
+  border-radius: 0.55rem;
+  pointer-events: none;
+}
+
+.rc-casella-daurada {
+  box-shadow: inset 0 0 0 3px #fcd34d, inset 0 0 12px rgb(252 211 77 / 0.8), 0 0 10px rgb(252 211 77 / 0.55);
+}
+
+/* Una estrella daurada a la cantonada: la casella val el doble. */
+.rc-casella-daurada::after {
+  content: '★';
+  position: absolute;
+  top: -6%;
+  left: -2%;
+  color: #fcd34d;
+  font-size: calc(var(--rc-cel) * 0.32);
+  line-height: 1;
+  text-shadow: 0 0 3px #78350f, 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.rc-casella-bruta {
+  background:
+    radial-gradient(circle at 18% 22%, rgb(120 53 15 / 0.7) 0 9%, transparent 10%),
+    radial-gradient(circle at 80% 78%, rgb(120 53 15 / 0.65) 0 11%, transparent 12%),
+    radial-gradient(circle at 78% 20%, rgb(146 64 14 / 0.55) 0 6%, transparent 7%),
+    radial-gradient(circle at 22% 82%, rgb(146 64 14 / 0.5) 0 7%, transparent 8%);
+}
+
+.rc-casella-mirall {
+  background: linear-gradient(135deg, transparent 44%, rgb(255 255 255 / 0.95) 47%, rgb(186 230 253 / 0.9) 50%, rgb(255 255 255 / 0.95) 53%, transparent 56%);
+  box-shadow: inset 0 0 0 2px rgb(226 232 240 / 0.9);
+}
+
+.rc-casella-portal {
+  box-shadow: inset 0 0 0 3px #c084fc, inset 0 0 14px #a855f7, 0 0 12px rgb(168 85 247 / 0.8);
+  animation: rc-portal 1.8s ease-in-out infinite;
+}
+
+@keyframes rc-portal {
+  50% {
+    box-shadow: inset 0 0 0 3px #e9d5ff, inset 0 0 20px #a855f7, 0 0 18px rgb(168 85 247 / 0.95);
+  }
+}
+
+.rc-casella-cinta {
+  background: repeating-linear-gradient(90deg, transparent 0 22%, rgb(255 255 255 / 0.85) 22% 26%, transparent 26% 33%);
+  background-size: 100% 14%;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+}
+
+.rc-casella-cinta::after {
+  content: '›';
+  position: absolute;
+  right: 4%;
+  bottom: 2%;
+  color: #fff;
+  font-size: calc(var(--rc-cel) * 0.3);
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.rc-casella-font {
+  box-shadow: inset 0 0 0 2px rgb(167 139 250 / 0.9);
+}
+
+.rc-casella-font::after {
+  content: attr(data-n);
+  position: absolute;
+  top: -4%;
+  left: -4%;
+  display: grid;
+  place-items: center;
+  width: 32%;
+  height: 32%;
+  border: 2px solid #fff;
+  border-radius: 0.3rem;
+  background: #7c3aed;
+  color: #fff;
+  font-size: calc(var(--rc-cel) * 0.18);
+  font-weight: 900;
+}
+
+.rc-casella-teranyina {
+  background:
+    radial-gradient(circle at 50% 50%, transparent 0 18%, rgb(255 255 255 / 0.75) 19% 21%, transparent 22% 36%, rgb(255 255 255 / 0.7) 37% 39%, transparent 40%),
+    linear-gradient(0deg, transparent 49%, rgb(255 255 255 / 0.75) 49% 51%, transparent 51%),
+    linear-gradient(90deg, transparent 49%, rgb(255 255 255 / 0.75) 49% 51%, transparent 51%),
+    linear-gradient(45deg, transparent 49%, rgb(255 255 255 / 0.6) 49% 51%, transparent 51%),
+    linear-gradient(-45deg, transparent 49%, rgb(255 255 255 / 0.6) 49% 51%, transparent 51%);
+}
+
+/* La llista d'elements del nivell (a l'entrada i a l'ajuda). */
+.rc-elements {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.rc-elements li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.7rem;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.rc-elements li.rc-nou {
+  border: 2px solid #fcd34d;
+  background: rgb(252 211 77 / 0.14);
+}
+
+.rc-elements li > span:last-child {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.85rem;
+}
+
+.rc-elements em {
+  color: #fcd34d;
+  font-style: normal;
+}
+
+.rc-elements small {
+  font-size: 0.78rem;
+  opacity: 0.9;
+}
+
+.rc-mostra {
+  --rc-cel: 2.4rem;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--rc-cel);
+  height: var(--rc-cel);
+  border-radius: 0.55rem;
+  background: rgb(15 23 42 / 0.55);
+}
+
+.rc-mostra .rc-casella {
+  top: 0;
+  left: 0;
+}
+
+.rc-ajuda h4 {
+  margin: 0.4rem 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-esp-camaleo,
+  .rc-compte,
+  .rc-clau,
+  .rc-casella-portal {
+    animation: none;
+  }
+}
+
+/* A l'entrada del nivell, els elements en fitxes petites; el nou, amb l'explicació. */
+.rc-capa-entrada .rc-elements {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.rc-capa-entrada .rc-elements li {
+  gap: 0.4rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.25rem;
+}
+
+.rc-capa-entrada .rc-elements li.rc-nou {
+  flex-basis: 100%;
+}
+
+.rc-capa-entrada .rc-mostra {
+  --rc-cel: 1.9rem;
+}
+
+/* Amb elements, l'entrada es fa més compacta perquè hi càpiga tot sense desplaçar-se. */
+.rc-targeta.rc-amb-elements {
+  --rc-sil: 3.2rem;
+  gap: 0.35rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.rc-targeta.rc-amb-elements h3 {
+  margin: 0;
+}
+
+.rc-targeta.rc-amb-elements .rc-capitol-nom {
+  display: none;
 }
