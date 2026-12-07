@@ -11,7 +11,11 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 test('RemiCrack: graella 9×9 amb daus, jugar una pista, el dau roda i la partida es reprèn', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Nivell 1' })).toBeVisible();
+  // L'entrada del nivell: el número, el nom de la forma, la silueta, l'objectiu i els moviments.
+  const entrada = page.locator('.rc-capa-entrada');
+  await expect(entrada.getByRole('heading', { name: 'Nivell 1 · Tauler obert' })).toBeVisible();
+  await expect(entrada.locator('.rc-silueta')).toBeVisible();
+  await expect(entrada).toContainText('Fes 6.000 punts en 20 moviments');
   await page.getByRole('button', { name: 'Comença' }).click();
 
   const cells = page.locator('.remicrack-cel');
@@ -43,7 +47,10 @@ test('RemiCrack: graella 9×9 amb daus, jugar una pista, el dau roda i la partid
     await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled();
   }).toPass({ timeout: 60000 });
   const nivellSuperat = await superat.isVisible();
-  if (nivellSuperat) await superat.getByRole('button', { name: /^Nivell/ }).click();
+  if (nivellSuperat) {
+    await superat.getByRole('button', { name: /^Nivell 2/ }).click();
+    await page.getByRole('button', { name: 'Comença' }).click();
+  }
   const abans = Number(await page.locator('[data-moviments]').getAttribute('data-moviments'));
 
   const dau = page.locator('.remicrack-cel[aria-label^="Dau"]').first();
@@ -64,8 +71,9 @@ test('RemiCrack: graella 9×9 amb daus, jugar una pista, el dau roda i la partid
   // El dau roda (un cub en 3D) fins a la casella veïna (o, si la veïna també és un dau, xoquen).
   await expect.poll(() => page.evaluate(() => (window as unknown as { rodat?: boolean }).rodat)).toBe(true);
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', String(abans - 1));
-  // Les dades de la partida es van omplint al voltant del tauler.
-  await expect(page.getByText('Daus esclatats')).toBeVisible();
+  // Les dades de la partida, en un detall desplegable sota el tauler.
+  await page.locator('.rc-detalls summary').click();
+  await expect(page.locator('.rc-detalls').getByText('Daus esclatats')).toBeVisible();
   await expect(page.locator('[data-moviments]')).toBeVisible();
 
   // L'app es tanca i es torna a obrir: la partida es reprèn.
@@ -87,6 +95,8 @@ async function partidaAmb(page: import('@playwright/test').Page, punts: (objecti
   await page.goto('./');
   await page.evaluate((f) => {
     const g = JSON.parse(localStorage.getItem('remigi:remicrack:partida')!);
+    // Un objectiu alt: la jugada de la pista no arriba sola al doble (★★★), que acabaria el nivell.
+    g.target = 60000;
     g.score = new Function('t', `return (${f})(t)`)(g.target);
     localStorage.setItem('remigi:remicrack:partida', JSON.stringify(g));
   }, punts.toString());
@@ -102,8 +112,11 @@ async function partidaAmb(page: import('@playwright/test').Page, punts: (objecti
 
 test('arribar a l’objectiu no acaba el nivell: es continua jugant sense preguntar', async ({ page }) => {
   await partidaAmb(page, (t) => t - 100);
-  await expect(page.locator('.rc-regla')).toContainText('Objectiu aconseguit: continua jugant', { timeout: 60000 });
-  await expect(page.locator('.rc-regla')).toContainText('El nivell s’acaba quan gastes els 20 moviments');
+  await expect(page.locator('.rc-objectiu')).toContainText('Objectiu assolit: continua', { timeout: 60000 });
+  // L'explicació llarga és a l'ajuda.
+  await page.getByRole('button', { name: 'Com es juga' }).click();
+  await expect(page.getByRole('dialog', { name: 'Com es juga' })).toContainText('El nivell s’acaba quan gastes els 20 moviments');
+  await page.getByRole('button', { name: 'Entesos' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeEnabled({ timeout: 60000 });
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
@@ -114,7 +127,42 @@ test('arribar a les 3 estrelles acaba el nivell, i els moviments que queden sume
   await partidaAmb(page, (t) => 2 * t - 100);
   const final = page.getByRole('dialog', { name: 'Nivell superat' });
   await expect(final).toBeVisible({ timeout: 60000 });
-  await expect(final).toContainText('Has arribat a ★★★ amb 19 moviments de sobres');
+  await expect(final).toContainText('★★★ amb 19 moviments de sobres');
+  await final.getByText('Resum de la partida').click();
   await expect(final).toContainText('19 moviments sobrants × 100');
+  // Al mig del tauler: les estrelles guanyades i els botons per repetir o continuar, amb el número.
   await expect(final.getByLabel('3 estrelles')).toBeVisible();
+  await expect(final.locator('.rc-final-estrelles .guanyada')).toHaveCount(3);
+  await expect(final.getByRole('button', { name: '↻ Repeteix el nivell 1' })).toBeVisible();
+  const seguent = final.getByRole('button', { name: /^Nivell 2/ });
+  await expect(seguent.locator('.rc-silueta')).toBeVisible();
+  await seguent.click();
+  await expect(page.locator('.rc-capa-entrada').getByRole('heading', { name: /^Nivell 2 ·/ })).toBeVisible();
+});
+
+test('«El pont» (nivell 12): la forma té buits, les caselles actives i la mateixa silueta en reintentar', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 11, fails: 0, level: 12, best: 0 }));
+    localStorage.removeItem('remigi:remicrack:partida');
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  const entrada = page.locator('.rc-capa-entrada');
+  await expect(entrada.getByRole('heading', { name: 'Nivell 12 · El pont' })).toBeVisible();
+  await expect(entrada).toContainText('Fitxes de l’1 al 4');
+  await page.getByRole('button', { name: 'Comença' }).click();
+  // 81 − 18 caselles buides: 63 actives, i 18 buits que no responen.
+  await expect(page.locator('.remicrack-cel')).toHaveCount(63);
+  await expect(page.locator('.remicrack-buit')).toHaveCount(18);
+  await expect(page.locator('.rc-slot')).toHaveCount(63);
+  const desat = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:partida')!));
+  expect(desat.mask[0]).toBe('111000111');
+  expect(desat.numbers).toBe(4);
+  // Reintentar: la mateixa silueta.
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await page.getByRole('button', { name: 'Torna a començar' }).click();
+  await expect(page.locator('.rc-capa-entrada').getByRole('heading', { name: 'Nivell 12 · El pont' })).toBeVisible();
+  await expect(page.locator('.remicrack-buit')).toHaveCount(18);
 });

@@ -1,15 +1,17 @@
 # RemiCrack
 
-Joc de combinar fitxes del Remigi en una graella de 9×9 (en proves: s'obre
-des de l'enllaç petit «RemiCrack» a baix de tot de l'inici).
+Joc de combinar fitxes del Remigi en una graella de com a molt 9×9 (en proves:
+s'obre des de l'enllaç petit «RemiCrack» a baix de tot de l'inici). Cada nivell
+té una forma pròpia (vegeu *Nivells i formes*).
 
 ## Peces
 
-- **Fitxes** de l'1 al 6 en els quatre colors, a l'atzar: fons del seu color,
-  número en blanc (el groc, vorejat de fosc perquè es llegeixi) i el símbol del
-  color a la cantonada de dalt a la dreta.
-- **Daus** blancs amb els punts liles (5 en començar, com a molt 8 alhora; un
-  4 % de les peces noves).
+- **Fitxes** en els quatre colors, a l'atzar, de l'1 al N del nivell (6, 5 o 4
+  segons la forma): fons del seu color amb relleu, número gran en blanc (el
+  groc, vorejat de fosc) i el símbol petit del color a la cantonada.
+- **Daus** blancs amb punts liles grans i vora lila, sempre de sis cares (5 en
+  començar al quadrat sencer, proporcionalment menys en formes petites i com a
+  mínim 2; com a molt 8 alhora; un 4 % de les peces noves).
 
 ## Regles
 
@@ -39,6 +41,74 @@ des de l'enllaç petit «RemiCrack» a baix de tot de l'inici).
    combini, es tornen a sortejar només les peces que acaben d'entrar (encara no
    s'han vist).
 
+## Nivells i formes
+
+La graella és de 9×9 com a molt, amb una **màscara** de caselles actives
+independent de les peces (`remicrack/nivells.ts`). Del número de nivell i de
+la versió del generador (`GENERATOR_VERSION`) surten, de manera reproduïble, el
+capítol, la família de forma, els seus paràmetres i el rang de números. No hi
+ha cap fitxer per pantalla.
+
+- **Capítols de deu nivells**, cadascun amb la seva paleta de fons (6 paletes
+  que es reprenen) i deu posicions marcades a la capçalera.
+- **Capítol 1**: 1–3 tauler obert (aprendre trios, escales i daus); 4–9
+  cantonades retallades i terrasses alternades; 10 «La corona», que celebra el
+  final del capítol.
+- **Nivell 12, «El pont»**: dues ales de tres columnes unides per tres files
+  centrals completes. Un dau portat a una d'aquestes files i activat amb una
+  combinació vertical escombra el pont sencer.
+- **A partir del capítol 2**: posicions parelles, una família oberta (obert,
+  cantonades, terrasses, finestres); senars, una d'estreta (pont, copa/arc,
+  rellotge, creu, passadís); la desena, una corona. Els paràmetres (amplades,
+  profunditats, orientacions compatibles amb la gravetat) surten del nivell. No
+  es repeteix la família de dos nivells abans dins del capítol ni la silueta
+  del nivell anterior (després dels nivells 1–3).
+- **Validació**: forma connectada, prou gran, cada casella activa dins d'un tram
+  de 3 o més i trams de 3 en les dues direccions. Si no ho és, s'hi proven
+  altres paràmetres (8 intents) i, si no, la **forma de reserva** (cantonades
+  d'una casella). El tauler inicial es genera amb 300 intents com a molt; si no
+  n'hi ha cap de vàlid, també es fa servir la forma de reserva.
+- **Reintentar** un nivell conserva la silueta i reparteix les peces de nou.
+  **Reprendre** recupera exactament el tauler i l'estat aleatori desats.
+- **Els daus** són l'únic element mòbil d'aquesta primera versió.
+
+### Rang de números per família
+
+Cada família defineix de l'1 a quin número van les fitxes de cada color, tant
+les inicials com les que entren després. Com més limita la forma les
+combinacions, menys números, perquè hi hagi jugades per triar:
+
+| Família | Números | Factor de l'objectiu |
+|---|---|---|
+| Obert | 1–6 | ×1 |
+| Cantonades | 1–6 | ×0,85 |
+| Terrasses | 1–5 | ×1,1 |
+| Finestres | 1–5 | ×1,1 |
+| Corona | 1–5 | ×1,1 |
+| Rellotge | 1–5 | ×0,85 |
+| Pont | 1–4 | ×0,9 |
+| Copa / arc | 1–4 | ×1,05 |
+| Creu | 1–4 | ×0,95 |
+| Passadís | 1–4 | ×0,85 |
+
+Les partides desades d'abans de les formes (sense màscara) es reprenen al
+quadrat de 9×9 amb l'1–6, amb el nivell, el rècord, les pistes i els moviments
+desats.
+
+## Formes i regles
+
+- Un **buit permanent** talla l'adjacència: no admet peces, tocs, pistes ni
+  combinacions que el travessin.
+- La **gravetat** actua dins de cada tram vertical continu de caselles actives,
+  i les peces noves entren per la capçalera de cada tram.
+- Quan una jugada esborra una fila o columna, el **raig** afecta totes les
+  caselles actives de la línia, també a l'altra banda d'un buit; es dibuixa
+  només damunt dels trams actius i la línia compta una sola vegada. La
+  construcció, els dos daus junts i les cascades també respecten la màscara.
+- Cada inici queda sense combinacions fetes i amb almenys tres jugades que
+  puntuen; després de reomplir i resoldre les cascades queda almenys una jugada
+  que puntua (si no, es tornen a sortejar només les peces que acaben d'entrar).
+
 ## Punts i nivells
 
 | Acció | Punts |
@@ -52,7 +122,8 @@ des de l'enllaç petit «RemiCrack» a baix de tot de l'inici).
 | Línies de més en el mateix pas | +×0,5 cadascuna |
 | Moviment que sobra en passar el nivell | +100 |
 
-Cada nivell: un objectiu de punts en 20 moviments. **Arribar a l'objectiu no
+Cada nivell: un objectiu de punts en 20 moviments (l'objectiu del grau per
+el factor de la família). **Arribar a l'objectiu no
 acaba el nivell**: es continuen jugant els moviments, sense cap pregunta, per
 a més estrelles. El nivell s'acaba quan es gasten tots els moviments, o abans
 si s'arriba a les 3 estrelles (el doble de l'objectiu): llavors cada moviment
@@ -77,7 +148,64 @@ les peces noves (la probabilitat que una peça nova s'assembli a una veïna):
   ritme necessari, les peces noves encaixen una mica més (com a molt +5 punts
   per jugada, fins al 45 %).
 
-### Calibratge (simulació, desembre del 2026)
+### Calibratge de les formes (simulació, desembre del 2026)
+
+`src/remicrack/calibratge.test.ts` (lent; `RC_CALIBRATGE=1 npx vitest run
+src/remicrack/calibratge.test.ts`). Referència, al quadrat de 9×9, 400 inicis
+per variant, ajuda del nivell 1 i primera jugada a l'atzar entre les que
+puntuen (l'enunciat donava 14/18/23 jugades i 14,5/28,3/45,5 %):
+
+| Números | Jugades inicials | ★★★ al 1r moviment |
+|---|---|---|
+| 1–6 | 14,4 | 17,5 % |
+| 1–5 | 18,2 | 23,0 % |
+| 1–4 | 24,2 | 44,0 % |
+
+La mateixa comparació sobre cada silueta dels nivells 1–100 (objectiu 6.000):
+
+| Família | 1–6 | 1–5 | 1–4 | Triat |
+|---|---|---|---|---|
+| Cantonades | 12,4 · 10,2 % | 15,7 · 19,7 % | 20,5 · 31,6 % | 6 |
+| Terrasses | 12,1 · 10,8 % | 15,4 · 18,4 % | 20,2 · 37,1 % | 5 |
+| Corona | 11,2 · 11,0 % | 14,3 · 14,8 % | 18,5 · 30,5 % | 5 |
+| Finestres | 9,1 · 4,8 % | 11,6 · 19,5 % | 15,1 · 33,5 % | 5 |
+| Rellotge | 8,2 · 3,0 % | 10,3 · 10,5 % | 13,7 · 20,3 % | 5 |
+| Pont | 6,6 · 2,0 % | 8,3 · 5,0 % | 10,5 · 11,7 % | 4 |
+| Copa | 7,1 · 2,0 % | 8,9 · 3,7 % | 11,5 · 10,0 % | 4 |
+| Creu | 7,1 · 1,2 % | 8,8 · 4,7 % | 11,4 · 11,7 % | 4 |
+| Passadís | 6,4 · 1,0 % | 7,8 · 4,5 % | 10,5 · 6,0 % | 4 |
+
+(jugades inicials de mitjana · ★★★ al primer moviment). Criteri: al voltant de
+10 jugades o més per triar, i victòries automàtiques per sota del quadrat obert.
+
+Partides de 20 moviments sense ajuda (el cas més difícil), objectiu del
+sostre (20.400) pel factor, 80 partides per família. Dos jugadors: un que
+tria a l'atzar entre les jugades que puntuen i un que prioritza les línies i
+els daus que es veuen abans de moure. Es fa servir la **mediana**: una cascada
+excepcional dispara la mitjana. El factor surt de la mediana de cada família
+respecte del quadrat obert, arrodonit i acotat entre ×0,85 i ×1,1 perquè no hi
+hagi salts bruscos entre nivells veïns (que alternen formes obertes i
+estretes; abans d'ajustar-lo, el percentatge de victòries anava del 65 % de
+les cantonades al 95 % de la corona).
+
+| Família | Mediana (atzar · línies) | Passa (atzar · línies) |
+|---|---|---|
+| Obert | 49.950 · 40.460 | 89 % · 90 % |
+| Cantonades | 38.203 · 39.226 | 77 % · 77 % |
+| Terrasses | 68.169 · 53.005 | 90 % · 86 % |
+| Corona | 62.088 · 63.348 | 85 % · 89 % |
+| Finestres | 54.737 · 53.028 | 85 % · 83 % |
+| Pont | 46.142 · 45.768 | 83 % · 83 % |
+| Passadís | 36.611 · 33.908 | 79 % · 79 % |
+| Creu | 49.168 · 47.281 | 85 % · 83 % |
+| Rellotge | 43.090 · 37.938 | 78 % · 81 % |
+| Copa | 57.933 · 54.990 | 75 % · 84 % |
+
+Cap bloqueig en cap partida. Curiosament, el jugador que prioritza les línies
+visibles no fa més punts que el de l'atzar: les cascades, que no es veuen,
+pesen més.
+
+### Calibratge del multiplicador de cadena (simulació, desembre del 2026)
 
 Amb el multiplicador de Fibonacci i més daus després de les cadenes; 20
 moviments, 24 partides per valor, jugador que tria a l'atzar. Mitjana de
@@ -99,18 +227,26 @@ feia cadenes interminables (milions de punts) i es va descartar.
 
 ## Pantalla i pistes
 
-- Al mòbil, el tauler queda centrat: a dalt hi ha nivell, moviments,
-  estrelles i els punts amb la barra (marques de 2 i 3 estrelles) i el ritme
-  (punts per moviment fets i els que calen); a baix, les estadístiques de la
-  partida (línies, daus esclatats, cadena màxima, millor jugada, peces,
-  rècord) i el botó de pista. A l'ordinador, les dades a l'esquerra i les
-  estadístiques a la dreta.
-- Fons: un paisatge (cel, sol, muntanyes i turons) dibuixat amb CSS i
-  difuminat.
-- Animació lenta: un raig recorre cada fila o columna que s'esborra, les
-  peces hi esclaten una rere l'altra (45 ms entre peça i peça, 260 ms entre
-  línia i línia, en l'ordre de la cadena de daus), surten els punts del pas
-  i les peces noves cauen. Amb «reduir el moviment», tot va més de pressa.
+- El tauler mana. A dalt, una capçalera compacta: ← inici, «Nivell 12 · El
+  pont» amb les deu posicions del capítol i el seu nom, ? (l'ajuda, amb
+  l'explicació llarga de les regles) i el so. Sota, els moviments que queden
+  (vermells i bategant quan en queden 3 o menys) i els punts amb una sola barra
+  fins a ★★★, amb cada estrella al seu llindar real (50 %, 75 % i 100 % de la
+  barra) i el valor a sota. A 360 px d'amplada es veuen alhora el tauler
+  sencer, els moviments i l'objectiu.
+- El tauler és una **safata** que ressegueix les caselles actives: una capa
+  quieta sota les peces, amb escaquer, contorn clar i ombra (ombres
+  encadenades, calculades una sola vegada).
+- A baix, a l'abast del polze: «📊 Dades» (les sis estadístiques, desplegables)
+  i la **Pista**.
+- **Entrada del nivell**: «Nivell 12 · El pont», el capítol, la silueta,
+  l'objectiu, els moviments, el rang de números i les pistes.
+- Fons: un paisatge (cel, sol, muntanyes llunyanes molt difuminades i turons a
+  prop) amb una vinyeta i la **paleta del capítol** (dia, posta, mar, tardor,
+  nit, primavera).
+- **El tauler respira**: cada peça té una brillantor molt suau que puja i baixa
+  (4,2 s, només l'opacitat d'una capa), en una onada en diagonal. No ho fa amb
+  «reduir el moviment».
 - **Pistes**: el joc no en dona mai sol. El botó «Pista» marca una jugada
   que combina; n'hi ha 3 per nivell als primers graus i una menys cada 4
   graus (`hintsFor`): a partir del grau 12 no n'hi ha. Les que queden es
@@ -122,6 +258,10 @@ feia cadenes interminables (milions de punts) i es va descartar.
   com un cub (gira 90° en la direcció del moviment i queda al davant la cara
   nova, un número més). Dos daus junts xoquen. Una jugada que no val fa
   tremolar les dues peces.
+- **Ordre de cada pas**: primer parpellegen les peces que han fet la jugada,
+  després el raig de la línia surt de la combinació cap als dos costats i,
+  quan ja s'ha netejat, surt del dau el raig perpendicular (lila). En una
+  cadena, el rètol «Cadena N · punts ×M» és lila i més gran.
 - **Motiu**: abans d'esborrar cada pas, les peces del trio o l'escala (o els
   dos daus junts) **parpellegen en blanc amb el número negre**, totes al
   mateix ritme (cada 0,5 s): 1 s en el primer pas i 2 s en cada pas de
@@ -133,6 +273,12 @@ feia cadenes interminables (milions de punts) i es va descartar.
   explica quan s'acaba el nivell i què val cada moviment que quedi. En
   acabar, el desglossament: punts de les jugades, moviments sobrants × 100,
   total, i què ha faltat per a cada estrella.
+- **Final del nivell**, al mig del tauler: les estrelles guanyades cauen girant
+  una rere l'altra (al compàs del so), els punts i dos botons: «Nivell 13 →»
+  amb la miniatura del tauler següent i el seu nom, i «↻ Repeteix el nivell
+  12» (si no s'ha superat, «↻ Torna-hi · nivell 12»). El desglossament i les
+  estadístiques, a «Resum de la partida». Repetir un nivell ja superat no
+  canvia el nivell ni la dificultat, només el rècord.
 - **So** (`remicrack/so.ts`, sintetitzat amb Web Audio, es pot apagar amb el
   botó 🔊): triar, intercanviar, rodar el dau, xoc de daus, jugada no vàlida,
   cada parpelleig del motiu (més agut com més llarga la cadena), cadena, raig
@@ -143,13 +289,21 @@ feia cadenes interminables (milions de punts) i es va descartar.
 ## Desat
 
 - `remigi:remicrack`: nivell, grau, intents fallats seguits i millor puntuació.
-- `remigi:remicrack:partida`: la partida a mitges (es reprèn en pausa).
+- `remigi:remicrack:partida`: la partida a mitges (es reprèn en pausa), amb la
+  màscara (files de «1» i «0»), el rang de números, el nivell, la família, el
+  nom i la versió del generador. Si es tanca a mitja cascada, es desa el final
+  de la jugada i l'estat aleatori d'aquell moment.
 - Mentre es juga, una publicació nova no recarrega la pàgina.
 
 ## Codi
 
 - `apps/web/src/remicrack/remicrack.ts`: regles pures (combinacions, línies,
   daus, cadena, peces noves, tauler nou), amb proves a `remicrack.test.ts`.
+- `apps/web/src/remicrack/nivells.ts`: famílies de formes, selecció per nivell,
+  validació i reserva, amb proves a `nivells.test.ts` (generació reproduïble,
+  gravetat per trams, raigs a través dels buits, represa durant una cascada,
+  partides antigues i recorregut dels nivells 1–100).
+- `apps/web/src/remicrack/calibratge.ts` i `calibratge.test.ts`: simulacions.
 - `apps/web/src/remicrack/dificultat.ts` i `desat.ts`.
 - `apps/web/src/screens/RemiCrackScreen.tsx`: la pantalla.
 - `apps/web/e2e/remicrack.spec.ts`: prova de navegador.

@@ -11,8 +11,12 @@
  *   amb aquella ajuda (vegeu `BOT_MEAN`): és assolible jugant bé, sense haver
  *   de ser perfecte.
  *
- * Calibratge: `remicrack.test.ts` (i `docs/REMICRACK.md`).
+ * - Cada família de formes (`nivells.ts`) multiplica l'objectiu per un factor
+ *   (`FAMILY_FACTOR`): les formes que donen menys punts el tenen més baix.
+ *
+ * Calibratge: `remicrack.test.ts`, `calibratge.test.ts` (i `docs/REMICRACK.md`).
  */
+import type { Family } from './nivells';
 
 /** Moviments de cada nivell. */
 export const BASE_MOVES = 20;
@@ -86,8 +90,28 @@ export function hintsFor(step: number): number {
   return Math.max(0, 3 - Math.floor(step / 4));
 }
 
-/** Els paràmetres d'un nivell segons el grau i els intents fallats seguits. */
-export function levelParams(step: number, fails = 0): LevelParams {
+/**
+ * L'objectiu de cada família de formes, en vegades el del quadrat obert.
+ * Surt de la mediana de punts de les simulacions (`calibratge.test.ts`): el
+ * jugador a l'atzar i el que prioritza línies i daus, amb el rang de números
+ * de cada família. Arrodonit i acotat perquè no hi hagi salts bruscos entre
+ * nivells veïns (que alternen formes obertes i estretes).
+ */
+export const FAMILY_FACTOR: Record<Family, number> = {
+  obert: 1,
+  cantonades: 0.85,
+  terrasses: 1.1,
+  finestres: 1.1,
+  corona: 1.1,
+  pont: 0.9,
+  copa: 1.05,
+  rellotge: 0.85,
+  creu: 0.95,
+  passadis: 0.85,
+};
+
+/** Els paràmetres d'un nivell segons el grau, els intents fallats seguits i la família de la forma. */
+export function levelParams(step: number, fails = 0, family?: Family): LevelParams {
   const help = helpFor(step);
   const moves = BASE_MOVES + (fails >= 2 ? EXTRA_MOVES : 0);
   /*
@@ -98,7 +122,8 @@ export function levelParams(step: number, fails = 0): LevelParams {
    */
   const reachable = botMean(0) * MAX_SHARE;
   const target = Math.min(BASE_TARGET * Math.pow(GROWTH, step), reachable);
-  return { target: round10(target), moves, help, hints: hintsFor(step) };
+  const factor = family ? FAMILY_FACTOR[family] : 1;
+  return { target: round10(target * factor), moves, help, hints: hintsFor(step) };
 }
 
 /** El progrés del jugador a RemiCrack (es desa a l'aparell). */
@@ -114,8 +139,10 @@ export interface Progress {
 export const START_PROGRESS: Progress = { step: 0, fails: 0, level: 1, best: 0 };
 
 /** Després d'un nivell: guanyat, una mica més difícil; perdut, una mica més fàcil. */
-export function afterLevel(progress: Progress, won: boolean, score: number): Progress {
+export function afterLevel(progress: Progress, won: boolean, score: number, played = progress.level): Progress {
   const best = Math.max(progress.best, score);
+  // Repetir un nivell ja superat no canvia el nivell ni la dificultat: només el rècord.
+  if (played < progress.level) return { ...progress, best };
   if (won) return { step: progress.step + STEP_UP, fails: 0, level: progress.level + 1, best };
   return { step: Math.max(0, progress.step - STEP_DOWN), fails: progress.fails + 1, level: progress.level, best };
 }
