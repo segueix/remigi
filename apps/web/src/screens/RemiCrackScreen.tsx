@@ -20,8 +20,8 @@ import {
   type Pos,
   type Rng,
 } from '../remicrack/remicrack';
-import { afterLevel, levelParams, type Progress } from '../remicrack/dificultat';
-import { NO_STATS, clearGame, loadGame, readProgress, saveGame, saveProgress, type GameStats, type SavedGame } from '../remicrack/desat';
+import { afterLevel, levelParams, type Progress, type Rhythm } from '../remicrack/dificultat';
+import { NO_STATS, clearGame, loadGame, readProgress, resetAll, saveGame, saveProgress, type GameStats, type SavedGame } from '../remicrack/desat';
 import {
   CHAPTER_LENGTH,
   GENERATOR_VERSION,
@@ -29,6 +29,7 @@ import {
   createLevelBoard,
   legacyLayout,
   levelLayout,
+  maskSize,
   paletteOf,
   type Layout,
 } from '../remicrack/nivells';
@@ -80,6 +81,8 @@ interface State {
   hintsLeft: number;
   /** Les pistes del nivell en començar. */
   levelHints: number;
+  /** El ritme del nivell: normal, difícil o de descans. */
+  rhythm: Rhythm;
   stats: GameStats;
   selected: Pos | null;
   /** Les peces que es mouen ara (intercanvi), per la casella d'on surten. */
@@ -134,7 +137,7 @@ function newGame(progress: Progress, level = progress.level): State {
   const replay = level < progress.level;
   // Repetir un nivell ja superat es fa amb la dificultat d'ara, sense els moviments de més dels intents fallats.
   const shape = levelLayout(level);
-  const params = levelParams(progress.step, replay ? 0 : progress.fails, shape.family);
+  const params = levelParams(progress.step, replay ? 0 : progress.fails, shape.family, level);
   const rng = createRng(Math.floor(Math.random() * 2 ** 31));
   const { grid, layout } = createLevelBoard(shape, rng);
   return {
@@ -150,6 +153,7 @@ function newGame(progress: Progress, level = progress.level): State {
     help: params.help,
     hintsLeft: params.hints,
     levelHints: params.hints,
+    rhythm: params.rhythm,
     stats: NO_STATS,
     selected: null,
     moving: new Map(),
@@ -168,7 +172,7 @@ function newGame(progress: Progress, level = progress.level): State {
 
 /** La forma d'una partida desada: la que es va desar (les antigues, el quadrat de 9×9 amb l'1–6). */
 function savedLayout(saved: SavedGame, level: number): Layout {
-  if (!saved.family) return { ...legacyLayout(level), mask: saved.mask, numbers: saved.numbers };
+  if (!saved.family) return { ...legacyLayout(level), ...(saved.name ? { name: saved.name } : {}), mask: saved.mask, numbers: saved.numbers };
   const base = levelLayout(level, saved.version ?? GENERATOR_VERSION);
   return { ...base, family: saved.family, name: saved.name ?? base.name, mask: saved.mask, numbers: saved.numbers };
 }
@@ -184,6 +188,7 @@ function initialState(progress: Progress): State {
     level,
     layout: savedLayout(saved, level),
     levelHints: levelParams(progress.step, progress.fails).hints,
+    rhythm: 'normal',
     phase: 'paused',
     restored: true,
   };
@@ -295,9 +300,12 @@ function Dada({ label: name, value }: { label: string; value: string | number })
 
 /** La silueta d'una forma, en petit (a l'entrada del nivell i al botó per continuar). */
 export function Silueta({ mask, className }: { mask: Mask; className?: string }) {
+  const size = maskSize(mask);
   return (
-    <span className={className ? `rc-silueta ${className}` : 'rc-silueta'} aria-hidden="true">
-      {mask.flatMap((row, r) => row.map((on, c) => <i key={`${r},${c}`} className={on ? 'on' : undefined} />))}
+    <span className={className ? `rc-silueta ${className}` : 'rc-silueta'} style={{ '--rc-n': size } as React.CSSProperties} aria-hidden="true">
+      {mask
+        .slice(0, size)
+        .flatMap((row, r) => row.slice(0, size).map((on, c) => <i key={`${r},${c}`} className={on ? 'on' : undefined} />))}
     </span>
   );
 }
@@ -320,11 +328,11 @@ function Capitol({ level }: { level: number }) {
  * casella activa sap quins costats toquen un buit (o la vora) i hi dibuixa el
  * contorn, amb la cantonada arrodonida quan dos costats ho són.
  */
-function Safata({ mask }: { mask: Mask }) {
+function Safata({ mask, size }: { mask: Mask; size: number }) {
   return (
     <div className="rc-safata" aria-hidden="true">
-      {mask.flatMap((row, r) =>
-        row.map((on, c) => {
+      {mask.slice(0, size).flatMap((row, r) =>
+        row.slice(0, size).map((on, c) => {
           if (!on) return <i key={`${r},${c}`} />;
           const edge = (dr: number, dc: number) => !isActive(mask, { row: r + dr, col: c + dc });
           const cls = ['rc-slot', (r + c) % 2 ? 'senar' : 'parell', edge(-1, 0) && 'v-n', edge(1, 0) && 'v-s', edge(0, -1) && 'v-o', edge(0, 1) && 'v-e']
@@ -337,16 +345,24 @@ function Safata({ mask }: { mask: Mask }) {
   );
 }
 
-/** Les estrelles grans del final: les guanyades apareixen una rere l'altra. */
+/**
+ * Les estrelles del final, com les dels jeroglífics («Ho veus?»): surten d'una
+ * en una amb un bot, les guanyades daurades i les altres apagades. Aquí no
+ * s'esvaeixen: a sota hi ha els botons.
+ */
 function EstrellesFinal({ stars }: { stars: number }) {
   return (
-    <p className="rc-final-estrelles" aria-label={`${stars} ${stars === 1 ? 'estrella' : 'estrelles'}`}>
-      {[0, 1, 2].map((i) => (
-        <span key={i} className={i < stars ? 'guanyada' : undefined} style={{ '--n': i } as React.CSSProperties}>
+    <div className="quiz-encert-fila rc-final-estrelles" role="img" aria-label={`${stars} ${stars === 1 ? 'estrella' : 'estrelles'}`}>
+      {[0, 1, 2].map((at) => (
+        <span
+          key={at}
+          className={at < stars ? 'quiz-encert-estrella plena' : 'quiz-encert-estrella'}
+          style={{ animationDelay: `${0.15 + at * 0.22}s` }}
+        >
           ★
         </span>
       ))}
-    </p>
+    </div>
   );
 }
 
@@ -390,6 +406,7 @@ export function RemiCrackScreen({ onHome }: Props) {
   const [, setVersion] = useState(0);
   const [sound, setSound] = useState(soundOn);
   const [help, setHelp] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const render = useCallback(() => setVersion((v) => v + 1), []);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const pointer = useRef<{ pos: Pos; x: number; y: number } | null>(null);
@@ -437,7 +454,7 @@ export function RemiCrackScreen({ onHome }: Props) {
       sfx.win(starsFor(c.score, c.target));
     } else sfx.lose();
     clearGame();
-    const next = afterLevel(readProgress(), won, c.score, c.level);
+    const next = afterLevel(readProgress(), won, c.score, c.level, starsFor(c.score, c.target));
     saveProgress(next);
     setProgress(next);
   }, []);
@@ -629,6 +646,15 @@ export function RemiCrackScreen({ onHome }: Props) {
     [render],
   );
 
+  /** Començar de zero: s'esborra tot i es torna al nivell 1. */
+  const startOver = useCallback(() => {
+    resetAll();
+    setSound(soundOn());
+    setConfirmReset(false);
+    setProgress(readProgress());
+    prepare(1);
+  }, [prepare]);
+
   const start = useCallback(() => {
     const c = state.current;
     if (c.phase !== 'ready') return;
@@ -719,6 +745,8 @@ export function RemiCrackScreen({ onHome }: Props) {
   };
 
   const mask = s.layout.mask;
+  /** La mida de la vista: 8×8 (9×9 només per a les partides d'abans). Les peces sempre fan la mateixa mida dins d'un tauler. */
+  const size = maskSize(mask);
   const hintKeys = new Set(s.hint ? s.hint.map(key) : []);
   const maxScore = s.target * STAR_FACTORS[2];
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
@@ -729,12 +757,14 @@ export function RemiCrackScreen({ onHome }: Props) {
   const nextLevel = progress.level;
   const nextLayout = s.phase === 'won' ? levelLayout(nextLevel) : null;
 
-  /* El desglossament del final: d'on surten els punts i què ha faltat per a cada estrella. */
-  const playScore = s.score - s.bonus;
-  const nextStar = STAR_FACTORS.map((f) => Math.round(s.target * f)).find((v) => s.score < v);
 
   return (
-    <section className="remicrack" data-no-app-swipe data-paleta={paletteOf(s.layout.chapter)}>
+    <section
+      className="remicrack"
+      data-no-app-swipe
+      data-paleta={paletteOf(s.layout.chapter)}
+      style={{ '--rc-n': size } as React.CSSProperties}
+    >
       {/* El fons: un paisatge difuminat, amb la paleta del capítol. */}
       <div className="rc-paisatge" aria-hidden="true">
         <span className="rc-sol" />
@@ -827,7 +857,7 @@ export function RemiCrackScreen({ onHome }: Props) {
         </div>
 
         <div className="remicrack-embolcall" data-cadena={s.chain > 1 ? Math.min(s.chain, 6) : undefined}>
-          <Safata mask={mask} />
+          <Safata mask={mask} size={size} />
           <div
             className="remicrack-tauler"
             role="grid"
@@ -836,8 +866,8 @@ export function RemiCrackScreen({ onHome }: Props) {
             onPointerUp={onPointerUp}
             onPointerCancel={() => (pointer.current = null)}
           >
-            {s.grid.map((row, r) =>
-              row.map((piece, c) => {
+            {s.grid.slice(0, size).map((row, r) =>
+              row.slice(0, size).map((piece, c) => {
                 const k = `${r},${c}`;
                 // Els buits permanents: no admeten peces ni tocs.
                 if (!mask[r]![c]) return <div key={`buit-${k}`} className="remicrack-buit" aria-hidden="true" />;
@@ -921,6 +951,9 @@ export function RemiCrackScreen({ onHome }: Props) {
                   Capítol {s.layout.chapter} · {chapterName(s.layout.chapter)}
                 </p>
                 <h3>{title}</h3>
+                {s.rhythm !== 'normal' && s.level >= progress.level && (
+                  <p className={`rc-ritme rc-ritme-${s.rhythm}`}>{s.rhythm === 'dificil' ? '🔥 Nivell difícil' : '🌿 Nivell de descans'}</p>
+                )}
                 <Capitol level={s.level} />
                 <Silueta mask={mask} />
                 <p className="rc-entrada-objectiu">
@@ -957,82 +990,23 @@ export function RemiCrackScreen({ onHome }: Props) {
           )}
           {ended && !help && (
             <div className="remicrack-capa rc-capa-final" role="dialog" aria-label={s.phase === 'won' ? 'Nivell superat' : 'Nivell no superat'}>
-              <div className="rc-targeta">
+              <div className="rc-final">
                 <EstrellesFinal stars={s.phase === 'won' ? stars : 0} />
-                <h3>{s.phase === 'won' ? 'Nivell superat!' : 'Gairebé!'}</h3>
-                <p className="rc-final-punts">
-                  <strong>{fmt(s.score)}</strong> punts
-                </p>
-                <p className="small">
-                  {s.phase === 'lost'
-                    ? `T’han faltat ${fmt(s.target - s.score)} punts per a l’objectiu.`
-                    : s.movesLeft > 0
-                      ? `★★★ amb ${s.movesLeft} ${s.movesLeft === 1 ? 'moviment' : 'moviments'} de sobres: +${fmt(s.bonus)}.`
-                      : nextStar !== undefined
-                        ? `Per a la següent estrella en calien ${fmt(nextStar - s.score)} més.`
-                        : `Has fet servir els ${s.moves} moviments.`}
-                </p>
                 <div className="rc-final-botons">
-                  {s.phase === 'won' && nextLayout ? (
-                    <>
-                      <button type="button" className="rc-boto-gran rc-seguent" onClick={() => prepare(nextLevel)}>
-                        <Silueta mask={nextLayout.mask} className="rc-silueta-boto" />
-                        <span>
-                          Nivell {nextLevel} →<small>{nextLayout.name}</small>
-                        </span>
-                      </button>
-                      <button type="button" className="secondary rc-repeteix" onClick={() => prepare(s.level)}>
-                        ↻ Repeteix el nivell {s.level}
-                      </button>
-                    </>
-                  ) : (
-                    <button type="button" className="rc-boto-gran rc-repeteix" onClick={() => prepare(s.level)}>
-                      ↻ Torna-hi · nivell {s.level}
+                  {s.phase === 'won' && nextLayout && (
+                    <button type="button" className="rc-boto-gran rc-seguent" onClick={() => prepare(nextLevel)}>
+                      <Silueta mask={nextLayout.mask} className="rc-silueta-boto" />
+                      <span>Nivell {nextLevel} ▶</span>
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className={s.phase === 'won' ? 'rc-boto-gran rc-repeteix rc-boto-blanc' : 'rc-boto-gran rc-repeteix'}
+                    onClick={() => prepare(s.level)}
+                  >
+                    ↻ Torna a jugar
+                  </button>
                 </div>
-                <details className="rc-resum">
-                  <summary>Resum de la partida</summary>
-                  <table className="rc-desglossament">
-                    <tbody>
-                      <tr>
-                        <th scope="row">Punts de les jugades</th>
-                        <td>{fmt(playScore)}</td>
-                      </tr>
-                      {s.phase === 'won' && s.bonus > 0 && (
-                        <tr>
-                          <th scope="row">
-                            {s.movesLeft} {s.movesLeft === 1 ? 'moviment sobrant' : 'moviments sobrants'} × {POINTS.spareMove}
-                          </th>
-                          <td>+{fmt(s.bonus)}</td>
-                        </tr>
-                      )}
-                      <tr className="rc-total">
-                        <th scope="row">Total</th>
-                        <td>{fmt(s.score)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                  <ul className="rc-estrelles-llista">
-                    {STAR_FACTORS.map((f, i) => {
-                      const value = Math.round(s.target * f);
-                      const ok = s.score >= value;
-                      return (
-                        <li key={f} className={ok ? 'assolit' : undefined}>
-                          <span>{'★'.repeat(i + 1)}</span> {fmt(value)} — {ok ? 'aconseguida' : `en falten ${fmt(value - s.score)}`}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <div className="rc-estadistiques">
-                    <Dada label="Línies" value={s.stats.lines} />
-                    <Dada label="Daus esclatats" value={s.stats.dice} />
-                    <Dada label="Cadena màx." value={`×${Math.max(1, s.stats.maxChain)}`} />
-                    <Dada label="Millor jugada" value={s.stats.bestMove} />
-                    <Dada label="Peces" value={s.stats.pieces} />
-                    <Dada label="Rècord" value={Math.max(progress.best, s.score)} />
-                  </div>
-                </details>
               </div>
             </div>
           )}
@@ -1044,6 +1018,23 @@ export function RemiCrackScreen({ onHome }: Props) {
                 <button type="button" className="rc-boto-gran" onClick={() => setHelp(false)}>
                   Entesos
                 </button>
+                {confirmReset ? (
+                  <div className="rc-zero" role="group" aria-label="Començar de zero">
+                    <p>S’esborrarà tot: el nivell, la dificultat, el rècord i la partida. Segur?</p>
+                    <div className="row remicrack-capa-botons">
+                      <button type="button" className="rc-boto-perill" onClick={startOver}>
+                        Sí, esborra-ho tot
+                      </button>
+                      <button type="button" className="secondary" onClick={() => setConfirmReset(false)}>
+                        No
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className="rc-zero-boto" onClick={() => setConfirmReset(true)}>
+                    ⟲ Començar de zero
+                  </button>
+                )}
               </div>
             </div>
           )}

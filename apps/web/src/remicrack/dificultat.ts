@@ -21,11 +21,20 @@ import type { Family } from './nivells';
 /** Moviments de cada nivell. */
 export const BASE_MOVES = 20;
 /** Moviments de més després de dos intents fallats seguits. */
-export const EXTRA_MOVES = 2;
+export const EXTRA_MOVES = 3;
 
-/** Quant puja i baixa el grau. */
-export const STEP_UP = 1;
+/**
+ * Quant puja el grau en guanyar, segons les estrelles (★, ★★, ★★★): un nivell
+ * passat just puja poc; un de passat de sobres, més. Perdre'l el baixa.
+ */
+export const STEP_UP = [0, 0.6, 1, 1.4] as const;
 export const STEP_DOWN = 1.4;
+/** El ritme de les darreres partides corregeix el grau: si guanyes gairebé sempre, puja més; si perds sovint, baixa més. */
+export const RHYTHM_STEP = 0.4;
+/** Quantes partides recorda el ritme i el percentatge de victòries que es busca (el 75–80 %). */
+export const RECENT = 5;
+export const WIN_RATE_HIGH = 0.85;
+export const WIN_RATE_LOW = 0.6;
 /** Cada grau, l'objectiu creix un 5 %. */
 export const GROWTH = 1.05;
 
@@ -73,12 +82,27 @@ export function botMean(help: number): number {
 
 const round10 = (n: number) => Math.round(n / 10) * 10;
 
+/**
+ * El ritme en dents de serra: a cada tanda de sis nivells, el cinquè és
+ * difícil (objectiu un 10 % més alt) i el sisè, de descans (un 15 % més baix).
+ * Després d'un nivell que costa, un premi.
+ */
+export type Rhythm = 'normal' | 'dificil' | 'descans';
+
+export function rhythmOf(level: number): Rhythm {
+  const k = level % 6;
+  return k === 5 ? 'dificil' : k === 0 ? 'descans' : 'normal';
+}
+
+const RHYTHM_FACTOR: Record<Rhythm, number> = { normal: 1, dificil: 1.1, descans: 0.85 };
+
 export interface LevelParams {
   target: number;
   moves: number;
   help: number;
   /** Pistes que es poden demanar en aquest nivell. */
   hints: number;
+  rhythm: Rhythm;
 }
 
 /**
@@ -91,39 +115,59 @@ export function hintsFor(step: number): number {
 }
 
 /**
- * L'objectiu de cada família de formes, en vegades el del quadrat obert.
- * Surt de la mediana de punts de les simulacions (`calibratge.test.ts`): el
- * jugador a l'atzar i el que prioritza línies i daus, amb el rang de números
- * de cada família. Arrodonit i acotat perquè no hi hagi salts bruscos entre
- * nivells veïns (que alternen formes obertes i estretes).
+ * Sense replà: quan l'objectiu ja és al sostre (cap al grau 26), cada 6 graus
+ * hi ha un moviment menys, fins a 16.
+ */
+export function movesFor(step: number): number {
+  return BASE_MOVES - (step < 26 ? 0 : Math.min(4, 1 + Math.floor((step - 26) / 6)));
+}
+
+/**
+ * L'objectiu de cada forma, en vegades el del quadrat de 9×9 amb què es va
+ * calibrar el grau. Surt de la mediana de punts de les simulacions
+ * (`calibratge.test.ts`), arrodonit i acotat perquè no hi hagi salts bruscos
+ * entre nivells veïns.
  */
 export const FAMILY_FACTOR: Record<Family, number> = {
-  obert: 1,
-  cantonades: 0.85,
-  terrasses: 1.1,
-  finestres: 1.1,
-  corona: 1.1,
-  pont: 0.9,
-  copa: 1.05,
-  rellotge: 0.85,
-  creu: 0.95,
-  passadis: 0.85,
+  quadrat: 1,
+  octagon: 1,
+  cercle: 1,
+  piramide: 1,
+  rectangle: 1,
+  rombe: 1,
+  creu: 1,
+  copa: 1,
+  marc: 1,
+  pont: 1,
+  embut: 1,
+  arc: 1,
+  finestres: 1,
+  te: 1,
+  rellotge: 1,
+  ziga: 1,
+  escaire: 1,
+  escala: 1,
 };
 
-/** Els paràmetres d'un nivell segons el grau, els intents fallats seguits i la família de la forma. */
-export function levelParams(step: number, fails = 0, family?: Family): LevelParams {
+/**
+ * Els paràmetres d'un nivell segons el grau, els intents fallats seguits, la
+ * forma i el número de nivell (el ritme en dents de serra). Dos intents
+ * fallats seguits donen 3 moviments de més; el tercer, a més, un objectiu un
+ * 20 % més baix: ningú no es queda encallat.
+ */
+export function levelParams(step: number, fails = 0, family?: Family, level?: number): LevelParams {
   const help = helpFor(step);
-  const moves = BASE_MOVES + (fails >= 2 ? EXTRA_MOVES : 0);
+  const moves = movesFor(step) + (fails >= 2 ? EXTRA_MOVES : 0);
   /*
    * Sostre: la fracció del que fa el jugador automàtic sense cap ajuda (el cas
    * més difícil), perquè l'objectiu no baixi mai en pujar de grau. Més enllà,
-   * la dificultat la posa l'ajuda, que va minvant. Els moviments de més no
-   * canvien l'objectiu: el fan més fàcil.
+   * la dificultat la posen l'ajuda, que va minvant, i els moviments.
    */
   const reachable = botMean(0) * MAX_SHARE;
-  const target = Math.min(BASE_TARGET * Math.pow(GROWTH, step), reachable);
-  const factor = family ? FAMILY_FACTOR[family] : 1;
-  return { target: round10(target * factor), moves, help, hints: hintsFor(step) };
+  const base = Math.min(BASE_TARGET * Math.pow(GROWTH, step), reachable);
+  const rhythm = level ? rhythmOf(level) : 'normal';
+  const factor = (family ? FAMILY_FACTOR[family] : 1) * RHYTHM_FACTOR[rhythm] * (fails >= 3 ? 0.8 : 1);
+  return { target: round10(base * factor), moves, help, hints: hintsFor(step), rhythm };
 }
 
 /** El progrés del jugador a RemiCrack (es desa a l'aparell). */
@@ -134,15 +178,33 @@ export interface Progress {
   level: number;
   /** La millor puntuació d'un nivell. */
   best: number;
+  /** Les darreres partides (la més nova al final): les estrelles, o 0 si es va perdre. */
+  recent: number[];
 }
 
-export const START_PROGRESS: Progress = { step: 0, fails: 0, level: 1, best: 0 };
+export const START_PROGRESS: Progress = { step: 0, fails: 0, level: 1, best: 0, recent: [] };
 
-/** Després d'un nivell: guanyat, una mica més difícil; perdut, una mica més fàcil. */
-export function afterLevel(progress: Progress, won: boolean, score: number, played = progress.level): Progress {
+/**
+ * Després d'un nivell, la dificultat s'adapta perquè el jugador guanyi al
+ * voltant del 75–80 % de les vegades i sempre tingui ganes de fer el següent:
+ *
+ * - Guanyar puja el grau segons les estrelles (+0,6, +1 o +1,4); perdre el
+ *   baixa (−1,4).
+ * - El ritme de les darreres cinc partides ho corregeix: si n'has guanyat més
+ *   del 85 %, cada victòria puja 0,4 més; si menys del 60 %, cada derrota
+ *   baixa 0,4 més.
+ * - Repetir un nivell ja superat no canvia res, només el rècord.
+ */
+export function afterLevel(progress: Progress, won: boolean, score: number, played = progress.level, stars = won ? 1 : 0): Progress {
   const best = Math.max(progress.best, score);
-  // Repetir un nivell ja superat no canvia el nivell ni la dificultat: només el rècord.
   if (played < progress.level) return { ...progress, best };
-  if (won) return { step: progress.step + STEP_UP, fails: 0, level: progress.level + 1, best };
-  return { step: Math.max(0, progress.step - STEP_DOWN), fails: progress.fails + 1, level: progress.level, best };
+  const recent = [...(progress.recent ?? []), won ? Math.max(1, Math.min(3, stars)) : 0].slice(-RECENT);
+  const rate = recent.filter((s) => s > 0).length / recent.length;
+  const full = recent.length >= 4;
+  if (won) {
+    const up = STEP_UP[Math.max(1, Math.min(3, stars))] + (full && rate > WIN_RATE_HIGH ? RHYTHM_STEP : 0);
+    return { step: progress.step + up, fails: 0, level: progress.level + 1, best, recent };
+  }
+  const down = STEP_DOWN + (full && rate < WIN_RATE_LOW ? RHYTHM_STEP : 0);
+  return { step: Math.max(0, progress.step - down), fails: progress.fails + 1, level: progress.level, best, recent };
 }

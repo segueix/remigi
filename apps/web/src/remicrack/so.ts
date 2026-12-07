@@ -211,7 +211,8 @@ export const sfx = {
   win(stars: number) {
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
     notes.forEach((f, i) => tone({ freq: f, dur: 0.3, gain: 0.14, type: 'triangle', at: i * 0.11 }));
-    for (let i = 0; i < stars; i++) sfx.star(i + 1, 0.8 + i * 0.4);
+    // Al compàs de les estrelles del final, que surten com les dels jeroglífics (0,15 s + 0,22 s cadascuna).
+    for (let i = 0; i < stars; i++) sfx.star(i + 1, 0.15 + i * 0.22);
   },
   lose() {
     [523.25, 466.16, 415.3, 349.23].forEach((f, i) => tone({ freq: f, dur: 0.35, gain: 0.13, type: 'triangle', at: i * 0.2 }));

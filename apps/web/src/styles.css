@@ -9548,7 +9548,9 @@ button.amb-icona {
   /* El marge de la safata al voltant de les caselles. */
   --rc-marge: 7px;
   /* La casella: cap a l'ample i cap a l'alt de la pantalla (9×9), deixant lloc a la capçalera i la pista. */
-  --rc-cel: min(4.6rem, calc((100vw - 1rem - 2 * var(--rc-marge)) / 9), calc((100dvh - 13.5rem) / 9));
+  /* Les caselles del costat del tauler: 8 (9 només a les partides d'abans de les formes). */
+  --rc-n: 8;
+  --rc-cel: min(4.8rem, calc((100vw - 1rem - 2 * var(--rc-marge)) / var(--rc-n)), calc((100dvh - 13.5rem) / var(--rc-n)));
   /* La paleta del capítol 1 (dia clar); les altres, a sota. */
   --rc-cel-1: #5f9fd8;
   --rc-cel-2: #a3cbea;
@@ -9747,7 +9749,7 @@ button.amb-icona {
   flex-direction: column;
   justify-content: center;
   gap: 0.5rem;
-  width: calc(var(--rc-cel) * 9 + 2 * var(--rc-marge));
+  width: calc(var(--rc-cel) * var(--rc-n) + 2 * var(--rc-marge));
   max-width: 100%;
   min-height: calc(100dvh - 1.5rem);
   margin: 0 auto;
@@ -10018,7 +10020,7 @@ button.amb-icona {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: repeat(9, var(--rc-cel));
+  grid-template-columns: repeat(var(--rc-n), var(--rc-cel));
   grid-auto-rows: var(--rc-cel);
   padding: var(--rc-marge);
   pointer-events: none;
@@ -10058,7 +10060,7 @@ button.amb-icona {
 .remicrack-tauler {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(9, var(--rc-cel));
+  grid-template-columns: repeat(var(--rc-n), var(--rc-cel));
   grid-auto-rows: var(--rc-cel);
   padding: var(--rc-marge);
   border-radius: 0.8rem;
@@ -10729,7 +10731,7 @@ button.amb-icona {
 .rc-silueta {
   --rc-sil: 4.6rem;
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(var(--rc-n, 8), 1fr);
   gap: 1px;
   width: var(--rc-sil);
   height: var(--rc-sil);
@@ -10780,58 +10782,91 @@ button.amb-icona {
   background: rgb(12 8 30 / 0.55);
 }
 
+/*
+ * El final, al mig del tauler: només les estrelles (com les dels jeroglífics,
+ * en un plafó daurat) i els botons per continuar o tornar a jugar.
+ */
+.rc-final {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  width: min(100%, 20rem);
+  padding: 1.3rem 1.2rem 1.2rem;
+  border: 2px solid #d9a400;
+  border-radius: 1.4rem;
+  background: radial-gradient(circle at 50% 0%, rgb(80 60 10 / 0.95), rgb(20 16 4 / 0.94) 70%);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.45), 0 0 50px rgb(217 164 0 / 0.35);
+  animation: rc-entra 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
 .rc-final-estrelles {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 0.2rem;
-  margin: 0;
-  line-height: 1;
+  gap: 0.3rem;
 }
 
-.rc-final-estrelles span {
-  color: rgb(255 255 255 / 0.18);
-  font-size: 2.7rem;
-  text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+.rc-final-estrelles .quiz-encert-estrella:nth-child(2) {
+  font-size: 5rem;
+  margin-top: -0.6rem;
 }
 
-.rc-final-estrelles span:nth-child(2) {
-  font-size: 3.4rem;
-  transform: translateY(-0.4rem);
+/* Els botons apareixen quan ja han sortit les estrelles. */
+.rc-final .rc-final-botons {
+  animation: rc-botons 0.4s ease-out 0.9s both;
 }
 
-/* Cada estrella guanyada cau del cel girant i rebota, una rere l'altra (al compàs del so). */
-.rc-final-estrelles span.guanyada {
-  color: #fde047;
-  text-shadow: 0 0 12px rgb(253 224 71 / 0.9), 0 2px 0 #b45309;
-  animation:
-    rc-estrella 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) calc(0.8s + var(--n) * 0.4s) both,
-    rc-estrella-brilla 2.4s ease-in-out calc(1.6s + var(--n) * 0.4s) infinite;
-}
-
-.rc-final-estrelles span.guanyada:nth-child(2) {
-  --pujada: -0.4rem;
-}
-
-@keyframes rc-estrella {
+@keyframes rc-botons {
   from {
     opacity: 0;
-    transform: translateY(var(--pujada, 0)) scale(3) rotate(-160deg);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(var(--pujada, 0)) scale(0.85) rotate(10deg);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(var(--pujada, 0)) scale(1) rotate(0);
+    transform: translateY(0.6rem);
   }
 }
 
-@keyframes rc-estrella-brilla {
-  50% {
-    text-shadow: 0 0 22px rgb(253 224 71 / 1), 0 2px 0 #b45309;
-  }
+.rc-boto-blanc {
+  border-color: rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+}
+
+/* El ritme del nivell, a l'entrada: difícil o de descans. */
+.rc-ritme {
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.rc-ritme-dificil {
+  background: linear-gradient(180deg, #fb923c, #dc2626);
+}
+
+.rc-ritme-descans {
+  background: linear-gradient(180deg, #4ade80, #0d9488);
+}
+
+/* Començar de zero, a l'ajuda: discret i amb confirmació. */
+.rc-zero-boto {
+  align-self: center;
+  border: 1px solid rgb(255 255 255 / 0.4);
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 0.8rem;
+  box-shadow: none;
+}
+
+.rc-zero {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.7rem;
+  border: 2px solid #f87171;
+  border-radius: 0.9rem;
+  background: rgb(127 29 29 / 0.45);
+  text-align: center;
+}
+
+.rc-boto-perill {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f87171, #b91c1c);
+  color: #fff;
 }
 
 .rc-final-punts {
@@ -11025,7 +11060,7 @@ button.amb-icona {
 @media (min-width: 60rem) {
   .remicrack {
     --rc-marge: 9px;
-    --rc-cel: min(4.6rem, calc((100dvh - 17rem) / 9));
+    --rc-cel: min(4.8rem, calc((100dvh - 17rem) / var(--rc-n)));
   }
 
   .rc-titol h2 {
@@ -11061,14 +11096,6 @@ button.amb-icona {
   .rc-silueta-boto {
     --rc-sil: 2.8rem;
   }
-
-  .rc-final-estrelles span {
-    font-size: 3.4rem;
-  }
-
-  .rc-final-estrelles span:nth-child(2) {
-    font-size: 4.2rem;
-  }
 }
 
 /* Amb «reduir el moviment», tot va més de pressa i el tauler no respira. */
@@ -11080,7 +11107,9 @@ button.amb-icona {
   .rc-dau::after,
   .rc-moviments[data-pocs],
   .rc-fita.assolit,
-  .rc-targeta {
+  .rc-targeta,
+  .rc-final,
+  .rc-final .rc-final-botons {
     animation: none;
   }
 
@@ -11093,15 +11122,5 @@ button.amb-icona {
   .remicrack-cel.mou > *,
   .rc-cub-cos {
     animation-duration: 0.15s;
-  }
-
-  .rc-final-estrelles span.guanyada {
-    animation: rc-estrella-suau 0.2s ease-out calc(var(--n) * 0.15s) both;
-  }
-}
-
-@keyframes rc-estrella-suau {
-  from {
-    opacity: 0;
   }
 }
