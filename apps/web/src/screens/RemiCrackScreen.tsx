@@ -37,10 +37,11 @@ import {
   legacyLayout,
   levelLayout,
   maskSize,
-  paletteOf,
   type Layout,
 } from '../remicrack/nivells';
-import { setSoundOn, sfx, soundOn, stopAll } from '../remicrack/so';
+import { sceneFor } from '../remicrack/fons';
+import { RemiCrackFons } from './RemiCrackFons';
+import { ELEMENT_SFX, playElements, setSoundOn, sfx, sfxMore, soundOn, stopAll } from '../remicrack/so';
 interface Props {
   onHome(): void;
 }
@@ -757,6 +758,8 @@ export function RemiCrackScreen({ onHome }: Props) {
       if (kind === 'dice') sfx.clash();
       else if (pa.kind === 'die' || pb.kind === 'die') sfx.roll();
       else sfx.swap();
+      // Un intercanvi entre els dos portals (no són veïnes).
+      if (Math.abs(dx) + Math.abs(dy) !== 1) ELEMENT_SFX.portal(0);
       render();
 
       let at = SWAP_MS * pace;
@@ -807,6 +810,8 @@ export function RemiCrackScreen({ onHome }: Props) {
           const dice = new Set(step.diceAt.map(key));
           for (const [k, d] of c.clearing) (dice.has(k) ? sfx.boom : sfx.pop)(d / 1000);
           if (step.construction) sfx.cross(0);
+          // Cada element que s'activa en aquest pas sona a la seva manera.
+          playElements(step.events, 0.05);
           render();
         }, at);
         at += timeline.total * speed + 60;
@@ -853,7 +858,10 @@ export function RemiCrackScreen({ onHome }: Props) {
         if (c.movesLeft <= 0) finish(c.score >= c.target);
         // Amb les 3 estrelles ja no hi ha res més a guanyar: s'acaba sol i els moviments que queden sumen.
         else if (c.score >= c.target * STAR_FACTORS[2]) finish(true);
-        else persist();
+        else {
+          if (c.movesLeft <= 3) sfxMore.alerta(c.movesLeft);
+          persist();
+        }
         render();
       }, at);
     },
@@ -888,6 +896,8 @@ export function RemiCrackScreen({ onHome }: Props) {
     if (c.phase !== 'ready') return;
     c.phase = 'playing';
     sfx.start();
+    if (c.layout.intro) sfxMore.novetat();
+    else if (c.layout.slot === 0 && c.layout.level > 1) sfxMore.tema();
     persist();
     render();
   }, [render, persist]);
@@ -984,23 +994,18 @@ export function RemiCrackScreen({ onHome }: Props) {
   /* El nivell que ve després d'una victòria (el que toca jugar ara) i la seva forma. */
   const nextLevel = progress.level;
   const nextLayout = s.phase === 'won' ? levelLayout(nextLevel) : null;
+  const scene = sceneFor(s.layout.level);
 
 
   return (
     <section
       className="remicrack"
       data-no-app-swipe
-      data-paleta={paletteOf(s.layout.chapter)}
-      style={{ '--rc-n': size } as React.CSSProperties}
+      data-tema={scene.theme}
+      style={{ '--rc-n': size, ...scene.vars } as React.CSSProperties}
     >
-      {/* El fons: un paisatge difuminat, amb la paleta del capítol. */}
-      <div className="rc-paisatge" aria-hidden="true">
-        <span className="rc-sol" />
-        <span className="rc-muntanya rc-muntanya-1" />
-        <span className="rc-muntanya rc-muntanya-2" />
-        <span className="rc-turo rc-turo-1" />
-        <span className="rc-turo rc-turo-2" />
-      </div>
+      {/* El fons: un tema per capítol i una escena diferent a cada nivell. */}
+      <RemiCrackFons level={s.layout.level} />
 
       <div className="rc-columna">
         <header className="rc-cap">

@@ -19,6 +19,7 @@
  *
  * Regles i calibratge: `docs/REMICRACK.md`.
  */
+import { themeName } from './fons';
 import {
   MAX_NUMBER,
   SIZE,
@@ -299,16 +300,10 @@ export function createLevelBoard(layout: Layout, rng: Rng): { grid: Grid; cells:
 
 /* ---------- Capítols ---------- */
 
-const CHAPTER_NAMES = ['Primeres formes', 'Ponts i finestres', 'Terrasses al vent', 'La vall dels daus', 'Nit de corones'];
-
+/** El nom del capítol: el del tema del seu fons (`fons.ts`), que canvia cada 10 nivells. */
 export function chapterName(chapter: number): string {
-  // Els noms es reprenen, com les paletes.
-  return CHAPTER_NAMES[(chapter - 1) % CHAPTER_NAMES.length]!;
+  return themeName(chapter);
 }
-
-/** Paletes de fons dels capítols (es reprenen cíclicament). */
-export const PALETTES = 6;
-export const paletteOf = (chapter: number) => ((chapter - 1) % PALETTES) + 1;
 
 /* ---------- Desar la màscara ---------- */
 

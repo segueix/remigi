@@ -5,7 +5,12 @@
  * la creu, la cadena, les peces que cauen, la pista, les estrelles, guanyar i
  * perdre. Cada so es pot programar uns segons més tard (`at`, en segons des
  * d'ara) perquè vagi al compàs de l'animació.
+ *
+ * A més, cada element té el seu so quan s'activa (`ELEMENT_SFX`, un per a
+ * cada `ElementEvent` del motor), i hi ha sons per a l'entrada d'un element
+ * nou, el canvi de tema del fons i els darrers moviments.
  */
+import type { ElementEvent } from './remicrack';
 
 const SOUND_KEY = 'remigi:remicrack:so';
 
@@ -124,6 +129,16 @@ function hiss({ dur, from, to, filter = 'bandpass', gain = 0.3, at = 0 }: NoiseO
   src.stop(t + dur + 0.02);
 }
 
+/** Unes quantes notes seguides (arpegi). */
+function arp(freqs: readonly number[], { step = 0.06, dur = 0.16, gain = 0.1, type = 'triangle' as OscillatorType, at = 0 } = {}): void {
+  freqs.forEach((freq, i) => tone({ freq, dur, gain, type, at: at + i * step }));
+}
+
+/** Unes quantes notes alhora (acord). */
+function chord(freqs: readonly number[], { dur = 0.4, gain = 0.07, type = 'triangle' as OscillatorType, at = 0 } = {}): void {
+  for (const freq of freqs) tone({ freq, dur, gain, type, at });
+}
+
 /* Do major: les notes que fan servir la cadena i les fanfàrries. */
 const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98];
 
@@ -216,5 +231,193 @@ export const sfx = {
   },
   lose() {
     [523.25, 466.16, 415.3, 349.23].forEach((f, i) => tone({ freq: f, dur: 0.35, gain: 0.13, type: 'triangle', at: i * 0.2 }));
+  },
+};
+
+/**
+ * El so de cada element quan s'activa. Tots són curts (menys de mig segon) i
+ * diferents de timbre i de forma: els que ajuden, brillants i cap amunt; els
+ * obstacles, sords o metàl·lics; les caselles, amb un caràcter propi.
+ */
+export const ELEMENT_SFX: Record<ElementEvent, (at: number) => void> = {
+  // Peces que ajuden.
+  comodi: (at) => {
+    arp([1046.5, 1318.51, 1567.98, 2093], { step: 0.045, dur: 0.18, gain: 0.08, at });
+    hiss({ dur: 0.35, from: 7000, filter: 'highpass', gain: 0.05, at: at + 0.05 });
+  },
+  bomba: (at) => {
+    hiss({ dur: 0.7, from: 1200, to: 60, filter: 'lowpass', gain: 0.55, at });
+    tone({ freq: 90, to: 30, dur: 0.6, gain: 0.45, at });
+    for (let i = 0; i < 4; i++) hiss({ dur: 0.03, from: 3000, filter: 'highpass', gain: 0.12, at: at + 0.12 + i * 0.07 });
+  },
+  fletxa: (at) => {
+    hiss({ dur: 0.25, from: 400, to: 6000, gain: 0.2, at });
+    tone({ freq: 1760, to: 2637, dur: 0.12, gain: 0.07, type: 'sine', at: at + 0.18 });
+  },
+  llamp: (at) => {
+    for (let i = 0; i < 6; i++) tone({ freq: 300 + ((i * 337) % 900), dur: 0.035, gain: 0.09, type: 'square', at: at + i * 0.03 });
+    hiss({ dur: 0.3, from: 5000, filter: 'highpass', gain: 0.2, at });
+  },
+  numero: (at) => {
+    tone({ freq: 1318.51, dur: 0.6, gain: 0.1, type: 'sine', at });
+    tone({ freq: 2637, dur: 0.4, gain: 0.04, type: 'sine', at });
+    tone({ freq: 1975.53, dur: 0.6, gain: 0.08, type: 'sine', at: at + 0.12 });
+  },
+  pinzell: (at) => {
+    hiss({ dur: 0.35, from: 900, to: 3200, gain: 0.16, at });
+    tone({ freq: 523.25, to: 784, dur: 0.3, gain: 0.06, type: 'triangle', at });
+  },
+  remoli: (at) => {
+    tone({ freq: 300, to: 1100, dur: 0.22, gain: 0.08, type: 'sine', at });
+    tone({ freq: 1100, to: 260, dur: 0.24, gain: 0.08, type: 'sine', at: at + 0.2 });
+    hiss({ dur: 0.45, from: 600, to: 2400, gain: 0.08, at });
+  },
+  doble: (at) => {
+    tone({ freq: 1567.98, dur: 0.07, gain: 0.1, type: 'square', at });
+    tone({ freq: 2093, dur: 0.25, gain: 0.1, type: 'square', at: at + 0.08 });
+    tone({ freq: 4186, dur: 0.3, gain: 0.03, type: 'sine', at: at + 0.08 });
+  },
+  trucat: (at) => {
+    tone({ freq: 110, to: 45, dur: 0.35, gain: 0.35, at });
+    tone({ freq: 400, to: 1600, dur: 0.3, gain: 0.07, type: 'sawtooth', at: at + 0.05 });
+    tone({ freq: 400, to: 1200, dur: 0.3, gain: 0.07, type: 'sawtooth', at: at + 0.12 });
+  },
+  ou: (at) => {
+    for (let i = 0; i < 3; i++) hiss({ dur: 0.025, from: 4000 + i * 900, filter: 'highpass', gain: 0.16, at: at + i * 0.045 });
+  },
+  'ou-obert': (at) => {
+    ELEMENT_SFX.ou(at);
+    tone({ freq: 1400, to: 2100, dur: 0.09, gain: 0.08, type: 'sine', at: at + 0.16 });
+    tone({ freq: 1600, to: 2400, dur: 0.11, gain: 0.08, type: 'sine', at: at + 0.28 });
+  },
+  // Obstacles.
+  bloc: (at) => {
+    hiss({ dur: 0.5, from: 700, to: 90, filter: 'lowpass', gain: 0.4, at });
+    tone({ freq: 75, to: 50, dur: 0.3, gain: 0.25, type: 'square', at });
+  },
+  caixa: (at) => {
+    hiss({ dur: 0.25, from: 1500, to: 300, filter: 'lowpass', gain: 0.35, at });
+    tone({ freq: 170, to: 85, dur: 0.18, gain: 0.2, type: 'triangle', at });
+  },
+  caixa2: (at) => {
+    tone({ freq: 210, dur: 0.06, gain: 0.2, type: 'triangle', at });
+    tone({ freq: 190, dur: 0.07, gain: 0.18, type: 'triangle', at: at + 0.09 });
+  },
+  gel: (at) => {
+    hiss({ dur: 0.12, from: 6000, filter: 'highpass', gain: 0.25, at });
+    tone({ freq: 2489, to: 1800, dur: 0.25, gain: 0.07, type: 'sine', at });
+    tone({ freq: 3322, dur: 0.15, gain: 0.04, type: 'sine', at: at + 0.04 });
+  },
+  cadena: (at) => {
+    tone({ freq: 233, dur: 0.12, gain: 0.12, type: 'square', at });
+    tone({ freq: 349, dur: 0.1, gain: 0.08, type: 'square', at: at + 0.06 });
+    hiss({ dur: 0.15, from: 4500, filter: 'highpass', gain: 0.14, at });
+  },
+  molsa: (at) => {
+    tone({ freq: 260, to: 110, dur: 0.18, gain: 0.16, type: 'sine', at });
+    hiss({ dur: 0.18, from: 500, filter: 'lowpass', gain: 0.18, at });
+  },
+  'molsa-creix': (at) => {
+    tone({ freq: 130, to: 210, dur: 0.3, gain: 0.12, type: 'sine', at });
+    tone({ freq: 160, to: 260, dur: 0.25, gain: 0.08, type: 'sine', at: at + 0.12 });
+  },
+  teranyina: (at) => {
+    hiss({ dur: 0.22, from: 3500, to: 700, gain: 0.2, at });
+    tone({ freq: 900, to: 600, dur: 0.12, gain: 0.04, type: 'sawtooth', at });
+  },
+  compte: (at) => {
+    tone({ freq: 1500, dur: 0.03, gain: 0.06, type: 'square', at });
+  },
+  'compte-esclata': (at) => {
+    for (let i = 0; i < 3; i++) {
+      tone({ freq: 988, dur: 0.08, gain: 0.1, type: 'square', at: at + i * 0.16 });
+      tone({ freq: 740, dur: 0.08, gain: 0.1, type: 'square', at: at + i * 0.16 + 0.08 });
+    }
+    hiss({ dur: 0.5, from: 900, to: 80, filter: 'lowpass', gain: 0.45, at: at + 0.48 });
+  },
+  tapada: (at) => {
+    tone({ freq: 392, to: 880, dur: 0.18, gain: 0.08, type: 'sine', at });
+    hiss({ dur: 0.15, from: 6000, filter: 'highpass', gain: 0.05, at: at + 0.1 });
+  },
+  camaleo: (at) => {
+    tone({ freq: 480, to: 720, dur: 0.12, gain: 0.05, type: 'sine', at });
+    tone({ freq: 720, to: 540, dur: 0.12, gain: 0.05, type: 'sine', at: at + 0.12 });
+  },
+  // Caselles.
+  daurada: (at) => {
+    chord([1318.51, 1661.22, 1975.53], { dur: 0.5, gain: 0.05, at });
+    hiss({ dur: 0.4, from: 8000, filter: 'highpass', gain: 0.05, at });
+  },
+  bruta: (at) => {
+    tone({ freq: 1700, to: 2500, dur: 0.08, gain: 0.07, type: 'sine', at });
+    tone({ freq: 1900, to: 2700, dur: 0.08, gain: 0.07, type: 'sine', at: at + 0.09 });
+    hiss({ dur: 0.18, from: 2500, gain: 0.08, at });
+  },
+  mirall: (at) => {
+    for (let i = 0; i < 3; i++) tone({ freq: 2093, dur: 0.18, gain: 0.08 / (i + 1), type: 'sine', at: at + i * 0.11 });
+    tone({ freq: 3136, dur: 0.16, gain: 0.04, type: 'sine', at });
+  },
+  portal: (at) => {
+    tone({ freq: 180, to: 1500, dur: 0.3, gain: 0.08, type: 'sine', at });
+    tone({ freq: 1500, to: 180, dur: 0.3, gain: 0.08, type: 'sine', at: at + 0.08 });
+    hiss({ dur: 0.35, from: 300, to: 4000, gain: 0.08, at });
+  },
+  cinta: (at) => {
+    for (let i = 0; i < 3; i++) tone({ freq: 140, dur: 0.035, gain: 0.12, type: 'square', at: at + i * 0.07 });
+    hiss({ dur: 0.22, from: 300, filter: 'lowpass', gain: 0.1, at });
+  },
+  font: (at) => {
+    for (let i = 0; i < 3; i++) tone({ freq: 320 + i * 120, to: 900 + i * 200, dur: 0.07, gain: 0.08, type: 'sine', at: at + i * 0.08 });
+    for (let i = 0; i < 3; i++) hiss({ dur: 0.04, from: 2000 + i * 400, filter: 'highpass', gain: 0.14, at: at + 0.28 + i * 0.07 });
+  },
+  // Objectius.
+  clepsidra: (at) => {
+    hiss({ dur: 0.45, from: 5000, filter: 'highpass', gain: 0.06, at });
+    arp([1046.5, 1567.98], { step: 0.14, dur: 0.3, gain: 0.09, type: 'sine', at: at + 0.1 });
+  },
+  gerro: (at) => {
+    tone({ freq: 2793, dur: 0.12, gain: 0.07, type: 'sine', at });
+    arp([783.99, 987.77, 1174.66, 1567.98], { step: 0.08, dur: 0.22, gain: 0.1, at: at + 0.1 });
+  },
+  clau: (at) => {
+    for (let i = 0; i < 5; i++) tone({ freq: 3000 + ((i * 523) % 1500), dur: 0.03, gain: 0.06, type: 'square', at: at + i * 0.04 });
+    tone({ freq: 196, dur: 0.12, gain: 0.15, type: 'square', at: at + 0.25 });
+    arp([1046.5, 1318.51, 1567.98], { step: 0.07, dur: 0.2, gain: 0.08, at: at + 0.32 });
+  },
+  cofre: (at) => {
+    tone({ freq: 300, dur: 0.05, gain: 0.12, type: 'square', at });
+    hiss({ dur: 0.08, from: 2500, filter: 'highpass', gain: 0.14, at: at + 0.03 });
+  },
+  'cofre-obert': (at) => {
+    tone({ freq: 110, to: 190, dur: 0.35, gain: 0.08, type: 'sawtooth', at });
+    arp([1046.5, 1318.51, 1567.98, 2093, 2637], { step: 0.06, dur: 0.2, gain: 0.08, at: at + 0.3 });
+  },
+};
+
+/** Com a molt, tants sons d'element en un mateix pas (perquè no se saturi). */
+export const MAX_ELEMENT_SOUNDS = 4;
+
+/** Els sons dels elements d'un pas, un rere l'altre (0,08 s), a partir de `at`. */
+export function playElements(events: readonly ElementEvent[] | undefined, at = 0): void {
+  if (!events?.length) return;
+  events.slice(0, MAX_ELEMENT_SOUNDS).forEach((e, i) => ELEMENT_SFX[e](at + i * 0.08));
+}
+
+/** Sons de la partida que no són d'un element. */
+export const sfxMore = {
+  /** L'entrada d'un nivell que estrena un element: una petita fanfàrria. */
+  novetat() {
+    arp([783.99, 1046.5, 1318.51, 1567.98, 2093], { step: 0.07, dur: 0.22, gain: 0.09, at: 0.25 });
+    chord([1046.5, 1318.51, 1567.98], { dur: 0.6, gain: 0.04, at: 0.6 });
+  },
+  /** Un tema de fons nou (cada 10 nivells): un acord que s'obre. */
+  tema() {
+    chord([261.63, 392, 523.25], { dur: 1.2, gain: 0.05, type: 'sine' });
+    arp([659.25, 783.99, 1046.5], { step: 0.15, dur: 0.5, gain: 0.05, type: 'sine', at: 0.2 });
+  },
+  /** Queden pocs moviments (3, 2, 1): un batec. */
+  alerta(left: number) {
+    tone({ freq: 160 + (3 - left) * 40, dur: 0.1, gain: 0.18, at: 0 });
+    tone({ freq: 160 + (3 - left) * 40, dur: 0.12, gain: 0.14, at: 0.14 });
   },
 };

@@ -16,6 +16,7 @@ import {
   playMove,
   scoringMoves,
   type Cells,
+  type ElementEvent,
   type Grid,
   type Mask,
   type Piece,
@@ -34,6 +35,7 @@ import {
 } from './elements';
 import { createLevelBoard, levelLayout } from './nivells';
 import { parseGame } from './desat';
+import { ELEMENT_SFX } from './so';
 
 let n = 0;
 const t = (color: TilePiece['color'], value: number, extra: Partial<TilePiece> = {}): Piece => ({ id: `t${++n}`, kind: 'tile', color, value, ...extra });
@@ -131,6 +133,41 @@ describe('cada element al tauler', () => {
         }
       }
     }
+  }, 120_000);
+
+  it('cada element sona quan s’activa: el motor n’anota l’esdeveniment al pas (els portals, la pantalla)', () => {
+    const accepts: Partial<Record<ElementId, ElementEvent[]>> = {
+      caixa2: ['caixa2', 'caixa'],
+      ou: ['ou', 'ou-obert'],
+      cofre: ['cofre', 'cofre-obert'],
+      molsa: ['molsa', 'molsa-creix'],
+      compte: ['compte', 'compte-esclata'],
+    };
+    for (const [i, id] of ELEMENT_ORDER.entries()) {
+      if (id === 'portal') continue;
+      const want = accepts[id] ?? [id as ElementEvent];
+      const heard = new Set<ElementEvent>();
+      for (let seed = 0; seed < 6 && !want.some((e) => heard.has(e)); seed++) {
+        const layout = { ...levelLayout(1), elements: [id], intro: null };
+        const rng = createRng(5000 + i * 97 + seed);
+        const { grid, cells } = createLevelBoard(layout, rng);
+        let g = grid;
+        let c: Cells = cells;
+        const extras = spawnExtras([id]);
+        for (let m = 0; m < 30; m++) {
+          const options = scoringMoves(g, layout.mask, c);
+          if (!options.length) break;
+          const [a, b] = options[Math.floor(nextRandom(rng) * options.length)]!;
+          const r = playMove(g, a, b, rng, { help: 0.05, mask: layout.mask, numbers: layout.numbers, cells: c, extras });
+          for (const step of r.steps) for (const e of step.events ?? []) heard.add(e);
+          g = r.grid;
+          c = r.cells!;
+        }
+      }
+      expect(want.some((e) => heard.has(e)), `${id}: ${[...heard].join(', ')}`).toBe(true);
+    }
+    // I cada esdeveniment té el seu so.
+    for (const e of Object.keys(ELEMENT_SFX)) expect(typeof ELEMENT_SFX[e as ElementEvent]).toBe('function');
   }, 120_000);
 
   it('les descripcions hi són totes', () => {

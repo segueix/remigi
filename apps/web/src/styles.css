@@ -9551,17 +9551,7 @@ button.amb-icona {
   /* Les caselles del costat del tauler: 8 (9 només a les partides d'abans de les formes). */
   --rc-n: 8;
   --rc-cel: min(4.8rem, calc((100vw - 1rem - 2 * var(--rc-marge)) / var(--rc-n)), calc((100dvh - 13.5rem) / var(--rc-n)));
-  /* La paleta del capítol 1 (dia clar); les altres, a sota. */
-  --rc-cel-1: #5f9fd8;
-  --rc-cel-2: #a3cbea;
-  --rc-cel-3: #f4d7a6;
-  --rc-cel-4: #efb27a;
-  --rc-sol-1: #fff7d6;
-  --rc-sol-2: #ffd36b;
-  --rc-lluny-1: #9fb0cc;
-  --rc-lluny-2: #7186a8;
-  --rc-a-prop-1: #6fae5c;
-  --rc-a-prop-2: #2f6a33;
+  /* La safata i l'accent per defecte; cada fons (`fons.ts`) els posa a joc. */
   --rc-safata: #1d3557;
   --rc-safata-clar: #28466f;
   --rc-safata-vora: #e8f1ff;
@@ -9572,114 +9562,26 @@ button.amb-icona {
   color: #fff;
 }
 
-/* Capítol 2: posta de sol. */
-.remicrack[data-paleta='2'] {
-  --rc-cel-1: #3b2c6b;
-  --rc-cel-2: #8d4f8f;
-  --rc-cel-3: #f08a6c;
-  --rc-cel-4: #fcc47c;
-  --rc-sol-1: #fff1c9;
-  --rc-sol-2: #ff9f6b;
-  --rc-lluny-1: #7b5c93;
-  --rc-lluny-2: #4c3a6d;
-  --rc-a-prop-1: #5b4a86;
-  --rc-a-prop-2: #2b2148;
-  --rc-safata: #2a1b4a;
-  --rc-safata-clar: #3a2a62;
-  --rc-safata-vora: #ffe1c7;
-  --rc-accent: #db2777;
-}
-
-/* Capítol 3: mar i illes. */
-.remicrack[data-paleta='3'] {
-  --rc-cel-1: #0e7490;
-  --rc-cel-2: #5ec8d8;
-  --rc-cel-3: #c4f1e6;
-  --rc-cel-4: #f7e6b5;
-  --rc-sol-1: #ffffff;
-  --rc-sol-2: #fde68a;
-  --rc-lluny-1: #6bb7b0;
-  --rc-lluny-2: #2f8a86;
-  --rc-a-prop-1: #1aa39a;
-  --rc-a-prop-2: #0b5e66;
-  --rc-safata: #0b3a4a;
-  --rc-safata-clar: #114e60;
-  --rc-safata-vora: #d9fbff;
-  --rc-accent: #0891b2;
-}
-
-/* Capítol 4: tardor. */
-.remicrack[data-paleta='4'] {
-  --rc-cel-1: #8c4a2f;
-  --rc-cel-2: #d98b4c;
-  --rc-cel-3: #f3c77d;
-  --rc-cel-4: #f6e2b3;
-  --rc-sol-1: #fff4d6;
-  --rc-sol-2: #ffb347;
-  --rc-lluny-1: #b0714b;
-  --rc-lluny-2: #7a4a31;
-  --rc-a-prop-1: #c2662d;
-  --rc-a-prop-2: #6b2f17;
-  --rc-safata: #3f2316;
-  --rc-safata-clar: #57321f;
-  --rc-safata-vora: #ffe7c2;
-  --rc-accent: #c2410c;
-}
-
-/* Capítol 5: nit d'estrelles. */
-.remicrack[data-paleta='5'] {
-  --rc-cel-1: #0b1030;
-  --rc-cel-2: #1e2a6b;
-  --rc-cel-3: #3a3f8f;
-  --rc-cel-4: #6c5aa8;
-  --rc-sol-1: #ffffff;
-  --rc-sol-2: #c7d2fe;
-  --rc-lluny-1: #2c3474;
-  --rc-lluny-2: #1a1f4d;
-  --rc-a-prop-1: #262c66;
-  --rc-a-prop-2: #0f1233;
-  --rc-safata: #151a45;
-  --rc-safata-clar: #20265c;
-  --rc-safata-vora: #c7d2fe;
-  --rc-accent: #6366f1;
-}
-
-/* Capítol 6: primavera. */
-.remicrack[data-paleta='6'] {
-  --rc-cel-1: #7cc6a4;
-  --rc-cel-2: #c3ecd4;
-  --rc-cel-3: #fbe7f0;
-  --rc-cel-4: #f9c6d8;
-  --rc-sol-1: #ffffff;
-  --rc-sol-2: #fff1a8;
-  --rc-lluny-1: #93c9a8;
-  --rc-lluny-2: #5fa07c;
-  --rc-a-prop-1: #8fd07a;
-  --rc-a-prop-2: #3e8a4a;
-  --rc-safata: #1f4a3a;
-  --rc-safata-clar: #2a5e4a;
-  --rc-safata-vora: #f0fff6;
-  --rc-accent: #16a34a;
-}
-
 .app:has(.remicrack) {
   max-width: none;
   padding: 0.5rem 0.5rem 1rem;
 }
 
-/* El fons: cel, sol, muntanyes llunyanes (molt difuminades) i turons a prop (menys), amb la paleta del capítol. */
+/* El fons (`remicrack/fons.ts`): el cel en degradat i l'escena del nivell en SVG; es fon en canviar de nivell. */
 .rc-paisatge {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  background: linear-gradient(180deg, var(--rc-cel-1) 0%, var(--rc-cel-2) 38%, var(--rc-cel-3) 64%, var(--rc-cel-4) 100%);
   pointer-events: none;
-  transition: background 0.8s ease;
+  animation: rc-fons-entra 0.9s ease both;
 }
 
-.rc-paisatge > span {
+.rc-escena {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 /* Una vinyeta suau: el centre (el tauler) queda més clar i el fons, més fondo. */
@@ -9690,57 +9592,16 @@ button.amb-icona {
   background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgb(0 0 0 / 0.28) 100%);
 }
 
-.rc-sol {
-  top: 10%;
-  left: 68%;
-  width: 20vmin;
-  height: 20vmin;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--rc-sol-1), var(--rc-sol-2) 55%, transparent 72%);
-  filter: blur(6px);
+@keyframes rc-fons-entra {
+  from {
+    opacity: 0;
+  }
 }
 
-.rc-muntanya {
-  bottom: 28%;
-  height: 42%;
-  background: linear-gradient(180deg, var(--rc-lluny-1), var(--rc-lluny-2));
-  clip-path: polygon(0 100%, 18% 40%, 30% 62%, 48% 12%, 63% 55%, 78% 30%, 100% 100%);
-  filter: blur(10px);
-  opacity: 0.85;
-}
-
-.rc-muntanya-1 {
-  left: -10%;
-  width: 75%;
-}
-
-.rc-muntanya-2 {
-  right: -12%;
-  width: 70%;
-  height: 34%;
-  clip-path: polygon(0 100%, 22% 35%, 40% 60%, 58% 18%, 80% 52%, 100% 100%);
-  opacity: 0.7;
-}
-
-.rc-turo {
-  border-radius: 50% 50% 0 0;
-  background: linear-gradient(180deg, var(--rc-a-prop-1), var(--rc-a-prop-2));
-  filter: blur(4px);
-}
-
-.rc-turo-1 {
-  bottom: -18%;
-  left: -20%;
-  width: 90%;
-  height: 50%;
-}
-
-.rc-turo-2 {
-  bottom: -26%;
-  right: -25%;
-  width: 95%;
-  height: 50%;
-  filter: blur(2px) brightness(0.85);
+@media (prefers-reduced-motion: reduce) {
+  .rc-paisatge {
+    animation: none;
+  }
 }
 
 /* Una sola columna, de l'amplada del tauler. */
