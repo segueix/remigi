@@ -11,7 +11,7 @@ import { firstMoveReport, gameReport, type Player } from './calibratge';
 import { SHAPE_ORDER, legacyLayout, levelLayout, type Family, type Layout } from './nivells';
 import { fullMask } from './remicrack';
 import { FAMILY_FACTOR, levelParams } from './dificultat';
-import { ELEMENT_ORDER } from './elements';
+import { ELEMENT_ORDER, type ElementId } from './elements';
 
 const on = Boolean(process.env.RC_CALIBRATGE);
 const part = process.env.RC_PART ?? 'tot';
@@ -137,14 +137,14 @@ describe.skipIf(!on)('calibratge', () => {
     const games = Number(process.env.RC_PARTIDES ?? 60);
     const layout = levelLayout(1);
     const p = levelParams(12, 0, layout.family);
-    const run = (elements: ('bombeta' | 'estrella')[]) => {
+    const run = (elements: ElementId[]) => {
       let med = 0;
       for (const player of ['atzar', 'linies'] as Player[]) med += gameReport({ mask: layout.mask, numbers: layout.numbers, elements }, player, p.target, p.help, p.moves, games, 7).median / 2;
       return med;
     };
     const base = run([]);
     console.log(`\nNadal · quadrat · grau 12 · ${games} partides per jugador`);
-    for (const ids of [['bombeta'], ['estrella'], ['bombeta', 'estrella']] as ('bombeta' | 'estrella')[][])
+    for (const ids of [['bombeta'], ['estrella'], ['bombeta', 'estrella'], ['neu'], ['glac']] as ElementId[][])
       console.log(`${ids.join('+')} | ${Math.round(run(ids))} | ${(run(ids) / base).toFixed(2)}`);
   }, 3_600_000);
 });

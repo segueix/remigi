@@ -321,12 +321,17 @@ Simplificacions respecte de la proposta: els portals no teletransporten
 peces, només fan veïnes les dues caselles; els objectius (gerro, rajoles,
 clau) donen punts en lloc de ser obligatoris per passar el nivell.
 
-### Nadal (tot el desembre)
+### Nadal (del desembre a l'1 de gener)
 
-Al desembre, **tots els nivells** porten els dos elements de Nadal, a més
-dels seus (`withSeason`, `CHRISTMAS_ELEMENTS`):
+Per Nadal (`isChristmasDate`: tot el desembre i l'1 de gener), **tots els
+nivells** porten els dos elements de Nadal, a més dels seus (`withSeason`,
+`CHRISTMAS_ELEMENTS`), i **les bombetes surten en lloc dels daus**: els daus
+de l'inici i els que entrarien (`Spawn.bulbs`, `BoardOptions.bulbs`,
+`dicedAsBulbs`). Només hi ha daus si els fa un element (font, cofre, dau
+trucat) o en l'últim recurs d'un tauler sense jugades.
 
-- **Bombetes de l'arbre** (3–4 en començar i un 2 % de les peces noves): una
+- **Bombetes de l'arbre** (3–4 en començar, més les que serien daus, i un 2 %
+  de les peces noves): una
   fitxa amb una bombeta del seu color en lloc del número. En un trio fa de
   qualsevol número (i compta pel seu color); en una escala, del número que
   falti del seu color. No es pinta (pinzell) ni l'esborra el número daurat.
@@ -337,11 +342,39 @@ dels seus (`withSeason`, `CHRISTMAS_ELEMENTS`):
   una fletxa o un mirall): llavors esclata tot el tauler (les fitxes amb gel
   o cadena, senceres; les caixes, també; l'ou i el cofre perden un cop). Una
   bomba, les diagonals del comodí o la creu no la desperten.
-- Calibratge (quadrat, grau 12, 50 partides per jugador): bombetes ×1,56 de
-  punts, estrella ×1,05 (els jugadors automàtics no la busquen), totes dues
-  ×1,63. Factors de l'objectiu: bombeta 1,45 i estrella 1,05.
+- Calibratge (quadrat, grau 12, 40 partides per jugador), amb les bombetes
+  en lloc dels daus: bombetes ×0,40 de punts (sense les cadenes dels daus es
+  fan molts menys punts), estrella ×0,97, totes dues ×0,55. Factors de
+  l'objectiu: bombeta 0,57 i estrella 1,05 (×0,60). El factor de Nadal es
+  multiplica fora del límit de 0,75–2,5 dels altres elements
+  (`elementsFactor`).
+- **La nadala**: una melodia de piano pròpia (`nadala.ts`), en sol major i a
+  ritme de vals, sona en bucle al camí i a les partides. El botó de la nota
+  musical (a dalt, al camí i a la partida) la silencia; es recorda
+  (`remigi:remicrack:musica`). S'atura amb l'app amagada.
 - Una partida desada amb bombetes o l'estrella les conserva encara que
   s'acabi el desembre.
+
+### Neu i glaç
+
+Alguns nivells tenen una part del tauler tapada (`levelCover`, `withCover`):
+**neu** al nivell 2 i cada 5 (2, 7, 12…) i **glaç** al 5 i cada 5 (5, 10,
+15…). És una placa de caselles seguides (dues o tres files, a la meitat de
+baix) on no es veu la fitxa: cada casella és una peça `neu` o `glac` que
+guarda la fitxa de sota (`under`). No es mouen ni cauen (fan de terra). Una
+combinació just al costat o un raig de fila o columna hi fan un cop: la neu
+es trenca amb un, el glaç amb dos (el primer l'esquerda); llavors la fitxa
+de sota queda al seu lloc i ja pot combinar. El martell i l'estrella les
+treuen senceres. Calibratge: neu ×0,94 i glaç ×0,82 de punts; factors 0,95
+i 0,85.
+
+### Elements al camí
+
+Al camí, al costat del nivell on surt per primera vegada cada element hi ha
+la seva peça amb el nom (`debutsAt`): per Nadal, la bombeta i l'estrella al
+nivell 1; la neu al 2, el glaç al 5 i cada element de la llista al nivell que
+l'introdueix (4, 7, 10…). En tocar-la, se n'obre la targeta (què és, com
+funciona i un consell).
 
 ### Presentació de cada element
 
@@ -564,6 +597,7 @@ mai el cel) cap amunt.
   les estrelles de les darreres 5 partides (0 si es va perdre).
 - `remigi:remicrack:estrelles`: les estrelles de cada nivell superat (la
   millor vegada), per al camí.
+- `remigi:remicrack:musica`: si sona la nadala (`no` si s'ha silenciat).
 - `remigi:remicrack:dies`, `remigi:remicrack:ajudes` i
   `remigi:remicrack:vistos`: els nivells oberts, les ajudes i el regal del
   dia, i els elements ja presentats. «Començar de zero» també els esborra.
@@ -595,5 +629,5 @@ mai el cel) cap amunt.
 - `apps/web/src/remicrack/dificultat.ts` i `desat.ts`.
 - `apps/web/src/screens/RemiCrackScreen.tsx`: la pantalla;
   `RemiCrackPeces.tsx`, com es dibuixa cada peça i la presentació dels
-  elements. Proves de Nadal, ajudes i nivells per dia a `nadal.test.ts`.
+  elements. Proves de Nadal, ajudes i nivells per dia a `nadal.test.ts`; de la neu, el glaç, les bombetes en lloc dels daus, el camí i la nadala, a `hivern.test.ts`.
 - `apps/web/e2e/remicrack.spec.ts`: prova de navegador.

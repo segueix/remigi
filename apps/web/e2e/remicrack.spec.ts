@@ -7,10 +7,15 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 const TOTS = [
   'bloc', 'caixa', 'caixa2', 'gel', 'cadena', 'molsa', 'teranyina', 'compte', 'tapada', 'camaleo', 'comodi', 'bomba', 'fletxa', 'llamp',
   'numero', 'pinzell', 'remoli', 'doble', 'trucat', 'ou', 'daurada', 'bruta', 'mirall', 'portal', 'cinta', 'font', 'clepsidra', 'gerro',
-  'clau', 'cofre', 'bombeta', 'estrella',
+  'clau', 'cofre', 'bombeta', 'estrella', 'neu', 'glac',
 ];
 
+/** Les proves que posen la seva data (les de Nadal i les dels dies). */
+const AMB_DATA = (title: string) => title.startsWith('presentació') || title.startsWith('Nadal') || title.startsWith('nivells per dia');
+
 test.beforeEach(async ({ page }, info) => {
+  // Fora de Nadal (hi ha daus i no sona la nadala), tret de les proves que porten la seva data.
+  if (!AMB_DATA(info.title)) await page.clock.install({ time: new Date('2026-06-15T12:00:00') });
   if (info.title.startsWith('presentació')) return;
   await page.addInitScript((ids) => {
     if (!localStorage.getItem('remigi:remicrack:vistos')) localStorage.setItem('remigi:remicrack:vistos', JSON.stringify(ids));
@@ -358,4 +363,39 @@ test('nivells per dia: de sortida, 10; el nivell 11 s’obre l’endemà', async
   await page.reload();
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Juga el nivell 11' })).toBeEnabled();
+});
+
+test('Nadal: la nadala es pot silenciar, el camí explica els elements nous i hi ha nivells amb neu', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-07T17:00:00') });
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 1, fails: 0, level: 2, best: 0, recent: [] }));
+    localStorage.setItem('remigi:remicrack:estrelles', JSON.stringify({ 1: 3 }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  // La nadala sona (fins a l'1 de gener) i es pot silenciar; es recorda.
+  const musica = page.getByRole('button', { name: 'Música de Nadal' });
+  await expect(musica).toHaveAttribute('aria-pressed', 'true');
+  await musica.click();
+  await expect(musica).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => localStorage.getItem('remigi:remicrack:musica'))).toBe('no');
+  // Al camí: la bombeta i l'estrella al nivell 1, la neu al 2; en tocar-les, s'explica com funcionen.
+  await page.getByRole('button', { name: 'Bombeta de l’arbre: com funciona' }).click();
+  const targeta = page.getByRole('dialog', { name: 'Bombeta de l’arbre' });
+  await expect(targeta).toContainText('en lloc dels daus');
+  await targeta.getByRole('button', { name: 'Tanca' }).click();
+  await expect(page.getByRole('button', { name: 'Estrella de Nadal: com funciona' })).toBeVisible();
+  await page.getByRole('button', { name: 'Neu: com funciona' }).click();
+  await expect(page.getByRole('dialog', { name: 'Neu' })).toContainText('Com funciona');
+  await page.getByRole('dialog', { name: 'Neu' }).getByRole('button', { name: 'Tanca' }).click();
+  // El nivell 2 té neu; per Nadal, bombetes en lloc de daus.
+  await page.getByRole('button', { name: 'Juga el nivell 2' }).click();
+  await page.getByRole('button', { name: 'Comença' }).click();
+  await expect(page.locator('.remicrack-cel[aria-label^="Neu"]').first()).toBeVisible();
+  await expect(page.locator('.remicrack-cel[aria-label^="Dau"]')).toHaveCount(0);
+  await expect(page.locator('.remicrack-cel[aria-label^="Bombeta"]').first()).toBeVisible();
+  // També a la partida es pot tornar a fer sonar.
+  await page.getByRole('button', { name: 'Música de Nadal' }).click();
+  await expect(page.getByRole('button', { name: 'Música de Nadal' })).toHaveAttribute('aria-pressed', 'true');
 });

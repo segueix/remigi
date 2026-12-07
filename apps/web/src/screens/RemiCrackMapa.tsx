@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { TileColor } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
-import { BackIcon, GiftIcon, HammerIcon, MovesIcon, SpeakerIcon, SwapIcon } from '../components/icons';
+import { BackIcon, GiftIcon, HammerIcon, MovesIcon, MusicIcon, SpeakerIcon, SwapIcon } from '../components/icons';
+import { ELEMENTS, debutsAt, type ElementId } from '../remicrack/elements';
+import { ElementSample } from './RemiCrackPeces';
 import { LEVELS_PER_DAY, type Helps } from '../remicrack/desat';
 import {
   MID,
@@ -98,6 +100,11 @@ interface Props {
   celebrate: { level: number; stars: number } | null;
   sound: boolean;
   onToggleSound(): void;
+  /** La nadala de fons: si sona (per Nadal) o `null` fora de Nadal (no hi ha botó). */
+  music?: boolean | null;
+  onToggleMusic?(): void;
+  /** Toca un element del camí: se n'explica el funcionament. */
+  onElement?(id: ElementId): void;
   onPlay(level: number): void;
   onHome(): void;
   onLocked?(): void;
@@ -111,7 +118,7 @@ interface Props {
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
-export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, celebrate, sound, onToggleSound, onPlay, onHome, onLocked, now }: Props) {
+export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, celebrate, sound, onToggleSound, music = null, onToggleMusic, onElement, onPlay, onHome, onLocked, now }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
@@ -289,6 +296,28 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, c
               </button>
             );
           })}
+          {/* Els elements nous: al nivell on surten per primera vegada; en tocar-los, s'explica com funcionen. */}
+          {levels.map((l) => {
+            const ids = debutsAt(l, clock);
+            if (!ids.length) return null;
+            const p = nodePos(l);
+            const side = p.x > MID ? -1 : 1;
+            return (
+              <div
+                key={`e${l}`}
+                className={side < 0 ? 'rc-mapa-elements rc-a-esquerra' : 'rc-mapa-elements'}
+                // Al primer nivell del capítol, el rètol és a sota: els elements van una mica més amunt.
+                style={{ left: px(p.x) + side * 40 * Math.min(scale, 1.25), top: py(p.y) - ((l - 1) % CHAPTER_LENGTH === 0 ? 34 * Math.min(scale, 1.25) : 0) }}
+              >
+                {ids.map((id) => (
+                  <button key={id} type="button" className={`rc-mapa-element rc-grup-${ELEMENTS[id].group}`} aria-label={`${ELEMENTS[id].name}: com funciona`} onClick={() => onElement?.(id)}>
+                    <ElementSample id={id} />
+                    <span className="rc-mapa-element-nom">{ELEMENTS[id].name}</span>
+                  </button>
+                ))}
+              </div>
+            );
+          })}
           {/* Els nivells de demà: una tanca i el camí enboirat. */}
           {gateShown && (
             <>
@@ -315,6 +344,11 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, c
             <button type="button" className="rc-boto-rodo rc-so" aria-label="Efectes sonors" aria-pressed={sound} onClick={onToggleSound}>
               <SpeakerIcon off={!sound} />
             </button>
+            {music !== null && (
+              <button type="button" className="rc-boto-rodo rc-so" aria-label="Música de Nadal" aria-pressed={music} onClick={onToggleMusic}>
+                <MusicIcon off={!music} />
+              </button>
+            )}
           </div>
           <p className="rc-mapa-ajudes" aria-label={`Ajudes: ${helps.martell} martells, ${helps.canvi} intercanvis lliures, ${helps.moviments} de +3 moviments`}>
             <span>

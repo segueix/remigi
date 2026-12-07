@@ -35,7 +35,7 @@ import {
   type Mask,
   type Rng,
 } from './remicrack';
-import { introducedAt, levelElements, placeElements, type ElementId } from './elements';
+import { dicedAsBulbs, introducedAt, levelElements, placeElements, type ElementId } from './elements';
 
 /**
  * La versió del generador. Si canvien les formes o la selecció, puja (les
@@ -284,7 +284,7 @@ export function legacyLayout(level: number): Layout {
 export function createLevelBoard(layout: Layout, rng: Rng): { grid: Grid; cells: Cells; layout: Layout } {
   try {
     for (let attempt = 0; attempt < 60; attempt++) {
-      const grid = createBoard(rng, { mask: layout.mask, numbers: layout.numbers, minMoves: 3, attempts: 300 });
+      const grid = createBoard(rng, { mask: layout.mask, numbers: layout.numbers, minMoves: 3, attempts: 300, bulbs: dicedAsBulbs(layout.elements) });
       const cells = emptyCells();
       if (!layout.elements.length) return { grid, cells, layout };
       if (placeElements(grid, cells, layout.mask, layout.elements, rng, layout.numbers, layout.intro) && scoringMoves(grid, layout.mask, cells).length >= 3)

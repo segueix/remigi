@@ -11,6 +11,7 @@ import {
   ReplayIcon,
   ResetIcon,
   SpeakerIcon,
+  MusicIcon,
   StatsIcon,
   SwapIcon,
 } from '../components/icons';
@@ -43,7 +44,8 @@ import {
   type Pos,
   type Rng,
 } from '../remicrack/remicrack';
-import { CHRISTMAS_ELEMENTS, ELEMENTS, isChristmasDate, spawnExtras, withSeason, type ElementId } from '../remicrack/elements';
+import { CHRISTMAS_ELEMENTS, ELEMENTS, dicedAsBulbs, isChristmasDate, spawnExtras, withCover, withSeason, type ElementId } from '../remicrack/elements';
+import { musicOn, setMusicOn, startCarol, stopCarol } from '../remicrack/nadala';
 import { afterLevel, levelParams, type Progress, type Rhythm } from '../remicrack/dificultat';
 import {
   EXTRA_MOVES,
@@ -194,10 +196,13 @@ const key = ({ row, col }: Pos) => `${row},${col}`;
 const fmt = (n: number) => n.toLocaleString('ca');
 const fmtMult = (n: number) => n.toLocaleString('ca', { maximumFractionDigits: 1 });
 
-/** La forma d'un nivell amb els elements de la temporada (al desembre, les bombetes i l'estrella de Nadal). */
+/**
+ * La forma d'un nivell amb la seva capa de neu o de glaç (alguns nivells) i
+ * els elements de la temporada (per Nadal, les bombetes i l'estrella).
+ */
 function seasonalLayout(level: number, version?: number): Layout {
   const base = version === undefined ? levelLayout(level) : levelLayout(level, version);
-  return { ...base, elements: withSeason(base.elements, new Date()) };
+  return { ...base, elements: withSeason(withCover(base.elements, level), new Date()) };
 }
 
 /** Una partida nova d'un nivell: la seva forma i una distribució nova de peces. */
@@ -425,7 +430,7 @@ function Regles({ target, moves, numbers }: { target: number; moves: number; num
 
 /** Com entren les peces noves en aquesta partida. */
 function spawnOf(c: State) {
-  return { help: c.help, mask: c.layout.mask, numbers: c.layout.numbers, cells: c.cells, extras: spawnExtras(c.layout.elements) };
+  return { help: c.help, mask: c.layout.mask, numbers: c.layout.numbers, cells: c.cells, extras: spawnExtras(c.layout.elements), bulbs: dicedAsBulbs(c.layout.elements) };
 }
 
 /**
@@ -439,6 +444,9 @@ export function RemiCrackScreen({ onHome }: Props) {
   const state = useRef<State>(initialState(progress));
   const [, setVersion] = useState(0);
   const [sound, setSound] = useState(soundOn);
+  /** La nadala de fons (per Nadal, fins a l'1 de gener). */
+  const [music, setMusic] = useState(musicOn);
+  const christmas = isChristmasDate(new Date());
   const [help, setHelp] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   /** S'obre pel camí dels nivells; el joc, en triar-ne un. */
@@ -901,6 +909,17 @@ export function RemiCrackScreen({ onHome }: Props) {
     animate(result, { a: sel, b: pos, kind: 'lliure', pa, pb, grid });
   };
 
+  // La nadala sona al camí i a les partides mentre és Nadal (es pot silenciar).
+  useEffect(() => {
+    if (!christmas || !music) return;
+    startCarol();
+    return () => stopCarol();
+  }, [christmas, music]);
+  const toggleMusic = () => {
+    setMusicOn(!music);
+    setMusic(!music);
+  };
+
   const toggleSound = () => {
     setSoundOn(!sound);
     setSound(!sound);
@@ -1012,10 +1031,26 @@ export function RemiCrackScreen({ onHome }: Props) {
           onGiftSeen={() => setGift(null)}
           sound={sound}
           onToggleSound={toggleSound}
+          music={christmas ? music : null}
+          onToggleMusic={toggleMusic}
+          onElement={(id) => {
+            setCard(id);
+            sfx.select();
+          }}
           onPlay={openLevel}
           onHome={onHome}
           onLocked={() => sfx.refuse()}
         />
+        {card && (
+          <div className="remicrack-capa rc-capa-presentacio" role="dialog" aria-label={ELEMENTS[card].name} onClick={() => setCard(null)}>
+            <div className="rc-targeta rc-targeta-presentacio" onClick={(e) => e.stopPropagation()}>
+              <ElementCard id={card} />
+              <button type="button" className="rc-boto-gran" onClick={() => setCard(null)}>
+                Tanca
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     );
   }
@@ -1051,6 +1086,11 @@ export function RemiCrackScreen({ onHome }: Props) {
           >
             <HelpIcon />
           </button>
+          {christmas && (
+            <button type="button" className="rc-boto-rodo rc-so" aria-label="Música de Nadal" aria-pressed={music} onClick={toggleMusic}>
+              <MusicIcon off={!music} />
+            </button>
+          )}
           <button type="button" className="rc-boto-rodo rc-so" aria-label="Efectes sonors" aria-pressed={sound} onClick={toggleSound}>
             <SpeakerIcon off={!sound} />
           </button>

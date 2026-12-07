@@ -11394,6 +11394,45 @@ button.amb-icona {
   animation: rc-batec 1.6s ease-in-out infinite;
 }
 
+/* La neu: tapa la casella sencera (no es veu la fitxa de sota). */
+.rc-neu {
+  width: calc(var(--rc-cel) - 1px);
+  height: calc(var(--rc-cel) - 1px);
+  border-radius: 0.35rem;
+  background:
+    radial-gradient(circle at 30% 30%, #fff 0 18%, transparent 19%),
+    radial-gradient(circle at 72% 62%, rgb(255 255 255 / 0.85) 0 22%, transparent 23%),
+    linear-gradient(170deg, #ffffff, #e0f2fe 55%, #bfdbfe);
+  box-shadow: inset 0 -3px 0 rgb(147 197 253 / 0.55), inset 0 2px 0 #fff, 0 1px 2px rgb(30 64 175 / 0.25);
+}
+
+.rc-neu svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* El glaç gruixut: blau gelat, opac, amb reflexos; amb un cop, esquerdat. */
+.rc-glac {
+  width: calc(var(--rc-cel) - 1px);
+  height: calc(var(--rc-cel) - 1px);
+  border-radius: 0.35rem;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 0.55) 0 18%, transparent 19% 48%, rgb(255 255 255 / 0.3) 49% 56%, transparent 57%),
+    linear-gradient(165deg, #a5f3fc, #38bdf8 55%, #0369a1);
+  box-shadow: inset 0 0 0 2px rgb(224 242 254 / 0.8), inset 0 -4px 0 rgb(7 89 133 / 0.5), 0 2px 3px rgb(0 0 0 / 0.3);
+}
+
+.rc-glac[data-cops='1'] {
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 0.4) 0 18%, transparent 19%),
+    linear-gradient(165deg, #cffafe, #7dd3fc 60%, #0ea5e9);
+}
+
+.rc-glac svg {
+  width: 100%;
+  height: 100%;
+}
+
 .rc-cadenat {
   background: linear-gradient(145deg, #4b5563, #1f2937);
   color: #facc15;
@@ -12608,4 +12647,68 @@ button.amb-icona {
 .rc-targeta-presentacio .rc-boto-gran {
   min-height: 2.5rem;
   padding: 0.4rem 1.4rem;
+}
+
+/* ---------- RemiCrack: els elements nous al camí ---------- */
+
+.rc-mapa-elements {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: 0.3rem;
+  transform: translate(0, -50%);
+}
+
+.rc-mapa-elements.rc-a-esquerra {
+  flex-direction: row-reverse;
+  transform: translate(-100%, -50%);
+}
+
+.rc-mapa-element {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0.25rem 0.3rem 0.2rem;
+  border: 2px solid var(--rc-grup);
+  border-radius: 0.8rem;
+  background: rgb(15 23 42 / 0.78);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.35), 0 0 10px color-mix(in srgb, var(--rc-grup) 60%, transparent);
+  color: #fff;
+  cursor: pointer;
+  animation: rc-mapa-element 2.6s ease-in-out infinite;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rc-mapa-element:nth-child(2) {
+  animation-delay: -1.3s;
+}
+
+.rc-mapa-element .rc-mostra {
+  --rc-cel: 2rem;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.rc-mapa-element-nom {
+  max-width: 4.6rem;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.rc-mapa-element:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+@keyframes rc-mapa-element {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-mapa-element {
+    animation: none;
+  }
 }

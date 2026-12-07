@@ -242,7 +242,7 @@ function parseStats(raw: unknown): GameStats {
 }
 
 const SPECIALS = ['comodi', 'bomba', 'fletxaH', 'fletxaV', 'llamp', 'numero', 'pinzell', 'remoli', 'doble', 'clepsidra', 'camaleo', 'compte', 'bombeta'];
-const OBSTACLES = ['bloc', 'caixa', 'molsa', 'ou', 'cofre', 'gerro', 'clau', 'cadenat', 'estrella'];
+const OBSTACLES = ['bloc', 'caixa', 'molsa', 'ou', 'cofre', 'gerro', 'clau', 'cadenat', 'estrella', 'neu', 'glac'];
 const CELL_KINDS = ['daurada', 'bruta', 'mirall', 'portal', 'cinta', 'font', 'teranyina'];
 
 function isPiece(value: unknown, numbers = MAX_NUMBER): value is Piece {
@@ -253,7 +253,13 @@ function isPiece(value: unknown, numbers = MAX_NUMBER): value is Piece {
   if (typeof p.id !== 'string') return false;
   // Els daus sempre tenen sis cares; les fitxes, el rang del nivell.
   if (p.kind === 'die') return inRange(p.face, MAX_NUMBER) && optional(p.trucat, (v) => typeof v === 'boolean');
-  if (OBSTACLES.includes(p.kind as string)) return optional(p.hp, (v) => inRange(v, 3));
+  if (OBSTACLES.includes(p.kind as string))
+    return (
+      optional(p.hp, (v) => inRange(v, 3)) &&
+      // La neu i el glaç guarden la fitxa que tapen.
+      optional(p.under, (v) => isPiece(v, numbers) && (v as Piece).kind === 'tile') &&
+      (p.under === undefined || p.kind === 'neu' || p.kind === 'glac')
+    );
   return (
     p.kind === 'tile' &&
     (COLORS as readonly unknown[]).includes(p.color) &&

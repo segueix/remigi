@@ -1,6 +1,7 @@
 /**
- * Els 30 elements de RemiCrack: obstacles, peces que ajuden, caselles
- * especials i objectius. Regles a `docs/REMICRACK.md`.
+ * Els 30 elements de RemiCrack (obstacles, peces que ajuden, caselles
+ * especials i objectius), els de Nadal (bombetes i estrella) i la neu i el
+ * glaç, que tapen una part del tauler en alguns nivells (`levelCover`). Regles a `docs/REMICRACK.md`.
  *
  * - **Com apareixen**: el nivell 4 n'introdueix el primer i, a partir d'allà,
  *   un de nou cada 3 nivells (l'ordre de `ELEMENT_ORDER` alterna els que
@@ -31,6 +32,7 @@ import {
   type Rng,
   type SpawnKind,
   type TilePiece,
+  coverPiece,
 } from './remicrack';
 
 export type ElementId =
@@ -65,7 +67,9 @@ export type ElementId =
   | 'clau'
   | 'cofre'
   | 'bombeta'
-  | 'estrella';
+  | 'estrella'
+  | 'neu'
+  | 'glac';
 
 export type ElementGroup = 'obstacle' | 'ajuda' | 'casella' | 'objectiu' | 'nadal';
 
@@ -93,6 +97,18 @@ export interface ElementInfo {
 }
 
 export const ELEMENTS: Record<ElementId, ElementInfo> = {
+  neu: {
+    name: 'Neu', group: 'obstacle', start: [10, 13],
+    text: 'Un tros del tauler està colgat de neu: no es veu què hi ha a sota.',
+    how: 'Una combinació just al costat o un raig de fila o columna trenca la neu d’una casella i hi deixa la fitxa que tapava.',
+    tip: 'Comença per les vores de la neu: cada fitxa destapada ja pot combinar per trencar la del costat.',
+  },
+  glac: {
+    name: 'Glaç', group: 'obstacle', start: [7, 9],
+    text: 'Una placa de glaç gruixut tapa unes quantes caselles.',
+    how: 'Li calen dos cops: el primer l’esquerda i el segon la trenca i destapa la fitxa de sota.',
+    tip: 'Els rajos de fila o columna piquen totes les caselles glaçades de la línia alhora.',
+  },
   bloc: {
     name: 'Bloc gris', group: 'obstacle', start: [3, 5],
     text: 'Una pedra que no cau, no es mou ni combina.',
@@ -275,7 +291,7 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
   },
   bombeta: {
     name: 'Bombeta de l’arbre', group: 'nadal', start: [3, 4], spawn: { bombeta: 0.02 },
-    text: 'Una bombeta de Nadal de color vermell, blau, groc o negre.',
+    text: 'Una bombeta de Nadal de color vermell, blau, groc o negre. Per Nadal, surten en lloc dels daus.',
     how: 'Fa de qualsevol fitxa del seu color: de qualsevol número, però només d’aquell color.',
     tip: 'Encaixa en qualsevol escala del seu color i en qualsevol trio on falti el seu color.',
   },
@@ -436,13 +452,18 @@ export const TARGET_EFFECT: Record<ElementId, number> = {
   gerro: 1.25,
   clau: 0.95,
   cofre: 1.3,
-  bombeta: 1.45,
+  // Per Nadal les bombetes surten en lloc dels daus: sense les cadenes dels daus es fan molts menys punts.
+  bombeta: 0.57,
   estrella: 1.05,
+  neu: 0.95,
+  glac: 0.85,
 };
 
+/** El factor de l'objectiu: el dels elements del nivell (entre 0,75 i 2,5) i, a sobre, el dels de Nadal. */
 export function elementsFactor(ids: readonly ElementId[]): number {
-  const f = ids.reduce((acc, id) => acc * TARGET_EFFECT[id], 1);
-  return Math.min(2.5, Math.max(0.75, f));
+  const season = ids.filter((id) => CHRISTMAS_ELEMENTS.includes(id));
+  const f = ids.filter((id) => !CHRISTMAS_ELEMENTS.includes(id)).reduce((acc, id) => acc * TARGET_EFFECT[id], 1);
+  return Math.min(2.5, Math.max(0.75, f)) * season.reduce((acc, id) => acc * TARGET_EFFECT[id], 1);
 }
 
 /* ---------- Nadal ---------- */
@@ -450,7 +471,46 @@ export function elementsFactor(ids: readonly ElementId[]): number {
 /** Els elements de Nadal (tot el desembre): les bombetes de l'arbre i una estrella per partida. */
 export const CHRISTMAS_ELEMENTS: readonly ElementId[] = ['bombeta', 'estrella'];
 
-export const isChristmasDate = (date: Date) => date.getMonth() === 11;
+/** Nadal: tot el desembre i l'1 de gener. */
+export const isChristmasDate = (date: Date) => date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() === 1);
+
+/** Per Nadal, les peces que serien daus (les de l'inici i les que entren) són bombetes de l'arbre. */
+export const dicedAsBulbs = (ids: readonly ElementId[]) => ids.includes('bombeta');
+
+/* ---------- Neu i glaç ---------- */
+
+/** El primer nivell amb neu i el primer amb glaç (i després, cada 5 nivells). */
+export const SNOW_FROM = 2;
+export const ICE_FROM = 5;
+const COVER_EVERY = 5;
+
+/** La capa que tapa una part del tauler en aquest nivell: neu, glaç o res. */
+export function levelCover(level: number): 'neu' | 'glac' | null {
+  if (level >= SNOW_FROM && (level - SNOW_FROM) % COVER_EVERY === 0) return 'neu';
+  if (level >= ICE_FROM && (level - ICE_FROM) % COVER_EVERY === 0) return 'glac';
+  return null;
+}
+
+/** Els elements d'un nivell amb la seva capa de neu o de glaç. */
+export function withCover(ids: readonly ElementId[], level: number): ElementId[] {
+  const cover = levelCover(level);
+  return cover && !ids.includes(cover) ? [...ids, cover] : [...ids];
+}
+
+/**
+ * Els elements que surten per primera vegada en un nivell (per al camí): els
+ * de Nadal al nivell 1 (per Nadal), la neu i el glaç al seu primer nivell i
+ * cada element de la llista al nivell que l'introdueix.
+ */
+export function debutsAt(level: number, date: Date): ElementId[] {
+  const out: ElementId[] = [];
+  if (level === 1 && isChristmasDate(date)) out.push(...CHRISTMAS_ELEMENTS);
+  if (level === SNOW_FROM) out.push('neu');
+  if (level === ICE_FROM) out.push('glac');
+  const intro = introducedAt(level);
+  if (intro) out.push(intro);
+  return out;
+}
 
 /** Els elements d'un nivell amb els de la temporada (al desembre, els de Nadal hi són a tots els nivells). */
 export function withSeason(ids: readonly ElementId[], date: Date): ElementId[] {
@@ -483,6 +543,7 @@ export function placeElements(grid: Grid, cells: Cells, mask: Mask, ids: readonl
     return out;
   };
   const tileAt = (p: Pos) => grid[p.row]![p.col] as TilePiece;
+  const inBoard = (r: number, c: number) => r >= 0 && r < SIZE && c >= 0 && c < SIZE;
   const runBottom = (p: Pos) => !isActive(mask, { row: p.row + 1, col: p.col });
   const topHalf = (p: Pos) => p.row <= 2 && !runBottom(p);
 
@@ -582,6 +643,24 @@ export function placeElements(grid: Grid, cells: Cells, mask: Mask, ids: readonl
           else placed++;
         }
         if (!placed) return false;
+        break;
+      }
+      case 'neu':
+      case 'glac': {
+        // Una placa seguida de caselles tapades (dues o tres files), a la meitat de baix.
+        let best: Pos[] = [];
+        for (let tries = 0; tries < 40 && best.length < count; tries++) {
+          const height = id === 'neu' ? 2 + pickInt(2) : 2;
+          const width = Math.ceil(count / height) + 1;
+          const top = 3 + pickInt(Math.max(1, SIZE - 3 - height));
+          const left = pickInt(Math.max(1, SIZE - width + 1));
+          const area: Pos[] = [];
+          for (let r = top; r < top + height; r++)
+            for (let c = left; c < left + width; c++) if (inBoard(r, c) && isActive(mask, { row: r, col: c }) && plain(grid, cells, { row: r, col: c })) area.push({ row: r, col: c });
+          if (area.length > best.length) best = area.slice(0, Math.max(count, area.length));
+        }
+        if (best.length < Math.ceil(count * 0.7)) return false;
+        for (const p of best) grid[p.row]![p.col] = coverPiece(id, tileAt(p), `${id}-${p.row}-${p.col}-${rng.n++}`);
         break;
       }
       case 'estrella': {
