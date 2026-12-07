@@ -101,6 +101,13 @@ desembre del 2026):
 | Escaire | 1–4 | 7,8 | 15.200 | ×0,3 |
 | Escala | 1–4 | 7,1 | 7.400 | ×0,15 |
 
+Comprovació amb els factors (sostre, sense ajuda, 60 partides per forma i
+jugador): cada forma es passa entre el 83 % i el 100 % de les vegades (el
+9×9 de referència, el 92 %), i fa ★★★ entre el 52 % i el 75 %; abans del
+factor anaven del 0 % de l'escala al 95 % del rellotge. Cap bloqueig. Els
+jugadors automàtics no aprofiten les pistes ni l'ajuda discreta; el 75–80 %
+de victòries d'una persona el busca l'ajust adaptatiu (moviments i grau).
+
 Les partides desades d'abans de les formes de 8×8 es reprenen amb la màscara
 desada (o el quadrat de 9×9 amb l'1–6 si no en tenien), amb el nivell, el
 rècord, les pistes i els moviments desats.
