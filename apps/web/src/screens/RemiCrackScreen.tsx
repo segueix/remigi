@@ -169,6 +169,8 @@ interface State {
   tool: 'martell' | 'canvi' | null;
   /** L'estrella de Nadal acaba d'esclatar: tot el tauler s'il·lumina. */
   burst: boolean;
+  /** Quan comença l'ona de l'estrella (ms des del començament del pas). */
+  burstAt?: number;
 }
 
 const SWIPE_PX = 18;
@@ -187,6 +189,10 @@ const LINE_STEP_MS = 260;
 const MATCH_LINE_STEP_MS = 120;
 /** Quant dura l'explosió d'una peça. */
 const EXPLODE_MS = 520;
+/** L'estrella de Nadal: la pausa des que el raig la toca, cada anell de l'ona que esclata tot el tauler i quant dura cada explosió. */
+const STAR_PAUSE_MS = 450;
+const STAR_RING_MS = 190;
+const STAR_EXPLODE_MS = 900;
 /** Quant triguen a caure les peces noves. */
 const FALL_MS = 420;
 /** Els llindars de les estrelles, en vegades l'objectiu (com `starsFor`). */
@@ -319,8 +325,19 @@ function clearTimeline(step: ClearStep, mask: Mask) {
   // El que no és de cap línia (la creu de la construcció, els daus junts) esclata al final.
   const clearing = new Map<string, number>();
   for (const p of step.removed) clearing.set(key(p), delays.get(key(p)) ?? last);
-  const total = clearing.size ? Math.max(0, ...clearing.values()) + EXPLODE_MS : 0;
-  return { clearing, rays, total };
+  // L'estrella: quan el raig la toca, una ona lenta surt d'ella i fa esclatar el tauler anell a anell.
+  let starAt: number | undefined;
+  if (step.star) {
+    const star = step.star;
+    starAt = (delays.get(key(star)) ?? 0) + STAR_PAUSE_MS;
+    for (const p of step.removed) {
+      if (delays.has(key(p)) && delays.get(key(p))! <= starAt - STAR_PAUSE_MS) continue;
+      const ring = Math.max(Math.abs(p.row - star.row), Math.abs(p.col - star.col));
+      clearing.set(key(p), starAt + ring * STAR_RING_MS);
+    }
+  }
+  const total = clearing.size ? Math.max(0, ...clearing.values()) + (step.star ? STAR_EXPLODE_MS : EXPLODE_MS) : 0;
+  return { clearing, rays, total, starAt };
 }
 
 function Dada({ label: name, value }: { label: string; value: string | number }) {
@@ -649,6 +666,7 @@ export function RemiCrackScreen({ onHome }: Props) {
           // Cada element que s'activa en aquest pas sona a la seva manera.
           playElements(step.events, 0.05);
           c.burst = Boolean(step.star);
+          c.burstAt = (timeline.starAt ?? 0) * speed;
           render();
         }, at);
         at += timeline.total * speed + 60;
@@ -1157,6 +1175,7 @@ export function RemiCrackScreen({ onHome }: Props) {
           data-cadena={s.chain > 1 ? Math.min(s.chain, 6) : undefined}
           data-estrella={s.burst ? '' : undefined}
           data-eina={s.tool ?? undefined}
+          style={s.burst ? ({ '--rc-estrella-retard': `${s.burstAt ?? 0}ms` } as React.CSSProperties) : undefined}
         >
           <Safata mask={mask} size={size} />
           <div
