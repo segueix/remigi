@@ -4542,3 +4542,23 @@ preguntar; acabar sol a les 3 estrelles).
 - [2026-12-07] Després d'una jugada de dos daus no es tornaven a sortejar les peces noves si no quedava cap
   jugada — ara `resolve` rep les peces que acaben d'entrar.
 
+
+### RemiCrack: tauler de 8×8, una forma nova a cada nivell, final mínim i dificultat adaptativa ✅ Feta (2026-12-07)
+
+- [x] Tauler de 8×8 (fitxes més grans al mòbil, de la mateixa mida a totes les formes); el motor manté la
+      graella de 9×9 amb la darrera fila i columna buides, i les partides d'abans es reprenen.
+- [x] Generador v2: 18 formes geomètriques, en ordre als nivells 1–18 i després remenades per voltes, mai
+      la mateixa forma dos nivells seguits; variants en mirall i capgirades.
+- [x] Rang de números i factor de l'objectiu per forma, calibrats amb simulació (`docs/REMICRACK.md`).
+- [x] Final al mig del tauler: només les estrelles dels jeroglífics, «Nivell N ▶» i «↻ Torna a jugar».
+- [x] «Començar de zero» a l'ajuda, amb confirmació: ho esborra tot.
+- [x] Dificultat adaptativa: grau segons les estrelles, ritme de les darreres 5 partides, dents de serra
+      (difícil i descans), +3 moviments i objectiu ×0,8 per no encallar-se, menys moviments al sostre.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`, `nivells.test.ts`:
+nivells 1–120, la forma canvia a cada nivell), `npm run build` i `e2e/remicrack.spec.ts` (nivell 1,
+«El pont» al nivell 10, final, començar de zero; escriptori i mòbil).
+
+**Problemes trobats**
+- [2026-12-07] Les formes de 8×8 fan molts menys punts que el quadrat de 9×9 i molt diferents entre elles
+  (el rellotge, 8 vegades més que l'escala): sense factor per forma, l'escala no es passava mai al sostre.

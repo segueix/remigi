@@ -124,29 +124,30 @@ export function movesFor(step: number): number {
 
 /**
  * L'objectiu de cada forma, en vegades el del quadrat de 9×9 amb què es va
- * calibrar el grau. Surt de la mediana de punts de les simulacions
- * (`calibratge.test.ts`), arrodonit i acotat perquè no hi hagi salts bruscos
- * entre nivells veïns.
+ * calibrar el grau: la mediana de punts de la forma sense ajuda (dos jugadors
+ * automàtics, 60 partides) dividida per la del 9×9, arrodonida a 0,05.
+ * Les formes de 8×8 fan menys punts, i molt diferents entre elles: el
+ * rellotge (dos embuts) encadena molt; l'escala, poc. Vegeu `docs/REMICRACK.md`.
  */
 export const FAMILY_FACTOR: Record<Family, number> = {
-  quadrat: 1,
-  octagon: 1,
-  cercle: 1,
-  piramide: 1,
-  rectangle: 1,
-  rombe: 1,
-  creu: 1,
-  copa: 1,
-  marc: 1,
-  pont: 1,
-  embut: 1,
-  arc: 1,
-  finestres: 1,
-  te: 1,
-  rellotge: 1,
-  ziga: 1,
-  escaire: 1,
-  escala: 1,
+  quadrat: 0.45,
+  octagon: 0.4,
+  cercle: 0.3,
+  piramide: 0.3,
+  rectangle: 0.4,
+  rombe: 0.45,
+  creu: 0.4,
+  copa: 0.4,
+  marc: 0.4,
+  pont: 0.65,
+  embut: 0.4,
+  arc: 0.5,
+  finestres: 0.55,
+  te: 0.75,
+  rellotge: 1.2,
+  ziga: 0.25,
+  escaire: 0.3,
+  escala: 0.15,
 };
 
 /**
