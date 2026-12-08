@@ -4651,3 +4651,23 @@ l'escriptori i al mòbil; la resta de proves de navegador, en verd.
   amb una configuració temporal (no inclosa) que apunta al Chromium instal·lat.
 - [2026-12-08] Dues proves de `remicrack.spec.ts` al mòbil han fallat un cop per lentitud amb moltes proves en
   paral·lel; soles i amb tota la bateria a 4 fils passen.
+
+### RemiCrack: finestra de nivell «neó» amb el color del capítol ✅ Feta (2026-12-08)
+
+- [x] Tres propostes de disseny per a la finestra que s'obre abans de jugar un nivell («Neó», «Cinta i
+      estrelles», «Pòster del capítol»); s'ha triat la «Neó».
+- [x] Nova finestra (`screens/RemiCrackNivell.tsx`): sol de raigs, número gros, tauler amb la forma,
+      objectiu i moviments, punts de cada estrella, elements i ajudes. Substitueix l'anterior.
+- [x] El fons, la vora i la llum (també a la targeta d'un element) prenen el color del capítol; el botó
+      «Juga!» és lila clar, sense fletxa.
+- [x] Documentat a `docs/REMICRACK.md`.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i `e2e/remicrack.spec.ts`
+(escriptori i mòbil), amb les comprovacions de la finestra posades al dia.
+
+**Problemes trobats**
+- [2026-12-08] Els elements de la finestra agafaven els estils vells (més específics) — ara les regles
+  noves van dins de `.rc-dialog-nivell .rcn`.
+- [2026-12-08] La targeta d'un element tenia fons clar i les etiquetes grogues no es llegien — ara fa
+  servir el fons fosc del capítol.
+

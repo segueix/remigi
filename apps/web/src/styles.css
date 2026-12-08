@@ -13837,51 +13837,6 @@ button.amb-icona {
   position: relative;
   background: linear-gradient(#d2edc1, #afd79e);
 }
-.rc-nivell-cinta {
-  margin: -.8rem -1rem .1rem;
-  padding: .75rem 2.8rem .7rem .75rem;
-  text-align: left;
-  color: #fffdf3;
-  background: #243b65;
-  border-bottom: 4px solid transparent;
-  border-image: linear-gradient(90deg, #b52e35 25%, #2456a5 25% 50%, #252b33 50% 75%, #c46b25 75%) 1;
-  box-shadow: none;
-}
-.rc-nivell-cinta p { margin: 0 0 .2rem; font-size: .73rem; font-weight: 750; opacity: .95; }
-.rc-nivell-cinta h3 { margin: 0; color: inherit; font-size: clamp(1.02rem, 4vw, 1.4rem); line-height: 1.15; }
-.rc-nivell-tanca {
-  position: absolute; z-index: 1; right: .45rem; top: .45rem; width: 2.1rem; height: 2.1rem;
-  border: 1px solid #b1c6e0; border-radius: .45rem; padding: 0; color: #243b65; background: #fffdf3;
-  font-size: 1.65rem; line-height: 1; box-shadow: 0 2px 0 #172747;
-}
-.rc-nivell-resum { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: .7rem; }
-.rc-nivell-forma {
-  display: grid; place-items: center; gap: .25rem; padding: .5rem;
-  background: #38557d; border-radius: .6rem; border: 2px solid #8ca9d0; color: #fffdf3;
-  box-shadow: inset 0 2px 5px #17274766;
-}
-.rc-nivell-forma .rc-silueta { --rc-sil: clamp(4rem, 20vw, 5.5rem); margin: 0; }
-.rc-nivell-forma .rc-silueta i.on { background: #fffdf3; box-shadow: inset 0 -2px 0 #bca987; }
-.rc-nivell-forma small { font-size: .73rem; text-align: center; font-weight: 800; }
-.rc-nivell-objectius { display: grid; gap: .35rem; align-content: center; }
-.rc-nivell-objectius p { display: grid; gap: .1rem; padding: .3rem .55rem; margin: 0; background: #fffdf3; border: 1px solid #cbbda3; border-radius: .5rem; }
-.rc-nivell-objectius small { font-size: .7rem; color: #465b7b; font-weight: 750; }
-.rc-nivell-objectius strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.rc-nivell-detall, .rc-nivell-subtitol, .rc-nivell-desada { margin: 0; text-align: center; }
-.rc-nivell-detall { font-size: .77rem; }
-.rc-nivell-desada { font-size: .9rem; color: #166534; }
-.rc-nivell-ritme { display: flex; align-items: center; justify-content: center; gap: .3rem; margin: 0; font-size: .8rem; font-weight: 800; }
-.rc-nivell-ritme .icona { width: 1rem; height: 1rem; }
-.rc-nivell-subtitol { font-size: .85rem; border-top: 1px solid #cbbda3; padding-top: .35rem; }
-.rc-nivell-ajudes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .45rem; }
-.rc-nivell-ajudes .rc-nivell-ajuda {
-  display: grid; justify-items: center; gap: .12rem; min-width: 0; padding: .22rem .1rem .35rem;
-  background: linear-gradient(160deg,var(--rc-ajuda-clar),var(--rc-ajuda-color));
-  border: 2px solid #fff9e8; border-radius: .7rem; box-shadow: 0 3px 0 var(--rc-ajuda-fosc);
-  font-size: .75rem; color: white; backdrop-filter: none;
-}
-.rc-nivell-ajudes .rc-ajuda-emblema .icona { width: 1.9rem; height: 1.9rem; }
-.rc-nivell-ajudes .rc-ajuda-quantes { right: -.15rem; top: -.25rem; background: #fff5df; color: #4a2d18; border-color: var(--rc-ajuda-fosc); }
 .rc-nivell-juga {
   display: flex; gap: .5rem; align-items: center; justify-content: center; min-height: 2.9rem;
   margin-top: .25rem; padding: .4rem 1rem; border: 2px solid #b1c6e0; border-radius: .55rem;
@@ -13889,70 +13844,324 @@ button.amb-icona {
   font-size: 1.25rem; font-weight: 900; text-shadow: 0 1px 2px #172747;
 }
 .rc-nivell-juga .icona { width: 1.2rem; height: 1.2rem; }
-.rc-nivell-reinici { background: transparent; color: #243b65; border: 0; box-shadow: none; font-size: .8rem; text-decoration: underline; }
 .rc-nivell-element { color: #243b65; }
 .rc-dialog-nivell .rc-elements { color: #243b65; }
 @media (prefers-reduced-motion: reduce) { .rc-dialog-nivell[open] { animation: none; } }
 
-/* Els quatre símbols de color propis del Remigi signen la fitxa de nivell. */
-.rc-nivell-signatura { display: flex; gap: .22rem; margin-bottom: .28rem; }
-.rc-nivell-signatura i { display: grid; place-items: center; width: 1.1rem; height: 1.25rem; border-radius: .16rem; background: #fffdf3; font: 800 .66rem/1 system-ui; color: #b52e35; }
-.rc-nivell-signatura i:nth-child(2) { color: #2456a5; }
-.rc-nivell-signatura i:nth-child(3) { color: #252b33; }
-.rc-nivell-signatura i:nth-child(4) { color: #c46b25; }
+/* ---------- RemiCrack: la finestra de nivell, estil «neó» (`RemiCrackNivell.tsx`) ----------
+ * Arcade de nit: el fons, la vora i la llum prenen el color del capítol
+ * (`--rc-nivell-accent`), i «Juga!» és lila clar a tots els capítols. */
 
-
-/* Mosaic de fitxes senceres en dues composicions laterals independents.
- * Cap fitxa creua el límit del seu SVG: ni vores de repetició ni talls
- * interiors. El mode meet conserva les proporcions en pantalles estretes
- * i finestres altes, i el centre queda més suau per a la lectura.
- * Colors, números blancs i fons verd de la finestra es mantenen. */
-.rc-dialog-nivell .rc-nivell-interior.rc-capa-entrada {
-  background-color: #bddfaa;
-  background-image:
-    linear-gradient(90deg, transparent 0%, rgb(210 235 194 / .40) 43%, rgb(210 235 194 / .40) 57%, transparent 100%),
-    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22410%22%20viewBox%3D%220%200%20150%20410%22%20preserveAspectRatio%3D%22xMinYMid%20meet%22%3E%3Cg%20opacity%3D%22.69%22%3E%3Cg%20transform%3D%22translate(10%2012)%20rotate(-9%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23b52e35%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23d94a55%22%20stroke%3D%22%23b52e35%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%23b52e35%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Cpath%20d%3D%22M37%207l4%207h-8z%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E3%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(78%2019)%20rotate(7%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23b52e35%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23d94a55%22%20stroke%3D%22%23b52e35%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%23b52e35%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Cpath%20d%3D%22M37%207l4%207h-8z%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E4%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(24%20106)%20rotate(-7%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23b52e35%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23d94a55%22%20stroke%3D%22%23b52e35%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%23b52e35%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Cpath%20d%3D%22M37%207l4%207h-8z%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E5%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(86%20111)%20rotate(8%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%232456a5%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%234c86de%22%20stroke%3D%22%232456a5%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%232456a5%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2211%22%20r%3D%224%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E8%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(12%20201)%20rotate(8%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23252b33%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%235a6270%22%20stroke%3D%22%23252b33%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%23252b33%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Crect%20x%3D%2233%22%20y%3D%227%22%20width%3D%228%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E8%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(80%20209)%20rotate(-7%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23c46b25%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23e69a38%22%20stroke%3D%22%23c46b25%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%23c46b25%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Cpath%20d%3D%22M37%206l5%205-5%205-5-5z%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E8%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(22%20307)%20rotate(-8%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23c46b25%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23e69a38%22%20stroke%3D%22%23c46b25%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%23c46b25%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Cpath%20d%3D%22M37%206l5%205-5%205-5-5z%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E10%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(87%20320)%20rotate(8%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23c46b25%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23e69a38%22%20stroke%3D%22%23c46b25%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%23c46b25%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Cpath%20d%3D%22M37%206l5%205-5%205-5-5z%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E11%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E"),
-    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22410%22%20viewBox%3D%220%200%20150%20410%22%20preserveAspectRatio%3D%22xMaxYMid%20meet%22%3E%3Cg%20opacity%3D%22.69%22%3E%3Cg%20transform%3D%22translate(15%2020)%20rotate(8%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%232456a5%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%234c86de%22%20stroke%3D%22%232456a5%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%232456a5%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2211%22%20r%3D%224%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E6%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(83%2012)%20rotate(-8%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%232456a5%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%234c86de%22%20stroke%3D%22%232456a5%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%232456a5%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2211%22%20r%3D%224%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E7%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(10%20115)%20rotate(-7%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%232456a5%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%234c86de%22%20stroke%3D%22%232456a5%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%232456a5%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2211%22%20r%3D%224%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E8%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(78%20110)%20rotate(9%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23c46b25%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23e69a38%22%20stroke%3D%22%23c46b25%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%23c46b25%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Cpath%20d%3D%22M37%206l5%205-5%205-5-5z%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E12%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(21%20213)%20rotate(7%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23b52e35%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23d94a55%22%20stroke%3D%22%23b52e35%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%23b52e35%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Cpath%20d%3D%22M37%207l4%207h-8z%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E4%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(88%20207)%20rotate(-8%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23252b33%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%235a6270%22%20stroke%3D%22%23252b33%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%23252b33%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Crect%20x%3D%2233%22%20y%3D%227%22%20width%3D%228%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E4%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(10%20320)%20rotate(-9%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%232456a5%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%234c86de%22%20stroke%3D%22%232456a5%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%232456a5%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Ccircle%20cx%3D%2237%22%20cy%3D%2211%22%20r%3D%224%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E4%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(80%20307)%20rotate(8%2023%2030)%22%3E%3Crect%20x%3D%221%22%20y%3D%224%22%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23c46b25%22%20opacity%3D%22.18%22%2F%3E%3Crect%20width%3D%2246%22%20height%3D%2260%22%20rx%3D%228%22%20fill%3D%22%23e69a38%22%20stroke%3D%22%23c46b25%22%20stroke-opacity%3D%22.65%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M7%2053h32%22%20stroke%3D%22%23c46b25%22%20stroke-width%3D%222%22%20opacity%3D%22.22%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Cpath%20d%3D%22M37%206l5%205-5%205-5-5z%22%2F%3E%3Ctext%20fill%3D%22%23ffffff%22%20x%3D%2223%22%20y%3D%2239%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2226%22%20font-weight%3D%22800%22%3E12%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E"),
-    linear-gradient(155deg, #d2edc1, color-mix(in srgb, var(--rc-nivell-accent, #4568a0) 4%, #afd79e));
-  background-size: 100% 100%, 47% 100%, 47% 100%, 100% 100%;
-  background-position: center, left center, right center, center;
-  background-repeat: no-repeat;
+.rc-dialog-nivell.rcn-dialog {
+  width: min(92vw, 25.5rem);
+  max-height: min(92dvh, 46rem);
+  border: 0;
+  border-radius: 1.4rem;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible auto;
+}
+.rcn-dialog .rc-nivell-element {
+  --acc: var(--rc-nivell-accent, #7c3aed);
+  border: 3px solid color-mix(in srgb, var(--acc) 45%, #fff);
+  border-radius: 1.4rem;
+  color: #fff;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--acc) 70%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--acc) 45%, #12082b), color-mix(in srgb, var(--acc) 20%, #07031a));
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.6), 0 0 34px color-mix(in srgb, var(--acc) 60%, transparent);
+}
+.rc-dialog-nivell.rcn-dialog[open] {
+  animation: rcn-entra 0.55s cubic-bezier(0.2, 1.5, 0.35, 1) both;
+}
+@keyframes rcn-entra {
+  0% { opacity: 0; transform: translateY(40px) scale(0.7) rotate(-3deg); }
+  60% { opacity: 1; }
+}
+.rcn-dialog::backdrop {
+  background: radial-gradient(circle at 50% 40%, rgb(30 10 60 / 0.55), rgb(8 4 20 / 0.82));
+  backdrop-filter: blur(3px);
 }
 
-
-/* A la fitxa de nivell els elements han de destacar sobre el mosaic:
- * la mateixa icona i el mateix text, amb una superfície clara i llegible. */
-.rc-dialog-nivell .rc-capa-entrada .rc-elements {
-  gap: .4rem;
+/* Comú a les tres. */
+.rcn {
+  position: relative;
+  display: grid;
+  gap: 0.6rem;
+  overflow: hidden;
+  border-radius: 1.4rem;
+  text-align: center;
 }
-.rc-dialog-nivell .rc-capa-entrada .rc-elements li:has(> .rc-element-boto) {
+.rcn p, .rcn h3 { margin: 0; }
+.rcn-tanca {
+  position: absolute;
+  z-index: 5;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
   padding: 0;
-  max-width: 100%;
-  border: 1px solid #aebdb1;
-  border-radius: .55rem;
-  background: rgb(255 255 250 / .94);
-  box-shadow: 0 2px 0 rgb(36 59 101 / .13);
+  border: 2px solid rgb(255 255 255 / 0.85);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  backdrop-filter: blur(4px);
 }
-.rc-dialog-nivell .rc-capa-entrada .rc-element-boto {
-  box-sizing: border-box;
-  min-height: 2.35rem;
-  min-width: 0;
-  padding: .3rem .6rem .3rem .35rem;
-  border-radius: .5rem;
-  color: #243b65;
+.rcn-detall { font-size: 0.78rem; opacity: 0.85; }
+.rcn-desada {
+  justify-self: center;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.8rem;
+  font-weight: 800;
 }
-.rc-dialog-nivell .rc-capa-entrada .rc-element-boto > span:last-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.rcn-ritme {
+  display: inline-flex;
+  justify-self: center;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
-.rc-dialog-nivell .rc-capa-entrada .rc-elements li.rc-nou:has(> .rc-element-boto) {
-  border: 2px solid #c39538;
-  background: #fff9e7;
+.rcn-ritme .icona { width: 1rem; height: 1rem; }
+.rcn-ritme-dificil { background: linear-gradient(90deg, #f97316, #dc2626); color: #fff; box-shadow: 0 0 14px rgb(249 115 22 / 0.6); }
+.rcn-ritme-descans { background: #bbf7d0; color: #14532d; }
+
+/* La forma: graella de caselles; les actives s'encenen una rere l'altra en obrir. */
+.rcn-forma {
+  --mida: 5.6rem;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 8), 1fr);
+  gap: 2px;
+  width: var(--mida);
+  height: var(--mida);
+  flex: none;
 }
-.rc-dialog-nivell .rc-capa-entrada .rc-elements em { color: #805313; }
-.rc-dialog-nivell .rc-capa-entrada .rc-element-boto:focus-visible {
-  outline: 2px solid #38557d;
-  outline-offset: 2px;
+.rcn-forma i { border-radius: 2px; }
+.rcn-forma i.on { animation: rcn-casella 0.4s var(--d, 0ms) backwards cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes rcn-casella { from { opacity: 0; scale: 0.2; } }
+
+/* Ajudes: tres xips de colors. */
+.rcn-ajudes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+:where(.rcn-ajuda) { --rc-ajuda-color: #b91c1c; --rc-ajuda-fosc: #7f1d1d; --rc-ajuda-clar: #ef4444; }
+.rcn-ajuda {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.35rem 0.2rem 0.4rem;
+  border: 2px solid rgb(255 255 255 / 0.85);
+  border-radius: 0.8rem;
+  background: linear-gradient(160deg, var(--rc-ajuda-clar), var(--rc-ajuda-color));
+  box-shadow: 0 3px 0 var(--rc-ajuda-fosc);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.rcn-ajuda .icona { width: 1.7rem; height: 1.7rem; }
+.rcn-ajuda b {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.3rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  border: 2px solid var(--rc-ajuda-fosc);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--rc-ajuda-fosc);
+  font-size: 0.75rem;
+}
+
+/* El botó de jugar: gran, de caramel, amb una llum que el travessa. */
+.rcn-juga {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.4rem;
+  margin-top: 0.2rem;
+  border: 3px solid rgb(255 255 255 / 0.9);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+.rcn-juga .icona { width: 1.5rem; height: 1.5rem; stroke-width: 3; }
+.rcn-juga::after {
+  content: '';
+  position: absolute;
+  inset: -20% auto -20% -40%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  transform: skewX(-20deg);
+  animation: rcn-brill 2.6s 0.8s ease-in-out infinite;
+}
+@keyframes rcn-brill { 0% { left: -40%; } 45%, 100% { left: 130%; } }
+.rcn-juga:active { transform: translateY(3px); }
+.rcn-reinici {
+  justify-self: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+/* Elements del nivell: xips en fila que s'adapten al fons de cada proposta. */
+.rc-dialog-nivell .rcn .rc-elements {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  color: inherit;
+}
+.rc-dialog-nivell .rcn .rc-elements li:has(> .rc-element-boto) {
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: none;
+}
+.rc-dialog-nivell .rcn .rc-element-boto { min-height: 1.95rem; padding: 0.1rem 0.6rem 0.1rem 0.15rem; gap: 0.35rem; color: inherit; font-size: 0.8rem; font-weight: 700; }
+.rc-dialog-nivell .rcn .rc-elements li.rc-nou:has(> .rc-element-boto) {
+  border: 2px solid #fde047;
+  background: rgb(253 224 71 / 0.18);
+  animation: rcn-nou 1.8s ease-in-out infinite;
+}
+@keyframes rcn-nou { 50% { box-shadow: 0 0 14px rgb(253 224 71 / 0.6); } }
+.rc-dialog-nivell .rcn .rc-elements em { color: #fde047; }
+
+.rcn-neo {
+  --acc: var(--rc-nivell-accent, #7c3aed);
+  --acc-clar: color-mix(in srgb, var(--acc) 45%, #fff);
+  --acc-fosc: color-mix(in srgb, var(--acc) 35%, #000);
+  gap: 0.5rem;
+  padding: 1rem 1rem 1.1rem;
+  color: #fff;
+  background:
+    radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--acc) 75%, transparent), transparent 48%),
+    linear-gradient(170deg, color-mix(in srgb, var(--acc) 32%, #0b0618) 0%, color-mix(in srgb, var(--acc) 48%, #0b0618) 45%, color-mix(in srgb, var(--acc) 16%, #05020c) 100%);
+  border: 3px solid var(--acc-clar);
+  box-shadow: 0 0 0 2px var(--acc-fosc), 0 0 34px color-mix(in srgb, var(--acc) 70%, transparent), 0 18px 50px rgb(0 0 0 / 0.6);
+}
+.rcn-sol {
+  position: absolute;
+  z-index: 0;
+  top: 7.2rem;
+  left: 50%;
+  width: 46rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(rgb(255 255 255 / 0.09) 0deg 8deg, transparent 8deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 45%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 45%);
+  animation: rcb-gira 30s linear infinite;
+  pointer-events: none;
+}
+.rcn-neo > * { position: relative; z-index: 1; }
+.rcn-neo > .rcn-sol { position: absolute; z-index: 0; }
+.rcn-neo > .rcn-tanca { position: absolute; z-index: 5; }
+.rcn-neo .rcn-capitol {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--acc-clar);
+}
+.rcn-numero { display: grid; justify-items: center; margin-top: -0.2rem; }
+.rcn-numero small {
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #fde047;
+  text-shadow: 0 0 10px rgb(253 224 71 / 0.8);
+}
+.rcn-numero .rc-logo {
+  justify-content: center;
+  font-size: clamp(3.6rem, 11dvh, 5.2rem);
+  line-height: 0.95;
+  animation: rcn-cop 0.6s 0.25s backwards cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.rcn-numero .rc-logo span {
+  -webkit-text-stroke: 3px var(--acc-fosc);
+  text-shadow:
+    0 3px 0 var(--acc),
+    0 6px 0 color-mix(in srgb, var(--acc) 65%, #000),
+    0 9px 0 var(--acc-fosc),
+    0 0 30px color-mix(in srgb, var(--acc-clar) 80%, transparent);
+}
+@keyframes rcn-cop { from { scale: 2.6; opacity: 0; rotate: -12deg; } }
+.rcn-titol { display: grid; justify-items: center; margin: 0; }
+.rcn-neo .rcn-nom {
+  margin-top: 0.1rem;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--acc-clar) 70%, transparent);
+}
+.rcn-panell {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem;
+  border: 2px solid color-mix(in srgb, var(--acc-clar) 60%, transparent);
+  border-radius: 1rem;
+  background: rgb(5 2 15 / 0.55);
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--acc) 30%, transparent);
+}
+.rcn-neo .rcn-forma i { background: rgb(255 255 255 / 0.05); }
+.rcn-neo .rcn-forma i.on { background: #67e8f9; box-shadow: 0 0 6px #22d3ee; }
+.rcn-xifres { display: grid; gap: 0.5rem; text-align: left; }
+.rcn-xifres p { display: grid; }
+.rcn-xifres small { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--acc-clar); }
+.rcn-xifres strong { font-size: 1.7rem; line-height: 1; font-weight: 900; color: #fde047; text-shadow: 0 0 14px rgb(253 224 71 / 0.6); font-variant-numeric: tabular-nums; }
+.rcn-xifres p:nth-child(2) strong { color: #67e8f9; text-shadow: 0 0 14px rgb(34 211 238 / 0.6); }
+.rcn-llindars { display: flex; justify-content: center; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.rcn-llindars li {
+  display: grid;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 0.6rem;
+  background: rgb(255 255 255 / 0.06);
+  font-size: 0.75rem;
+}
+.rcn-llindars span { color: rgb(255 255 255 / 0.35); letter-spacing: 0.05em; }
+.rcn-llindars li.guanyada span { color: #fde047; text-shadow: 0 0 8px #fde047; }
+/* «Juga!»: lila clar, amb el text fosc perquè es llegeixi bé. */
+.rcn-neo .rcn-juga,
+.rcn-dialog .rc-nivell-element .rc-nivell-juga {
+  border-color: #fff;
+  background: linear-gradient(180deg, #f5f3ff, #ddd6fe 45%, #c4b5fd);
+  color: #3b0764;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.7);
+  box-shadow: 0 5px 0 #7c3aed, 0 0 26px rgb(196 181 253 / 0.65);
+}
+.rcn-actuals strong { color: #fff; text-shadow: none; }
+h4.rcn-desada { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-dialog-nivell.rcn-dialog[open], .rcn-sol, .rcn-forma i.on, .rcn-juga::after, .rcn .rc-elements li.rc-nou,
+  .rcn-numero .rc-logo, .rcn-numero .rc-logo span { animation: none; }
 }
 
 

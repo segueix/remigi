@@ -1,0 +1,158 @@
+import { FlameIcon, LeafIcon } from '../components/icons';
+import { HELP_IDS, type Helps } from '../remicrack/desat';
+import type { ElementId } from '../remicrack/elements';
+import { chapterName, type Layout } from '../remicrack/nivells';
+import type { Rhythm } from '../remicrack/dificultat';
+import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
+import { ElementList } from './RemiCrackPeces';
+
+/**
+ * La finestra que s'obre abans de jugar un nivell, estil «neó»: arcade de nit
+ * amb un sol de raigs que gira, el número del nivell gegant en lletres de
+ * llaminadura, la forma del tauler en llums de neó, l'objectiu i els
+ * moviments grans, els punts de cada estrella, els elements, les ajudes i
+ * «Juga!» en lila clar. El fons, la vora i la llum prenen el color del
+ * capítol (`--rc-nivell-accent`, posat a la finestra).
+ */
+export interface NivellInfo {
+  level: number;
+  layout: Layout;
+  target: number;
+  movesLeft: number;
+  score: number;
+  paused: boolean;
+  rhythm: Rhythm;
+  /** Es mostra el ritme (només als nivells nous). */
+  showRhythm: boolean;
+  hintsLeft: number;
+  /** Ja s'havia superat (es repeteix). */
+  done: boolean;
+  /** Les estrelles que ja s'hi han guanyat (0 si no). */
+  bestStars: number;
+}
+
+interface Props {
+  info: NivellInfo;
+  helps: Helps;
+  onClose(): void;
+  onPlay(): void;
+  onRestart(): void;
+  onElement(id: ElementId): void;
+}
+
+const fmt = (n: number) => n.toLocaleString('ca');
+
+/** Els tres llindars de les estrelles (vegeu `starsFor`): l'objectiu, 1,5 vegades i el doble. */
+const thresholds = (target: number) => [target, Math.round(target * 1.5), target * 2];
+
+/** La forma del tauler en llums: les caselles actives s'encenen una rere l'altra en obrir. */
+function Forma({ layout }: { layout: Layout }) {
+  const { mask } = layout;
+  let size = 0;
+  mask.forEach((row, r) =>
+    row.forEach((on, c) => {
+      if (on) size = Math.max(size, r + 1, c + 1);
+    }),
+  );
+  return (
+    <span className="rcn-forma" style={{ '--n': size } as React.CSSProperties} aria-hidden="true">
+      {mask.slice(0, size).flatMap((row, r) =>
+        row
+          .slice(0, size)
+          .map((on, c) => (
+            <i key={`${r},${c}`} className={on ? 'on' : undefined} style={{ '--d': `${(r + c) * 22}ms` } as React.CSSProperties} />
+          )),
+      )}
+    </span>
+  );
+}
+
+export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onElement }: Props) {
+  const { layout } = info;
+  const hints = info.hintsLeft > 0 ? (info.hintsLeft === 1 ? '1 pista' : `${info.hintsLeft} pistes`) : 'sense pistes';
+  const hard = info.rhythm === 'dificil';
+  return (
+    <div className="rcn rcn-neo rc-capa-entrada">
+      <span className="rcn-sol" aria-hidden="true" />
+      <button type="button" className="rcn-tanca" aria-label="Tanca" onClick={onClose}>
+        ×
+      </button>
+      <p className="rcn-capitol">
+        Capítol {layout.chapter} · {chapterName(layout.chapter)}
+      </p>
+      <h3 className="rcn-titol" aria-label={`Nivell ${info.level} · ${layout.name}`}>
+        <span className="rcn-numero" aria-hidden="true">
+          <small>Nivell</small>
+          <strong className="rc-logo">
+            {[...String(info.level)].map((ch, i) => (
+              <span key={i} style={{ '--i': i + 2 } as React.CSSProperties}>
+                {ch}
+              </span>
+            ))}
+          </strong>
+        </span>
+        <span className="rcn-nom" aria-hidden="true">
+          {layout.name}
+        </span>
+      </h3>
+      {info.showRhythm && info.rhythm !== 'normal' && (
+        <p className={`rcn-ritme rcn-ritme-${info.rhythm}`}>
+          {hard ? <FlameIcon /> : <LeafIcon />}
+          {hard ? 'Nivell difícil' : 'Nivell de descans'}
+        </p>
+      )}
+      {info.paused && <h4 className="rcn-desada">Partida desada</h4>}
+      <div className="rcn-panell">
+        <Forma layout={layout} />
+        <div className="rcn-xifres">
+          <p>
+            <small>Objectiu</small>
+            <strong>{fmt(info.target)}</strong> <small>punts</small>
+          </p>
+          <p>
+            <small>Moviments{info.paused ? ' restants' : ''}</small>
+            <strong>{info.movesLeft}</strong>
+          </p>
+          {info.paused && (
+            <p className="rcn-actuals">
+              <small>Punts actuals</small>
+              <strong>{fmt(info.score)}</strong>
+            </p>
+          )}
+        </div>
+      </div>
+      <ol className="rcn-llindars" aria-label="Punts per a cada estrella">
+        {thresholds(info.target).map((points, i) => (
+          <li key={i} className={i < info.bestStars ? 'guanyada' : undefined} aria-label={`${i + 1} ${i ? 'estrelles' : 'estrella'}: ${fmt(points)} punts`}>
+            <span aria-hidden="true">{'★'.repeat(i + 1)}</span>
+            <b aria-hidden="true">{fmt(points)}</b>
+          </li>
+        ))}
+      </ol>
+      <p className="rcn-detall">
+        Fitxes de l’1 al {layout.numbers} · {hints}
+        {info.done ? ' · nivell ja superat' : ''}
+      </p>
+      <ElementList ids={layout.elements} intro={layout.intro} onOpen={onElement} />
+      <div className="rcn-ajudes" role="group" aria-label="Ajudes disponibles">
+        {HELP_IDS.map((id) => (
+          <div className="rcn-ajuda" data-ajuda={id} key={id} aria-label={`${HELP_INFO[id].name}: ${helps[id]}`}>
+            <span className="rcn-ajuda-icona">
+              <RemiCrackHelpIcon id={id} />
+            </span>
+            <span className="rcn-ajuda-nom">{HELP_INFO[id].short}</span>
+            <b>{helps[id]}</b>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="rcn-juga" aria-label={info.paused ? 'Continua' : 'Juga'} onClick={onPlay}>
+        <span>{info.paused ? 'Continua' : 'Juga!'}</span>
+      </button>
+      {info.paused && (
+        <button type="button" className="rcn-reinici" onClick={onRestart}>
+          Torna a començar
+        </button>
+      )}
+    </div>
+  );
+}

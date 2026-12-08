@@ -591,6 +591,21 @@ mai el cel) cap amunt.
 - A dalt a la dreta, «RemiCrack» en lletres blanques rodones; a l'ordinador es
   veu més terra als costats del camí.
 
+### La finestra de nivell
+
+En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), d'arcade de nit:
+
+- El fons, la vora i la llum prenen el color del capítol (`--rc-nivell-accent`, el de
+  `THEMES[themeOf(capítol)].accent`): lila al prat, turquesa al mar, verd al bosc, blau a la neu…
+- Un sol de raigs gira darrere el número del nivell, gros i amb lletres de llaminadura; a sota, el
+  nom de la forma i, si toca, el ritme del nivell.
+- Un tauler fosc amb la forma (les caselles s'encenen una rere l'altra), l'objectiu, els moviments
+  i, en una partida desada, els punts que ja es tenen.
+- Els punts de cada estrella (objectiu, ×1,5 i ×2), marcats si ja s'han guanyat; els elements del
+  nivell (en tocar-los s'explica cadascun, amb el mateix fons del capítol) i les ajudes disponibles.
+- «Juga!» (o «Continua») és lila clar a tots els capítols; amb una partida desada, també hi ha
+  «Torna a començar».
+
 ## Bàner de l'inici i app pròpia
 
 - A l'inici, el bàner del RemiCrack és damunt del Tretigis (`screens/RemiCrackBanner.tsx`):
