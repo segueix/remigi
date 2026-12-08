@@ -126,6 +126,31 @@ export function gainHelp(id: HelpId): Helps & { gift?: string } {
   return helps;
 }
 
+/**
+ * Les ajudes que dona superar un nivell: tantes com estrelles (★ una, ★★ dues,
+ * ★★★ tres). Repetir un nivell ja fet només en dona per les estrelles noves
+ * (passar de ★ a ★★★ en dona dues), perquè no es puguin anar acumulant
+ * repetint el mateix nivell. Cada ajuda és diferent: primer les que en tens
+ * menys (les que ja són al màxim no), i amb empat, una tanda que va girant
+ * amb el nivell.
+ */
+export function levelPrize(level: number, stars: number, previousStars: number, helps: Helps): HelpId[] {
+  const count = Math.max(0, Math.min(3, stars) - Math.max(0, previousStars));
+  const turn = HELP_IDS.map((_, i) => HELP_IDS[(level + i) % HELP_IDS.length]!);
+  return turn
+    .filter((id) => helps[id] < MAX_HELPS)
+    .sort((a, b) => helps[a] - helps[b])
+    .slice(0, count);
+}
+
+/** Guanya unes quantes ajudes (fins al màxim de cada una); torna les que queden. */
+export function gainHelps(ids: readonly HelpId[]): Helps & { gift?: string } {
+  const helps = readHelps();
+  for (const id of ids) helps[id] = Math.min(MAX_HELPS, helps[id] + 1);
+  saveHelps(helps);
+  return helps;
+}
+
 /** L'ajuda que toca regalar un dia (va canviant). */
 export const giftOf = (day: string) => HELP_IDS[Math.abs(daysBetween('2026-01-01', day)) % HELP_IDS.length]!;
 

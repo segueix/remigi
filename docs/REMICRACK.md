@@ -583,7 +583,12 @@ al damunt (l'explicació, només per als lectors de pantalla).
 Cap ajuda gasta moviment ni fa córrer el que passa en acabar un moviment
 (compte enrere, camaleó, cinta…). Se'n tenen **2 de cada** en començar, se'n
 regala **una cada dia** la primera vegada que s'obre el camí (va canviant) i
-se'n guanya una cada vegada que es fa ★★★. Com a molt, 9 de cada.
+**cada nivell superat en dona tantes com estrelles** (★ una, ★★ dues, ★★★
+tres; `levelPrize`). Repetir un nivell ja fet només en dona per les estrelles
+noves (de ★ a ★★★, dues), perquè no es puguin acumular repetint-lo. Cada una
+és diferent: primer les que en tens menys (les que ja són al màxim, no), i
+amb empat, una tanda que gira amb el nivell. El resultat del nivell les
+mostra en cercles de colors («Has guanyat 3 ajudes»). Com a molt, 9 de cada.
 També se'n guanyen als cofres del camí.
 
 ## Cofres del camí
@@ -654,6 +659,11 @@ mai el cel) cap amunt.
 
 ### La finestra de nivell
 
+A la tauleta (des de 600 px d'amplada), la finestra pot ser tan alta com la
+pantalla (abans, com a molt 46 rem, i «Juga!» quedava tallat) i és més
+compacta; si la pantalla fa menys de 720 px d'alçada, es redueix sencera
+(`zoom`) perquè hi càpiga. Les quatre ajudes van en una sola fila.
+
 En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), d'arcade de nit:
 
 - El fons, la vora i la llum prenen el color del capítol (`--rc-nivell-accent`, el de
@@ -697,7 +707,7 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
 
 ## Columnes del camí (tauleta i ordinador)
 
-A partir de 768 px d'amplada (i 600 px d'alçada), el quadre petit de dalt a
+A partir de 768 px d'amplada (i 480 px d'alçada), el quadre petit de dalt a
 l'esquerra del camí es reparteix en dues columnes als costats (al mòbil no hi
 ha lloc: el camí ocupa tota l'amplada).
 
@@ -707,6 +717,8 @@ ha lloc: el camí ocupa tota l'amplada).
 - **Dreta, el camí**: fitxes de colors com les dels nivells: nivell i
   capítol, estrelles (de les que es podien guanyar fins ara), rècord, temps
   jugat i ratxa de nivells superats seguits (amb la millor, si és més alta).
+- Tot el de dins de les columnes es mida amb l'alçada de la pantalla: a les
+  tauletes apaïsades baixes són més petites però caben senceres.
 - El **temps jugat** només compta mentre es juga un nivell amb l'app a la
   vista (es va sumant cada 10 s). La **ratxa** creix amb cada nivell nou
   superat i torna a zero en perdre'n un; repetir nivells fets no la toca.

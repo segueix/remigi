@@ -166,6 +166,12 @@ test('arribar a les 3 estrelles acaba el nivell: al mig, només les estrelles i 
   await expect(final.getByRole('button')).toHaveCount(2);
   await expect(final.getByRole('button', { name: 'Torna a jugar' })).toBeVisible();
   await expect(final).not.toContainText('punts');
+  // ★★★: tres ajudes diferents, i es veuen al resultat.
+  const premi = final.getByRole('group', { name: 'Ajudes guanyades' });
+  await expect(premi).toContainText('Has guanyat 3 ajudes');
+  await expect(premi.locator('li')).toHaveCount(3);
+  const ajudes = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:ajudes') ?? '{}'));
+  expect(['martell', 'canvi', 'moviments', 'noves'].reduce((sum, id) => sum + (ajudes[id] ?? 0), 0)).toBeGreaterThanOrEqual(8 + 3);
   const seguent = final.getByRole('button', { name: /^Camí: nivell 2/ });
   await expect(seguent.locator('.rc-silueta')).toBeVisible();
   await seguent.click();
