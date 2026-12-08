@@ -12821,3 +12821,172 @@ button.amb-icona {
     animation: none;
   }
 }
+
+
+/* RemiCrack: el botó del mapa no es desplaça sota el dit en fer pointerdown.
+ * La regla global button:active reemplaçava translate(-50%, -50%). */
+.rc-node:active:not(:disabled) {
+  transform: translate(-50%, -50%);
+}
+.rc-node,
+.rc-mapa-jo-boto {
+  touch-action: manipulation;
+}
+.rc-mapa-jo-boto {
+  position: absolute;
+  left: -24px;
+  bottom: 26px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.rc-mapa-jo-boto:active:not(:disabled) {
+  transform: none;
+}
+.rc-mapa-jo-boto .rc-mapa-jo-cara {
+  left: 7px;
+  bottom: 4px;
+  pointer-events: none;
+}
+.rc-mapa-jo-boto:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Safata d'ajudes: quatre fitxes, com el mateix joc. Sense filtres de fons
+ * ni animacions permanents: també ha de ser àgil en tauletes. */
+.rc-ajudes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.25rem, 1.5vw, 0.65rem);
+  margin: 0.3rem 0 0.2rem;
+  padding: 0.4rem 0.35rem 0.5rem;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--rc-safata, #252536) 86%, #fff);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.3);
+}
+.rc-ajuda-boto,
+.rc-mapa-ajuda {
+  --rc-ajuda-color: #b91c1c;
+  --rc-ajuda-fosc: #7f1d1d;
+  --rc-ajuda-clar: #ef4444;
+}
+[data-ajuda='canvi'] {
+  --rc-ajuda-color: #1d4ed8;
+  --rc-ajuda-fosc: #1e3a8a;
+  --rc-ajuda-clar: #3b82f6;
+}
+[data-ajuda='moviments'] {
+  --rc-ajuda-color: #15803d;
+  --rc-ajuda-fosc: #14532d;
+  --rc-ajuda-clar: #22c55e;
+}
+[data-ajuda='pista'] {
+  --rc-ajuda-color: #a16207;
+  --rc-ajuda-fosc: #854d0e;
+  --rc-ajuda-clar: #eab308;
+}
+.rc-ajudes .rc-ajuda-boto {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 0;
+  min-height: 3.9rem;
+  padding: 0.2rem 0.1rem 0.32rem;
+  border: 2px solid rgb(255 255 255 / 0.78);
+  border-radius: 0.68rem;
+  background: linear-gradient(160deg, var(--rc-ajuda-clar), var(--rc-ajuda-color) 75%);
+  color: #fff;
+  font-size: clamp(0.62rem, 2.4vw, 0.84rem);
+  font-weight: 850;
+  line-height: 1.1;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.27), 0 3px 0 var(--rc-ajuda-fosc);
+  backdrop-filter: none;
+}
+.rc-ajuda-emblema {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.rc-ajudes .rc-ajuda-emblema .icona {
+  width: 2rem;
+  height: 2rem;
+}
+.rc-ajuda-nom {
+  white-space: nowrap;
+}
+.rc-ajudes .rc-ajuda-quantes {
+  top: -0.22rem;
+  right: -0.16rem;
+  min-width: 1.28rem;
+  height: 1.28rem;
+  background: #fff5df;
+  border-color: var(--rc-ajuda-fosc);
+  color: #292524;
+  font-weight: 900;
+}
+.rc-ajudes .rc-ajuda-boto.activa {
+  border-color: #fef08a;
+  background: linear-gradient(160deg, var(--rc-ajuda-clar), var(--rc-ajuda-color));
+  color: #fff;
+  box-shadow: 0 0 0 2px #facc15, 0 3px 0 var(--rc-ajuda-fosc);
+}
+.rc-ajudes .rc-ajuda-boto:disabled {
+  opacity: 0.5;
+}
+.rc-ajudes .rc-ajuda-boto:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.rc-mapa-inventari {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.32rem;
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: 0.72rem;
+  background: rgb(25 37 29 / 0.85);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+}
+.rc-mapa-ajudes {
+  gap: 0.25rem;
+}
+.rc-mapa-ajudes .rc-mapa-ajuda {
+  display: inline-flex;
+  gap: 0.18rem;
+  padding: 0.16rem 0.3rem;
+  border: 1px solid rgb(255 255 255 / 0.65);
+  border-radius: 0.42rem;
+  background: var(--rc-ajuda-color);
+  box-shadow: 0 2px 0 var(--rc-ajuda-fosc);
+}
+.rc-mapa-ajudes .rc-mapa-ajuda .icona {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+.rc-mapa-marques {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: #fff5df;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rc-mapa-marques i {
+  color: #facc15;
+  font-style: normal;
+  font-size: 1rem;
+}

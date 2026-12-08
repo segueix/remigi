@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { TileColor } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
-import { BackIcon, GiftIcon, HammerIcon, MovesIcon, MusicIcon, SpeakerIcon, SwapIcon } from '../components/icons';
+import { BackIcon, GiftIcon, MusicIcon, SpeakerIcon } from '../components/icons';
+import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { ELEMENTS, debutsAt, type ElementId } from '../remicrack/elements';
 import { ElementSample } from './RemiCrackPeces';
-import { LEVELS_PER_DAY, type Helps } from '../remicrack/desat';
+import { HELP_IDS, LEVELS_PER_DAY, type Helps } from '../remicrack/desat';
 import {
   MID,
   SPACING,
@@ -183,6 +184,7 @@ interface Props {
   onGiftSeen(): void;
   /** Les estrelles de cada nivell fet. */
   stars: Record<number, number>;
+  record?: number;
   /** Acabes de superar un nivell: les estrelles hi surten i el personatge camina fins al següent. */
   celebrate: { level: number; stars: number } | null;
   sound: boolean;
@@ -205,7 +207,7 @@ interface Props {
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
-export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, celebrate, sound, onToggleSound, music = null, onToggleMusic, onElement, onPlay, onHome, onLocked, now }: Props) {
+export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, celebrate, sound, onToggleSound, music = null, onToggleMusic, onElement, onPlay, onHome, onLocked, now }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
@@ -279,6 +281,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, c
   const levels: number[] = [];
   for (let l = (first - 1) * CHAPTER_LENGTH + 1; l <= last * CHAPTER_LENGTH; l++) levels.push(l);
   const avatar = nodePos(avatarAt);
+  const totalStars = useMemo(() => Object.values(stars).reduce((sum, n) => sum + n, 0), [stars]);
   // La tanca dels nivells que encara no s'han obert: entre l'últim obert i el següent.
   const gateY = (nodePos(open).y + nodePos(open + 1).y) / 2;
   const gateShown = open < last * CHAPTER_LENGTH;
@@ -424,8 +427,10 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, c
             </>
           )}
           {/* El jugador. */}
-          <div className="rc-mapa-jo" style={{ left: px(avatar.x), top: py(avatar.y) }} aria-hidden="true">
-            <span className="rc-mapa-jo-cara">{christmas && <i className="rc-barret" />}</span>
+          <div className="rc-mapa-jo" style={{ left: px(avatar.x), top: py(avatar.y) }}>
+            <button type="button" className="rc-mapa-jo-boto" aria-label={`Juga des del personatge: nivell ${reach}`} onClick={() => tap(reach)}>
+              <span className="rc-mapa-jo-cara" aria-hidden="true">{christmas && <i className="rc-barret" />}</span>
+            </button>
           </div>
         </div>
       </div>
@@ -445,20 +450,20 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, c
               </button>
             )}
           </div>
-          <p className="rc-mapa-ajudes" aria-label={`Ajudes: ${helps.martell} martells, ${helps.canvi} intercanvis lliures, ${helps.moviments} de +3 moviments`}>
-            <span>
-              <HammerIcon />
-              {helps.martell}
-            </span>
-            <span>
-              <SwapIcon />
-              {helps.canvi}
-            </span>
-            <span>
-              <MovesIcon />
-              {helps.moviments}
-            </span>
-          </p>
+          <div className="rc-mapa-inventari" role="group" aria-label="Progrés i ajudes acumulades">
+            <p className="rc-mapa-ajudes">
+              {HELP_IDS.map((id) => (
+                <span key={id} className="rc-mapa-ajuda" data-ajuda={id} aria-label={`${HELP_INFO[id].name}: ${helps[id]}`} title={HELP_INFO[id].name}>
+                  <RemiCrackHelpIcon id={id} />
+                  <b>{helps[id]}</b>
+                </span>
+              ))}
+            </p>
+            <p className="rc-mapa-marques">
+              <span aria-label={`${totalStars} estrelles acumulades`}><i aria-hidden="true">★</i> {totalStars}</span>
+              <span>Rècord <b>{record.toLocaleString('ca')}</b></span>
+            </p>
+          </div>
         </div>
         <RemiCrackLogo />
       </header>

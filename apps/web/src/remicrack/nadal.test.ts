@@ -122,7 +122,7 @@ describe('ajudes', () => {
     const above = g[2]![3]!;
     const result = hammer(g, { row: 3, col: 3 }, createRng(1), { help: 0 });
     expect(result.used).toBe(true);
-    expect(result.steps[0]!.label).toBe('Martell!');
+    expect(result.steps[0]!.label).toBe('Fitxa fora!');
     expect(result.steps[0]!.events).toContain('martell');
     expect(result.steps[0]!.grid[3]![3]!.id).toBe(above.id);
   });

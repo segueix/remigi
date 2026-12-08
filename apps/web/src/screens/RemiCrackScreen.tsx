@@ -2,18 +2,13 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackIcon,
   FlameIcon,
-  HammerIcon,
   HelpIcon,
-  HintIcon,
   LeafIcon,
-  MovesIcon,
   NextIcon,
   ReplayIcon,
   ResetIcon,
   SpeakerIcon,
   MusicIcon,
-  StatsIcon,
-  SwapIcon,
 } from '../components/icons';
 import { holdUpdates } from '../pwa/updates';
 import {
@@ -86,12 +81,8 @@ import { sceneFor } from '../remicrack/fons';
 import { RemiCrackFons } from './RemiCrackFons';
 import { ELEMENT_SFX, playElements, setSoundOn, sfx, sfxMore, soundOn, stopAll } from '../remicrack/so';
 
-/** Les ajudes: nom, què fan i la icona. */
-const HELP_INFO: Record<HelpId, { name: string; text: string; icon: React.ReactNode }> = {
-  martell: { name: 'Martell', text: 'Toca la peça que vols treure', icon: <HammerIcon /> },
-  canvi: { name: 'Intercanvi lliure', text: 'Toca dues peces veïnes: es canvien encara que no combinin', icon: <SwapIcon /> },
-  moviments: { name: `+${EXTRA_MOVES} moviments`, text: '', icon: <MovesIcon /> },
-};
+import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
+
 interface Props {
   onHome(): void;
 }
@@ -338,15 +329,6 @@ function clearTimeline(step: ClearStep, mask: Mask) {
   }
   const total = clearing.size ? Math.max(0, ...clearing.values()) + (step.star ? STAR_EXPLODE_MS : EXPLODE_MS) : 0;
   return { clearing, rays, total, starAt };
-}
-
-function Dada({ label: name, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rc-dada">
-      <span>{name}</span>
-      <strong>{typeof value === 'number' ? fmt(value) : value}</strong>
-    </div>
-  );
 }
 
 /** La silueta d'una forma, en petit (a l'entrada del nivell i al botó per continuar). */
@@ -1057,6 +1039,7 @@ export function RemiCrackScreen({ onHome }: Props) {
           current={progress.level}
           open={openLevels(progress.level, new Date())}
           stars={levelStars}
+          record={progress.best}
           celebrate={celebrate}
           helps={helps}
           gift={gift ? HELP_INFO[gift].name : null}
@@ -1373,7 +1356,7 @@ export function RemiCrackScreen({ onHome }: Props) {
                 <EstrellesFinal stars={s.phase === 'won' ? stars : 0} />
                 {s.phase === 'won' && won && (
                   <p className="rc-final-premi">
-                    {HELP_INFO[won].icon}
+                    <RemiCrackHelpIcon id={won} />
                     Has guanyat una ajuda: {HELP_INFO[won].name}
                   </p>
                 )}
@@ -1411,19 +1394,19 @@ export function RemiCrackScreen({ onHome }: Props) {
                 <h4>Ajudes</h4>
                 <ul className="rc-ajudes-llista">
                   <li>
-                    <HammerIcon />
+                    <RemiCrackHelpIcon id="martell" />
                     <span>
-                      <strong>Martell</strong> treu la peça que toquis (la fitxa sencera, encara que tingui gel o cadena). No gasta moviment.
+                      <strong>Fitxa fora</strong> treu la peça que toquis (la fitxa sencera, encara que tingui gel o cadena). No gasta moviment.
                     </span>
                   </li>
                   <li>
-                    <SwapIcon />
+                    <RemiCrackHelpIcon id="canvi" />
                     <span>
                       <strong>Intercanvi lliure</strong>: canvia dues peces veïnes encara que no combinin. No gasta moviment.
                     </span>
                   </li>
                   <li>
-                    <MovesIcon />
+                    <RemiCrackHelpIcon id="moviments" />
                     <span>
                       <strong>+{EXTRA_MOVES} moviments</strong> per a aquest nivell.
                     </span>
@@ -1482,7 +1465,7 @@ export function RemiCrackScreen({ onHome }: Props) {
 
         {s.tool && (
           <p className="rc-eina-avis" role="status">
-            {HELP_INFO[s.tool].icon}
+            <RemiCrackHelpIcon id={s.tool} />
             {HELP_INFO[s.tool].text}
           </p>
         )}
@@ -1492,44 +1475,28 @@ export function RemiCrackScreen({ onHome }: Props) {
               key={id}
               type="button"
               className={s.tool === id ? 'rc-ajuda-boto activa' : 'rc-ajuda-boto'}
+              data-ajuda={id}
               aria-label={`${HELP_INFO[id].name} (${helps[id] === 1 ? 'en queda 1' : `en queden ${helps[id]}`})`}
               aria-pressed={id === 'moviments' ? undefined : s.tool === id}
               disabled={s.phase !== 'playing' || (helps[id] <= 0 && s.tool !== id)}
               onClick={() => pickHelp(id)}
             >
-              {HELP_INFO[id].icon}
-              <span className="rc-ajuda-nom">{id === 'moviments' ? `+${EXTRA_MOVES}` : HELP_INFO[id].name.split(' ')[0]}</span>
+              <span className="rc-ajuda-emblema"><RemiCrackHelpIcon id={id} /></span>
+              <span className="rc-ajuda-nom">{HELP_INFO[id].short}</span>
               <span className="rc-ajuda-quantes">{helps[id]}</span>
             </button>
           ))}
-        </div>
-        <div className="rc-peu">
-          <details className="rc-detalls">
-            <summary>
-              <StatsIcon />
-              Dades
-            </summary>
-            <div className="rc-estadistiques">
-              <Dada label="Línies" value={s.stats.lines} />
-              <Dada label="Daus esclatats" value={s.stats.dice} />
-              <Dada label="Cadena màx." value={`×${Math.max(1, s.stats.maxChain)}`} />
-              <Dada label="Millor jugada" value={s.stats.bestMove} />
-              <Dada label="Peces" value={s.stats.pieces} />
-              <Dada label="Rècord" value={Math.max(progress.best, s.score)} />
-            </div>
-          </details>
           <button
             type="button"
-            className="rc-pista"
+            className="rc-ajuda-boto rc-pista"
+            data-ajuda="pista"
             onClick={askHint}
+            aria-label={s.levelHints === 0 ? 'Sense pistes' : s.hintsLeft > 0 ? `Pista (${s.hintsLeft === 1 ? 'en queda 1' : `en queden ${s.hintsLeft}`})` : 'No queden pistes'}
             disabled={s.phase !== 'playing' || s.hintsLeft <= 0 || s.hint !== null}
           >
-            {s.levelHints > 0 && s.hintsLeft > 0 && <HintIcon />}
-            {s.levelHints === 0
-              ? 'Sense pistes'
-              : s.hintsLeft > 0
-                ? `Pista (${s.hintsLeft === 1 ? 'en queda 1' : `en queden ${s.hintsLeft}`})`
-                : 'No queden pistes'}
+            <span className="rc-ajuda-emblema"><RemiCrackHelpIcon id="pista" /></span>
+            <span className="rc-ajuda-nom">Pista</span>
+            <span className="rc-ajuda-quantes">{s.hintsLeft}</span>
           </button>
         </div>
       </div>
