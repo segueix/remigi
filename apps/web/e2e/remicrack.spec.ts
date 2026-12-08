@@ -300,6 +300,7 @@ test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el 
   await expect(preview.locator('.rcn-numero')).toContainText('5');
   await expect(preview.getByRole('list', { name: 'Punts per a cada estrella' }).getByRole('listitem')).toHaveCount(3);
   await expect(preview.locator('.rcn-juga')).toHaveCSS('background-image', /rgb\(196, 181, 253\)/);
+  await expect(preview.locator('.rcn-juga svg')).toHaveCount(0);
   await expect(page.locator('.rc-mapa-terra').first()).toBeAttached();
   await expect(page.locator('.remicrack-cel')).toHaveCount(0);
   await preview.getByRole('button', { name: 'Tanca', exact: true }).click();

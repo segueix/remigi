@@ -1,4 +1,4 @@
-import { FlameIcon, LeafIcon, NextIcon } from '../components/icons';
+import { FlameIcon, LeafIcon } from '../components/icons';
 import { HELP_IDS, type Helps } from '../remicrack/desat';
 import type { ElementId } from '../remicrack/elements';
 import { chapterName, type Layout } from '../remicrack/nivells';
@@ -147,7 +147,6 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
       </div>
       <button type="button" className="rcn-juga" aria-label={info.paused ? 'Continua' : 'Juga'} onClick={onPlay}>
         <span>{info.paused ? 'Continua' : 'Juga!'}</span>
-        <NextIcon />
       </button>
       {info.paused && (
         <button type="button" className="rcn-reinici" onClick={onRestart}>

@@ -4659,7 +4659,7 @@ l'escriptori i al mòbil; la resta de proves de navegador, en verd.
 - [x] Nova finestra (`screens/RemiCrackNivell.tsx`): sol de raigs, número gros, tauler amb la forma,
       objectiu i moviments, punts de cada estrella, elements i ajudes. Substitueix l'anterior.
 - [x] El fons, la vora i la llum (també a la targeta d'un element) prenen el color del capítol; el botó
-      «Juga!» és lila clar.
+      «Juga!» és lila clar, sense fletxa.
 - [x] Documentat a `docs/REMICRACK.md`.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test`, `npm run build` i `e2e/remicrack.spec.ts`
