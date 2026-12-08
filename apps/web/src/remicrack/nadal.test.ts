@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  POINTS,
   SIZE,
   canHammer,
+  fullMask,
+  removedValue,
+  renewTiles,
+  scoringMoves,
   clearSet,
   createRng,
   emptyGrid,
@@ -19,6 +24,8 @@ import { createLevelBoard, levelLayout } from './nivells';
 import { emptyCells } from './remicrack';
 import {
   LEVELS_AT_START,
+  LEVELS_PER_DAY,
+  DAYS_KEY,
   START_HELPS,
   dailyGift,
   daysBetween,
@@ -114,9 +121,53 @@ describe('l’estrella de Nadal', () => {
     // Cap estrella nova: només n'hi ha una per partida.
     expect(result.grid.flat().some((p) => p?.kind === 'estrella')).toBe(false);
   });
+
+  it('les fitxes que esborra valen ×5, tot sumat, a més dels punts de la jugada', () => {
+    const g = quietGrid();
+    g[0]![0] = t('red', 3);
+    g[0]![1] = t('blue', 3);
+    g[1]![2] = t('black', 3);
+    g[0]![2] = t('orange', 6);
+    g[0]![6] = star();
+    const before = playMove(g, { row: 0, col: 2 }, { row: 1, col: 2 }, createRng(9), { help: 0 });
+    const step = before.steps[0]!;
+    // El valor de les fitxes del tauler just abans d'esclatar (amb l'intercanvi fet).
+    const swappedGrid = g.map((row) => [...row]);
+    [swappedGrid[0]![2], swappedGrid[1]![2]] = [swappedGrid[1]![2]!, swappedGrid[0]![2]!];
+    const value = removedValue(swappedGrid, step.removed);
+    expect(value).toBeGreaterThan(SIZE * SIZE);
+    expect(step.points).toBeGreaterThanOrEqual(POINTS.starValue * value);
+    expect(step.label).toContain(`+${POINTS.starValue * value}`);
+  });
+
+  it('el valor de les fitxes: el número, el de sota la neu i el gel, i la cara dels daus', () => {
+    const g = emptyGrid();
+    g[0]![0] = t('red', 4);
+    g[0]![1] = { id: 'n', kind: 'neu', under: t('blue', 2) } as Piece;
+    g[0]![2] = { id: 'd', kind: 'die', face: 5 } as Piece;
+    g[0]![3] = { id: 'x', kind: 'bloc' };
+    expect(removedValue(g, [0, 1, 2, 3].map((col) => ({ row: 0, col })))).toBe(11);
+  });
 });
 
 describe('ajudes', () => {
+  it('«Fitxes noves» torna a sortejar les fitxes normals i deixa el gel, les especials, els daus i els obstacles', () => {
+    const g = quietGrid();
+    g[2]![2] = { ...t('red', 2), guard: 'gel' } as Piece;
+    g[3]![3] = bulb('blue');
+    g[4]![4] = { id: 'd', kind: 'die', face: 3 } as Piece;
+    g[5]![5] = { id: 'x', kind: 'bloc' };
+    g[6]![6] = { id: 'n', kind: 'neu', under: t('black', 1) } as Piece;
+    const next = renewTiles(g, createRng(4), { help: 0, numbers: 5, mask: fullMask() })!;
+    expect(next).not.toBeNull();
+    for (const [r, c] of [[2, 2], [3, 3], [4, 4], [5, 5], [6, 6]] as const) expect(next[r]![c]).toEqual(g[r]![c]);
+    expect(findMatches(next)).toEqual([]);
+    expect(scoringMoves(next).length).toBeGreaterThan(0);
+    const changed = next.flat().filter((p, i) => p?.id !== g.flat()[i]?.id).length;
+    expect(changed).toBe(SIZE * SIZE - 5);
+    for (const p of next.flat()) if (p?.kind === 'tile' && !p.special) expect(p.value).toBeLessThanOrEqual(5);
+  });
+
   it('el martell treu una peça sense gastar moviment i les de sobre cauen', () => {
     const g = quietGrid();
     const above = g[2]![3]!;
@@ -213,17 +264,27 @@ describe('nivells oberts, ajudes i presentacions', () => {
     vi.stubGlobal('localStorage', fakeStorage());
   });
 
-  it('10 nivells de sortida i 10 de nous cada dia', () => {
+  it('10 nivells de sortida i 5 de nous cada dia', () => {
+    expect(LEVELS_PER_DAY).toBe(5);
     expect(openLevels(1, new Date(2026, 11, 7, 10))).toBe(LEVELS_AT_START);
     expect(openLevels(1, new Date(2026, 11, 7, 23, 59))).toBe(10);
-    expect(openLevels(5, new Date(2026, 11, 8, 0, 1))).toBe(20);
-    expect(openLevels(5, new Date(2026, 11, 10, 9))).toBe(40);
+    expect(openLevels(5, new Date(2026, 11, 8, 0, 1))).toBe(15);
+    expect(openLevels(5, new Date(2026, 11, 10, 9))).toBe(25);
     expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1);
   });
 
   it('qui ja jugava conserva els nivells que tenia', () => {
-    expect(openLevels(34, new Date(2026, 11, 7))).toBe(40);
-    expect(openLevels(34, new Date(2026, 11, 8))).toBe(50);
+    expect(openLevels(34, new Date(2026, 11, 7))).toBe(35);
+    expect(openLevels(34, new Date(2026, 11, 8))).toBe(40);
+  });
+
+  it('en passar de 10 a 5 nivells per dia, no es perd cap nivell obert', () => {
+    // Registre d'abans (sense `perDay`): va començar fa dos dies amb 10, avui en tenia 30.
+    localStorage.setItem(DAYS_KEY, JSON.stringify({ start: '2026-12-06', base: 10 }));
+    expect(openLevels(27, new Date(2026, 11, 8, 12))).toBe(30);
+    expect(openLevels(27, new Date(2026, 11, 8, 23))).toBe(30);
+    expect(openLevels(27, new Date(2026, 11, 9, 8))).toBe(35);
+    expect(JSON.parse(localStorage.getItem(DAYS_KEY)!)).toEqual({ start: '2026-12-08', base: 30, perDay: 5 });
   });
 
   it('les ajudes: dues de cada per començar, es gasten i es guanyen', () => {

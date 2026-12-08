@@ -8,6 +8,7 @@ export const HELP_INFO = {
   martell: { name: 'Fitxa fora', short: 'Fitxa fora', text: 'Toca la peça que vols treure' },
   canvi: { name: 'Intercanvi lliure', short: 'Intercanvi', text: 'Toca dues peces veïnes: es canvien encara que no combinin' },
   moviments: { name: `+${EXTRA_MOVES} moviments`, short: 'Moviments', text: '' },
+  noves: { name: 'Fitxes noves', short: 'Noves', text: '' },
 } satisfies Record<HelpId, { name: string; short: string; text: string }>;
 
 export function RemiCrackHelpIcon({ id }: { id: HelpId | 'pista' }) {
@@ -29,6 +30,17 @@ export function RemiCrackHelpIcon({ id }: { id: HelpId | 'pista' }) {
           <text x="8" y="17" textAnchor="middle" fill="#b91c1c" fontSize="11" fontWeight="900">3</text>
           <text x="24" y="21" textAnchor="middle" fill="#1d4ed8" fontSize="11" fontWeight="900">4</text>
           <path d="M16 4h11l-3-3m-8 27H5l3 3" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : id === 'noves' ? (
+        <>
+          {/* Fitxes noves: les fitxes es tornen a sortejar (la fletxa que gira). */}
+          <rect x="2.5" y="7" width="12" height="17" rx="2.5" fill="#fff5df" stroke="#6d28d9" strokeWidth="1.4" transform="rotate(-10 8.5 15.5)" />
+          <rect x="15" y="3.5" width="12" height="17" rx="2.5" fill="#fff5df" stroke="#6d28d9" strokeWidth="1.4" transform="rotate(8 21 12)" />
+          <text x="8.5" y="19.5" textAnchor="middle" fill="#b91c1c" fontSize="10" fontWeight="900" transform="rotate(-10 8.5 15.5)">1</text>
+          <text x="21" y="16" textAnchor="middle" fill="#1d4ed8" fontSize="10" fontWeight="900" transform="rotate(8 21 12)">3</text>
+          <circle cx="21" cy="24" r="7" fill="#7c3aed" stroke="#fff5df" strokeWidth="1.5" />
+          <path d="M24.2 22.2a3.6 3.6 0 1 0 .3 3" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M25 19.6v3h-3" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </>
       ) : (
         <>

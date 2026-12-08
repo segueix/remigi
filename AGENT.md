@@ -4688,3 +4688,62 @@ l'escriptori i al mòbil; la resta de proves de navegador, en verd.
       mà tres cops cada hora (:17, :37, :47), sense paràmetres: s'executa en mode prova i no escriu res.
       No s'ha tocat; s'ha d'aturar on estigui configurat, o passar-hi `prova=false` si cal.
 
+### RemiCrack: fitxes de l'1 al 5 o de l'1 al 4, i daus dins del rang ✅ Feta (2026-12-08)
+
+- [x] Cap forma no va de l'1 al 6: el quadrat, l'octàgon i el cercle (nivells 1–3, on costava trobar
+      combinacions) i el rellotge passen a 1–5; la resta es queda a 1–5 o 1–4. Criteri: 1–5 si amb 1–5 hi ha
+      almenys 9 jugades a l'inici de mitjana; si no, 1–4 (300 inicis per forma).
+- [x] Els daus tenen tantes cares com números té el tauler (`faces`; del 5 o del 4 passen a l'1), també els
+      que surten de la font, del cofre i els trucats. Els daus de partides desades d'abans continuen amb sis.
+- [x] Factors de l'objectiu de cada forma recalculats amb 60 partides per forma i jugador automàtic.
+- [x] Documentat a `docs/REMICRACK.md`.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (proves noves: el dau de quatre cares, rang dels
+daus al tauler, desat amb `faces`), `npm run build`, `e2e/remicrack.spec.ts`; amb els factors nous, cada forma
+es passa entre el 62 % i el 88 % (sostre, sense ajuda), com la referència.
+
+**Problemes trobats**
+- [2026-12-08] Amb els daus de sis cares, en una forma de l'1 al 4 un dau amb el 6 no podia combinar amb cap
+  fitxa. En posar-los dins del rang, totes les formes fan més punts: els factors s'han hagut de refer tots.
+- [2026-12-08] El Vitest no mostra la sortida del calibratge si no s'executa amb `--silent=false --reporter=verbose`.
+
+### RemiCrack: 5 nivells nous cada dia i sense estrella no es passa ✅ Feta (2026-12-08)
+
+- [x] Cada dia s'obren 5 nivells nous (abans, 10); de sortida, 10. Qui ja jugava conserva els nivells que
+      ja tenia oberts (el registre de dies guarda `perDay`; els d'abans es comptaven de 10 en 10).
+- [x] El bàner de l'inici i la tanca del camí diuen «5 nivells nous» (`LEVELS_PER_DAY`).
+- [x] Només es passa de nivell amb una estrella com a mínim: ja era així (cal arribar a l'objectiu), però ara
+      `afterLevel` i el final de la partida ho comproven explícitament amb les estrelles.
+- [x] Documentat a `docs/REMICRACK.md`.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nadal.test.ts`: 5 per dia i el pas de 10 a 5
+sense perdre nivells; `nivells.test.ts`: sense estrella no es passa), `npm run build` i `e2e/remicrack.spec.ts`.
+
+**Problemes trobats**
+- [2026-12-08] Canviar només el número hauria tret nivells ja oberts a qui juga (de 10 en 10 a 5 en 5 des
+  del primer dia) i podia deixar-lo sense poder jugar el seu nivell — ara es conserven.
+- [2026-12-08] Una vegada, amb tres proves de navegador en paral·lel, dues proves del RemiCrack van fallar
+  per lentitud; soles i en dues execucions més de tota la bateria, passen.
+
+### RemiCrack: cofres al camí, ajuda «Fitxes noves», franja d'especials i estrella ×5 ✅ Feta (2026-12-08)
+
+- [x] Un cofre per cada 5 nivells, en un lloc del tram a l'atzar (reproduïble) i amb un dels cinc estils
+      vectorials (pirata, reial, «crack», fitxes, caramel), sense repetir el del tram d'abans.
+- [x] El cofre s'obre en superar el nivell d'abans, només una vegada, i després queda gris.
+- [x] En obrir-lo, damunt del camí, un tauler de 5×5 amb fitxes de l'1 al 3, sense especials ni daus, sense
+      combinacions fetes i amb 4 jugades com a mínim. 3 intents; cada trio o escala dona una ajuda a l'atzar.
+- [x] Ajuda nova «Fitxes noves» amb icona pròpia: torna a sortejar les fitxes normals que es poden moure.
+- [x] A dalt de la partida, una franja amb tots els tipus de fitxes especials (per Nadal, bombeta i estrella);
+      en tocar-ne una, s'explica.
+- [x] L'estrella de Nadal suma, a més, el valor de les fitxes que esborra ×5.
+- [x] Documentat a `docs/REMICRACK.md` («Cofres del camí», «Ajudes», «Pantalla i pistes», «Nadal»).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`cofres.test.ts`: posició i estil dels cofres,
+tauler, combinacions i premis, cofres oberts; `nadal.test.ts`: «Fitxes noves» i l'estrella ×5), `npm run build`
+i `e2e/remicrack.spec.ts` (cofre de punta a punta, franja, «Fitxes noves» i 5 botons a la safata).
+
+**Problemes trobats**
+- [2026-12-08] Després d'una combinació al cofre, les fitxes que cauen a vegades ja en formaven una altra i el
+  tauler es quedava amb forats: ara, en aquest cas, les noves entren al lloc de les que han esclatat.
+- [2026-12-08] La franja ocupa alçada: el càlcul de la mida de les caselles en reserva més (16,2 rem al mòbil,
+  19,8 rem a l'ordinador).

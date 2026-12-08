@@ -6,10 +6,12 @@ té una forma pròpia (vegeu *Nivells i formes*).
 
 ## Peces
 
-- **Fitxes** en els quatre colors, a l'atzar, de l'1 al N del nivell (6, 5 o 4
+- **Fitxes** en els quatre colors, a l'atzar, de l'1 al N del nivell (5 o 4
   segons la forma): fons del seu color amb relleu, número gran en blanc (el
   groc, vorejat de fosc) i el símbol petit del color a la cantonada.
-- **Daus** blancs amb punts liles grans i vora lila, sempre de sis cares (5 en
+- **Daus** blancs amb punts liles grans i vora lila, amb tantes cares com
+  números té el tauler (de l'1 al 5 o de l'1 al 4), perquè sempre puguin
+  combinar amb les fitxes (5 en
   començar al quadrat sencer, proporcionalment menys en formes petites i com a
   mínim 2; com a molt 8 alhora; un 4 % de les peces noves).
 
@@ -27,7 +29,8 @@ té una forma pròpia (vegeu *Nivells i formes*).
 4. **Construcció**: una escala i un trio que comparteixen casella esborren la
    fila i la columna (en creu) i les caselles veïnes de la figura.
 5. **Daus**: es mouen sempre (gasten un moviment encara que no combinin) i, a
-   cada moviment, la cara puja un número (del 6 passa a l'1). Dins d'una
+   cada moviment, la cara puja un número (de la més alta passa a l'1: del 5 o
+   del 4, segons el tauler; els daus de partides desades d'abans, del 6). Dins d'una
    combinació compten pel número de la cara i fan de qualsevol color.
 6. **Dos daus junts** (moure'n un damunt de l'altre): desapareixen i
    s'emporten a l'atzar tantes fitxes com sumen les cares.
@@ -73,40 +76,49 @@ mateixa mida en totes les formes.
 ### Rang de números i objectiu per forma
 
 Cada forma defineix de l'1 a quin número van les fitxes (les inicials i les
-que entren) i un factor de l'objectiu. El rang surt de les jugades possibles a
-l'inici (8–12 de mitjana; amb menys números, més jugades). El factor és la
-mediana de punts de la forma sense ajuda dividida per la del quadrat de 9×9
-amb què es va calibrar el grau (60 partides, dos jugadors automàtics,
-desembre del 2026):
+que entren; els daus tenen les mateixes cares) i un factor de l'objectiu. Hi ha
+dos rangs: **1–5** a les formes amb més combinacions i **1–4** a les que en
+tenen menys. El criteri: amb 1–5, almenys 9 jugades a l'inici de mitjana (300
+inicis per forma); si no, 1–4. El factor és la mediana de punts de la forma
+sense ajuda dividida per la del quadrat de 9×9 amb què es va calibrar el grau
+(60 partides, dos jugadors automàtics, desembre del 2026):
 
-| Forma | Números | Jugades a l'inici | Mediana sense ajuda | Factor |
+| Forma | Números | Jugades a l'inici (1–5 · 1–4) | Mediana sense ajuda | Factor |
 |---|---|---|---|---|
 | Quadrat 9×9 (referència) | 1–6 | 14,4 | 49.600 | ×1 |
-| Quadrat | 1–6 | 11,3 | 22.400 | ×0,45 |
-| Octàgon | 1–6 | 10,2 | 19.600 | ×0,4 |
-| Cercle | 1–6 | 8,3 | 14.000 | ×0,3 |
-| Piràmide | 1–5 | 8,6 | 14.900 | ×0,3 |
-| Rectangle | 1–5 | 9,6 | 20.800 | ×0,4 |
-| Rombe | 1–4 | 9,0 | 22.600 | ×0,45 |
-| Creu | 1–5 | 9,1 | 19.800 | ×0,4 |
-| Copa | 1–5 | 9,3 | 19.300 | ×0,4 |
-| Marc | 1–4 | 7,4 | 19.500 | ×0,4 |
-| Pont | 1–4 | 10,1 | 32.200 | ×0,65 |
-| Embut | 1–5 | 8,5 | 20.000 | ×0,4 |
-| Arc | 1–5 | 9,3 | 24.800 | ×0,5 |
-| Finestres | 1–4 | 6,8 | 27.100 | ×0,55 |
-| Te | 1–4 | 10,3 | 36.400 | ×0,75 |
-| Rellotge | 1–4 | 12,0 | 59.100 | ×1,2 |
-| Ziga-zaga | 1–4 | 8,2 | 11.600 | ×0,25 |
-| Escaire | 1–4 | 7,8 | 15.200 | ×0,3 |
-| Escala | 1–4 | 7,1 | 7.400 | ×0,15 |
+| Quadrat | 1–5 | 14,5 · 20,3 | 57.000 | ×1,15 |
+| Octàgon | 1–5 | 13,8 · 19,2 | 41.400 | ×0,85 |
+| Cercle | 1–5 | 10,9 · 14,9 | 23.800 | ×0,5 |
+| Piràmide | 1–5 | 9,1 · 12,9 | 16.700 | ×0,35 |
+| Rectangle | 1–5 | 10,1 · 13,9 | 24.500 | ×0,5 |
+| Rombe | 1–4 | 7,1 · 10,1 | 27.900 | ×0,55 |
+| Creu | 1–5 | 9,4 · 13,5 | 19.200 | ×0,4 |
+| Copa | 1–5 | 9,8 · 14,0 | 21.800 | ×0,45 |
+| Marc | 1–4 | 6,3 · 8,3 | 26.300 | ×0,55 |
+| Pont | 1–4 | 8,1 · 11,2 | 52.900 | ×1,05 |
+| Embut | 1–5 | 9,0 · 12,6 | 21.400 | ×0,45 |
+| Arc | 1–5 | 9,9 · 13,7 | 26.700 | ×0,55 |
+| Finestres | 1–4 | 5,5 · 7,5 | 39.400 | ×0,8 |
+| Te | 1–4 | 8,2 · 11,6 | 47.600 | ×0,95 |
+| Rellotge | 1–5 | 9,3 · 13,2 | 26.200 | ×0,55 |
+| Ziga-zaga | 1–4 | 6,7 · 8,9 | 13.500 | ×0,25 |
+| Escaire | 1–4 | 6,2 · 8,4 | 18.200 | ×0,35 |
+| Escala | 1–4 | 5,6 · 7,6 | 8.800 | ×0,2 |
+
+Abans (fins al desembre del 2026) el quadrat, l'octàgon i el cercle anaven de
+l'1 al 6 (11,3, 10,2 i 8,3 jugades a l'inici: costava trobar combinacions als
+tres primers nivells), el rellotge era de l'1 al 4 i els daus sempre tenien sis
+cares: en una forma de l'1 al 4, un dau amb el 6 no podia combinar amb cap
+fitxa. Amb els daus dins del rang, totes les formes fan més punts (el pont,
+de 32.200 a 52.900 de mediana), i els factors s'han tornat a calcular.
 
 Comprovació amb els factors (sostre, sense ajuda, 60 partides per forma i
-jugador): cada forma es passa entre el 83 % i el 100 % de les vegades (el
-9×9 de referència, el 92 %), i fa ★★★ entre el 52 % i el 75 %; abans del
-factor anaven del 0 % de l'escala al 95 % del rellotge. Cap bloqueig. Els
-jugadors automàtics no aprofiten les pistes ni l'ajuda discreta; el 75–80 %
-de victòries d'una persona el busca l'ajust adaptatiu (moviments i grau).
+jugador, desembre del 2026): cada forma es passa entre el 62 % i el 88 % de les
+vegades, com el 9×9 de referència (67–73 %), i fa ★★★ entre el 15 % i el 48 %;
+amb els factors d'abans, el rellotge es passava el 18 % de les vegades i el
+quadrat, el 100 %. Cap bloqueig. Els jugadors automàtics no aprofiten les
+pistes ni l'ajuda discreta; el 75–80 % de victòries d'una persona el busca
+l'ajust adaptatiu (moviments i grau).
 
 Les partides desades d'abans de les formes de 8×8 es reprenen amb la màscara
 desada (o el quadrat de 9×9 amb l'1–6 si no en tenien), amb el nivell, el
@@ -146,7 +158,8 @@ a més estrelles. El nivell s'acaba quan es gasten tots els moviments, o abans
 si s'arriba a les 3 estrelles (el doble de l'objectiu): llavors cada moviment
 que queda suma 100. Abans el nivell s'acabava de cop en arribar a l'objectiu,
 i no s'entenia per què. Estrelles: 1 a l'objectiu, 2 a
-1,5 vegades, 3 al doble. Cada partida genera un tauler nou a l'atzar (sense
+1,5 vegades, 3 al doble. **Sense cap estrella no es passa de nivell**: cal
+tornar-lo a jugar (`afterLevel` no avança si no hi ha almenys una estrella). Cada partida genera un tauler nou a l'atzar (sense
 combinacions fetes i amb jugades).
 
 ## Dificultat adaptativa
@@ -342,6 +355,10 @@ trucat) o en l'últim recurs d'un tauler sense jugades.
   una fletxa o un mirall): llavors esclata tot el tauler (les fitxes amb gel
   o cadena, senceres; les caixes, també; l'ou i el cofre perden un cop). Una
   bomba, les diagonals del comodí o la creu no la desperten.
+  A més dels punts de la jugada, l'estrella suma el **valor de totes les
+  fitxes que esborra, per 5** (`POINTS.starValue`, `removedValue`: el número
+  de cada fitxa, el de sota la neu i el glaç, la cara dels daus i 3 per
+  bombeta), després del multiplicador de cadena.
 - Calibratge (quadrat, grau 12, 40 partides per jugador), amb les bombetes
   en lloc dels daus: bombetes ×0,40 de punts (sense les cadenes dels daus es
   fan molts menys punts), estrella ×0,97, totes dues ×0,55. Factors de
@@ -449,6 +466,10 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   fins a ★★★, amb cada estrella al seu llindar real (50 %, 75 % i 100 % de la
   barra) i el valor a sota. A 360 px d'amplada es veuen alhora el tauler
   sencer, els moviments i l'objectiu.
+- A dalt de tot, una **franja amb tots els tipus de fitxes especials** (els
+  elements del grup «ajuda»: comodí, bomba, fletxa, llamp…; per Nadal, la
+  bombeta i l'estrella). En tocar-ne una, surt la targeta que l'explica. Si
+  no hi caben, la franja llisca de costat.
 - El tauler és una **safata** que ressegueix les caselles actives: una capa
   quieta sota les peces, amb escaquer, contorn clar i ombra (ombres
   encadenades, calculades una sola vegada).
@@ -536,8 +557,8 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 
 ## Ajudes
 
-Tres ajudes (`remigi:remicrack:ajudes`), a sota del tauler, amb les que
-queden en un globus:
+Quatre ajudes (`remigi:remicrack:ajudes`), a sota del tauler al costat de la
+pista, amb les que queden en un globus:
 
 - **Martell**: treu la peça que toquis (la fitxa sencera, encara que tingui
   gel o cadena; la caixa, l'ou i el cofre perden un cop). No pica el gerro,
@@ -546,20 +567,53 @@ queden en un globus:
 - **Intercanvi lliure**: dues peces veïnes que es poden moure canvien de lloc
   encara que no combinin (`freeSwap`).
 - **+3 moviments** per al nivell.
+- **Fitxes noves**: es tornen a sortejar totes les fitxes normals que es
+  poden moure (`renewTiles`), sense combinacions fetes i amb jugades. Es
+  queden on són les que no es poden moure, el gel, la cadena, la tapada, la
+  neu i el glaç, les fitxes especials, els daus i els obstacles. Icona: dues
+  fitxes (1 i 3) i una fletxa rodona lila.
 
 Cap ajuda gasta moviment ni fa córrer el que passa en acabar un moviment
 (compte enrere, camaleó, cinta…). Se'n tenen **2 de cada** en començar, se'n
 regala **una cada dia** la primera vegada que s'obre el camí (va canviant) i
 se'n guanya una cada vegada que es fa ★★★. Com a molt, 9 de cada.
+També se'n guanyen als cofres del camí.
+
+## Cofres del camí
+
+`remicrack/cofres.ts`, `RemiCrackCofre.tsx`, `RemiCrackCofreArt.ts`.
+
+- Un cofre per cada tram de **5 nivells** (els nivells nous de cada dia), en
+  un lloc del tram triat a l'atzar però sempre el mateix: entre el nivell
+  `after` (del primer al quart del tram) i el següent (`chestOf`). Al mapa,
+  al costat del camí cap al mig; si allà hi ha els elements nous d'algun
+  dels dos nivells, a l'altre costat.
+- Cinc estils, dibuixats en vector: el del pirata, el reial, el «crack», el
+  de fitxes i el de caramel. A l'atzar, sense repetir el del tram d'abans.
+- Estats: **tancat** (una mica apagat; en tocar-lo tremola i diu a quin nivell
+  s'obre), **ple** quan ja s'ha superat el nivell d'abans (salta i brilla) i
+  **gastat**, gris, un cop obert. Només s'obre **una vegada**: queda marcat en
+  obrir-lo (`remigi:remicrack:cofres`), encara que es tanqui l'app a mig fer.
+- En obrir-lo surt, damunt del camí, un **tauler de 5×5** amb fitxes de l'1 al
+  3 dels quatre colors, sense fitxes especials ni daus, sense cap combinació
+  feta i amb **4 jugades que combinen** com a mínim (`createChestBoard`).
+- Hi ha **3 intents** (`CHEST_TRIES`): cada intercanvi de dues fitxes veïnes
+  en gasta un. Si fa un trio o una escala de tres, la combinació esclata,
+  n'entren de noves (sense combinacions fetes) i es guanya **una ajuda a
+  l'atzar** de les quatre, també «Fitxes noves» (`chestPrize`). Si no combina,
+  les fitxes tremolen i l'intent es perd. No es pot tancar fins a gastar els
+  intents; llavors «Recull els premis».
 
 ## Nivells de cada dia
 
-De sortida hi ha **10 nivells** oberts i cada dia se n'obren **10 més**
-(`openLevels`, `remigi:remicrack:dies`: el dia que es va començar i els
-nivells oberts aquell dia). Qui ja jugava conserva els que tenia, arrodonits
-a la desena de dalt. Al camí, una tanca («Demà, 10 nivells nous», amb el
-temps que falta fins a mitjanit) separa els oberts dels de demà, que queden
-enfosquits; si ja s'han superat tots, el botó diu «Torna demà».
+De sortida hi ha **10 nivells** oberts i cada dia se n'obren **5 més**
+(`openLevels`, `remigi:remicrack:dies`: el dia que es va començar, els
+nivells oberts aquell dia i els nivells de cada dia). Qui ja jugava conserva
+els que tenia, arrodonits al múltiple de 5 de dalt. Fins al desembre del 2026
+se n'obrien 10 cada dia: en canviar, es conserven els que ja eren oberts i els
+5 diaris compten des d'aquell dia. Al camí, una tanca («Demà, 5 nivells nous»,
+amb el temps que falta fins a mitjanit) separa els oberts dels de demà, que
+queden enfosquits; si ja s'han superat tots, el botó diu «Torna demà».
 
 ## El camí dels nivells
 
@@ -634,9 +688,10 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
 - `remigi:remicrack:estrelles`: les estrelles de cada nivell superat (la
   millor vegada), per al camí.
 - `remigi:remicrack:musica`: si sona la nadala (`no` si s'ha silenciat).
-- `remigi:remicrack:dies`, `remigi:remicrack:ajudes` i
-  `remigi:remicrack:vistos`: els nivells oberts, les ajudes i el regal del
-  dia, i els elements ja presentats. «Començar de zero» també els esborra.
+- `remigi:remicrack:dies`, `remigi:remicrack:ajudes`,
+  `remigi:remicrack:vistos` i `remigi:remicrack:cofres`: els nivells oberts,
+  les ajudes i el regal del dia, els elements ja presentats i els cofres ja
+  oberts. «Començar de zero» també els esborra.
 - `remigi:remicrack:partida`: la partida a mitges (es reprèn en pausa), amb la
   màscara (files de «1» i «0»), el rang de números, el nivell, la família, el
   nom, la versió del generador i les caselles especials (daurades, portals,
