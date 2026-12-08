@@ -102,8 +102,8 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   // El dau roda (un cub en 3D) fins a la casella veïna (o, si la veïna també és un dau, xoquen).
   await expect.poll(() => page.evaluate(() => (window as unknown as { rodat?: boolean }).rodat)).toBe(true);
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', String(abans - 1));
-  // Les quatre ajudes es mantenen accessibles a la safata, sense desplegable de dades.
-  await expect(page.getByRole('group', { name: 'Ajudes', exact: true }).getByRole('button')).toHaveCount(4);
+  // Les quatre ajudes i la pista es mantenen accessibles a la safata, sense desplegable de dades.
+  await expect(page.getByRole('group', { name: 'Ajudes', exact: true }).getByRole('button')).toHaveCount(5);
   await expect(page.locator('[data-moviments]')).toBeVisible();
 
   // L'app es tanca i es torna a obrir: la partida es reprèn.
@@ -388,9 +388,114 @@ test('ajudes: +3 moviments, el martell i l’intercanvi lliure no gasten movimen
   await expect(page.getByRole('button', { name: 'Intercanvi lliure (en queda 1)' })).toBeEnabled({ timeout: 30000 });
   await expect(moviments).toHaveAttribute('data-moviments', '23');
 
+  // «Fitxes noves»: les fitxes normals es tornen a sortejar, sense gastar moviment.
+  const abans = await page.locator('.remicrack-cel').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')).join('|'));
+  await page.getByRole('button', { name: 'Fitxes noves (en queden 2)' }).click();
+  await expect(page.getByRole('button', { name: 'Fitxes noves (en queda 1)' })).toBeVisible();
+  await expect
+    .poll(() => page.locator('.remicrack-cel').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')).join('|')))
+    .not.toBe(abans);
+  await expect(moviments).toHaveAttribute('data-moviments', '23');
+
   // Les ajudes es desen.
   const desades = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:ajudes') ?? 'null'));
-  expect(desades).toMatchObject({ martell: 1, canvi: 1, moviments: 1 });
+  expect(desades).toMatchObject({ martell: 1, canvi: 1, moviments: 1, noves: 1 });
+});
+
+test('franja: a dalt de la partida hi ha tots els tipus de fitxes especials, i en tocar-ne una s’explica', async ({ page }) => {
+  await page.goto('./');
+  await obre(page);
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  const franja = page.getByRole('group', { name: 'Fitxes especials' });
+  await expect(franja).toBeVisible();
+  await expect(franja.getByRole('button', { name: 'Comodí: com funciona' })).toBeVisible();
+  await expect(franja.getByRole('button', { name: /Bomba: com funciona/ })).toBeVisible();
+  // Fora de Nadal, ni la bombeta ni l'estrella.
+  await expect(franja.getByRole('button', { name: /Estrella de Nadal/ })).toHaveCount(0);
+  await franja.getByRole('button', { name: 'Comodí: com funciona' }).click();
+  await expect(page.getByRole('dialog', { name: 'Comodí' })).toBeVisible();
+});
+
+test('cofres: un al camí cada 5 nivells; s’obre una vegada, el tauler de 5×5 dona ajudes i queda gris', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 9, fails: 0, level: 10, best: 0, recent: [] }));
+    localStorage.removeItem('remigi:remicrack:partida');
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  // Els dos primers trams ja s'han passat: els dos cofres es poden obrir; el del tram següent, encara no.
+  const plens = page.locator('.rc-mapa-cofre.rc-cofre-ple');
+  await expect(plens).toHaveCount(2);
+  await expect(page.locator('.rc-mapa-cofre.rc-cofre-tancat').first()).toHaveAttribute('aria-label', /s’obre en superar el nivell \d+/);
+  const nom = (await plens.first().getAttribute('aria-label'))!.replace(/: obre’l$/, '');
+  await plens.first().dispatchEvent('click');
+
+  const cofre = page.getByRole('dialog', { name: nom });
+  await expect(cofre).toBeVisible();
+  const cel = cofre.locator('.rc-cofre-cel');
+  await expect(cel).toHaveCount(25);
+  // Fitxes de l'1 al 3, sense especials.
+  for (const label of await cel.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!)))
+    expect(label).toMatch(/^[123] (vermell|blau|negre|groc)$/);
+  // No es pot tancar fins a gastar els intents.
+  await expect(cofre.getByRole('button', { name: 'Queden 3 intents' })).toBeDisabled();
+
+  // Tres intents: cada combinació, una ajuda.
+  for (let i = 0; i < 3; i++) {
+    await expect(cofre.getByRole('grid', { name: 'Tauler del cofre' })).toHaveAttribute('aria-busy', 'false');
+    // Una jugada que combina (trio: mateix número, colors diferents; escala: seguits del mateix color).
+    const jugada = await page.evaluate(() => {
+      type T = { v: number; c: string };
+      const g: T[][] = Array.from({ length: 5 }, () => []);
+      document.querySelectorAll<HTMLElement>('.rc-cofre-cel').forEach((b) => {
+        const [v, c] = b.getAttribute('aria-label')!.split(' ');
+        g[+b.dataset.fila!]![+b.dataset.col!] = { v: +v!, c: c! };
+      });
+      const fa = (t: T[]) =>
+        (t.every((x) => x.v === t[0]!.v) && new Set(t.map((x) => x.c)).size === 3) ||
+        (t.every((x) => x.c === t[0]!.c) && [1, -1].some((d) => t[1]!.v === t[0]!.v + d && t[2]!.v === t[0]!.v + 2 * d));
+      const combina = (m: T[][]) => {
+        for (let r = 0; r < 5; r++)
+          for (let c = 0; c < 5; c++) {
+            if (c <= 2 && fa([m[r]![c]!, m[r]![c + 1]!, m[r]![c + 2]!])) return true;
+            if (r <= 2 && fa([m[r]![c]!, m[r + 1]![c]!, m[r + 2]![c]!])) return true;
+          }
+        return false;
+      };
+      for (let r = 0; r < 5; r++)
+        for (let c = 0; c < 5; c++)
+          for (const [dr, dc] of [[0, 1], [1, 0]] as const) {
+            const r2 = r + dr;
+            const c2 = c + dc;
+            if (r2 > 4 || c2 > 4) continue;
+            const m = g.map((row) => [...row]);
+            [m[r]![c], m[r2]![c2]] = [m[r2]![c2]!, m[r]![c]!];
+            if (combina(m)) return [{ row: r, col: c }, { row: r2, col: c2 }];
+          }
+      throw new Error('Cap jugada');
+    });
+    await cel.and(page.locator(`[data-fila="${jugada[0].row}"][data-col="${jugada[0].col}"]`)).click();
+    await cel.and(page.locator(`[data-fila="${jugada[1].row}"][data-col="${jugada[1].col}"]`)).click();
+    await expect(cofre.locator('.rc-cofre-premi')).toHaveCount(i + 1);
+  }
+  const premis = await cofre.locator('.rc-cofre-premi').evaluateAll((els) => els.map((e) => e.getAttribute('data-ajuda')!));
+  await cofre.getByRole('button', { name: 'Recull els premis' }).click();
+  await expect(cofre).toHaveCount(0);
+
+  // Les ajudes guanyades es desen (de sortida, dues de cada).
+  const desades = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:ajudes') ?? 'null'));
+  const esperades: Record<string, number> = { martell: 2, canvi: 2, moviments: 2, noves: 2 };
+  for (const id of premis) esperades[id]! += 1;
+  expect(desades).toMatchObject(esperades);
+
+  // El cofre queda gris i no es torna a obrir, ni en tornar a entrar.
+  await expect(page.getByRole('button', { name: `${nom}, ja obert` })).toHaveClass(/rc-cofre-usat/);
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await expect(page.locator('.rc-mapa-cofre.rc-cofre-ple')).toHaveCount(1);
+  await page.getByRole('button', { name: `${nom}, ja obert` }).dispatchEvent('click');
+  await expect(page.getByRole('dialog', { name: nom })).toHaveCount(0);
 });
 
 test('nivells per dia: de sortida, 10; el nivell 11 s’obre l’endemà, i cada dia 5 més', async ({ page }) => {

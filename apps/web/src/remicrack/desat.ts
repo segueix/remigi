@@ -10,10 +10,12 @@ import { FAMILY_NUMBERS, maskToRows, rowsToMask, type Family } from './nivells';
 export const PROGRESS_KEY = 'remigi:remicrack';
 export const GAME_KEY = 'remigi:remicrack:partida';
 export const STARS_KEY = 'remigi:remicrack:estrelles';
-/** Quan es va començar a jugar i quants nivells hi havia oberts (n'entren 10 de nous cada dia). */
+/** Quan es va començar a jugar i quants nivells hi havia oberts (n'entren 5 de nous cada dia). */
 export const DAYS_KEY = 'remigi:remicrack:dies';
-/** Les ajudes que té el jugador (martell, intercanvi lliure, moviments) i el darrer regal del dia. */
+/** Les ajudes que té el jugador (martell, intercanvi lliure, moviments, fitxes noves) i el darrer regal del dia. */
 export const HELPS_KEY = 'remigi:remicrack:ajudes';
+/** Els cofres del camí ja oberts. */
+export const CHESTS_KEY = 'remigi:remicrack:cofres';
 /** Els elements que ja s'han presentat (la targeta «Element nou» només surt una vegada). */
 export const SEEN_KEY = 'remigi:remicrack:vistos';
 
@@ -81,8 +83,9 @@ export function openLevels(level: number, now: Date): number {
 
 /* ---------- Ajudes ---------- */
 
-export type HelpId = 'martell' | 'canvi' | 'moviments';
-export const HELP_IDS: readonly HelpId[] = ['martell', 'canvi', 'moviments'];
+/** Les ajudes: fitxa fora, intercanvi lliure, +3 moviments i fitxes noves (dels cofres del camí). */
+export type HelpId = 'martell' | 'canvi' | 'moviments' | 'noves';
+export const HELP_IDS: readonly HelpId[] = ['martell', 'canvi', 'moviments', 'noves'];
 export type Helps = Record<HelpId, number>;
 /** Les ajudes de sortida, el màxim de cada una i els moviments que dona «+3». */
 export const START_HELPS = 2;
@@ -92,7 +95,7 @@ export const EXTRA_MOVES = 3;
 export function readHelps(): Helps & { gift?: string } {
   const raw = readJson(HELPS_KEY) as Record<string, unknown> | null;
   const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(MAX_HELPS, v as number) : START_HELPS);
-  const out: Helps & { gift?: string } = { martell: n(raw?.martell), canvi: n(raw?.canvi), moviments: n(raw?.moviments) };
+  const out: Helps & { gift?: string } = { martell: n(raw?.martell), canvi: n(raw?.canvi), moviments: n(raw?.moviments), noves: n(raw?.noves) };
   if (typeof raw?.gift === 'string') out.gift = raw.gift;
   return out;
 }
@@ -132,6 +135,21 @@ export function dailyGift(now: Date): HelpId | null {
   if (!first) helps[id] = Math.min(MAX_HELPS, helps[id] + 1);
   saveHelps(helps);
   return first ? null : id;
+}
+
+/* ---------- Cofres del camí ---------- */
+
+/** Els cofres del camí ja oberts (pel número de tram, vegeu `cofres.ts`): cada un s'obre una sola vegada. */
+export function readOpenedChests(): Set<number> {
+  const raw = readJson(CHESTS_KEY);
+  return new Set(Array.isArray(raw) ? raw.filter((v): v is number => Number.isInteger(v) && v >= 0) : []);
+}
+
+export function markChestOpened(block: number): Set<number> {
+  const opened = readOpenedChests();
+  opened.add(block);
+  writeJson(CHESTS_KEY, [...opened].sort((a, b) => a - b));
+  return opened;
 }
 
 /* ---------- Elements ja presentats ---------- */
@@ -370,7 +388,7 @@ export function saveGame(game: SavedGame): void {
 /** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, estrelles, dies, ajudes, elements vistos, partida i so). */
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
   } catch {
     // Res.
   }

@@ -25,6 +25,7 @@ import {
   linked,
   moveKind,
   playMove,
+  renewTiles,
   scoringMoves,
   starsFor,
   swapped,
@@ -39,7 +40,7 @@ import {
   type Pos,
   type Rng,
 } from '../remicrack/remicrack';
-import { CHRISTMAS_ELEMENTS, ELEMENTS, dicedAsBulbs, isChristmasDate, spawnExtras, withCover, withSeason, type ElementId } from '../remicrack/elements';
+import { CHRISTMAS_ELEMENTS, ELEMENTS, ELEMENT_ORDER, dicedAsBulbs, isChristmasDate, spawnExtras, withCover, withSeason, type ElementId } from '../remicrack/elements';
 import { musicOn, setMusicOn, startCarol, stopCarol } from '../remicrack/nadala';
 import { afterLevel, levelParams, type Progress, type Rhythm } from '../remicrack/dificultat';
 import {
@@ -53,6 +54,8 @@ import {
   markSeen,
   openLevels,
   readHelps,
+  readOpenedChests,
+  markChestOpened,
   readProgress,
   readSeen,
   readStars,
@@ -66,9 +69,11 @@ import {
   type SavedGame,
 } from '../remicrack/desat';
 import { RemiCrackMapa } from './RemiCrackMapa';
+import { RemiCrackCofre } from './RemiCrackCofre';
+import type { Chest } from '../remicrack/cofres';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
 import { RemiCrackNivell } from './RemiCrackNivell';
-import { ElementCard, ElementList, PieceView, RollingDie, label } from './RemiCrackPeces';
+import { ElementCard, ElementList, ElementSample, PieceView, RollingDie, label } from './RemiCrackPeces';
 import {
   CHAPTER_LENGTH,
   GENERATOR_VERSION,
@@ -168,6 +173,11 @@ interface State {
 }
 
 const SWIPE_PX = 18;
+
+/** Les fitxes especials de la franja de dalt: les que ajuden; per Nadal (fins a l'1 de gener), només la bombeta i l'estrella. */
+function specialTiles(christmas: boolean): ElementId[] {
+  return christmas ? [...CHRISTMAS_ELEMENTS] : ELEMENT_ORDER.filter((id) => ELEMENTS[id].group === 'ajuda');
+}
 /** Quant dura l'intercanvi (i el dau que roda). */
 const SWAP_MS = 380;
 /** Quant parpelleja el motiu: el primer pas, i els de reacció en cadena. */
@@ -468,6 +478,9 @@ export function RemiCrackScreen({ onHome }: Props) {
   /** Les ajudes que té el jugador, i el regal del dia (si n'hi ha avui). */
   const [helps, setHelps] = useState(readHelps);
   const [gift, setGift] = useState<HelpId | null>(null);
+  /** Els cofres del camí ja oberts i el que s'està obrint ara. */
+  const [openedChests, setOpenedChests] = useState(readOpenedChests);
+  const [chest, setChest] = useState<Chest | null>(null);
   /** Els elements que ja s'han presentat, i la presentació oberta (en tocar un element). */
   const [seen, setSeen] = useState(readSeen);
   const [card, setCard] = useState<ElementId | null>(null);
@@ -782,6 +795,7 @@ export function RemiCrackScreen({ onHome }: Props) {
     setCelebrate(null);
     setHelps(readHelps());
     setSeen(readSeen());
+    setOpenedChests(readOpenedChests());
     prepare(1);
     setView('mapa');
   }, [prepare]);
@@ -890,11 +904,11 @@ export function RemiCrackScreen({ onHome }: Props) {
     render();
   };
 
-  /** Tria una ajuda: el martell i l'intercanvi esperen que toquis el tauler; +3 moviments, al moment. */
+  /** Tria una ajuda: el martell i l'intercanvi esperen que toquis el tauler; +3 moviments i fitxes noves, al moment. */
   const pickHelp = (id: HelpId) => {
     const c = state.current;
     if (c.phase !== 'playing') return;
-    if (id !== 'moviments' && c.tool === id) {
+    if ((id === 'martell' || id === 'canvi') && c.tool === id) {
       c.tool = null;
       c.selected = null;
       render();
@@ -913,6 +927,28 @@ export function RemiCrackScreen({ onHome }: Props) {
       render();
       later(() => {
         if (c.banner === `+${EXTRA_MOVES} moviments`) c.banner = null;
+        render();
+      }, 1400);
+      return;
+    }
+    if (id === 'noves') {
+      // Les fitxes normals que es poden moure es tornen a sortejar; la resta (gel, neu, fixes, especials) es queda.
+      const next = renewTiles(c.grid, c.rng, spawnOf(c));
+      if (!next) {
+        sfx.refuse();
+        return;
+      }
+      setHelps(spendHelp(id));
+      c.grid = next;
+      c.hint = null;
+      c.selected = null;
+      c.tool = null;
+      c.banner = 'Fitxes noves';
+      sfxMore.ajuda();
+      persist();
+      render();
+      later(() => {
+        if (c.banner === 'Fitxes noves') c.banner = null;
         render();
       }, 1400);
       return;
@@ -1107,7 +1143,14 @@ export function RemiCrackScreen({ onHome }: Props) {
           onPlay={openLevel}
           onHome={onHome}
           onLocked={() => sfx.refuse()}
+          openedChests={openedChests}
+          onChest={(c) => {
+            // Un cofre només s'obre una vegada: queda marcat en obrir-lo.
+            setOpenedChests(markChestOpened(c.block));
+            setChest(c);
+          }}
         />
+        {chest && <RemiCrackCofre chest={chest} onPrize={(id) => setHelps(gainHelp(id))} onClose={() => setChest(null)} />}
         {card && !preview && (
           <div className="remicrack-capa rc-capa-presentacio" role="dialog" aria-label={ELEMENTS[card].name} onClick={() => setCard(null)}>
             <div className="rc-targeta rc-targeta-presentacio" onClick={(e) => e.stopPropagation()}>
@@ -1169,6 +1212,14 @@ export function RemiCrackScreen({ onHome }: Props) {
       <RemiCrackFons level={s.layout.level} />
 
       <div className="rc-columna">
+        {/* A dalt de tot, tots els tipus de fitxes especials (per Nadal, la bombeta i l'estrella); en tocar-les, s'expliquen. */}
+        <div className="rc-especials" role="group" aria-label="Fitxes especials">
+          {specialTiles(christmas).map((id) => (
+            <button key={id} type="button" className="rc-especials-boto" aria-label={`${ELEMENTS[id].name}: com funciona`} title={ELEMENTS[id].name} onClick={() => setCard(id)}>
+              <ElementSample id={id} />
+            </button>
+          ))}
+        </div>
         <header className="rc-cap">
           <button type="button" className="rc-boto-rodo" aria-label="Camí" onClick={toMap}>
             <BackIcon />
@@ -1499,10 +1550,17 @@ export function RemiCrackScreen({ onHome }: Props) {
                       <strong>+{EXTRA_MOVES} moviments</strong> per a aquest nivell.
                     </span>
                   </li>
+                  <li>
+                    <RemiCrackHelpIcon id="noves" />
+                    <span>
+                      <strong>Fitxes noves</strong>: les fitxes normals que es poden moure es tornen a repartir. Les especials, els daus, el gel, la
+                      neu i les que no es poden moure es queden on són. No gasta moviment.
+                    </span>
+                  </li>
                 </ul>
                 <p className="small">
                   En comences amb dues de cada. Cada dia, en obrir el camí, te’n regalen una, i en guanyes una més cada
-                  vegada que fas ★★★.
+                  vegada que fas ★★★. També en surten dels cofres del camí.
                 </p>
                 {s.layout.elements.length > 0 && (
                   <>
@@ -1565,7 +1623,7 @@ export function RemiCrackScreen({ onHome }: Props) {
               className={s.tool === id ? 'rc-ajuda-boto activa' : 'rc-ajuda-boto'}
               data-ajuda={id}
               aria-label={`${HELP_INFO[id].name} (${helps[id] === 1 ? 'en queda 1' : `en queden ${helps[id]}`})`}
-              aria-pressed={id === 'moviments' ? undefined : s.tool === id}
+              aria-pressed={id === 'moviments' || id === 'noves' ? undefined : s.tool === id}
               disabled={s.phase !== 'playing' || (helps[id] <= 0 && s.tool !== id)}
               onClick={() => pickHelp(id)}
             >

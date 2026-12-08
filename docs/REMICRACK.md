@@ -355,6 +355,10 @@ trucat) o en l'últim recurs d'un tauler sense jugades.
   una fletxa o un mirall): llavors esclata tot el tauler (les fitxes amb gel
   o cadena, senceres; les caixes, també; l'ou i el cofre perden un cop). Una
   bomba, les diagonals del comodí o la creu no la desperten.
+  A més dels punts de la jugada, l'estrella suma el **valor de totes les
+  fitxes que esborra, per 5** (`POINTS.starValue`, `removedValue`: el número
+  de cada fitxa, el de sota la neu i el glaç, la cara dels daus i 3 per
+  bombeta), després del multiplicador de cadena.
 - Calibratge (quadrat, grau 12, 40 partides per jugador), amb les bombetes
   en lloc dels daus: bombetes ×0,40 de punts (sense les cadenes dels daus es
   fan molts menys punts), estrella ×0,97, totes dues ×0,55. Factors de
@@ -462,6 +466,10 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   fins a ★★★, amb cada estrella al seu llindar real (50 %, 75 % i 100 % de la
   barra) i el valor a sota. A 360 px d'amplada es veuen alhora el tauler
   sencer, els moviments i l'objectiu.
+- A dalt de tot, una **franja amb tots els tipus de fitxes especials** (els
+  elements del grup «ajuda»: comodí, bomba, fletxa, llamp…; per Nadal, la
+  bombeta i l'estrella). En tocar-ne una, surt la targeta que l'explica. Si
+  no hi caben, la franja llisca de costat.
 - El tauler és una **safata** que ressegueix les caselles actives: una capa
   quieta sota les peces, amb escaquer, contorn clar i ombra (ombres
   encadenades, calculades una sola vegada).
@@ -549,8 +557,8 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 
 ## Ajudes
 
-Tres ajudes (`remigi:remicrack:ajudes`), a sota del tauler, amb les que
-queden en un globus:
+Quatre ajudes (`remigi:remicrack:ajudes`), a sota del tauler al costat de la
+pista, amb les que queden en un globus:
 
 - **Martell**: treu la peça que toquis (la fitxa sencera, encara que tingui
   gel o cadena; la caixa, l'ou i el cofre perden un cop). No pica el gerro,
@@ -559,11 +567,42 @@ queden en un globus:
 - **Intercanvi lliure**: dues peces veïnes que es poden moure canvien de lloc
   encara que no combinin (`freeSwap`).
 - **+3 moviments** per al nivell.
+- **Fitxes noves**: es tornen a sortejar totes les fitxes normals que es
+  poden moure (`renewTiles`), sense combinacions fetes i amb jugades. Es
+  queden on són les que no es poden moure, el gel, la cadena, la tapada, la
+  neu i el glaç, les fitxes especials, els daus i els obstacles. Icona: dues
+  fitxes (1 i 3) i una fletxa rodona lila.
 
 Cap ajuda gasta moviment ni fa córrer el que passa en acabar un moviment
 (compte enrere, camaleó, cinta…). Se'n tenen **2 de cada** en començar, se'n
 regala **una cada dia** la primera vegada que s'obre el camí (va canviant) i
 se'n guanya una cada vegada que es fa ★★★. Com a molt, 9 de cada.
+També se'n guanyen als cofres del camí.
+
+## Cofres del camí
+
+`remicrack/cofres.ts`, `RemiCrackCofre.tsx`, `RemiCrackCofreArt.ts`.
+
+- Un cofre per cada tram de **5 nivells** (els nivells nous de cada dia), en
+  un lloc del tram triat a l'atzar però sempre el mateix: entre el nivell
+  `after` (del primer al quart del tram) i el següent (`chestOf`). Al mapa,
+  al costat del camí cap al mig; si allà hi ha els elements nous d'algun
+  dels dos nivells, a l'altre costat.
+- Cinc estils, dibuixats en vector: el del pirata, el reial, el «crack», el
+  de fitxes i el de caramel. A l'atzar, sense repetir el del tram d'abans.
+- Estats: **tancat** (una mica apagat; en tocar-lo tremola i diu a quin nivell
+  s'obre), **ple** quan ja s'ha superat el nivell d'abans (salta i brilla) i
+  **gastat**, gris, un cop obert. Només s'obre **una vegada**: queda marcat en
+  obrir-lo (`remigi:remicrack:cofres`), encara que es tanqui l'app a mig fer.
+- En obrir-lo surt, damunt del camí, un **tauler de 5×5** amb fitxes de l'1 al
+  3 dels quatre colors, sense fitxes especials ni daus, sense cap combinació
+  feta i amb **4 jugades que combinen** com a mínim (`createChestBoard`).
+- Hi ha **3 intents** (`CHEST_TRIES`): cada intercanvi de dues fitxes veïnes
+  en gasta un. Si fa un trio o una escala de tres, la combinació esclata,
+  n'entren de noves (sense combinacions fetes) i es guanya **una ajuda a
+  l'atzar** de les quatre, també «Fitxes noves» (`chestPrize`). Si no combina,
+  les fitxes tremolen i l'intent es perd. No es pot tancar fins a gastar els
+  intents; llavors «Recull els premis».
 
 ## Nivells de cada dia
 
@@ -649,9 +688,10 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
 - `remigi:remicrack:estrelles`: les estrelles de cada nivell superat (la
   millor vegada), per al camí.
 - `remigi:remicrack:musica`: si sona la nadala (`no` si s'ha silenciat).
-- `remigi:remicrack:dies`, `remigi:remicrack:ajudes` i
-  `remigi:remicrack:vistos`: els nivells oberts, les ajudes i el regal del
-  dia, i els elements ja presentats. «Començar de zero» també els esborra.
+- `remigi:remicrack:dies`, `remigi:remicrack:ajudes`,
+  `remigi:remicrack:vistos` i `remigi:remicrack:cofres`: els nivells oberts,
+  les ajudes i el regal del dia, els elements ja presentats i els cofres ja
+  oberts. «Començar de zero» també els esborra.
 - `remigi:remicrack:partida`: la partida a mitges (es reprèn en pausa), amb la
   màscara (files de «1» i «0»), el rang de números, el nivell, la família, el
   nom, la versió del generador i les caselles especials (daurades, portals,

@@ -4725,3 +4725,25 @@ sense perdre nivells; `nivells.test.ts`: sense estrella no es passa), `npm run b
 - [2026-12-08] Una vegada, amb tres proves de navegador en paral·lel, dues proves del RemiCrack van fallar
   per lentitud; soles i en dues execucions més de tota la bateria, passen.
 
+### RemiCrack: cofres al camí, ajuda «Fitxes noves», franja d'especials i estrella ×5 ✅ Feta (2026-12-08)
+
+- [x] Un cofre per cada 5 nivells, en un lloc del tram a l'atzar (reproduïble) i amb un dels cinc estils
+      vectorials (pirata, reial, «crack», fitxes, caramel), sense repetir el del tram d'abans.
+- [x] El cofre s'obre en superar el nivell d'abans, només una vegada, i després queda gris.
+- [x] En obrir-lo, damunt del camí, un tauler de 5×5 amb fitxes de l'1 al 3, sense especials ni daus, sense
+      combinacions fetes i amb 4 jugades com a mínim. 3 intents; cada trio o escala dona una ajuda a l'atzar.
+- [x] Ajuda nova «Fitxes noves» amb icona pròpia: torna a sortejar les fitxes normals que es poden moure.
+- [x] A dalt de la partida, una franja amb tots els tipus de fitxes especials (per Nadal, bombeta i estrella);
+      en tocar-ne una, s'explica.
+- [x] L'estrella de Nadal suma, a més, el valor de les fitxes que esborra ×5.
+- [x] Documentat a `docs/REMICRACK.md` («Cofres del camí», «Ajudes», «Pantalla i pistes», «Nadal»).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`cofres.test.ts`: posició i estil dels cofres,
+tauler, combinacions i premis, cofres oberts; `nadal.test.ts`: «Fitxes noves» i l'estrella ×5), `npm run build`
+i `e2e/remicrack.spec.ts` (cofre de punta a punta, franja, «Fitxes noves» i 5 botons a la safata).
+
+**Problemes trobats**
+- [2026-12-08] Després d'una combinació al cofre, les fitxes que cauen a vegades ja en formaven una altra i el
+  tauler es quedava amb forats: ara, en aquest cas, les noves entren al lloc de les que han esclatat.
+- [2026-12-08] La franja ocupa alçada: el càlcul de la mida de les caselles en reserva més (16,2 rem al mòbil,
+  19,8 rem a l'ordinador).

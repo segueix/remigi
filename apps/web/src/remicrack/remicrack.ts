@@ -353,6 +353,8 @@ export const POINTS = {
   construction: 150,
   /** Dos daus junts: la suma de les cares per aquest valor. */
   diceSum: 20,
+  /** L'estrella de Nadal: la suma dels valors de les fitxes que esborra, per aquest valor. */
+  starValue: 5,
   /** Cada moviment que sobra en passar el nivell. */
   spareMove: 100,
   /** Cada rajola bruta que es neteja. */
@@ -1270,6 +1272,8 @@ export function resolve(
     const { fallen, added } = settle(hits.grid, rng, ctx, chain);
     lastAdded = added;
     const multiplier = stepMultiplier(chain, set.lines.length) * factor;
+    // L'estrella de Nadal: a més, el valor de cada fitxa que esborra, per 5, tot sumat.
+    const starBonus = set.star ? POINTS.starValue * removedValue(current, hits.removed) : 0;
     steps.push({
       kind: 'match',
       removed: hits.removed,
@@ -1281,9 +1285,9 @@ export function resolve(
       construction: set.construction,
       chain,
       multiplier,
-      points: Math.round(base * multiplier),
+      points: Math.round(base * multiplier) + starBonus,
       ...(hits.moves ? { moves: hits.moves } : {}),
-      ...(set.star ? { label: 'Estrella de Nadal: esclata tot el tauler!', star: set.star } : {}),
+      ...(set.star ? { label: `Estrella de Nadal: tot el tauler, valor ×${POINTS.starValue} (+${starBonus})`, star: set.star } : {}),
       ...(events.size ? { events: [...events] } : {}),
       grid: cloneGrid(fallen),
       ...(ctx.cells ? { cells: cloneCells(ctx.cells) } : {}),
@@ -1438,6 +1442,8 @@ export interface BoardOptions {
   attempts?: number;
   /** Per Nadal: en lloc dels daus de l'inici, bombetes de l'arbre. */
   bulbs?: boolean;
+  /** Sense daus (el tauler del cofre del camí). */
+  dice?: boolean;
 }
 
 /** Els daus de l'inici: 5 al quadrat sencer, i proporcionalment menys en una forma més petita (com a mínim 2). */
@@ -1452,10 +1458,10 @@ export function startDice(mask?: Mask): number {
  */
 export function createBoard(rng: Rng, minMovesOrOptions: number | BoardOptions = 3): Grid {
   const opts = typeof minMovesOrOptions === 'number' ? { minMoves: minMovesOrOptions } : minMovesOrOptions;
-  const { mask, numbers = MAX_NUMBER, minMoves = 3, attempts = 500, bulbs = false } = opts;
+  const { mask, numbers = MAX_NUMBER, minMoves = 3, attempts = 500, bulbs = false, dice: withDice = true } = opts;
   const cells: Pos[] = [];
   for (let row = 0; row < SIZE; row++) for (let col = 0; col < SIZE; col++) if (isActive(mask, { row, col })) cells.push({ row, col });
-  const diceCount = Math.min(startDice(mask), cells.length);
+  const diceCount = withDice ? Math.min(startDice(mask), cells.length) : 0;
   for (let attempt = 0; attempt < attempts; attempt++) {
     const grid = emptyGrid();
     const dice = new Set<number>();
@@ -1469,6 +1475,52 @@ export function createBoard(rng: Rng, minMovesOrOptions: number | BoardOptions =
     if (findMatches(grid).length === 0 && scoringMoves(grid, mask).length >= minMoves) return grid;
   }
   throw new Error('No s’ha pogut generar el tauler');
+}
+
+/** La suma dels números de les peces esborrades: fitxes (també les de sota la neu o el glaç) i daus. */
+export function removedValue(grid: Grid, removed: readonly Pos[]): number {
+  let sum = 0;
+  for (const p of removed) {
+    const piece = grid[p.row]?.[p.col];
+    const tile = piece?.kind === 'neu' || piece?.kind === 'glac' ? piece.under : piece;
+    if (tile?.kind === 'tile' && tile.special !== 'bombeta') sum += tile.value;
+    else if (tile?.kind === 'tile') sum += BULB_VALUE;
+    else if (tile?.kind === 'die') sum += tile.face;
+  }
+  return sum;
+}
+
+/** Les fitxes que canvia l'ajuda «Fitxes noves»: les normals que es poden moure (no les especials, ni el gel, la cadena, la tapada, la neu o el glaç). */
+export function isRenewable(p: Piece | null | undefined, cell?: Cell | null): boolean {
+  return p?.kind === 'tile' && !p.special && !p.guard && !p.hidden && canSwap(p, cell);
+}
+
+/**
+ * L'ajuda «Fitxes noves»: les fitxes normals que es poden moure es tornen a
+ * sortejar (sense combinacions fetes i amb jugades). Les que no es poden moure,
+ * el gel i la neu, les especials, els daus i els obstacles es queden on són.
+ * No gasta moviment. Retorna el tauler nou, o `null` si no hi ha res a canviar.
+ */
+export function renewTiles(grid: Grid, rng: Rng, spawn: Spawn): Grid | null {
+  const numbers = spawn.numbers ?? MAX_NUMBER;
+  const spots: Pos[] = [];
+  for (let row = 0; row < SIZE; row++)
+    for (let col = 0; col < SIZE; col++) if (isActive(spawn.mask, { row, col }) && isRenewable(grid[row]![col], cellOf(spawn.cells, { row, col }))) spots.push({ row, col });
+  if (!spots.length) return null;
+  let best: Grid | null = null;
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const next = cloneGrid(grid);
+    for (const { row, col } of spots) {
+      for (let tries = 0; tries < 20; tries++) {
+        next[row]![col] = randomTile(rng, numbers);
+        if (!makesMatchAt(next, row, col)) break;
+      }
+    }
+    if (findMatches(next).length) continue;
+    best = next;
+    if (scoringMoves(next, spawn.mask, spawn.cells).length >= 3) return next;
+  }
+  return best;
 }
 
 /** La peça de (row, col) tanca una combinació amb les dues de l'esquerra o de dalt. */

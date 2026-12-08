@@ -6,6 +6,8 @@ import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { ELEMENTS, debutsAt, type ElementId } from '../remicrack/elements';
 import { ElementSample } from './RemiCrackPeces';
 import { RemiCrackInstal } from './RemiCrackInstal';
+import { CofreArt } from './RemiCrackCofre';
+import { CHEST_NAMES, chestReached, chestsBetween, type Chest } from '../remicrack/cofres';
 import { HELP_IDS, LEVELS_PER_DAY, type Helps } from '../remicrack/desat';
 import {
   MID,
@@ -199,6 +201,9 @@ interface Props {
   /** Tornar a l'inici del Remigi. Sense: a l'app RemiCrack instal·lada no hi ha cap inici on tornar. */
   onHome?(): void;
   onLocked?(): void;
+  /** Els cofres del camí ja oberts (pel tram) i què fer en tocar-ne un que es pot obrir. */
+  openedChests?: ReadonlySet<number>;
+  onChest?(chest: Chest): void;
   /** Per a les proves: una data fixa. */
   now?: Date;
 }
@@ -209,7 +214,7 @@ interface Props {
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
-export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, celebrate, sound, onToggleSound, music = null, onToggleMusic, onElement, onPlay, onHome, onLocked, now }: Props) {
+export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, celebrate, sound, onToggleSound, music = null, onToggleMusic, onElement, onPlay, onHome, onLocked, openedChests, onChest, now }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
@@ -217,6 +222,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
   const reach = Math.min(current, open);
   const [avatarAt, setAvatarAt] = useState(celebrate ? celebrate.level : reach);
   const [shake, setShake] = useState<number | null>(null);
+  const [shakeChest, setShakeChest] = useState<number | null>(null);
 
   useEffect(() => {
     const onResize = () => setWidth(window.innerWidth);
@@ -416,6 +422,44 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
                   </button>
                 ))}
               </div>
+            );
+          })}
+          {/* Els cofres: un cada 5 nivells, entre dos nivells; s'obren un cop superat el d'abans, només una vegada. */}
+          {chestsBetween(levels[0]!, levels[levels.length - 1]!).map((chest) => {
+            const a = nodePos(chest.after);
+            const b = nodePos(chest.after + 1);
+            const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+            // Al costat del camí, cap al mig del mapa (sempre a la vista); si allà hi ha els elements nous d'un dels
+            // dos nivells, a l'altre costat. Mai fora de la pantalla.
+            const inward = mid.x > MID ? -1 : 1;
+            const crowded = debutsAt(chest.after, clock).length > 0 || debutsAt(chest.after + 1, clock).length > 0;
+            const x = Math.min(x0 + vw - 40, Math.max(x0 + 40, mid.x + (crowded ? -inward : inward) * 62));
+            const used = openedChests?.has(chest.block) ?? false;
+            const reached = chestReached(chest, current);
+            const stateClass = used ? 'rc-cofre-usat' : reached ? 'rc-cofre-ple' : 'rc-cofre-tancat';
+            const name = CHEST_NAMES[chest.style];
+            return (
+              <button
+                key={`c${chest.block}`}
+                type="button"
+                className={`rc-mapa-cofre ${stateClass}${shakeChest === chest.block ? ' rc-tremola' : ''}`}
+                data-cofre={chest.style}
+                style={{ left: px(x), top: py(mid.y), width: 58 * Math.min(scale, 1.25) }}
+                aria-label={used ? `${name}, ja obert` : reached ? `${name}: obre’l` : `${name}, s’obre en superar el nivell ${chest.after}`}
+                aria-disabled={used || undefined}
+                onClick={() => {
+                  if (used) return;
+                  if (!reached) {
+                    setShakeChest(chest.block);
+                    onLocked?.();
+                    setTimeout(() => setShakeChest(null), 500);
+                    return;
+                  }
+                  onChest?.(chest);
+                }}
+              >
+                <CofreArt chest={chest} id={`cami-${chest.block}`} />
+              </button>
             );
           })}
           {/* Els nivells de demà: una tanca i el camí enboirat. */}
