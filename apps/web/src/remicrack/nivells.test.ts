@@ -75,7 +75,7 @@ describe('generació de nivells', () => {
     expect(first.family).toBe('quadrat');
     expect(maskSize(first.mask)).toBe(BOARD);
     expect(countActive(first.mask)).toBe(64);
-    expect(first.numbers).toBe(6);
+    expect(first.numbers).toBe(5);
     expect(Array.from({ length: 18 }, (_, i) => levelLayout(i + 1).family)).toEqual(SHAPE_ORDER);
     // La fila i la columna de més de la graella del motor no s'usen mai.
     for (let level = 1; level <= 60; level++) expect(maskSize(levelLayout(level).mask), `nivell ${level}`).toBe(BOARD);
@@ -220,8 +220,8 @@ describe('formes i regles', () => {
 });
 
 describe('rang de números', () => {
-  it('cada família té el seu rang (de l’1 al 4, 5 o 6) i s’aplica a les fitxes inicials i a les que entren', () => {
-    expect(new Set(Object.values(FAMILY_NUMBERS))).toEqual(new Set([4, 5, 6]));
+  it('cada família té el seu rang (de l’1 al 4 o al 5) i s’aplica a les fitxes i als daus, inicials i que entren', () => {
+    expect(new Set(Object.values(FAMILY_NUMBERS))).toEqual(new Set([4, 5]));
     const layout = levelLayout(10);
     expect(layout.numbers).toBe(4);
     const rng = createRng(77);
@@ -230,7 +230,10 @@ describe('rang de números', () => {
       for (const row of grid)
         for (const p of row) {
           if (p?.kind === 'tile') expect(p.value).toBeLessThanOrEqual(layout.numbers);
-          if (p?.kind === 'die') expect(p.face).toBeLessThanOrEqual(MAX_NUMBER);
+          if (p?.kind === 'die') {
+            expect(p.face).toBeLessThanOrEqual(layout.numbers);
+            expect(p.faces).toBe(layout.numbers);
+          }
         }
     };
     check(g);
@@ -335,6 +338,14 @@ describe('desat i represa', () => {
     const outOfRange = grid.map((row) => [...row]);
     outOfRange[0]![0] = t('red', 6);
     expect(parseGame(JSON.parse(JSON.stringify({ ...base, grid: outOfRange })))).toBeNull();
+    // Els daus: la cara ha de cabre a les seves cares; els desats d'abans (sense `faces`), sis.
+    const dice = grid.map((row) => [...row]);
+    dice[0]![0] = { id: 'dau', kind: 'die', face: 4, faces: 4 };
+    expect(parseGame(JSON.parse(JSON.stringify({ ...base, grid: dice })))).not.toBeNull();
+    dice[0]![0] = { id: 'dau', kind: 'die', face: 6 };
+    expect(parseGame(JSON.parse(JSON.stringify({ ...base, grid: dice })))).not.toBeNull();
+    dice[0]![0] = { id: 'dau', kind: 'die', face: 5, faces: 4 };
+    expect(parseGame(JSON.parse(JSON.stringify({ ...base, grid: dice })))).toBeNull();
   });
 
   it('repetir un nivell ja superat no canvia el nivell ni la dificultat (només el rècord)', () => {

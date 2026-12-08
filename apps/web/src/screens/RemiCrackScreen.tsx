@@ -12,7 +12,7 @@ import {
 } from '../components/icons';
 import { holdUpdates } from '../pwa/updates';
 import {
-  MAX_NUMBER,
+  facesOf,
   POINTS,
   SIZE,
   activeRuns,
@@ -601,7 +601,7 @@ export function RemiCrackScreen({ onHome }: Props) {
         const dx = b.col - a.col;
         const dy = b.row - a.row;
         // En l'intercanvi lliure el dau no roda: llisca.
-        const next = (p: Piece) => (p.kind === 'die' && kind !== 'lliure' ? { from: p.face, to: (p.face % MAX_NUMBER) + 1 } : undefined);
+        const next = (p: Piece) => (p.kind === 'die' && kind !== 'lliure' ? { from: p.face, to: (p.face % facesOf(p)) + 1 } : undefined);
         c.moving =
           kind === 'dice'
             ? new Map([

@@ -60,6 +60,11 @@ export interface DiePiece {
   id: string;
   kind: 'die';
   face: number;
+  /**
+   * Quantes cares té: les del rang de números del tauler (de l'1 a `faces`),
+   * de manera que sempre pot combinar amb les fitxes. Sense, 6 (`MAX_NUMBER`).
+   */
+  faces?: number;
   /** El dau trucat esborra sempre la fila i la columna, en creu. */
   trucat?: boolean;
 }
@@ -142,9 +147,20 @@ export function randomTile(rng: Rng, numbers = MAX_NUMBER): TilePiece {
   return { id: newId(rng), kind: 'tile', color: COLORS[pickInt(rng, COLORS.length)]!, value: 1 + pickInt(rng, numbers) };
 }
 
-export function randomDie(rng: Rng): DiePiece {
-  return { id: newId(rng), kind: 'die', face: 1 + pickInt(rng, MAX_NUMBER) };
+/** Un dau a l'atzar amb tantes cares com números té el tauler (`numbers`, de l'1 al 6). */
+export function randomDie(rng: Rng, numbers = MAX_NUMBER): DiePiece {
+  return dieWith(rng, 1 + pickInt(rng, numbers), numbers);
 }
+
+/** Un dau amb la cara `face`, de `numbers` cares. */
+export function dieWith(rng: Rng, face: number, numbers = MAX_NUMBER): DiePiece {
+  const die: DiePiece = { id: newId(rng), kind: 'die', face };
+  if (numbers < MAX_NUMBER) die.faces = numbers;
+  return die;
+}
+
+/** Quantes cares té un dau (els desats d'abans no ho diuen: 6). */
+export const facesOf = (die: DiePiece): number => die.faces ?? MAX_NUMBER;
 
 /* ---------- Graella ---------- */
 
@@ -765,7 +781,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
       }
     for (let k = 0; k < 2 && tiles.length; k++) {
       const [t] = tiles.splice(pickInt(rng, tiles.length), 1);
-      next[t!.row]![t!.col] = randomDie(rng);
+      next[t!.row]![t!.col] = randomDie(rng, numbers);
     }
   }
   return { grid: next, removed, bonus, moves, moss, events };
@@ -838,7 +854,7 @@ export interface Spawn {
   help: number;
   /** Probabilitat que surti un dau (per defecte, `DIE_CHANCE`; més alta després d'una cadena). */
   dieChance?: number;
-  /** Les fitxes van de l'1 a aquest número (per defecte, 6). Els daus sempre tenen sis cares. */
+  /** Les fitxes van de l'1 a aquest número (per defecte, 6). Els daus tenen tantes cares com números. */
   numbers?: number;
   /** Les caselles actives (per defecte, totes). */
   mask?: Mask;
@@ -863,7 +879,7 @@ const COUNTDOWN_START = 9;
 
 /** Una peça nova amb un element (la fitxa especial, el dau trucat, la caixa…). */
 export function elementPiece(kind: SpawnKind, rng: Rng, numbers: number): Piece {
-  if (kind === 'trucat') return { ...randomDie(rng), trucat: true };
+  if (kind === 'trucat') return { ...randomDie(rng, numbers), trucat: true };
   if (kind === 'caixa') return { id: newId(rng), kind: 'caixa', hp: 1 };
   if (kind === 'ou') return { id: newId(rng), kind: 'ou', hp: 2 };
   const tile = randomTile(rng, numbers);
@@ -882,7 +898,7 @@ export function elementPiece(kind: SpawnKind, rng: Rng, numbers: number): Piece 
 export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece {
   const numbers = spawn.numbers ?? MAX_NUMBER;
   if (nextRandom(rng) < (spawn.dieChance ?? DIE_CHANCE)) {
-    if (!spawn.bulbs && countDice(grid) < MAX_DICE) return randomDie(rng);
+    if (!spawn.bulbs && countDice(grid) < MAX_DICE) return randomDie(rng, numbers);
     if (spawn.bulbs && countBulbs(grid) < MAX_DICE) return elementPiece('bombeta', rng, numbers);
   }
   if (spawn.extras) {
@@ -937,7 +953,7 @@ export function swapped(grid: Grid, a: Pos, b: Pos): Grid {
   const pb = next[b.row]![b.col]!;
   next[a.row]![a.col] = pb;
   next[b.row]![b.col] = pa;
-  for (const p of [pa, pb]) if (p.kind === 'die') p.face = (p.face % MAX_NUMBER) + 1;
+  for (const p of [pa, pb]) if (p.kind === 'die') p.face = (p.face % facesOf(p)) + 1;
   return next;
 }
 
@@ -1094,7 +1110,7 @@ function endOfMove(grid: Grid, rng: Rng, ctx: Ctx): { step: ClearStep; added: Po
         changed = true;
         const p = next[row]![col];
         if (cell.n === 0 && p?.kind === 'tile' && !p.special && !p.guard && !p.hidden) {
-          next[row]![col] = { id: newId(rng), kind: 'die', face: p.value };
+          next[row]![col] = dieWith(rng, p.value, ctx.spawn.numbers ?? MAX_NUMBER);
           labels.push('La font fa un dau');
           events.add('font');
         }
@@ -1228,7 +1244,7 @@ export function resolve(
       if (guard > 150 && countDice(current) < MAX_DICE) {
         // Últim recurs (gairebé mai): un dau nou sempre dona joc.
         const p = lastAdded.find((q) => isActive(spawn.mask, q));
-        if (p) current[p.row]![p.col] = randomDie(rng);
+        if (p) current[p.row]![p.col] = randomDie(rng, spawn.numbers ?? MAX_NUMBER);
       }
       continue;
     }
@@ -1446,7 +1462,7 @@ export function createBoard(rng: Rng, minMovesOrOptions: number | BoardOptions =
     while (dice.size < diceCount) dice.add(pickInt(rng, cells.length));
     cells.forEach(({ row, col }, i) => {
       for (let tries = 0; tries < 30; tries++) {
-        grid[row]![col] = dice.has(i) && tries < 10 ? (bulbs ? elementPiece('bombeta', rng, numbers) : randomDie(rng)) : randomTile(rng, numbers);
+        grid[row]![col] = dice.has(i) && tries < 10 ? (bulbs ? elementPiece('bombeta', rng, numbers) : randomDie(rng, numbers)) : randomTile(rng, numbers);
         if (!makesMatchAt(grid, row, col)) break;
       }
     });

@@ -6,10 +6,12 @@ té una forma pròpia (vegeu *Nivells i formes*).
 
 ## Peces
 
-- **Fitxes** en els quatre colors, a l'atzar, de l'1 al N del nivell (6, 5 o 4
+- **Fitxes** en els quatre colors, a l'atzar, de l'1 al N del nivell (5 o 4
   segons la forma): fons del seu color amb relleu, número gran en blanc (el
   groc, vorejat de fosc) i el símbol petit del color a la cantonada.
-- **Daus** blancs amb punts liles grans i vora lila, sempre de sis cares (5 en
+- **Daus** blancs amb punts liles grans i vora lila, amb tantes cares com
+  números té el tauler (de l'1 al 5 o de l'1 al 4), perquè sempre puguin
+  combinar amb les fitxes (5 en
   començar al quadrat sencer, proporcionalment menys en formes petites i com a
   mínim 2; com a molt 8 alhora; un 4 % de les peces noves).
 
@@ -27,7 +29,8 @@ té una forma pròpia (vegeu *Nivells i formes*).
 4. **Construcció**: una escala i un trio que comparteixen casella esborren la
    fila i la columna (en creu) i les caselles veïnes de la figura.
 5. **Daus**: es mouen sempre (gasten un moviment encara que no combinin) i, a
-   cada moviment, la cara puja un número (del 6 passa a l'1). Dins d'una
+   cada moviment, la cara puja un número (de la més alta passa a l'1: del 5 o
+   del 4, segons el tauler; els daus de partides desades d'abans, del 6). Dins d'una
    combinació compten pel número de la cara i fan de qualsevol color.
 6. **Dos daus junts** (moure'n un damunt de l'altre): desapareixen i
    s'emporten a l'atzar tantes fitxes com sumen les cares.
@@ -73,40 +76,49 @@ mateixa mida en totes les formes.
 ### Rang de números i objectiu per forma
 
 Cada forma defineix de l'1 a quin número van les fitxes (les inicials i les
-que entren) i un factor de l'objectiu. El rang surt de les jugades possibles a
-l'inici (8–12 de mitjana; amb menys números, més jugades). El factor és la
-mediana de punts de la forma sense ajuda dividida per la del quadrat de 9×9
-amb què es va calibrar el grau (60 partides, dos jugadors automàtics,
-desembre del 2026):
+que entren; els daus tenen les mateixes cares) i un factor de l'objectiu. Hi ha
+dos rangs: **1–5** a les formes amb més combinacions i **1–4** a les que en
+tenen menys. El criteri: amb 1–5, almenys 9 jugades a l'inici de mitjana (300
+inicis per forma); si no, 1–4. El factor és la mediana de punts de la forma
+sense ajuda dividida per la del quadrat de 9×9 amb què es va calibrar el grau
+(60 partides, dos jugadors automàtics, desembre del 2026):
 
-| Forma | Números | Jugades a l'inici | Mediana sense ajuda | Factor |
+| Forma | Números | Jugades a l'inici (1–5 · 1–4) | Mediana sense ajuda | Factor |
 |---|---|---|---|---|
 | Quadrat 9×9 (referència) | 1–6 | 14,4 | 49.600 | ×1 |
-| Quadrat | 1–6 | 11,3 | 22.400 | ×0,45 |
-| Octàgon | 1–6 | 10,2 | 19.600 | ×0,4 |
-| Cercle | 1–6 | 8,3 | 14.000 | ×0,3 |
-| Piràmide | 1–5 | 8,6 | 14.900 | ×0,3 |
-| Rectangle | 1–5 | 9,6 | 20.800 | ×0,4 |
-| Rombe | 1–4 | 9,0 | 22.600 | ×0,45 |
-| Creu | 1–5 | 9,1 | 19.800 | ×0,4 |
-| Copa | 1–5 | 9,3 | 19.300 | ×0,4 |
-| Marc | 1–4 | 7,4 | 19.500 | ×0,4 |
-| Pont | 1–4 | 10,1 | 32.200 | ×0,65 |
-| Embut | 1–5 | 8,5 | 20.000 | ×0,4 |
-| Arc | 1–5 | 9,3 | 24.800 | ×0,5 |
-| Finestres | 1–4 | 6,8 | 27.100 | ×0,55 |
-| Te | 1–4 | 10,3 | 36.400 | ×0,75 |
-| Rellotge | 1–4 | 12,0 | 59.100 | ×1,2 |
-| Ziga-zaga | 1–4 | 8,2 | 11.600 | ×0,25 |
-| Escaire | 1–4 | 7,8 | 15.200 | ×0,3 |
-| Escala | 1–4 | 7,1 | 7.400 | ×0,15 |
+| Quadrat | 1–5 | 14,5 · 20,3 | 57.000 | ×1,15 |
+| Octàgon | 1–5 | 13,8 · 19,2 | 41.400 | ×0,85 |
+| Cercle | 1–5 | 10,9 · 14,9 | 23.800 | ×0,5 |
+| Piràmide | 1–5 | 9,1 · 12,9 | 16.700 | ×0,35 |
+| Rectangle | 1–5 | 10,1 · 13,9 | 24.500 | ×0,5 |
+| Rombe | 1–4 | 7,1 · 10,1 | 27.900 | ×0,55 |
+| Creu | 1–5 | 9,4 · 13,5 | 19.200 | ×0,4 |
+| Copa | 1–5 | 9,8 · 14,0 | 21.800 | ×0,45 |
+| Marc | 1–4 | 6,3 · 8,3 | 26.300 | ×0,55 |
+| Pont | 1–4 | 8,1 · 11,2 | 52.900 | ×1,05 |
+| Embut | 1–5 | 9,0 · 12,6 | 21.400 | ×0,45 |
+| Arc | 1–5 | 9,9 · 13,7 | 26.700 | ×0,55 |
+| Finestres | 1–4 | 5,5 · 7,5 | 39.400 | ×0,8 |
+| Te | 1–4 | 8,2 · 11,6 | 47.600 | ×0,95 |
+| Rellotge | 1–5 | 9,3 · 13,2 | 26.200 | ×0,55 |
+| Ziga-zaga | 1–4 | 6,7 · 8,9 | 13.500 | ×0,25 |
+| Escaire | 1–4 | 6,2 · 8,4 | 18.200 | ×0,35 |
+| Escala | 1–4 | 5,6 · 7,6 | 8.800 | ×0,2 |
+
+Abans (fins al desembre del 2026) el quadrat, l'octàgon i el cercle anaven de
+l'1 al 6 (11,3, 10,2 i 8,3 jugades a l'inici: costava trobar combinacions als
+tres primers nivells), el rellotge era de l'1 al 4 i els daus sempre tenien sis
+cares: en una forma de l'1 al 4, un dau amb el 6 no podia combinar amb cap
+fitxa. Amb els daus dins del rang, totes les formes fan més punts (el pont,
+de 32.200 a 52.900 de mediana), i els factors s'han tornat a calcular.
 
 Comprovació amb els factors (sostre, sense ajuda, 60 partides per forma i
-jugador): cada forma es passa entre el 83 % i el 100 % de les vegades (el
-9×9 de referència, el 92 %), i fa ★★★ entre el 52 % i el 75 %; abans del
-factor anaven del 0 % de l'escala al 95 % del rellotge. Cap bloqueig. Els
-jugadors automàtics no aprofiten les pistes ni l'ajuda discreta; el 75–80 %
-de victòries d'una persona el busca l'ajust adaptatiu (moviments i grau).
+jugador, desembre del 2026): cada forma es passa entre el 62 % i el 88 % de les
+vegades, com el 9×9 de referència (67–73 %), i fa ★★★ entre el 15 % i el 48 %;
+amb els factors d'abans, el rellotge es passava el 18 % de les vegades i el
+quadrat, el 100 %. Cap bloqueig. Els jugadors automàtics no aprofiten les
+pistes ni l'ajuda discreta; el 75–80 % de victòries d'una persona el busca
+l'ajust adaptatiu (moviments i grau).
 
 Les partides desades d'abans de les formes de 8×8 es reprenen amb la màscara
 desada (o el quadrat de 9×9 amb l'1–6 si no en tenien), amb el nivell, el

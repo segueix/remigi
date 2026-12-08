@@ -1,7 +1,7 @@
 /**
  * Calibratge de RemiCrack (lent: no s'executa amb `npm test`). Per executar-lo:
  *
- *     RC_CALIBRATGE=1 npx vitest run src/remicrack/calibratge.test.ts
+ *     RC_CALIBRATGE=1 npx vitest run src/remicrack/calibratge.test.ts --silent=false --reporter=verbose
  *
  * Escriu les taules per la sortida; els resultats es resumeixen a
  * `docs/REMICRACK.md`.

@@ -9,6 +9,7 @@ import {
   dieChanceAfter,
   createBoard,
   createRng,
+  randomDie,
   emptyGrid,
   findMatches,
   fullMask,
@@ -134,6 +135,22 @@ describe('moviments', () => {
     expect(['die', 'match']).toContain(moveKind(g, { row: 0, col: 0 }, { row: 0, col: 1 }));
     const after = swapped(g, { row: 0, col: 0 }, { row: 0, col: 1 });
     expect(after[0]![1]).toMatchObject({ kind: 'die', face: 1 }); // del 6 passa a l'1
+  });
+
+  it('el dau té tantes cares com números el tauler: en un de l’1 al 4, del 4 passa a l’1', () => {
+    const g = quietGrid();
+    g[0]![0] = { id: 'd4', kind: 'die', face: 4, faces: 4 };
+    const after = swapped(g, { row: 0, col: 0 }, { row: 0, col: 1 });
+    expect(after[0]![1]).toMatchObject({ kind: 'die', face: 1, faces: 4 });
+    const rng = createRng(5);
+    for (let i = 0; i < 200; i++) {
+      const die = randomDie(rng, 5);
+      expect(die.face).toBeGreaterThanOrEqual(1);
+      expect(die.face).toBeLessThanOrEqual(5);
+      expect(die.faces).toBe(5);
+    }
+    // Amb el rang sencer (de l’1 al 6), el dau no ho porta escrit.
+    expect(randomDie(rng).faces).toBeUndefined();
   });
 
   it('dos daus junts s’emporten tantes fitxes com sumen', () => {

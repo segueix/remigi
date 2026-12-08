@@ -54,9 +54,9 @@ export const CHAPTER_LENGTH = 10;
 
 /** Les 18 formes, en l'ordre dels nivells 1–18 (`#`, casella activa). */
 const SHAPES = {
-  quadrat: { name: 'El quadrat', numbers: 6, rows: ['########', '########', '########', '########', '########', '########', '########', '########'] },
-  octagon: { name: "L'octàgon", numbers: 6, rows: ['.######.', '########', '########', '########', '########', '########', '########', '.######.'] },
-  cercle: { name: 'El cercle', numbers: 6, rows: ['..####..', '.######.', '########', '########', '########', '########', '.######.', '..####..'] },
+  quadrat: { name: 'El quadrat', numbers: 5, rows: ['########', '########', '########', '########', '########', '########', '########', '########'] },
+  octagon: { name: "L'octàgon", numbers: 5, rows: ['.######.', '########', '########', '########', '########', '########', '########', '.######.'] },
+  cercle: { name: 'El cercle', numbers: 5, rows: ['..####..', '.######.', '########', '########', '########', '########', '.######.', '..####..'] },
   piramide: { name: 'La piràmide', numbers: 5, rows: ['...##...', '..####..', '..####..', '.######.', '.######.', '########', '########', '########'] },
   rectangle: { name: 'El rectangle', numbers: 5, rows: ['........', '########', '########', '########', '########', '########', '########', '........'] },
   rombe: { name: 'El rombe', numbers: 4, rows: ['...##...', '..####..', '.######.', '########', '########', '.######.', '..####..', '...##...'] },
@@ -68,7 +68,7 @@ const SHAPES = {
   arc: { name: "L'arc", numbers: 5, rows: ['########', '########', '########', '########', '###..###', '###..###', '###..###', '###..###'] },
   finestres: { name: 'Les finestres', numbers: 4, rows: ['########', '#..##..#', '#..##..#', '########', '########', '#..##..#', '#..##..#', '########'] },
   te: { name: 'La te', numbers: 4, rows: ['########', '########', '########', '..####..', '..####..', '..####..', '..####..', '..####..'] },
-  rellotge: { name: 'El rellotge', numbers: 4, rows: ['########', '########', '.######.', '..####..', '..####..', '.######.', '########', '########'] },
+  rellotge: { name: 'El rellotge', numbers: 5, rows: ['########', '########', '.######.', '..####..', '..####..', '.######.', '########', '########'] },
   ziga: { name: 'La ziga-zaga', numbers: 4, rows: ['....####', '....####', '....####', '########', '########', '####....', '####....', '####....'] },
   escaire: { name: "L'escaire", numbers: 4, rows: ['###.....', '###.....', '###.....', '###.....', '###.....', '########', '########', '########'] },
   escala: { name: "L'escala", numbers: 4, rows: ['###.....', '####....', '#####...', '.#####..', '..#####.', '...#####', '....####', '.....###'] },
@@ -81,8 +81,9 @@ export const SHAPE_ORDER = Object.keys(SHAPES) as Family[];
 
 /**
  * Quants números diferents tenen les fitxes de cada color en cada forma (de
- * l'1 a N): 6 a les obertes, 5 a les mitjanes i 4 a les estretes, perquè
- * sempre hi hagi jugades per triar. Calibratge: `calibratge.test.ts`.
+ * l'1 a N): 5 a les que tenen més jugades i 4 a les que en tenen menys (amb
+ * 1–5, almenys 9 jugades a l'inici de mitjana), perquè sempre hi hagi jugades
+ * per triar. Els daus tenen tantes cares com números. Calibratge: `calibratge.test.ts`.
  */
 export const FAMILY_NUMBERS = Object.fromEntries(SHAPE_ORDER.map((f) => [f, SHAPES[f].numbers])) as Record<Family, number>;
 

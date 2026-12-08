@@ -4688,3 +4688,22 @@ l'escriptori i al mòbil; la resta de proves de navegador, en verd.
       mà tres cops cada hora (:17, :37, :47), sense paràmetres: s'executa en mode prova i no escriu res.
       No s'ha tocat; s'ha d'aturar on estigui configurat, o passar-hi `prova=false` si cal.
 
+### RemiCrack: fitxes de l'1 al 5 o de l'1 al 4, i daus dins del rang ✅ Feta (2026-12-08)
+
+- [x] Cap forma no va de l'1 al 6: el quadrat, l'octàgon i el cercle (nivells 1–3, on costava trobar
+      combinacions) i el rellotge passen a 1–5; la resta es queda a 1–5 o 1–4. Criteri: 1–5 si amb 1–5 hi ha
+      almenys 9 jugades a l'inici de mitjana; si no, 1–4 (300 inicis per forma).
+- [x] Els daus tenen tantes cares com números té el tauler (`faces`; del 5 o del 4 passen a l'1), també els
+      que surten de la font, del cofre i els trucats. Els daus de partides desades d'abans continuen amb sis.
+- [x] Factors de l'objectiu de cada forma recalculats amb 60 partides per forma i jugador automàtic.
+- [x] Documentat a `docs/REMICRACK.md`.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (proves noves: el dau de quatre cares, rang dels
+daus al tauler, desat amb `faces`), `npm run build`, `e2e/remicrack.spec.ts`; amb els factors nous, cada forma
+es passa entre el 62 % i el 88 % (sostre, sense ajuda), com la referència.
+
+**Problemes trobats**
+- [2026-12-08] Amb els daus de sis cares, en una forma de l'1 al 4 un dau amb el 6 no podia combinar amb cap
+  fitxa. En posar-los dins del rang, totes les formes fan més punts: els factors s'han hagut de refer tots.
+- [2026-12-08] El Vitest no mostra la sortida del calibratge si no s'executa amb `--silent=false --reporter=verbose`.
+

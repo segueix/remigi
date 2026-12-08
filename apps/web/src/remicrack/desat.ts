@@ -251,8 +251,13 @@ function isPiece(value: unknown, numbers = MAX_NUMBER): value is Piece {
   const inRange = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= max;
   const optional = (v: unknown, ok: (x: unknown) => boolean) => v === undefined || ok(v);
   if (typeof p.id !== 'string') return false;
-  // Els daus sempre tenen sis cares; les fitxes, el rang del nivell.
-  if (p.kind === 'die') return inRange(p.face, MAX_NUMBER) && optional(p.trucat, (v) => typeof v === 'boolean');
+  // Els daus tenen tantes cares com el rang del nivell (`faces`; els desats d'abans, sis).
+  if (p.kind === 'die')
+    return (
+      optional(p.faces, (v) => inRange(v, MAX_NUMBER) && (v as number) >= 3) &&
+      inRange(p.face, (p.faces as number | undefined) ?? MAX_NUMBER) &&
+      optional(p.trucat, (v) => typeof v === 'boolean')
+    );
   if (OBSTACLES.includes(p.kind as string))
     return (
       optional(p.hp, (v) => inRange(v, 3)) &&
