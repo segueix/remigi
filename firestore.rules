@@ -125,13 +125,13 @@ service cloud.firestore {
     }
 
     // El progrés privat de RemiCrack de cada jugador: nivell (amb la
-    // dificultat i el rècord), ajudes acumulades, estrelles, cofres oberts i
-    // nivells oberts. Només el propi jugador el pot llegir, escriure o esborrar.
+    // dificultat i el rècord), ajudes acumulades, estrelles, cofres oberts,
+    // nivells oberts, temps jugat i ratxa. Només el propi jugador el pot llegir, escriure o esborrar.
     match /remicrack/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['version', 'progress', 'helps', 'stars', 'chests', 'open', 'day', 'changed', 'reset', 'at'])
+        && request.resource.data.keys().hasOnly(['version', 'progress', 'helps', 'stars', 'chests', 'open', 'day', 'marks', 'changed', 'reset', 'at'])
         && request.resource.data.version == 1
         && request.resource.data.progress is map
         && request.resource.data.progress.keys().hasOnly(['step', 'fails', 'level', 'best', 'recent'])
@@ -155,6 +155,12 @@ service cloud.firestore {
         && count(request.resource.data.open, 1000000)
         && request.resource.data.day is string
         && isDay(request.resource.data.day)
+        && request.resource.data.marks is map
+        && request.resource.data.marks.keys().hasOnly(['time', 'streak', 'best'])
+        && request.resource.data.marks.time is int
+        && request.resource.data.marks.time >= 0
+        && count(request.resource.data.marks.streak, 1000000)
+        && count(request.resource.data.marks.best, 1000000)
         && request.resource.data.changed is int
         && request.resource.data.reset is int
         && request.resource.data.at == request.time;

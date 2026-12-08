@@ -21,6 +21,8 @@ export const CHESTS_KEY = 'remigi:remicrack:cofres';
 export const SEEN_KEY = 'remigi:remicrack:vistos';
 /** Quan va canviar el progrés per darrer cop i quan es va començar de zero (per ajuntar-lo amb el del compte, `nuvol.ts`). */
 export const CLOUD_KEY = 'remigi:remicrack:nuvol';
+/** El temps jugat i la ratxa de nivells superats seguits (als costats del camí, a la tauleta i l'ordinador). */
+export const MARKS_KEY = 'remigi:remicrack:marques';
 
 function readJson(key: string): unknown {
   try {
@@ -155,6 +157,46 @@ export function markChestOpened(block: number): Set<number> {
   writeJson(CHESTS_KEY, [...opened].sort((a, b) => a - b));
   touch();
   return opened;
+}
+
+/* ---------- Temps jugat i ratxa ---------- */
+
+/** El temps jugat (ms, només mentre es juga un nivell), la ratxa de nivells superats seguits i la millor. */
+export interface Marks {
+  time: number;
+  streak: number;
+  best: number;
+}
+
+export function readMarks(): Marks {
+  const raw = readJson(MARKS_KEY) as Record<string, unknown> | null;
+  const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : 0);
+  const streak = n(raw?.streak);
+  return { time: n(raw?.time), streak, best: Math.max(streak, n(raw?.best)) };
+}
+
+/** El temps jugat per mostrar-lo: «0 min», «42 min», «6 h 42 min». */
+export function formatPlayTime(ms: number): string {
+  const minutes = Math.floor(Math.max(0, ms) / 60_000);
+  const h = Math.floor(minutes / 60);
+  return h > 0 ? `${h} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+/** Suma temps jugat (no compta com a canvi del progrés: no cal pujar-lo de seguida). */
+export function addPlayTime(ms: number): Marks {
+  const marks = readMarks();
+  if (ms > 0) marks.time += Math.round(ms);
+  writeJson(MARKS_KEY, marks);
+  return marks;
+}
+
+/** En acabar un nivell nou: superat, la ratxa creix; perdut, torna a zero. */
+export function recordStreak(won: boolean): Marks {
+  const marks = readMarks();
+  marks.streak = won ? marks.streak + 1 : 0;
+  marks.best = Math.max(marks.best, marks.streak);
+  writeJson(MARKS_KEY, marks);
+  return marks;
 }
 
 /* ---------- Elements ja presentats ---------- */
@@ -395,7 +437,7 @@ export function saveGame(game: SavedGame): void {
 /** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, estrelles, dies, ajudes, elements vistos, partida i so). */
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
   } catch {
     // Res.
   }
@@ -428,6 +470,7 @@ export function readCrackSave(now: Date): CrackSave {
     chests: [...readOpenedChests()].sort((a, b) => a - b),
     open: openLevels(progress.level, now),
     day: dayKey(now),
+    marks: readMarks(),
     ...readCloudMeta(),
   };
 }
@@ -439,6 +482,8 @@ export function writeCrackSave(save: CrackSave): void {
   writeJson(STARS_KEY, save.stars);
   writeJson(CHESTS_KEY, save.chests);
   writeJson(DAYS_KEY, { start: save.day, base: save.open, perDay: LEVELS_PER_DAY });
+  // El temps que s'hagi jugat mentre es llegia el compte no es perd.
+  writeJson(MARKS_KEY, { ...save.marks, time: Math.max(save.marks.time, readMarks().time) });
   writeJson(CLOUD_KEY, { changed: save.changed, reset: save.reset });
 }
 

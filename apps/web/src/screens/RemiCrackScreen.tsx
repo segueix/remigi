@@ -55,6 +55,9 @@ import {
   markSeen,
   openLevels,
   readHelps,
+  readMarks,
+  recordStreak,
+  addPlayTime,
   readOpenedChests,
   markChestOpened,
   readProgress,
@@ -493,6 +496,8 @@ export function RemiCrackScreen({ onHome }: Props) {
   const [gift, setGift] = useState<HelpId | null>(null);
   /** Els cofres del camí ja oberts i el que s'està obrint ara. */
   const [openedChests, setOpenedChests] = useState(readOpenedChests);
+  /** El temps jugat i la ratxa (als costats del camí, a la tauleta i l'ordinador). */
+  const [marks, setMarks] = useState(readMarks);
   const [chest, setChest] = useState<Chest | null>(null);
   /** Els elements que ja s'han presentat, i la presentació oberta (en tocar un element). */
   const [seen, setSeen] = useState(readSeen);
@@ -512,6 +517,7 @@ export function RemiCrackScreen({ onHome }: Props) {
     setHelps(readHelps());
     setLevelStars(readStars());
     setOpenedChests(readOpenedChests());
+    setMarks(readMarks());
   });
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const pointer = useRef<{ pos: Pos; x: number; y: number } | null>(null);
@@ -578,7 +584,10 @@ export function RemiCrackScreen({ onHome }: Props) {
       setHelps(gainHelp(id));
       setWon(id);
     } else setWon(null);
-    const next = afterLevel(readProgress(), won, c.score, c.level, starsFor(c.score, c.target));
+    const before = readProgress();
+    // La ratxa només compta els nivells nous (repetir-ne un de fet no la toca).
+    if (c.level >= before.level) setMarks(recordStreak(won));
+    const next = afterLevel(before, won, c.score, c.level, starsFor(c.score, c.target));
     saveProgress(next);
     setProgress(next);
   }, []);
@@ -822,6 +831,7 @@ export function RemiCrackScreen({ onHome }: Props) {
     setHelps(readHelps());
     setSeen(readSeen());
     setOpenedChests(readOpenedChests());
+    setMarks(readMarks());
     prepare(1);
     setView('mapa');
   }, [prepare]);
@@ -1061,6 +1071,34 @@ export function RemiCrackScreen({ onHome }: Props) {
     }
   }, [view, cloudReady]);
 
+  /*
+   * El temps jugat: només mentre es juga un nivell i l'app es veu. Es va
+   * sumant cada 10 s (un salt més llarg vol dir que el mòbil s'ha adormit).
+   */
+  const playing = view === 'joc' && (s.phase === 'playing' || s.phase === 'animating');
+  useEffect(() => {
+    if (!playing) return;
+    let last = Date.now();
+    const add = () => {
+      const now = Date.now();
+      const gap = now - last;
+      last = now;
+      if (document.visibilityState === 'visible' && gap > 0 && gap < 30_000) addPlayTime(gap);
+    };
+    const tick = setInterval(add, 10_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') add();
+      else last = Date.now();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(tick);
+      document.removeEventListener('visibilitychange', onVisibility);
+      add();
+      setMarks(readMarks());
+    };
+  }, [playing]);
+
   /* Mentre es juga, i a la pantalla final, una publicació nova no recarrega la pàgina. */
   const inGame = view === 'joc' && s.phase !== 'ready';
   useEffect(() => (inGame ? holdUpdates() : undefined), [inGame]);
@@ -1160,6 +1198,7 @@ export function RemiCrackScreen({ onHome }: Props) {
           open={openLevels(progress.level, new Date())}
           stars={levelStars}
           record={progress.best}
+          marks={marks}
           celebrate={celebrate}
           helps={helps}
           gift={gift ? HELP_INFO[gift].name : null}

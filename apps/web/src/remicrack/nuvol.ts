@@ -6,7 +6,7 @@
  * la pujada són a `cloud/remicrackSync.ts`.
  */
 import type { Progress } from './dificultat';
-import { HELP_IDS, LEVELS_PER_DAY, MAX_HELPS, daysBetween, type Helps } from './desat';
+import { HELP_IDS, LEVELS_PER_DAY, MAX_HELPS, daysBetween, type Helps, type Marks } from './desat';
 
 export interface CrackSave {
   progress: Progress;
@@ -18,6 +18,8 @@ export interface CrackSave {
   /** Els nivells oberts el dia `day` (n'entren 5 de nous cada dia). */
   open: number;
   day: string;
+  /** El temps jugat i la ratxa. */
+  marks: Marks;
   /** Quan va canviar per darrer cop (ms, rellotge de l'aparell que el va canviar). */
   changed: number;
   /** Quan es va començar de zero (ms; 0 si mai). */
@@ -44,6 +46,9 @@ export function parseCrackSave(raw: unknown): CrackSave | null {
   if (d.stars && typeof d.stars === 'object')
     for (const [k, v] of Object.entries(d.stars as Record<string, unknown>)) if (int(Number(k), 1) && int(v, 1, 3)) stars[Number(k)] = v;
   const chests = Array.isArray(d.chests) ? [...new Set(d.chests.filter((v): v is number => int(v, 0)))].sort((a, b) => a - b) : [];
+  const m = (d.marks ?? {}) as Record<string, unknown>;
+  const streak = int(m.streak, 0) ? m.streak : 0;
+  const marks: Marks = { time: int(m.time, 0) ? m.time : 0, streak, best: Math.max(streak, int(m.best, 0) ? m.best : 0) };
   const helps: Helps & { gift?: string } = { martell: h.martell as number, canvi: h.canvi as number, moviments: h.moviments as number, noves: h.noves as number };
   if (isDay(h.gift)) helps.gift = h.gift;
   return {
@@ -59,6 +64,7 @@ export function parseCrackSave(raw: unknown): CrackSave | null {
     chests,
     open: d.open as number,
     day: d.day as string,
+    marks,
     changed: d.changed as number,
     reset: d.reset as number,
   };
@@ -87,14 +93,19 @@ export function toCloud(save: CrackSave): Record<string, unknown> {
     chests: save.chests,
     open: save.open,
     day: save.day,
+    marks: { time: save.marks.time, streak: save.marks.streak, best: save.marks.best },
     changed: save.changed,
     reset: save.reset,
   };
 }
 
-/** Una empremta per saber si dos desats diuen el mateix (els nivells oberts, comptats avui). */
-export function fingerprint(save: CrackSave, today: string): string {
-  return JSON.stringify({ ...toCloud(save), open: openOn(save, today), day: today });
+/**
+ * Una empremta per saber si dos desats diuen el mateix (els nivells oberts,
+ * comptats avui). Sense `withTime`, sense el temps jugat, que va pujant sol.
+ */
+export function fingerprint(save: CrackSave, today: string, withTime = true): string {
+  const doc = toCloud({ ...save, marks: withTime ? save.marks : { ...save.marks, time: 0 } });
+  return JSON.stringify({ ...doc, open: openOn(save, today), day: today });
 }
 
 const later = (a?: string, b?: string) => (a === undefined ? b : b === undefined || a >= b ? a : b);
@@ -107,8 +118,9 @@ const later = (a?: string, b?: string) => (a === undefined ? b : b === undefined
  * - Si no, el nivell i les ajudes són del que va més avançat (el nivell més
  *   alt; amb el mateix nivell, el que ha canviat més tard): així les ajudes
  *   gastades no tornen i les guanyades no es dupliquen.
- * - Les estrelles (la millor de cada nivell), els cofres oberts, el rècord i
- *   els nivells oberts s'ajunten: mai es perden.
+ * - Les estrelles (la millor de cada nivell), els cofres oberts, el rècord,
+ *   els nivells oberts, el temps jugat i la millor ratxa s'ajunten: mai es
+ *   perden.
  */
 export function mergeCrackSave(local: CrackSave, remote: CrackSave | null, today: string): CrackSave {
   if (!remote) return { ...local, open: openOn(local, today), day: today };
@@ -129,6 +141,12 @@ export function mergeCrackSave(local: CrackSave, remote: CrackSave | null, today
     chests: [...new Set([...local.chests, ...remote.chests])].sort((a, b) => a - b),
     open: Math.max(openOn(local, today), openOn(remote, today)),
     day: today,
+    // El temps jugat, el més llarg (cada aparell suma el seu des de l'últim cop); la ratxa, del més avançat.
+    marks: {
+      time: Math.max(local.marks.time, remote.marks.time),
+      streak: winner.marks.streak,
+      best: Math.max(local.marks.best, remote.marks.best, winner.marks.streak),
+    },
     changed: Math.max(local.changed, remote.changed),
     reset: Math.max(local.reset, remote.reset),
   };

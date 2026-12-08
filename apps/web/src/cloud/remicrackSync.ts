@@ -20,7 +20,8 @@ export async function syncRemiCrack(uid: string, now = new Date()): Promise<{ pu
   const before = fingerprint(local, today);
   let pulled = false;
   if (print !== before) {
-    if (fingerprint(readCrackSave(now), today) !== before) return { pulled: false, print: '' };
+    // El temps jugat puja sol mentre es juga: no compta com a canvi del mig.
+    if (fingerprint(readCrackSave(now), today, false) !== fingerprint(local, today, false)) return { pulled: false, print: '' };
     writeCrackSave(merged);
     pulled = true;
   }

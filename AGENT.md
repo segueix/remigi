@@ -4805,3 +4805,19 @@ i `e2e/remicrack.spec.ts` (cofre de punta a punta, franja, «Fitxes noves» i 5 
   Firebase (Firestore Database → Regles → Publicar). Fins llavors, les pujades fallen sense fer mal (el progrés
   queda a l'aparell).
 
+### RemiCrack: columnes del camí a la tauleta i l'ordinador ✅ Feta (2026-12-08)
+
+- [x] A partir de 768 px d'amplada, dues columnes als costats del camí en lloc del quadre petit de dalt (al mòbil,
+      igual que abans): a l'esquerra les ajudes en cercles de colors amb el nombre en una medalla i el regal de
+      demà; a la dreta, fitxes de colors amb el nivell i capítol, estrelles, rècord, temps jugat i ratxa.
+- [x] Temps jugat (només mentre es juga un nivell amb l'app a la vista) i ratxa de nivells nous superats seguits:
+      `remigi:remicrack:marques`, també al compte de Google (`marks` a `remicrack/{uid}` i a `firestore.rules`).
+- [x] Documentat a `docs/REMICRACK.md` («Columnes del camí»).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nuvol.test.ts`: temps, ratxa i fusió), `npm run build`
+i `e2e/remicrack.spec.ts` (columnes a l'ordinador i la tauleta, no al mòbil).
+
+**Problemes trobats**
+- [2026-12-08] Al mòbil el camí arriba a les vores: unes columnes fixes taparien nivells. Per això només hi són a
+  partir de 768 px.
+

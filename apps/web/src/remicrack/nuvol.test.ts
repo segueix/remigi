@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fingerprint, mergeCrackSave, openOn, parseCrackSave, toCloud, type CrackSave } from './nuvol';
-import { gainHelp, readCloudMeta, readCrackSave, readHelps, readProgress, readStars, recordStars, resetAll, saveProgress, spendHelp, writeCrackSave, markChestOpened, readOpenedChests, openLevels } from './desat';
+import { formatPlayTime, addPlayTime, readMarks, recordStreak, gainHelp, readCloudMeta, readCrackSave, readHelps, readProgress, readStars, recordStars, resetAll, saveProgress, spendHelp, writeCrackSave, markChestOpened, readOpenedChests, openLevels } from './desat';
 import { START_PROGRESS } from './dificultat';
 
 const save = (over: Partial<CrackSave> = {}): CrackSave => ({
@@ -10,6 +10,7 @@ const save = (over: Partial<CrackSave> = {}): CrackSave => ({
   chests: [],
   open: 10,
   day: '2026-12-08',
+  marks: { time: 0, streak: 0, best: 0 },
   changed: 1000,
   reset: 0,
   ...over,
@@ -81,6 +82,12 @@ describe('desat de RemiCrack al compte', () => {
     expect(mergeCrackSave({ ...local, changed: 7000 }, remote, TODAY).helps.martell).toBe(3);
   });
 
+  it('el temps jugat i la millor ratxa no es perden; la ratxa d’ara és del més avançat', () => {
+    const local = save({ progress: { ...START_PROGRESS, level: 9 }, marks: { time: 90_000, streak: 1, best: 6 } });
+    const remote = save({ progress: { ...START_PROGRESS, level: 12 }, marks: { time: 60_000, streak: 4, best: 4 } });
+    expect(mergeCrackSave(local, remote, TODAY).marks).toEqual({ time: 90_000, streak: 4, best: 6 });
+  });
+
   it('començar de zero després de l’últim canvi de l’altre guanya sencer', () => {
     const fresh = save({ changed: 10_000, reset: 10_000 });
     const old = save({ progress: { ...START_PROGRESS, level: 40 }, stars: { 1: 3 }, chests: [0, 1], open: 40, changed: 9000 });
@@ -137,6 +144,7 @@ describe('desat de RemiCrack a l’aparell', () => {
       stars: { 1: 2, 5: 3 },
       chests: [0, 2],
       open: 20,
+      marks: { time: 4000, streak: 2, best: 5 },
       changed: 123,
       reset: 45,
     });
@@ -149,5 +157,28 @@ describe('desat de RemiCrack a l’aparell', () => {
     expect(openLevels(17, now)).toBe(20);
     // Desar el que ve del compte no compta com a canvi nou.
     expect(readCloudMeta()).toEqual({ changed: 123, reset: 45 });
+  });
+
+  it('el temps jugat suma i la ratxa creix amb cada nivell superat i torna a zero en perdre', () => {
+    addPlayTime(1500);
+    addPlayTime(2500);
+    expect(readMarks().time).toBe(4000);
+    recordStreak(true);
+    recordStreak(true);
+    recordStreak(true);
+    expect(readMarks()).toMatchObject({ streak: 3, best: 3 });
+    recordStreak(false);
+    expect(readMarks()).toMatchObject({ streak: 0, best: 3 });
+    // El temps jugat no compta com a canvi del progrés.
+    expect(readCloudMeta().changed).toBe(0);
+    resetAll();
+    expect(readMarks()).toEqual({ time: 0, streak: 0, best: 0 });
+  });
+
+  it('el temps jugat es mostra en hores i minuts', () => {
+    expect(formatPlayTime(0)).toBe('0 min');
+    expect(formatPlayTime(59_999)).toBe('0 min');
+    expect(formatPlayTime(42 * 60_000)).toBe('42 min');
+    expect(formatPlayTime(6 * 3_600_000 + 42 * 60_000 + 30_000)).toBe('6 h 42 min');
   });
 });
