@@ -78,7 +78,7 @@ import {
   maskSize,
   type Layout,
 } from '../remicrack/nivells';
-import { sceneFor } from '../remicrack/fons';
+import { sceneFor, THEMES, themeOf } from '../remicrack/fons';
 import { RemiCrackFons } from './RemiCrackFons';
 import { ELEMENT_SFX, playElements, setSoundOn, sfx, sfxMore, soundOn, stopAll } from '../remicrack/so';
 
@@ -1115,7 +1115,10 @@ export function RemiCrackScreen({ onHome }: Props) {
           </div>
         )}
         {preview && (
-          <dialog ref={previewDialog} className="rc-dialog-nivell" aria-label={card ? ELEMENTS[card].name : `Nivell ${preview.level} · ${preview.layout.name}`}
+          <dialog ref={previewDialog} className="rc-dialog-nivell"
+            data-nivell-tema={themeOf(preview.layout.chapter)}
+            style={{ '--rc-nivell-accent': THEMES[themeOf(preview.layout.chapter)].accent } as React.CSSProperties}
+            aria-label={card ? ELEMENTS[card].name : `Nivell ${preview.level} · ${preview.layout.name}`}
             onCancel={e => { e.preventDefault(); if (card) setCard(null); else closePreview(); }}>
             {card ? (
               <div className="rc-nivell-interior rc-nivell-element">
