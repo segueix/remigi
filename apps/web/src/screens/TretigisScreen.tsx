@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Tile, TileColor } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
+import { takeSwapTutorial, TretigisGest } from './TretigisGest';
 import { useCloudContext } from '../cloud/useCloud';
 import { syncTretigis } from '../cloud/tretigisSync';
 import { readRecord, saveRecord } from '../tretigis/record';
@@ -103,7 +104,7 @@ const CLEAR_MS = 280;
 /** A partir de quants píxels un toc es llegeix com a lliscar el dit. */
 const SWIPE_PX = 18;
 
-type Phase = 'ready' | 'falling' | 'resolving' | 'paused' | 'over';
+type Phase = 'ready' | 'tutorial' | 'falling' | 'resolving' | 'paused' | 'over';
 
 interface Falling {
   tile: Tile;
@@ -311,7 +312,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   /** Desa la partida a l'aparell (vegeu `tretigis/partida.ts`). */
   const persist = useCallback(() => {
     const current = state.current;
-    if (current.phase === 'ready' || current.phase === 'over') return;
+    if (current.phase === 'ready' || current.phase === 'tutorial' || current.phase === 'over') return;
     saveGame({
       grid: current.grid,
       falling: current.falling,
@@ -467,7 +468,24 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     [resolve],
   );
 
+  // El callback és estable encara que es refresqui el rècord durant el tutorial.
+  const spawnRef = useRef(spawn);
+  spawnRef.current = spawn;
+  const finishTutorial = useCallback(() => {
+    const current = state.current;
+    if (current.phase !== 'tutorial') return;
+    if (document.hidden) {
+      // No deixis caure la primera fitxa si s'ha canviat de pestanya.
+      current.phase = 'paused';
+      current.resumeTo = 'resolving';
+    } else {
+      spawnRef.current();
+    }
+    render();
+  }, [render]);
+
   const start = useCallback(() => {
+    if (state.current.phase === 'tutorial') return;
     // Dins del gest (clic o tecla): així el navegador deixa sonar l'àudio, també a l'iPhone.
     sound.current?.unlock();
     if (timer.current) clearTimeout(timer.current);
@@ -476,7 +494,11 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     state.current = freshState(drawTile.current);
     clearGame();
     burst.current = NO_BURST;
-    spawn();
+    if (burstTimer.current) clearTimeout(burstTimer.current);
+    pointer.current = null;
+    softDropId.current = null;
+    if (takeSwapTutorial()) state.current.phase = 'tutorial';
+    else spawn();
     render();
   }, [render, spawn]);
 
@@ -531,7 +553,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
    * no recarrega la pàgina (la tancaria de cop i portaria a l'inici sense
    * veure el resultat): s'espera que se surti del Tretigis.
    */
-  const inGame = s.phase === 'falling' || s.phase === 'resolving' || s.phase === 'paused' || s.phase === 'over';
+  const inGame = s.phase === 'tutorial' || s.phase === 'falling' || s.phase === 'resolving' || s.phase === 'paused' || s.phase === 'over';
   useEffect(() => (inGame ? holdUpdates() : undefined), [inGame]);
 
   /* En amagar-se la pàgina o sortir, la partida es desa per reprendre-la. */
@@ -579,6 +601,10 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       const phase = state.current.phase;
+      if (phase === 'tutorial') {
+        if ([' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) event.preventDefault();
+        return;
+      }
       switch (event.key) {
         case 'ArrowLeft':
           moveFalling(-1);
@@ -799,6 +825,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
             </div>
           )}
 
+          {s.phase === 'tutorial' && <TretigisGest onDone={finishTutorial} />}
           {s.phase === 'ready' && (
             <div className="tretigis-capa">
               <h3>Tretigis</h3>
