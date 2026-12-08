@@ -2,49 +2,83 @@ name: CI
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# Una PR actualitzada substitueix la seva execució anterior; mai no cancel·la
+# les comprovacions d'una altra PR. Main i les execucions manuals són independents.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
-  comprovacions:
-    name: Tipus, tests i build
-    # Fixat a 24.04: `ubuntu-latest` ja és Ubuntu 26.04 i Playwright 1.56.1 no
-    # hi sap instal·lar Chromium. Es pot tornar a `ubuntu-latest` quan s'actualitzi
-    # Playwright a una versió que hi doni suport (la 1.64.1 ja ho fa).
+  rapida:
+    name: Tipus, tests unitaris i compilació
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
       - name: Instal·la dependències
         run: npm ci
-
       - name: Comprovació de tipus
         run: npm run typecheck
-
       - name: Tests del motor i de la web
         run: npm test
-
       - name: Build de producció
         run: npm run build
 
-      # El navegador només cal per a les proves d'extrem a extrem, que són les
-      # que carreguen el build de debò i hi juguen una partida.
+  navegador:
+    name: Navegador (part ${{ matrix.shard }}/4)
+    # Mateix entorn i configuració de Playwright: Ubuntu 24.04, Chromium,
+    # escriptori i mòbil. Repartim totes les proves, no en descartem cap.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instal·la dependències
+        run: npm ci
       - name: Instal·la Chromium
         run: npx playwright install --with-deps chromium
         working-directory: apps/web
-
       - name: Proves de navegador
-        run: npm run test:e2e
-
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
       - name: Informe de les proves fallides
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: informe-playwright
-          path: apps/web/playwright-report/
+          name: informe-playwright-${{ matrix.shard }}
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
           retention-days: 7
+
+  comprovacions:
+    # Conservem el nom original del check per a les integracions existents.
+    # No pot ser verd si falla, es cancel·la o s'omet cap bloc de proves.
+    name: Tipus, tests i build
+    runs-on: ubuntu-24.04
+    needs: [rapida, navegador]
+    if: ${{ always() }}
+    steps:
+      - name: Valida totes les comprovacions
+        env:
+          RAPIDA: ${{ needs.rapida.result }}
+          NAVEGADOR: ${{ needs.navegador.result }}
+        run: |
+          echo "Tipus, tests unitaris i build: $RAPIDA"
+          echo "Proves de navegador: $NAVEGADOR"
+          test "$RAPIDA" = success && test "$NAVEGADOR" = success
