@@ -14163,3 +14163,83 @@ h4.rcn-desada { margin: 0; }
   .rc-dialog-nivell.rcn-dialog[open], .rcn-sol, .rcn-forma i.on, .rcn-juga::after, .rcn .rc-elements li.rc-nou,
   .rcn-numero .rc-logo, .rcn-numero .rc-logo span { animation: none; }
 }
+
+
+/* Tretigis: gest d'intercanvi, només abans de les tres primeres partides.
+ * Dibuix vectorial gran al peu de la graella, no interactiu ni lligat al motor. */
+.tretigis-gest {
+  position: absolute;
+  inset: auto 0 max(.65rem, 3%) 0;
+  display: grid;
+  justify-items: center;
+  gap: .45rem;
+  padding: 0 .45rem;
+  pointer-events: none;
+  color: #fff;
+  z-index: 3;
+  animation: tr-gest-fade var(--tr-gest-durada, 3600ms) linear both;
+}
+.tretigis-gest-dibuix {
+  display: block;
+  width: min(100%, 24rem);
+  height: auto;
+  max-height: 48%;
+  overflow: visible;
+}
+.tretigis-gest p {
+  margin: 0;
+  max-width: 24rem;
+  padding: .5rem .75rem;
+  border-radius: .65rem;
+  background: rgb(8 30 20 / .77);
+  text-align: center;
+  font-size: clamp(.85rem, 3.2vw, 1.05rem);
+  font-weight: 650;
+  line-height: 1.35;
+}
+.tr-gest-primera, .tr-gest-segona, .tr-gest-tercera, .tr-gest-ma, .tr-gest-toc {
+  animation-duration: var(--tr-gest-durada, 3600ms);
+  animation-fill-mode: both;
+  animation-timing-function: ease-in-out;
+}
+.tr-gest-primera { animation-name: tr-gest-primera; }
+.tr-gest-segona { animation-name: tr-gest-segona; }
+.tr-gest-tercera { animation-name: tr-gest-tercera; }
+.tr-gest-ma { animation-name: tr-gest-ma; }
+.tr-gest-toc { animation-name: tr-gest-toc; }
+@keyframes tr-gest-fade {
+  0% { opacity: 0; }
+  8%, 86% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes tr-gest-primera {
+  0%, 19% { transform: translate(0, 0); }
+  27% { transform: translate(48px, -8px); }
+  38%, 52% { transform: translate(96px, 0); }
+  61% { transform: translate(144px, -8px); }
+  73%, 100% { transform: translate(192px, 0); }
+}
+@keyframes tr-gest-segona {
+  0%, 19% { transform: translateX(0); }
+  38%, 100% { transform: translateX(-96px); }
+}
+@keyframes tr-gest-tercera {
+  0%, 52% { transform: translateX(0); }
+  73%, 100% { transform: translateX(-96px); }
+}
+@keyframes tr-gest-ma {
+  0%, 5% { transform: translate(0, 28px); opacity: 0; }
+  15%, 19% { transform: translate(0, 0); opacity: 1; }
+  27% { transform: translate(48px, -8px); }
+  38%, 52% { transform: translate(96px, 0); }
+  61% { transform: translate(144px, -8px); }
+  73%, 82% { transform: translate(192px, 0); opacity: 1; }
+  100% { transform: translate(192px, 22px); opacity: 0; }
+}
+@keyframes tr-gest-toc {
+  0%, 10%, 40%, 47%, 77%, 100% { opacity: 0; }
+  16%, 19%, 52%, 56% { opacity: .9; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tretigis-gest, .tretigis-gest * { animation: none !important; }
+}

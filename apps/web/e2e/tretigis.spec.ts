@@ -9,6 +9,7 @@ test('el Tretigis s’obre des de l’inici i s’hi pot moure una fitxa posada'
   await page.goto('./');
   await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
   await page.getByRole('button', { name: 'Comença' }).click();
+  await expect(page.locator('.tretigis-fitxa.cau')).toBeVisible({ timeout: 6000 });
 
   // La graella acaba a la sisena columna: cap espai buit que sembli una columna més.
   const tauler = (await page.locator('.tretigis-tauler').boundingBox())!;
@@ -59,6 +60,7 @@ test('un clic deixa anar només la fitxa que cau; dos o tres clics seguits, les 
   await page.goto('./');
   await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
   await page.getByRole('button', { name: 'Comença' }).click();
+  await expect(page.locator('.tretigis-fitxa.cau')).toBeVisible({ timeout: 6000 });
   const graella = page.locator('.tretigis-tauler');
   const deixaAnar = page.getByRole('button', { name: 'Deixa anar la fitxa' });
   const clic = async () => {
@@ -159,6 +161,7 @@ test('si l’app es tanca a mitja partida, es reprèn on era i el rècord no es 
   await page.goto('./');
   await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
   await page.getByRole('button', { name: 'Comença' }).click();
+  await expect(page.locator('.tretigis-fitxa.cau')).toBeVisible({ timeout: 6000 });
   for (let i = 0; i < 3; i++) {
     if (isMobile) await page.getByRole('button', { name: 'Deixa anar la fitxa' }).click();
     else await page.keyboard.press('Space');
@@ -185,6 +188,7 @@ test('en acabar, el resultat surt gran al centre amb «Torna a jugar» i «Inici
   await page.goto('./');
   await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
   await page.getByRole('button', { name: 'Comença' }).click();
+  await expect(page.locator('.tretigis-fitxa.cau')).toBeVisible({ timeout: 6000 });
   const final = page.getByRole('dialog', { name: 'Fi de la partida' });
   for (let i = 0; i < 300 && !(await final.isVisible()); i++) {
     if (isMobile) await page.getByRole('button', { name: 'Deixa anar la fitxa' }).click({ timeout: 2000 }).catch(() => undefined);
@@ -205,4 +209,42 @@ test('en acabar, el resultat surt gran al centre amb «Torna a jugar» i «Inici
   await final.getByRole('button', { name: '↻ Torna a jugar' }).click();
   await expect(final).toBeHidden();
   await expect(page.locator('.tretigis-tauler')).toBeVisible();
+});
+
+
+test('el gest d’intercanvi apareix tres cops abans de la primera fitxa i no torna a sortir', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await page.goto('./?partida=tretigis');
+  const tutorial = page.getByTestId('tretigis-gest');
+  const falling = page.locator('.tretigis-fitxa.cau');
+  const grid = page.getByRole('grid', { name: 'Graella del Tretigis' });
+  for (let i = 1; i <= 4; i++) {
+    await page.getByRole('button', { name: 'Comença' }).click();
+    if (i <= 3) {
+      await expect(tutorial).toBeVisible();
+      await expect(tutorial).toHaveCSS('animation-duration', '3.6s');
+      await expect(tutorial.locator('svg text')).toHaveText(['5', '3', '2']);
+      await expect(falling).toHaveCount(0);
+      await page.keyboard.press('Space');
+      await page.clock.runFor(2000);
+      await expect(tutorial).toBeVisible();
+      await expect(falling).toHaveCount(0);
+      await expect(grid).toHaveAttribute('data-colocades', '0');
+      await page.clock.runFor(1800);
+      await expect(tutorial).toHaveCount(0);
+    } else {
+      await expect(tutorial).toHaveCount(0);
+    }
+    await expect(falling).toBeVisible();
+    await expect(grid).toHaveAttribute('data-colocades', '0');
+    expect(await page.evaluate(() => localStorage.getItem('remigi:tretigis:gest-v1'))).toBe(String(Math.min(i, 3)));
+    // Simula començar una partida nova en una visita posterior (no reprendre la desada).
+    if (i < 4) {
+      await page.locator('.tretigis-cap').getByRole('button', { name: '← Inici' }).click();
+      await page.evaluate(() => localStorage.removeItem('remigi:tretigis:partida'));
+      await page.reload();
+      await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
+    }
+  }
 });
