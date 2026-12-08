@@ -393,7 +393,7 @@ test('ajudes: +3 moviments, el martell i l’intercanvi lliure no gasten movimen
   expect(desades).toMatchObject({ martell: 1, canvi: 1, moviments: 1 });
 });
 
-test('nivells per dia: de sortida, 10; el nivell 11 s’obre l’endemà', async ({ page }) => {
+test('nivells per dia: de sortida, 10; el nivell 11 s’obre l’endemà, i cada dia 5 més', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-07T19:00:00') });
   await page.goto('./');
   await page.evaluate(() => {
@@ -402,14 +402,16 @@ test('nivells per dia: de sortida, 10; el nivell 11 s’obre l’endemà', async
   });
   await page.reload();
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Torna demà: 10 nivells nous' })).toBeDisabled();
-  await expect(page.getByText('Demà, 10 nivells nous')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Torna demà: 5 nivells nous' })).toBeDisabled();
+  await expect(page.getByText('Demà, 5 nivells nous')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nivell 11, s’obre demà' })).toBeAttached();
   // L'endemà ja es pot jugar.
   await page.clock.setFixedTime(new Date('2026-12-08T09:00:00'));
   await page.reload();
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Juga el nivell 11' })).toBeEnabled();
+  // Cada dia se n'obren 5: el 15 ja hi és i el 16 és per a demà.
+  await expect(page.getByRole('button', { name: 'Nivell 16, s’obre demà' })).toBeAttached();
   await page.getByRole('button', { name: 'Juga el nivell 11' }).click();
   const preview = page.getByRole('dialog', { name: /^Nivell 11 · / });
   await expect(preview).toHaveAttribute('data-nivell-tema', 'mar');

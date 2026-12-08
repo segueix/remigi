@@ -4,7 +4,7 @@ import { ColorShape } from '../components/TileView';
 import { ArrowIcon, BurstIcon, InstallIcon } from '../components/icons';
 import { isStandalone } from '../pwa/install';
 import { isChristmas } from '../remicrack/cami';
-import { readProgress, readStars } from '../remicrack/desat';
+import { LEVELS_PER_DAY, readProgress, readStars } from '../remicrack/desat';
 
 /**
  * El tauler en miniatura del bàner: quatre files. La tercera és la jugada (tres
@@ -69,7 +69,7 @@ export function RemiCrackBanner({ onPlay }: Props) {
 
       <span className="rc-banner-text">
         Fes <strong>trios</strong> i <strong>escales</strong>, encadena <strong>explosions</strong> que multipliquen
-        els punts i avança pel camí de nivells. Cada dia, <strong>10 nivells nous</strong>.
+        els punts i avança pel camí de nivells. Cada dia, <strong>{LEVELS_PER_DAY} nivells nous</strong>.
       </span>
 
       <span className="rc-banner-meta">

@@ -354,6 +354,16 @@ describe('desat i represa', () => {
     expect(afterLevel(p, false, 50, 12)).toEqual(p);
     expect(afterLevel(p, true, 5000, 13).level).toBe(14);
   });
+
+  it('sense cap estrella no es passa de nivell', () => {
+    const p = { ...START_PROGRESS, level: 13, step: 12, best: 100, recent: [1, 2] };
+    expect(afterLevel(p, false, 900, 13, 0).level).toBe(13);
+    // Encara que es digui «guanyat», sense estrella no compta.
+    const zero = afterLevel(p, true, 900, 13, 0);
+    expect(zero.level).toBe(13);
+    expect(zero.fails).toBe(1);
+    expect(afterLevel(p, true, 5000, 13, 1).level).toBe(14);
+  });
 });
 
 describe('recorregut dels nivells 1–120', () => {

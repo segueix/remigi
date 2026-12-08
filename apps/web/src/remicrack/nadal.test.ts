@@ -19,6 +19,8 @@ import { createLevelBoard, levelLayout } from './nivells';
 import { emptyCells } from './remicrack';
 import {
   LEVELS_AT_START,
+  LEVELS_PER_DAY,
+  DAYS_KEY,
   START_HELPS,
   dailyGift,
   daysBetween,
@@ -213,17 +215,27 @@ describe('nivells oberts, ajudes i presentacions', () => {
     vi.stubGlobal('localStorage', fakeStorage());
   });
 
-  it('10 nivells de sortida i 10 de nous cada dia', () => {
+  it('10 nivells de sortida i 5 de nous cada dia', () => {
+    expect(LEVELS_PER_DAY).toBe(5);
     expect(openLevels(1, new Date(2026, 11, 7, 10))).toBe(LEVELS_AT_START);
     expect(openLevels(1, new Date(2026, 11, 7, 23, 59))).toBe(10);
-    expect(openLevels(5, new Date(2026, 11, 8, 0, 1))).toBe(20);
-    expect(openLevels(5, new Date(2026, 11, 10, 9))).toBe(40);
+    expect(openLevels(5, new Date(2026, 11, 8, 0, 1))).toBe(15);
+    expect(openLevels(5, new Date(2026, 11, 10, 9))).toBe(25);
     expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1);
   });
 
   it('qui ja jugava conserva els nivells que tenia', () => {
-    expect(openLevels(34, new Date(2026, 11, 7))).toBe(40);
-    expect(openLevels(34, new Date(2026, 11, 8))).toBe(50);
+    expect(openLevels(34, new Date(2026, 11, 7))).toBe(35);
+    expect(openLevels(34, new Date(2026, 11, 8))).toBe(40);
+  });
+
+  it('en passar de 10 a 5 nivells per dia, no es perd cap nivell obert', () => {
+    // Registre d'abans (sense `perDay`): va començar fa dos dies amb 10, avui en tenia 30.
+    localStorage.setItem(DAYS_KEY, JSON.stringify({ start: '2026-12-06', base: 10 }));
+    expect(openLevels(27, new Date(2026, 11, 8, 12))).toBe(30);
+    expect(openLevels(27, new Date(2026, 11, 8, 23))).toBe(30);
+    expect(openLevels(27, new Date(2026, 11, 9, 8))).toBe(35);
+    expect(JSON.parse(localStorage.getItem(DAYS_KEY)!)).toEqual({ start: '2026-12-08', base: 30, perDay: 5 });
   });
 
   it('les ajudes: dues de cada per començar, es gasten i es guanyen', () => {

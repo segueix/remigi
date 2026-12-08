@@ -518,8 +518,10 @@ export function RemiCrackScreen({ onHome }: Props) {
   }, []);
 
   /** S'ha acabat el nivell: guanyat (punts per moviments que sobren) o perdut. */
-  const finish = useCallback((won: boolean) => {
+  const finish = useCallback((reached: boolean) => {
     const c = state.current;
+    // Sense cap estrella (sense arribar a l'objectiu) no es passa mai de nivell.
+    const won = reached && starsFor(c.score, c.target) >= 1;
     c.bonus = won ? c.movesLeft * POINTS.spareMove : 0;
     c.score += c.bonus;
     c.phase = won ? 'won' : 'lost';

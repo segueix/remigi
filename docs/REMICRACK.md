@@ -158,7 +158,8 @@ a més estrelles. El nivell s'acaba quan es gasten tots els moviments, o abans
 si s'arriba a les 3 estrelles (el doble de l'objectiu): llavors cada moviment
 que queda suma 100. Abans el nivell s'acabava de cop en arribar a l'objectiu,
 i no s'entenia per què. Estrelles: 1 a l'objectiu, 2 a
-1,5 vegades, 3 al doble. Cada partida genera un tauler nou a l'atzar (sense
+1,5 vegades, 3 al doble. **Sense cap estrella no es passa de nivell**: cal
+tornar-lo a jugar (`afterLevel` no avança si no hi ha almenys una estrella). Cada partida genera un tauler nou a l'atzar (sense
 combinacions fetes i amb jugades).
 
 ## Dificultat adaptativa
@@ -566,12 +567,14 @@ se'n guanya una cada vegada que es fa ★★★. Com a molt, 9 de cada.
 
 ## Nivells de cada dia
 
-De sortida hi ha **10 nivells** oberts i cada dia se n'obren **10 més**
-(`openLevels`, `remigi:remicrack:dies`: el dia que es va començar i els
-nivells oberts aquell dia). Qui ja jugava conserva els que tenia, arrodonits
-a la desena de dalt. Al camí, una tanca («Demà, 10 nivells nous», amb el
-temps que falta fins a mitjanit) separa els oberts dels de demà, que queden
-enfosquits; si ja s'han superat tots, el botó diu «Torna demà».
+De sortida hi ha **10 nivells** oberts i cada dia se n'obren **5 més**
+(`openLevels`, `remigi:remicrack:dies`: el dia que es va començar, els
+nivells oberts aquell dia i els nivells de cada dia). Qui ja jugava conserva
+els que tenia, arrodonits al múltiple de 5 de dalt. Fins al desembre del 2026
+se n'obrien 10 cada dia: en canviar, es conserven els que ja eren oberts i els
+5 diaris compten des d'aquell dia. Al camí, una tanca («Demà, 5 nivells nous»,
+amb el temps que falta fins a mitjanit) separa els oberts dels de demà, que
+queden enfosquits; si ja s'han superat tots, el botó diu «Torna demà».
 
 ## El camí dels nivells
 

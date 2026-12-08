@@ -4707,3 +4707,21 @@ es passa entre el 62 % i el 88 % (sostre, sense ajuda), com la referència.
   fitxa. En posar-los dins del rang, totes les formes fan més punts: els factors s'han hagut de refer tots.
 - [2026-12-08] El Vitest no mostra la sortida del calibratge si no s'executa amb `--silent=false --reporter=verbose`.
 
+### RemiCrack: 5 nivells nous cada dia i sense estrella no es passa ✅ Feta (2026-12-08)
+
+- [x] Cada dia s'obren 5 nivells nous (abans, 10); de sortida, 10. Qui ja jugava conserva els nivells que
+      ja tenia oberts (el registre de dies guarda `perDay`; els d'abans es comptaven de 10 en 10).
+- [x] El bàner de l'inici i la tanca del camí diuen «5 nivells nous» (`LEVELS_PER_DAY`).
+- [x] Només es passa de nivell amb una estrella com a mínim: ja era així (cal arribar a l'objectiu), però ara
+      `afterLevel` i el final de la partida ho comproven explícitament amb les estrelles.
+- [x] Documentat a `docs/REMICRACK.md`.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nadal.test.ts`: 5 per dia i el pas de 10 a 5
+sense perdre nivells; `nivells.test.ts`: sense estrella no es passa), `npm run build` i `e2e/remicrack.spec.ts`.
+
+**Problemes trobats**
+- [2026-12-08] Canviar només el número hauria tret nivells ja oberts a qui juga (de 10 en 10 a 5 en 5 des
+  del primer dia) i podia deixar-lo sense poder jugar el seu nivell — ara es conserven.
+- [2026-12-08] Una vegada, amb tres proves de navegador en paral·lel, dues proves del RemiCrack van fallar
+  per lentitud; soles i en dues execucions més de tota la bateria, passen.
+

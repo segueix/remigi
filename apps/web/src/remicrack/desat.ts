@@ -33,10 +33,12 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
-/* ---------- Nivells oberts: 10 de sortida i 10 de nous cada dia ---------- */
+/* ---------- Nivells oberts: 10 de sortida i 5 de nous cada dia ---------- */
 
 export const LEVELS_AT_START = 10;
-export const LEVELS_PER_DAY = 10;
+export const LEVELS_PER_DAY = 5;
+/** Els nivells nous de cada dia abans del desembre del 2026 (els registres d'abans no ho diuen). */
+const OLD_LEVELS_PER_DAY = 10;
 
 /** El dia local (AAAA-MM-DD). */
 export function dayKey(date: Date): string {
@@ -54,18 +56,25 @@ export function daysBetween(from: string, to: string): number {
 }
 
 /**
- * Fins a quin nivell es pot jugar avui: 10 el primer dia i 10 més cada dia.
- * Qui ja jugava abans conserva el que tenia (arrodonit a la desena de dalt).
+ * Fins a quin nivell es pot jugar avui: 10 el primer dia i 5 més cada dia.
+ * Qui ja jugava abans conserva el que tenia (arrodonit al múltiple de 5 de
+ * dalt). Si canvien els nivells de cada dia (abans, 10), es conserven els que
+ * ja eren oberts i el ritme nou compta des d'avui.
  */
 export function openLevels(level: number, now: Date): number {
-  const raw = readJson(DAYS_KEY) as { start?: unknown; base?: unknown } | null;
+  const raw = readJson(DAYS_KEY) as { start?: unknown; base?: unknown; perDay?: unknown } | null;
   const today = dayKey(now);
   let start = typeof raw?.start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.start) ? raw.start : null;
   let base = Number.isInteger(raw?.base) && (raw!.base as number) >= LEVELS_AT_START ? (raw!.base as number) : null;
   if (!start || base === null) {
     start = today;
     base = Math.max(LEVELS_AT_START, Math.ceil(level / LEVELS_PER_DAY) * LEVELS_PER_DAY);
-    writeJson(DAYS_KEY, { start, base });
+    writeJson(DAYS_KEY, { start, base, perDay: LEVELS_PER_DAY });
+  } else if (raw?.perDay !== LEVELS_PER_DAY) {
+    const perDay = Number.isInteger(raw?.perDay) && (raw!.perDay as number) > 0 ? (raw!.perDay as number) : OLD_LEVELS_PER_DAY;
+    base += perDay * Math.max(0, daysBetween(start, today));
+    start = today;
+    writeJson(DAYS_KEY, { start, base, perDay: LEVELS_PER_DAY });
   }
   return base + LEVELS_PER_DAY * Math.max(0, daysBetween(start, today));
 }

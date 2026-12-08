@@ -200,11 +200,13 @@ export const START_PROGRESS: Progress = { step: 0, fails: 0, level: 1, best: 0, 
 export function afterLevel(progress: Progress, won: boolean, score: number, played = progress.level, stars = won ? 1 : 0): Progress {
   const best = Math.max(progress.best, score);
   if (played < progress.level) return { ...progress, best };
-  const recent = [...(progress.recent ?? []), won ? Math.max(1, Math.min(3, stars)) : 0].slice(-RECENT);
+  // Només es passa de nivell amb una estrella com a mínim (arribar a l'objectiu).
+  const passed = won && stars >= 1;
+  const recent = [...(progress.recent ?? []), passed ? Math.min(3, stars) : 0].slice(-RECENT);
   const rate = recent.filter((s) => s > 0).length / recent.length;
   const full = recent.length >= 4;
-  if (won) {
-    const up = STEP_UP[Math.max(1, Math.min(3, stars))] + (full && rate > WIN_RATE_HIGH ? RHYTHM_STEP : 0);
+  if (passed) {
+    const up = STEP_UP[Math.min(3, stars)] + (full && rate > WIN_RATE_HIGH ? RHYTHM_STEP : 0);
     return { step: progress.step + up, fails: 0, level: progress.level + 1, best, recent };
   }
   const down = STEP_DOWN + (full && rate < WIN_RATE_LOW ? RHYTHM_STEP : 0);
