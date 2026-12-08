@@ -13954,3 +13954,541 @@ button.amb-icona {
   outline: 2px solid #38557d;
   outline-offset: 2px;
 }
+
+/* ---------- RemiCrack: la finestra de nivell, tres propostes (`RemiCrackNivell.tsx`) ---------- */
+
+.rc-dialog-nivell.rcn-dialog {
+  width: min(92vw, 25.5rem);
+  max-height: min(92dvh, 46rem);
+  border: 0;
+  border-radius: 1.4rem;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible auto;
+}
+.rc-dialog-nivell.rcn-dialog[open] {
+  animation: rcn-entra 0.55s cubic-bezier(0.2, 1.5, 0.35, 1) both;
+}
+@keyframes rcn-entra {
+  0% { opacity: 0; transform: translateY(40px) scale(0.7) rotate(-3deg); }
+  60% { opacity: 1; }
+}
+.rcn-dialog::backdrop {
+  background: radial-gradient(circle at 50% 40%, rgb(30 10 60 / 0.55), rgb(8 4 20 / 0.82));
+  backdrop-filter: blur(3px);
+}
+
+/* Comú a les tres. */
+.rcn {
+  position: relative;
+  display: grid;
+  gap: 0.6rem;
+  overflow: hidden;
+  border-radius: 1.4rem;
+  text-align: center;
+}
+.rcn p, .rcn h3 { margin: 0; }
+.rcn-tanca {
+  position: absolute;
+  z-index: 5;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 2px solid rgb(255 255 255 / 0.85);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  backdrop-filter: blur(4px);
+}
+.rcn-detall { font-size: 0.78rem; opacity: 0.85; }
+.rcn-desada {
+  justify-self: center;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.rcn-ritme {
+  display: inline-flex;
+  justify-self: center;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.rcn-ritme .icona { width: 1rem; height: 1rem; }
+.rcn-ritme-dificil { background: linear-gradient(90deg, #f97316, #dc2626); color: #fff; box-shadow: 0 0 14px rgb(249 115 22 / 0.6); }
+.rcn-ritme-descans { background: #bbf7d0; color: #14532d; }
+
+/* La forma: graella de caselles; les actives s'encenen una rere l'altra en obrir. */
+.rcn-forma {
+  --mida: 5.6rem;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 8), 1fr);
+  gap: 2px;
+  width: var(--mida);
+  height: var(--mida);
+  flex: none;
+}
+.rcn-forma i { border-radius: 2px; }
+.rcn-forma i.on { animation: rcn-casella 0.4s var(--d, 0ms) backwards cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes rcn-casella { from { opacity: 0; scale: 0.2; } }
+
+/* Ajudes: tres xips de colors. */
+.rcn-ajudes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+:where(.rcn-ajuda) { --rc-ajuda-color: #b91c1c; --rc-ajuda-fosc: #7f1d1d; --rc-ajuda-clar: #ef4444; }
+.rcn-ajuda {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.35rem 0.2rem 0.4rem;
+  border: 2px solid rgb(255 255 255 / 0.85);
+  border-radius: 0.8rem;
+  background: linear-gradient(160deg, var(--rc-ajuda-clar), var(--rc-ajuda-color));
+  box-shadow: 0 3px 0 var(--rc-ajuda-fosc);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.rcn-ajuda .icona { width: 1.7rem; height: 1.7rem; }
+.rcn-ajuda b {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.3rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  border: 2px solid var(--rc-ajuda-fosc);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--rc-ajuda-fosc);
+  font-size: 0.75rem;
+}
+
+/* El botó de jugar: gran, de caramel, amb una llum que el travessa. */
+.rcn-juga {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.4rem;
+  margin-top: 0.2rem;
+  border: 3px solid rgb(255 255 255 / 0.9);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+.rcn-juga .icona { width: 1.5rem; height: 1.5rem; stroke-width: 3; }
+.rcn-juga::after {
+  content: '';
+  position: absolute;
+  inset: -20% auto -20% -40%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  transform: skewX(-20deg);
+  animation: rcn-brill 2.6s 0.8s ease-in-out infinite;
+}
+@keyframes rcn-brill { 0% { left: -40%; } 45%, 100% { left: 130%; } }
+.rcn-juga:active { transform: translateY(3px); }
+.rcn-reinici {
+  justify-self: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+/* Elements del nivell: xips en fila que s'adapten al fons de cada proposta. */
+.rc-dialog-nivell .rcn .rc-elements {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  color: inherit;
+}
+.rc-dialog-nivell .rcn .rc-elements li:has(> .rc-element-boto) {
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: none;
+}
+.rc-dialog-nivell .rcn .rc-element-boto { min-height: 1.95rem; padding: 0.1rem 0.6rem 0.1rem 0.15rem; gap: 0.35rem; color: inherit; font-size: 0.8rem; font-weight: 700; }
+.rc-dialog-nivell .rcn .rc-elements li.rc-nou:has(> .rc-element-boto) {
+  border: 2px solid #fde047;
+  background: rgb(253 224 71 / 0.18);
+  animation: rcn-nou 1.8s ease-in-out infinite;
+}
+@keyframes rcn-nou { 50% { box-shadow: 0 0 14px rgb(253 224 71 / 0.6); } }
+.rc-dialog-nivell .rcn .rc-elements em { color: #fde047; }
+
+/* ===== Proposta 1: «Neó» ===== */
+.rcn-neo {
+  gap: 0.5rem;
+  padding: 1rem 1rem 1.1rem;
+  color: #f5f3ff;
+  background:
+    radial-gradient(circle at 50% 18%, rgb(217 70 239 / 0.55), transparent 45%),
+    linear-gradient(170deg, #1e0b3d 0%, #2e1065 45%, #12062a 100%);
+  border: 3px solid #e879f9;
+  box-shadow: 0 0 0 2px #2e1065, 0 0 34px rgb(217 70 239 / 0.6), 0 18px 50px rgb(0 0 0 / 0.6);
+}
+.rcn-sol {
+  position: absolute;
+  z-index: 0;
+  top: 7.2rem;
+  left: 50%;
+  width: 46rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(rgb(255 255 255 / 0.09) 0deg 8deg, transparent 8deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 45%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 45%);
+  animation: rcb-gira 30s linear infinite;
+  pointer-events: none;
+}
+.rcn-neo > * { position: relative; z-index: 1; }
+.rcn-neo > .rcn-sol { position: absolute; z-index: 0; }
+.rcn-neo > .rcn-tanca { position: absolute; z-index: 5; }
+.rcn-neo .rcn-capitol {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f0abfc;
+}
+.rcn-numero { display: grid; justify-items: center; margin-top: -0.2rem; }
+.rcn-numero small {
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #fde047;
+  text-shadow: 0 0 10px rgb(253 224 71 / 0.8);
+}
+.rcn-numero .rc-logo {
+  justify-content: center;
+  font-size: clamp(3.6rem, 11dvh, 5.2rem);
+  line-height: 0.95;
+  animation: rcn-cop 0.6s 0.25s backwards cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.rcn-numero .rc-logo span {
+  -webkit-text-stroke: 3px #4a044e;
+  text-shadow: 0 3px 0 #c026d3, 0 6px 0 #86198f, 0 9px 0 #4a044e, 0 0 30px rgb(232 121 249 / 0.8);
+}
+@keyframes rcn-cop { from { scale: 2.6; opacity: 0; rotate: -12deg; } }
+.rcn-neo .rcn-nom {
+  margin-top: 0.1rem;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 0 12px rgb(232 121 249 / 0.7);
+}
+.rcn-panell {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem;
+  border: 2px solid rgb(240 171 252 / 0.6);
+  border-radius: 1rem;
+  background: rgb(10 2 25 / 0.55);
+  box-shadow: inset 0 0 18px rgb(217 70 239 / 0.25);
+}
+.rcn-neo .rcn-forma i { background: rgb(255 255 255 / 0.05); }
+.rcn-neo .rcn-forma i.on { background: #67e8f9; box-shadow: 0 0 6px #22d3ee; }
+.rcn-xifres { display: grid; gap: 0.5rem; text-align: left; }
+.rcn-xifres p { display: grid; }
+.rcn-xifres small { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #c4b5fd; }
+.rcn-xifres strong { font-size: 1.7rem; line-height: 1; font-weight: 900; color: #fde047; text-shadow: 0 0 14px rgb(253 224 71 / 0.6); font-variant-numeric: tabular-nums; }
+.rcn-xifres p + p strong { color: #67e8f9; text-shadow: 0 0 14px rgb(34 211 238 / 0.6); }
+.rcn-llindars { display: flex; justify-content: center; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.rcn-llindars li {
+  display: grid;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 0.6rem;
+  background: rgb(255 255 255 / 0.06);
+  font-size: 0.75rem;
+}
+.rcn-llindars span { color: rgb(255 255 255 / 0.35); letter-spacing: 0.05em; }
+.rcn-llindars li.guanyada span { color: #fde047; text-shadow: 0 0 8px #fde047; }
+.rcn-neo .rcn-juga {
+  background: linear-gradient(180deg, #fb7185, #e11d48 55%, #9f1239);
+  box-shadow: 0 5px 0 #4c0519, 0 0 26px rgb(244 63 94 / 0.7);
+}
+
+/* ===== Proposta 2: «Cinta i estrelles» ===== */
+.rcn-dialog-2 { overflow: visible auto; padding-top: 2.1rem; }
+.rcn-casual {
+  overflow: visible;
+  padding: 0 0 1.1rem;
+  color: #1e3a8a;
+  background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 35%, #2563eb 100%);
+  border: 4px solid #fff;
+  box-shadow: 0 6px 0 #1e3a8a, 0 18px 46px rgb(0 0 0 / 0.5);
+}
+.rcn-raigs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: repeating-conic-gradient(from 0deg at 50% 0%, rgb(255 255 255 / 0.16) 0deg 7deg, transparent 7deg 16deg);
+  pointer-events: none;
+}
+.rcn-casual > .rcn-tanca { top: -1.7rem; right: -0.4rem; background: #1e3a8a; box-shadow: 0 3px 0 #172554; }
+.rcn-estrelles-grans {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0.2rem;
+  margin-top: -2.3rem;
+  height: 4rem;
+}
+.rcn-estrelles-grans span {
+  font-size: 2.8rem;
+  line-height: 1;
+  color: #cbd5e1;
+  -webkit-text-stroke: 3px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 3px 0 #1e3a8a);
+  animation: rcn-estrella 0.5s backwards cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.rcn-estrelles-grans span:nth-child(1) { rotate: -14deg; translate: 0 0.5rem; animation-delay: 0.25s; }
+.rcn-estrelles-grans span:nth-child(2) { font-size: 3.5rem; animation-delay: 0.4s; }
+.rcn-estrelles-grans span:nth-child(3) { rotate: 14deg; translate: 0 0.5rem; animation-delay: 0.55s; }
+.rcn-estrelles-grans span.plena { color: #facc15; filter: drop-shadow(0 3px 0 #a16207) drop-shadow(0 0 10px rgb(250 204 21 / 0.8)); }
+@keyframes rcn-estrella { from { scale: 0; opacity: 0; } }
+.rcn-cinta {
+  position: relative;
+  z-index: 2;
+  margin: 0.2rem -1.1rem 0;
+  padding: 0.5rem 1rem 0.55rem;
+  background: linear-gradient(180deg, #fb7185, #e11d48);
+  box-shadow: 0 4px 0 #9f1239, 0 8px 14px rgb(0 0 0 / 0.25);
+  color: #fff;
+  font-size: 1.65rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-shadow: 0 3px 0 #9f1239;
+}
+.rcn-cinta::before, .rcn-cinta::after {
+  content: '';
+  position: absolute;
+  bottom: -0.75rem;
+  border-style: solid;
+}
+.rcn-cinta::before { left: 0; border-width: 0.75rem 0 0 1.1rem; border-color: #881337 transparent transparent transparent; }
+.rcn-cinta::after { right: 0; border-width: 0.75rem 1.1rem 0 0; border-color: #881337 transparent transparent transparent; }
+.rcn-cinta span { display: inline-block; animation: rcn-cinta 0.5s 0.1s backwards cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes rcn-cinta { from { scale: 0.3 1; opacity: 0; } }
+.rcn-casual-cos {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.5rem;
+  margin: 1.1rem 0.9rem 0;
+  padding: 0.8rem 0.85rem 0.9rem;
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: inset 0 -4px 0 #dbeafe, 0 4px 0 rgb(30 58 138 / 0.35);
+}
+.rcn-casual .rcn-nom { font-size: 1.45rem; font-weight: 900; color: #1e3a8a; }
+.rcn-casual .rcn-capitol { margin-top: -0.4rem; font-size: 0.78rem; font-weight: 700; color: #64748b; }
+.rcn-casual-tauler {
+  justify-self: center;
+  padding: 0.5rem;
+  border-radius: 0.9rem;
+  background: #1e3a8a;
+  box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.4), 0 3px 0 #172554;
+}
+.rcn-casual .rcn-forma { --mida: 5rem; gap: 2px; }
+.rcn-forma-fitxes i.on { border-radius: 3px; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.4); }
+.rcn-forma-fitxes i.on.rc-red { background: #e11d48; }
+.rcn-forma-fitxes i.on.rc-blue { background: #3b82f6; }
+.rcn-forma-fitxes i.on.rc-orange { background: #f59e0b; }
+.rcn-forma-fitxes i.on.rc-black { background: #52525b; }
+.rcn-pindoles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.rcn-pindoles p {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.8rem;
+  text-align: left;
+}
+.rcn-pindoles span { grid-row: 1 / 3; font-size: 1.5rem; }
+.rcn-pindoles strong { font-size: 1.25rem; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rcn-pindoles small { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+.rcn-pindola-objectiu { background: #fef3c7; color: #92400e; box-shadow: inset 0 -3px 0 #fcd34d; }
+.rcn-pindola-moviments { background: #dbeafe; color: #1e40af; box-shadow: inset 0 -3px 0 #93c5fd; }
+.rcn-casual .rcn-detall { color: #475569; }
+.rc-dialog-nivell .rcn-casual .rc-elements li:has(> .rc-element-boto) { border-color: #cbd5e1; background: #f8fafc; color: #1e3a8a; }
+.rc-dialog-nivell .rcn-casual .rc-elements li.rc-nou:has(> .rc-element-boto) { border-color: #f59e0b; background: #fffbeb; }
+.rc-dialog-nivell .rcn-casual .rc-elements em { color: #b45309; }
+.rcn-casual .rcn-juga {
+  background: linear-gradient(180deg, #4ade80, #16a34a 60%, #15803d);
+  border-color: #fff;
+  box-shadow: 0 5px 0 #14532d, 0 8px 16px rgb(0 0 0 / 0.25);
+}
+.rcn-casual .rcn-reinici { color: #1e3a8a; }
+
+/* ===== Proposta 3: «Pòster del capítol» ===== */
+.rcn-poster {
+  gap: 0;
+  color: #1f2937;
+  background: #fffaf0;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 3px var(--rc-nivell-accent, #7c3aed), 0 20px 50px rgb(0 0 0 / 0.55);
+}
+.rcn-heroi {
+  position: relative;
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  min-height: 11rem;
+  padding: 1rem calc(var(--fitxes, 1) * 3.2rem + 1.8rem) 1.2rem 1rem;
+  overflow: hidden;
+  color: #fff;
+  text-align: left;
+  isolation: isolate;
+}
+.rcn-heroi .rc-paisatge { position: absolute; z-index: -2; animation: rcn-zoom 8s ease-out both; }
+@keyframes rcn-zoom { from { scale: 1.18; } }
+.rcn-heroi::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, transparent 25%, rgb(0 0 0 / 0.65) 100%);
+}
+.rcn-poster .rcn-capitol {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--rc-nivell-accent, #7c3aed);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rcn-poster .rcn-nom {
+  margin-top: 0.3rem;
+  font-size: clamp(1.6rem, 7vw, 2.2rem);
+  line-height: 1;
+  font-weight: 900;
+  text-shadow: 0 3px 0 rgb(0 0 0 / 0.35), 0 6px 18px rgb(0 0 0 / 0.5);
+  animation: rcn-titol 0.6s 0.15s backwards cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes rcn-titol { from { opacity: 0; translate: -30px 0; } }
+.rcn-fitxes-nivell {
+  position: absolute;
+  right: 1rem;
+  bottom: 1.1rem;
+  z-index: 3;
+  display: flex;
+  gap: 3px;
+  padding: 5px;
+  border-radius: 0.9rem;
+  background: #fff;
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.2), 0 8px 18px rgb(0 0 0 / 0.35);
+  rotate: 4deg;
+  animation: rcn-fitxa 0.6s 0.35s backwards cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+@keyframes rcn-fitxa { from { opacity: 0; translate: 0 -60px; rotate: -20deg; } }
+.rcn-fitxes-nivell .rc-fitxa {
+  --rc-cel: 3.1rem;
+  width: var(--rc-cel);
+  height: calc(var(--rc-cel) * 1.15);
+  font-size: calc(var(--rc-cel) * 0.62);
+}
+.rcn-fitxes-nivell .rc-fitxa .tile-forma { top: 6%; right: 6%; width: 24%; height: 24%; }
+.rcn-poster .rcn-heroi { overflow: visible; }
+.rcn-poster .rcn-heroi > .rc-paisatge { border-radius: 1.2rem 1.2rem 0 0; }
+.rcn-poster .rcn-heroi::after { border-radius: 1.2rem 1.2rem 0 0; }
+.rcn-poster-cos { display: grid; gap: 0.6rem; padding: 1rem 1rem 1.1rem; }
+.rcn-poster-dades { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.8rem; text-align: left; }
+.rcn-poster-objectiu { display: grid; }
+.rcn-poster-objectiu small { font-size: 0.72rem; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.08em; }
+.rcn-poster-objectiu small:last-child { text-transform: none; letter-spacing: 0; font-size: 0.85rem; color: #374151; }
+.rcn-poster-objectiu strong {
+  font-size: 2.6rem;
+  line-height: 1;
+  font-weight: 900;
+  color: var(--rc-nivell-accent, #7c3aed);
+  font-variant-numeric: tabular-nums;
+}
+.rcn-poster .rcn-forma {
+  --mida: 4.8rem;
+  padding: 0.35rem;
+  border-radius: 0.7rem;
+  background: #1f2937;
+}
+.rcn-poster .rcn-forma i.on { background: #fff; }
+.rcn-barra { position: relative; height: 3.2rem; margin: 0.2rem 0.6rem 0 0.2rem; }
+.rcn-barra-pista {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.75rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fde68a, #f59e0b);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.2);
+}
+.rcn-barra-marca {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  display: grid;
+  justify-items: center;
+  translate: -50% 0;
+}
+.rcn-barra-marca i {
+  font-style: normal;
+  font-size: 1.9rem;
+  line-height: 1;
+  color: #e5e7eb;
+  -webkit-text-stroke: 2px #9ca3af;
+  paint-order: stroke fill;
+}
+.rcn-barra-marca.guanyada i { color: #facc15; -webkit-text-stroke-color: #a16207; filter: drop-shadow(0 0 6px rgb(250 204 21 / 0.8)); }
+.rcn-barra-marca small { font-size: 0.7rem; font-weight: 800; color: #4b5563; font-variant-numeric: tabular-nums; }
+.rc-dialog-nivell .rcn-poster .rc-elements li:has(> .rc-element-boto) { border-color: #e5e7eb; background: #fff; color: #1f2937; }
+.rc-dialog-nivell .rcn-poster .rc-elements li.rc-nou:has(> .rc-element-boto) { border-color: #f59e0b; background: #fffbeb; }
+.rc-dialog-nivell .rcn-poster .rc-elements em { color: #b45309; }
+.rcn-poster .rcn-juga {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rc-nivell-accent, #7c3aed) 75%, #fff), var(--rc-nivell-accent, #7c3aed));
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--rc-nivell-accent, #7c3aed) 60%, #000), 0 8px 18px rgb(0 0 0 / 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-dialog-nivell.rcn-dialog[open], .rcn-sol, .rcn-forma i.on, .rcn-juga::after, .rcn .rc-elements li.rc-nou,
+  .rcn-numero .rc-logo, .rcn-numero .rc-logo span, .rcn-estrelles-grans span, .rcn-cinta span, .rcn-heroi .rc-paisatge,
+  .rcn-poster .rcn-nom, .rcn-fitxes-nivell { animation: none; }
+}

@@ -67,6 +67,15 @@ import {
 } from '../remicrack/desat';
 import { RemiCrackMapa } from './RemiCrackMapa';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
+import { RemiCrackNivell, type Proposta } from './RemiCrackNivell';
+
+/** Proposta de disseny de la finestra de nivell (temporal, per triar-ne una): `?proposta=1|2|3`. */
+function readProposta(): Proposta | null {
+  if (typeof window === 'undefined') return null;
+  const n = Number(new URLSearchParams(window.location.search).get('proposta'));
+  return n === 1 || n === 2 || n === 3 ? n : null;
+}
+const PROPOSTA = readProposta();
 import { ElementCard, ElementList, PieceView, RollingDie, label } from './RemiCrackPeces';
 import {
   CHAPTER_LENGTH,
@@ -1116,7 +1125,7 @@ export function RemiCrackScreen({ onHome }: Props) {
           </div>
         )}
         {preview && (
-          <dialog ref={previewDialog} className="rc-dialog-nivell"
+          <dialog ref={previewDialog} className={PROPOSTA ? `rc-dialog-nivell rcn-dialog rcn-dialog-${PROPOSTA}` : 'rc-dialog-nivell'}
             data-nivell-tema={themeOf(preview.layout.chapter)}
             style={{ '--rc-nivell-accent': THEMES[themeOf(preview.layout.chapter)].accent } as React.CSSProperties}
             aria-label={card ? ELEMENTS[card].name : `Nivell ${preview.level} · ${preview.layout.name}`}
@@ -1126,6 +1135,28 @@ export function RemiCrackScreen({ onHome }: Props) {
                 <ElementCard id={card} />
                 <button type="button" className="rc-nivell-juga" onClick={() => setCard(null)}>Tanca</button>
               </div>
+            ) : PROPOSTA ? (
+              <RemiCrackNivell
+                proposta={PROPOSTA}
+                info={{
+                  level: preview.level,
+                  layout: preview.layout,
+                  target: preview.target,
+                  movesLeft: preview.movesLeft,
+                  score: preview.score,
+                  paused: preview.phase === 'paused',
+                  rhythm: preview.rhythm,
+                  showRhythm: preview.level >= progress.level,
+                  hintsLeft: preview.hintsLeft,
+                  done: preview.level < progress.level,
+                  bestStars: levelStars[preview.level] ?? 0,
+                }}
+                helps={helps}
+                onClose={closePreview}
+                onPlay={playPreview}
+                onRestart={() => setPreview(newGame(readProgress(), preview.level))}
+                onElement={setCard}
+              />
             ) : (
               <div className="rc-nivell-interior rc-capa-entrada">
                 <button type="button" className="rc-nivell-tanca" aria-label="Tanca" onClick={closePreview}>×</button>
