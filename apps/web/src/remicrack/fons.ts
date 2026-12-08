@@ -16,6 +16,7 @@
  *   la meitat de baix (y 90–200), que es veu tant al mòbil com a l'escriptori.
  */
 import { createRng, nextRandom, type Rng } from './remicrack';
+import { isLight } from './rendiment';
 
 export const CHAPTER_LEVELS = 10;
 
@@ -293,7 +294,7 @@ export function sceneFor(level: number): Scene {
   const lv = Math.max(1, Math.floor(level));
   const known = cache.get(lv);
   if (known) return known;
-  if (cache.size > 16) cache.clear();
+  if (cache.size > (isLight() ? 4 : 16)) cache.clear();
   const scene = buildScene(lv);
   cache.set(lv, scene);
   return scene;

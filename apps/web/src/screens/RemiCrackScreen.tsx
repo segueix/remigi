@@ -70,6 +70,7 @@ import {
   type SavedGame,
 } from '../remicrack/desat';
 import { RemiCrackMapa } from './RemiCrackMapa';
+import { applyTier, isLight, probeFrames, useLight } from '../remicrack/rendiment';
 import { RemiCrackCofre } from './RemiCrackCofre';
 import type { Chest } from '../remicrack/cofres';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
@@ -466,7 +467,15 @@ export function RemiCrackScreen({ onHome }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
   /** S'obre pel camí dels nivells; el joc, en triar-ne un. */
   const [view, setView] = useState<'mapa' | 'joc'>('mapa');
-  const [portada, setPortada] = useState(() => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Als mòbils de gama baixa (mode lleuger, `remicrack/rendiment.ts`), sense les portes de l'entrada.
+  const [portada, setPortada] = useState(() => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !isLight());
+  /** Mode lleuger: menys efectes i menys memòria (només als mòbils que ho necessiten). */
+  const light = useLight();
+  useEffect(() => applyTier(), [light]);
+  // Al camí, una mesura dels fotogrames decideix si cal el mode lleuger (una vegada per sessió).
+  useEffect(() => {
+    if (view === 'mapa') probeFrames();
+  }, [view]);
   const [preview, setPreview] = useState<State | null>(null);
   const startAfterIntro = useRef(false);
   const previewDialog = useRef<HTMLDialogElement>(null);
@@ -1129,6 +1138,7 @@ export function RemiCrackScreen({ onHome }: Props) {
     return (
       <section className="remicrack rc-vista-mapa" data-no-app-swipe>
         <RemiCrackMapa
+          light={light}
           current={progress.level}
           open={openLevels(progress.level, new Date())}
           stars={levelStars}
@@ -1214,7 +1224,7 @@ export function RemiCrackScreen({ onHome }: Props) {
       style={{ '--rc-n': size, ...scene.vars } as React.CSSProperties}
     >
       {/* El fons: un tema per capítol i una escena diferent a cada nivell. */}
-      <RemiCrackFons level={s.layout.level} />
+      <RemiCrackFons level={s.layout.level} light={light} />
 
       <div className="rc-columna">
         {/* A dalt de tot, tots els tipus de fitxes especials (per Nadal, la bombeta i l'estrella); en tocar-les, s'expliquen. */}
@@ -1364,8 +1374,9 @@ export function RemiCrackScreen({ onHome }: Props) {
                     aria-label={label(piece, s.cells[r]![c])}
                     aria-selected={sel}
                   >
+                    {/* El dau que roda en 3D; en mode lleuger, només llisca. */}
                     {piece &&
-                      (motion?.roll ? (
+                      (motion?.roll && !light ? (
                         <RollingDie from={motion.roll.from} to={motion.roll.to} dx={motion.dx} dy={motion.dy} />
                       ) : (
                         <PieceView piece={piece} />

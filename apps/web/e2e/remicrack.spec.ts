@@ -16,6 +16,9 @@ const AMB_DATA = (title: string) => title.startsWith('presentació') || title.st
 test.beforeEach(async ({ page }, info) => {
   // Fora de Nadal (hi ha daus i no sona la nadala), tret de les proves que porten la seva data.
   if (!AMB_DATA(info.title)) await page.clock.install({ time: new Date('2026-06-15T12:00:00') });
+  // Totes en mode complet (el de qualsevol mòbil potent), tret de la del mode lleuger.
+  const tier = info.title.startsWith('mode lleuger') ? 'lleuger' : 'complet';
+  await page.addInitScript((t) => localStorage.setItem('remigi:remicrack:rendiment', t), tier);
   if (info.title.startsWith('presentació')) return;
   await page.addInitScript((ids) => {
     if (!localStorage.getItem('remigi:remicrack:vistos')) localStorage.setItem('remigi:remicrack:vistos', JSON.stringify(ids));
@@ -430,6 +433,34 @@ test('compartir: al camí, el botó de dalt a la dreta convida a fer el RemiCrac
   await expect(whatsapp).toHaveAttribute('href', /comen%C3%A7a%20el%20teu%20cam%C3%AD/);
   await finestra.getByRole('button', { name: 'Tanca' }).click();
   await expect(finestra).toHaveCount(0);
+});
+
+test('mode lleuger: als mòbils de gama baixa, sense portes, neu, llums ni desenfocaments, i menys camí a la memòria', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-rc-lleuger', '');
+  // Sense les portes de l'entrada: el camí directament.
+  await expect(page.getByRole('button', { name: 'Entra' })).toHaveCount(0);
+  // Només el capítol que toca i els del costat (el primer: l'1 i el 2).
+  await expect(page.locator('.rc-mapa-terra')).toHaveCount(2);
+  await expect(page.locator('.rc-mapa-element').first()).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.rc-mapa-juga')).toHaveCSS('animation-name', 'none');
+
+  await page.getByRole('button', { name: /^Juga el nivell \d+$/ }).click();
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  // El fons sense desenfocar; els botons, sense vidre glaçat.
+  await expect(page.locator('.rc-paisatge svg')).toBeAttached();
+  await expect(page.locator('.rc-paisatge filter')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Camí' })).toHaveCSS('backdrop-filter', 'none');
+  // El joc és el mateix: es pot jugar una pista.
+  await expect(page.locator('.remicrack-cel')).not.toHaveCount(0);
+});
+
+test('mode complet: als mòbils potents no canvia res', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-rc-lleuger', /.*/);
+  await expect(page.locator('.rc-mapa-terra')).toHaveCount(3);
 });
 
 test('franja: a dalt de la partida hi ha tots els tipus de fitxes especials, i en tocar-ne una s’explica', async ({ page }) => {

@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { TileColor } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
 import { ArrowIcon, BurstIcon, InstallIcon } from '../components/icons';
 import { isStandalone } from '../pwa/install';
 import { isChristmas } from '../remicrack/cami';
 import { LEVELS_PER_DAY, readProgress, readStars } from '../remicrack/desat';
+import { applyTier } from '../remicrack/rendiment';
 
 /**
  * El tauler en miniatura del bàner: quatre files. La tercera és la jugada (tres
@@ -46,6 +47,8 @@ export function RemiCrackBanner({ onPlay }: Props) {
     };
   }, []);
   const started = level > 1 || stars > 0;
+  // Als mòbils de gama baixa, el sol del bàner no gira (`remicrack/rendiment.ts`).
+  useEffect(() => applyTier(), []);
 
   return (
     <div className={`rc-banner${christmas ? ' rc-banner-nadal' : ''}`}>

@@ -695,13 +695,44 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
   tampoc no hi ha el botó «Inici» del Remigi: el joc és tota l'app.
 - El service worker també desa la pàgina `remicrack/` per jugar sense connexió.
 
-## Desat
+## Mòbils de gama baixa (mode lleuger)
+
+`remicrack/rendiment.ts`. Els mòbils potents i els ordinadors queden **com sempre**
+(mode complet). El mode lleuger s'activa:
+
+- pel que diu el mòbil: 2 GB de memòria o menys; 4 GB amb 4 nuclis o menys; on
+  no se sap la memòria (Safari), 2 nuclis o menys; o l'estalvi de dades activat;
+- o per una **mesura real**: al camí, després de l'entrada, es compten 150
+  fotogrames als mòbils tàctils en complet; si la mitjana (sense el 10 % més
+  llarg) passa de 28 ms (menys de ~36 per segon), es passa a lleuger al moment
+  i es recorda 14 dies (després es torna a mesurar);
+- `remigi:remicrack:rendiment` el pot forçar (`lleuger` o `complet`).
+
+En lleuger es marca `<html data-rc-lleuger>` i:
+
+- Fora els desenfocaments (`backdrop-filter`, el fons de la partida sense
+  `feGaussianBlur`) i les ombres fetes amb filtres.
+- Quietes les animacions decoratives que no s'aturen: la brillantor que respira
+  a cada fitxa, els reflexos dels especials, la neu i els llums del camí, el
+  logo, els elements del camí, l'arc, el cofre que salta, el sol del bàner…
+  Es queden les que diuen alguna cosa del joc: la pista, el motiu, els pocs
+  moviments, les fitxes canviables i el nivell que toca (que batega escalant,
+  sense ombra animada).
+- Les explosions només escalen i s'esvaeixen; el dau llisca en lloc de rodar
+  en 3D; sense les portes de l'entrada.
+- Menys memòria: el camí dibuixa el capítol que toca i els dos del costat (en
+  complet, sis), amb la meitat de decoració al terra, i les memòries cau del
+  camí i dels fons en guarden menys (6 capítols i 4 escenes).
+- Mesura (Chromium sense GPU, 360 px, CPU 6 vegades més lenta): el camí passa
+  de ~5 a 60 fotogrames per segon i la partida, de ~44 a 60.
+
 
 - `remigi:remicrack`: nivell, grau, intents fallats seguits, millor puntuació i
   les estrelles de les darreres 5 partides (0 si es va perdre).
 - `remigi:remicrack:estrelles`: les estrelles de cada nivell superat (la
   millor vegada), per al camí.
 - `remigi:remicrack:musica`: si sona la nadala (`no` si s'ha silenciat).
+- `remigi:remicrack:rendiment`: el mode lleuger forçat, o quan els fotogrames van anar lents.
 - `remigi:remicrack:dies`, `remigi:remicrack:ajudes`,
   `remigi:remicrack:vistos` i `remigi:remicrack:cofres`: els nivells oberts,
   les ajudes i el regal del dia, els elements ja presentats i els cofres ja

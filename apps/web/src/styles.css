@@ -12805,6 +12805,13 @@ button.amb-icona {
   pointer-events: none;
 }
 
+/* Als mòbils estrets (menys de 380 px), el logo s'encongeix perquè càpiga al costat de l'inventari. */
+@media (max-width: 380px) {
+  .rc-logo {
+    font-size: max(0.8rem, calc((100vw - 15rem) / 6));
+  }
+}
+
 .rc-logo span {
   display: inline-block;
   -webkit-text-stroke: 1.5px #5b21b6;
@@ -14547,5 +14554,121 @@ h4.rcn-desada { margin: 0; }
   .rc-cofre-finestra,
   .rc-cofre-premi {
     animation: none;
+  }
+}
+
+/* ── RemiCrack en mode lleuger: mòbils de gama baixa (`remicrack/rendiment.ts`) ──────────────
+ * Només amb `<html data-rc-lleuger>`: als mòbils potents i a l'ordinador no canvia res.
+ * Fora: desenfocaments, ombres fetes amb filtres i les animacions decoratives que no s'aturen
+ * (fan repintar cada fotograma). Es queden les que diuen alguna cosa del joc (pista, motiu,
+ * pocs moviments, fitxes canviables, el nivell que toca). Les explosions només escalen i
+ * s'esvaeixen, que el mòbil fa sense repintar. */
+:root[data-rc-lleuger] :is(
+    .rc-boto-rodo,
+    .rc-ajuda-boto,
+    .remicrack-capa.rc-capa-presentacio,
+    .rc-mapa-dema,
+    .rcn-tanca
+  ),
+:root[data-rc-lleuger] .rcn-dialog::backdrop {
+  backdrop-filter: none;
+}
+
+:root[data-rc-lleuger] :is(
+    .rc-bombeta-svg,
+    .rc-estrella svg,
+    .rc-cadena-svg,
+    .rc-mapa-arc,
+    .rc-mapa-cofre .rc-cofre-art,
+    .rc-mapa-cofre.rc-cofre-ple .rc-cofre-art,
+    .rc-cofre-cap .rc-cofre-art,
+    .remicrack-embolcall[data-estrella] .remicrack-cel.esclata > *
+  ) {
+  filter: none;
+}
+:root[data-rc-lleuger] .rc-mapa-cofre.rc-cofre-usat .rc-cofre-art {
+  filter: grayscale(1);
+}
+
+/* Decoració que no s'atura: quieta. (Els pseudoelements no poden anar dins de `:is()`: van a part.) */
+:root[data-rc-lleuger] .rc-fitxa::after,
+:root[data-rc-lleuger] .rc-dau::after,
+:root[data-rc-lleuger] .rc-fitxa.rc-especial::after,
+:root[data-rc-lleuger] .rc-casella-portal::before,
+:root[data-rc-lleuger] .rc-mapa[data-nadal]::after,
+:root[data-rc-lleuger] .rcn-juga::after {
+  animation: none;
+}
+:root[data-rc-lleuger] :is(
+    .rc-bombeta-svg,
+    .rc-estrella,
+    .rc-casella-portal,
+    .rc-mapa-trena .llum,
+    .rc-mapa-jo-cara,
+    .rc-logo span,
+    .rc-mapa-juga,
+    .rc-mostra.rc-mostra-gran,
+    .rc-mapa-element,
+    .rc-arc-bandera,
+    .rc-arc-llum,
+    .rcn-sol,
+    .rc-mapa-cofre.rc-cofre-ple .rc-cofre-art,
+    .rc-banner-sol,
+    .rc-banner-neu
+  ) {
+  animation: none;
+}
+
+/* Les explosions: escala i opacitat (sense lluentor ni ombres animades). */
+:root[data-rc-lleuger] .remicrack-cel.esclata > *,
+:root[data-rc-lleuger] .remicrack-cel.esclata > .rc-dau {
+  animation-name: rc-esclata-lleu;
+}
+@keyframes rc-esclata-lleu {
+  30% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+/* L'estrella de Nadal: la llum daurada, sense créixer per sobre de tot el tauler. */
+:root[data-rc-lleuger] .remicrack-embolcall[data-estrella]::after {
+  animation-name: rc-esclat-estrella-lleu;
+}
+@keyframes rc-esclat-estrella-lleu {
+  from {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Les fitxes canviables: el marc blanc, quiet (sense ombra que batega). */
+:root[data-rc-lleuger] .remicrack-cel.canviable > * {
+  box-shadow: none;
+  animation: none;
+}
+
+/* El cofre ple: es distingeix per un cercle de llum quiet. */
+:root[data-rc-lleuger] .rc-mapa-cofre.rc-cofre-ple {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(253 224 71 / 0.55), transparent 70%);
+}
+
+/* El nivell que toca: un anell blanc quiet i un batec d'escala (l'ombra animada repintava el terra a cada fotograma). */
+:root[data-rc-lleuger] .rc-node-ara .rc-cami-fitxes {
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.25), 0 0 0 3px #fff;
+  animation: rc-node-ara-lleu 1.3s ease-in-out infinite;
+}
+@keyframes rc-node-ara-lleu {
+  50% {
+    transform: scale(1.3);
   }
 }
