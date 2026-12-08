@@ -1126,6 +1126,7 @@ export function RemiCrackScreen({ onHome }: Props) {
               <div className="rc-nivell-interior rc-capa-entrada">
                 <button type="button" className="rc-nivell-tanca" aria-label="Tanca" onClick={closePreview}>×</button>
                 <div className="rc-nivell-cinta">
+                  <span className="rc-nivell-signatura" aria-hidden="true"><i>▲</i><i>●</i><i>■</i><i>◆</i></span>
                   <p>Capítol {preview.layout.chapter} · {chapterName(preview.layout.chapter)}</p>
                   <h3>Nivell {preview.level} · {preview.layout.name}</h3>
                 </div>

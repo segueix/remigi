@@ -12992,7 +12992,7 @@ button.amb-icona {
 }
 
 
-/* Entrada de RemiCrack: una imatge vectorial de portes que revela el mapa
+/* Entrada de RemiCrack: un faristol vectorial de dues meitats que revela el mapa
  * real. No canvia cap paisatge ni manté animacions una vegada oberta. */
 .rc-portada {
   position: absolute;
@@ -13008,7 +13008,7 @@ button.amb-icona {
   position: absolute;
   inset-block: 0;
   width: 50.2%;
-  box-shadow: 0 0 22px #24140d;
+  box-shadow: 0 0 22px #0e2228;
   animation: rc-porta-obrir 1.05s cubic-bezier(.58,.04,.22,1) .48s both;
 }
 .rc-porta svg { width: 100%; height: 100%; display: block; }
@@ -13030,11 +13030,11 @@ button.amb-icona {
   justify-items: center;
   width: min(81%, 30rem);
   padding: clamp(1.3rem, 5vw, 2.5rem) .6rem 1.4rem;
-  color: #271f46;
-  border: 5px solid #d99d3e;
-  border-radius: 2rem;
-  background: linear-gradient(160deg, #fff9db, #f1d49a 95%);
-  box-shadow: 0 6px 0 #79401a, 0 12px 35px #211308a0, inset 0 0 0 3px #fff3cc;
+  color: #173942;
+  border: 3px solid #bca987;
+  border-radius: .95rem;
+  background: linear-gradient(160deg, #fffdf3, #e9ddc4 95%);
+  box-shadow: 0 6px 0 #7f735d, 0 12px 35px #102932a0, inset 0 0 0 3px #fffaf0;
   transform: rotate(-2deg);
   animation: rc-portada-placa 1.8s ease both;
 }
@@ -13047,20 +13047,22 @@ button.amb-icona {
   font-size: clamp(2.2rem, 8.6vw, 4.1rem); line-height: 1.08; letter-spacing: -.05em;
   font-weight: 1000; text-shadow: 0 2px 0 white;
 }
-.rc-portada-placa strong span { color: #b91c1c; }
-.rc-portada-placa small { font-weight: 800; color: #79401a; letter-spacing: .04em; }
+.rc-portada-placa strong span { color: #b52e35; }
+.rc-portada-placa small { font-weight: 800; color: #284f59; letter-spacing: .04em; }
 .rc-portada-fitxes { display: flex; gap: .28rem; position: absolute; top: -1.9rem; }
 .rc-portada-fitxes i {
-  display: grid; place-items: center; width: 2.7rem; height: 3.2rem;
-  background: #fff9e8; border: 2px solid #c99751; border-radius: .45rem;
-  box-shadow: 0 4px 0 #a27235; font: 900 1.8rem/1 system-ui; color: #b91c1c;
+  position: relative; display: grid; place-items: center; width: 2.5rem; height: 3rem;
+  background: #fffdf3; border: 2px solid #bca987; border-radius: .45rem;
+  box-shadow: 0 4px 0 #8e7d61; font: 900 1.7rem/1 system-ui; color: #b52e35;
   transform: rotate(-10deg);
 }
-.rc-portada-fitxes i:nth-child(2) { color: #1d4ed8; transform: translateY(-.35rem); }
-.rc-portada-fitxes i:nth-child(3) { color: #b45309; transform: rotate(10deg); }
+.rc-portada-fitxes i:nth-child(2) { color: #2456a5; transform: translateY(-.25rem); }
+.rc-portada-fitxes i:nth-child(3) { color: #252b33; transform: translateY(-.25rem); }
+.rc-portada-fitxes i:nth-child(4) { color: #c46b25; transform: rotate(10deg); }
+.rc-portada-fitxes sup { position: absolute; top: .18rem; right: .2rem; font-size: .48rem; }
 .rc-portada-salta {
   position: absolute; z-index: 3; bottom: max(1rem, env(safe-area-inset-bottom));
-  right: 1rem; background: #fff5df; color: #4a2d18; border: 2px solid #d99d3e;
+  right: 1rem; background: #fffdf3; color: #173942; border: 2px solid #bca987;
 }
 @media (prefers-reduced-motion: reduce) { .rc-portada { display: none; } }
 
@@ -13072,11 +13074,11 @@ button.amb-icona {
   max-height: min(90dvh, 42rem);
   padding: 0;
   overflow: auto;
-  border: 3px solid #d99d3e;
-  border-radius: 1.4rem;
-  color: #4a2d18;
-  background: #fff1d2;
-  box-shadow: 0 5px 0 #79401a, 0 16px 55px #0008, inset 0 0 0 2px #fff8e4;
+  border: 3px solid #bca987;
+  border-radius: 1rem;
+  color: #173942;
+  background: #f7f0df;
+  box-shadow: 0 5px 0 #102932, 0 16px 55px #0008, inset 0 0 0 2px #fffaf0;
 }
 .rc-dialog-nivell[open] { animation: rc-dialog-nivell-entra .24s cubic-bezier(.2,.8,.25,1.1) both; }
 .rc-dialog-nivell::backdrop { background: rgb(14 25 28 / .58); }
@@ -13086,42 +13088,44 @@ button.amb-icona {
   gap: .52rem;
   padding: .8rem 1rem 1rem;
   position: relative;
-  background: linear-gradient(#fff9e8, #fff1d2);
+  background: linear-gradient(#fffdf3, #f0e7d3);
 }
 .rc-nivell-cinta {
   margin: -.8rem -1rem .1rem;
   padding: .75rem 2.8rem .7rem .75rem;
-  text-align: center;
-  color: #fff5df;
-  background: linear-gradient(160deg, #dc3e36, #a21922);
-  box-shadow: inset 0 -3px 0 #7f1d1d;
+  text-align: left;
+  color: #fffdf3;
+  background: #173942;
+  border-bottom: 4px solid transparent;
+  border-image: linear-gradient(90deg, #b52e35 25%, #2456a5 25% 50%, #252b33 50% 75%, #c46b25 75%) 1;
+  box-shadow: none;
 }
 .rc-nivell-cinta p { margin: 0 0 .2rem; font-size: .73rem; font-weight: 750; opacity: .95; }
 .rc-nivell-cinta h3 { margin: 0; color: inherit; font-size: clamp(1.02rem, 4vw, 1.4rem); line-height: 1.15; }
 .rc-nivell-tanca {
   position: absolute; z-index: 1; right: .45rem; top: .45rem; width: 2.1rem; height: 2.1rem;
-  border: 2px solid #ffefb0; border-radius: 50%; padding: 0; color: white; background: #9f1621;
-  font-size: 1.65rem; line-height: 1; box-shadow: 0 2px 0 #681218;
+  border: 1px solid #a9c5bb; border-radius: .45rem; padding: 0; color: #173942; background: #fffdf3;
+  font-size: 1.65rem; line-height: 1; box-shadow: 0 2px 0 #102932;
 }
 .rc-nivell-resum { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: .7rem; }
 .rc-nivell-forma {
   display: grid; place-items: center; gap: .25rem; padding: .5rem;
-  background: #69482d; border-radius: .75rem; border: 2px solid #c99751; color: #fff5df;
-  box-shadow: inset 0 2px 5px #30201066;
+  background: #284f59; border-radius: .6rem; border: 2px solid #7ea69f; color: #fffdf3;
+  box-shadow: inset 0 2px 5px #10293266;
 }
 .rc-nivell-forma .rc-silueta { --rc-sil: clamp(4rem, 20vw, 5.5rem); margin: 0; }
-.rc-nivell-forma .rc-silueta i.on { background: #ffe6aa; box-shadow: inset 0 -2px 0 #d6aa61; }
+.rc-nivell-forma .rc-silueta i.on { background: #fffdf3; box-shadow: inset 0 -2px 0 #bca987; }
 .rc-nivell-forma small { font-size: .73rem; text-align: center; font-weight: 800; }
 .rc-nivell-objectius { display: grid; gap: .35rem; align-content: center; }
-.rc-nivell-objectius p { display: grid; gap: .1rem; padding: .3rem .55rem; margin: 0; background: #fffaf0; border: 1px solid #dfbf86; border-radius: .5rem; }
-.rc-nivell-objectius small { font-size: .7rem; color: #855b32; font-weight: 750; }
+.rc-nivell-objectius p { display: grid; gap: .1rem; padding: .3rem .55rem; margin: 0; background: #fffdf3; border: 1px solid #cbbda3; border-radius: .5rem; }
+.rc-nivell-objectius small { font-size: .7rem; color: #47656a; font-weight: 750; }
 .rc-nivell-objectius strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .rc-nivell-detall, .rc-nivell-subtitol, .rc-nivell-desada { margin: 0; text-align: center; }
 .rc-nivell-detall { font-size: .77rem; }
 .rc-nivell-desada { font-size: .9rem; color: #166534; }
 .rc-nivell-ritme { display: flex; align-items: center; justify-content: center; gap: .3rem; margin: 0; font-size: .8rem; font-weight: 800; }
 .rc-nivell-ritme .icona { width: 1rem; height: 1rem; }
-.rc-nivell-subtitol { font-size: .85rem; border-top: 1px solid #e2c48e; padding-top: .35rem; }
+.rc-nivell-subtitol { font-size: .85rem; border-top: 1px solid #cbbda3; padding-top: .35rem; }
 .rc-nivell-ajudes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .45rem; }
 .rc-nivell-ajudes .rc-nivell-ajuda {
   display: grid; justify-items: center; gap: .12rem; min-width: 0; padding: .22rem .1rem .35rem;
@@ -13133,12 +13137,19 @@ button.amb-icona {
 .rc-nivell-ajudes .rc-ajuda-quantes { right: -.15rem; top: -.25rem; background: #fff5df; color: #4a2d18; border-color: var(--rc-ajuda-fosc); }
 .rc-nivell-juga {
   display: flex; gap: .5rem; align-items: center; justify-content: center; min-height: 2.9rem;
-  margin-top: .25rem; padding: .4rem 1rem; border: 2px solid #f9e3a1; border-radius: 999px;
-  color: white; background: linear-gradient(#65bd39,#237d21); box-shadow: 0 4px 0 #15521c;
-  font-size: 1.25rem; font-weight: 900; text-shadow: 0 1px 2px #184c16;
+  margin-top: .25rem; padding: .4rem 1rem; border: 2px solid #a9c5bb; border-radius: .55rem;
+  color: #fffdf3; background: linear-gradient(#326c70,#173942); box-shadow: 0 4px 0 #102932;
+  font-size: 1.25rem; font-weight: 900; text-shadow: 0 1px 2px #102932;
 }
 .rc-nivell-juga .icona { width: 1.2rem; height: 1.2rem; }
-.rc-nivell-reinici { background: transparent; color: #79401a; border: 0; box-shadow: none; font-size: .8rem; text-decoration: underline; }
-.rc-nivell-element { color: #342516; }
-.rc-dialog-nivell .rc-elements { color: #4a2d18; }
+.rc-nivell-reinici { background: transparent; color: #173942; border: 0; box-shadow: none; font-size: .8rem; text-decoration: underline; }
+.rc-nivell-element { color: #173942; }
+.rc-dialog-nivell .rc-elements { color: #173942; }
 @media (prefers-reduced-motion: reduce) { .rc-dialog-nivell[open] { animation: none; } }
+
+/* Els quatre símbols de color propis del Remigi signen la fitxa de nivell. */
+.rc-nivell-signatura { display: flex; gap: .22rem; margin-bottom: .28rem; }
+.rc-nivell-signatura i { display: grid; place-items: center; width: 1.1rem; height: 1.25rem; border-radius: .16rem; background: #fffdf3; font: 800 .66rem/1 system-ui; color: #b52e35; }
+.rc-nivell-signatura i:nth-child(2) { color: #2456a5; }
+.rc-nivell-signatura i:nth-child(3) { color: #252b33; }
+.rc-nivell-signatura i:nth-child(4) { color: #c46b25; }

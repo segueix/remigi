@@ -1,42 +1,56 @@
 import { useEffect, useRef } from 'react';
 
-/** Una única il·lustració vectorial, sense paisatge nou ni recursos externs.
- * Les dues portes s'obren sobre el mapa que ja és muntat al darrere. */
+/** Dues meitats d'un faristol gegant, amb les quatre formes geomètriques
+ * pròpies de les fitxes del Remigi. Il·lustració original, dibuixada amb SVG. */
 function Door({ right = false }: { right?: boolean }) {
   const id = right ? 'dreta' : 'esquerra';
+  const colors = ['#b52e35', '#2456a5', '#252b33', '#c46b25'];
+  const numbers = right ? [6, 7, 8, 9] : [2, 3, 4, 5];
   return (
-    <svg viewBox="0 0 300 600" preserveAspectRatio="none" aria-hidden="true">
+    <svg viewBox="0 0 300 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
-        <linearGradient id={`rc-fusta-${id}`} x2="1" y2=".6">
-          <stop stopColor="#663714" /><stop offset=".48" stopColor="#b87537" /><stop offset="1" stopColor="#794019" />
+        <linearGradient id={`rc-faristol-${id}`} x2="1" y2="1">
+          <stop stopColor="#284f59" /><stop offset=".52" stopColor="#173942" /><stop offset="1" stopColor="#102932" />
         </linearGradient>
-        <linearGradient id={`rc-metall-${id}`} x2="0" y2="1">
-          <stop stopColor="#ffedaa" /><stop offset=".5" stopColor="#bd772a" /><stop offset="1" stopColor="#75401b" />
+        <linearGradient id={`rc-os-${id}`} x2="0" y2="1">
+          <stop stopColor="#fffdf3" /><stop offset=".84" stopColor="#f4e8cc" /><stop offset="1" stopColor="#d7c6a4" />
         </linearGradient>
+        <pattern id={`rc-trama-${id}`} width="84" height="84" patternUnits="userSpaceOnUse">
+          <path d="M42 4 80 42 42 80 4 42Z M42 24 60 42 42 60 24 42Z" fill="none" stroke="#90b5ad" strokeWidth="1.3" opacity=".27" />
+          <circle cx="42" cy="42" r="3" fill="#dbc59b" opacity=".4" />
+        </pattern>
       </defs>
-      <rect width="300" height="600" fill={`url(#rc-fusta-${id})`} />
-      {[0, 1, 2, 3, 4, 5].map(i => <g key={i}>
-        <path d={`M${i * 60} 0v600`} stroke="#47240e" strokeWidth="4" opacity=".8" />
-        <path d={`M${i * 60 + 12} 4q-9 150 0 295t0 297`} stroke="#eab67c" strokeWidth="2" opacity=".22" fill="none" />
-      </g>)}
-      <rect x="10" y="12" width="280" height="576" rx="8" fill="none" stroke="#43210e" strokeWidth="15" />
-      <rect x="20" y="22" width="260" height="556" rx="6" fill="none" stroke="#d4a052" strokeWidth="3" />
-      {[102, 465].map(y => <g key={y}>
-        <path d={`M0 ${y}h300v37H0z`} fill="#403128" stroke="#241910" strokeWidth="3" />
-        <path d={`M0 ${y + 6}h300`} stroke="#91806a" strokeWidth="2" />
-        {[23, 80, 150, 220, 277].map(x => <circle key={x} cx={x} cy={y + 19} r="5" fill="#e1bd6e" stroke="#332413" strokeWidth="2" />)}
-      </g>)}
-      <g transform={`translate(${right ? 38 : 262} 316)`}>
-        <circle r="27" fill="#4a2d18" stroke="#e6b958" strokeWidth="3" />
-        <circle cy="10" r="20" fill="none" stroke={`url(#rc-metall-${id})`} strokeWidth="9" />
+      <rect width="300" height="600" fill={`url(#rc-faristol-${id})`} />
+      <rect width="300" height="600" fill={`url(#rc-trama-${id})`} />
+      <rect x="14" y="12" width="272" height="576" rx="14" stroke="#bca987" strokeWidth="3" fill="none" />
+      <rect x="23" y="21" width="254" height="558" rx="10" stroke="#7ea69f" strokeWidth="1" fill="none" />
+      {[148, 452].map((y, row) => (
+        <g key={y} transform={`translate(150 ${y})`}>
+          <rect x="-112" y="-49" width="224" height="100" rx="13" fill="#0c2530" stroke="#7ea69f" strokeWidth="2" />
+          <path d="M-104 42H104" stroke="#c3a97b" strokeWidth="7" strokeLinecap="round" />
+          {[0, 1].map(col => {
+            const i = row * 2 + col;
+            const symbol = right ? 3 - i : i;
+            return (
+              <g key={col} transform={`translate(${col === 0 ? -51 : 51} -2) rotate(${col === 0 ? -4 : 4})`}>
+                <rect x="-36" y="-42" width="72" height="84" rx="10" fill={`url(#rc-os-${id})`} stroke="#bca987" strokeWidth="2.5" />
+                <path d="M-28 33H28" stroke="#c5b495" strokeWidth="3" />
+                <text y="15" textAnchor="middle" fill={colors[symbol]} fontSize="39" fontWeight="900">{numbers[i]}</text>
+                <g transform="translate(22 -29)" fill={colors[symbol]}>
+                  {symbol === 0 && <path d="M0 -6 6 5H-6Z" />}
+                  {symbol === 1 && <circle r="5.5" />}
+                  {symbol === 2 && <rect x="-5" y="-5" width="10" height="10" rx="1" />}
+                  {symbol === 3 && <path d="M0 -7 7 0 0 7 -7 0Z" />}
+                </g>
+              </g>
+            );
+          })}
+        </g>
+      ))}
+      <g transform={`translate(${right ? 38 : 262} 300)`}>
+        <rect x="-13" y="-25" width="26" height="50" rx="9" fill="#d4b88c" stroke="#65553d" strokeWidth="2" />
+        <path d="M0 -11V11" stroke="#fff1d2" strokeWidth="3" strokeLinecap="round" />
       </g>
-      {(right ? [{ n: 9, x: 112, y: 170, rot: 9, c: '#b45309' }, { n: 13, x: 188, y: 400, rot: -12, c: '#1d4ed8' }] : [{ n: 7, x: 70, y: 180, rot: -10, c: '#1d4ed8' }, { n: 11, x: 152, y: 410, rot: 12, c: '#b91c1c' }]).map(t =>
-        <g key={t.n} transform={`translate(${t.x} ${t.y}) rotate(${t.rot})`}>
-          <rect x="-32" y="-39" width="64" height="78" rx="10" fill="#43210e" opacity=".5" transform="translate(2 5)" />
-          <rect x="-32" y="-39" width="64" height="78" rx="10" fill="#fff5df" stroke="#c99751" strokeWidth="3" />
-          <path d="M-25 30H25" stroke="#d4b68b" strokeWidth="4" />
-          <text y="13" textAnchor="middle" fill={t.c} fontSize="39" fontWeight="900">{t.n}</text>
-        </g>)}
     </svg>
   );
 }
@@ -53,7 +67,7 @@ export function RemiCrackEntrada({ onDone }: { onDone(): void }) {
       <div className="rc-porta rc-porta-dreta"><Door right /></div>
       <div className="rc-portada-llum" aria-hidden="true" />
       <div className="rc-portada-placa" aria-hidden="true">
-        <div className="rc-portada-fitxes"><i>1</i><i>2</i><i>3</i></div>
+        <div className="rc-portada-fitxes"><i>1<sup>▲</sup></i><i>2<sup>●</sup></i><i>3<sup>■</sup></i><i>4<sup>◆</sup></i></div>
         <strong>Remi<span>Crack</span></strong>
         <small>El camí de les fitxes</small>
       </div>
