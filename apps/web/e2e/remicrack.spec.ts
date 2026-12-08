@@ -295,6 +295,16 @@ test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el 
   await expect(preview.getByRole('group', { name: 'Ajudes disponibles' })).toBeVisible();
   await expect(preview).toHaveAttribute('data-nivell-tema', 'paisatge');
   await expect(preview.locator('.rc-nivell-interior')).toHaveCSS('background-image', /data:image\/svg\+xml/);
+  // Dues composicions senceres: cap repetició amb una fitxa tallada a la junta.
+  const paper = preview.locator('.rc-nivell-interior');
+  await expect(paper).toHaveCSS('background-repeat', 'no-repeat, no-repeat, no-repeat, no-repeat');
+  const mosaic = await paper.evaluate(el => getComputedStyle(el).backgroundImage);
+  const vectors = [...mosaic.matchAll(/data:image\/svg\+xml,([^"]+)"/g)].map(m => decodeURIComponent(m[1]!));
+  expect(vectors).toHaveLength(2);
+  for (const vector of vectors) {
+    expect(vector).toContain('YMid meet');
+    expect(vector.match(/<text fill="#ffffff"/g)).toHaveLength(8);
+  }
   // Paper verd amb mosaic i contrast blau a la capçalera i al botó Juga.
   await expect(preview.locator('.rc-nivell-interior')).toHaveCSS('background-color', 'rgb(189, 223, 170)');
   await expect(preview.locator('.rc-nivell-cinta')).toHaveCSS('background-color', 'rgb(36, 59, 101)');
