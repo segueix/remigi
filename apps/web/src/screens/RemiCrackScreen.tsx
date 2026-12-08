@@ -66,6 +66,7 @@ import {
   type SavedGame,
 } from '../remicrack/desat';
 import { RemiCrackMapa } from './RemiCrackMapa';
+import { RemiCrackEntrada } from './RemiCrackEntrada';
 import { ElementCard, ElementList, PieceView, RollingDie, label } from './RemiCrackPeces';
 import {
   CHAPTER_LENGTH,
@@ -452,6 +453,14 @@ export function RemiCrackScreen({ onHome }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
   /** S'obre pel camí dels nivells; el joc, en triar-ne un. */
   const [view, setView] = useState<'mapa' | 'joc'>('mapa');
+  const [portada, setPortada] = useState(() => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [preview, setPreview] = useState<State | null>(null);
+  const startAfterIntro = useRef(false);
+  const previewDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = previewDialog.current;
+    if (preview && view === 'mapa' && dialog && !dialog.open) dialog.showModal();
+  }, [preview, view]);
   const [levelStars, setLevelStars] = useState<Record<number, number>>(readStars);
   const [celebrate, setCelebrate] = useState<{ level: number; stars: number } | null>(null);
   /** Les ajudes que té el jugador, i el regal del dia (si n'hi ha avui). */
@@ -773,23 +782,26 @@ export function RemiCrackScreen({ onHome }: Props) {
     setView('mapa');
   }, [prepare]);
 
-  /** Des del camí: el nivell que toca (si hi ha una partida desada, es reprèn) o un de fet, per repetir-lo. */
-  const openLevel = useCallback(
-    (level: number) => {
-      const c = state.current;
-      // Cada dia s'obren 10 nivells nous: els de més enllà encara no es poden jugar.
-      if (level > openLevels(readProgress().level, new Date())) {
-        sfx.refuse();
-        return;
-      }
-      setCelebrate(null);
-      setCard(null);
-      if (!(c.level === level && (c.phase === 'paused' || c.phase === 'ready'))) prepare(level);
-      sfx.select();
-      setView('joc');
-    },
-    [prepare],
-  );
+  /** Mostra la partida real, sense substituir ni esborrar la que ja es tenia.
+   * Només es crea un tauler si es tria un altre nivell; el mateix es reutilitza
+   * en prémer Juga, fins i tot si el generador ha necessitat una forma de reserva. */
+  const openLevel = (level: number) => {
+    const p = readProgress();
+    if (level > p.level || level > openLevels(p.level, new Date())) {
+      sfx.refuse();
+      return;
+    }
+    const c = state.current;
+    setCard(null);
+    setPreview(c.level === level && (c.phase === 'paused' || c.phase === 'ready') ? c : newGame(p, level));
+    sfx.select();
+  };
+
+  const closePreview = () => {
+    previewDialog.current?.close();
+    setCard(null);
+    setPreview(null);
+  };
 
   /** Tornar al camí: la partida es desa i queda en pausa. */
   const toMap = useCallback(() => {
@@ -800,6 +812,7 @@ export function RemiCrackScreen({ onHome }: Props) {
       c.restored = true;
       c.selected = null;
     }
+    startAfterIntro.current = false;
     setHelp(false);
     setView('mapa');
   }, [persist]);
@@ -829,6 +842,36 @@ export function RemiCrackScreen({ onHome }: Props) {
     sfx.start();
     render();
   }, [render]);
+
+  const playPreview = () => {
+    if (!preview) return;
+    const p = readProgress();
+    if (preview.level > p.level || preview.level > openLevels(p.level, new Date())) {
+      closePreview();
+      sfx.refuse();
+      return;
+    }
+    if (preview !== state.current) {
+      clearTimers();
+      pending.current = null;
+      pointer.current = null;
+      clearGame();
+      state.current = preview;
+    }
+    setCelebrate(null);
+    setHelp(false);
+    closePreview();
+    setView('joc');
+    startAfterIntro.current = false;
+    if (preview.phase === 'paused') resume();
+    else if (preview.layout.elements.every(id => seen.has(id))) start();
+    // Si hi ha elements nous, les explicacions segueixen abans de la partida.
+    // En tancar l'última, es comença automàticament (sense una segona entrada).
+    else {
+      startAfterIntro.current = true;
+      render();
+    }
+  };
 
   /** Una pista, només si es demana i en queden. */
   const askHint = () => {
@@ -1028,8 +1071,13 @@ export function RemiCrackScreen({ onHome }: Props) {
   const closeIntro = () => {
     if (!introId) return;
     markSeen([introId]);
-    setSeen(readSeen());
+    const updated = readSeen();
+    setSeen(updated);
     sfx.select();
+    if (startAfterIntro.current && s.layout.elements.every(id => updated.has(id))) {
+      startAfterIntro.current = false;
+      start();
+    }
   };
 
   if (view === 'mapa') {
@@ -1056,7 +1104,7 @@ export function RemiCrackScreen({ onHome }: Props) {
           onHome={onHome}
           onLocked={() => sfx.refuse()}
         />
-        {card && (
+        {card && !preview && (
           <div className="remicrack-capa rc-capa-presentacio" role="dialog" aria-label={ELEMENTS[card].name} onClick={() => setCard(null)}>
             <div className="rc-targeta rc-targeta-presentacio" onClick={(e) => e.stopPropagation()}>
               <ElementCard id={card} />
@@ -1066,6 +1114,59 @@ export function RemiCrackScreen({ onHome }: Props) {
             </div>
           </div>
         )}
+        {preview && (
+          <dialog ref={previewDialog} className="rc-dialog-nivell" aria-label={card ? ELEMENTS[card].name : `Nivell ${preview.level} · ${preview.layout.name}`}
+            onCancel={e => { e.preventDefault(); if (card) setCard(null); else closePreview(); }}>
+            {card ? (
+              <div className="rc-nivell-interior rc-nivell-element">
+                <ElementCard id={card} />
+                <button type="button" className="rc-nivell-juga" onClick={() => setCard(null)}>Tanca</button>
+              </div>
+            ) : (
+              <div className="rc-nivell-interior rc-capa-entrada">
+                <button type="button" className="rc-nivell-tanca" aria-label="Tanca" onClick={closePreview}>×</button>
+                <div className="rc-nivell-cinta">
+                  <p>Capítol {preview.layout.chapter} · {chapterName(preview.layout.chapter)}</p>
+                  <h3>Nivell {preview.level} · {preview.layout.name}</h3>
+                </div>
+                {preview.phase === 'paused' && <h4 className="rc-nivell-desada">Partida desada</h4>}
+                {preview.rhythm !== 'normal' && preview.level >= progress.level && (
+                  <p className={`rc-nivell-ritme rc-ritme-${preview.rhythm}`}>
+                    {preview.rhythm === 'dificil' ? <FlameIcon /> : <LeafIcon />}
+                    {preview.rhythm === 'dificil' ? 'Nivell difícil' : 'Nivell de descans'}
+                  </p>
+                )}
+                <div className="rc-nivell-resum">
+                  <div className="rc-nivell-forma"><Silueta mask={preview.layout.mask} /><small>{preview.layout.name}</small></div>
+                  <div className="rc-nivell-objectius">
+                    <p><small>Objectiu</small><strong>{fmt(preview.target)} punts</strong></p>
+                    <p><small>Moviments{preview.phase === 'paused' ? ' restants' : ''}</small><strong>{preview.movesLeft}</strong></p>
+                    {preview.phase === 'paused' && <p><small>Punts actuals</small><strong>{fmt(preview.score)}</strong></p>}
+                  </div>
+                </div>
+                <p className="rc-nivell-detall">Fitxes de l’1 al {preview.layout.numbers} · {preview.hintsLeft > 0 ? (preview.hintsLeft === 1 ? '1 pista' : `${preview.hintsLeft} pistes`) : 'sense pistes'}
+                  {preview.level < progress.level ? ' · nivell ja superat' : ''}
+                </p>
+                <ElementList ids={preview.layout.elements} intro={preview.layout.intro} onOpen={setCard} />
+                <h4 className="rc-nivell-subtitol">Ajudes disponibles</h4>
+                <div className="rc-nivell-ajudes" role="group" aria-label="Ajudes disponibles">
+                  {HELP_IDS.map(id => (
+                    <div className="rc-ajuda-boto rc-nivell-ajuda" data-ajuda={id} key={id} aria-label={`${HELP_INFO[id].name}: ${helps[id]}`}>
+                      <span className="rc-ajuda-emblema"><RemiCrackHelpIcon id={id} /></span>
+                      <span className="rc-ajuda-nom">{HELP_INFO[id].short}</span>
+                      <span className="rc-ajuda-quantes">{helps[id]}</span>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" className="rc-nivell-juga" onClick={playPreview}>{preview.phase === 'paused' ? 'Continua' : 'Juga'} <NextIcon /></button>
+                {preview.phase === 'paused' && (
+                  <button type="button" className="rc-nivell-reinici" onClick={() => setPreview(newGame(readProgress(), preview.level))}>Torna a començar</button>
+                )}
+              </div>
+            )}
+          </dialog>
+        )}
+        {portada && <RemiCrackEntrada onDone={() => setPortada(false)} />}
       </section>
     );
   }
