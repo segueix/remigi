@@ -13171,3 +13171,39 @@ button.amb-icona {
   background-position: center, left center, right center, center;
   background-repeat: no-repeat;
 }
+
+
+/* A la fitxa de nivell els elements han de destacar sobre el mosaic:
+ * la mateixa icona i el mateix text, amb una superfície clara i llegible. */
+.rc-dialog-nivell .rc-capa-entrada .rc-elements {
+  gap: .4rem;
+}
+.rc-dialog-nivell .rc-capa-entrada .rc-elements li:has(> .rc-element-boto) {
+  padding: 0;
+  max-width: 100%;
+  border: 1px solid #aebdb1;
+  border-radius: .55rem;
+  background: rgb(255 255 250 / .94);
+  box-shadow: 0 2px 0 rgb(36 59 101 / .13);
+}
+.rc-dialog-nivell .rc-capa-entrada .rc-element-boto {
+  box-sizing: border-box;
+  min-height: 2.35rem;
+  min-width: 0;
+  padding: .3rem .6rem .3rem .35rem;
+  border-radius: .5rem;
+  color: #243b65;
+}
+.rc-dialog-nivell .rc-capa-entrada .rc-element-boto > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rc-dialog-nivell .rc-capa-entrada .rc-elements li.rc-nou:has(> .rc-element-boto) {
+  border: 2px solid #c39538;
+  background: #fff9e7;
+}
+.rc-dialog-nivell .rc-capa-entrada .rc-elements em { color: #805313; }
+.rc-dialog-nivell .rc-capa-entrada .rc-element-boto:focus-visible {
+  outline: 2px solid #38557d;
+  outline-offset: 2px;
+}

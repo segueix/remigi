@@ -337,6 +337,12 @@ test('presentació: al desembre, cada element nou s’explica abans de jugar (bo
   await obre(page);
   // La fitxa de nivell ja permet consultar els elements, abans de jugar.
   const entrada = page.locator('.rc-capa-entrada');
+  const elementButtons = entrada.locator('.rc-element-boto');
+  expect(await elementButtons.count()).toBeGreaterThanOrEqual(2);
+  for (const button of await elementButtons.all()) {
+    await expect(button).toHaveCSS('color', 'rgb(36, 59, 101)');
+    await expect(button.locator('..')).toHaveCSS('background-color', /^(rgba\(255, 255, 250, 0\.94\)|rgb\(255, 249, 231\))$/);
+  }
   await entrada.getByRole('button', { name: 'Estrella de Nadal: com funciona' }).click();
   await page.getByRole('dialog', { name: 'Estrella de Nadal' }).getByRole('button', { name: 'Tanca' }).click();
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
