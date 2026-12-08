@@ -12863,6 +12863,7 @@ button.amb-icona {
   place-items: center;
   padding: 1rem;
   background: rgb(20 4 40 / 0.7);
+  pointer-events: auto;
 }
 
 .rc-instal-finestra {

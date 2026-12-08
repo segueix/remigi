@@ -61,3 +61,19 @@ test('app RemiCrack instal·lada: sense «Inici» del Remigi', async ({ page }) 
   await expect(page.getByRole('button', { name: /^Juga el nivell \d+$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Inici' })).toHaveCount(0);
 });
+
+test.describe('iPhone', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  });
+
+  test('a l’iPhone, «Instal·la l’app» explica com fer-ho i la finestra es tanca amb un toc', async ({ page }) => {
+    await page.goto('./remicrack/');
+    await page.getByRole('button', { name: 'Instal·la l’app' }).click();
+    const finestra = page.getByRole('dialog', { name: 'RemiCrack a la pantalla d’inici' });
+    await expect(finestra).toBeVisible();
+    await finestra.getByRole('button', { name: 'Entesos' }).click();
+    await expect(finestra).toHaveCount(0);
+  });
+});
