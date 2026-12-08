@@ -422,6 +422,20 @@ export async function submitCloudSave(uid: string, data: Record<string, unknown>
   await setDoc(doc(db, 'perfils', uid), { ...data, at: serverTimestamp() });
 }
 
+/** El progrés privat de RemiCrack (`remicrack/{uid}`): nivell, ajudes, estrelles i cofres. */
+export async function fetchRemiCrack(uid: string): Promise<unknown> {
+  const { db } = await load();
+  const { doc, getDoc } = await import('firebase/firestore/lite');
+  const snap = await getDoc(doc(db, 'remicrack', uid));
+  return snap.exists() ? snap.data() : null;
+}
+
+export async function submitRemiCrack(uid: string, data: Record<string, unknown>): Promise<void> {
+  const { db } = await load();
+  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore/lite');
+  await setDoc(doc(db, 'remicrack', uid), { ...data, at: serverTimestamp() });
+}
+
 /** La fitxa pública del jugador (àlies i ratxa del rànquing). */
 export async function fetchPlayer(uid: string): Promise<unknown> {
   const { db } = await load();

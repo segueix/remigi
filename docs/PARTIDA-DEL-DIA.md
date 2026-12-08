@@ -83,6 +83,7 @@ reptes):
 |---|---|---|
 | `perfils/{uid}` | Nom; nivell (habilitat, partides, victòries, calibratge); lliga en curs: escala, localitat, configuració i la temporada d'ara amb els rivals (nom, població, força), el calendari i la classificació; quantes temporades acabades | Només el jugador |
 | `jugadors/{uid}` | Àlies i ratxa (rànquing de ratxes) | Tothom |
+| `remicrack/{uid}` | RemiCrack: nivell (grau, intents fallats, rècord), ajudes acumulades, estrelles de cada nivell, cofres oberts i nivells oberts (vegeu `docs/REMICRACK.md`) | Només el jugador |
 | `dia/{dia}/resultats/{uid}` | Resultat de la partida del dia | Tothom |
 
 - **En entrar** en un aparell: de cada part es queda la més avançada (nivell:

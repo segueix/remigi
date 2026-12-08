@@ -4785,3 +4785,23 @@ i `e2e/remicrack.spec.ts` (cofre de punta a punta, franja, «Fitxes noves» i 5 
 - [2026-12-08] Amb tot quiet, el camí encara anava a ~13 fotogrames per segon (CPU 6 vegades més lenta): l'anell del
   nivell actual animava una ombra i repintava el terra a cada fotograma. Ara batega escalant: 60 per segon.
 
+### RemiCrack: nivell i ajudes desats al compte de Google ✅ Feta (2026-12-08)
+
+- [x] Document privat `remicrack/{uid}` a Firestore: nivell (grau, intents fallats, rècord), ajudes acumulades i
+      regal del dia, estrelles de cada nivell, cofres oberts i nivells oberts.
+- [x] `remicrack/nuvol.ts`: lectura del document i `mergeCrackSave` (nivell i ajudes del costat més avançat;
+      estrelles, cofres, rècord i nivells oberts ajuntats; «Començar de zero» posterior guanya sencer).
+- [x] `cloud/remicrackSync.ts` i `cloud/useRemiCrackSync.ts`: en obrir RemiCrack amb la sessió feta s'ajunta i,
+      després de cada canvi, es puja al cap de 4 s (o en amagar l'app). El regal del dia espera la primera lectura.
+- [x] «Com es juga» diu si el progrés és al compte o ofereix «Entra amb Google».
+- [x] Regla nova a `firestore.rules` (`match /remicrack/{uid}`); documentat a `docs/REMICRACK.md` i
+      `docs/PARTIDA-DEL-DIA.md`.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nuvol.test.ts`), `npm run build` i
+`e2e/remicrack.spec.ts` (botó «Entra amb Google» a «Com es juga»).
+
+**Problemes trobats**
+- [2026-12-08] La regla de Firestore no es pot publicar des d'aquí: cal enganxar `firestore.rules` a la consola de
+  Firebase (Firestore Database → Regles → Publicar). Fins llavors, les pujades fallen sense fer mal (el progrés
+  queda a l'aparell).
+

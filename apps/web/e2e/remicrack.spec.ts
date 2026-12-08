@@ -222,6 +222,9 @@ test('«Començar de zero» ho esborra tot després de confirmar-ho', async ({ p
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
   await page.getByRole('button', { name: 'Com es juga' }).click();
   const ajuda = page.getByRole('dialog', { name: 'Com es juga' });
+  // Sense compte, s'hi pot entrar amb Google per desar el progrés.
+  await expect(ajuda).toContainText('el nivell i les ajudes es desaran al teu compte');
+  await expect(ajuda.getByRole('button', { name: 'Entra amb Google' })).toBeVisible();
   await ajuda.getByRole('button', { name: /Començar de zero/ }).click();
   await expect(ajuda).toContainText('S’esborrarà tot');
   // «No» no toca res.

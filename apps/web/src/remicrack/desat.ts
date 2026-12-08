@@ -6,6 +6,7 @@ import { COLORS } from '@remigi/core';
 import { MAX_NUMBER, SIZE, emptyCells, fullMask, type Cell, type Cells, type Grid, type Mask, type Piece, type Rng } from './remicrack';
 import { START_PROGRESS, type Progress } from './dificultat';
 import { FAMILY_NUMBERS, maskToRows, rowsToMask, type Family } from './nivells';
+import type { CrackSave } from './nuvol';
 
 export const PROGRESS_KEY = 'remigi:remicrack';
 export const GAME_KEY = 'remigi:remicrack:partida';
@@ -18,6 +19,8 @@ export const HELPS_KEY = 'remigi:remicrack:ajudes';
 export const CHESTS_KEY = 'remigi:remicrack:cofres';
 /** Els elements que ja s'han presentat (la targeta «Element nou» només surt una vegada). */
 export const SEEN_KEY = 'remigi:remicrack:vistos';
+/** Quan va canviar el progrés per darrer cop i quan es va començar de zero (per ajuntar-lo amb el del compte, `nuvol.ts`). */
+export const CLOUD_KEY = 'remigi:remicrack:nuvol';
 
 function readJson(key: string): unknown {
   try {
@@ -102,6 +105,7 @@ export function readHelps(): Helps & { gift?: string } {
 
 function saveHelps(helps: Helps & { gift?: string }): void {
   writeJson(HELPS_KEY, helps);
+  touch();
 }
 
 /** Gasta una ajuda (si en queda); torna les que queden. */
@@ -149,6 +153,7 @@ export function markChestOpened(block: number): Set<number> {
   const opened = readOpenedChests();
   opened.add(block);
   writeJson(CHESTS_KEY, [...opened].sort((a, b) => a - b));
+  touch();
   return opened;
 }
 
@@ -188,6 +193,7 @@ export function recordStars(level: number, stars: number): Record<number, number
     } catch {
       // Sense espai.
     }
+    touch();
   }
   return all;
 }
@@ -217,6 +223,7 @@ export function saveProgress(progress: Progress): void {
   } catch {
     // Sense espai: es continua jugant.
   }
+  touch();
 }
 
 export interface SavedGame {
@@ -392,6 +399,47 @@ export function resetAll(): void {
   } catch {
     // Res.
   }
+  // Començar de zero també val per al compte: el progrés d'abans no ha de tornar.
+  const now = Date.now();
+  writeJson(CLOUD_KEY, { changed: now, reset: now });
+}
+
+/* ---------- Desat al compte (vegeu `nuvol.ts`) ---------- */
+
+/** Quan va canviar el progrés per darrer cop i quan es va començar de zero (0 si mai). */
+export function readCloudMeta(): { changed: number; reset: number } {
+  const raw = readJson(CLOUD_KEY) as Record<string, unknown> | null;
+  const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : 0);
+  return { changed: n(raw?.changed), reset: n(raw?.reset) };
+}
+
+/** Marca que el progrés ha canviat ara (nivell, ajudes, estrelles o cofres). */
+function touch(): void {
+  writeJson(CLOUD_KEY, { ...readCloudMeta(), changed: Date.now() });
+}
+
+/** Tot el que es desa al compte, tal com és ara a l'aparell. */
+export function readCrackSave(now: Date): CrackSave {
+  const progress = readProgress();
+  return {
+    progress,
+    helps: readHelps(),
+    stars: readStars(),
+    chests: [...readOpenedChests()].sort((a, b) => a - b),
+    open: openLevels(progress.level, now),
+    day: dayKey(now),
+    ...readCloudMeta(),
+  };
+}
+
+/** Desa a l'aparell el progrés ajuntat amb el del compte (sense marcar-lo com a canvi nou). */
+export function writeCrackSave(save: CrackSave): void {
+  writeJson(PROGRESS_KEY, save.progress);
+  writeJson(HELPS_KEY, save.helps);
+  writeJson(STARS_KEY, save.stars);
+  writeJson(CHESTS_KEY, save.chests);
+  writeJson(DAYS_KEY, { start: save.day, base: save.open, perDay: LEVELS_PER_DAY });
+  writeJson(CLOUD_KEY, { changed: save.changed, reset: save.reset });
 }
 
 export function clearGame(): void {
