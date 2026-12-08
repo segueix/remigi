@@ -295,9 +295,10 @@ test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el 
   await expect(preview.getByRole('group', { name: 'Ajudes disponibles' })).toBeVisible();
   await expect(preview).toHaveAttribute('data-nivell-tema', 'paisatge');
   await expect(preview.locator('.rc-nivell-interior')).toHaveCSS('background-image', /data:image\/svg\+xml/);
-  // El mosaic només afecta el paper, no la capçalera ni el botó Juga.
-  await expect(preview.locator('.rc-nivell-cinta')).toHaveCSS('background-color', 'rgb(23, 57, 66)');
-  await expect(preview.locator('.rc-nivell-juga')).toHaveCSS('background-image', /rgb\(50, 108, 112\)/);
+  // Paper verd amb mosaic i contrast blau a la capçalera i al botó Juga.
+  await expect(preview.locator('.rc-nivell-interior')).toHaveCSS('background-color', 'rgb(215, 237, 206)');
+  await expect(preview.locator('.rc-nivell-cinta')).toHaveCSS('background-color', 'rgb(36, 59, 101)');
+  await expect(preview.locator('.rc-nivell-juga')).toHaveCSS('background-image', /rgb\(69, 104, 160\)/);
   await expect(page.locator('.rc-mapa-terra').first()).toBeAttached();
   await expect(page.locator('.remicrack-cel')).toHaveCount(0);
   await preview.getByRole('button', { name: 'Tanca', exact: true }).click();
