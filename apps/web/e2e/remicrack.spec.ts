@@ -502,7 +502,8 @@ test('portada: les portes s’obren i desapareixen només en entrar a RemiCrack'
   await expect(portada).toBeAttached();
   await expect(page.locator('.rc-mapa-terra').first()).toBeAttached();
   await expect(portada).toHaveCount(0, { timeout: 5000 });
-  await page.getByRole('button', { name: 'Juga el nivell 1' }).click();
+  // El botó gran batega contínuament; la fitxa del mapa és el punt d'entrada estable.
+  await page.getByRole('button', { name: 'Nivell 1, el que toca' }).click();
   await page.getByRole('dialog', { name: /^Nivell 1 · / }).getByRole('button', { name: 'Juga', exact: true }).click();
   await page.getByRole('button', { name: 'Camí' }).click();
   await expect(portada).toHaveCount(0);
