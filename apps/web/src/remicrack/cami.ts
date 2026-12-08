@@ -23,6 +23,7 @@
  * per nivell: el nivell L és a y = −L·SPACING; la sortida (nivell 0), a y = 0.
  */
 import { CHAPTER_LENGTH } from './nivells';
+import { isLight } from './rendiment';
 
 export const SPACING = 96;
 export const WORLD_W = 1000;
@@ -364,7 +365,8 @@ const patches = (R: Rand, box: Box, colors: readonly string[], n: number, size =
   return o;
 };
 const fill = (box: Box, c: string) => `<rect x="0" y="${r1(box.top)}" width="${WORLD_W}" height="${r1(box.bottom - box.top)}" fill="${c}"/>`;
-const area = (box: Box) => (WORLD_W * (box.bottom - box.top)) / 100000;
+/** La mida d'un tros de mapa, per a la densitat de la decoració: en mode lleuger, la meitat (menys formes a la memòria). */
+const area = (box: Box) => ((WORLD_W * (box.bottom - box.top)) / 100000) * (isLight() ? 0.5 : 1);
 
 const ART: Record<LandId, LandArt> = {
   prat: {
@@ -618,10 +620,11 @@ const cache = new Map<string, ChapterMap>();
 
 /** El tros de mapa d'un capítol: terra, objectes i llums (sense la trena, que depèn del progrés). */
 export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
-  const key = `${chapter}:${christmas ? 'n' : ''}`;
+  const key = `${chapter}:${christmas ? 'n' : ''}${isLight() ? ':l' : ''}`;
   const known = cache.get(key);
   if (known) return known;
-  if (cache.size > 40) cache.clear();
+  // En mode lleuger (mòbils de gama baixa), se'n guarden menys: cada capítol és un SVG gran.
+  if (cache.size > (isLight() ? 6 : 40)) cache.clear();
   const { top, bottom } = chapterBounds(chapter);
   const landIndex = landIndexOf(chapter);
   const land = landOf(landIndex);

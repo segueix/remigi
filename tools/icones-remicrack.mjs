@@ -10,7 +10,8 @@
  * `CHROMIUM_PATH=/camí/al/chromium`.
  *
  * Escriu a `apps/web/public/remicrack/` (icones i `icona.svg`) i a
- * `apps/web/public/compartir/remicrack-v1.jpg`.
+ * `apps/web/public/compartir/remicrack-v2.jpg` (la del botó «Comparteix» del camí
+ * i l'enllaç: el logo i «Comença el teu camí · 5 nivells nous cada dia»).
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -196,12 +197,15 @@ function shareHtml() {
     }
     p { margin: 40px 0 0; font-size: 38px; font-weight: 700; line-height: 1.3; color: #f3e8ff; max-width: 620px; }
     p b { color: #fde047; }
+    p.crida { margin-top: 44px; font-size: 54px; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #5b21b6; }
+    p.crida + p { margin-top: 14px; }
     .peu { margin-top: 26px; font-size: 26px; font-weight: 600; color: #d8b4fe; }
     svg { width: 430px; height: 430px; flex: none; filter: drop-shadow(0 20px 30px rgb(0 0 0 / 0.45)); }
   </style></head><body>
     <div class="text">
       <div class="logo">${letters}</div>
-      <p>Fes <b>trios</b> i <b>escales</b>, encadena <b>explosions</b> i avança pel camí de nivells.</p>
+      <p class="crida">Comença el teu camí</p>
+      <p><b>5 nivells nous</b> cada dia: fes <b>trios</b> i <b>escales</b> i encadena <b>explosions</b>.</p>
       <div class="peu">Gratis, en català · eltauler.cat</div>
     </div>
     ${iconSvg()}
@@ -234,7 +238,7 @@ await png(iconSvg({ rounded: false, scale: 0.9 }), 180, 'apple-touch-icon.png');
 mkdirSync(resolve(PUBLIC, 'compartir'), { recursive: true });
 await page.setViewportSize({ width: 1200, height: 630 });
 await page.setContent(shareHtml());
-await page.screenshot({ path: resolve(PUBLIC, 'compartir/remicrack-v1.jpg'), type: 'jpeg', quality: 88 });
+await page.screenshot({ path: resolve(PUBLIC, 'compartir/remicrack-v2.jpg'), type: 'jpeg', quality: 88 });
 
 await browser.close();
 console.log('Icones del RemiCrack generades a', OUT);

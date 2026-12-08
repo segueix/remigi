@@ -6,7 +6,7 @@ import { EXTRA_MOVES, type HelpId } from '../remicrack/desat';
  */
 export const HELP_INFO = {
   martell: { name: 'Fitxa fora', short: 'Fitxa fora', text: 'Toca la peça que vols treure' },
-  canvi: { name: 'Intercanvi lliure', short: 'Intercanvi', text: 'Toca dues peces veïnes: es canvien encara que no combinin' },
+  canvi: { name: 'Intercanvi lliure', short: 'Intercanvi', text: 'Toca una peça i després una de les marcades en blanc: es canvien encara que no combinin' },
   moviments: { name: `+${EXTRA_MOVES} moviments`, short: 'Moviments', text: '' },
   noves: { name: 'Fitxes noves', short: 'Noves', text: '' },
 } satisfies Record<HelpId, { name: string; short: string; text: string }>;

@@ -560,12 +560,19 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 Quatre ajudes (`remigi:remicrack:ajudes`), a sota del tauler al costat de la
 pista, amb les que queden en un globus:
 
+El martell i l'intercanvi s'apliquen **directament al tauler**: en triar-los,
+el botó queda marcat i el tauler no canvia de lloc ni porta cap marc o rètol
+al damunt (l'explicació, només per als lectors de pantalla).
+
 - **Martell**: treu la peça que toquis (la fitxa sencera, encara que tingui
   gel o cadena; la caixa, l'ou i el cofre perden un cop). No pica el gerro,
   la clau, el cadenat ni l'estrella. Les de sobre cauen i les combinacions que
   surtin esclaten en cadena (`hammer`).
 - **Intercanvi lliure**: dues peces veïnes que es poden moure canvien de lloc
-  encara que no combinin (`freeSwap`).
+  encara que no combinin (`freeSwap`). En tocar una fitxa, les que s'hi poden
+  canviar porten un **marc blanc** (`freeSwapTargets`: les veïnes que es poden
+  moure, o els altres portals); només tocant-ne una es fa l'intercanvi. Tocar
+  una altra fitxa la tria en lloc de la primera.
 - **+3 moviments** per al nivell.
 - **Fitxes noves**: es tornen a sortejar totes les fitxes normals que es
   poden moure (`renewTiles`), sense combinacions fetes i amb jugades. Es
@@ -672,8 +679,15 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
   `public/remicrack/manifest.webmanifest`: nom «RemiCrack», `start_url` i `scope` a
   `remicrack/`, i icones pròpies. S'instal·la com una app a banda del Remigi (el navegador
   les distingeix per l'adreça d'inici) i s'obre directament al camí dels nivells.
-- Les icones i la imatge per compartir (`public/compartir/remicrack-v1.jpg`) surten d'un
-  sol dibuix SVG: `node tools/icones-remicrack.mjs` les torna a generar.
+- Les icones i la imatge per compartir (`public/compartir/remicrack-v2.jpg`: el logo i
+  «Comença el teu camí · 5 nivells nous cada dia») surten d'un sol dibuix SVG:
+  `node tools/icones-remicrack.mjs` les torna a generar. La imatge és també la de l'enllaç
+  (`og:image` de `remicrack/index.html`).
+- **Compartir** (`screens/RemiCrackComparteix.tsx`): al camí, a dalt a la dreta sota el
+  logotip, un botó rodó amb la icona de compartir. Al mòbil obre el menú del sistema amb la
+  imatge, el text «RemiCrack: comença el teu camí! 5 nivells nous cada dia.» i l'enllaç
+  públic (`eltauler.cat/remigi/remicrack/`); on no hi ha aquest menú, una finestra amb la
+  imatge, WhatsApp i «Copia l'enllaç».
 - Instal·lar (`pwa/install.ts`, `screens/RemiCrackInstal.tsx`): només a l'entrada pròpia.
   A Chrome, Edge i Android, quan el navegador avisa (`beforeinstallprompt`), surt «Instal·la
   l'app» sota el logotip del camí i obre el diàleg del navegador; a l'iPhone i l'iPad, el
@@ -681,13 +695,44 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
   tampoc no hi ha el botó «Inici» del Remigi: el joc és tota l'app.
 - El service worker també desa la pàgina `remicrack/` per jugar sense connexió.
 
-## Desat
+## Mòbils de gama baixa (mode lleuger)
+
+`remicrack/rendiment.ts`. Els mòbils potents i els ordinadors queden **com sempre**
+(mode complet). El mode lleuger s'activa:
+
+- pel que diu el mòbil: 2 GB de memòria o menys; 4 GB amb 4 nuclis o menys; on
+  no se sap la memòria (Safari), 2 nuclis o menys; o l'estalvi de dades activat;
+- o per una **mesura real**: al camí, després de l'entrada, es compten 150
+  fotogrames als mòbils tàctils en complet; si la mitjana (sense el 10 % més
+  llarg) passa de 28 ms (menys de ~36 per segon), es passa a lleuger al moment
+  i es recorda 14 dies (després es torna a mesurar);
+- `remigi:remicrack:rendiment` el pot forçar (`lleuger` o `complet`).
+
+En lleuger es marca `<html data-rc-lleuger>` i:
+
+- Fora els desenfocaments (`backdrop-filter`, el fons de la partida sense
+  `feGaussianBlur`) i les ombres fetes amb filtres.
+- Quietes les animacions decoratives que no s'aturen: la brillantor que respira
+  a cada fitxa, els reflexos dels especials, la neu i els llums del camí, el
+  logo, els elements del camí, l'arc, el cofre que salta, el sol del bàner…
+  Es queden les que diuen alguna cosa del joc: la pista, el motiu, els pocs
+  moviments, les fitxes canviables i el nivell que toca (que batega escalant,
+  sense ombra animada).
+- Les explosions només escalen i s'esvaeixen; el dau llisca en lloc de rodar
+  en 3D; sense les portes de l'entrada.
+- Menys memòria: el camí dibuixa el capítol que toca i els dos del costat (en
+  complet, sis), amb la meitat de decoració al terra, i les memòries cau del
+  camí i dels fons en guarden menys (6 capítols i 4 escenes).
+- Mesura (Chromium sense GPU, 360 px, CPU 6 vegades més lenta): el camí passa
+  de ~5 a 60 fotogrames per segon i la partida, de ~44 a 60.
+
 
 - `remigi:remicrack`: nivell, grau, intents fallats seguits, millor puntuació i
   les estrelles de les darreres 5 partides (0 si es va perdre).
 - `remigi:remicrack:estrelles`: les estrelles de cada nivell superat (la
   millor vegada), per al camí.
 - `remigi:remicrack:musica`: si sona la nadala (`no` si s'ha silenciat).
+- `remigi:remicrack:rendiment`: el mode lleuger forçat, o quan els fotogrames van anar lents.
 - `remigi:remicrack:dies`, `remigi:remicrack:ajudes`,
   `remigi:remicrack:vistos` i `remigi:remicrack:cofres`: els nivells oberts,
   les ajudes i el regal del dia, els elements ja presentats i els cofres ja

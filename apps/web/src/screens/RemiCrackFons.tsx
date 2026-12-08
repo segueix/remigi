@@ -6,9 +6,10 @@ import { sceneFor } from '../remicrack/fons';
  * l'escena en un SVG ancorat a baix, amb les capes llunyanes més difuminades.
  * Canvia de tema cada 10 nivells i d'escena a cada nivell; en canviar, es fon.
  */
-export const RemiCrackFons = memo(function RemiCrackFons({ level }: { level: number }) {
+export const RemiCrackFons = memo(function RemiCrackFons({ level, light = false }: { level: number; light?: boolean }) {
   const scene = useMemo(() => sceneFor(level), [level]);
-  const blurs = [...new Set(scene.layers.map((l) => l.blur).filter((b) => b > 0))];
+  // Mode lleuger (mòbils de gama baixa): sense desenfocar les capes llunyanes, que és el que més costa de pintar.
+  const blurs = light ? [] : [...new Set(scene.layers.map((l) => l.blur).filter((b) => b > 0))];
   const [a, b, c, d] = scene.sky;
   return (
     <div
@@ -31,7 +32,7 @@ export const RemiCrackFons = memo(function RemiCrackFons({ level }: { level: num
           </clipPath>
         </defs>
         {scene.layers.map((layer, i) => (
-          <g key={i} opacity={layer.opacity} filter={layer.blur > 0 ? `url(#rc-blur-${Math.round(layer.blur * 10)})` : undefined}>
+          <g key={i} opacity={layer.opacity} filter={layer.blur > 0 && !light ? `url(#rc-blur-${Math.round(layer.blur * 10)})` : undefined}>
             {layer.shapes.map((s, j) => createElement(s.tag, { key: j, ...s.attrs }))}
           </g>
         ))}

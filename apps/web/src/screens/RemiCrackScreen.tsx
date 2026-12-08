@@ -20,6 +20,7 @@ import {
   canSwap,
   createRng,
   freeSwap,
+  freeSwapTargets,
   hammer,
   isActive,
   linked,
@@ -69,6 +70,7 @@ import {
   type SavedGame,
 } from '../remicrack/desat';
 import { RemiCrackMapa } from './RemiCrackMapa';
+import { applyTier, isLight, probeFrames, useLight } from '../remicrack/rendiment';
 import { RemiCrackCofre } from './RemiCrackCofre';
 import type { Chest } from '../remicrack/cofres';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
@@ -465,7 +467,15 @@ export function RemiCrackScreen({ onHome }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
   /** S'obre pel camí dels nivells; el joc, en triar-ne un. */
   const [view, setView] = useState<'mapa' | 'joc'>('mapa');
-  const [portada, setPortada] = useState(() => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Als mòbils de gama baixa (mode lleuger, `remicrack/rendiment.ts`), sense les portes de l'entrada.
+  const [portada, setPortada] = useState(() => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !isLight());
+  /** Mode lleuger: menys efectes i menys memòria (només als mòbils que ho necessiten). */
+  const light = useLight();
+  useEffect(() => applyTier(), [light]);
+  // Al camí, una mesura dels fotogrames decideix si cal el mode lleuger (una vegada per sessió).
+  useEffect(() => {
+    if (view === 'mapa') probeFrames();
+  }, [view]);
   const [preview, setPreview] = useState<State | null>(null);
   const startAfterIntro = useRef(false);
   const previewDialog = useRef<HTMLDialogElement>(null);
@@ -974,18 +984,20 @@ export function RemiCrackScreen({ onHome }: Props) {
       return;
     }
     const sel = c.selected;
-    if (!sel) {
+    if (sel && sel.row === pos.row && sel.col === pos.col) {
+      c.selected = null;
+      render();
+      return;
+    }
+    // Només es canvia amb una de les fitxes marcades en blanc; tocar-ne una altra que es pugui moure la tria.
+    const targets = sel ? freeSwapTargets(c.grid, sel, c.layout.mask, c.cells) : [];
+    if (!sel || !targets.some((t) => t.row === pos.row && t.col === pos.col)) {
       if (!canSwap(c.grid[pos.row]?.[pos.col], c.cells[pos.row]?.[pos.col])) {
         sfx.refuse();
         return;
       }
       c.selected = pos;
       sfx.select();
-      render();
-      return;
-    }
-    if (sel.row === pos.row && sel.col === pos.col) {
-      c.selected = null;
       render();
       return;
     }
@@ -1096,6 +1108,8 @@ export function RemiCrackScreen({ onHome }: Props) {
   /** La mida de la vista: 8×8 (9×9 només per a les partides d'abans). Les peces sempre fan la mateixa mida dins d'un tauler. */
   const size = maskSize(mask);
   const hintKeys = new Set(s.hint ? s.hint.map(key) : []);
+  /** Amb l'intercanvi lliure i una fitxa triada: les fitxes amb què es pot canviar (marc blanc). */
+  const swapKeys = new Set(s.tool === 'canvi' && s.selected ? freeSwapTargets(s.grid, s.selected, mask, s.cells).map(key) : []);
   const maxScore = s.target * STAR_FACTORS[2];
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
   const stars = starsFor(s.score, s.target);
@@ -1124,6 +1138,7 @@ export function RemiCrackScreen({ onHome }: Props) {
     return (
       <section className="remicrack rc-vista-mapa" data-no-app-swipe>
         <RemiCrackMapa
+          light={light}
           current={progress.level}
           open={openLevels(progress.level, new Date())}
           stars={levelStars}
@@ -1209,7 +1224,7 @@ export function RemiCrackScreen({ onHome }: Props) {
       style={{ '--rc-n': size, ...scene.vars } as React.CSSProperties}
     >
       {/* El fons: un tema per capítol i una escena diferent a cada nivell. */}
-      <RemiCrackFons level={s.layout.level} />
+      <RemiCrackFons level={s.layout.level} light={light} />
 
       <div className="rc-columna">
         {/* A dalt de tot, tots els tipus de fitxes especials (per Nadal, la bombeta i l'estrella); en tocar-les, s'expliquen. */}
@@ -1335,6 +1350,7 @@ export function RemiCrackScreen({ onHome }: Props) {
                   sel && 'triada',
                   delay !== undefined && 'esclata',
                   hintKeys.has(k) && 'pista',
+                  swapKeys.has(k) && 'canviable',
                   piece && s.fresh.has(piece.id) && 'nova',
                   s.motiu.has(k) && 'motiu',
                   s.refused.has(k) && 'nega',
@@ -1358,8 +1374,9 @@ export function RemiCrackScreen({ onHome }: Props) {
                     aria-label={label(piece, s.cells[r]![c])}
                     aria-selected={sel}
                   >
+                    {/* El dau que roda en 3D; en mode lleuger, només llisca. */}
                     {piece &&
-                      (motion?.roll ? (
+                      (motion?.roll && !light ? (
                         <RollingDie from={motion.roll.from} to={motion.roll.to} dx={motion.dx} dy={motion.dy} />
                       ) : (
                         <PieceView piece={piece} />
@@ -1610,8 +1627,8 @@ export function RemiCrackScreen({ onHome }: Props) {
         </div>
 
         {s.tool && (
-          <p className="rc-eina-avis" role="status">
-            <RemiCrackHelpIcon id={s.tool} />
+          // L'ajuda s'aplica directament al tauler: l'explicació només la llegeixen els lectors de pantalla.
+          <p className="rc-amagat" role="status">
             {HELP_INFO[s.tool].text}
           </p>
         )}

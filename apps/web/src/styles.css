@@ -11896,20 +11896,23 @@ button.amb-icona {
   }
 }
 
-/* Amb una ajuda triada, el tauler s'il·lumina i espera el toc. */
+/* Amb una ajuda triada, s'aplica directament al tauler (sense marc ni rètol damunt): només canvia el cursor. */
 .remicrack-embolcall[data-eina] .remicrack-tauler {
   cursor: crosshair;
 }
 
-.remicrack-embolcall[data-eina] .rc-safata {
-  box-shadow: 0 0 0 3px #fcd34d, 0 0 18px rgb(252 211 77 / 0.7);
-  border-radius: 1rem;
-  animation: rc-eina 1.2s ease-in-out infinite alternate;
+/* L'intercanvi lliure: amb una fitxa triada, les que s'hi poden canviar porten un marc blanc. */
+.remicrack-cel.canviable > * {
+  outline: 3px solid #fff;
+  outline-offset: 1px;
+  box-shadow: 0 0 10px 2px rgb(255 255 255 / 0.65);
+  animation: rc-canviable 0.9s ease-in-out infinite alternate;
 }
 
-@keyframes rc-eina {
+@keyframes rc-canviable {
   to {
-    box-shadow: 0 0 0 3px #fff7c2, 0 0 28px rgb(252 211 77 / 0.9);
+    outline-color: rgb(255 255 255 / 0.6);
+    box-shadow: 0 0 4px 1px rgb(255 255 255 / 0.35);
   }
 }
 
@@ -12352,7 +12355,7 @@ button.amb-icona {
   .rc-fitxa.rc-especial::after,
   .rc-bombeta-svg,
   .rc-estrella,
-  .remicrack-embolcall[data-eina] .rc-safata {
+  .remicrack-cel.canviable > * {
     animation: none;
   }
 }
@@ -12802,6 +12805,13 @@ button.amb-icona {
   pointer-events: none;
 }
 
+/* Als mòbils estrets (menys de 380 px), el logo s'encongeix perquè càpiga al costat de l'inventari. */
+@media (max-width: 380px) {
+  .rc-logo {
+    font-size: max(0.8rem, calc((100vw - 15rem) / 6));
+  }
+}
+
 .rc-logo span {
   display: inline-block;
   -webkit-text-stroke: 1.5px #5b21b6;
@@ -12833,6 +12843,63 @@ button.amb-icona {
   display: grid;
   justify-items: end;
   gap: 0.55rem;
+}
+
+/* A sota del logo: compartir i instal·lar. */
+.rc-mapa-dreta-botons {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 0.45rem;
+  pointer-events: auto;
+}
+
+.rc-comparteix-finestra {
+  max-width: 24rem;
+}
+
+.rc-comparteix-finestra img {
+  width: 100%;
+  height: auto;
+  border-radius: 0.8rem;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+}
+
+.rc-comparteix-finestra p {
+  margin: 0;
+  color: #f3e8ff;
+}
+
+.rc-comparteix-botons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.rc-comparteix-botons .rc-boto-gran {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1.1rem;
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.rc-comparteix-copia {
+  background: linear-gradient(180deg, #c4b5fd, #8b5cf6);
+  box-shadow: 0 4px 0 #5b21b6, 0 6px 12px rgb(0 0 0 / 0.3);
+}
+
+.rc-comparteix-tanca {
+  min-height: 0;
+  padding: 0.2rem 0.6rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #e9d5ff;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .rc-instal {
@@ -13054,26 +13121,6 @@ button.amb-icona {
   color: #fff;
   font-size: 0.72rem;
   line-height: 1;
-}
-
-.rc-eina-avis {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  margin: 0.4rem auto 0;
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-  background: #fcd34d;
-  color: #451a03;
-  font-size: 0.85rem;
-  font-weight: 800;
-  width: fit-content;
-}
-
-.rc-eina-avis .icona {
-  width: 1.1rem;
-  height: 1.1rem;
 }
 
 .rc-ajudes-llista {
@@ -14507,5 +14554,121 @@ h4.rcn-desada { margin: 0; }
   .rc-cofre-finestra,
   .rc-cofre-premi {
     animation: none;
+  }
+}
+
+/* ── RemiCrack en mode lleuger: mòbils de gama baixa (`remicrack/rendiment.ts`) ──────────────
+ * Només amb `<html data-rc-lleuger>`: als mòbils potents i a l'ordinador no canvia res.
+ * Fora: desenfocaments, ombres fetes amb filtres i les animacions decoratives que no s'aturen
+ * (fan repintar cada fotograma). Es queden les que diuen alguna cosa del joc (pista, motiu,
+ * pocs moviments, fitxes canviables, el nivell que toca). Les explosions només escalen i
+ * s'esvaeixen, que el mòbil fa sense repintar. */
+:root[data-rc-lleuger] :is(
+    .rc-boto-rodo,
+    .rc-ajuda-boto,
+    .remicrack-capa.rc-capa-presentacio,
+    .rc-mapa-dema,
+    .rcn-tanca
+  ),
+:root[data-rc-lleuger] .rcn-dialog::backdrop {
+  backdrop-filter: none;
+}
+
+:root[data-rc-lleuger] :is(
+    .rc-bombeta-svg,
+    .rc-estrella svg,
+    .rc-cadena-svg,
+    .rc-mapa-arc,
+    .rc-mapa-cofre .rc-cofre-art,
+    .rc-mapa-cofre.rc-cofre-ple .rc-cofre-art,
+    .rc-cofre-cap .rc-cofre-art,
+    .remicrack-embolcall[data-estrella] .remicrack-cel.esclata > *
+  ) {
+  filter: none;
+}
+:root[data-rc-lleuger] .rc-mapa-cofre.rc-cofre-usat .rc-cofre-art {
+  filter: grayscale(1);
+}
+
+/* Decoració que no s'atura: quieta. (Els pseudoelements no poden anar dins de `:is()`: van a part.) */
+:root[data-rc-lleuger] .rc-fitxa::after,
+:root[data-rc-lleuger] .rc-dau::after,
+:root[data-rc-lleuger] .rc-fitxa.rc-especial::after,
+:root[data-rc-lleuger] .rc-casella-portal::before,
+:root[data-rc-lleuger] .rc-mapa[data-nadal]::after,
+:root[data-rc-lleuger] .rcn-juga::after {
+  animation: none;
+}
+:root[data-rc-lleuger] :is(
+    .rc-bombeta-svg,
+    .rc-estrella,
+    .rc-casella-portal,
+    .rc-mapa-trena .llum,
+    .rc-mapa-jo-cara,
+    .rc-logo span,
+    .rc-mapa-juga,
+    .rc-mostra.rc-mostra-gran,
+    .rc-mapa-element,
+    .rc-arc-bandera,
+    .rc-arc-llum,
+    .rcn-sol,
+    .rc-mapa-cofre.rc-cofre-ple .rc-cofre-art,
+    .rc-banner-sol,
+    .rc-banner-neu
+  ) {
+  animation: none;
+}
+
+/* Les explosions: escala i opacitat (sense lluentor ni ombres animades). */
+:root[data-rc-lleuger] .remicrack-cel.esclata > *,
+:root[data-rc-lleuger] .remicrack-cel.esclata > .rc-dau {
+  animation-name: rc-esclata-lleu;
+}
+@keyframes rc-esclata-lleu {
+  30% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+/* L'estrella de Nadal: la llum daurada, sense créixer per sobre de tot el tauler. */
+:root[data-rc-lleuger] .remicrack-embolcall[data-estrella]::after {
+  animation-name: rc-esclat-estrella-lleu;
+}
+@keyframes rc-esclat-estrella-lleu {
+  from {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Les fitxes canviables: el marc blanc, quiet (sense ombra que batega). */
+:root[data-rc-lleuger] .remicrack-cel.canviable > * {
+  box-shadow: none;
+  animation: none;
+}
+
+/* El cofre ple: es distingeix per un cercle de llum quiet. */
+:root[data-rc-lleuger] .rc-mapa-cofre.rc-cofre-ple {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(253 224 71 / 0.55), transparent 70%);
+}
+
+/* El nivell que toca: un anell blanc quiet i un batec d'escala (l'ombra animada repintava el terra a cada fotograma). */
+:root[data-rc-lleuger] .rc-node-ara .rc-cami-fitxes {
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.25), 0 0 0 3px #fff;
+  animation: rc-node-ara-lleu 1.3s ease-in-out infinite;
+}
+@keyframes rc-node-ara-lleu {
+  50% {
+    transform: scale(1.3);
   }
 }

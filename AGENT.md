@@ -4747,3 +4747,41 @@ i `e2e/remicrack.spec.ts` (cofre de punta a punta, franja, «Fitxes noves» i 5 
   tauler es quedava amb forats: ara, en aquest cas, les noves entren al lloc de les que han esclatat.
 - [2026-12-08] La franja ocupa alçada: el càlcul de la mida de les caselles en reserva més (16,2 rem al mòbil,
   19,8 rem a l'ordinador).
+
+### RemiCrack: ajudes directament al tauler, marc blanc a l'intercanvi i botó de compartir ✅ Feta (2026-12-08)
+
+- [x] El martell i l'intercanvi lliure s'apliquen directament al tauler: fora el marc brillant i el rètol groc
+      que se sobreposava a la safata (l'explicació queda només per als lectors de pantalla).
+- [x] Intercanvi lliure: en tocar una fitxa, les que s'hi poden canviar porten un marc blanc (`freeSwapTargets`);
+      només tocant-ne una es fa l'intercanvi, i tocar-ne una altra la tria.
+- [x] Botó de compartir al camí, a dalt a la dreta: el logo del RemiCrack i «Comença el teu camí · 5 nivells nous
+      cada dia» (imatge nova `compartir/remicrack-v2.jpg`, també a l'enllaç), amb finestra de reserva (WhatsApp i
+      «Copia l'enllaç») on no hi ha el menú de compartir del sistema.
+- [x] Documentat a `docs/REMICRACK.md` («Ajudes», «Bàner de l'inici i app pròpia»).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nadal.test.ts`: caselles de l'intercanvi lliure),
+`npm run build` i `e2e/remicrack.spec.ts` (marc blanc i intercanvi, botó de compartir).
+
+**Problemes trobats**
+- Cap.
+
+### RemiCrack: mode lleuger per als mòbils de gama baixa ✅ Feta (2026-12-08)
+
+- [x] `remicrack/rendiment.ts`: lleuger per memòria, nuclis o estalvi de dades, o per una mesura de fotogrames al
+      camí (es recorda 14 dies); els mòbils potents i els ordinadors queden igual.
+- [x] Estils amb `<html data-rc-lleuger>`: sense desenfocaments ni ombres amb filtre, animacions decoratives quietes,
+      explosions només amb escala i opacitat, el nivell actual batega sense ombra animada.
+- [x] Menys memòria: 3 capítols de camí en lloc de 6, la meitat de decoració, memòries cau més petites, fons sense
+      desenfocar, dau que llisca en lloc del cub 3D i sense les portes de l'entrada.
+- [x] De passada: als mòbils de menys de 380 px, el logo del camí ja no surt tallat.
+- [x] Documentat a `docs/REMICRACK.md` («Mòbils de gama baixa»).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`rendiment.test.ts`), `npm run build` i
+`e2e/remicrack.spec.ts` (mode lleuger i mode complet; la resta, forçades en complet).
+
+**Problemes trobats**
+- [2026-12-08] Els pseudoelements (`::after`) no valen dins de `:is()`: el navegador ignorava aquelles regles i la
+  neu i la brillantor de les fitxes seguien animades. Ara van en selectors a part.
+- [2026-12-08] Amb tot quiet, el camí encara anava a ~13 fotogrames per segon (CPU 6 vegades més lenta): l'anell del
+  nivell actual animava una ombra i repintava el terra a cada fotograma. Ara batega escalant: 60 per segon.
+

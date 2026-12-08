@@ -6,6 +6,7 @@ import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { ELEMENTS, debutsAt, type ElementId } from '../remicrack/elements';
 import { ElementSample } from './RemiCrackPeces';
 import { RemiCrackInstal } from './RemiCrackInstal';
+import { RemiCrackComparteix } from './RemiCrackComparteix';
 import { CofreArt } from './RemiCrackCofre';
 import { CHEST_NAMES, chestReached, chestsBetween, type Chest } from '../remicrack/cofres';
 import { HELP_IDS, LEVELS_PER_DAY, type Helps } from '../remicrack/desat';
@@ -206,6 +207,8 @@ interface Props {
   onChest?(chest: Chest): void;
   /** Per a les proves: una data fixa. */
   now?: Date;
+  /** Mode lleuger (mòbils de gama baixa): menys capítols a la memòria. */
+  light?: boolean;
 }
 
 /**
@@ -214,7 +217,7 @@ interface Props {
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
-export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, celebrate, sound, onToggleSound, music = null, onToggleMusic, onElement, onPlay, onHome, onLocked, openedChests, onChest, now }: Props) {
+export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, celebrate, sound, onToggleSound, music = null, onToggleMusic, onElement, onPlay, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
@@ -262,8 +265,9 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
   const x0 = MID - vw / 2;
 
   const here = chapterOf(current);
-  const first = Math.max(1, here - 3);
-  const last = here + 2;
+  // Els capítols que es dibuixen: en mode lleuger, només l'actual i els dos del costat (menys memòria i menys SVG).
+  const first = Math.max(1, here - (lite ? 1 : 3));
+  const last = here + (lite ? 1 : 2);
   const fog = SPACING * 1.6;
   const top = chapterBounds(last).top - fog;
   const bottom = chapterBounds(first).bottom;
@@ -274,8 +278,18 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
     const list = [];
     for (let c = last; c >= first; c--) list.push(chapterMap(c, christmas));
     return list;
-  }, [first, last, christmas]);
+    // `lite`: en passar a lleuger, els capítols es tornen a dibuixar amb menys decoració.
+  }, [first, last, christmas, lite]);
   const ropes = useMemo(() => chapters.map((m) => chapterRope(m.chapter, current, christmas)), [chapters, current, christmas]);
+
+  // Si el mapa passa a lleuger mentre és obert (els fotogrames anaven lents), es treuen capítols de dalt:
+  // el que es veia no ha de saltar.
+  const lastTop = useRef(top);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && lastTop.current !== top) el.scrollTop += (lastTop.current - top) * scale;
+    lastTop.current = top;
+  }, [top, scale]);
 
   // En obrir, el nivell que toca queda a la vista (una mica per sota del mig).
   useLayoutEffect(() => {
@@ -515,7 +529,11 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
         </div>
         <div className="rc-mapa-dreta">
           <RemiCrackLogo />
-          <RemiCrackInstal />
+          <div className="rc-mapa-dreta-botons">
+            {/* Compartir el repte: el logo, «Comença el teu camí» i els 5 nivells de cada dia. */}
+            <RemiCrackComparteix />
+            <RemiCrackInstal />
+          </div>
         </div>
       </header>
 

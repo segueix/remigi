@@ -1429,6 +1429,19 @@ export function freeSwap(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): Mo
   return afterHelp(next, null, rng, spawn, cells ? cloneCells(cells) : undefined, []);
 }
 
+/** Les caselles amb què la peça de `a` es pot intercanviar amb l'intercanvi lliure (les veïnes, o un altre portal). */
+export function freeSwapTargets(grid: Grid, a: Pos, mask?: Mask, cells?: Cells): Pos[] {
+  if (!isActive(mask, a) || !canSwap(grid[a.row]?.[a.col], cellOf(cells, a))) return [];
+  const out: Pos[] = [];
+  for (let row = 0; row < SIZE; row++)
+    for (let col = 0; col < SIZE; col++) {
+      const b = { row, col };
+      if ((row === a.row && col === a.col) || !isActive(mask, b) || !linked(a, b, cells)) continue;
+      if (canSwap(grid[row]?.[col], cellOf(cells, b))) out.push(b);
+    }
+  return out;
+}
+
 /* ---------- Tauler nou ---------- */
 
 /** Com es genera un tauler: la forma, el rang de números i els daus de l'inici. */

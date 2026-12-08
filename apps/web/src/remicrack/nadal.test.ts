@@ -12,6 +12,7 @@ import {
   emptyGrid,
   findMatches,
   freeSwap,
+  freeSwapTargets,
   hammer,
   isEscala,
   isTrio,
@@ -151,6 +152,17 @@ describe('l’estrella de Nadal', () => {
 });
 
 describe('ajudes', () => {
+  it('l’intercanvi lliure: les caselles amb què es pot canviar una fitxa són les veïnes que es poden moure', () => {
+    const g = quietGrid();
+    g[3]![4] = { ...t('red', 2), guard: 'gel' } as Piece;
+    g[4]![3] = { id: 'x', kind: 'bloc' };
+    const targets = freeSwapTargets(g, { row: 4, col: 4 }, fullMask()).map((p) => `${p.row},${p.col}`).sort();
+    expect(targets).toEqual(['4,5', '5,4']);
+    // A la vora, només les que hi ha; una peça que no es pot moure no en té cap.
+    expect(freeSwapTargets(g, { row: 0, col: 0 }).length).toBe(2);
+    expect(freeSwapTargets(g, { row: 4, col: 3 })).toEqual([]);
+  });
+
   it('«Fitxes noves» torna a sortejar les fitxes normals i deixa el gel, les especials, els daus i els obstacles', () => {
     const g = quietGrid();
     g[2]![2] = { ...t('red', 2), guard: 'gel' } as Piece;
