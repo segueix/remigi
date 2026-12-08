@@ -404,6 +404,9 @@ test('rendiment: triar i gastar intercanvis no reinicialitza la partida', async 
   await page.goto('./');
   await obre(page);
   await page.getByRole('button', { name: 'Comença' }).click();
+  // Surt del joc abans de preparar la partida: el pagehide desa el tauler
+  // actiu, i sobreescriuria les dades de la prova si el joc encara fos obert.
+  await page.goto('./');
   // Tauler determinista: els dos intercanvis no fan cap combinació. Els daus
   // del final garanteixen que el tauler té una jugada possible.
   await page.evaluate(() => {
@@ -436,6 +439,8 @@ test('rendiment: triar i gastar intercanvis no reinicialitza la partida', async 
   const a = page.locator('.remicrack-cel[data-fila="0"][data-col="0"]');
   const b = page.locator('.remicrack-cel[data-fila="0"][data-col="1"]');
   const canvi = page.getByRole('button', { name: /^Intercanvi lliure/ });
+  await expect(a.locator('.rc-num')).toHaveText('2');
+  await expect(b.locator('.rc-num')).toHaveText('4');
   for (let i = 0; i < 6; i++) {
     await canvi.click();
     await a.click();
