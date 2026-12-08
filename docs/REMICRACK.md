@@ -504,7 +504,11 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 - **Pistes**: el joc no en dona mai sol. El botó «Pista» marca una jugada
   que combina; n'hi ha 2 per nivell als graus 0–3, 1 als graus 4–7 i cap a
   partir del grau 8 (`hintsFor`). Les que queden es
-  desen amb la partida.
+  desen amb la partida. A més, hi ha **pistes guardades** (`pista` a
+  `remigi:remicrack:ajudes`, de 0 a 9, cap en començar) que es guanyen com
+  una ajuda més (cofres i premis dels nivells). El botó compta les del nivell
+  més les guardades i gasta primer les del nivell; quan s'acaben, les
+  guardades. La finestra del nivell ho diu: «sense pistes (+2 guardades)».
 
 ## Animacions, estrelles i so
 
@@ -558,7 +562,9 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 ## Ajudes
 
 Quatre ajudes (`remigi:remicrack:ajudes`), a sota del tauler al costat de la
-pista, amb les que queden en un globus:
+pista, amb les que queden en un globus. Com a premi hi ha una cinquena, la
+**pista guardada** (`PRIZE_IDS`: les quatre i `pista`; groc ambre), que es
+gasta amb el botó «Pista» quan el nivell ja no en té:
 
 El martell i l'intercanvi s'apliquen **directament al tauler**: en triar-los,
 el botó queda marcat i el tauler no canvia de lloc ni porta cap marc o rètol
@@ -583,8 +589,16 @@ al damunt (l'explicació, només per als lectors de pantalla).
 Cap ajuda gasta moviment ni fa córrer el que passa en acabar un moviment
 (compte enrere, camaleó, cinta…). Se'n tenen **2 de cada** en començar, se'n
 regala **una cada dia** la primera vegada que s'obre el camí (va canviant) i
-se'n guanya una cada vegada que es fa ★★★. Com a molt, 9 de cada.
-També se'n guanyen als cofres del camí.
+**cada nivell superat en dona tantes com estrelles** (★ una, ★★ dues, ★★★
+tres; `levelPrize`). Repetir un nivell ja fet només en dona per les estrelles
+noves (de ★ a ★★★, dues), perquè no es puguin acumular repetint-lo. Cada una
+és diferent: primer les que en tens menys (les que ja són al màxim, no), i
+amb empat, una tanda que gira amb el nivell; entre els premis també hi pot
+haver pistes. El resultat del nivell les mostra en cercles de colors («Has
+guanyat 3 ajudes»). Com a molt, 9 de cada. També se'n guanyen als cofres del
+camí. El regal de cada dia és sempre una de les quatre ajudes, no una pista.
+Les pistes guardades es veuen amb les altres ajudes: al quadre del camí, a la
+columna de l'esquerra i a la finestra del nivell (cinc en una fila).
 
 ## Cofres del camí
 
@@ -607,7 +621,8 @@ També se'n guanyen als cofres del camí.
 - Hi ha **3 intents** (`CHEST_TRIES`): cada intercanvi de dues fitxes veïnes
   en gasta un. Si fa un trio o una escala de tres, la combinació esclata,
   n'entren de noves (sense combinacions fetes) i es guanya **una ajuda a
-  l'atzar** de les quatre, també «Fitxes noves» (`chestPrize`). Si no combina,
+  l'atzar** de les quatre, també «Fitxes noves», o **una pista** guardada
+  (`chestPrize`, d'entre `PRIZE_IDS`). Si no combina,
   les fitxes tremolen i l'intent es perd. No es pot tancar fins a gastar els
   intents; llavors «Recull els premis».
 
@@ -654,6 +669,11 @@ mai el cel) cap amunt.
 
 ### La finestra de nivell
 
+A la tauleta (des de 600 px d'amplada), la finestra pot ser tan alta com la
+pantalla (abans, com a molt 46 rem, i «Juga!» quedava tallat) i és més
+compacta; si la pantalla fa menys de 720 px d'alçada, es redueix sencera
+(`zoom`) perquè hi càpiga. Les quatre ajudes van en una sola fila.
+
 En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), d'arcade de nit:
 
 - El fons, la vora i la llum prenen el color del capítol (`--rc-nivell-accent`, el de
@@ -697,16 +717,18 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
 
 ## Columnes del camí (tauleta i ordinador)
 
-A partir de 768 px d'amplada (i 600 px d'alçada), el quadre petit de dalt a
+A partir de 768 px d'amplada (i 480 px d'alçada), el quadre petit de dalt a
 l'esquerra del camí es reparteix en dues columnes als costats (al mòbil no hi
 ha lloc: el camí ocupa tota l'amplada).
 
 - **Esquerra, les ajudes**: un cercle de color per a cada una (vermell, blau,
-  verd i lila), amb la icona, el nombre en una medalla i el nom a sota. Si no
+  verd, lila i, per a les pistes guardades, groc ambre), amb la icona, el nombre en una medalla i el nom a sota. Si no
   en queda cap, el cercle es veu apagat. A sota, el regal de demà.
 - **Dreta, el camí**: fitxes de colors com les dels nivells: nivell i
   capítol, estrelles (de les que es podien guanyar fins ara), rècord, temps
   jugat i ratxa de nivells superats seguits (amb la millor, si és més alta).
+- Tot el de dins de les columnes es mida amb l'alçada de la pantalla: a les
+  tauletes apaïsades baixes són més petites però caben senceres.
 - El **temps jugat** només compta mentre es juga un nivell amb l'app a la
   vista (es va sumant cada 10 s). La **ratxa** creix amb cada nivell nou
   superat i torna a zero en perdre'n un; repetir nivells fets no la toca.

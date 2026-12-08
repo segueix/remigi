@@ -1,5 +1,5 @@
 import { HintIcon } from '../components/icons';
-import { EXTRA_MOVES, type HelpId } from '../remicrack/desat';
+import { EXTRA_MOVES, type PrizeId } from '../remicrack/desat';
 
 /** Identitat compartida entre el tauler, el mapa, el regal i les regles.
  * La clau històrica martell es conserva per no perdre cap ajuda desada.
@@ -9,9 +9,10 @@ export const HELP_INFO = {
   canvi: { name: 'Intercanvi lliure', short: 'Intercanvi', text: 'Toca una peça i després una de les marcades en blanc: es canvien encara que no combinin' },
   moviments: { name: `+${EXTRA_MOVES} moviments`, short: 'Moviments', text: '' },
   noves: { name: 'Fitxes noves', short: 'Noves', text: '' },
-} satisfies Record<HelpId, { name: string; short: string; text: string }>;
+  pista: { name: 'Pista', short: 'Pista', text: '' },
+} satisfies Record<PrizeId, { name: string; short: string; text: string }>;
 
-export function RemiCrackHelpIcon({ id }: { id: HelpId | 'pista' }) {
+export function RemiCrackHelpIcon({ id }: { id: PrizeId }) {
   if (id === 'pista') return <HintIcon />;
   return (
     <svg className="icona rc-ajuda-simbol" viewBox="0 0 32 32" fill="none" aria-hidden="true">

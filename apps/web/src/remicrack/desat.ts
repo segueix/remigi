@@ -91,7 +91,13 @@ export function openLevels(level: number, now: Date): number {
 /** Les ajudes: fitxa fora, intercanvi lliure, +3 moviments i fitxes noves (dels cofres del camí). */
 export type HelpId = 'martell' | 'canvi' | 'moviments' | 'noves';
 export const HELP_IDS: readonly HelpId[] = ['martell', 'canvi', 'moviments', 'noves'];
-export type Helps = Record<HelpId, number>;
+/**
+ * El que es pot guanyar (als nivells superats i als cofres): les quatre ajudes
+ * i pistes. Les pistes guardades es gasten quan s'acaben les del nivell.
+ */
+export type PrizeId = HelpId | 'pista';
+export const PRIZE_IDS: readonly PrizeId[] = [...HELP_IDS, 'pista'];
+export type Helps = Record<PrizeId, number>;
 /** Les ajudes de sortida, el màxim de cada una i els moviments que dona «+3». */
 export const START_HELPS = 2;
 export const MAX_HELPS = 9;
@@ -100,7 +106,9 @@ export const EXTRA_MOVES = 3;
 export function readHelps(): Helps & { gift?: string } {
   const raw = readJson(HELPS_KEY) as Record<string, unknown> | null;
   const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(MAX_HELPS, v as number) : START_HELPS);
-  const out: Helps & { gift?: string } = { martell: n(raw?.martell), canvi: n(raw?.canvi), moviments: n(raw?.moviments), noves: n(raw?.noves) };
+  // Les pistes guardades comencen a zero (cada nivell ja en porta de seves).
+  const pista = Number.isInteger(raw?.pista) && (raw!.pista as number) >= 0 ? Math.min(MAX_HELPS, raw!.pista as number) : 0;
+  const out: Helps & { gift?: string } = { martell: n(raw?.martell), canvi: n(raw?.canvi), moviments: n(raw?.moviments), noves: n(raw?.noves), pista };
   if (typeof raw?.gift === 'string') out.gift = raw.gift;
   return out;
 }
@@ -111,7 +119,7 @@ function saveHelps(helps: Helps & { gift?: string }): void {
 }
 
 /** Gasta una ajuda (si en queda); torna les que queden. */
-export function spendHelp(id: HelpId): Helps & { gift?: string } {
+export function spendHelp(id: PrizeId): Helps & { gift?: string } {
   const helps = readHelps();
   if (helps[id] > 0) helps[id]--;
   saveHelps(helps);
@@ -119,9 +127,34 @@ export function spendHelp(id: HelpId): Helps & { gift?: string } {
 }
 
 /** Guanya una ajuda (fins al màxim); torna les que queden. */
-export function gainHelp(id: HelpId): Helps & { gift?: string } {
+export function gainHelp(id: PrizeId): Helps & { gift?: string } {
   const helps = readHelps();
   helps[id] = Math.min(MAX_HELPS, helps[id] + 1);
+  saveHelps(helps);
+  return helps;
+}
+
+/**
+ * Les ajudes que dona superar un nivell: tantes com estrelles (★ una, ★★ dues,
+ * ★★★ tres), també pistes. Repetir un nivell ja fet només en dona per les estrelles noves
+ * (passar de ★ a ★★★ en dona dues), perquè no es puguin anar acumulant
+ * repetint el mateix nivell. Cada ajuda és diferent: primer les que en tens
+ * menys (les que ja són al màxim no), i amb empat, una tanda que va girant
+ * amb el nivell.
+ */
+export function levelPrize(level: number, stars: number, previousStars: number, helps: Helps): PrizeId[] {
+  const count = Math.max(0, Math.min(3, stars) - Math.max(0, previousStars));
+  const turn = PRIZE_IDS.map((_, i) => PRIZE_IDS[(level + i) % PRIZE_IDS.length]!);
+  return turn
+    .filter((id) => helps[id] < MAX_HELPS)
+    .sort((a, b) => helps[a] - helps[b])
+    .slice(0, count);
+}
+
+/** Guanya unes quantes ajudes (fins al màxim de cada una); torna les que queden. */
+export function gainHelps(ids: readonly PrizeId[]): Helps & { gift?: string } {
+  const helps = readHelps();
+  for (const id of ids) helps[id] = Math.min(MAX_HELPS, helps[id] + 1);
   saveHelps(helps);
   return helps;
 }

@@ -11,7 +11,7 @@
  *   4 jugades que combinen com a mínim. Hi ha `CHEST_TRIES` intents: cada
  *   combinació (trio o escala de tres) dona una ajuda a l'atzar.
  */
-import { HELP_IDS, type HelpId } from './desat';
+import { PRIZE_IDS, type PrizeId } from './desat';
 import {
   SIZE,
   applyGravity,
@@ -140,7 +140,7 @@ export function chestSwap(grid: Grid, a: Pos, b: Pos, rng: Rng): ChestMove {
   return { match: true, removed: list, grid: fallback ?? base };
 }
 
-/** El premi d'una combinació: una de les ajudes, a l'atzar (també «Fitxes noves»). */
-export function chestPrize(rng: Rng): HelpId {
-  return HELP_IDS[Math.floor(nextRandom(rng) * HELP_IDS.length)]!;
+/** El premi d'una combinació: una de les ajudes o una pista, a l'atzar. */
+export function chestPrize(rng: Rng): PrizeId {
+  return PRIZE_IDS[Math.floor(nextRandom(rng) * PRIZE_IDS.length)]!;
 }

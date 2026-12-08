@@ -13149,22 +13149,120 @@ button.amb-icona {
 }
 
 .rc-final-premi {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
   margin: 0;
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-  background: rgb(252 211 77 / 0.2);
+  padding: 0.5rem 0.6rem 0.6rem;
+  border-radius: 1.1rem;
+  background: rgb(252 211 77 / 0.18);
+  border: 1.5px solid rgb(253 230 138 / 0.55);
   color: #fde68a;
   font-weight: 800;
   font-size: 0.9rem;
   animation: rc-botons 0.4s ease-out 0.9s both;
 }
 
+.rc-final-premi p {
+  margin: 0;
+  text-align: center;
+}
+
+.rc-final-premi ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada ajuda guanyada: un cercle del seu color (com a les columnes del camí), que entra un rere l'altre. */
+.rc-final-premi li {
+  --c1: #f87171;
+  --c2: #dc2626;
+  --c3: #7f1d1d;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25rem;
+  width: 4.6rem;
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 1.15;
+  text-align: center;
+  animation: rc-premi-entra 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation-delay: calc(1.1s + var(--i, 0) * 0.18s);
+}
+
+.rc-final-premi li[data-ajuda='canvi'] {
+  --c1: #60a5fa;
+  --c2: #2563eb;
+  --c3: #1e3a8a;
+}
+
+.rc-final-premi li[data-ajuda='moviments'] {
+  --c1: #4ade80;
+  --c2: #16a34a;
+  --c3: #14532d;
+}
+
+.rc-final-premi li[data-ajuda='noves'] {
+  --c1: #c084fc;
+  --c2: #9333ea;
+  --c3: #4c1d95;
+}
+
+.rc-final-premi li[data-ajuda='pista'] {
+  --c1: #fde047;
+  --c2: #ca8a04;
+  --c3: #713f12;
+}
+
+.rc-final-premi-cercle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.55), transparent 38%),
+    radial-gradient(circle at 50% 60%, var(--c1), var(--c2) 62%, var(--c3));
+  border: 2.5px solid #fff;
+  box-shadow: 0 0 0 2px var(--c2), 0 4px 0 2px var(--c3);
+}
+
+.rc-final-premi-cercle b {
+  position: absolute;
+  right: -0.5rem;
+  top: -0.35rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 999px;
+  background: #fde047;
+  border: 2px solid #fff;
+  color: #713f12;
+  font-size: 0.7rem;
+  line-height: 1.1;
+}
+
+@keyframes rc-premi-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-final-premi li {
+    animation: none;
+  }
+}
+
 .rc-final-premi .icona {
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.9rem;
+  height: 1.9rem;
 }
 
 /* ===== RemiCrack: la presentació de cada element ===== */
@@ -13757,21 +13855,22 @@ button.amb-icona {
   background: rgb(25 37 29 / 0.85);
   box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
 }
+/* Cinc xips (quatre ajudes i les pistes guardades): estrets perquè el logo hi càpiga al costat. */
 .rc-mapa-ajudes {
-  gap: 0.25rem;
+  gap: 0.15rem;
 }
 .rc-mapa-ajudes .rc-mapa-ajuda {
   display: inline-flex;
-  gap: 0.18rem;
-  padding: 0.16rem 0.3rem;
+  gap: 0.1rem;
+  padding: 0.14rem 0.16rem;
   border: 1px solid rgb(255 255 255 / 0.65);
   border-radius: 0.42rem;
   background: var(--rc-ajuda-color);
   box-shadow: 0 2px 0 var(--rc-ajuda-fosc);
 }
 .rc-mapa-ajudes .rc-mapa-ajuda .icona {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 .rc-mapa-marques {
   display: flex;
@@ -14004,7 +14103,7 @@ button.amb-icona {
 @keyframes rcn-casella { from { opacity: 0; scale: 0.2; } }
 
 /* Ajudes: tres xips de colors. */
-.rcn-ajudes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+.rcn-ajudes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem; }
 :where(.rcn-ajuda) { --rc-ajuda-color: #b91c1c; --rc-ajuda-fosc: #7f1d1d; --rc-ajuda-clar: #ef4444; }
 .rcn-ajuda {
   position: relative;
@@ -14021,6 +14120,10 @@ button.amb-icona {
   font-weight: 800;
 }
 .rcn-ajuda .icona { width: 1.7rem; height: 1.7rem; }
+/* Cinc en una fila: el nom, petit i tallat en dues línies si cal. */
+.rcn-ajuda-nom { max-width: 100%; font-size: min(0.64rem, 2.6vw); line-height: 1.1; white-space: nowrap; }
+/* Als mòbils estrets, només la icona i el nombre (el nom és a l'etiqueta per als lectors de pantalla). */
+@media (max-width: 400px) { .rcn-ajuda-nom { display: none; } .rcn-ajuda .icona { width: 1.9rem; height: 1.9rem; } }
 .rcn-ajuda b {
   position: absolute;
   top: -0.4rem;
@@ -14696,7 +14799,7 @@ h4.rcn-desada { margin: 0; }
   display: none;
 }
 
-@media (min-width: 768px) and (min-height: 600px) {
+@media (min-width: 768px) and (min-height: 480px) {
   .rc-mapa-inventari {
     display: none;
   }
@@ -14706,12 +14809,16 @@ h4.rcn-desada { margin: 0; }
     z-index: 9;
     display: grid;
     align-content: start;
-    gap: 0.7rem;
+    gap: 0.7em;
     width: clamp(9.2rem, 13vw, 10.6rem);
+    /* Tot el de dins escala amb l'alçada: la columna de la dreta (la més llarga) cap entre el logo i el peu. */
+    font-size: clamp(9.5px, calc((100dvh - 9.6rem) / 37), 16px);
     pointer-events: none;
   }
 
   .rc-torre-ajudes {
+    /* La columna de les ajudes és més curta i comença més amunt: pot ser més gran. */
+    font-size: clamp(9.5px, calc((100dvh - 7rem) / 37), 16px);
     left: 1.2rem;
     top: calc(env(safe-area-inset-top, 0px) + 4.4rem);
   }
@@ -14723,9 +14830,9 @@ h4.rcn-desada { margin: 0; }
 
   .rc-torre h2 {
     margin: 0;
-    font-size: 0.78rem;
+    font-size: 0.78em;
     font-weight: 900;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     text-align: center;
     text-transform: uppercase;
     color: #fff;
@@ -14735,7 +14842,7 @@ h4.rcn-desada { margin: 0; }
   /* Les ajudes: un cercle de color per a cada una, amb el nombre en una medalla. */
   .rc-torre ul {
     display: grid;
-    gap: 0.55rem;
+    gap: 0.55em;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -14748,7 +14855,7 @@ h4.rcn-desada { margin: 0; }
     --c3: #7f1d1d;
     display: grid;
     justify-items: center;
-    gap: 0.2rem;
+    gap: 0.2em;
   }
 
   .rc-torre-ajuda[data-ajuda='canvi'] {
@@ -14769,12 +14876,18 @@ h4.rcn-desada { margin: 0; }
     --c3: #4c1d95;
   }
 
+  .rc-torre-ajuda[data-ajuda='pista'] {
+    --c1: #fde047;
+    --c2: #ca8a04;
+    --c3: #713f12;
+  }
+
   .rc-torre-cercle {
     position: relative;
     display: grid;
     place-items: center;
-    width: 4.3rem;
-    height: 4.3rem;
+    width: 4.3em;
+    height: 4.3em;
     border-radius: 50%;
     background:
       radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.55), transparent 38%),
@@ -14787,37 +14900,37 @@ h4.rcn-desada { margin: 0; }
   }
 
   .rc-torre-cercle .icona {
-    width: 2.6rem;
-    height: 2.6rem;
+    width: 2.6em;
+    height: 2.6em;
     filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.25));
   }
 
   .rc-torre-cercle b {
     position: absolute;
-    right: -0.55rem;
-    bottom: -0.35rem;
+    right: -0.55em;
+    bottom: -0.35em;
     display: grid;
     place-items: center;
-    min-width: 1.75rem;
-    height: 1.75rem;
-    padding: 0 0.3rem;
+    min-width: 1.75em;
+    height: 1.75em;
+    padding: 0 0.3em;
     border-radius: 999px;
     background: #fff;
     border: 2.5px solid var(--c2);
     color: var(--c3);
-    font-size: 1.05rem;
+    font-size: 1.05em;
     font-weight: 900;
     line-height: 1;
     box-shadow: 0 2px 0 var(--c3);
   }
 
   .rc-torre-nom {
-    padding: 0.08rem 0.55rem;
+    padding: 0.08em 0.55em;
     border-radius: 999px;
     background: var(--c3);
     border: 1.5px solid var(--c1);
     color: #fff;
-    font-size: 0.72rem;
+    font-size: 0.72em;
     font-weight: 800;
     white-space: nowrap;
   }
@@ -14829,39 +14942,39 @@ h4.rcn-desada { margin: 0; }
   .rc-torre-regal {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin: 0.2rem 0 0;
-    padding: 0.5rem 0.6rem;
+    gap: 0.5em;
+    margin: 0.2em 0 0;
+    padding: 0.5em 0.6em;
     border: 2px dashed rgb(255 255 255 / 0.8);
-    border-radius: 1rem;
+    border-radius: 1em;
     background: rgb(0 0 0 / 0.28);
     color: #fff;
   }
 
   .rc-torre-regal svg {
     flex: none;
-    width: 1.8rem;
-    height: 1.8rem;
+    width: 1.8em;
+    height: 1.8em;
     color: #fb7185;
   }
 
   .rc-torre-regal small {
     display: block;
-    font-size: 0.7rem;
+    font-size: 0.7em;
     font-weight: 700;
     color: #fde68a;
   }
 
   .rc-torre-regal strong {
     display: block;
-    font-size: 0.85rem;
+    font-size: 0.85em;
     line-height: 1.15;
   }
 
   /* El camí: fitxes de colors, com els nivells. */
   .rc-torre dl {
     display: grid;
-    gap: 0.7rem;
+    gap: 0.7em;
     margin: 0;
   }
 
@@ -14870,9 +14983,9 @@ h4.rcn-desada { margin: 0; }
     --b: #1d4ed8;
     --o: #1e3a8a;
     position: relative;
-    padding: 0.55rem 0.7rem 0.6rem;
+    padding: 0.55em 0.7em 0.6em;
     border: 2px solid rgb(255 255 255 / 0.9);
-    border-radius: 1rem;
+    border-radius: 1em;
     background: linear-gradient(160deg, var(--a), var(--b));
     color: #fff;
     box-shadow: 0 5px 0 var(--o), 0 9px 16px rgb(0 0 0 / 0.35);
@@ -14881,10 +14994,10 @@ h4.rcn-desada { margin: 0; }
   .rc-torre-dau::before {
     content: '';
     position: absolute;
-    left: 0.55rem;
+    left: 0.55em;
     top: 0.55rem;
-    width: 0.5rem;
-    height: 0.5rem;
+    width: 0.5em;
+    height: 0.5em;
     border-radius: 50%;
     background: rgb(255 255 255 / 0.85);
   }
@@ -14914,8 +15027,8 @@ h4.rcn-desada { margin: 0; }
   }
 
   .rc-torre-dau dt {
-    padding-left: 0.85rem;
-    font-size: 0.66rem;
+    padding-left: 1.3em;
+    font-size: 0.66em;
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -14924,7 +15037,7 @@ h4.rcn-desada { margin: 0; }
 
   .rc-torre-dau dd {
     margin: 0;
-    font-size: 1.55rem;
+    font-size: 1.55em;
     font-weight: 900;
     line-height: 1.1;
     white-space: nowrap;
@@ -14933,12 +15046,12 @@ h4.rcn-desada { margin: 0; }
 
   .rc-torre-dau dd i {
     font-style: normal;
-    font-size: 0.95rem;
+    font-size: 0.61em;
     opacity: 0.88;
   }
 
   .rc-torre-dau .rc-torre-extra {
-    font-size: 0.7rem;
+    font-size: 0.7em;
     font-weight: 700;
     opacity: 0.9;
     text-shadow: none;
@@ -14946,33 +15059,60 @@ h4.rcn-desada { margin: 0; }
 
   .rc-torre-icona {
     position: absolute;
-    right: 0.6rem;
+    right: 0.6em;
     top: 0.55rem;
-    width: 1.2rem;
-    height: 1.2rem;
+    width: 1.2em;
+    height: 1.2em;
     opacity: 0.9;
   }
 }
 
-/* Pantalles baixes (tauleta apaïsada petita): més juntes. */
-@media (min-width: 768px) and (min-height: 600px) and (max-height: 760px) {
-  .rc-torre,
-  .rc-torre ul,
-  .rc-torre dl {
-    gap: 0.45rem;
+/*
+ * La finestra del nivell a la tauleta: no queda tallada per sota (abans, com
+ * a molt 46 rem d'alt) i, si la pantalla és baixa, és una mica més petita.
+ */
+@media (min-width: 600px) {
+  .rc-dialog-nivell.rcn-dialog {
+    width: min(88vw, 24.5rem);
+    max-height: 96dvh;
   }
 
-  .rc-torre-cercle {
-    width: 3.6rem;
-    height: 3.6rem;
+  .rcn-numero .rc-logo {
+    font-size: clamp(3rem, 8.5dvh, 4.6rem);
+  }
+}
+
+@media (min-width: 600px) and (max-height: 900px) {
+  .rcn-neo {
+    gap: 0.4rem;
+    padding: 0.75rem 0.9rem 0.85rem;
   }
 
-  .rc-torre-cercle .icona {
-    width: 2.2rem;
-    height: 2.2rem;
+  .rcn-forma {
+    --mida: 4.5rem;
   }
 
-  .rc-torre-dau dd {
-    font-size: 1.3rem;
+  .rcn-panell {
+    gap: 0.7rem;
+    padding: 0.5rem 0.6rem;
+  }
+
+  .rcn-juga {
+    min-height: 2.9rem;
+  }
+}
+
+/* Tauleta apaïsada baixa: tota la finestra, una mica més petita perquè hi càpiga sencera. */
+@media (min-width: 600px) and (max-height: 720px) {
+  .rc-dialog-nivell.rcn-dialog {
+    zoom: 0.86;
+    max-height: calc(96dvh / 0.86);
+  }
+}
+
+@media (min-width: 600px) and (max-height: 600px) {
+  .rc-dialog-nivell.rcn-dialog {
+    zoom: 0.74;
+    max-height: calc(96dvh / 0.74);
   }
 }

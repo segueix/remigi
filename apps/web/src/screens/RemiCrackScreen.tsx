@@ -55,6 +55,8 @@ import {
   markSeen,
   openLevels,
   readHelps,
+  levelPrize,
+  gainHelps,
   readMarks,
   recordStreak,
   addPlayTime,
@@ -70,6 +72,7 @@ import {
   spendHelp,
   type GameStats,
   type HelpId,
+  type PrizeId,
   type SavedGame,
 } from '../remicrack/desat';
 import { RemiCrackMapa } from './RemiCrackMapa';
@@ -502,8 +505,8 @@ export function RemiCrackScreen({ onHome }: Props) {
   /** Els elements que ja s'han presentat, i la presentació oberta (en tocar un element). */
   const [seen, setSeen] = useState(readSeen);
   const [card, setCard] = useState<ElementId | null>(null);
-  /** Una ajuda guanyada en acabar el nivell (amb 3 estrelles). */
-  const [won, setWon] = useState<HelpId | null>(null);
+  /** Les ajudes guanyades en acabar el nivell (tantes com estrelles). */
+  const [won, setWon] = useState<PrizeId[]>([]);
   const render = useCallback(() => setVersion((v) => v + 1), []);
   /*
    * Amb el compte de Google, el progrés (nivell, ajudes, estrelles i cofres)
@@ -524,6 +527,8 @@ export function RemiCrackScreen({ onHome }: Props) {
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */
   const pending = useRef<{ grid: Grid; cells: Cells; score: number; movesLeft: number; stats: GameStats } | null>(null);
   const s = state.current;
+  /** Les pistes que es poden demanar: les del nivell i les guardades (guanyades als nivells i als cofres). */
+  const hintsTotal = s.hintsLeft + helps.pista;
 
   const later = useCallback((fn: () => void, ms: number) => {
     const id = setTimeout(() => {
@@ -577,13 +582,14 @@ export function RemiCrackScreen({ onHome }: Props) {
       sfx.win(starsFor(c.score, c.target));
     } else sfx.lose();
     clearGame();
-    if (won) setLevelStars(recordStars(c.level, starsFor(c.score, c.target)));
-    // Amb 3 estrelles es guanya una ajuda (cada vegada una de diferent).
-    if (won && starsFor(c.score, c.target) === 3) {
-      const id = HELP_IDS[c.level % HELP_IDS.length]!;
-      setHelps(gainHelp(id));
-      setWon(id);
-    } else setWon(null);
+    // Cada nivell superat dona tantes ajudes com estrelles (repetint-lo, només per les estrelles noves).
+    if (won) {
+      const earned = starsFor(c.score, c.target);
+      const prize = levelPrize(c.level, earned, readStars()[c.level] ?? 0, readHelps());
+      setLevelStars(recordStars(c.level, earned));
+      if (prize.length) setHelps(gainHelps(prize));
+      setWon(prize);
+    } else setWon([]);
     const before = readProgress();
     // La ratxa només compta els nivells nous (repetir-ne un de fet no la toca).
     if (c.level >= before.level) setMarks(recordStreak(won));
@@ -927,14 +933,15 @@ export function RemiCrackScreen({ onHome }: Props) {
     }
   };
 
-  /** Una pista, només si es demana i en queden. */
+  /** Una pista, només si es demana i en queden: primer les del nivell i després les guardades. */
   const askHint = () => {
     const c = state.current;
-    if (c.phase !== 'playing' || c.hint || c.hintsLeft <= 0) return;
+    if (c.phase !== 'playing' || c.hint || c.hintsLeft + readHelps().pista <= 0) return;
     const moves = scoringMoves(c.grid, c.layout.mask, c.cells);
     if (!moves.length) return;
     c.hint = moves[Math.floor(Math.random() * moves.length)]!;
-    c.hintsLeft -= 1;
+    if (c.hintsLeft > 0) c.hintsLeft -= 1;
+    else setHelps(spendHelp('pista'));
     sfx.hint();
     persist();
     render();
@@ -1536,6 +1543,7 @@ export function RemiCrackScreen({ onHome }: Props) {
                 <p className="small">
                   Fitxes de l’1 al {s.layout.numbers} ·{' '}
                   {s.levelHints > 0 ? (s.levelHints === 1 ? '1 pista' : `${s.levelHints} pistes`) : 'sense pistes'}
+                  {helps.pista > 0 ? ` (+${helps.pista} ${helps.pista === 1 ? 'guardada' : 'guardades'})` : ''}
                   {s.level < progress.level ? ' · nivell ja superat' : ''}
                 </p>
                 <button type="button" className="rc-boto-gran" onClick={start}>
@@ -1566,11 +1574,29 @@ export function RemiCrackScreen({ onHome }: Props) {
             <div className="remicrack-capa rc-capa-final" role="dialog" aria-label={s.phase === 'won' ? 'Nivell superat' : 'Nivell no superat'}>
               <div className="rc-final">
                 <EstrellesFinal stars={s.phase === 'won' ? stars : 0} />
-                {s.phase === 'won' && won && (
-                  <p className="rc-final-premi">
-                    <RemiCrackHelpIcon id={won} />
-                    Has guanyat una ajuda: {HELP_INFO[won].name}
-                  </p>
+                {s.phase === 'won' && (
+                  <div className="rc-final-premi" role="group" aria-label="Ajudes guanyades">
+                    <p>
+                      {won.length === 0
+                        ? 'Aquest cop no hi ha ajudes noves (ja tenies aquestes estrelles)'
+                        : won.length === 1
+                          ? 'Has guanyat una ajuda'
+                          : `Has guanyat ${won.length} ajudes`}
+                    </p>
+                    {won.length > 0 && (
+                      <ul>
+                        {won.map((id, i) => (
+                          <li key={id} data-ajuda={id} style={{ '--i': i } as React.CSSProperties}>
+                            <span className="rc-final-premi-cercle">
+                              <RemiCrackHelpIcon id={id} />
+                              <b>+1</b>
+                            </span>
+                            <span>{HELP_INFO[id].name}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 )}
                 <div className="rc-final-botons">
                   {s.phase === 'won' && nextLayout && (
@@ -1630,10 +1656,18 @@ export function RemiCrackScreen({ onHome }: Props) {
                       neu i les que no es poden moure es queden on són. No gasta moviment.
                     </span>
                   </li>
+                  <li>
+                    <RemiCrackHelpIcon id="pista" />
+                    <span>
+                      <strong>Pista</strong> marca una jugada que fa punts. Cada nivell en porta algunes (menys com més difícil); quan
+                      s’acaben, es gasten les guardades.
+                    </span>
+                  </li>
                 </ul>
                 <p className="small">
-                  En comences amb dues de cada. Cada dia, en obrir el camí, te’n regalen una, i en guanyes una més cada
-                  vegada que fas ★★★. També en surten dels cofres del camí.
+                  En comences amb dues de cada. Cada dia, en obrir el camí, te’n regalen una. Cada nivell superat en dona
+                  tantes com estrelles (★ una, ★★ dues, ★★★ tres), i poden ser pistes; repetint-lo, només per les estrelles
+                  noves. També en surten dels cofres del camí. Pistes guardades, en comences sense cap.
                 </p>
                 {s.layout.elements.length > 0 && (
                   <>
@@ -1711,12 +1745,18 @@ export function RemiCrackScreen({ onHome }: Props) {
             className="rc-ajuda-boto rc-pista"
             data-ajuda="pista"
             onClick={askHint}
-            aria-label={s.levelHints === 0 ? 'Sense pistes' : s.hintsLeft > 0 ? `Pista (${s.hintsLeft === 1 ? 'en queda 1' : `en queden ${s.hintsLeft}`})` : 'No queden pistes'}
-            disabled={s.phase !== 'playing' || s.hintsLeft <= 0 || s.hint !== null}
+            aria-label={
+              hintsTotal > 0
+                ? `Pista (${hintsTotal === 1 ? 'en queda 1' : `en queden ${hintsTotal}`})`
+                : s.levelHints === 0
+                  ? 'Sense pistes'
+                  : 'No queden pistes'
+            }
+            disabled={s.phase !== 'playing' || hintsTotal <= 0 || s.hint !== null}
           >
             <span className="rc-ajuda-emblema"><RemiCrackHelpIcon id="pista" /></span>
             <span className="rc-ajuda-nom">Pista</span>
-            <span className="rc-ajuda-quantes">{s.hintsLeft}</span>
+            <span className="rc-ajuda-quantes">{hintsTotal}</span>
           </button>
         </div>
       </div>

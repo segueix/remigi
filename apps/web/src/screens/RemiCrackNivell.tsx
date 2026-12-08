@@ -1,5 +1,5 @@
 import { FlameIcon, LeafIcon } from '../components/icons';
-import { HELP_IDS, type Helps } from '../remicrack/desat';
+import { PRIZE_IDS, type Helps } from '../remicrack/desat';
 import type { ElementId } from '../remicrack/elements';
 import { chapterName, type Layout } from '../remicrack/nivells';
 import type { Rhythm } from '../remicrack/dificultat';
@@ -69,7 +69,9 @@ function Forma({ layout }: { layout: Layout }) {
 
 export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onElement }: Props) {
   const { layout } = info;
-  const hints = info.hintsLeft > 0 ? (info.hintsLeft === 1 ? '1 pista' : `${info.hintsLeft} pistes`) : 'sense pistes';
+  const level = info.hintsLeft > 0 ? (info.hintsLeft === 1 ? '1 pista' : `${info.hintsLeft} pistes`) : 'sense pistes';
+  // Les pistes guardades (guanyades) es gasten quan s'acaben les del nivell.
+  const hints = helps.pista > 0 ? `${level} (+${helps.pista} ${helps.pista === 1 ? 'guardada' : 'guardades'})` : level;
   const hard = info.rhythm === 'dificil';
   return (
     <div className="rcn rcn-neo rc-capa-entrada">
@@ -135,7 +137,7 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
       </p>
       <ElementList ids={layout.elements} intro={layout.intro} onOpen={onElement} />
       <div className="rcn-ajudes" role="group" aria-label="Ajudes disponibles">
-        {HELP_IDS.map((id) => (
+        {PRIZE_IDS.map((id) => (
           <div className="rcn-ajuda" data-ajuda={id} key={id} aria-label={`${HELP_INFO[id].name}: ${helps[id]}`}>
             <span className="rcn-ajuda-icona">
               <RemiCrackHelpIcon id={id} />

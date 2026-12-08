@@ -109,10 +109,10 @@ describe('el tauler del cofre', () => {
     expect(chestSwap(grid, { row: 0, col: 0 }, { row: 2, col: 2 }, createRng(1)).match).toBe(false);
   });
 
-  it('el premi és una de les ajudes, també «Fitxes noves»', () => {
+  it('el premi és una de les ajudes (també «Fitxes noves») o una pista', () => {
     const rng = createRng(3);
     const prizes = new Set(Array.from({ length: 200 }, () => chestPrize(rng)));
-    expect([...prizes].sort()).toEqual([...HELP_IDS].sort());
+    expect([...prizes].sort()).toEqual([...HELP_IDS, 'pista'].sort());
     expect(HELP_IDS).toContain('noves');
   });
 });
@@ -140,6 +140,7 @@ describe('cofres oberts i ajudes desades', () => {
   it('també es comença amb dues «Fitxes noves» (i les desades d’abans també les tenen)', () => {
     expect(readHelps().noves).toBe(START_HELPS);
     localStorage.setItem('remigi:remicrack:ajudes', JSON.stringify({ martell: 1, canvi: 0, moviments: 4 }));
-    expect(readHelps()).toEqual({ martell: 1, canvi: 0, moviments: 4, noves: START_HELPS });
+    // Les pistes guardades comencen a zero.
+    expect(readHelps()).toEqual({ martell: 1, canvi: 0, moviments: 4, noves: START_HELPS, pista: 0 });
   });
 });
