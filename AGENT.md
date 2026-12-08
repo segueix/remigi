@@ -4747,3 +4747,21 @@ i `e2e/remicrack.spec.ts` (cofre de punta a punta, franja, «Fitxes noves» i 5 
   tauler es quedava amb forats: ara, en aquest cas, les noves entren al lloc de les que han esclatat.
 - [2026-12-08] La franja ocupa alçada: el càlcul de la mida de les caselles en reserva més (16,2 rem al mòbil,
   19,8 rem a l'ordinador).
+
+### RemiCrack: ajudes directament al tauler, marc blanc a l'intercanvi i botó de compartir ✅ Feta (2026-12-08)
+
+- [x] El martell i l'intercanvi lliure s'apliquen directament al tauler: fora el marc brillant i el rètol groc
+      que se sobreposava a la safata (l'explicació queda només per als lectors de pantalla).
+- [x] Intercanvi lliure: en tocar una fitxa, les que s'hi poden canviar porten un marc blanc (`freeSwapTargets`);
+      només tocant-ne una es fa l'intercanvi, i tocar-ne una altra la tria.
+- [x] Botó de compartir al camí, a dalt a la dreta: el logo del RemiCrack i «Comença el teu camí · 5 nivells nous
+      cada dia» (imatge nova `compartir/remicrack-v2.jpg`, també a l'enllaç), amb finestra de reserva (WhatsApp i
+      «Copia l'enllaç») on no hi ha el menú de compartir del sistema.
+- [x] Documentat a `docs/REMICRACK.md` («Ajudes», «Bàner de l'inici i app pròpia»).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nadal.test.ts`: caselles de l'intercanvi lliure),
+`npm run build` i `e2e/remicrack.spec.ts` (marc blanc i intercanvi, botó de compartir).
+
+**Problemes trobats**
+- Cap.
+

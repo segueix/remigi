@@ -6,6 +6,7 @@ import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { ELEMENTS, debutsAt, type ElementId } from '../remicrack/elements';
 import { ElementSample } from './RemiCrackPeces';
 import { RemiCrackInstal } from './RemiCrackInstal';
+import { RemiCrackComparteix } from './RemiCrackComparteix';
 import { CofreArt } from './RemiCrackCofre';
 import { CHEST_NAMES, chestReached, chestsBetween, type Chest } from '../remicrack/cofres';
 import { HELP_IDS, LEVELS_PER_DAY, type Helps } from '../remicrack/desat';
@@ -515,7 +516,11 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
         </div>
         <div className="rc-mapa-dreta">
           <RemiCrackLogo />
-          <RemiCrackInstal />
+          <div className="rc-mapa-dreta-botons">
+            {/* Compartir el repte: el logo, «Comença el teu camí» i els 5 nivells de cada dia. */}
+            <RemiCrackComparteix />
+            <RemiCrackInstal />
+          </div>
         </div>
       </header>
 

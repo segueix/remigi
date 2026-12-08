@@ -381,8 +381,22 @@ test('ajudes: +3 moviments, el martell i l’intercanvi lliure no gasten movimen
   await expect(page.getByRole('button', { name: 'Fitxa fora (en queda 1)' })).toBeEnabled({ timeout: 30000 });
   await expect(moviments).toHaveAttribute('data-moviments', '23');
 
-  // L'intercanvi lliure: dues peces veïnes, encara que no combinin.
+  // L'intercanvi lliure: directament al tauler (sense rètol ni marc al voltant). En triar una fitxa, les veïnes
+  // amb què es pot canviar porten un marc blanc; només tocant-ne una es fa l'intercanvi.
   await page.getByRole('button', { name: 'Intercanvi lliure (en queden 2)' }).click();
+  await expect(page.locator('.rc-eina-avis')).toHaveCount(0);
+  await page.locator('.remicrack-cel[data-fila="0"][data-col="0"]').click();
+  const marcades = page.locator('.remicrack-cel.canviable');
+  await expect(marcades).not.toHaveCount(0);
+  for (const pos of await marcades.evaluateAll((els) => els.map((e) => [Number((e as HTMLElement).dataset.fila), Number((e as HTMLElement).dataset.col)])))
+    expect(Math.abs(pos[0]!) + Math.abs(pos[1]!)).toBe(1);
+  // Una fitxa no marcada no fa l'intercanvi: la tria.
+  const lluny = page.locator('.remicrack-cel[data-fila="5"]').filter({ has: page.locator('.rc-fitxa') }).first();
+  const filaLluny = await lluny.getAttribute('data-col');
+  await lluny.click();
+  await expect(page.locator('.remicrack-cel.triada')).toHaveAttribute('data-col', filaLluny!);
+  await expect(page.locator('.remicrack-cel.triada')).toHaveAttribute('data-fila', '5');
+  await expect(page.getByRole('button', { name: 'Intercanvi lliure (en queden 2)' })).toBeVisible();
   await page.locator('.remicrack-cel[data-fila="0"][data-col="0"]').click();
   await page.locator('.remicrack-cel[data-fila="0"][data-col="1"]').click();
   await expect(page.getByRole('button', { name: 'Intercanvi lliure (en queda 1)' })).toBeEnabled({ timeout: 30000 });
@@ -400,6 +414,22 @@ test('ajudes: +3 moviments, el martell i l’intercanvi lliure no gasten movimen
   // Les ajudes es desen.
   const desades = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:ajudes') ?? 'null'));
   expect(desades).toMatchObject({ martell: 1, canvi: 1, moviments: 1, noves: 1 });
+});
+
+test('compartir: al camí, el botó de dalt a la dreta convida a fer el RemiCrack (logo i 5 nivells nous cada dia)', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  // Sense el menú de compartir del sistema (com en aquest navegador de proves): una finestra amb la imatge.
+  await page.getByRole('button', { name: 'Comparteix el RemiCrack' }).click();
+  const finestra = page.getByRole('dialog', { name: 'Repta algú al RemiCrack' });
+  await expect(finestra).toBeVisible();
+  await expect(finestra.getByRole('img', { name: /comença el teu camí/i })).toHaveJSProperty('complete', true);
+  await expect(finestra).toContainText('5 nivells nous cada dia');
+  const whatsapp = finestra.getByRole('link', { name: 'WhatsApp' });
+  await expect(whatsapp).toHaveAttribute('href', /eltauler\.cat%2Fremigi%2Fremicrack%2F/);
+  await expect(whatsapp).toHaveAttribute('href', /comen%C3%A7a%20el%20teu%20cam%C3%AD/);
+  await finestra.getByRole('button', { name: 'Tanca' }).click();
+  await expect(finestra).toHaveCount(0);
 });
 
 test('franja: a dalt de la partida hi ha tots els tipus de fitxes especials, i en tocar-ne una s’explica', async ({ page }) => {

@@ -560,12 +560,19 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 Quatre ajudes (`remigi:remicrack:ajudes`), a sota del tauler al costat de la
 pista, amb les que queden en un globus:
 
+El martell i l'intercanvi s'apliquen **directament al tauler**: en triar-los,
+el botó queda marcat i el tauler no canvia de lloc ni porta cap marc o rètol
+al damunt (l'explicació, només per als lectors de pantalla).
+
 - **Martell**: treu la peça que toquis (la fitxa sencera, encara que tingui
   gel o cadena; la caixa, l'ou i el cofre perden un cop). No pica el gerro,
   la clau, el cadenat ni l'estrella. Les de sobre cauen i les combinacions que
   surtin esclaten en cadena (`hammer`).
 - **Intercanvi lliure**: dues peces veïnes que es poden moure canvien de lloc
-  encara que no combinin (`freeSwap`).
+  encara que no combinin (`freeSwap`). En tocar una fitxa, les que s'hi poden
+  canviar porten un **marc blanc** (`freeSwapTargets`: les veïnes que es poden
+  moure, o els altres portals); només tocant-ne una es fa l'intercanvi. Tocar
+  una altra fitxa la tria en lloc de la primera.
 - **+3 moviments** per al nivell.
 - **Fitxes noves**: es tornen a sortejar totes les fitxes normals que es
   poden moure (`renewTiles`), sense combinacions fetes i amb jugades. Es
@@ -672,8 +679,15 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
   `public/remicrack/manifest.webmanifest`: nom «RemiCrack», `start_url` i `scope` a
   `remicrack/`, i icones pròpies. S'instal·la com una app a banda del Remigi (el navegador
   les distingeix per l'adreça d'inici) i s'obre directament al camí dels nivells.
-- Les icones i la imatge per compartir (`public/compartir/remicrack-v1.jpg`) surten d'un
-  sol dibuix SVG: `node tools/icones-remicrack.mjs` les torna a generar.
+- Les icones i la imatge per compartir (`public/compartir/remicrack-v2.jpg`: el logo i
+  «Comença el teu camí · 5 nivells nous cada dia») surten d'un sol dibuix SVG:
+  `node tools/icones-remicrack.mjs` les torna a generar. La imatge és també la de l'enllaç
+  (`og:image` de `remicrack/index.html`).
+- **Compartir** (`screens/RemiCrackComparteix.tsx`): al camí, a dalt a la dreta sota el
+  logotip, un botó rodó amb la icona de compartir. Al mòbil obre el menú del sistema amb la
+  imatge, el text «RemiCrack: comença el teu camí! 5 nivells nous cada dia.» i l'enllaç
+  públic (`eltauler.cat/remigi/remicrack/`); on no hi ha aquest menú, una finestra amb la
+  imatge, WhatsApp i «Copia l'enllaç».
 - Instal·lar (`pwa/install.ts`, `screens/RemiCrackInstal.tsx`): només a l'entrada pròpia.
   A Chrome, Edge i Android, quan el navegador avisa (`beforeinstallprompt`), surt «Instal·la
   l'app» sota el logotip del camí i obre el diàleg del navegador; a l'iPhone i l'iPad, el

@@ -20,6 +20,7 @@ import {
   canSwap,
   createRng,
   freeSwap,
+  freeSwapTargets,
   hammer,
   isActive,
   linked,
@@ -974,18 +975,20 @@ export function RemiCrackScreen({ onHome }: Props) {
       return;
     }
     const sel = c.selected;
-    if (!sel) {
+    if (sel && sel.row === pos.row && sel.col === pos.col) {
+      c.selected = null;
+      render();
+      return;
+    }
+    // Només es canvia amb una de les fitxes marcades en blanc; tocar-ne una altra que es pugui moure la tria.
+    const targets = sel ? freeSwapTargets(c.grid, sel, c.layout.mask, c.cells) : [];
+    if (!sel || !targets.some((t) => t.row === pos.row && t.col === pos.col)) {
       if (!canSwap(c.grid[pos.row]?.[pos.col], c.cells[pos.row]?.[pos.col])) {
         sfx.refuse();
         return;
       }
       c.selected = pos;
       sfx.select();
-      render();
-      return;
-    }
-    if (sel.row === pos.row && sel.col === pos.col) {
-      c.selected = null;
       render();
       return;
     }
@@ -1096,6 +1099,8 @@ export function RemiCrackScreen({ onHome }: Props) {
   /** La mida de la vista: 8×8 (9×9 només per a les partides d'abans). Les peces sempre fan la mateixa mida dins d'un tauler. */
   const size = maskSize(mask);
   const hintKeys = new Set(s.hint ? s.hint.map(key) : []);
+  /** Amb l'intercanvi lliure i una fitxa triada: les fitxes amb què es pot canviar (marc blanc). */
+  const swapKeys = new Set(s.tool === 'canvi' && s.selected ? freeSwapTargets(s.grid, s.selected, mask, s.cells).map(key) : []);
   const maxScore = s.target * STAR_FACTORS[2];
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
   const stars = starsFor(s.score, s.target);
@@ -1335,6 +1340,7 @@ export function RemiCrackScreen({ onHome }: Props) {
                   sel && 'triada',
                   delay !== undefined && 'esclata',
                   hintKeys.has(k) && 'pista',
+                  swapKeys.has(k) && 'canviable',
                   piece && s.fresh.has(piece.id) && 'nova',
                   s.motiu.has(k) && 'motiu',
                   s.refused.has(k) && 'nega',
@@ -1610,8 +1616,8 @@ export function RemiCrackScreen({ onHome }: Props) {
         </div>
 
         {s.tool && (
-          <p className="rc-eina-avis" role="status">
-            <RemiCrackHelpIcon id={s.tool} />
+          // L'ajuda s'aplica directament al tauler: l'explicació només la llegeixen els lectors de pantalla.
+          <p className="rc-amagat" role="status">
             {HELP_INFO[s.tool].text}
           </p>
         )}
