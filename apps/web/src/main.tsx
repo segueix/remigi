@@ -5,6 +5,7 @@ import { migrateOldStorage } from './storage/migrate';
 import './styles.css';
 import './appSwitch/appSwitch.css';
 import { initAppSwitch } from './appSwitch/appSwitch';
+import { listenForInstall } from './pwa/install';
 import { registerUpdates } from './pwa/updates';
 import { initTheme } from './state/theme';
 
@@ -30,6 +31,9 @@ if (window.matchMedia('(display-mode: standalone)').matches) {
     // Si l'historial no es deixa tocar, el joc funciona igual.
   }
 }
+
+// A l'entrada del RemiCrack, el botó per instal·lar-lo com una app a banda.
+listenForInstall(window);
 
 // El mode clar o fosc triat (o el del sistema, en automàtic).
 initTheme();

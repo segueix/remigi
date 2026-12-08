@@ -85,7 +85,8 @@ import { ELEMENT_SFX, playElements, setSoundOn, sfx, sfxMore, soundOn, stopAll }
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 
 interface Props {
-  onHome(): void;
+  /** Tornar a l'inici del Remigi (sense, a l'app RemiCrack instal·lada). */
+  onHome?(): void;
 }
 
 /**

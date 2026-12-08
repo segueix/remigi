@@ -43,7 +43,7 @@ self.addEventListener('fetch', (event) => {
     const path = new URL(request.url).pathname;
     if (!path.startsWith(scope)) return;
     const entry = path.slice(scope.length).replace(/(^|\/)index\.html$/, '$1').replace(/\/$/, '');
-    if (entry !== '' && entry !== 'partida-del-dia' && entry !== 'tretigis') return;
+    if (entry !== '' && entry !== 'partida-del-dia' && entry !== 'tretigis' && entry !== 'remicrack') return;
     const shell = entry ? new URL(`./${entry}/index.html`, self.registration.scope).toString() : APP_SHELL;
     event.respondWith(
       (async () => {

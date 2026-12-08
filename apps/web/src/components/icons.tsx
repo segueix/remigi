@@ -397,3 +397,19 @@ export const GiftIcon = () => (
     <path d="M12 9c-1.5-3.5-5.5-4.5-5.5-2S10 9 12 9c1.5-3.5 5.5-4.5 5.5-2S14 9 12 9Z" />
   </Icon>
 );
+
+/** RemiCrack: una explosió (el bàner de l'inici). */
+export const BurstIcon = () => (
+  <Icon>
+    <path d="M12 2.5l1.9 5.2 5.1-2.3-2.3 5.1 5.2 1.9-5.2 1.9 2.3 5.1-5.1-2.3L12 22l-1.9-5.2-5.1 2.3 2.3-5.1L2.1 12l5.2-1.9-2.3-5.1 5.1 2.3Z" />
+  </Icon>
+);
+
+/** Instal·lar l'app: un mòbil amb una fletxa cap avall. */
+export const InstallIcon = () => (
+  <Icon>
+    <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+    <path d="M12 7v8M8.8 12 12 15.2 15.2 12" />
+    <line x1="10.5" y1="18.6" x2="13.5" y2="18.6" />
+  </Icon>
+);

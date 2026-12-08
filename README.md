@@ -42,6 +42,11 @@ El **Tretigis** (botó petit de l'inici) és un joc a banda: les fitxes cauen
 d'una en una i s'han de fer trios i escales de tres, en horitzontal o en
 vertical, movent també les ja posades. Detall a [`docs/TRETIGIS.md`](docs/TRETIGIS.md).
 
+El **RemiCrack** (el bàner lila de damunt del Tretigis) és un joc de trencar
+fitxes amb un camí de nivells. Té una adreça pròpia, `eltauler.cat/remigi/remicrack/`,
+amb manifest i icona propis: es pot instal·lar com una app a banda que s'obre
+directament al joc. Detall a [`docs/REMICRACK.md`](docs/REMICRACK.md).
+
 Sota els tres modes hi ha la **partida del dia**: una partida al dia igual per a
 tothom (mateixa mà, el sac en el mateix ordre i els mateixos rivals). Si
 guanyes, compten les jugades; si no, els punts que et queden a la mà. La ratxa
