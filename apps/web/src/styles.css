@@ -14672,3 +14672,307 @@ h4.rcn-desada { margin: 0; }
     transform: scale(1.3);
   }
 }
+
+/* RemiCrack: el progrés al compte de Google (a «Com es juga»). */
+.rc-nuvol {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0;
+  text-align: center;
+  color: rgb(255 255 255 / 0.85);
+}
+
+.rc-nuvol p {
+  margin: 0;
+}
+
+/*
+ * RemiCrack: les columnes dels costats del camí (només a la tauleta i
+ * l'ordinador; al mòbil hi ha el quadre petit de dalt). A l'esquerra, les
+ * ajudes en cercles de colors; a la dreta, el camí en fitxes de colors.
+ */
+.rc-torre {
+  display: none;
+}
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .rc-mapa-inventari {
+    display: none;
+  }
+
+  .rc-torre {
+    position: absolute;
+    z-index: 9;
+    display: grid;
+    align-content: start;
+    gap: 0.7rem;
+    width: clamp(9.2rem, 13vw, 10.6rem);
+    pointer-events: none;
+  }
+
+  .rc-torre-ajudes {
+    left: 1.2rem;
+    top: calc(env(safe-area-inset-top, 0px) + 4.4rem);
+  }
+
+  .rc-torre-cami {
+    right: 1.2rem;
+    top: calc(env(safe-area-inset-top, 0px) + 8.4rem);
+  }
+
+  .rc-torre h2 {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    text-align: center;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 2px 0 rgb(0 0 0 / 0.45), 0 0 8px rgb(0 0 0 / 0.4);
+  }
+
+  /* Les ajudes: un cercle de color per a cada una, amb el nombre en una medalla. */
+  .rc-torre ul {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    justify-items: center;
+  }
+
+  .rc-torre-ajuda {
+    --c1: #f87171;
+    --c2: #dc2626;
+    --c3: #7f1d1d;
+    display: grid;
+    justify-items: center;
+    gap: 0.2rem;
+  }
+
+  .rc-torre-ajuda[data-ajuda='canvi'] {
+    --c1: #60a5fa;
+    --c2: #2563eb;
+    --c3: #1e3a8a;
+  }
+
+  .rc-torre-ajuda[data-ajuda='moviments'] {
+    --c1: #4ade80;
+    --c2: #16a34a;
+    --c3: #14532d;
+  }
+
+  .rc-torre-ajuda[data-ajuda='noves'] {
+    --c1: #c084fc;
+    --c2: #9333ea;
+    --c3: #4c1d95;
+  }
+
+  .rc-torre-cercle {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 4.3rem;
+    height: 4.3rem;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.55), transparent 38%),
+      radial-gradient(circle at 50% 60%, var(--c1), var(--c2) 62%, var(--c3));
+    border: 3px solid #fff;
+    box-shadow:
+      0 0 0 3px var(--c2),
+      0 5px 0 3px var(--c3),
+      0 10px 18px rgb(0 0 0 / 0.4);
+  }
+
+  .rc-torre-cercle .icona {
+    width: 2.6rem;
+    height: 2.6rem;
+    filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.25));
+  }
+
+  .rc-torre-cercle b {
+    position: absolute;
+    right: -0.55rem;
+    bottom: -0.35rem;
+    display: grid;
+    place-items: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: #fff;
+    border: 2.5px solid var(--c2);
+    color: var(--c3);
+    font-size: 1.05rem;
+    font-weight: 900;
+    line-height: 1;
+    box-shadow: 0 2px 0 var(--c3);
+  }
+
+  .rc-torre-nom {
+    padding: 0.08rem 0.55rem;
+    border-radius: 999px;
+    background: var(--c3);
+    border: 1.5px solid var(--c1);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .rc-torre-ajuda[data-buida] .rc-torre-cercle {
+    filter: saturate(0.25) brightness(0.85);
+  }
+
+  .rc-torre-regal {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.2rem 0 0;
+    padding: 0.5rem 0.6rem;
+    border: 2px dashed rgb(255 255 255 / 0.8);
+    border-radius: 1rem;
+    background: rgb(0 0 0 / 0.28);
+    color: #fff;
+  }
+
+  .rc-torre-regal svg {
+    flex: none;
+    width: 1.8rem;
+    height: 1.8rem;
+    color: #fb7185;
+  }
+
+  .rc-torre-regal small {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #fde68a;
+  }
+
+  .rc-torre-regal strong {
+    display: block;
+    font-size: 0.85rem;
+    line-height: 1.15;
+  }
+
+  /* El camí: fitxes de colors, com els nivells. */
+  .rc-torre dl {
+    display: grid;
+    gap: 0.7rem;
+    margin: 0;
+  }
+
+  .rc-torre-dau {
+    --a: #3b82f6;
+    --b: #1d4ed8;
+    --o: #1e3a8a;
+    position: relative;
+    padding: 0.55rem 0.7rem 0.6rem;
+    border: 2px solid rgb(255 255 255 / 0.9);
+    border-radius: 1rem;
+    background: linear-gradient(160deg, var(--a), var(--b));
+    color: #fff;
+    box-shadow: 0 5px 0 var(--o), 0 9px 16px rgb(0 0 0 / 0.35);
+  }
+
+  .rc-torre-dau::before {
+    content: '';
+    position: absolute;
+    left: 0.55rem;
+    top: 0.55rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.85);
+  }
+
+  .rc-torre-dau[data-color='or'] {
+    --a: #fbbf24;
+    --b: #d97706;
+    --o: #92400e;
+  }
+
+  .rc-torre-dau[data-color='vermell'] {
+    --a: #ef4444;
+    --b: #b91c1c;
+    --o: #7f1d1d;
+  }
+
+  .rc-torre-dau[data-color='verd'] {
+    --a: #22c55e;
+    --b: #15803d;
+    --o: #14532d;
+  }
+
+  .rc-torre-dau[data-color='lila'] {
+    --a: #a78bfa;
+    --b: #6d28d9;
+    --o: #4c1d95;
+  }
+
+  .rc-torre-dau dt {
+    padding-left: 0.85rem;
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.92;
+  }
+
+  .rc-torre-dau dd {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 900;
+    line-height: 1.1;
+    white-space: nowrap;
+    text-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+  }
+
+  .rc-torre-dau dd i {
+    font-style: normal;
+    font-size: 0.95rem;
+    opacity: 0.88;
+  }
+
+  .rc-torre-dau .rc-torre-extra {
+    font-size: 0.7rem;
+    font-weight: 700;
+    opacity: 0.9;
+    text-shadow: none;
+  }
+
+  .rc-torre-icona {
+    position: absolute;
+    right: 0.6rem;
+    top: 0.55rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    opacity: 0.9;
+  }
+}
+
+/* Pantalles baixes (tauleta apaïsada petita): més juntes. */
+@media (min-width: 768px) and (min-height: 600px) and (max-height: 760px) {
+  .rc-torre,
+  .rc-torre ul,
+  .rc-torre dl {
+    gap: 0.45rem;
+  }
+
+  .rc-torre-cercle {
+    width: 3.6rem;
+    height: 3.6rem;
+  }
+
+  .rc-torre-cercle .icona {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  .rc-torre-dau dd {
+    font-size: 1.3rem;
+  }
+}

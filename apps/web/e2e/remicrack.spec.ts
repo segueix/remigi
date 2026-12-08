@@ -222,6 +222,9 @@ test('«Començar de zero» ho esborra tot després de confirmar-ho', async ({ p
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
   await page.getByRole('button', { name: 'Com es juga' }).click();
   const ajuda = page.getByRole('dialog', { name: 'Com es juga' });
+  // Sense compte, s'hi pot entrar amb Google per desar el progrés.
+  await expect(ajuda).toContainText('el nivell i les ajudes es desaran al teu compte');
+  await expect(ajuda.getByRole('button', { name: 'Entra amb Google' })).toBeVisible();
   await ajuda.getByRole('button', { name: /Començar de zero/ }).click();
   await expect(ajuda).toContainText('S’esborrarà tot');
   // «No» no toca res.
@@ -316,8 +319,12 @@ test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el 
   await preview.getByRole('button', { name: 'Juga', exact: true }).click();
   await page.getByRole('button', { name: 'Camí' }).click();
   // El personatge també obre el nivell amb un sol toc; la partida es reprèn.
-  await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeVisible();
-  await expect(page.locator('[aria-label="4 estrelles acumulades"]')).toBeVisible();
+  // Al mòbil, el quadre petit de dalt; a l'ordinador, les columnes dels costats.
+  const mobil = (page.viewportSize()?.width ?? 0) < 768;
+  if (mobil) {
+    await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeVisible();
+    await expect(page.locator('[aria-label="4 estrelles acumulades"]')).toBeVisible();
+  } else await expect(page.getByRole('complementary', { name: 'El teu camí' }).locator('[data-color="or"]')).toContainText('★ 4');
   await page.getByRole('button', { name: 'Juga des del personatge: nivell 5' }).click();
   await expect(page.getByRole('button', { name: 'Continua' })).toBeVisible();
   const saved = await page.evaluate(() => localStorage.getItem('remigi:remicrack:partida'));
@@ -433,6 +440,43 @@ test('compartir: al camí, el botó de dalt a la dreta convida a fer el RemiCrac
   await expect(whatsapp).toHaveAttribute('href', /comen%C3%A7a%20el%20teu%20cam%C3%AD/);
   await finestra.getByRole('button', { name: 'Tanca' }).click();
   await expect(finestra).toHaveCount(0);
+});
+
+test('columnes del camí: a la tauleta i l’ordinador, les ajudes en cercles i les marques als costats; al mòbil, no', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 9, fails: 0, level: 23, best: 4321, recent: [3, 2, 3] }));
+    localStorage.setItem('remigi:remicrack:ajudes', JSON.stringify({ martell: 3, canvi: 0, moviments: 4, noves: 2, gift: '2026-12-08' }));
+    localStorage.setItem('remigi:remicrack:marques', JSON.stringify({ time: 24_120_000, streak: 3, best: 6 }));
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  const ajudes = page.getByRole('complementary', { name: 'Les teves ajudes' });
+  const cami = page.getByRole('complementary', { name: 'El teu camí' });
+  // Al mòbil, només el quadre petit de dalt.
+  await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeVisible();
+  await expect(ajudes).toBeHidden();
+  await expect(cami).toBeHidden();
+  // A l'ordinador, les dues columnes (i el quadre petit desapareix).
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(ajudes).toBeVisible();
+  await expect(cami).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeHidden();
+  await expect(ajudes.locator('.rc-torre-cercle')).toHaveCount(4);
+  // Cada cercle porta el nombre (el regal del dia en pot haver sumat una).
+  await expect(ajudes.locator('[data-ajuda="moviments"] b')).toHaveText(/^[45]$/);
+  await expect(ajudes.locator('[data-ajuda="martell"] b')).toHaveText(/^[34]$/);
+  await expect(ajudes).toContainText('Regal de demà');
+  await expect(cami).toContainText('23');
+  await expect(cami).toContainText('4.321');
+  await expect(cami).toContainText('6 h 42 min');
+  await expect(cami).toContainText('3 victòries');
+  await expect(cami).toContainText('Millor: 6');
+  // A la tauleta dreta, també.
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(ajudes).toBeVisible();
+  await expect(cami).toBeVisible();
 });
 
 test('mode lleuger: als mòbils de gama baixa, sense portes, neu, llums ni desenfocaments, i menys camí a la memòria', async ({ page }) => {

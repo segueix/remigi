@@ -6,6 +6,7 @@ import { COLORS } from '@remigi/core';
 import { MAX_NUMBER, SIZE, emptyCells, fullMask, type Cell, type Cells, type Grid, type Mask, type Piece, type Rng } from './remicrack';
 import { START_PROGRESS, type Progress } from './dificultat';
 import { FAMILY_NUMBERS, maskToRows, rowsToMask, type Family } from './nivells';
+import type { CrackSave } from './nuvol';
 
 export const PROGRESS_KEY = 'remigi:remicrack';
 export const GAME_KEY = 'remigi:remicrack:partida';
@@ -18,6 +19,10 @@ export const HELPS_KEY = 'remigi:remicrack:ajudes';
 export const CHESTS_KEY = 'remigi:remicrack:cofres';
 /** Els elements que ja s'han presentat (la targeta «Element nou» només surt una vegada). */
 export const SEEN_KEY = 'remigi:remicrack:vistos';
+/** Quan va canviar el progrés per darrer cop i quan es va començar de zero (per ajuntar-lo amb el del compte, `nuvol.ts`). */
+export const CLOUD_KEY = 'remigi:remicrack:nuvol';
+/** El temps jugat i la ratxa de nivells superats seguits (als costats del camí, a la tauleta i l'ordinador). */
+export const MARKS_KEY = 'remigi:remicrack:marques';
 
 function readJson(key: string): unknown {
   try {
@@ -102,6 +107,7 @@ export function readHelps(): Helps & { gift?: string } {
 
 function saveHelps(helps: Helps & { gift?: string }): void {
   writeJson(HELPS_KEY, helps);
+  touch();
 }
 
 /** Gasta una ajuda (si en queda); torna les que queden. */
@@ -149,7 +155,48 @@ export function markChestOpened(block: number): Set<number> {
   const opened = readOpenedChests();
   opened.add(block);
   writeJson(CHESTS_KEY, [...opened].sort((a, b) => a - b));
+  touch();
   return opened;
+}
+
+/* ---------- Temps jugat i ratxa ---------- */
+
+/** El temps jugat (ms, només mentre es juga un nivell), la ratxa de nivells superats seguits i la millor. */
+export interface Marks {
+  time: number;
+  streak: number;
+  best: number;
+}
+
+export function readMarks(): Marks {
+  const raw = readJson(MARKS_KEY) as Record<string, unknown> | null;
+  const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : 0);
+  const streak = n(raw?.streak);
+  return { time: n(raw?.time), streak, best: Math.max(streak, n(raw?.best)) };
+}
+
+/** El temps jugat per mostrar-lo: «0 min», «42 min», «6 h 42 min». */
+export function formatPlayTime(ms: number): string {
+  const minutes = Math.floor(Math.max(0, ms) / 60_000);
+  const h = Math.floor(minutes / 60);
+  return h > 0 ? `${h} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+/** Suma temps jugat (no compta com a canvi del progrés: no cal pujar-lo de seguida). */
+export function addPlayTime(ms: number): Marks {
+  const marks = readMarks();
+  if (ms > 0) marks.time += Math.round(ms);
+  writeJson(MARKS_KEY, marks);
+  return marks;
+}
+
+/** En acabar un nivell nou: superat, la ratxa creix; perdut, torna a zero. */
+export function recordStreak(won: boolean): Marks {
+  const marks = readMarks();
+  marks.streak = won ? marks.streak + 1 : 0;
+  marks.best = Math.max(marks.best, marks.streak);
+  writeJson(MARKS_KEY, marks);
+  return marks;
 }
 
 /* ---------- Elements ja presentats ---------- */
@@ -188,6 +235,7 @@ export function recordStars(level: number, stars: number): Record<number, number
     } catch {
       // Sense espai.
     }
+    touch();
   }
   return all;
 }
@@ -217,6 +265,7 @@ export function saveProgress(progress: Progress): void {
   } catch {
     // Sense espai: es continua jugant.
   }
+  touch();
 }
 
 export interface SavedGame {
@@ -388,10 +437,54 @@ export function saveGame(game: SavedGame): void {
 /** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, estrelles, dies, ajudes, elements vistos, partida i so). */
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
   } catch {
     // Res.
   }
+  // Començar de zero també val per al compte: el progrés d'abans no ha de tornar.
+  const now = Date.now();
+  writeJson(CLOUD_KEY, { changed: now, reset: now });
+}
+
+/* ---------- Desat al compte (vegeu `nuvol.ts`) ---------- */
+
+/** Quan va canviar el progrés per darrer cop i quan es va començar de zero (0 si mai). */
+export function readCloudMeta(): { changed: number; reset: number } {
+  const raw = readJson(CLOUD_KEY) as Record<string, unknown> | null;
+  const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : 0);
+  return { changed: n(raw?.changed), reset: n(raw?.reset) };
+}
+
+/** Marca que el progrés ha canviat ara (nivell, ajudes, estrelles o cofres). */
+function touch(): void {
+  writeJson(CLOUD_KEY, { ...readCloudMeta(), changed: Date.now() });
+}
+
+/** Tot el que es desa al compte, tal com és ara a l'aparell. */
+export function readCrackSave(now: Date): CrackSave {
+  const progress = readProgress();
+  return {
+    progress,
+    helps: readHelps(),
+    stars: readStars(),
+    chests: [...readOpenedChests()].sort((a, b) => a - b),
+    open: openLevels(progress.level, now),
+    day: dayKey(now),
+    marks: readMarks(),
+    ...readCloudMeta(),
+  };
+}
+
+/** Desa a l'aparell el progrés ajuntat amb el del compte (sense marcar-lo com a canvi nou). */
+export function writeCrackSave(save: CrackSave): void {
+  writeJson(PROGRESS_KEY, save.progress);
+  writeJson(HELPS_KEY, save.helps);
+  writeJson(STARS_KEY, save.stars);
+  writeJson(CHESTS_KEY, save.chests);
+  writeJson(DAYS_KEY, { start: save.day, base: save.open, perDay: LEVELS_PER_DAY });
+  // El temps que s'hagi jugat mentre es llegia el compte no es perd.
+  writeJson(MARKS_KEY, { ...save.marks, time: Math.max(save.marks.time, readMarks().time) });
+  writeJson(CLOUD_KEY, { changed: save.changed, reset: save.reset });
 }
 
 export function clearGame(): void {

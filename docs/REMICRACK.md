@@ -695,6 +695,23 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
   tampoc no hi ha el botó «Inici» del Remigi: el joc és tota l'app.
 - El service worker també desa la pàgina `remicrack/` per jugar sense connexió.
 
+## Columnes del camí (tauleta i ordinador)
+
+A partir de 768 px d'amplada (i 600 px d'alçada), el quadre petit de dalt a
+l'esquerra del camí es reparteix en dues columnes als costats (al mòbil no hi
+ha lloc: el camí ocupa tota l'amplada).
+
+- **Esquerra, les ajudes**: un cercle de color per a cada una (vermell, blau,
+  verd i lila), amb la icona, el nombre en una medalla i el nom a sota. Si no
+  en queda cap, el cercle es veu apagat. A sota, el regal de demà.
+- **Dreta, el camí**: fitxes de colors com les dels nivells: nivell i
+  capítol, estrelles (de les que es podien guanyar fins ara), rècord, temps
+  jugat i ratxa de nivells superats seguits (amb la millor, si és més alta).
+- El **temps jugat** només compta mentre es juga un nivell amb l'app a la
+  vista (es va sumant cada 10 s). La **ratxa** creix amb cada nivell nou
+  superat i torna a zero en perdre'n un; repetir nivells fets no la toca.
+  Tots dos van al compte de Google amb la resta del progrés.
+
 ## Mòbils de gama baixa (mode lleuger)
 
 `remicrack/rendiment.ts`. Els mòbils potents i els ordinadors queden **com sempre**
@@ -742,7 +759,33 @@ En lleuger es marca `<html data-rc-lleuger>` i:
   nom, la versió del generador i les caselles especials (daurades, portals,
   cinta…). Si es tanca a mitja cascada, es desa el final
   de la jugada i l'estat aleatori d'aquell moment.
+- `remigi:remicrack:marques`: el temps jugat, la ratxa i la millor ratxa.
+- `remigi:remicrack:nuvol`: quan va canviar el progrés per darrer cop i quan es
+  va començar de zero (per ajuntar-lo amb el del compte).
 - Mentre es juga, una publicació nova no recarrega la pàgina.
+
+### Al compte de Google
+
+Amb la sessió de Google feta (a l'inici del Remigi o amb «Entra amb Google» a
+«Com es juga»), el progrés també es desa a `remicrack/{uid}` (Firestore,
+privat: només el jugador el llegeix): el nivell amb el grau, els intents
+fallats i el rècord; les ajudes acumulades i el darrer regal del dia; les
+estrelles de cada nivell; els cofres oberts; els nivells oberts, i el temps
+jugat i la ratxa.
+
+- **En obrir RemiCrack** amb la sessió feta, es llegeix el document i s'ajunta
+  amb el de l'aparell (`mergeCrackSave`, `remicrack/nuvol.ts`): el nivell i
+  les ajudes són del costat més avançat (el nivell més alt; amb el mateix
+  nivell, el que ha canviat més tard), perquè les ajudes gastades no tornin ni
+  les guanyades es dupliquin. Les estrelles (la millor), els cofres oberts, el
+  rècord, els nivells oberts, el temps jugat i la millor ratxa s'ajunten. Si un costat ha començat de zero
+  després del darrer canvi de l'altre, val aquell sencer.
+- El regal del dia s'espera a aquesta primera lectura (6 s com a molt).
+- **Després**, cada canvi (nivell acabat, ajuda gastada o guanyada, cofre) es
+  puja al cap de 4 s, ajuntant els seguits, i en amagar l'app si en quedava
+  un de pendent. Cada pujada torna a llegir el document primer.
+- La regla és a `firestore.rules` (`match /remicrack/{uid}`) i s'ha de
+  publicar a la consola de Firebase.
 
 ## Codi
 
@@ -754,6 +797,9 @@ En lleuger es marca `<html data-rc-lleuger>` i:
   llum de l'hora), amb proves a `cami.test.ts`; `screens/RemiCrackMapa.tsx` el
   dibuixa i fa els números amb fitxes.
 - `apps/web/src/remicrack/so.ts`: els efectes sonors i el so de cada element.
+- `apps/web/src/remicrack/nuvol.ts`: el desat al compte (llegir i ajuntar),
+  amb proves a `nuvol.test.ts`; `cloud/remicrackSync.ts` i
+  `cloud/useRemiCrackSync.ts` el llegeixen i el pugen.
 - `apps/web/src/remicrack/elements.ts`: els 30 elements, la selecció per
   nivell, la col·locació i els factors de l'objectiu, amb proves a
   `elements.test.ts`.

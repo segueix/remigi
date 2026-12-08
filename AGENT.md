@@ -4785,3 +4785,39 @@ i `e2e/remicrack.spec.ts` (cofre de punta a punta, franja, «Fitxes noves» i 5 
 - [2026-12-08] Amb tot quiet, el camí encara anava a ~13 fotogrames per segon (CPU 6 vegades més lenta): l'anell del
   nivell actual animava una ombra i repintava el terra a cada fotograma. Ara batega escalant: 60 per segon.
 
+### RemiCrack: nivell i ajudes desats al compte de Google ✅ Feta (2026-12-08)
+
+- [x] Document privat `remicrack/{uid}` a Firestore: nivell (grau, intents fallats, rècord), ajudes acumulades i
+      regal del dia, estrelles de cada nivell, cofres oberts i nivells oberts.
+- [x] `remicrack/nuvol.ts`: lectura del document i `mergeCrackSave` (nivell i ajudes del costat més avançat;
+      estrelles, cofres, rècord i nivells oberts ajuntats; «Començar de zero» posterior guanya sencer).
+- [x] `cloud/remicrackSync.ts` i `cloud/useRemiCrackSync.ts`: en obrir RemiCrack amb la sessió feta s'ajunta i,
+      després de cada canvi, es puja al cap de 4 s (o en amagar l'app). El regal del dia espera la primera lectura.
+- [x] «Com es juga» diu si el progrés és al compte o ofereix «Entra amb Google».
+- [x] Regla nova a `firestore.rules` (`match /remicrack/{uid}`); documentat a `docs/REMICRACK.md` i
+      `docs/PARTIDA-DEL-DIA.md`.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nuvol.test.ts`), `npm run build` i
+`e2e/remicrack.spec.ts` (botó «Entra amb Google» a «Com es juga»).
+
+**Problemes trobats**
+- [2026-12-08] La regla de Firestore no es pot publicar des d'aquí: cal enganxar `firestore.rules` a la consola de
+  Firebase (Firestore Database → Regles → Publicar). Fins llavors, les pujades fallen sense fer mal (el progrés
+  queda a l'aparell).
+
+### RemiCrack: columnes del camí a la tauleta i l'ordinador ✅ Feta (2026-12-08)
+
+- [x] A partir de 768 px d'amplada, dues columnes als costats del camí en lloc del quadre petit de dalt (al mòbil,
+      igual que abans): a l'esquerra les ajudes en cercles de colors amb el nombre en una medalla i el regal de
+      demà; a la dreta, fitxes de colors amb el nivell i capítol, estrelles, rècord, temps jugat i ratxa.
+- [x] Temps jugat (només mentre es juga un nivell amb l'app a la vista) i ratxa de nivells nous superats seguits:
+      `remigi:remicrack:marques`, també al compte de Google (`marks` a `remicrack/{uid}` i a `firestore.rules`).
+- [x] Documentat a `docs/REMICRACK.md` («Columnes del camí»).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nuvol.test.ts`: temps, ratxa i fusió), `npm run build`
+i `e2e/remicrack.spec.ts` (columnes a l'ordinador i la tauleta, no al mòbil).
+
+**Problemes trobats**
+- [2026-12-08] Al mòbil el camí arriba a les vores: unes columnes fixes taparien nivells. Per això només hi són a
+  partir de 768 px.
+

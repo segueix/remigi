@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Regles de Firestore del projecte remigi-c37ac: rànquings de la partida del dia,
-// estrelles i Tretigis, i desat privat del nivell i la lliga en curs.
+// estrelles i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
 // S'enganxen a la consola: Firestore Database → Reglas → Publicar.
 // Explicació a docs/PARTIDA-DEL-DIA.md.
 service cloud.firestore {
@@ -121,6 +121,48 @@ service cloud.firestore {
         && request.resource.data.level.keys().hasOnly(['rating', 'gamesPlayed', 'wins', 'ratedGames', 'adaptiveStep', 'adaptiveCalibrating'])
         && request.resource.data.league is map
         && request.resource.data.league.keys().hasOnly(['career', 'season', 'seasonsPlayed'])
+        && request.resource.data.at == request.time;
+    }
+
+    // El progrés privat de RemiCrack de cada jugador: nivell (amb la
+    // dificultat i el rècord), ajudes acumulades, estrelles, cofres oberts,
+    // nivells oberts, temps jugat i ratxa. Només el propi jugador el pot llegir, escriure o esborrar.
+    match /remicrack/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['version', 'progress', 'helps', 'stars', 'chests', 'open', 'day', 'marks', 'changed', 'reset', 'at'])
+        && request.resource.data.version == 1
+        && request.resource.data.progress is map
+        && request.resource.data.progress.keys().hasOnly(['step', 'fails', 'level', 'best', 'recent'])
+        && count(request.resource.data.progress.level, 1000000)
+        && request.resource.data.progress.level >= 1
+        && request.resource.data.progress.step is number
+        && count(request.resource.data.progress.fails, 1000000)
+        && count(request.resource.data.progress.best, 1000000000)
+        && request.resource.data.progress.recent is list
+        && request.resource.data.progress.recent.size() <= 5
+        && request.resource.data.helps is map
+        && request.resource.data.helps.keys().hasOnly(['martell', 'canvi', 'moviments', 'noves', 'gift'])
+        && count(request.resource.data.helps.martell, 9)
+        && count(request.resource.data.helps.canvi, 9)
+        && count(request.resource.data.helps.moviments, 9)
+        && count(request.resource.data.helps.noves, 9)
+        && request.resource.data.stars is map
+        && request.resource.data.stars.size() <= 100000
+        && request.resource.data.chests is list
+        && request.resource.data.chests.size() <= 20000
+        && count(request.resource.data.open, 1000000)
+        && request.resource.data.day is string
+        && isDay(request.resource.data.day)
+        && request.resource.data.marks is map
+        && request.resource.data.marks.keys().hasOnly(['time', 'streak', 'best'])
+        && request.resource.data.marks.time is int
+        && request.resource.data.marks.time >= 0
+        && count(request.resource.data.marks.streak, 1000000)
+        && count(request.resource.data.marks.best, 1000000)
+        && request.resource.data.changed is int
+        && request.resource.data.reset is int
         && request.resource.data.at == request.time;
     }
 

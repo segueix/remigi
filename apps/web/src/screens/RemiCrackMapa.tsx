@@ -9,7 +9,7 @@ import { RemiCrackInstal } from './RemiCrackInstal';
 import { RemiCrackComparteix } from './RemiCrackComparteix';
 import { CofreArt } from './RemiCrackCofre';
 import { CHEST_NAMES, chestReached, chestsBetween, type Chest } from '../remicrack/cofres';
-import { HELP_IDS, LEVELS_PER_DAY, type Helps } from '../remicrack/desat';
+import { HELP_IDS, LEVELS_PER_DAY, dayKey, formatPlayTime, giftOf, type Helps, type Marks } from '../remicrack/desat';
 import {
   MID,
   SPACING,
@@ -189,6 +189,8 @@ interface Props {
   /** Les estrelles de cada nivell fet. */
   stars: Record<number, number>;
   record?: number;
+  /** El temps jugat i la ratxa (a la columna del camí, a la tauleta i l'ordinador). */
+  marks?: Marks;
   /** Acabes de superar un nivell: les estrelles hi surten i el personatge camina fins al següent. */
   celebrate: { level: number; stars: number } | null;
   sound: boolean;
@@ -217,7 +219,7 @@ interface Props {
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
-export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, celebrate, sound, onToggleSound, music = null, onToggleMusic, onElement, onPlay, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
+export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, marks, celebrate, sound, onToggleSound, music = null, onToggleMusic, onElement, onPlay, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
@@ -537,6 +539,9 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
         </div>
       </header>
 
+      {/* A la tauleta i l'ordinador (CSS): les ajudes i les marques, en dues columnes als costats del camí. */}
+      <Torres helps={helps} current={current} stars={totalStars} record={record} marks={marks} clock={clock} />
+
       {gift && (
         <button type="button" className="rc-mapa-regal" onClick={onGiftSeen}>
           <GiftIcon />
@@ -563,5 +568,96 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
         )}
       </footer>
     </div>
+  );
+}
+
+const TORRE_COLORS = ['blau', 'or', 'vermell', 'verd', 'lila'] as const;
+
+/**
+ * Les dues columnes dels costats del camí (només a la tauleta i l'ordinador;
+ * al mòbil hi ha el quadre petit de dalt). A l'esquerra, les ajudes en
+ * cercles de colors i el regal de demà; a la dreta, el camí: nivell i
+ * capítol, estrelles, rècord, temps jugat i ratxa, com les fitxes de colors.
+ */
+function Torres({ helps, current, stars, record, marks, clock }: { helps: Helps; current: number; stars: number; record: number; marks?: Marks; clock: Date }) {
+  const tomorrow = new Date(clock.getFullYear(), clock.getMonth(), clock.getDate() + 1);
+  const gift = HELP_INFO[giftOf(dayKey(tomorrow))].name;
+  const maxStars = 3 * Math.max(0, current - 1);
+  const streak = marks?.streak ?? 0;
+  const items: { label: string; value: React.ReactNode; icon?: React.ReactNode; extra?: string }[] = [
+    { label: 'Nivell', value: <>{current} <i>· cap. {chapterOf(current)}</i></> },
+    { label: 'Estrelles', value: <>★ {stars}{maxStars > 0 && <i> / {maxStars}</i>}</> },
+    { label: 'Rècord', value: record.toLocaleString('ca'), icon: <TrophyIcon /> },
+    { label: 'Temps jugat', value: formatPlayTime(marks?.time ?? 0), icon: <ClockIcon /> },
+    {
+      label: 'Ratxa',
+      value: <>{streak} <i>{streak === 1 ? 'victòria' : 'victòries'}</i></>,
+      icon: <FlameIcon />,
+      extra: marks && marks.best > streak ? `Millor: ${marks.best}` : undefined,
+    },
+  ];
+  return (
+    <>
+      <aside className="rc-torre rc-torre-ajudes" aria-label="Les teves ajudes">
+        <h2>Les teves ajudes</h2>
+        <ul>
+          {HELP_IDS.map((id) => (
+            <li key={id} className="rc-torre-ajuda" data-ajuda={id} data-buida={helps[id] === 0 ? '' : undefined}>
+              <span className="rc-torre-cercle">
+                <RemiCrackHelpIcon id={id} />
+                <b aria-label={`${helps[id]}`}>{helps[id]}</b>
+              </span>
+              <span className="rc-torre-nom">{HELP_INFO[id].name}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="rc-torre-regal">
+          <GiftIcon />
+          <span>
+            <small>Regal de demà</small>
+            <strong>{gift}</strong>
+          </span>
+        </p>
+      </aside>
+      <aside className="rc-torre rc-torre-cami" aria-label="El teu camí">
+        <h2>El teu camí</h2>
+        <dl>
+          {items.map((item, i) => (
+            <div key={item.label} className="rc-torre-dau" data-color={TORRE_COLORS[i]}>
+              {item.icon}
+              <dt>{item.label}</dt>
+              <dd>{item.value}</dd>
+              {item.extra && <dd className="rc-torre-extra">{item.extra}</dd>}
+            </div>
+          ))}
+        </dl>
+      </aside>
+    </>
+  );
+}
+
+function TrophyIcon() {
+  return (
+    <svg className="rc-torre-icona" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+      <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
+      <path d="M7 6H4a3 3 0 0 0 3 4m10-4h3a3 3 0 0 1-3 4M12 14v4m-4 3h8" />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg className="rc-torre-icona" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
+function FlameIcon() {
+  return (
+    <svg className="rc-torre-icona" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" />
+    </svg>
   );
 }

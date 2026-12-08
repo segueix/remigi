@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BackIcon,
   FlameIcon,
@@ -55,6 +55,9 @@ import {
   markSeen,
   openLevels,
   readHelps,
+  readMarks,
+  recordStreak,
+  addPlayTime,
   readOpenedChests,
   markChestOpened,
   readProgress,
@@ -91,6 +94,9 @@ import { RemiCrackFons } from './RemiCrackFons';
 import { ELEMENT_SFX, playElements, setSoundOn, sfx, sfxMore, soundOn, stopAll } from '../remicrack/so';
 
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
+import { useCloudContext, type CloudHandle } from '../cloud/useCloud';
+import { useRemiCrackSync } from '../cloud/useRemiCrackSync';
+import { preloadFirebase } from '../cloud/firebase';
 
 interface Props {
   /** Tornar a l'inici del Remigi (sense, a l'app RemiCrack instal·lada). */
@@ -490,6 +496,8 @@ export function RemiCrackScreen({ onHome }: Props) {
   const [gift, setGift] = useState<HelpId | null>(null);
   /** Els cofres del camí ja oberts i el que s'està obrint ara. */
   const [openedChests, setOpenedChests] = useState(readOpenedChests);
+  /** El temps jugat i la ratxa (als costats del camí, a la tauleta i l'ordinador). */
+  const [marks, setMarks] = useState(readMarks);
   const [chest, setChest] = useState<Chest | null>(null);
   /** Els elements que ja s'han presentat, i la presentació oberta (en tocar un element). */
   const [seen, setSeen] = useState(readSeen);
@@ -497,6 +505,20 @@ export function RemiCrackScreen({ onHome }: Props) {
   /** Una ajuda guanyada en acabar el nivell (amb 3 estrelles). */
   const [won, setWon] = useState<HelpId | null>(null);
   const render = useCallback(() => setVersion((v) => v + 1), []);
+  /*
+   * Amb el compte de Google, el progrés (nivell, ajudes, estrelles i cofres)
+   * es desa també al compte i es recupera en un altre aparell (`remicrack/nuvol.ts`).
+   */
+  const cloud = useCloudContext();
+  // Estable: RemiCrack es pinta molt sovint (animacions) i només compten aquests canvis.
+  const cloudChanges = useMemo(() => [progress, helps, levelStars, openedChests], [progress, helps, levelStars, openedChests]);
+  const cloudReady = useRemiCrackSync(cloud?.user?.uid ?? null, cloud?.checking ?? false, cloudChanges, () => {
+    setProgress(readProgress());
+    setHelps(readHelps());
+    setLevelStars(readStars());
+    setOpenedChests(readOpenedChests());
+    setMarks(readMarks());
+  });
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const pointer = useRef<{ pos: Pos; x: number; y: number } | null>(null);
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */
@@ -562,7 +584,10 @@ export function RemiCrackScreen({ onHome }: Props) {
       setHelps(gainHelp(id));
       setWon(id);
     } else setWon(null);
-    const next = afterLevel(readProgress(), won, c.score, c.level, starsFor(c.score, c.target));
+    const before = readProgress();
+    // La ratxa només compta els nivells nous (repetir-ne un de fet no la toca).
+    if (c.level >= before.level) setMarks(recordStreak(won));
+    const next = afterLevel(before, won, c.score, c.level, starsFor(c.score, c.target));
     saveProgress(next);
     setProgress(next);
   }, []);
@@ -806,6 +831,7 @@ export function RemiCrackScreen({ onHome }: Props) {
     setHelps(readHelps());
     setSeen(readSeen());
     setOpenedChests(readOpenedChests());
+    setMarks(readMarks());
     prepare(1);
     setView('mapa');
   }, [prepare]);
@@ -1034,15 +1060,44 @@ export function RemiCrackScreen({ onHome }: Props) {
   };
 
   /* El regal del dia: la primera vegada que s'obre el camí cada dia, una ajuda. */
+  // Amb el compte, després d'ajuntar-hi el progrés: el regal es dona sobre les ajudes bones.
   useEffect(() => {
-    if (view !== 'mapa') return;
+    if (view !== 'mapa' || !cloudReady) return;
     const id = dailyGift(new Date());
     if (id) {
       setGift(id);
       setHelps(readHelps());
       sfxMore.regal();
     }
-  }, [view]);
+  }, [view, cloudReady]);
+
+  /*
+   * El temps jugat: només mentre es juga un nivell i l'app es veu. Es va
+   * sumant cada 10 s (un salt més llarg vol dir que el mòbil s'ha adormit).
+   */
+  const playing = view === 'joc' && (s.phase === 'playing' || s.phase === 'animating');
+  useEffect(() => {
+    if (!playing) return;
+    let last = Date.now();
+    const add = () => {
+      const now = Date.now();
+      const gap = now - last;
+      last = now;
+      if (document.visibilityState === 'visible' && gap > 0 && gap < 30_000) addPlayTime(gap);
+    };
+    const tick = setInterval(add, 10_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') add();
+      else last = Date.now();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(tick);
+      document.removeEventListener('visibilitychange', onVisibility);
+      add();
+      setMarks(readMarks());
+    };
+  }, [playing]);
 
   /* Mentre es juga, i a la pantalla final, una publicació nova no recarrega la pàgina. */
   const inGame = view === 'joc' && s.phase !== 'ready';
@@ -1143,6 +1198,7 @@ export function RemiCrackScreen({ onHome }: Props) {
           open={openLevels(progress.level, new Date())}
           stars={levelStars}
           record={progress.best}
+          marks={marks}
           celebrate={celebrate}
           helps={helps}
           gift={gift ? HELP_INFO[gift].name : null}
@@ -1600,6 +1656,7 @@ export function RemiCrackScreen({ onHome }: Props) {
                     />
                   </>
                 )}
+                {cloud && <CompteNuvol cloud={cloud} />}
                 <button type="button" className="rc-boto-gran" onClick={() => setHelp(false)}>
                   Entesos
                 </button>
@@ -1664,5 +1721,31 @@ export function RemiCrackScreen({ onHome }: Props) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** A «Com es juga»: el progrés al compte de Google (o el botó per entrar-hi). */
+function CompteNuvol({ cloud }: { cloud: CloudHandle }) {
+  // Safari a l'iPhone només obre la finestra de Google si Firebase ja és carregat en tocar.
+  useEffect(() => preloadFirebase(), []);
+  if (cloud.checking) return null;
+  if (cloud.user)
+    return (
+      <p className="rc-nuvol small" role="status">
+        Progrés desat al teu compte de Google: el nivell, les ajudes, les estrelles i els cofres es recuperen en qualsevol aparell.
+      </p>
+    );
+  return (
+    <div className="rc-nuvol">
+      <p className="small">Entra amb Google i el nivell i les ajudes es desaran al teu compte, per no perdre’ls si canvies de mòbil.</p>
+      <button type="button" className="rc-zero-boto" onClick={cloud.signIn}>
+        Entra amb Google
+      </button>
+      {cloud.error && (
+        <p className="small" role="alert">
+          {cloud.error}
+        </p>
+      )}
+    </div>
   );
 }
