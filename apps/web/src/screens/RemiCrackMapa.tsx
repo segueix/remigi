@@ -9,7 +9,7 @@ import { RemiCrackInstal } from './RemiCrackInstal';
 import { RemiCrackComparteix } from './RemiCrackComparteix';
 import { CofreArt } from './RemiCrackCofre';
 import { CHEST_NAMES, chestReached, chestsBetween, type Chest } from '../remicrack/cofres';
-import { HELP_IDS, LEVELS_PER_DAY, dayKey, formatPlayTime, giftOf, type Helps, type Marks } from '../remicrack/desat';
+import { PRIZE_IDS, LEVELS_PER_DAY, dayKey, formatPlayTime, giftOf, type Helps, type Marks } from '../remicrack/desat';
 import {
   MID,
   SPACING,
@@ -516,7 +516,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
           </div>
           <div className="rc-mapa-inventari" role="group" aria-label="Progrés i ajudes acumulades">
             <p className="rc-mapa-ajudes">
-              {HELP_IDS.map((id) => (
+              {PRIZE_IDS.map((id) => (
                 <span key={id} className="rc-mapa-ajuda" data-ajuda={id} aria-label={`${HELP_INFO[id].name}: ${helps[id]}`} title={HELP_INFO[id].name}>
                   <RemiCrackHelpIcon id={id} />
                   <b>{helps[id]}</b>
@@ -601,7 +601,7 @@ function Torres({ helps, current, stars, record, marks, clock }: { helps: Helps;
       <aside className="rc-torre rc-torre-ajudes" aria-label="Les teves ajudes">
         <h2>Les teves ajudes</h2>
         <ul>
-          {HELP_IDS.map((id) => (
+          {PRIZE_IDS.map((id) => (
             <li key={id} className="rc-torre-ajuda" data-ajuda={id} data-buida={helps[id] === 0 ? '' : undefined}>
               <span className="rc-torre-cercle">
                 <RemiCrackHelpIcon id={id} />

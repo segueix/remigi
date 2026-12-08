@@ -171,7 +171,7 @@ test('arribar a les 3 estrelles acaba el nivell: al mig, només les estrelles i 
   await expect(premi).toContainText('Has guanyat 3 ajudes');
   await expect(premi.locator('li')).toHaveCount(3);
   const ajudes = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:ajudes') ?? '{}'));
-  expect(['martell', 'canvi', 'moviments', 'noves'].reduce((sum, id) => sum + (ajudes[id] ?? 0), 0)).toBeGreaterThanOrEqual(8 + 3);
+  expect(['martell', 'canvi', 'moviments', 'noves', 'pista'].reduce((sum, id) => sum + (ajudes[id] ?? 0), 0)).toBeGreaterThanOrEqual(8 + 3);
   const seguent = final.getByRole('button', { name: /^Camí: nivell 2/ });
   await expect(seguent.locator('.rc-silueta')).toBeVisible();
   await seguent.click();
@@ -469,7 +469,7 @@ test('columnes del camí: a la tauleta i l’ordinador, les ajudes en cercles i 
   await expect(ajudes).toBeVisible();
   await expect(cami).toBeVisible();
   await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeHidden();
-  await expect(ajudes.locator('.rc-torre-cercle')).toHaveCount(4);
+  await expect(ajudes.locator('.rc-torre-cercle')).toHaveCount(5);
   // Cada cercle porta el nombre (el regal del dia en pot haver sumat una).
   await expect(ajudes.locator('[data-ajuda="moviments"] b')).toHaveText(/^[45]$/);
   await expect(ajudes.locator('[data-ajuda="martell"] b')).toHaveText(/^[34]$/);
@@ -483,6 +483,25 @@ test('columnes del camí: a la tauleta i l’ordinador, les ajudes en cercles i 
   await page.setViewportSize({ width: 768, height: 1024 });
   await expect(ajudes).toBeVisible();
   await expect(cami).toBeVisible();
+});
+
+test('pistes guardades: es guanyen com a ajuda i es gasten quan el nivell ja no en té', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 9, fails: 0, level: 23, best: 0, recent: [] }));
+    localStorage.setItem('remigi:remicrack:ajudes', JSON.stringify({ martell: 0, canvi: 0, moviments: 0, noves: 0, pista: 1, gift: '2026-12-08' }));
+    localStorage.removeItem('remigi:remicrack:partida');
+  });
+  await page.reload();
+  await obre(page);
+  const entrada = page.locator('.rc-capa-entrada');
+  // El nivell 23 no porta pistes pròpies, però n'hi ha una de guardada.
+  await expect(entrada).toContainText('sense pistes (+1 guardada)');
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  await page.getByRole('button', { name: /^Pista \(en queda 1\)/ }).click();
+  await expect(page.locator('.remicrack-cel.pista')).toHaveCount(2);
+  const desades = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:ajudes') ?? 'null'));
+  expect(desades.pista).toBe(0);
 });
 
 test('mode lleuger: als mòbils de gama baixa, sense portes, neu, llums ni desenfocaments, i menys camí a la memòria', async ({ page }) => {
@@ -594,9 +613,9 @@ test('cofres: un al camí cada 5 nivells; s’obre una vegada, el tauler de 5×5
   await cofre.getByRole('button', { name: 'Recull els premis' }).click();
   await expect(cofre).toHaveCount(0);
 
-  // Les ajudes guanyades es desen (de sortida, dues de cada).
+  // Les ajudes guanyades es desen (de sortida, dues de cada i cap pista guardada).
   const desades = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:ajudes') ?? 'null'));
-  const esperades: Record<string, number> = { martell: 2, canvi: 2, moviments: 2, noves: 2 };
+  const esperades: Record<string, number> = { martell: 2, canvi: 2, moviments: 2, noves: 2, pista: 0 };
   for (const id of premis) esperades[id]! += 1;
   expect(desades).toMatchObject(esperades);
 

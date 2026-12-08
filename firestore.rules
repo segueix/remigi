@@ -125,7 +125,7 @@ service cloud.firestore {
     }
 
     // El progrés privat de RemiCrack de cada jugador: nivell (amb la
-    // dificultat i el rècord), ajudes acumulades, estrelles, cofres oberts,
+    // dificultat i el rècord), ajudes acumulades (i pistes guardades), estrelles, cofres oberts,
     // nivells oberts, temps jugat i ratxa. Només el propi jugador el pot llegir, escriure o esborrar.
     match /remicrack/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
@@ -143,11 +143,12 @@ service cloud.firestore {
         && request.resource.data.progress.recent is list
         && request.resource.data.progress.recent.size() <= 5
         && request.resource.data.helps is map
-        && request.resource.data.helps.keys().hasOnly(['martell', 'canvi', 'moviments', 'noves', 'gift'])
+        && request.resource.data.helps.keys().hasOnly(['martell', 'canvi', 'moviments', 'noves', 'pista', 'gift'])
         && count(request.resource.data.helps.martell, 9)
         && count(request.resource.data.helps.canvi, 9)
         && count(request.resource.data.helps.moviments, 9)
         && count(request.resource.data.helps.noves, 9)
+        && (!('pista' in request.resource.data.helps) || count(request.resource.data.helps.pista, 9))
         && request.resource.data.stars is map
         && request.resource.data.stars.size() <= 100000
         && request.resource.data.chests is list

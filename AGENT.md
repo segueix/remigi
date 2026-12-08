@@ -4839,3 +4839,18 @@ i `e2e/remicrack.spec.ts` (columnes a l'ordinador i la tauleta, no al mòbil).
   «Juga!» quedava amagat a sota. Ara pot arribar al 96 % de la pantalla.
 - [2026-12-08] Passar les columnes a `em` doblava les mides de text niuades (`dd i`): s'han refet les proporcions.
 
+### RemiCrack: pistes com a premi (cofres i entre nivells) ✅ Feta (2026-12-08)
+
+- [x] Pistes guardades (`pista` a les ajudes, de 0 a 9, cap en començar): `PrizeId`/`PRIZE_IDS` (les quatre ajudes i
+      `pista`). Es poden guanyar als cofres (`chestPrize`) i als premis dels nivells (`levelPrize`); el regal del dia no.
+- [x] El botó «Pista» compta les del nivell més les guardades i gasta primer les del nivell.
+- [x] Es veuen al quadre del camí, a la columna de l'esquerra, a la finestra del nivell («+N guardades») i al resultat.
+- [x] Al compte de Google (`nuvol.ts`) i a `firestore.rules` (cal tornar-les a publicar).
+- [x] Documentat a `docs/REMICRACK.md` («Pantalla i pistes», «Ajudes», «Cofres del camí», «Columnes del camí»).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`premis`, `cofres`, `nuvol`), `npm run build` i
+`e2e/remicrack.spec.ts` («pistes guardades»: el nivell 23 no en té i es gasta la guardada).
+
+**Problemes trobats**
+- [2026-12-08] Amb un cinquè xip al quadre del camí, el logo quedava tallat a 360 px: s'han compactat els xips.
+

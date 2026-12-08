@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CHEST_NAMES, CHEST_SIZE, CHEST_TRIES, chestPrize, chestSwap, createChestBoard, type Chest } from '../remicrack/cofres';
-import type { HelpId } from '../remicrack/desat';
+import type { PrizeId } from '../remicrack/desat';
 import { createRng, swapped, type Grid, type Pos } from '../remicrack/remicrack';
 import { sfx, sfxMore } from '../remicrack/so';
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
@@ -18,7 +18,7 @@ const near = (a: Pos, b: Pos) => Math.abs(a.row - b.row) + Math.abs(a.col - b.co
 interface Props {
   chest: Chest;
   /** S'ha guanyat una ajuda (qui crida la suma a les ajudes desades). */
-  onPrize(id: HelpId): void;
+  onPrize(id: PrizeId): void;
   onClose(): void;
 }
 
@@ -32,7 +32,7 @@ export function RemiCrackCofre({ chest, onPrize, onClose }: Props) {
   const [grid, setGrid] = useState<Grid>(() => createChestBoard(rng.current));
   const [selected, setSelected] = useState<Pos | null>(null);
   const [tries, setTries] = useState(CHEST_TRIES);
-  const [prizes, setPrizes] = useState<HelpId[]>([]);
+  const [prizes, setPrizes] = useState<PrizeId[]>([]);
   const [burst, setBurst] = useState<Set<string>>(new Set());
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [refused, setRefused] = useState<Set<string>>(new Set());

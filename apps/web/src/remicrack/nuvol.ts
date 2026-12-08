@@ -6,7 +6,7 @@
  * la pujada són a `cloud/remicrackSync.ts`.
  */
 import type { Progress } from './dificultat';
-import { HELP_IDS, LEVELS_PER_DAY, MAX_HELPS, daysBetween, type Helps, type Marks } from './desat';
+import { HELP_IDS, LEVELS_PER_DAY, MAX_HELPS, PRIZE_IDS, daysBetween, type Helps, type Marks } from './desat';
 
 export interface CrackSave {
   progress: Progress;
@@ -49,7 +49,14 @@ export function parseCrackSave(raw: unknown): CrackSave | null {
   const m = (d.marks ?? {}) as Record<string, unknown>;
   const streak = int(m.streak, 0) ? m.streak : 0;
   const marks: Marks = { time: int(m.time, 0) ? m.time : 0, streak, best: Math.max(streak, int(m.best, 0) ? m.best : 0) };
-  const helps: Helps & { gift?: string } = { martell: h.martell as number, canvi: h.canvi as number, moviments: h.moviments as number, noves: h.noves as number };
+  const helps: Helps & { gift?: string } = {
+    martell: h.martell as number,
+    canvi: h.canvi as number,
+    moviments: h.moviments as number,
+    noves: h.noves as number,
+    // Els desats d'abans de les pistes guardades no en tenen.
+    pista: int(h.pista, 0, MAX_HELPS) ? h.pista : 0,
+  };
   if (isDay(h.gift)) helps.gift = h.gift;
   return {
     progress: {
@@ -77,7 +84,7 @@ export function openOn(save: CrackSave, today: string): number {
 
 /** El document que es puja (sense `at`, que hi posa el servidor). */
 export function toCloud(save: CrackSave): Record<string, unknown> {
-  const helps: Record<string, unknown> = Object.fromEntries(HELP_IDS.map((id) => [id, save.helps[id]]));
+  const helps: Record<string, unknown> = Object.fromEntries(PRIZE_IDS.map((id) => [id, save.helps[id]]));
   if (save.helps.gift) helps.gift = save.helps.gift;
   const { step, fails, level, best, recent } = save.progress;
   return {

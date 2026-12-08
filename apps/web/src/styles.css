@@ -13214,6 +13214,12 @@ button.amb-icona {
   --c3: #4c1d95;
 }
 
+.rc-final-premi li[data-ajuda='pista'] {
+  --c1: #fde047;
+  --c2: #ca8a04;
+  --c3: #713f12;
+}
+
 .rc-final-premi-cercle {
   position: relative;
   display: grid;
@@ -13849,21 +13855,22 @@ button.amb-icona {
   background: rgb(25 37 29 / 0.85);
   box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
 }
+/* Cinc xips (quatre ajudes i les pistes guardades): estrets perquè el logo hi càpiga al costat. */
 .rc-mapa-ajudes {
-  gap: 0.25rem;
+  gap: 0.15rem;
 }
 .rc-mapa-ajudes .rc-mapa-ajuda {
   display: inline-flex;
-  gap: 0.18rem;
-  padding: 0.16rem 0.3rem;
+  gap: 0.1rem;
+  padding: 0.14rem 0.16rem;
   border: 1px solid rgb(255 255 255 / 0.65);
   border-radius: 0.42rem;
   background: var(--rc-ajuda-color);
   box-shadow: 0 2px 0 var(--rc-ajuda-fosc);
 }
 .rc-mapa-ajudes .rc-mapa-ajuda .icona {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 .rc-mapa-marques {
   display: flex;
@@ -14096,7 +14103,7 @@ button.amb-icona {
 @keyframes rcn-casella { from { opacity: 0; scale: 0.2; } }
 
 /* Ajudes: tres xips de colors. */
-.rcn-ajudes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+.rcn-ajudes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem; }
 :where(.rcn-ajuda) { --rc-ajuda-color: #b91c1c; --rc-ajuda-fosc: #7f1d1d; --rc-ajuda-clar: #ef4444; }
 .rcn-ajuda {
   position: relative;
@@ -14113,6 +14120,10 @@ button.amb-icona {
   font-weight: 800;
 }
 .rcn-ajuda .icona { width: 1.7rem; height: 1.7rem; }
+/* Cinc en una fila: el nom, petit i tallat en dues línies si cal. */
+.rcn-ajuda-nom { max-width: 100%; font-size: min(0.64rem, 2.6vw); line-height: 1.1; white-space: nowrap; }
+/* Als mòbils estrets, només la icona i el nombre (el nom és a l'etiqueta per als lectors de pantalla). */
+@media (max-width: 400px) { .rcn-ajuda-nom { display: none; } .rcn-ajuda .icona { width: 1.9rem; height: 1.9rem; } }
 .rcn-ajuda b {
   position: absolute;
   top: -0.4rem;
@@ -14807,7 +14818,7 @@ h4.rcn-desada { margin: 0; }
 
   .rc-torre-ajudes {
     /* La columna de les ajudes és més curta i comença més amunt: pot ser més gran. */
-    font-size: clamp(9.5px, calc((100dvh - 7rem) / 31), 16px);
+    font-size: clamp(9.5px, calc((100dvh - 7rem) / 37), 16px);
     left: 1.2rem;
     top: calc(env(safe-area-inset-top, 0px) + 4.4rem);
   }
@@ -14863,6 +14874,12 @@ h4.rcn-desada { margin: 0; }
     --c1: #c084fc;
     --c2: #9333ea;
     --c3: #4c1d95;
+  }
+
+  .rc-torre-ajuda[data-ajuda='pista'] {
+    --c1: #fde047;
+    --c2: #ca8a04;
+    --c3: #713f12;
   }
 
   .rc-torre-cercle {

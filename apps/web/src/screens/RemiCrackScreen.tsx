@@ -72,6 +72,7 @@ import {
   spendHelp,
   type GameStats,
   type HelpId,
+  type PrizeId,
   type SavedGame,
 } from '../remicrack/desat';
 import { RemiCrackMapa } from './RemiCrackMapa';
@@ -505,7 +506,7 @@ export function RemiCrackScreen({ onHome }: Props) {
   const [seen, setSeen] = useState(readSeen);
   const [card, setCard] = useState<ElementId | null>(null);
   /** Les ajudes guanyades en acabar el nivell (tantes com estrelles). */
-  const [won, setWon] = useState<HelpId[]>([]);
+  const [won, setWon] = useState<PrizeId[]>([]);
   const render = useCallback(() => setVersion((v) => v + 1), []);
   /*
    * Amb el compte de Google, el progrés (nivell, ajudes, estrelles i cofres)
@@ -526,6 +527,8 @@ export function RemiCrackScreen({ onHome }: Props) {
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */
   const pending = useRef<{ grid: Grid; cells: Cells; score: number; movesLeft: number; stats: GameStats } | null>(null);
   const s = state.current;
+  /** Les pistes que es poden demanar: les del nivell i les guardades (guanyades als nivells i als cofres). */
+  const hintsTotal = s.hintsLeft + helps.pista;
 
   const later = useCallback((fn: () => void, ms: number) => {
     const id = setTimeout(() => {
@@ -930,14 +933,15 @@ export function RemiCrackScreen({ onHome }: Props) {
     }
   };
 
-  /** Una pista, només si es demana i en queden. */
+  /** Una pista, només si es demana i en queden: primer les del nivell i després les guardades. */
   const askHint = () => {
     const c = state.current;
-    if (c.phase !== 'playing' || c.hint || c.hintsLeft <= 0) return;
+    if (c.phase !== 'playing' || c.hint || c.hintsLeft + readHelps().pista <= 0) return;
     const moves = scoringMoves(c.grid, c.layout.mask, c.cells);
     if (!moves.length) return;
     c.hint = moves[Math.floor(Math.random() * moves.length)]!;
-    c.hintsLeft -= 1;
+    if (c.hintsLeft > 0) c.hintsLeft -= 1;
+    else setHelps(spendHelp('pista'));
     sfx.hint();
     persist();
     render();
@@ -1539,6 +1543,7 @@ export function RemiCrackScreen({ onHome }: Props) {
                 <p className="small">
                   Fitxes de l’1 al {s.layout.numbers} ·{' '}
                   {s.levelHints > 0 ? (s.levelHints === 1 ? '1 pista' : `${s.levelHints} pistes`) : 'sense pistes'}
+                  {helps.pista > 0 ? ` (+${helps.pista} ${helps.pista === 1 ? 'guardada' : 'guardades'})` : ''}
                   {s.level < progress.level ? ' · nivell ja superat' : ''}
                 </p>
                 <button type="button" className="rc-boto-gran" onClick={start}>
@@ -1651,11 +1656,18 @@ export function RemiCrackScreen({ onHome }: Props) {
                       neu i les que no es poden moure es queden on són. No gasta moviment.
                     </span>
                   </li>
+                  <li>
+                    <RemiCrackHelpIcon id="pista" />
+                    <span>
+                      <strong>Pista</strong> marca una jugada que fa punts. Cada nivell en porta algunes (menys com més difícil); quan
+                      s’acaben, es gasten les guardades.
+                    </span>
+                  </li>
                 </ul>
                 <p className="small">
                   En comences amb dues de cada. Cada dia, en obrir el camí, te’n regalen una. Cada nivell superat en dona
-                  tantes com estrelles (★ una, ★★ dues, ★★★ tres); repetint-lo, només per les estrelles noves. També en
-                  surten dels cofres del camí.
+                  tantes com estrelles (★ una, ★★ dues, ★★★ tres), i poden ser pistes; repetint-lo, només per les estrelles
+                  noves. També en surten dels cofres del camí. Pistes guardades, en comences sense cap.
                 </p>
                 {s.layout.elements.length > 0 && (
                   <>
@@ -1733,12 +1745,18 @@ export function RemiCrackScreen({ onHome }: Props) {
             className="rc-ajuda-boto rc-pista"
             data-ajuda="pista"
             onClick={askHint}
-            aria-label={s.levelHints === 0 ? 'Sense pistes' : s.hintsLeft > 0 ? `Pista (${s.hintsLeft === 1 ? 'en queda 1' : `en queden ${s.hintsLeft}`})` : 'No queden pistes'}
-            disabled={s.phase !== 'playing' || s.hintsLeft <= 0 || s.hint !== null}
+            aria-label={
+              hintsTotal > 0
+                ? `Pista (${hintsTotal === 1 ? 'en queda 1' : `en queden ${hintsTotal}`})`
+                : s.levelHints === 0
+                  ? 'Sense pistes'
+                  : 'No queden pistes'
+            }
+            disabled={s.phase !== 'playing' || hintsTotal <= 0 || s.hint !== null}
           >
             <span className="rc-ajuda-emblema"><RemiCrackHelpIcon id="pista" /></span>
             <span className="rc-ajuda-nom">Pista</span>
-            <span className="rc-ajuda-quantes">{s.hintsLeft}</span>
+            <span className="rc-ajuda-quantes">{hintsTotal}</span>
           </button>
         </div>
       </div>
