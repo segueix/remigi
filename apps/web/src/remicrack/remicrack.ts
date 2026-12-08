@@ -1387,7 +1387,7 @@ export function hammer(grid: Grid, at: Pos, rng: Rng, spawn: Spawn): MoveResult 
     multiplier: 1,
     points: hits.removed.length * POINTS.piece + hits.bonus,
     ...(hits.moves ? { moves: hits.moves } : {}),
-    label: 'Martell!',
+    label: 'Fitxa fora!',
     events: ['martell', ...hits.events],
     grid: cloneGrid(fallen),
     ...(cells ? { cells: cloneCells(cells) } : {}),

@@ -97,9 +97,8 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   // El dau roda (un cub en 3D) fins a la casella veïna (o, si la veïna també és un dau, xoquen).
   await expect.poll(() => page.evaluate(() => (window as unknown as { rodat?: boolean }).rodat)).toBe(true);
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', String(abans - 1));
-  // Les dades de la partida, en un detall desplegable sota el tauler.
-  await page.locator('.rc-detalls summary').click();
-  await expect(page.locator('.rc-detalls').getByText('Daus esclatats')).toBeVisible();
+  // Les quatre ajudes es mantenen accessibles a la safata, sense desplegable de dades.
+  await expect(page.getByRole('group', { name: 'Ajudes', exact: true }).getByRole('button')).toHaveCount(4);
   await expect(page.locator('[data-moviments]')).toBeVisible();
 
   // L'app es tanca i es torna a obrir: la partida es reprèn.
@@ -249,7 +248,7 @@ test('elements: el nivell 4 estrena el comodí (a l’entrada, «Nou!»), i els 
   // Les icones de l'app: altaveu, ajuda, inici, pista i dades.
   for (const name of ['Efectes sonors', 'Com es juga', 'Camí']) await expect(page.getByRole('button', { name }).locator('svg.icona')).toBeVisible();
   await expect(page.locator('.rc-pista svg.icona')).toBeVisible();
-  await expect(page.locator('.rc-detalls summary svg.icona')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Fitxa fora/ }).locator('svg.icona')).toBeVisible();
   // L'ajuda explica els elements del nivell.
   await page.getByRole('button', { name: 'Com es juga' }).click();
   await expect(page.getByRole('dialog', { name: 'Com es juga' })).toContainText('esborra les dues diagonals');
@@ -277,12 +276,23 @@ test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el 
   await expect(page.getByRole('button', { name: 'Nivell 10, tancat' }).locator('.tile-forma')).toHaveCount(1);
   await page.getByRole('button', { name: 'Nivell 6, tancat' }).click({ force: true });
   await expect(page.locator('.rc-capa-entrada')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Juga el nivell 5' }).click();
+  // El nivell no es mou sota el punter mentre es prem: el primer toc obre el joc.
+  const node = page.getByRole('button', { name: 'Nivell 5, el que toca' });
+  await node.scrollIntoViewIfNeeded();
+  const box = (await node.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const pressed = (await node.boundingBox())!;
+  expect(Math.abs(pressed.x - box.x)).toBeLessThan(2);
+  expect(Math.abs(pressed.y - box.y)).toBeLessThan(2);
+  await page.mouse.up();
   await expect(page.locator('.rc-capa-entrada').getByRole('heading', { name: /^Nivell 5 · / })).toBeVisible();
   await page.getByRole('button', { name: 'Comença' }).click();
   await page.getByRole('button', { name: 'Camí' }).click();
-  // La partida queda desada: en tornar-hi, es reprèn.
-  await page.getByRole('button', { name: 'Juga el nivell 5' }).click();
+  // El personatge també obre el nivell amb un sol toc; la partida es reprèn.
+  await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeVisible();
+  await expect(page.locator('[aria-label="4 estrelles acumulades"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Juga des del personatge: nivell 5' }).click();
   await expect(page.getByRole('button', { name: 'Continua' })).toBeVisible();
 });
 
@@ -327,11 +337,11 @@ test('ajudes: +3 moviments, el martell i l’intercanvi lliure no gasten movimen
   await expect(page.getByRole('button', { name: '+3 moviments (en queda 1)' })).toBeVisible();
 
   // El martell: es tria, s'explica i treu la peça tocada.
-  await page.getByRole('button', { name: 'Martell (en queden 2)' }).click();
+  await page.getByRole('button', { name: 'Fitxa fora (en queden 2)' }).click();
   await expect(page.getByRole('status')).toContainText('Toca la peça que vols treure');
   const peca = page.locator('.remicrack-cel[data-fila="7"][data-col="3"]');
   await peca.click();
-  await expect(page.getByRole('button', { name: 'Martell (en queda 1)' })).toBeEnabled({ timeout: 30000 });
+  await expect(page.getByRole('button', { name: 'Fitxa fora (en queda 1)' })).toBeEnabled({ timeout: 30000 });
   await expect(moviments).toHaveAttribute('data-moviments', '23');
 
   // L'intercanvi lliure: dues peces veïnes, encara que no combinin.
