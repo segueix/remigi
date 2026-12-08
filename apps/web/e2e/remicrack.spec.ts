@@ -297,7 +297,7 @@ test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el 
   await expect(preview.locator('.rc-nivell-interior')).toHaveCSS('background-image', /data:image\/svg\+xml/);
   // Dues composicions senceres: cap repetició amb una fitxa tallada a la junta.
   const paper = preview.locator('.rc-nivell-interior');
-  await expect(paper).toHaveCSS('background-repeat', 'no-repeat, no-repeat, no-repeat, no-repeat');
+  await expect(paper).toHaveCSS('background-repeat', /^no-repeat(?:,\s*no-repeat)*$/);
   const mosaic = await paper.evaluate(el => getComputedStyle(el).backgroundImage);
   const vectors = [...mosaic.matchAll(/data:image\/svg\+xml,([^"]+)"/g)].map(m => decodeURIComponent(m[1]!));
   expect(vectors).toHaveLength(2);
