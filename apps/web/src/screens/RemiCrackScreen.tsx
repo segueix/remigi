@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackIcon,
   FlameIcon,
@@ -379,7 +379,7 @@ function Capitol({ level }: { level: number }) {
  * casella activa sap quins costats toquen un buit (o la vora) i hi dibuixa el
  * contorn, amb la cantonada arrodonida quan dos costats ho són.
  */
-function Safata({ mask, size }: { mask: Mask; size: number }) {
+const Safata = memo(function Safata({ mask, size }: { mask: Mask; size: number }) {
   return (
     <div className="rc-safata" aria-hidden="true">
       {mask.slice(0, size).flatMap((row, r) =>
@@ -394,7 +394,7 @@ function Safata({ mask, size }: { mask: Mask; size: number }) {
       )}
     </div>
   );
-}
+});
 
 /**
  * Les estrelles del final, com les dels jeroglífics («Ho veus?»): surten d'una
@@ -458,7 +458,9 @@ function spawnOf(c: State) {
  */
 export function RemiCrackScreen({ onHome }: Props) {
   const [progress, setProgress] = useState<Progress>(readProgress);
-  const state = useRef<State>(initialState(progress));
+  // Inicialització mandrosa: un render d'una peça o d'una animació no ha de
+  // llegir la partida desada ni generar un tauler nou que després es descarta.
+  const [state] = useState(() => ({ current: initialState(progress) }));
   const [, setVersion] = useState(0);
   const [sound, setSound] = useState(soundOn);
   /** La nadala de fons (per Nadal, fins a l'1 de gener). */
@@ -479,15 +481,24 @@ export function RemiCrackScreen({ onHome }: Props) {
   /** Una ajuda guanyada en acabar el nivell (amb 3 estrelles). */
   const [won, setWon] = useState<HelpId | null>(null);
   const render = useCallback(() => setVersion((v) => v + 1), []);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const pointer = useRef<{ pos: Pos; x: number; y: number } | null>(null);
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */
   const pending = useRef<{ grid: Grid; cells: Cells; score: number; movesLeft: number; stats: GameStats } | null>(null);
   const s = state.current;
 
-  const later = (fn: () => void, ms: number) => {
-    timers.current.push(setTimeout(fn, ms));
-  };
+  const later = useCallback((fn: () => void, ms: number) => {
+    const id = setTimeout(() => {
+      timers.current.delete(id);
+      fn();
+    }, ms);
+    timers.current.add(id);
+  }, []);
+
+  const clearTimers = useCallback(() => {
+    timers.current.forEach(clearTimeout);
+    timers.current.clear();
+  }, []);
 
   const persist = useCallback(() => {
     const c = state.current;
@@ -551,7 +562,7 @@ export function RemiCrackScreen({ onHome }: Props) {
         render();
       }, 360);
     },
-    [render],
+    [render, later, state],
   );
 
   /**
@@ -721,7 +732,7 @@ export function RemiCrackScreen({ onHome }: Props) {
         render();
       }, at);
     },
-    [render, finish, persist],
+    [render, finish, persist, later, state],
   );
 
   /** Fa una jugada: l'intercanvi de dues peces veïnes i tot el que en surt. */
@@ -754,15 +765,16 @@ export function RemiCrackScreen({ onHome }: Props) {
   /** Prepara un nivell (per defecte, el que toca): la seva forma, amb una distribució nova de peces. */
   const prepare = useCallback(
     (level?: number) => {
-      timers.current.forEach(clearTimeout);
-      timers.current = [];
+      clearTimers();
+      pending.current = null;
+      pointer.current = null;
       clearGame();
       setHelp(false);
       const p = readProgress();
       state.current = newGame(p, level ?? p.level);
       render();
     },
-    [render],
+    [render, clearTimers, state],
   );
 
   /** Començar de zero: s'esborra tot i es torna al nivell 1. */
@@ -967,11 +979,13 @@ export function RemiCrackScreen({ onHome }: Props) {
     return () => {
       window.removeEventListener('pagehide', onHide);
       document.removeEventListener('visibilitychange', onHide);
-      timers.current.forEach(clearTimeout);
+      clearTimers();
       onHide();
+      pending.current = null;
+      pointer.current = null;
       stopAll();
     };
-  }, [persist]);
+  }, [persist, clearTimers]);
 
   /* Clic (o toc) per triar i clic a la veïna; o lliscar el dit cap a la veïna. Els buits no responen. */
   const cellAt = (target: EventTarget | null): Pos | null => {
