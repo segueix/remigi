@@ -86,6 +86,7 @@ function piano(c: AudioContext, dest: AudioNode, midi: number, at: number, beats
   env.gain.exponentialRampToValueAtTime(gain * 0.45, at + 0.12);
   env.gain.exponentialRampToValueAtTime(0.0001, at + Math.min(len, decay));
   env.connect(dest);
+  let remaining = 3;
   [
     [1, 1],
     [2, 0.35],
@@ -98,6 +99,11 @@ function piano(c: AudioContext, dest: AudioNode, midi: number, at: number, beats
     const og = c.createGain();
     og.gain.value = g!;
     o.connect(og).connect(env);
+    o.onended = () => {
+      o.disconnect();
+      og.disconnect();
+      if (--remaining === 0) env.disconnect();
+    };
     o.start(at);
     o.stop(at + Math.min(len, decay) + 0.05);
   });

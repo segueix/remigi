@@ -95,6 +95,11 @@ function tone({ type = 'sine', freq, to, dur, gain = 0.3, at = 0 }: ToneOptions)
   g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   osc.connect(g).connect(master);
+  // El guany ja no ha de quedar connectat al mesclador quan el so acaba.
+  osc.onended = () => {
+    osc.disconnect();
+    g.disconnect();
+  };
   osc.start(t);
   osc.stop(t + dur + 0.02);
 }
@@ -125,6 +130,11 @@ function hiss({ dur, from, to, filter = 'bandpass', gain = 0.3, at = 0 }: NoiseO
   g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   src.connect(f).connect(g).connect(master);
+  src.onended = () => {
+    src.disconnect();
+    f.disconnect();
+    g.disconnect();
+  };
   src.start(t, Math.random() * 0.5);
   src.stop(t + dur + 0.02);
 }

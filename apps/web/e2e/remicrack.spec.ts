@@ -399,3 +399,69 @@ test('Nadal: la nadala es pot silenciar, el camí explica els elements nous i hi
   await page.getByRole('button', { name: 'Música de Nadal' }).click();
   await expect(page.getByRole('button', { name: 'Música de Nadal' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('rendiment: triar i gastar intercanvis no reinicialitza la partida', async ({ page }) => {
+  await page.goto('./');
+  await obre(page);
+  await page.getByRole('button', { name: 'Comença' }).click();
+  // Surt del joc abans de preparar la partida: el pagehide desa el tauler
+  // actiu, i sobreescriuria les dades de la prova si el joc encara fos obert.
+  await page.goto('./');
+  // Tauler determinista: els dos intercanvis no fan cap combinació. Els daus
+  // del final garanteixen que el tauler té una jugada possible.
+  await page.evaluate(() => {
+    const key = 'remigi:remicrack:partida';
+    const g = JSON.parse(localStorage.getItem(key)!);
+    g.grid = Array.from({ length: 9 }, (_, r) => Array.from({ length: 9 }, (_, c) =>
+      r < 8 && c < 8 ? { id: `prova-${r}-${c}`, kind: 'tile', color: 'red', value: c === 0 && r === 0 ? 2 : c === 1 && r === 0 ? 4 : 1 } : null,
+    ));
+    g.grid[7][6] = { id: 'dau-a', kind: 'die', face: 5 };
+    g.grid[7][7] = { id: 'dau-b', kind: 'die', face: 6 };
+    localStorage.setItem(key, JSON.stringify(g));
+    localStorage.setItem('remigi:remicrack:ajudes', JSON.stringify({ martell: 2, canvi: 2, moviments: 2, gift: '2026-06-15' }));
+    localStorage.setItem('remigi:remicrack:so', 'no');
+  });
+  await page.reload();
+  await obre(page);
+  await page.getByRole('button', { name: 'Continua' }).click();
+  const abans = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:partida')!));
+  // initialState sempre llegeix aquesta clau. No ho ha de tornar a fer
+  // durant els renders de selecció, ajuda o animació.
+  await page.evaluate(() => {
+    const w = window as unknown as { readsRC: number };
+    w.readsRC = 0;
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) {
+      if (key === 'remigi:remicrack:partida') w.readsRC++;
+      return get.call(this, key);
+    };
+  });
+  const a = page.locator('.remicrack-cel[data-fila="0"][data-col="0"]');
+  const b = page.locator('.remicrack-cel[data-fila="0"][data-col="1"]');
+  const canvi = page.getByRole('button', { name: /^Intercanvi lliure/ });
+  await expect(a.locator('.rc-num')).toHaveText('2');
+  await expect(b.locator('.rc-num')).toHaveText('4');
+  for (let i = 0; i < 6; i++) {
+    await canvi.click();
+    await a.click();
+    await expect(a).toHaveAttribute('aria-selected', 'true');
+    await canvi.click();
+    await expect(a).toHaveAttribute('aria-selected', 'false');
+  }
+  for (const [left, right, count] of [['4', '2', 1], ['2', '4', 0]] as const) {
+    await canvi.click();
+    await a.click();
+    await b.click();
+    await expect(a.locator('.rc-num')).toHaveText(left);
+    await expect(b.locator('.rc-num')).toHaveText(right);
+    // La pista torna a estar activa quan s'acaba l'animació.
+    await expect(page.getByRole('button', { name: /^Pista/ })).toBeEnabled({ timeout: 15000 });
+    await expect(canvi).toHaveAccessibleName(count ? 'Intercanvi lliure (en queda 1)' : 'Intercanvi lliure (en queden 0)');
+  }
+  expect(await page.evaluate(() => (window as unknown as { readsRC: number }).readsRC)).toBe(0);
+  const despres = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:partida')!));
+  expect(despres.grid).toEqual(abans.grid);
+  expect(despres.rng).toEqual(abans.rng);
+  expect(despres.movesLeft).toBe(abans.movesLeft);
+  expect(despres.score).toBe(abans.score);
+});

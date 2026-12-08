@@ -3,6 +3,7 @@
  * i la presentació de cada element (`ElementCard`): què és, com funciona i un
  * consell. Es fa servir al tauler, a l'entrada del nivell i a l'ajuda.
  */
+import { memo } from 'react';
 import { ColorShape } from '../components/TileView';
 import type { Cell, Piece, TilePiece } from '../remicrack/remicrack';
 import { ELEMENTS, GROUP_NAMES, type ElementId } from '../remicrack/elements';
@@ -239,7 +240,7 @@ function Chain() {
 }
 
 /** Una fitxa del Remigi amb el fons del seu color, el número gran en blanc i el símbol a la cantonada; i els daus i els elements. */
-export function PieceView({ piece }: { piece: Piece }) {
+export const PieceView = memo(function PieceView({ piece }: { piece: Piece }) {
   if (piece.kind === 'die') return <DieFace face={piece.face} className={piece.trucat ? 'rc-trucat' : undefined} />;
   if (piece.kind !== 'tile') return <ObstacleView piece={piece} />;
   if (piece.hidden)
@@ -269,7 +270,20 @@ export function PieceView({ piece }: { piece: Piece }) {
       {piece.guard === 'cadena' && <Chain />}
     </span>
   );
-}
+}, ({ piece: a }, { piece: b }) => {
+  // El motor copia les peces en cada pas. Compareu els camps visuals, no la
+  // referència: una fitxa que no ha canviat conserva el mateix arbre SVG/DOM.
+  if (a.id !== b.id || a.kind !== b.kind) return false;
+  if (a.kind === 'tile' && b.kind === 'tile') {
+    return a.color === b.color && a.value === b.value && a.special === b.special
+      && a.count === b.count && a.guard === b.guard && a.hidden === b.hidden;
+  }
+  if (a.kind === 'die' && b.kind === 'die') return a.face === b.face && a.trucat === b.trucat;
+  if (a.kind !== 'tile' && a.kind !== 'die' && b.kind !== 'tile' && b.kind !== 'die') {
+    return a.hp === b.hp && a.under === b.under;
+  }
+  return false;
+});
 
 const COLOR_NAMES = { red: 'vermell', blue: 'blau', black: 'negre', orange: 'groc' } as const;
 const OBSTACLE_NAMES = {
