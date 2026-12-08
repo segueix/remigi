@@ -23,7 +23,7 @@ export default defineConfig(({ command, isPreview }) => ({
   build: {
     // Una entrada HTML per modalitat perquè cada enllaç tingui les seves metadades.
     rolldownOptions: {
-      input: ['index.html', 'partida-del-dia/index.html', 'tretigis/index.html']
+      input: ['index.html', 'partida-del-dia/index.html', 'tretigis/index.html', 'remicrack/index.html']
         .map((path) => fileURLToPath(new URL(path, import.meta.url))),
     },
   },

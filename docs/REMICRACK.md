@@ -591,6 +591,27 @@ mai el cel) cap amunt.
 - A dalt a la dreta, «RemiCrack» en lletres blanques rodones; a l'ordinador es
   veu més terra als costats del camí.
 
+## Bàner de l'inici i app pròpia
+
+- A l'inici, el bàner del RemiCrack és damunt del Tretigis (`screens/RemiCrackBanner.tsx`):
+  lila amb un sol de raigs que gira, el logotip de llaminadura i un tauler en miniatura on
+  una línia de tres 5 s'encén, la travessa un raig, esclata amb «CRACK!» i hi cauen fitxes
+  noves (bucle de 4,8 s, sense salts). Mostra el nivell i les estrelles de qui ja hi juga;
+  per Nadal, neva. Tot el bàner porta al joc; «Tingues-lo com a app» porta a l'entrada pròpia.
+  El botó no canvia de mida (batega amb la llum) perquè no es mogui sota el dit.
+- Entrada pròpia `remicrack/` (`apps/web/remicrack/index.html`), amb el manifest
+  `public/remicrack/manifest.webmanifest`: nom «RemiCrack», `start_url` i `scope` a
+  `remicrack/`, i icones pròpies. S'instal·la com una app a banda del Remigi (el navegador
+  les distingeix per l'adreça d'inici) i s'obre directament al camí dels nivells.
+- Les icones i la imatge per compartir (`public/compartir/remicrack-v1.jpg`) surten d'un
+  sol dibuix SVG: `node tools/icones-remicrack.mjs` les torna a generar.
+- Instal·lar (`pwa/install.ts`, `screens/RemiCrackInstal.tsx`): només a l'entrada pròpia.
+  A Chrome, Edge i Android, quan el navegador avisa (`beforeinstallprompt`), surt «Instal·la
+  l'app» sota el logotip del camí i obre el diàleg del navegador; a l'iPhone i l'iPad, el
+  botó explica com afegir-lo des de «Comparteix». Dins de l'app instal·lada no surt, i
+  tampoc no hi ha el botó «Inici» del Remigi: el joc és tota l'app.
+- El service worker també desa la pàgina `remicrack/` per jugar sense connexió.
+
 ## Desat
 
 - `remigi:remicrack`: nivell, grau, intents fallats seguits, millor puntuació i
@@ -630,4 +651,5 @@ mai el cel) cap amunt.
 - `apps/web/src/screens/RemiCrackScreen.tsx`: la pantalla;
   `RemiCrackPeces.tsx`, com es dibuixa cada peça i la presentació dels
   elements. Proves de Nadal, ajudes i nivells per dia a `nadal.test.ts`; de la neu, el glaç, les bombetes en lloc dels daus, el camí i la nadala, a `hivern.test.ts`.
-- `apps/web/e2e/remicrack.spec.ts`: prova de navegador.
+- `apps/web/e2e/remicrack.spec.ts`: prova de navegador; `e2e/remicrack-app.spec.ts`, el bàner,
+  l'entrada pròpia, el manifest i la instal·lació.

@@ -70,6 +70,7 @@ import { modeFromSharePath, type SharedMode } from './ui/shareUrl';
 import type { RankingTab } from './screens/DiaRanking';
 import { readRecord as readTretigisRecord } from './tretigis/record';
 import { RemiCrackScreen } from './screens/RemiCrackScreen';
+import { isInstalledRemiCrack } from './pwa/install';
 import { MusicScreen } from './screens/MusicScreen';
 import { RepteScreen } from './screens/RepteScreen';
 import { StatsScreen } from './screens/StatsScreen';
@@ -207,7 +208,9 @@ function takeSharedLink(which: SharedMode): boolean {
 
 export function App() {
   /* Els enllaços compartits obren directament la modalitat que indiquen. */
-  const [view, setView] = useState<View>(() => (takeSharedLink('tretigis') ? 'tretigis' : 'home'));
+  const [view, setView] = useState<View>(() =>
+    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : 'home',
+  );
   const [openDaily, setOpenDaily] = useState(() => takeSharedLink('dia'));
   const [statsOpen, setStatsOpen] = useState(false);
   /* La partida gravada que s'ha d'obrir en entrar a la Remigi TV (des del final de partida o l'historial). */
@@ -924,7 +927,10 @@ export function App() {
         />
       )}
 
-      {!statsOpen && view === 'remicrack' && <RemiCrackScreen onHome={() => goTo('home')} />}
+      {/* A l'app RemiCrack instal·lada, el joc és tota l'app: no hi ha tornada a l'inici del Remigi. */}
+      {!statsOpen && view === 'remicrack' && (
+        <RemiCrackScreen onHome={isInstalledRemiCrack() ? undefined : () => goTo('home')} />
+      )}
 
       {!statsOpen && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}
 

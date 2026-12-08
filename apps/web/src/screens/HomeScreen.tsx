@@ -8,6 +8,7 @@ import { snapshotHoursText } from '../cloud/snapshot';
 import { GoogleHeaderButton, GoogleMark } from '../components/GoogleAccount';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { TileView } from '../components/TileView';
+import { RemiCrackBanner } from './RemiCrackBanner';
 import {
   ArrowIcon,
   ChallengeIcon,
@@ -82,7 +83,7 @@ interface Props {
   onTretigisRanking(): void;
   /** El teu rècord al Tretigis en aquest aparell (0 si encara no hi has jugat). */
   tretigisRecord: number;
-  /** Obre RemiCrack (en proves, a baix de tot). */
+  /** Obre RemiCrack (el bàner de damunt del Tretigis). */
   onRemiCrack?(): void;
 }
 
@@ -471,6 +472,8 @@ export function HomeScreen({
             </p>
           </div>
         )}
+        {/* RemiCrack, damunt del Tretigis: el bàner més cridaner de l'inici. */}
+        {onRemiCrack && <RemiCrackBanner onPlay={onRemiCrack} />}
         {/*
           * El Tretigis, a baix de tot: un joc a banda, sense rivals. Tot el bàner
           * porta al joc (el botó principal s'estén per sobre); la classificació
@@ -538,13 +541,6 @@ export function HomeScreen({
 
       <ComEsJuga obertPerDefecte={profile.gamesPlayed === 0 && !season && !current} />
 
-      {onRemiCrack && (
-        <p className="remicrack-enllac">
-          <button type="button" className="dia-boto-enllac" onClick={onRemiCrack}>
-            RemiCrack
-          </button>
-        </p>
-      )}
 
     </section>
   );

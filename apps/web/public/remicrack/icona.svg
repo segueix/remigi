@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="fons" cx="50%" cy="44%" r="70%">
+      <stop offset="0" stop-color="#c026d3"/>
+      <stop offset="0.38" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#2e1065"/>
+    </radialGradient>
+    <radialGradient id="esclat" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fffbeb"/>
+      <stop offset="0.35" stop-color="#fde047"/>
+      <stop offset="1" stop-color="#f97316"/>
+    </radialGradient>
+    <radialGradient id="dau" cx="30%" cy="25%" r="85%">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#f3efff"/><stop offset="1" stop-color="#ddd3fa"/>
+    </radialGradient>
+    <radialGradient id="punt" cx="35%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#6d28d9"/>
+    </radialGradient>
+    <filter id="ombra" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#1e0538" flood-opacity="0.55"/>
+    </filter>
+    <filter id="brill" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <radialGradient id="t-red" cx="35%" cy="28%" r="80%">
+      <stop offset="0" stop-color="#f2546d"/><stop offset="0.6" stop-color="#d0153b"/><stop offset="1" stop-color="#9f1239"/>
+    </radialGradient>
+    <radialGradient id="t-blue" cx="35%" cy="28%" r="80%">
+      <stop offset="0" stop-color="#5b9bff"/><stop offset="0.6" stop-color="#1d4ed8"/><stop offset="1" stop-color="#1e3a8a"/>
+    </radialGradient>
+    <radialGradient id="t-orange" cx="35%" cy="28%" r="80%">
+      <stop offset="0" stop-color="#fcd34d"/><stop offset="0.6" stop-color="#e39b0b"/><stop offset="1" stop-color="#a16207"/>
+    </radialGradient>
+  </defs>
+  <clipPath id="retall"><rect width="512" height="512" rx="112"/></clipPath>
+  <g clip-path="url(#retall)">
+    <rect width="512" height="512" fill="url(#fons)"/>
+    <g fill="#fff" opacity="0.07"><polygon points="256,256 776.0,256.0 763.0,371.7"/><polygon points="256,256 724.5,481.6 662.6,580.2"/><polygon points="256,256 580.2,662.6 481.6,724.5"/><polygon points="256,256 371.7,763.0 256.0,776.0"/><polygon points="256,256 140.3,763.0 30.4,724.5"/><polygon points="256,256 -68.2,662.6 -150.6,580.2"/><polygon points="256,256 -212.5,481.6 -251.0,371.7"/><polygon points="256,256 -264.0,256.0 -251.0,140.3"/><polygon points="256,256 -212.5,30.4 -150.6,-68.2"/><polygon points="256,256 -68.2,-150.6 30.4,-212.5"/><polygon points="256,256 140.3,-251.0 256.0,-264.0"/><polygon points="256,256 371.7,-251.0 481.6,-212.5"/><polygon points="256,256 580.2,-150.6 662.6,-68.2"/><polygon points="256,256 724.5,30.4 763.0,140.3"/></g>
+    <g transform="translate(256 256) scale(1) translate(-256 -256)">
+      <circle cx="256" cy="256" r="170" fill="#fde047" opacity="0.55" filter="url(#brill)"/>
+      <polygon points="283.8,25.7 305.2,133.5 395.2,70.4 341.1,189.2 469.4,164.9 386.7,237.3 486.3,283.8 356.4,296.3 441.6,395.2 337.5,359.8 347.1,469.4 271.3,363.2 228.2,486.3 206.8,378.5 116.8,441.6 170.9,322.8 42.6,347.1 125.3,274.7 25.7,228.2 155.6,215.7 70.4,116.8 174.5,152.2 164.9,42.6 240.7,148.8" fill="url(#esclat)" stroke="#fff7d6" stroke-width="6" stroke-linejoin="round"/>
+      <g filter="url(#ombra)" transform="rotate(-9 256 256)">
+        
+    <g transform="translate(116 122)">
+      <rect width="132" height="132" rx="22.44" fill="url(#t-red)"/>
+      <rect x="5.28" y="3.96" width="121.44000000000001" height="59.4" rx="17.952" fill="#fff" opacity="0.13"/>
+      <rect y="113.52" width="132" height="18.48" rx="13.464" fill="#000" opacity="0.18"/>
+      <g transform="translate(99 9.24) scale(2.376)" fill="#fff" opacity="0.92"><polygon points="5,0.8 9.5,9 0.5,9"/></g>
+      <text x="60.720000000000006" y="97.67999999999999" text-anchor="middle" font-family="Inter, 'DejaVu Sans', sans-serif" font-weight="900" font-size="81.84" fill="#fff" >5</text>
+    </g>
+        
+    <g transform="translate(264 122)">
+      <rect width="132" height="132" rx="22.44" fill="url(#t-blue)"/>
+      <rect x="5.28" y="3.96" width="121.44000000000001" height="59.4" rx="17.952" fill="#fff" opacity="0.13"/>
+      <rect y="113.52" width="132" height="18.48" rx="13.464" fill="#000" opacity="0.18"/>
+      <g transform="translate(99 9.24) scale(2.376)" fill="#fff" opacity="0.92"><circle cx="5" cy="5" r="4.3"/></g>
+      <text x="60.720000000000006" y="97.67999999999999" text-anchor="middle" font-family="Inter, 'DejaVu Sans', sans-serif" font-weight="900" font-size="81.84" fill="#fff" >5</text>
+    </g>
+        
+    <g transform="translate(116 270)">
+      <rect width="132" height="132" rx="22.44" fill="url(#t-orange)"/>
+      <rect x="5.28" y="3.96" width="121.44000000000001" height="59.4" rx="17.952" fill="#fff" opacity="0.13"/>
+      <rect y="113.52" width="132" height="18.48" rx="13.464" fill="#000" opacity="0.18"/>
+      <g transform="translate(99 9.24) scale(2.376)" fill="#fff" opacity="0.92"><polygon points="5,0.2 9.8,5 5,9.8 0.2,5"/></g>
+      <text x="60.720000000000006" y="97.67999999999999" text-anchor="middle" font-family="Inter, 'DejaVu Sans', sans-serif" font-weight="900" font-size="81.84" fill="#fff" stroke="#5b3a00" stroke-width="4.62" paint-order="stroke">5</text>
+    </g>
+        <g transform="rotate(14 330 336)">
+    <g transform="translate(272 278)">
+      <rect width="116" height="116" rx="22.04" fill="url(#dau)" stroke="#a78bfa" stroke-width="4.64"/>
+      <circle cx="31.32" cy="31.32" r="11.600000000000001" fill="url(#punt)"/><circle cx="84.67999999999999" cy="31.32" r="11.600000000000001" fill="url(#punt)"/><circle cx="58" cy="58" r="11.600000000000001" fill="url(#punt)"/><circle cx="31.32" cy="84.67999999999999" r="11.600000000000001" fill="url(#punt)"/><circle cx="84.67999999999999" cy="84.67999999999999" r="11.600000000000001" fill="url(#punt)"/>
+    </g></g>
+      </g>
+      <path d="M118 74 Q124.6 97.4 148 104 Q124.6 110.6 118 134 Q111.4 110.6 88 104 Q111.4 97.4 118 74Z" fill="#fff"/>
+      <path d="M408 106 Q412.84 123.16 430 128 Q412.84 132.84 408 150 Q403.16 132.84 386 128 Q403.16 123.16 408 106Z" fill="#fef08a"/>
+      <path d="M410 370 Q416.6 393.4 440 400 Q416.6 406.6 410 430 Q403.4 406.6 380 400 Q403.4 393.4 410 370Z" fill="#fff"/>
+      <path d="M96 378 Q99.96 392.04 114 396 Q99.96 399.96 96 414 Q92.04 399.96 78 396 Q92.04 392.04 96 378Z" fill="#fef08a"/>
+    </g>
+  </g>
+</svg>

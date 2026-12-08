@@ -1,0 +1,20 @@
+{
+  "name": "RemiCrack",
+  "short_name": "RemiCrack",
+  "description": "Fes trios i escales amb les fitxes del Remigi, encadena explosions i avança pel camí de nivells. Gratis i en català.",
+  "lang": "ca",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2e1065",
+  "theme_color": "#2e1065",
+  "categories": ["games"],
+  "icons": [
+    { "src": "./icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icona-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

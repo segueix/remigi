@@ -5,6 +5,7 @@ import { BackIcon, GiftIcon, MusicIcon, SpeakerIcon } from '../components/icons'
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { ELEMENTS, debutsAt, type ElementId } from '../remicrack/elements';
 import { ElementSample } from './RemiCrackPeces';
+import { RemiCrackInstal } from './RemiCrackInstal';
 import { HELP_IDS, LEVELS_PER_DAY, type Helps } from '../remicrack/desat';
 import {
   MID,
@@ -195,7 +196,8 @@ interface Props {
   /** Toca un element del camí: se n'explica el funcionament. */
   onElement?(id: ElementId): void;
   onPlay(level: number): void;
-  onHome(): void;
+  /** Tornar a l'inici del Remigi. Sense: a l'app RemiCrack instal·lada no hi ha cap inici on tornar. */
+  onHome?(): void;
   onLocked?(): void;
   /** Per a les proves: una data fixa. */
   now?: Date;
@@ -438,9 +440,11 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
       <header className="rc-mapa-cap">
         <div className="rc-mapa-esquerra">
           <div className="rc-mapa-botons">
-            <button type="button" className="rc-boto-rodo" aria-label="Inici" onClick={onHome}>
-              <BackIcon />
-            </button>
+            {onHome && (
+              <button type="button" className="rc-boto-rodo" aria-label="Inici" onClick={onHome}>
+                <BackIcon />
+              </button>
+            )}
             <button type="button" className="rc-boto-rodo rc-so" aria-label="Efectes sonors" aria-pressed={sound} onClick={onToggleSound}>
               <SpeakerIcon off={!sound} />
             </button>
@@ -465,7 +469,10 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
             </p>
           </div>
         </div>
-        <RemiCrackLogo />
+        <div className="rc-mapa-dreta">
+          <RemiCrackLogo />
+          <RemiCrackInstal />
+        </div>
       </header>
 
       {gift && (

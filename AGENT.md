@@ -4626,3 +4626,28 @@ emet el seu so), `npm run build` i `e2e/remicrack.spec.ts`.
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`hivern.test.ts`), `npm run build` i
 `e2e/remicrack.spec.ts` (prova «Nadal: …»; escriptori i mòbil).
+
+### RemiCrack: app instal·lable pròpia i bàner de l'inici ✅ Feta (2026-12-08)
+
+- [x] Entrada pròpia `remicrack/` amb manifest propi (`public/remicrack/manifest.webmanifest`): s'instal·la
+      com una app a banda del Remigi, amb nom i icona propis, i s'obre directament al camí dels nivells.
+      Afegida a les entrades de Vite, a les rutes compartides (`ui/shareUrl.ts`) i al service worker.
+- [x] Icones (normal, «maskable», iPhone, SVG) i imatge per compartir generades amb `tools/icones-remicrack.mjs`.
+- [x] Botó «Instal·la l'app» al camí (només a l'entrada pròpia): diàleg del navegador a Chrome/Android i
+      instruccions a l'iPhone. A l'app instal·lada no hi ha «Inici» del Remigi.
+- [x] Bàner del RemiCrack a l'inici, damunt del Tretigis (substitueix l'enllaç petit de baix): sol de raigs,
+      logotip de llaminadura, tauler on esclata una línia amb «CRACK!», neu per Nadal, nivell i estrelles,
+      i l'enllaç «Tingues-lo com a app».
+- [x] Documentat a `docs/REMICRACK.md` i al README.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`install.test.ts`, `shareUrl.test.ts`),
+`npm run build` i `e2e/remicrack-app.spec.ts` (bàner, manifest i icones, instal·lar, app instal·lada) a
+l'escriptori i al mòbil; la resta de proves de navegador, en verd.
+
+**Problemes trobats**
+- [2026-12-08] El botó del bàner bategava canviant de mida i el Playwright no hi podia fer clic («element is
+  not stable») — ara batega amb la llum (ombra), sense moure's.
+- [2026-12-08] El Playwright del projecte (1.56) no troba el navegador de l'entorn de proves — s'ha executat
+  amb una configuració temporal (no inclosa) que apunta al Chromium instal·lat.
+- [2026-12-08] Dues proves de `remicrack.spec.ts` al mòbil han fallat un cop per lentitud amb moltes proves en
+  paral·lel; soles i amb tota la bateria a 4 fils passen.
