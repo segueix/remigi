@@ -142,7 +142,8 @@ Per a les proves de navegador la primera vegada cal el navegador:
 El desplegament és automàtic: cada canvi que arriba a `main` construeix el joc i
 el publica a GitHub Pages (`.github/workflows/desplega.yml`). La CI
 (`.github/workflows/ci.yml`) passa tipus, tests, build i proves de navegador a
-cada push i a cada pull request.
+cada pull request (no a `main` un cop fusionada, perquè ja s'ha comprovat a la PR;
+tampoc si la PR només toca documentació). També es pot llançar a mà.
 
 ### La font de Pages ha de ser «GitHub Actions»
 

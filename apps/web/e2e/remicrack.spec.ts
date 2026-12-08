@@ -34,6 +34,8 @@ async function obre(page: import('@playwright/test').Page) {
  * es reprèn on era.
  */
 test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partida es reprèn', async ({ page }) => {
+  // Espera les cascades i, si la pista acaba el nivell, en comença un altre: a la CI no hi cap en 30 s.
+  test.slow();
   await page.goto('./');
   await obre(page);
   // L'entrada del nivell: el número, el nom de la forma, la silueta, l'objectiu i els moviments.

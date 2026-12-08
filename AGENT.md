@@ -4671,3 +4671,20 @@ l'escriptori i al mòbil; la resta de proves de navegador, en verd.
 - [2026-12-08] La targeta d'un element tenia fons clar i les etiquetes grogues no es llegien — ara fa
   servir el fons fosc del capítol.
 
+### GitHub Actions: la CI no es repeteix a main i és més curta ✅ Feta (2026-12-08)
+
+- [x] La CI ja no torna a passar a `main` després de fusionar una PR (cada canvi passava dues vegades,
+      amb el mateix codi); `main` només es publica. Tampoc passa si la PR només toca documentació.
+- [x] El Chromium del Playwright es guarda a la memòria cau i s'instal·la sense `--with-deps` (apt-get):
+      aquest pas trigava de 20 s a 14 min, i era el que allargava les execucions fins als 17 min.
+- [x] La prova «graella 8×8 amb daus…» té el triple de temps (`test.slow()`): a la PR #162 es va passar
+      dels 30 s a la CI, tot i que a `main` i en local passava.
+- [x] README posat al dia.
+
+**Criteris d'acceptació**: la CI de la branca, llançada a mà, en verd; `npm run typecheck` i `npm test`.
+
+**Problemes trobats**
+- [2026-12-08] Fora del repositori, alguna cosa (amb el compte del propietari) llança «Partida del dia» a
+      mà tres cops cada hora (:17, :37, :47), sense paràmetres: s'executa en mode prova i no escriu res.
+      No s'ha tocat; s'ha d'aturar on estigui configurat, o passar-hi `prova=false` si cal.
+

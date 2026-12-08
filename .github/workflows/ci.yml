@@ -1,16 +1,20 @@
 name: CI
 
+# Les comprovacions es fan a la PR. Quan es fusiona, main ja no les repeteix
+# (abans cada canvi passava dues vegades per la CI); main només es publica
+# (desplega.yml). Una PR que només toca documentació no passa la CI.
 on:
-  push:
-    branches: [main]
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
   workflow_dispatch:
 
 # Una PR actualitzada substitueix la seva execució anterior; mai no cancel·la
-# les comprovacions d'una altra PR. Main i les execucions manuals són independents.
+# les comprovacions d'una altra PR. Les execucions manuals són independents.
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -51,8 +55,21 @@ jobs:
           cache: npm
       - name: Instal·la dependències
         run: npm ci
+      # El Chromium del Playwright es guarda a la memòria cau (per versió). Abans
+      # s'instal·lava amb `--with-deps` (apt-get), que de vegades trigava més de
+      # 10 minuts; l'Ubuntu de GitHub ja porta les llibreries que fa servir.
+      - name: Versió del Playwright
+        id: playwright
+        run: echo "versio=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Memòria cau del Chromium
+        id: chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.versio }}
       - name: Instal·la Chromium
-        run: npx playwright install --with-deps chromium
+        if: steps.chromium.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
         working-directory: apps/web
       - name: Proves de navegador
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
