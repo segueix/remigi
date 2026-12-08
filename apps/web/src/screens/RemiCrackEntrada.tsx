@@ -1,4 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
+
+// La durada del desmuntatge i del fade-out comparteixen un únic valor.
+const ENTRADA_MS = 3200;
 
 /** Dues meitats d'un faristol gegant, amb les quatre formes geomètriques
  * pròpies de les fitxes del Remigi. Il·lustració original, dibuixada amb SVG. */
@@ -58,11 +61,11 @@ function Door({ right = false }: { right?: boolean }) {
 export function RemiCrackEntrada({ onDone }: { onDone(): void }) {
   const done = useRef(onDone);
   useEffect(() => {
-    const t = window.setTimeout(() => done.current(), 1800);
+    const t = window.setTimeout(() => done.current(), ENTRADA_MS);
     return () => window.clearTimeout(t);
   }, []);
   return (
-    <div className="rc-portada" data-testid="rc-portada">
+    <div className="rc-portada" data-testid="rc-portada" style={{ '--rc-portada-durada': `${ENTRADA_MS}ms` } as CSSProperties}>
       <div className="rc-porta rc-porta-esq"><Door /></div>
       <div className="rc-porta rc-porta-dreta"><Door right /></div>
       <div className="rc-portada-llum" aria-hidden="true" />

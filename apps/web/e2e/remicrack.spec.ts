@@ -293,6 +293,8 @@ test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el 
   const preview = page.getByRole('dialog', { name: /^Nivell 5 · / });
   await expect(preview).toBeVisible();
   await expect(preview.getByRole('group', { name: 'Ajudes disponibles' })).toBeVisible();
+  await expect(preview).toHaveAttribute('data-nivell-tema', 'paisatge');
+  await expect(preview.locator('.rc-nivell-interior')).toHaveCSS('background-image', /linear-gradient/);
   await expect(page.locator('.rc-mapa-terra').first()).toBeAttached();
   await expect(page.locator('.remicrack-cel')).toHaveCount(0);
   await preview.getByRole('button', { name: 'Tanca', exact: true }).click();
@@ -391,6 +393,9 @@ test('nivells per dia: de sortida, 10; el nivell 11 s’obre l’endemà', async
   await page.reload();
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Juga el nivell 11' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Juga el nivell 11' }).click();
+  const preview = page.getByRole('dialog', { name: /^Nivell 11 · / });
+  await expect(preview).toHaveAttribute('data-nivell-tema', 'mar');
 });
 
 test('Nadal: la nadala es pot silenciar, el camí explica els elements nous i hi ha nivells amb neu', async ({ page }) => {
@@ -500,6 +505,8 @@ test('portada: les portes s’obren i desapareixen només en entrar a RemiCrack'
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
   const portada = page.getByTestId('rc-portada');
   await expect(portada).toBeAttached();
+  await expect(portada).toHaveCSS('animation-duration', '3.2s');
+  await expect(portada.locator('.rc-porta-esq')).toHaveCSS('animation-duration', '2.35s');
   await expect(page.locator('.rc-mapa-terra').first()).toBeAttached();
   await expect(portada).toHaveCount(0, { timeout: 5000 });
   // El botó gran batega contínuament; la fitxa del mapa és el punt d'entrada estable.

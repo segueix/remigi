@@ -13002,25 +13002,25 @@ button.amb-icona {
   isolation: isolate;
   display: grid;
   place-items: center;
-  animation: rc-portada-fade 1.8s linear both;
+  animation: rc-portada-fade var(--rc-portada-durada, 3200ms) linear both;
 }
 .rc-porta {
   position: absolute;
   inset-block: 0;
   width: 50.2%;
   box-shadow: 0 0 22px #0e2228;
-  animation: rc-porta-obrir 1.05s cubic-bezier(.58,.04,.22,1) .48s both;
+  animation: rc-porta-obrir 2.35s cubic-bezier(.48,.04,.24,1) .5s both;
 }
 .rc-porta svg { width: 100%; height: 100%; display: block; }
 .rc-porta-esq { left: 0; --rc-porta-x: -102%; }
 .rc-porta-dreta { right: 0; --rc-porta-x: 102%; }
 @keyframes rc-porta-obrir { to { transform: translateX(var(--rc-porta-x)); } }
-@keyframes rc-portada-fade { 0%, 74% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rc-portada-fade { 0%, 86% { opacity: 1; } 100% { opacity: 0; } }
 .rc-portada-llum {
   position: absolute; inset: 0;
   background: radial-gradient(ellipse at center, #fff5c633, transparent 62%);
   pointer-events: none;
-  animation: rc-portada-brill 1.3s ease both;
+  animation: rc-portada-brill 2.85s ease both;
 }
 @keyframes rc-portada-brill { 0%, 45% { opacity: 0; } 62% { opacity: 1; } 100% { opacity: 0; } }
 .rc-portada-placa {
@@ -13036,12 +13036,12 @@ button.amb-icona {
   background: linear-gradient(160deg, #fffdf3, #e9ddc4 95%);
   box-shadow: 0 6px 0 #7f735d, 0 12px 35px #102932a0, inset 0 0 0 3px #fffaf0;
   transform: rotate(-2deg);
-  animation: rc-portada-placa 1.8s ease both;
+  animation: rc-portada-placa var(--rc-portada-durada, 3200ms) ease both;
 }
 @keyframes rc-portada-placa {
   0% { opacity: 0; transform: scale(.85) rotate(-2deg); }
-  20%, 48% { opacity: 1; transform: scale(1) rotate(-2deg); }
-  82%, 100% { opacity: 0; transform: scale(1.1) rotate(-2deg); }
+  14%, 39% { opacity: 1; transform: scale(1) rotate(-2deg); }
+  76%, 100% { opacity: 0; transform: scale(1.08) rotate(-2deg); }
 }
 .rc-portada-placa strong {
   font-size: clamp(2.2rem, 8.6vw, 4.1rem); line-height: 1.08; letter-spacing: -.05em;
@@ -13153,3 +13153,43 @@ button.amb-icona {
 .rc-nivell-signatura i:nth-child(2) { color: #2456a5; }
 .rc-nivell-signatura i:nth-child(3) { color: #252b33; }
 .rc-nivell-signatura i:nth-child(4) { color: #c46b25; }
+
+
+/* La fitxa de nivell hereta l'accent del capítol existent. Mosaic geomètric
+ * estàtic, inspirat en les marques de les fitxes, sense imatges ni filtres. */
+.rc-dialog-nivell {
+  --rc-nivell-tinta: color-mix(in srgb, var(--rc-nivell-accent, #326c70) 34%, #102932);
+  --rc-nivell-paper: color-mix(in srgb, var(--rc-nivell-accent, #326c70) 17%, #fffdf3);
+  --rc-nivell-mosaic: color-mix(in srgb, var(--rc-nivell-accent, #326c70) 14%, transparent);
+  border-color: color-mix(in srgb, var(--rc-nivell-accent, #326c70) 44%, #bca987);
+}
+.rc-dialog-nivell .rc-nivell-interior {
+  background:
+    linear-gradient(135deg, var(--rc-nivell-mosaic) 25%, transparent 25%) 0 0 / 36px 36px,
+    linear-gradient(225deg, var(--rc-nivell-mosaic) 25%, transparent 25%) 18px 0 / 36px 36px,
+    radial-gradient(circle, var(--rc-nivell-mosaic) 2px, transparent 2.5px) 0 0 / 36px 36px,
+    linear-gradient(160deg, #fffdf3 5%, var(--rc-nivell-paper) 78%, #fff9eb);
+}
+.rc-dialog-nivell .rc-nivell-cinta {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 20px, rgb(255 255 255 / .07) 20px 21px),
+    radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--rc-nivell-accent) 48%, #102932), transparent 70%),
+    var(--rc-nivell-tinta);
+}
+.rc-dialog-nivell .rc-nivell-forma {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rc-nivell-accent) 35%, #284f59), var(--rc-nivell-tinta));
+  border-color: color-mix(in srgb, var(--rc-nivell-accent) 55%, #bca987);
+}
+.rc-dialog-nivell .rc-nivell-objectius p {
+  background: #fffdf3;
+  border-color: color-mix(in srgb, var(--rc-nivell-accent) 32%, #cbbda3);
+}
+.rc-dialog-nivell .rc-nivell-detall {
+  background: rgb(255 253 243 / .88);
+  border-radius: .4rem;
+  padding: .24rem .35rem;
+}
+.rc-dialog-nivell .rc-nivell-juga {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rc-nivell-accent) 44%, #173942), var(--rc-nivell-tinta));
+  border-color: color-mix(in srgb, var(--rc-nivell-accent) 34%, #a9c5bb);
+}
