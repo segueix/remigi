@@ -39,7 +39,7 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   // L'entrada del nivell: el número, el nom de la forma, la silueta, l'objectiu i els moviments.
   const entrada = page.locator('.rc-capa-entrada');
   await expect(entrada.getByRole('heading', { name: 'Nivell 1 · El quadrat' })).toBeVisible();
-  await expect(entrada.locator('.rc-silueta')).toBeVisible();
+  await expect(entrada.locator('.rcn-forma')).toBeVisible();
   await expect(entrada).toContainText(/Objectiu[\s\S]*[\d.]+ punts/);
   await expect(entrada).toContainText(/Moviments[\s\S]*20/);
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
@@ -294,21 +294,12 @@ test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el 
   await expect(preview).toBeVisible();
   await expect(preview.getByRole('group', { name: 'Ajudes disponibles' })).toBeVisible();
   await expect(preview).toHaveAttribute('data-nivell-tema', 'paisatge');
-  await expect(preview.locator('.rc-nivell-interior')).toHaveCSS('background-image', /data:image\/svg\+xml/);
-  // Dues composicions senceres: cap repetició amb una fitxa tallada a la junta.
-  const paper = preview.locator('.rc-nivell-interior');
-  await expect(paper).toHaveCSS('background-repeat', /^no-repeat(?:,\s*no-repeat)*$/);
-  const mosaic = await paper.evaluate(el => getComputedStyle(el).backgroundImage);
-  const vectors = [...mosaic.matchAll(/data:image\/svg\+xml,([^"]+)"/g)].map(m => decodeURIComponent(m[1]!));
-  expect(vectors).toHaveLength(2);
-  for (const vector of vectors) {
-    expect(vector).toContain('YMid meet');
-    expect(vector.match(/<text fill="#ffffff"/g)).toHaveLength(8);
-  }
-  // Paper verd amb mosaic i contrast blau a la capçalera i al botó Juga.
-  await expect(preview.locator('.rc-nivell-interior')).toHaveCSS('background-color', 'rgb(189, 223, 170)');
-  await expect(preview.locator('.rc-nivell-cinta')).toHaveCSS('background-color', 'rgb(36, 59, 101)');
-  await expect(preview.locator('.rc-nivell-juga')).toHaveCSS('background-image', /rgb\(69, 104, 160\)/);
+  // Estil «neó»: el color del capítol a la finestra, el número gran, els punts de cada estrella i «Juga!» lila clar.
+  await expect(preview).toHaveAttribute('style', /--rc-nivell-accent:\s*#7c3aed/);
+  await expect(preview.locator('.rcn-neo')).toHaveCSS('background-image', /linear-gradient/);
+  await expect(preview.locator('.rcn-numero')).toContainText('5');
+  await expect(preview.getByRole('list', { name: 'Punts per a cada estrella' }).getByRole('listitem')).toHaveCount(3);
+  await expect(preview.locator('.rcn-juga')).toHaveCSS('background-image', /rgb\(196, 181, 253\)/);
   await expect(page.locator('.rc-mapa-terra').first()).toBeAttached();
   await expect(page.locator('.remicrack-cel')).toHaveCount(0);
   await preview.getByRole('button', { name: 'Tanca', exact: true }).click();
@@ -340,8 +331,9 @@ test('presentació: al desembre, cada element nou s’explica abans de jugar (bo
   const elementButtons = entrada.locator('.rc-element-boto');
   expect(await elementButtons.count()).toBeGreaterThanOrEqual(2);
   for (const button of await elementButtons.all()) {
-    await expect(button).toHaveCSS('color', 'rgb(36, 59, 101)');
-    await expect(button.locator('..')).toHaveCSS('background-color', /^(rgba\(255, 255, 250, 0\.94\)|rgb\(255, 249, 231\))$/);
+    // Xips de vidre damunt del fons fosc del capítol: text blanc i fons translúcid.
+    await expect(button).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(button.locator('..')).toHaveCSS('background-color', /^rgba\(\d+, \d+, \d+, 0\.\d+\)$/);
   }
   await entrada.getByRole('button', { name: 'Estrella de Nadal: com funciona' }).click();
   await page.getByRole('dialog', { name: 'Estrella de Nadal' }).getByRole('button', { name: 'Tanca' }).click();

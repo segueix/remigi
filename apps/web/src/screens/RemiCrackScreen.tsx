@@ -67,15 +67,7 @@ import {
 } from '../remicrack/desat';
 import { RemiCrackMapa } from './RemiCrackMapa';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
-import { RemiCrackNivell, type Proposta } from './RemiCrackNivell';
-
-/** Proposta de disseny de la finestra de nivell (temporal, per triar-ne una): `?proposta=1|2|3`. */
-function readProposta(): Proposta | null {
-  if (typeof window === 'undefined') return null;
-  const n = Number(new URLSearchParams(window.location.search).get('proposta'));
-  return n === 1 || n === 2 || n === 3 ? n : null;
-}
-const PROPOSTA = readProposta();
+import { RemiCrackNivell } from './RemiCrackNivell';
 import { ElementCard, ElementList, PieceView, RollingDie, label } from './RemiCrackPeces';
 import {
   CHAPTER_LENGTH,
@@ -1125,7 +1117,7 @@ export function RemiCrackScreen({ onHome }: Props) {
           </div>
         )}
         {preview && (
-          <dialog ref={previewDialog} className={PROPOSTA ? `rc-dialog-nivell rcn-dialog rcn-dialog-${PROPOSTA}` : 'rc-dialog-nivell'}
+          <dialog ref={previewDialog} className="rc-dialog-nivell rcn-dialog"
             data-nivell-tema={themeOf(preview.layout.chapter)}
             style={{ '--rc-nivell-accent': THEMES[themeOf(preview.layout.chapter)].accent } as React.CSSProperties}
             aria-label={card ? ELEMENTS[card].name : `Nivell ${preview.level} · ${preview.layout.name}`}
@@ -1135,9 +1127,8 @@ export function RemiCrackScreen({ onHome }: Props) {
                 <ElementCard id={card} />
                 <button type="button" className="rc-nivell-juga" onClick={() => setCard(null)}>Tanca</button>
               </div>
-            ) : PROPOSTA ? (
+            ) : (
               <RemiCrackNivell
-                proposta={PROPOSTA}
                 info={{
                   level: preview.level,
                   layout: preview.layout,
@@ -1157,48 +1148,6 @@ export function RemiCrackScreen({ onHome }: Props) {
                 onRestart={() => setPreview(newGame(readProgress(), preview.level))}
                 onElement={setCard}
               />
-            ) : (
-              <div className="rc-nivell-interior rc-capa-entrada">
-                <button type="button" className="rc-nivell-tanca" aria-label="Tanca" onClick={closePreview}>×</button>
-                <div className="rc-nivell-cinta">
-                  <span className="rc-nivell-signatura" aria-hidden="true"><i>▲</i><i>●</i><i>■</i><i>◆</i></span>
-                  <p>Capítol {preview.layout.chapter} · {chapterName(preview.layout.chapter)}</p>
-                  <h3>Nivell {preview.level} · {preview.layout.name}</h3>
-                </div>
-                {preview.phase === 'paused' && <h4 className="rc-nivell-desada">Partida desada</h4>}
-                {preview.rhythm !== 'normal' && preview.level >= progress.level && (
-                  <p className={`rc-nivell-ritme rc-ritme-${preview.rhythm}`}>
-                    {preview.rhythm === 'dificil' ? <FlameIcon /> : <LeafIcon />}
-                    {preview.rhythm === 'dificil' ? 'Nivell difícil' : 'Nivell de descans'}
-                  </p>
-                )}
-                <div className="rc-nivell-resum">
-                  <div className="rc-nivell-forma"><Silueta mask={preview.layout.mask} /><small>{preview.layout.name}</small></div>
-                  <div className="rc-nivell-objectius">
-                    <p><small>Objectiu</small><strong>{fmt(preview.target)} punts</strong></p>
-                    <p><small>Moviments{preview.phase === 'paused' ? ' restants' : ''}</small><strong>{preview.movesLeft}</strong></p>
-                    {preview.phase === 'paused' && <p><small>Punts actuals</small><strong>{fmt(preview.score)}</strong></p>}
-                  </div>
-                </div>
-                <p className="rc-nivell-detall">Fitxes de l’1 al {preview.layout.numbers} · {preview.hintsLeft > 0 ? (preview.hintsLeft === 1 ? '1 pista' : `${preview.hintsLeft} pistes`) : 'sense pistes'}
-                  {preview.level < progress.level ? ' · nivell ja superat' : ''}
-                </p>
-                <ElementList ids={preview.layout.elements} intro={preview.layout.intro} onOpen={setCard} />
-                <h4 className="rc-nivell-subtitol">Ajudes disponibles</h4>
-                <div className="rc-nivell-ajudes" role="group" aria-label="Ajudes disponibles">
-                  {HELP_IDS.map(id => (
-                    <div className="rc-ajuda-boto rc-nivell-ajuda" data-ajuda={id} key={id} aria-label={`${HELP_INFO[id].name}: ${helps[id]}`}>
-                      <span className="rc-ajuda-emblema"><RemiCrackHelpIcon id={id} /></span>
-                      <span className="rc-ajuda-nom">{HELP_INFO[id].short}</span>
-                      <span className="rc-ajuda-quantes">{helps[id]}</span>
-                    </div>
-                  ))}
-                </div>
-                <button type="button" className="rc-nivell-juga" onClick={playPreview}>{preview.phase === 'paused' ? 'Continua' : 'Juga'} <NextIcon /></button>
-                {preview.phase === 'paused' && (
-                  <button type="button" className="rc-nivell-reinici" onClick={() => setPreview(newGame(readProgress(), preview.level))}>Torna a començar</button>
-                )}
-              </div>
             )}
           </dialog>
         )}
