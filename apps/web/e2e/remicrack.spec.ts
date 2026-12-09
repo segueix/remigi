@@ -83,8 +83,8 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   await expect(entrada.locator('.rcn-forma')).toBeVisible();
   await expect(entrada).toContainText(/Objectiu[\s\S]*[\d.]+ punts/);
   await expect(entrada).toContainText(/Moviments[\s\S]*20/);
-  // El quadrat va de l’1 al 4 (les formes estretes, de l’1 al 3).
-  await expect(entrada).toContainText('Fitxes de l’1 al 4');
+  // Totes les formes van de l’1 al 3.
+  await expect(entrada).toContainText('Fitxes de l’1 al 3');
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
 
   const cells = page.locator('.remicrack-cel');

@@ -6,11 +6,10 @@ té una forma pròpia (vegeu *Nivells i formes*).
 
 ## Peces
 
-- **Fitxes** en els quatre colors, a l'atzar, de l'1 al N del nivell (4 o 3
-  segons la forma): fons del seu color amb relleu, número gran en blanc (el
+- **Fitxes** en els quatre colors, a l'atzar, de l'1 al 3 a totes les formes: fons del seu color amb relleu, número gran en blanc (el
   groc, vorejat de fosc) i el símbol petit del color a la cantonada.
 - **Daus** blancs amb punts liles grans i vora lila, amb tantes cares com
-  números té el tauler (de l'1 al 4 o de l'1 al 3), perquè sempre puguin
+  números té el tauler (tres), perquè sempre puguin
   combinar amb les fitxes (5 en
   començar al quadrat sencer, proporcionalment menys en formes petites i com a
   mínim 2; com a molt 8 alhora; un 4 % de les peces noves).
@@ -109,36 +108,39 @@ mateixa mida en totes les formes.
 
 Cada forma defineix de l'1 a quin número van les fitxes (les inicials i les
 que entren; els daus tenen les mateixes cares) i un factor de l'objectiu. Hi ha
-dos rangs: **1–4** a les formes amples i **1–3** a les estretes (desembre del
-2026; abans, 1–5 i 1–4: hi havia poques opcions). Amb menys números surten
-moltes més combinacions. Mesurat en taulers reals dels nivells 1–36: a
-l'inici, 15,6 jugades (1–4) i 12,9 (1–3); després de cada jugada, 13,6 i
-12,6 (abans, amb 1–5 i 1–4, unes 9,1), i el 73–75 % de les vegades queden 7
-jugades i 2 dobles o més. El factor de l'objectiu de cada forma (la mediana
+un sol rang: **1–3** a totes les formes (desembre del 2026; abans, 1–5 i 1–4,
+i després 1–4 a les amples i 1–3 a les estretes: hi havia poques opcions).
+Amb menys números surten moltes més combinacions. Mesurat en 288 taulers reals
+dels nivells 1–36: a l'inici, 17,7 jugades (mínim 8) i 2,8 dobles; després de
+cada jugada, 16,5 jugades i 2,4 dobles (amb 1–5 i 1–4, unes 9,1; amb 1–4 i
+1–3, unes 13), i el 85 % de les vegades queden 7 jugades i 2 dobles o més
+(només l'1 % en queden 5 o menys). Que l'estratègia compti es comprova amb la
+corba (més avall): el jugador hàbil passa molts més nivells que el que tria a
+l'atzar. El factor de l'objectiu de cada forma (la mediana
 de punts sense ajuda, en vegades la del quadrat de 9×9 de referència) es
 calcula sol: és a `docs/REMICRACK-CALIBRATGE.md`.
 
-| Forma | Números | Abans | Jugades a l'inici abans (1–5 · 1–4, a l'atzar) |
+| Forma | Números | Abans | Jugades a l'inici amb l'1–5 · 1–4 (a l'atzar) |
 |---|---|---|---|
 | Quadrat 9×9 (referència) | 1–6 | 1–6 | 14,4 |
-| Quadrat | 1–4 | 1–5 | 14,5 · 20,3 |
-| Octàgon | 1–4 | 1–5 | 13,8 · 19,2 |
-| Cercle | 1–4 | 1–5 | 10,9 · 14,9 |
-| Piràmide | 1–4 | 1–5 | 9,1 · 12,9 |
-| Rectangle | 1–4 | 1–5 | 10,1 · 13,9 |
-| Rombe | 1–3 | 1–4 | 7,1 · 10,1 |
-| Creu | 1–4 | 1–5 | 9,4 · 13,5 |
-| Copa | 1–4 | 1–5 | 9,8 · 14,0 |
-| Marc | 1–3 | 1–4 | 6,3 · 8,3 |
-| Pont | 1–3 | 1–4 | 8,1 · 11,2 |
-| Embut | 1–4 | 1–5 | 9,0 · 12,6 |
-| Arc | 1–4 | 1–5 | 9,9 · 13,7 |
-| Finestres | 1–3 | 1–4 | 5,5 · 7,5 |
-| Te | 1–3 | 1–4 | 8,2 · 11,6 |
-| Rellotge | 1–4 | 1–5 | 9,3 · 13,2 |
-| Ziga-zaga | 1–3 | 1–4 | 6,7 · 8,9 |
-| Escaire | 1–3 | 1–4 | 6,2 · 8,4 |
-| Escala | 1–3 | 1–4 | 5,6 · 7,6 |
+| Quadrat | 1–3 | 1–4 | 14,5 · 20,3 |
+| Octàgon | 1–3 | 1–4 | 13,8 · 19,2 |
+| Cercle | 1–3 | 1–4 | 10,9 · 14,9 |
+| Piràmide | 1–3 | 1–4 | 9,1 · 12,9 |
+| Rectangle | 1–3 | 1–4 | 10,1 · 13,9 |
+| Rombe | 1–3 | 1–3 | 7,1 · 10,1 |
+| Creu | 1–3 | 1–4 | 9,4 · 13,5 |
+| Copa | 1–3 | 1–4 | 9,8 · 14,0 |
+| Marc | 1–3 | 1–3 | 6,3 · 8,3 |
+| Pont | 1–3 | 1–3 | 8,1 · 11,2 |
+| Embut | 1–3 | 1–4 | 9,0 · 12,6 |
+| Arc | 1–3 | 1–4 | 9,9 · 13,7 |
+| Finestres | 1–3 | 1–3 | 5,5 · 7,5 |
+| Te | 1–3 | 1–3 | 8,2 · 11,6 |
+| Rellotge | 1–3 | 1–4 | 9,3 · 13,2 |
+| Ziga-zaga | 1–3 | 1–3 | 6,7 · 8,9 |
+| Escaire | 1–3 | 1–3 | 6,2 · 8,4 |
+| Escala | 1–3 | 1–3 | 5,6 · 7,6 |
 
 Abans (fins al desembre del 2026) el quadrat, l'octàgon i el cercle anaven de
 l'1 al 6 (11,3, 10,2 i 8,3 jugades a l'inici: costava trobar combinacions als
@@ -422,7 +424,7 @@ trucat) o en l'últim recurs d'un tauler sense jugades.
   fitxes que esborra, per 50** (`POINTS.starValue`, `removedValue`: el número
   de cada fitxa, el de sota la neu i el glaç, la cara dels daus i 3 per
   bombeta), després del multiplicador de cadena: uns 8.000 punts amb el
-  tauler ple de l'1 al 4 (abans, per 5: uns 900, que gairebé no es notaven;
+  tauler ple de l'1 al 3 (abans, per 5: uns 900, que gairebé no es notaven;
   per 25 amb l'1–5, uns 4.500). Sobre el tauler surt un rètol daurat i gran:
   «★ +8.200 · Estrella de Nadal».
 - Calibratge (quadrat, grau 12, 40 partides per jugador), amb les bombetes

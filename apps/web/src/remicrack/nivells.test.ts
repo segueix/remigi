@@ -75,7 +75,7 @@ describe('generació de nivells', () => {
     expect(first.family).toBe('quadrat');
     expect(maskSize(first.mask)).toBe(BOARD);
     expect(countActive(first.mask)).toBe(64);
-    expect(first.numbers).toBe(4);
+    expect(first.numbers).toBe(3);
     expect(Array.from({ length: 18 }, (_, i) => levelLayout(i + 1).family)).toEqual(SHAPE_ORDER);
     // La fila i la columna de més de la graella del motor no s'usen mai.
     for (let level = 1; level <= 60; level++) expect(maskSize(levelLayout(level).mask), `nivell ${level}`).toBe(BOARD);
@@ -220,8 +220,8 @@ describe('formes i regles', () => {
 });
 
 describe('rang de números', () => {
-  it('cada família té el seu rang (de l’1 al 3 o al 4) i s’aplica a les fitxes i als daus, inicials i que entren', () => {
-    expect(new Set(Object.values(FAMILY_NUMBERS))).toEqual(new Set([3, 4]));
+  it('totes les formes van de l’1 al 3 i s’aplica a les fitxes i als daus, inicials i que entren', () => {
+    expect(new Set(Object.values(FAMILY_NUMBERS))).toEqual(new Set([3]));
     const layout = levelLayout(10);
     expect(layout.numbers).toBe(3);
     const rng = createRng(77);
