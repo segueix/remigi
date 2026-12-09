@@ -342,6 +342,14 @@ export function findMatches(grid: Grid): Match[] {
 
 /* ---------- Punts ---------- */
 
+/**
+ * La versió de les regles de puntuació i del generador de peces: es desa a
+ * l'historial de partides (`historial.ts`) per saber amb quines regles es va
+ * jugar cada partida. Canvia-la quan canviïn els punts, els multiplicadors,
+ * les estrelles o com entren les peces.
+ */
+export const RULES_VERSION = '2026-12-10';
+
 export const POINTS = {
   /** Cada peça que desapareix. */
   piece: 10,
@@ -1097,16 +1105,78 @@ function quickLines(grid: Grid, a: Pos, b: Pos): number {
   return n;
 }
 
-/** Les jugades del tauler i quantes en són de dobles (dues combinacions o més d'un cop). */
-export function moveStats(grid: Grid, mask?: Mask, cells?: Cells): { moves: number; doubles: number } {
+/**
+ * Una fitxa normal i visible: sense res d'especial (comodí, bombeta, clepsidra…),
+ * ni tapada, ni protegida. Els daus, la neu i el glaç no ho són.
+ */
+export function isPlainTile(p: Piece | null | undefined): p is TilePiece {
+  return p?.kind === 'tile' && !p.special && !p.hidden && !p.guard;
+}
+
+/** Hi ha, a la fila o la columna de `pos`, un trio o una escala que inclou `pos` i és tot de fitxes normals? */
+function plainLineAt(grid: Grid, pos: Pos): boolean {
+  for (const [dr, dc] of [[0, 1], [1, 0]] as const) {
+    for (let start = -2; start <= 0; start++) {
+      const pieces: Piece[] = [];
+      for (let k = 0; k < 3; k++) {
+        const r = pos.row + dr * (start + k);
+        const c = pos.col + dc * (start + k);
+        const q = r >= 0 && r < SIZE && c >= 0 && c < SIZE ? grid[r]![c] : null;
+        if (!isPlainTile(q)) break;
+        pieces.push(q);
+      }
+      if (pieces.length === 3 && (isEscala(pieces) || isTrio(pieces))) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Una jugada senzilla (la que ha de saber veure qualsevol): l'intercanvi de
+ * dues fitxes veïnes (no pels portals), normals i visibles, que fa un trio o
+ * una escala de fitxes normals. Les dels daus, els comodins, les bombetes o
+ * els portals són «especials». `grid` no ha de tenir combinacions fetes.
+ */
+function quickSimple(grid: Grid, a: Pos, b: Pos): boolean {
+  const pa = grid[a.row]![a.col];
+  const pb = grid[b.row]![b.col];
+  if (!areAdjacent(a, b) || !isPlainTile(pa) || !isPlainTile(pb)) return false;
+  grid[a.row]![a.col] = pb;
+  grid[b.row]![b.col] = pa;
+  const ok = plainLineAt(grid, a) || plainLineAt(grid, b);
+  grid[a.row]![a.col] = pa;
+  grid[b.row]![b.col] = pb;
+  return ok;
+}
+
+/** Les jugades senzilles són en zones diferents del tauler: n'hi ha dues a 3 caselles o més l'una de l'altra. */
+export function spreadOut(moves: readonly (readonly [Pos, Pos])[]): boolean {
+  for (let i = 0; i < moves.length; i++)
+    for (let j = i + 1; j < moves.length; j++) {
+      const a = moves[i]![0];
+      const b = moves[j]![0];
+      if (Math.max(Math.abs(a.row - b.row), Math.abs(a.col - b.col)) >= 3) return true;
+    }
+  return false;
+}
+
+/** Les jugades d'un tauler: totes, quantes són dobles, quantes senzilles i si les senzilles són en zones diferents. */
+export interface BoardStats {
+  moves: number;
+  doubles: number;
+  simple: number;
+  spread: boolean;
+}
+
+/** Les jugades del tauler i quantes en són de dobles (dues combinacions o més d'un cop) i de senzilles. */
+export function moveStats(grid: Grid, mask?: Mask, cells?: Cells): BoardStats {
   if (findMatches(grid).length) {
-    const list = scoringMoves(grid, mask, cells);
-    let doubles = 0;
-    for (const [a, b] of list) if (comboLines(grid, a, b) >= 2) doubles++;
-    return { moves: list.length, doubles };
+    const c = classifyMoves(grid, mask, cells);
+    return { moves: c.all.length, doubles: c.doubles.length, simple: c.simple.length, spread: spreadOut(c.simple) };
   }
   let moves = 0;
   let doubles = 0;
+  const simple: [Pos, Pos][] = [];
   const count = (a: Pos, b: Pos) => {
     if (!isActive(mask, a) || !isActive(mask, b) || !linked(a, b, cells)) return;
     const pa = grid[a.row]![a.col];
@@ -1119,6 +1189,7 @@ export function moveStats(grid: Grid, mask?: Mask, cells?: Cells): { moves: numb
     const n = quickLines(grid, a, b);
     if (n > 0) moves++;
     if (n >= 2) doubles++;
+    if (n > 0 && quickSimple(grid, a, b)) simple.push([a, b]);
   };
   for (let row = 0; row < SIZE; row++)
     for (let col = 0; col < SIZE; col++) {
@@ -1127,7 +1198,72 @@ export function moveStats(grid: Grid, mask?: Mask, cells?: Cells): { moves: numb
     }
   const [p, q] = portals(cells);
   if (p && q && !areAdjacent(p, q)) count(p, q);
-  return { moves, doubles };
+  return { moves, doubles, simple: simple.length, spread: spreadOut(simple) };
+}
+
+/** Les jugades del tauler, per tipus: totes, les senzilles, les especials (daus, comodins, portals…) i les dobles. */
+export interface MoveClasses {
+  all: [Pos, Pos][];
+  simple: [Pos, Pos][];
+  special: [Pos, Pos][];
+  doubles: [Pos, Pos][];
+}
+
+/** Classifica les jugades que puntuen (`scoringMoves`): senzilles o especials, i les dobles (dues línies o més). */
+export function classifyMoves(grid: Grid, mask?: Mask, cells?: Cells): MoveClasses {
+  const all = scoringMoves(grid, mask, cells);
+  const out: MoveClasses = { all, simple: [], special: [], doubles: [] };
+  for (const move of all) {
+    const [a, b] = move;
+    const pa = grid[a.row]![a.col];
+    const pb = grid[b.row]![b.col];
+    let simple = false;
+    if (areAdjacent(a, b) && isPlainTile(pa) && isPlainTile(pb)) {
+      const after = swapped(grid, a, b);
+      simple = plainLineAt(after, a) || plainLineAt(after, b);
+    }
+    (simple ? out.simple : out.special).push(move);
+    if (moveKind(grid, a, b, mask, cells) === 'match' && comboLines(grid, a, b) >= 2) out.doubles.push(move);
+  }
+  return out;
+}
+
+/**
+ * La jugada més fàcil d'entendre (la de la pista automàtica): una de senzilla,
+ * si n'hi ha; si no, una combinació entre veïnes, dos daus junts i, al final,
+ * pels portals. No busca la que fa més punts.
+ */
+export function easyMove(grid: Grid, mask?: Mask, cells?: Cells): [Pos, Pos] | null {
+  const c = classifyMoves(grid, mask, cells);
+  const middle = (list: [Pos, Pos][]) => list[Math.floor(list.length / 2)] ?? null;
+  if (c.simple.length) {
+    // Les d'una sola línia, abans que les dobles: s'entenen millor.
+    const single = c.simple.filter((m) => !c.doubles.includes(m));
+    return middle(single.length ? single : c.simple);
+  }
+  const near = c.all.filter(([a, b]) => areAdjacent(a, b));
+  return middle(near.filter(([a, b]) => moveKind(grid, a, b, mask, cells) === 'match')) ?? middle(near) ?? middle(c.all);
+}
+
+/** El que farà directament un intercanvi (sense les cascades, que encara no es coneixen). */
+export interface SwapPreview {
+  /** Les caselles del trio o l'escala (el motiu). */
+  matched: Pos[];
+  /** Les línies que s'esborren d'entrada (també les dels daus que hi esclaten). */
+  lines: number;
+  /** El multiplicador del primer pas, el mateix que farà servir el motor. */
+  multiplier: number;
+}
+
+/** El primer pas d'un intercanvi que combina, tal com el calcularà el motor (`resolve`); null si no combina. */
+export function previewSwap(grid: Grid, a: Pos, b: Pos, mask?: Mask, cells?: Cells): SwapPreview | null {
+  if (moveKind(grid, a, b, mask, cells) !== 'match') return null;
+  const after = swapped(grid, a, b);
+  const set = clearSet(after, findMatches(after), cells);
+  let factor = 1;
+  if (set.matched.some((p) => cellOf(cells, p)?.kind === 'daurada')) factor *= 2;
+  if (set.specials.some((sp) => sp.piece.special === 'doble')) factor *= 2;
+  return { matched: set.matched, lines: set.lines.length, multiplier: stepMultiplier(1, set.lines.length) * factor };
 }
 
 /** Els dos portals del tauler, si n'hi ha. */
@@ -1639,7 +1775,7 @@ export function freeSwapTargets(grid: Grid, a: Pos, mask?: Mask, cells?: Cells):
  * més, la jugada és doble i multiplica (×2, ×3,5…). No compta la cadena ni
  * els daus, que no es veuen fins després.
  */
-export function comboTargets(grid: Grid, a: Pos, mask?: Mask, cells?: Cells): { pos: Pos; lines: number }[] {
+export function comboTargets(grid: Grid, a: Pos, mask?: Mask, cells?: Cells): { pos: Pos; lines: number; multiplier: number }[] {
   if (!isActive(mask, a) || !canSwap(grid[a.row]?.[a.col], cellOf(cells, a))) return [];
   const near = [
     { row: a.row - 1, col: a.col },
@@ -1648,8 +1784,11 @@ export function comboTargets(grid: Grid, a: Pos, mask?: Mask, cells?: Cells): { 
     { row: a.row, col: a.col + 1 },
   ].filter(inside);
   if (cellOf(cells, a)?.kind === 'portal') for (const p of portals(cells)) if ((p.row !== a.row || p.col !== a.col) && !areAdjacent(a, p)) near.push(p);
-  const out: { pos: Pos; lines: number }[] = [];
-  for (const b of near) if (moveKind(grid, a, b, mask, cells) === 'match') out.push({ pos: b, lines: comboLines(grid, a, b) });
+  const out: { pos: Pos; lines: number; multiplier: number }[] = [];
+  for (const b of near) {
+    const p = previewSwap(grid, a, b, mask, cells);
+    if (p) out.push({ pos: b, lines: p.lines, multiplier: p.multiplier });
+  }
   return out;
 }
 
@@ -1714,8 +1853,25 @@ export const LIVE_DOUBLES = 2;
 /** Quantes vegades, com a molt, es tornen a sortejar les peces noves d'una jugada. */
 const FRESH_TRIES = 40;
 
-const richScore = (st: { moves: number; doubles: number }, minMoves: number, minDoubles: number) =>
-  Math.min(st.doubles, minDoubles) * 100 + Math.min(st.moves, minMoves);
+/**
+ * Jugades senzilles que es volen al tauler (`isPlainTile`): dues, a zones
+ * diferents. Van per davant de les dobles i del total: una persona les veu
+ * més de pressa.
+ */
+export const SIMPLE_GOAL = 2;
+/** 0: cap jugada senzilla; 1: una (o unes quantes de juntes); 2: dues o més, en zones diferents. */
+export const simpleLevel = (st: BoardStats) => (st.simple === 0 ? 0 : st.simple >= SIMPLE_GOAL && st.spread ? 2 : 1);
+
+const richScore = (st: BoardStats, minMoves: number, minDoubles: number) =>
+  simpleLevel(st) * 10_000 + Math.min(st.doubles, minDoubles) * 100 + Math.min(st.moves, minMoves);
+
+/**
+ * Quantes vegades el generador no ha arribat a les jugades senzilles que volia
+ * (en formes estretes o plenes d'obstacles pot passar): l'historial de partides
+ * (`historial.ts`) ho desa. `boards`, els taulers d'inici; `refills`, les peces
+ * noves després d'una jugada.
+ */
+export const generatorStats = { boards: 0, boardsShort: 0, refills: 0, refillsShort: 0 };
 
 /**
  * Enriqueix un tauler d'inici (sense combinacions fetes) fins que té
@@ -1729,7 +1885,7 @@ export function enrichBoard(
   opts: { mask?: Mask; cells?: Cells; numbers?: number; minMoves?: number; minDoubles?: number; tries?: number } = {},
 ): Grid {
   const { mask, cells, numbers = MAX_NUMBER, minMoves = RICH_MOVES, minDoubles = RICH_DOUBLES, tries = 500 } = opts;
-  const goal = minDoubles * 100 + minMoves;
+  const goal = 2 * 10_000 + minDoubles * 100 + minMoves;
   let best = cloneGrid(grid);
   let score = richScore(moveStats(best, mask, cells), minMoves, minDoubles);
   const spots: Pos[] = [];
@@ -1739,7 +1895,11 @@ export function enrichBoard(
       if (isActive(mask, { row, col }) && piece?.kind === 'tile' && !piece.special && !piece.guard && !piece.hidden && !cellOf(cells, { row, col }))
         spots.push({ row, col });
     }
-  if (!spots.length) return best;
+  generatorStats.boards++;
+  if (!spots.length) {
+    if (score < 20_000) generatorStats.boardsShort++;
+    return best;
+  }
   for (let t = 0; t < tries && score < goal; t++) {
     const p = spots[pickInt(rng, spots.length)]!;
     const candidate = cloneGrid(best);
@@ -1751,6 +1911,7 @@ export function enrichBoard(
       score = next;
     }
   }
+  if (score < 20_000) generatorStats.boardsShort++;
   return best;
 }
 
@@ -1771,7 +1932,7 @@ function improveFresh(grid: Grid, added: readonly Pos[], rng: Rng, spawn: Spawn,
   const fresh = added.filter((p) => isActive(spawn.mask, p) && isPlainPiece(grid[p.row]?.[p.col]));
   if (!fresh.length) return grid;
   const plain: Spawn = { ...spawn, extras: undefined };
-  const goal = LIVE_DOUBLES * 100 + LIVE_MOVES;
+  const goal = 2 * 10_000 + LIVE_DOUBLES * 100 + LIVE_MOVES;
   let best = grid;
   let score = richScore(moveStats(grid, spawn.mask, cells), LIVE_MOVES, LIVE_DOUBLES);
   for (let t = 0; t < FRESH_TRIES && score < goal; t++) {
@@ -1786,6 +1947,8 @@ function improveFresh(grid: Grid, added: readonly Pos[], rng: Rng, spawn: Spawn,
       score = next;
     }
   }
+  generatorStats.refills++;
+  if (score < 20_000) generatorStats.refillsShort++;
   return best;
 }
 
@@ -1845,10 +2008,24 @@ function makesMatchAt(grid: Grid, row: number, col: number): boolean {
   );
 }
 
-/** Estrelles d'un resultat: 1 en arribar a l'objectiu, 2 a 1,5 vegades, 3 al doble. */
+/**
+ * Els llindars de les estrelles, en vegades l'objectiu: ★ a l'objectiu, ★★ al
+ * 125 % i ★★★ al 160 % (fins al desembre del 2026, al 150 % i al 200 %: amb
+ * l'1–3 costava massa). Tot el joc els agafa d'aquí: el motor, la barra, els
+ * textos, el final anticipat a ★★★ i els simuladors.
+ */
+export const STAR_FACTORS = [1, 1.25, 1.6] as const;
+
+/** Els punts de cada estrella per a un objectiu. */
+export function starThresholds(target: number): [number, number, number] {
+  return [Math.round(target * STAR_FACTORS[0]), Math.round(target * STAR_FACTORS[1]), Math.round(target * STAR_FACTORS[2])];
+}
+
+/** Estrelles d'un resultat (`STAR_FACTORS`). */
 export function starsFor(score: number, target: number): number {
-  if (score < target) return 0;
-  if (score >= target * 2) return 3;
-  if (score >= target * 1.5) return 2;
+  const [one, two, three] = starThresholds(target);
+  if (score < one) return 0;
+  if (score >= three) return 3;
+  if (score >= two) return 2;
   return 1;
 }

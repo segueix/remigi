@@ -11435,6 +11435,42 @@ button.amb-icona {
   box-shadow: none;
 }
 
+/* «Com es juga» › Configuració: la pista automàtica i, plegat, el diagnòstic (l'historial de partides). */
+.rc-opcio {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rc-opcio input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.15rem;
+  accent-color: #4ade80;
+}
+
+.rc-diagnostic {
+  text-align: left;
+  font-size: 0.85rem;
+}
+
+.rc-diagnostic summary {
+  cursor: pointer;
+  color: rgb(255 255 255 / 0.75);
+}
+
+.rc-diagnostic-botons {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rc-diagnostic-botons button:disabled {
+  opacity: 0.5;
+}
+
 .rc-zero {
   display: grid;
   gap: 0.5rem;
@@ -11958,6 +11994,103 @@ button.amb-icona {
   pointer-events: none;
 }
 
+/*
+ * La pista automàtica (10 s sense jugar): la fitxa d'una jugada fàcil batega suaument, més lenta i més fluixa
+ * que la pista demanada. 6 s després, una fletxa petita a la vora mostra cap a on s'ha de moure.
+ */
+.remicrack-cel.pista-auto {
+  position: relative;
+}
+
+.remicrack-cel.pista-auto > * {
+  animation: rc-pista-auto 1.8s ease-in-out infinite;
+}
+
+@keyframes rc-pista-auto {
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.75), 0 0 10px 2px rgb(253 224 71 / 0.55);
+  }
+}
+
+.remicrack-cel[data-pista-dir='n'] {
+  --rc-pdx: 0;
+  --rc-pdy: -1;
+  --rc-prot: -45deg;
+}
+.remicrack-cel[data-pista-dir='s'] {
+  --rc-pdx: 0;
+  --rc-pdy: 1;
+  --rc-prot: 135deg;
+}
+.remicrack-cel[data-pista-dir='e'] {
+  --rc-pdx: 1;
+  --rc-pdy: 0;
+  --rc-prot: 45deg;
+}
+.remicrack-cel[data-pista-dir='w'] {
+  --rc-pdx: -1;
+  --rc-pdy: 0;
+  --rc-prot: 225deg;
+}
+
+.remicrack-cel[data-pista-dir]::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  left: calc(50% + var(--rc-pdx) * 46%);
+  top: calc(50% + var(--rc-pdy) * 46%);
+  width: calc(var(--rc-cel, 2.5rem) * 0.22);
+  height: calc(var(--rc-cel, 2.5rem) * 0.22);
+  border-top: 3px solid #fff;
+  border-right: 3px solid #fff;
+  border-radius: 1px;
+  transform: translate(-50%, -50%) rotate(var(--rc-prot));
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.7));
+  pointer-events: none;
+  animation: rc-pista-dir 1.2s ease-in-out infinite;
+}
+
+@keyframes rc-pista-dir {
+  50% {
+    translate: calc(var(--rc-pdx) * 4px) calc(var(--rc-pdy) * 4px);
+    opacity: 0.65;
+  }
+}
+
+/*
+ * El destí que s'assenyala amb una fitxa triada (o el dit que llisca): les fitxes de les combinacions que farà
+ * directament l'intercanvi, amb un marc discontinu (no és el motiu que ja esclata), i a dalt del destí «Doble! ×2».
+ */
+.remicrack-cel.previst > * {
+  outline: 2px dashed #a5f3fc;
+  outline-offset: 2px;
+  filter: brightness(1.12);
+}
+
+.remicrack-cel[data-previst] {
+  position: relative;
+}
+
+.remicrack-cel[data-previst]::after {
+  content: attr(data-previst);
+  position: absolute;
+  bottom: calc(100% - 0.2em);
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  padding: 0.1em 0.45em;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  font-size: clamp(0.65rem, calc(var(--rc-cel, 2.5rem) * 0.32), 0.9rem);
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
 /* L'intercanvi lliure: amb una fitxa triada, les que s'hi poden canviar porten un marc blanc. */
 .remicrack-cel.canviable > * {
   outline: 3px solid #fff;
@@ -12419,6 +12552,16 @@ button.amb-icona {
   .remicrack-cel.viable {
     animation: none;
     filter: brightness(1.05);
+  }
+
+  /* La pista automàtica, quieta: un anell suau i la fletxa fixa. */
+  .remicrack-cel.pista-auto > * {
+    animation: none;
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.75), 0 0 8px 2px rgb(253 224 71 / 0.5);
+  }
+
+  .remicrack-cel[data-pista-dir]::before {
+    animation: none;
   }
 }
 
@@ -14829,6 +14972,23 @@ h4.rcn-desada { margin: 0; }
 :root[data-rc-lleuger] .remicrack-cel.viable {
   animation: none;
   filter: brightness(1.05);
+}
+
+/* La pista automàtica: un anell quiet (sense ombra animada) i la fletxa fixa. */
+:root[data-rc-lleuger] .remicrack-cel.pista-auto > * {
+  animation: none;
+  outline: 2px solid rgb(253 224 71 / 0.85);
+  outline-offset: 1px;
+}
+
+:root[data-rc-lleuger] .remicrack-cel[data-pista-dir]::before {
+  animation: none;
+  filter: none;
+}
+
+/* El destí assenyalat: sense filtre de llum. */
+:root[data-rc-lleuger] .remicrack-cel.previst > * {
+  filter: none;
 }
 
 /* El cofre ple: es distingeix per un cercle de llum quiet. */

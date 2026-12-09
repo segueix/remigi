@@ -3,6 +3,7 @@ import { PRIZE_IDS, type Helps } from '../remicrack/desat';
 import type { ElementId } from '../remicrack/elements';
 import { chapterName, type Layout } from '../remicrack/nivells';
 import type { Rhythm } from '../remicrack/dificultat';
+import { starThresholds } from '../remicrack/remicrack';
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { ElementList } from './RemiCrackPeces';
 
@@ -42,8 +43,8 @@ interface Props {
 
 const fmt = (n: number) => n.toLocaleString('ca');
 
-/** Els tres llindars de les estrelles (vegeu `starsFor`): l'objectiu, 1,5 vegades i el doble. */
-const thresholds = (target: number) => [target, Math.round(target * 1.5), target * 2];
+/** Els tres llindars de les estrelles (`STAR_FACTORS`, els mateixos que fa servir el motor). */
+const thresholds = starThresholds;
 
 /** La forma del tauler en llums: les caselles actives s'encenen una rere l'altra en obrir. */
 function Forma({ layout }: { layout: Layout }) {

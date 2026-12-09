@@ -22,7 +22,6 @@ import {
   freeSwap,
   freeSwapTargets,
   comboTargets,
-  lineMultiplier,
   hammer,
   isActive,
   linked,
@@ -31,6 +30,13 @@ import {
   renewTiles,
   scoringMoves,
   starsFor,
+  STAR_FACTORS,
+  RULES_VERSION,
+  classifyMoves,
+  easyMove,
+  generatorStats,
+  previewSwap,
+  starThresholds,
   swapped,
   emptyCells,
   type Cell,
@@ -38,6 +44,7 @@ import {
   type ClearStep,
   type Grid,
   type Mask,
+  type MoveClasses,
   type MoveResult,
   type Piece,
   type Pos,
@@ -65,6 +72,8 @@ import {
   readOpenedChests,
   markChestOpened,
   readProgress,
+  readAutoHint,
+  saveAutoHint,
   readSeen,
   readStars,
   recordStars,
@@ -101,7 +110,26 @@ import { ELEMENT_SFX, playElements, setSoundOn, sfx, sfxMore, soundOn, stopAll }
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { useCloudContext, type CloudHandle } from '../cloud/useCloud';
 import { useRemiCrackSync } from '../cloud/useRemiCrackSync';
-import { useGridSwipe } from '../ui/useGridSwipe';
+import { cellFromTarget, useGridSwipe } from '../ui/useGridSwipe';
+import {
+  abandonRecord,
+  cell2,
+  clearHistory,
+  exportHistory,
+  flushHistory,
+  hasRecord,
+  historySize,
+  localStamp,
+  maskRows,
+  newRecordId,
+  packCells,
+  packGrid,
+  recordAction,
+  starInfo,
+  startRecord,
+  updateRecord,
+  type ActionRecord,
+} from '../remicrack/historial';
 import { preloadFirebase } from '../cloud/firebase';
 
 interface Props {
@@ -186,6 +214,20 @@ interface State {
   burst: boolean;
   /** Quan comença l'ona de l'estrella (ms des del començament del pas). */
   burstAt?: number;
+  /** La partida a l'historial local (`remicrack/historial.ts`). */
+  historyId?: string;
+  /** La llavor de l'atzar amb què es va generar el tauler. */
+  seed?: number;
+  /** El temps actiu de decisió des de la jugada anterior (ms): sense animacions, menús ni l'app amagada. */
+  activeMs: number;
+  /** La pista automàtica: la jugada fàcil i fins on s'ha mostrat (1, la fitxa batega; 2, també la direcció). */
+  autoHint: { move: [Pos, Pos]; stage: 1 | 2 } | null;
+  /** Cap on apunta el jugador amb una fitxa (el dit que llisca, el ratolí, el dit sobre la veïna): es mostra què farà l'intercanvi. */
+  aim: { from: Pos; to: Pos } | null;
+  /** Els taulers d'inici que el generador ha fet per a aquesta partida i quants no han arribat a les jugades senzilles. */
+  gen?: { taulers: number; taulersCurts: number };
+  /** Les peces noves que el generador portava fetes en començar (per comptar les d'aquesta partida). */
+  refillBase?: { refills: number; refillsShort: number };
 }
 
 /** Les fitxes especials de la franja de dalt: les que ajuden; per Nadal (fins a l'1 de gener), només la bombeta i l'estrella. */
@@ -213,8 +255,11 @@ const STAR_RING_MS = 190;
 const STAR_EXPLODE_MS = 900;
 /** Quant triguen a caure les peces noves. */
 const FALL_MS = 420;
-/** Els llindars de les estrelles, en vegades l'objectiu (com `starsFor`). */
-const STAR_FACTORS = [1, 1.5, 2] as const;
+/** La pista automàtica: als 10 s de decidir sense moure, una fitxa batega; 6 s després, també la direcció. */
+const AUTO_HINT_MS = 10_000;
+const AUTO_HINT_DIR_MS = 6_000;
+/** Cada quan es compta el temps de decisió. */
+const TICK_MS = 250;
 
 const key = ({ row, col }: Pos) => `${row},${col}`;
 const fmt = (n: number) => n.toLocaleString('ca');
@@ -234,8 +279,11 @@ function newGame(progress: Progress, level = progress.level): State {
   const replay = level < progress.level;
   // Repetir un nivell ja superat es fa amb la dificultat d'ara, sense els moviments de més dels intents fallats.
   const shape = seasonalLayout(level);
-  const rng = createRng(Math.floor(Math.random() * 2 ** 31));
+  const seed = Math.floor(Math.random() * 2 ** 31);
+  const rng = createRng(seed);
+  const before = { ...generatorStats };
   const { grid, cells, layout } = createLevelBoard(shape, rng);
+  const gen = { taulers: generatorStats.boards - before.boards, taulersCurts: generatorStats.boardsShort - before.boardsShort };
   const params = levelParams(progress.step, replay ? 0 : progress.fails, layout.family, level, layout.elements);
   return {
     phase: 'ready',
@@ -267,6 +315,11 @@ function newGame(progress: Progress, level = progress.level): State {
     restored: false,
     tool: null,
     burst: false,
+    seed,
+    gen,
+    activeMs: 0,
+    autoHint: null,
+    aim: null,
   };
 }
 
@@ -441,8 +494,14 @@ function Regles({ target, moves, numbers }: { target: number; moves: number; num
       </p>
       <p>
         Una <strong>jugada doble</strong>, que esborra dues línies o més alhora, multiplica els punts: ×2 amb dues
-        línies, ×3,5 amb tres. Quan tries una fitxa, les veïnes amb què combina porten un marc verd i, si la jugada és
-        doble, «×2».
+        línies, ×3,5 amb tres. Quan tries una fitxa, les veïnes amb què combina porten un marc verd i, si la jugada
+        multiplica, «×2». Si llisques el dit a poc a poc cap a una veïna (o hi passes el ratolí, o la prems), es marquen
+        les fitxes que combinaran directament i, si la jugada és doble, surt «Doble! ×2». Les reaccions en cadena que
+        vindran després no es poden saber i no es marquen.
+      </p>
+      <p>
+        Si fa estona que no trobes cap jugada, una fitxa batega suaument i, una mica després, mostra cap on moure-la: és
+        la <strong>pista automàtica</strong>, que no gasta res i es pot treure a Configuració.
       </p>
       <p>
         Els buits tallen el tauler: no s’hi pot moure res a través. Les peces cauen dins de cada tram i n’entren de noves
@@ -450,8 +509,8 @@ function Regles({ target, moves, numbers }: { target: number; moves: number; num
         multiplica els punts de cada pas (×1,5, ×2… fins a ×3).
       </p>
       <p>
-        En aquest nivell, les fitxes van de l’1 al {numbers}. Estrelles: ★ en arribar a {fmt(target)}, ★★ a{' '}
-        {fmt(Math.round(target * 1.5))} i ★★★ a {fmt(target * 2)}. El nivell s’acaba quan gastes els {moves} moviments,
+        En aquest nivell, les fitxes van de l’1 al {numbers}. Estrelles: ★ en arribar a {fmt(starThresholds(target)[0])}, ★★ a{' '}
+        {fmt(starThresholds(target)[1])} i ★★★ a {fmt(starThresholds(target)[2])}. El nivell s’acaba quan gastes els {moves} moviments,
         encara que ja hagis arribat a l’objectiu; només s’acaba abans si arribes a ★★★, i llavors cada moviment que et
         quedi suma {POINTS.spareMove}.
       </p>
@@ -462,6 +521,31 @@ function Regles({ target, moves, numbers }: { target: number; moves: number; num
 /** Com entren les peces noves en aquesta partida. */
 function spawnOf(c: State) {
   return { help: c.help, mask: c.layout.mask, numbers: c.layout.numbers, cells: c.cells, extras: spawnExtras(c.layout.elements), bulbs: dicedAsBulbs(c.layout.elements) };
+}
+
+/** Com queda la partida després d'una acció, per a l'historial: l'atzar, el tauler, els punts i els moviments. */
+function afterAction(c: State, grid: Grid, cells: Cells | undefined, score: number, movesLeft: number) {
+  const caselles = packCells(cells ?? c.cells);
+  return { rng: { ...c.rng }, tauler: packGrid(grid), ...(caselles ? { caselles } : {}), punts_total: score, moviments_queden: movesLeft };
+}
+
+/** Els punts d'una jugada per a l'historial: els del primer pas (la combinació directa) i els de les cascades. */
+function pointsOf(result: MoveResult) {
+  const first = result.steps[0];
+  const direct = first && first.chain <= 1 ? first.points : 0;
+  return {
+    directes: direct,
+    cascades: result.points - direct,
+    passos: result.steps.length,
+    linies: first?.lines.length ?? 0,
+    multiplicador: first?.multiplier ?? 1,
+  };
+}
+
+/** Cap on apunta la pista automàtica: de la fitxa que batega cap a la veïna (amb un portal, enlloc). */
+function hintDirection([a, b]: [Pos, Pos]): 'n' | 's' | 'e' | 'w' | undefined {
+  if (Math.abs(a.row - b.row) + Math.abs(a.col - b.col) !== 1) return undefined;
+  return b.row < a.row ? 'n' : b.row > a.row ? 's' : b.col > a.col ? 'e' : 'w';
 }
 
 /**
@@ -536,12 +620,62 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
    * o lliscar-la cap a la veïna. Amb una eina triada (martell, intercanvi), tot
    * és un toc. Les funcions es criden després de pintar, quan ja existeixen.
    */
-  const { handlers: swipeHandlers, cancel: cancelSwipe } = useGridSwipe({
+  const { handlers: swipeHandlers, cancel: cancelSwipe, pressing } = useGridSwipe({
     canStart: () => state.current.phase === 'playing',
     canSwipe: () => !state.current.tool,
     onSwipe: (a, b) => play(a, b),
     onTap: (pos) => tapCell(pos),
+    // El dit que llisca, abans d'arribar a fer la jugada: què farà l'intercanvi.
+    onAim: (from, to) => aimAt(to ? { from, to } : null),
+    onPress: (down) => {
+      const c = state.current;
+      // Amb el dit sobre el tauler, la pista automàtica s'amaga; el que s'assenyalava, en aixecar-lo, també.
+      if (!down && c.aim) aimAt(null);
+      else if (c.autoHint) render();
+    },
   });
+  /** La pista automàtica activada (es pot treure a «Com es juga»). */
+  const [autoHintOn, setAutoHintOn] = useState(readAutoHint);
+  const autoHintRef = useRef(autoHintOn);
+  autoHintRef.current = autoHintOn;
+  /** Hi ha alguna cosa damunt del tauler (l'ajuda, una explicació): el temps de decisió no corre. */
+  const blocking = useRef(false);
+  /** Les jugades del tauler, classificades: es calculen una vegada per tauler, quan el joc està quiet. */
+  const classesCache = useRef<{ grid: Grid; cells: Cells; classes: MoveClasses } | null>(null);
+  const classesOf = useCallback((c: State): MoveClasses => {
+    const hit = classesCache.current;
+    if (hit && hit.grid === c.grid && hit.cells === c.cells) return hit.classes;
+    const classes = classifyMoves(c.grid, c.layout.mask, c.cells);
+    classesCache.current = { grid: c.grid, cells: c.cells, classes };
+    return classes;
+  }, []);
+  const available = useCallback(
+    (c: State) => {
+      const k = classesOf(c);
+      return { totes: k.all.length, senzilles: k.simple.length, especials: k.special.length, dobles: k.doubles.length };
+    },
+    [classesOf],
+  );
+  /** El que es desa de cada acció: quan s'ha decidit i què hi havia a la vista. */
+  const decision = useCallback(
+    (c: State): Pick<ActionRecord, 'decisioMs' | 'pistaAuto' | 'pistaManual'> => ({
+      decisioMs: Math.round(c.activeMs),
+      pistaAuto: autoHintRef.current && !c.hint ? (c.autoHint?.stage ?? 0) : 0,
+      pistaManual: c.hint !== null,
+    }),
+    [],
+  );
+  /** Cap on apunta el jugador: només es torna a pintar si canvia. */
+  const aimAt = useCallback(
+    (aim: { from: Pos; to: Pos } | null) => {
+      const c = state.current;
+      const same = aim && c.aim && key(aim.from) === key(c.aim.from) && key(aim.to) === key(c.aim.to);
+      if (same || (!aim && !c.aim)) return;
+      c.aim = aim && c.phase === 'playing' && !c.tool ? aim : null;
+      render();
+    },
+    [render, state],
+  );
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */
   const pending = useRef<{ grid: Grid; cells: Cells; score: number; movesLeft: number; stats: GameStats } | null>(null);
   const s = state.current;
@@ -582,7 +716,46 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       family: c.layout.family,
       name: c.layout.name,
       version: c.layout.version,
+      ...(c.historyId ? { historyId: c.historyId } : {}),
     });
+  }, []);
+
+  /**
+   * La partida entra a l'historial local: el tauler i l'atzar de l'inici, les
+   * versions i els paràmetres. Una partida desada d'abans de l'historial hi
+   * entra en reprendre-la, des d'aquell moment (`represa`).
+   */
+  const startHistory = useCallback((c: State, represa = false) => {
+    const now = new Date();
+    const p = readProgress();
+    const id = newRecordId(now, c.seed ?? c.rng.s);
+    startRecord({
+      id,
+      inici: localStamp(now),
+      ...(represa ? { represa: true } : {}),
+      nivell: c.level,
+      forma: c.layout.family ?? 'antiga',
+      nom: c.layout.name,
+      elements: [...c.layout.elements],
+      grau: p.step,
+      fallades: c.level < p.level ? 0 : p.fails,
+      ritme: c.rhythm,
+      parametres: { objectiu: c.target, moviments: c.moves, ajuda: c.help, pistes: c.levelHints },
+      estrelles: starInfo(starThresholds(c.target)),
+      assistencia: autoHintRef.current,
+      tauler: {
+        grid: packGrid(c.grid),
+        ...(packCells(c.cells) ? { cells: packCells(c.cells) } : {}),
+        rng: { ...c.rng },
+        ...(c.seed !== undefined && !represa ? { llavor: c.seed } : {}),
+        mask: maskRows(c.layout.mask),
+        numbers: c.layout.numbers,
+      },
+      ...(c.gen && !represa ? { generador: { ...c.gen, recarregues: 0, recarreguesCurtes: 0 } } : {}),
+      versio: { generador: c.layout.version ?? GENERATOR_VERSION, regles: RULES_VERSION },
+    });
+    c.historyId = id;
+    c.refillBase = { refills: generatorStats.refills, refillsShort: generatorStats.refillsShort };
   }, []);
 
   /** S'ha acabat el nivell: guanyat (punts per moviments que sobren) o perdut. */
@@ -595,6 +768,27 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     c.phase = won ? 'won' : 'lost';
     c.selected = null;
     c.hint = null;
+    c.autoHint = null;
+    c.aim = null;
+    updateRecord(c.historyId ?? null, (g) => {
+      g.estat = won ? 'guanyada' : 'perduda';
+      g.final = localStamp(new Date());
+      g.resultat = {
+        punts: c.score,
+        estrelles: won ? starsFor(c.score, c.target) : 0,
+        movimentsUsats: g.accions.filter((a) => a.tipus === 'jugada').length,
+        movimentsSobrants: c.movesLeft,
+        bonus: c.bonus,
+      };
+      if (c.refillBase) {
+        g.generador = {
+          taulers: g.generador?.taulers ?? 0,
+          taulersCurts: g.generador?.taulersCurts ?? 0,
+          recarregues: generatorStats.refills - c.refillBase.refills,
+          recarreguesCurtes: generatorStats.refillsShort - c.refillBase.refillsShort,
+        };
+      }
+    });
     if (won) {
       sfx.bonus(c.movesLeft);
       sfx.win(starsFor(c.score, c.target));
@@ -645,6 +839,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       c.tool = null;
       c.selected = null;
       c.hint = null;
+      // Una jugada (o una ajuda sobre el tauler): el temps de decisió i la pista automàtica tornen a començar.
+      c.activeMs = 0;
+      c.autoHint = null;
+      c.aim = null;
       c.phase = 'animating';
       c.stats = { ...c.stats, bestMove: Math.max(c.stats.bestMove, result.points) };
       pending.current = {
@@ -792,7 +990,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         c.phase = 'playing';
         if (c.movesLeft <= 0) finish(c.score >= c.target);
         // Amb les 3 estrelles ja no hi ha res més a guanyar: s'acaba sol i els moviments que queden sumen.
-        else if (c.score >= c.target * STAR_FACTORS[2]) finish(true);
+        else if (starsFor(c.score, c.target) === 3) finish(true);
         else {
           if (c.movesLeft <= 3) sfxMore.alerta(c.movesLeft);
           persist();
@@ -811,8 +1009,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       const mask = c.layout.mask;
       const kind = moveKind(c.grid, a, b, mask, c.cells);
       if (kind === 'invalid') {
-        if (isActive(mask, b) && c.grid[b.row]?.[b.col]) refuse(a, b);
-        else {
+        if (isActive(mask, b) && c.grid[b.row]?.[b.col]) {
+          recordAction(c.historyId ?? null, { tipus: 'invalida', a: cell2(a), b: cell2(b), ...decision(c) });
+          refuse(a, b);
+        } else {
           c.selected = null;
           render();
         }
@@ -820,14 +1020,28 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       }
       // Ajuda discreta: a mitja partida, si vas per sota del ritme, les peces noves encaixen una mica més.
       const used = c.moves - c.movesLeft;
+      const helpBefore = c.help;
       if (used >= c.moves / 2 && c.score < ((c.target * used) / c.moves) * 0.8) c.help = Math.min(0.45, c.help + 0.05);
       const pa = c.grid[a.row]![a.col]!;
       const pb = c.grid[b.row]![b.col]!;
+      const seen = decision(c);
+      const disponibles = available(c);
       const result = playMove(c.grid, a, b, c.rng, spawnOf(c));
       c.movesLeft -= 1;
+      recordAction(c.historyId ?? null, {
+        tipus: 'jugada',
+        a: cell2(a),
+        b: cell2(b),
+        ...seen,
+        disponibles,
+        punts: pointsOf(result),
+        ...(result.moves ? { movimentsDelta: result.moves } : {}),
+        ...(c.help !== helpBefore ? { ajuda: { abans: helpBefore, despres: c.help } } : {}),
+        ...afterAction(c, result.grid, result.cells, c.score + result.points, Math.max(0, c.movesLeft + result.moves)),
+      });
       animate(result, { a, b, kind, pa, pb, grid: kind === 'dice' ? c.grid : swapped(c.grid, a, b) });
     },
-    [render, refuse, animate],
+    [render, refuse, animate, decision, available],
   );
 
   /** Prepara un nivell (per defecte, el que toca): la seva forma, amb una distribució nova de peces. */
@@ -838,6 +1052,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       cancelSwipe();
       clearGame();
       setHelp(false);
+      // La que es deixa a mitges queda abandonada a l'historial (una d'acabada no canvia).
+      abandonRecord(state.current.historyId ?? null);
       const p = readProgress();
       state.current = newGame(p, level ?? p.level);
       render();
@@ -849,6 +1065,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const startOver = useCallback(() => {
     resetAll();
     setSound(soundOn());
+    setAutoHintOn(readAutoHint());
     setConfirmReset(false);
     setProgress(readProgress());
     setLevelStars({});
@@ -908,19 +1125,28 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     const c = state.current;
     if (c.phase !== 'ready') return;
     c.phase = 'playing';
+    c.activeMs = 0;
+    startHistory(c);
     sfx.start();
     if (c.layout.intro) sfxMore.novetat();
     else if (c.layout.slot === 0 && c.layout.level > 1) sfxMore.tema();
     persist();
     render();
-  }, [render, persist]);
+  }, [render, persist, startHistory]);
 
   const resume = useCallback(() => {
-    state.current.phase = 'playing';
-    state.current.restored = false;
+    const c = state.current;
+    c.phase = 'playing';
+    c.restored = false;
+    c.activeMs = 0;
+    c.autoHint = null;
+    if (!hasRecord(c.historyId ?? null)) {
+      startHistory(c, true);
+      persist();
+    }
     sfx.start();
     render();
-  }, [render]);
+  }, [render, persist, startHistory]);
 
   const playPreview = () => {
     if (!preview) return;
@@ -935,6 +1161,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       pending.current = null;
       cancelSwipe();
       clearGame();
+      abandonRecord(state.current.historyId ?? null);
       state.current = preview;
     }
     setCelebrate(null);
@@ -958,7 +1185,9 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     if (c.phase !== 'playing' || c.hint || c.hintsLeft + readHelps().pista <= 0) return;
     const moves = scoringMoves(c.grid, c.layout.mask, c.cells);
     if (!moves.length) return;
-    c.hint = moves[Math.floor(Math.random() * moves.length)]!;
+    const hint = moves[Math.floor(Math.random() * moves.length)]!;
+    recordAction(c.historyId ?? null, { tipus: 'pista', a: cell2(hint[0]), b: cell2(hint[1]), ...decision(c) });
+    c.hint = hint;
     if (c.hintsLeft > 0) c.hintsLeft -= 1;
     else setHelps(spendHelp('pista'));
     sfx.hint();
@@ -983,6 +1212,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     if (id === 'moviments') {
       setHelps(spendHelp(id));
       c.movesLeft += EXTRA_MOVES;
+      recordAction(c.historyId ?? null, { tipus: 'moviments', ...decision(c), movimentsDelta: EXTRA_MOVES, moviments_queden: c.movesLeft });
       c.banner = `+${EXTRA_MOVES} moviments`;
       sfxMore.ajuda();
       persist();
@@ -1001,8 +1231,12 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         return;
       }
       setHelps(spendHelp(id));
+      recordAction(c.historyId ?? null, { tipus: 'noves', ...decision(c), ...afterAction(c, next, c.cells, c.score, c.movesLeft) });
       c.grid = next;
       c.hint = null;
+      // Un tauler nou: el temps de decisió i la pista automàtica tornen a començar.
+      c.activeMs = 0;
+      c.autoHint = null;
       c.selected = null;
       c.tool = null;
       c.banner = 'Fitxes noves';
@@ -1032,7 +1266,16 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       }
       setHelps(spendHelp('martell'));
       sfxMore.ajuda();
-      animate(hammer(c.grid, pos, c.rng, spawnOf(c)), null);
+      const seen = decision(c);
+      const result = hammer(c.grid, pos, c.rng, spawnOf(c));
+      recordAction(c.historyId ?? null, {
+        tipus: 'martell',
+        a: cell2(pos),
+        ...seen,
+        punts: pointsOf(result),
+        ...afterAction(c, result.grid, result.cells, c.score + result.points, Math.max(0, c.movesLeft + result.moves)),
+      });
+      animate(result, null);
       return;
     }
     const sel = c.selected;
@@ -1065,6 +1308,13 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     grid[pos.row]![pos.col] = pa;
     setHelps(spendHelp('canvi'));
     sfxMore.ajuda();
+    recordAction(c.historyId ?? null, {
+      tipus: 'canvi',
+      a: cell2(sel),
+      b: cell2(pos),
+      ...decision(c),
+      ...afterAction(c, result.grid, result.cells, c.score + result.points, Math.max(0, c.movesLeft + result.moves)),
+    });
     animate(result, { a: sel, b: pos, kind: 'lliure', pa, pb, grid });
   };
 
@@ -1125,13 +1375,74 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     };
   }, [playing]);
 
+  /*
+   * El temps de decisió: només corre amb el tauler quiet i a punt per jugar
+   * (sense animacions, sense eina triada, sense res obert al damunt, amb
+   * l'app visible i sense el dit sobre el tauler). Als 10 s sense moure, la
+   * pista automàtica fa bategar una fitxa d'una jugada fàcil; 6 s després,
+   * també mostra cap on s'ha de moure. No gasta pistes ni moviments.
+   */
+  useEffect(() => {
+    if (view !== 'joc') return;
+    let last = performance.now();
+    const tick = setInterval(() => {
+      const now = performance.now();
+      const dt = Math.min(1000, now - last);
+      last = now;
+      const c = state.current;
+      if (c.phase !== 'playing' || c.tool || blocking.current || document.visibilityState !== 'visible' || pressing()) return;
+      c.activeMs += dt;
+      // Amb el joc quiet, les jugades del tauler es classifiquen d'avançada (per a l'historial i la pista).
+      classesOf(c);
+      if (!autoHintRef.current || c.hint) return;
+      const stage = c.activeMs >= AUTO_HINT_MS + AUTO_HINT_DIR_MS ? 2 : c.activeMs >= AUTO_HINT_MS ? 1 : 0;
+      if (stage === 0 || stage <= (c.autoHint?.stage ?? 0)) return;
+      const move = c.autoHint?.move ?? easyMove(c.grid, c.layout.mask, c.cells);
+      if (!move) return;
+      c.autoHint = { move, stage };
+      recordAction(c.historyId ?? null, { tipus: 'pista-auto', fase: stage, a: cell2(move[0]), b: cell2(move[1]), decisioMs: Math.round(c.activeMs) });
+      render();
+    }, TICK_MS);
+    return () => clearInterval(tick);
+  }, [view, render, pressing, classesOf, state]);
+
+  const toggleAutoHint = () => {
+    const on = !autoHintOn;
+    saveAutoHint(on);
+    setAutoHintOn(on);
+    const c = state.current;
+    if (!on) c.autoHint = null;
+    // Si es canvia a mitja partida, queda anotat (per separar-ho en analitzar).
+    updateRecord(c.historyId ?? null, (g) => {
+      if (g.estat === 'en-curs' && g.assistencia !== on) g.assistenciaCanviada = true;
+    });
+  };
+  const [historyCount, setHistoryCount] = useState<number | null>(null);
+  const [confirmClearHistory, setConfirmClearHistory] = useState(false);
+  /** Descarrega l'historial de partides (un JSON; no s'envia enlloc). */
+  const downloadHistory = () => {
+    flushHistory();
+    const blob = new Blob([exportHistory()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `remicrack-historial-${localStamp(new Date()).slice(0, 10).replace(/-/g, '')}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+
   /* Mentre es juga, i a la pantalla final, una publicació nova no recarrega la pàgina. */
   const inGame = view === 'joc' && s.phase !== 'ready';
   useEffect(() => (inGame ? holdUpdates() : undefined), [inGame]);
 
   /* En amagar la pàgina o sortir, es desa la partida; res no queda corrent ni sonant. */
   useEffect(() => {
-    const onHide = () => persist();
+    const onHide = () => {
+      persist();
+      flushHistory();
+    };
     window.addEventListener('pagehide', onHide);
     document.addEventListener('visibilitychange', onHide);
     return () => {
@@ -1174,18 +1485,34 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     () =>
       new Set(
         s.phase === 'playing' && !s.tool
-          ? scoringMoves(s.grid, mask, s.cells)
-              .filter(([a, b]) => moveKind(s.grid, a, b, mask, s.cells) === 'match')
+          ? classesOf(s)
+              .all.filter(([a, b]) => moveKind(s.grid, a, b, mask, s.cells) === 'match')
               .flatMap(([a, b]) => [key(a), key(b)])
           : [],
       ),
-    [s.phase, s.tool, s.grid, s.cells, mask],
+    [s.phase, s.tool, s.grid, s.cells, mask, classesOf],
   );
-  /** Sense eina i amb una fitxa triada: les veïnes que hi combinen, i quantes línies fa cada jugada (les dobles porten «×2»). */
-  const comboLinesAt = new Map(
-    !s.tool && s.selected && s.phase === 'playing' ? comboTargets(s.grid, s.selected, mask, s.cells).map(({ pos, lines }) => [key(pos), lines] as const) : [],
+  /** Sense eina i amb una fitxa triada: les veïnes que hi combinen, i el multiplicador real del primer pas (les dobles porten «×2»). */
+  const comboAt = new Map(
+    !s.tool && s.selected && s.phase === 'playing'
+      ? comboTargets(s.grid, s.selected, mask, s.cells).map(({ pos, lines, multiplier }) => [key(pos), { lines, multiplier }] as const)
+      : [],
   );
-  const maxScore = s.target * STAR_FACTORS[2];
+  /**
+   * El jugador apunta a un destí (llisca el dit, passa el ratolí o prem la
+   * veïna): les fitxes de les combinacions que farà directament aquell
+   * intercanvi, i a la de destí, «Doble! ×2» si n'esborra dues o més. Les
+   * cascades que vindran després no es coneixen i no es mostren.
+   */
+  const aimed = s.aim && s.phase === 'playing' && !s.tool ? previewSwap(s.grid, s.aim.from, s.aim.to, mask, s.cells) : null;
+  const aimedKeys = new Set(aimed ? aimed.matched.map(key) : []);
+  const aimedTo = aimed && s.aim ? key(s.aim.to) : null;
+  const aimedLabel = aimed ? (aimed.lines >= 2 ? `Doble! ×${fmtMult(aimed.multiplier)}` : aimed.multiplier > 1 ? `×${fmtMult(aimed.multiplier)}` : null) : null;
+  /** La pista automàtica que es veu: no amb una pista demanada, ni amb una eina, ni amb el dit sobre el tauler. */
+  const autoShown = autoHintOn && s.autoHint && !s.hint && s.phase === 'playing' && !s.tool && !pressing() ? s.autoHint : null;
+  const autoKey = autoShown ? key(autoShown.move[0]) : null;
+  const autoDir = autoShown?.stage === 2 ? hintDirection(autoShown.move) : undefined;
+  const maxScore = starThresholds(s.target)[2];
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
   const stars = starsFor(s.score, s.target);
   const title = `Nivell ${s.level} · ${s.layout.name}`;
@@ -1197,6 +1524,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   /** La presentació que toca: el primer element del nivell que encara no s'ha presentat. */
   const introId = s.phase === 'ready' ? (s.layout.elements.find((id) => !seen.has(id)) ?? null) : null;
   const introLeft = s.phase === 'ready' ? s.layout.elements.filter((id) => !seen.has(id)).length : 0;
+  // Amb l'ajuda, una explicació o el camí al davant, el temps de decisió no corre.
+  blocking.current = view !== 'joc' || help || card !== null || introId !== null || preview !== null;
   const closeIntro = () => {
     if (!introId) return;
     markSeen([introId]);
@@ -1359,7 +1688,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 )}
               </span>
             </div>
-            {/* Una sola barra fins a les 3 estrelles (el doble de l'objectiu), amb cada estrella al seu llindar real. */}
+            {/* Una sola barra fins a les 3 estrelles (`STAR_FACTORS`), amb cada estrella al seu llindar real. */}
             <div
               className="remicrack-barra"
               role="meter"
@@ -1370,7 +1699,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             >
               <span className="rc-barra-ple" style={{ width: `${progressPct}%` }} />
               {STAR_FACTORS.map((f, i) => {
-                const value = Math.round(s.target * f);
+                const value = starThresholds(s.target)[i]!;
                 return (
                   <span
                     key={f}
@@ -1385,7 +1714,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             </div>
             <span className="rc-llindars">
               {STAR_FACTORS.map((f, i) => {
-                const value = Math.round(s.target * f);
+                const value = starThresholds(s.target)[i]!;
                 return (
                   <span key={f} className={s.score >= value ? 'assolit' : undefined} style={{ left: `${(f / STAR_FACTORS[2]) * 100}%` }}>
                     <span className="rc-amagat">{'★'.repeat(i + 1)} </span>
@@ -1410,6 +1739,24 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             role="grid"
             aria-label={`Tauler: ${s.layout.name}`}
             {...swipeHandlers}
+            onPointerDown={(e) => {
+              swipeHandlers.onPointerDown(e);
+              // Amb una fitxa triada, prémer la veïna mostra què farà l'intercanvi fins que s'aixeca el dit.
+              const c = state.current;
+              const pos = cellFromTarget(e.target);
+              if (c.selected && pos && pressing() && linked(c.selected, pos, c.cells)) aimAt({ from: c.selected, to: pos });
+            }}
+            onPointerMove={(e) => {
+              swipeHandlers.onPointerMove(e);
+              // El ratolí, sense prémer, per damunt d'una veïna de la fitxa triada.
+              if (e.pointerType !== 'mouse' || pressing()) return;
+              const c = state.current;
+              const pos = cellFromTarget(e.target);
+              aimAt(c.selected && pos && linked(c.selected, pos, c.cells) ? { from: c.selected, to: pos } : null);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === 'mouse' && !pressing()) aimAt(null);
+            }}
           >
             {s.grid.slice(0, size).map((row, r) =>
               row.slice(0, size).map((piece, c) => {
@@ -1424,8 +1771,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   sel && 'triada',
                   delay !== undefined && 'esclata',
                   hintKeys.has(k) && 'pista',
+                  k === autoKey && 'pista-auto',
                   swapKeys.has(k) && 'canviable',
-                  comboLinesAt.has(k) && 'combina',
+                  comboAt.has(k) && 'combina',
+                  aimedKeys.has(k) && 'previst',
                   viableKeys.has(k) && 'viable',
                   piece && s.fresh.has(piece.id) && 'nova',
                   s.motiu.has(k) && 'motiu',
@@ -1449,7 +1798,11 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                     role="gridcell"
                     aria-label={label(piece, s.cells[r]![c])}
                     aria-selected={sel}
-                    data-doble={(comboLinesAt.get(k) ?? 0) >= 2 ? `×${fmtMult(lineMultiplier(comboLinesAt.get(k)!))}` : undefined}
+                    data-doble={
+                      k !== aimedTo && (comboAt.get(k)?.multiplier ?? 1) > 1 ? `×${fmtMult(comboAt.get(k)!.multiplier)}` : undefined
+                    }
+                    data-previst={k === aimedTo && aimedLabel ? aimedLabel : undefined}
+                    data-pista-dir={k === autoKey ? autoDir : undefined}
                   >
                     {/* El dau que roda en 3D; en mode lleuger, només llisca. */}
                     {piece &&
@@ -1707,6 +2060,55 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                     />
                   </>
                 )}
+                <h4>Configuració</h4>
+                <label className="rc-opcio">
+                  <input type="checkbox" checked={autoHintOn} onChange={toggleAutoHint} />
+                  <span>
+                    <strong>Pista automàtica</strong>: si passen 10 segons sense cap jugada, una fitxa d’una jugada fàcil batega
+                    suaument; 6 segons després, també mostra cap on moure-la. No gasta pistes ni moviments, ni treu estrelles.
+                  </span>
+                </label>
+                <details
+                  className="rc-diagnostic"
+                  onToggle={(e) => {
+                    if (e.currentTarget.open) setHistoryCount(historySize());
+                    else setConfirmClearHistory(false);
+                  }}
+                >
+                  <summary>Diagnòstic</summary>
+                  <p className="small">
+                    Les darreres 50 partides es guarden només en aquest aparell, sense dades personals, i no s’envien enlloc:
+                    serveixen per estudiar com es juga i millorar el joc.
+                    {historyCount !== null && ` Ara n’hi ha ${historyCount === 1 ? '1' : historyCount}.`}
+                  </p>
+                  <div className="row rc-diagnostic-botons">
+                    <button type="button" className="rc-zero-boto" onClick={downloadHistory} disabled={historyCount === 0}>
+                      Descarrega historial de partides
+                    </button>
+                    {confirmClearHistory ? (
+                      <>
+                        <button
+                          type="button"
+                          className="rc-boto-perill"
+                          onClick={() => {
+                            clearHistory();
+                            setHistoryCount(0);
+                            setConfirmClearHistory(false);
+                          }}
+                        >
+                          Sí, esborra’l
+                        </button>
+                        <button type="button" className="secondary" onClick={() => setConfirmClearHistory(false)}>
+                          No
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className="rc-zero-boto" onClick={() => setConfirmClearHistory(true)} disabled={historyCount === 0}>
+                        Esborra l’historial
+                      </button>
+                    )}
+                  </div>
+                </details>
                 {cloud && <CompteNuvol cloud={cloud} />}
                 <button type="button" className="rc-boto-gran" onClick={() => setHelp(false)}>
                   Entesos

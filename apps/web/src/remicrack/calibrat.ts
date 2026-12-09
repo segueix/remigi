@@ -15,21 +15,21 @@ export const CALIBRAT: {
   targetEffect: Readonly<Record<string, number>>;
 } = {
   botMean: [
-    [0, 19700],
-    [0.05, 20200],
-    [0.1, 20800],
-    [0.15, 22400],
+    [0, 20100],
+    [0.05, 20100],
+    [0.1, 21000],
+    [0.15, 22000],
   ],
   familyFactor: {
     quadrat: 1.05,
     octagon: 1,
     cercle: 0.85,
-    piramide: 0.7,
+    piramide: 0.75,
     rectangle: 0.8,
     rombe: 0.7,
     creu: 0.8,
     copa: 0.8,
-    marc: 0.75,
+    marc: 0.7,
     pont: 0.85,
     embut: 0.8,
     arc: 0.9,

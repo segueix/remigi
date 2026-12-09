@@ -73,13 +73,39 @@ i també per les línies). Ara depèn més de l'habilitat:
   vegades els punts del de l'atzar (amb l'1–4, 1,65). Després de cada
   moviment queden unes 25 jugades al quadrat, 17 a l'embut i 11 a l'escala.
 - **Es veu què combina**: en triar una fitxa, les veïnes amb què fa una
-  combinació porten un marc verd i, si la jugada és doble, l'insígnia
-  «×2» (o «×3,5»…) (`comboTargets`). La cadena no es mostra: cal veure-la.
+  combinació porten un marc verd i, si la jugada multiplica, l'insígnia
+  «×2» (o «×3,5»…) amb el multiplicador real del primer pas, el mateix que
+  farà servir el motor (també la casella daurada i la fitxa ×2)
+  (`comboTargets`, `previewSwap`). La cadena no es mostra: cal veure-la.
+- **Previsualització del destí**: amb una fitxa triada, en assenyalar una
+  veïna (lliscant el dit a poc a poc, passant-hi el ratolí o prement-la), les
+  fitxes de les combinacions que farà directament l'intercanvi porten un marc
+  discontinu blau clar i, a dalt del destí, «Doble! ×2» si n'esborra dues o
+  més (o «×2» si multiplica per una casella daurada). És el primer pas: les
+  cascades que vindran després no es coneixen i no es marquen. Fa servir el
+  mateix càlcul que el motor (`previewSwap`, amb una prova que ho comprova).
+- **Jugades senzilles** (desembre del 2026, `classifyMoves`): les jugades es
+  classifiquen en *senzilles* (dues fitxes normals veïnes, sense especials ni
+  coses tapades, que fan un trio o una escala de fitxes normals), *especials*
+  (daus, comodins, bombetes, portals…) i *dobles* (dues línies o més d'entrada).
+  El generador vol, a l'inici i després de cada jugada (només sorteja les
+  peces noves abans que es vegin), **com a mínim 2 jugades senzilles** a
+  zones diferents (a 3 caselles o més: `spreadOut`), per damunt de les
+  jugades i les dobles (`SIMPLE_GOAL`, `simpleLevel`). Amb els mateixos
+  límits d'intents; si no hi arriba (formes estretes o plenes d'obstacles),
+  es queda la millor tirada i ho compta (`generatorStats`), i l'historial de
+  partides ho desa.
 - **Una llum subliminal**: mentre el tauler és quiet, les fitxes de totes
   les jugades que combinen brillen una mica més que les altres (una
   respiració lenta de 6 s, entre un 3 % i un 7 % més de llum). No es veu com
   una pista, però l'ull hi va. En mode lleuger i amb menys moviment, la
   mateixa llum (+5 %), quieta.
+- Amb les jugades senzilles (simulació de 22 nivells reals × 3 graus × 3
+  jugadors automàtics, 8 partides cadascun, mateixes llavors abans i
+  després): els moments de decidir **sense cap jugada senzilla** passen de
+  l'0,7–1,4 % a cap; amb només una, del 2–3 % a l'0,1–1 %; amb dues a zones
+  diferents, del 91–95 % al 99–100 %. Generar un tauler triga uns 5 ms més
+  (~40 ms) i cada jugada, ~0,5 ms més (~10 ms amb el jugador automàtic).
 - Mesurat en 600 taulers dels nivells 1–60: a l'inici, 12,2 jugades de
   mitjana (mínim 8) i 2,2 dobles (abans 9,8 jugades, el 31 % dels taulers
   amb 6 o menys, i 0,7 dobles: només el 40 % en tenia alguna). Després de
@@ -203,10 +229,14 @@ Cada nivell: un objectiu de punts en 20 moviments (l'objectiu del grau per
 el factor de la família). **Arribar a l'objectiu no
 acaba el nivell**: es continuen jugant els moviments, sense cap pregunta, per
 a més estrelles. El nivell s'acaba quan es gasten tots els moviments, o abans
-si s'arriba a les 3 estrelles (el doble de l'objectiu): llavors cada moviment
+si s'arriba a les 3 estrelles (×1,6 l'objectiu): llavors cada moviment
 que queda suma 100. Abans el nivell s'acabava de cop en arribar a l'objectiu,
-i no s'entenia per què. Estrelles: 1 a l'objectiu, 2 a
-1,5 vegades, 3 al doble. **Sense cap estrella no es passa de nivell**: cal
+i no s'entenia per què. Estrelles: 1 a l'objectiu (100 %), 2 al 125 % i 3 al
+160 % (`STAR_FACTORS`, `starThresholds`: el motor, la barra, els textos, la
+finestra del nivell, la pantalla final, el calibratge i les simulacions fan
+servir aquests mateixos factors). Fins al desembre del 2026 eren el 150 % i
+el 200 %; les estrelles ja guanyades es conserven (es desa la millor) i
+l'objectiu no ha canviat. **Sense cap estrella no es passa de nivell**: cal
 tornar-lo a jugar (`afterLevel` no avança si no hi ha almenys una estrella). Cada partida genera un tauler nou a l'atzar (sense
 combinacions fetes i amb jugades).
 
@@ -217,11 +247,17 @@ les peces noves (la probabilitat que una peça nova s'assembli a una veïna) i,
 al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
 75–80 % de les vegades i sempre tingui ganes de fer el nivell següent:
 
-- **Guanyar** puja el grau segons les estrelles: ★ +0,6, ★★ +1, ★★★ +1,4.
-  **Perdre** el baixa 1,4.
-- **Ritme de les darreres 5 partides** (a partir de 4): si n'has guanyat més
-  del 85 %, cada victòria puja 0,4 més; si menys del 60 %, cada derrota baixa
-  0,4 més.
+- **Guanyar** puja el grau segons les estrelles: ★ +0,5, ★★ +0,6, ★★★ +0,7
+  (`STEP_UP`). **Perdre** el baixa 1,4.
+- **La tendència pesa més que una partida** (desembre del 2026): amb les
+  darreres 5 partides (a partir de 4), si n'has guanyat més del 85 %, cada
+  victòria puja a més 0,15 per la mitjana d'estrelles d'aquestes partides
+  (`TREND_STEP`): una partida excepcional sola puja com a molt 0,7, i el que
+  fa pujar més és jugar bé de manera seguida. Si n'has guanyat menys del
+  60 %, cada derrota baixa 0,4 més. Abans, ★★★ pujava 1,4 + 0,4. Amb les
+  estrelles més fàcils, el grau puja **més a poc a poc** que abans (simulació
+  de 40 nivells amb 6 llavors: el jugador automàtic «senzill» arriba al
+  grau ~34 a la partida 40, abans ~44; salt mitjà 0,97, abans 1,26).
 - **Dents de serra**: de cada sis nivells, el cinquè és difícil (objectiu
   ×1,1, «Nivell difícil» amb una flama a l'entrada) i el sisè, de descans (×0,85,
   «Nivell de descans», amb una fulla).
@@ -546,7 +582,7 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   pont» amb les deu posicions del capítol i el seu nom, ? (l'ajuda, amb
   l'explicació llarga de les regles) i el so. Sota, els moviments que queden
   (vermells i bategant quan en queden 3 o menys) i els punts amb una sola barra
-  fins a ★★★, amb cada estrella al seu llindar real (50 %, 75 % i 100 % de la
+  fins a ★★★, amb cada estrella al seu llindar real (62,5 %, 78 % i 100 % de la
   barra) i el valor a sota. A 360 px d'amplada es veuen alhora el tauler
   sencer, els moviments i l'objectiu.
 - A dalt de tot, una **franja amb tots els tipus de fitxes especials** (els
@@ -584,6 +620,19 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 - **El tauler respira**: cada peça té una brillantor molt suau que puja i baixa
   (4,2 s, només l'opacitat d'una capa), en una onada en diagonal. No ho fa amb
   «reduir el moviment».
+- **Pista automàtica** (desembre del 2026): després de **10 s de decisió**
+  sense cap jugada, una fitxa d'una jugada fàcil batega suaument (més lent i
+  més fluix que la pista demanada); **6 s després**, una fletxa petita a la
+  vora mostra cap a on moure-la. La jugada és la més fàcil d'entendre
+  (`easyMove`): una de senzilla d'una sola línia; si no n'hi ha, una entre
+  veïnes; els portals i les especials, al final. El temps només corre amb el
+  tauler quiet i a punt (sense animacions, eina triada, ajuda, explicacions,
+  ni l'app amagada) i mai amb el dit sobre el tauler, que també l'amaga. Es
+  reinicia a cada jugada (i amb «Fitxes noves»), no en triar fitxes ni amb
+  els intents que no valen. No gasta pistes ni moviments ni treu estrelles,
+  i es desactiva a «Com es juga» › Configuració
+  (`remigi:remicrack:pista-auto` = `no`). Amb una pista demanada a la vista,
+  no surt.
 - **Pistes**: el joc no en dona mai sol. El botó «Pista» marca una jugada
   que combina; n'hi ha 2 per nivell als graus 0–3, 1 als graus 4–7 i cap a
   partir del grau 8 (`hintsFor`). Les que queden es
@@ -608,9 +657,9 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   mateix ritme (cada 0,5 s): 1 s en el primer pas i 2 s en cada pas de
   **reacció en cadena**, amb el rètol «Reacció en cadena: pas N, punts ×M». Després el raig
   recorre la línia i les peces esclaten; els daus fan una explosió més gran.
-- **Estrelles**: la barra va fins a les 3 estrelles (el doble de
-  l'objectiu), amb una marca a cada llindar i els valors a sota (★ objectiu,
-  ★★ 1,5 vegades, ★★★ el doble), marcats quan s'assoleixen. Una línia
+- **Estrelles**: la barra va fins a les 3 estrelles (×1,6 l'objectiu), amb
+  una marca a cada llindar i els valors a sota (★ objectiu, ★★ ×1,25, ★★★
+  ×1,6), marcats quan s'assoleixen. Una línia
   explica quan s'acaba el nivell i què val cada moviment que quedi. En
   acabar, el desglossament: punts de les jugades, moviments sobrants × 100,
   total, i què ha faltat per a cada estrella.
@@ -620,7 +669,7 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   «↻ Torna a jugar». Cap altra informació: els punts i les dades són a la
   barra i a «Dades».
 - **Començar de zero**, a l'ajuda: amb confirmació, esborra el nivell, la
-  dificultat, el rècord, la partida i la preferència de so.
+  dificultat, el rècord, la partida i les preferències de so i de pista automàtica (l'historial de partides, no).
 - **So** (`remicrack/so.ts`, sintetitzat amb Web Audio, es pot apagar amb el
   botó de l'altaveu): triar, intercanviar, rodar el dau, xoc de daus, jugada
   no vàlida, cada parpelleig del motiu (més agut com més llarga la cadena),
@@ -766,7 +815,7 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
   nom de la forma i, si toca, el ritme del nivell.
 - Un tauler fosc amb la forma (les caselles s'encenen una rere l'altra), l'objectiu, els moviments
   i, en una partida desada, els punts que ja es tenen.
-- Els punts de cada estrella (objectiu, ×1,5 i ×2), marcats si ja s'han guanyat; els elements del
+- Els punts de cada estrella (objectiu, ×1,25 i ×1,6), marcats si ja s'han guanyat; els elements del
   nivell (en tocar-los s'explica cadascun, amb el mateix fons del capítol) i les ajudes disponibles.
 - «Juga!» (o «Continua») és lila clar a tots els capítols; amb una partida desada, també hi ha
   «Torna a començar».
@@ -866,6 +915,9 @@ En lleuger es marca `<html data-rc-lleuger>` i:
 - `remigi:remicrack:estrelles`: les estrelles de cada nivell superat (la
   millor vegada), per al camí.
 - `remigi:remicrack:musica`: si sona la nadala (`no` si s'ha silenciat).
+- `remigi:remicrack:pista-auto`: `no` si s'ha desactivat la pista automàtica.
+- `remigi:remicrack:historial`: l'historial local de partides (a sota). No
+  s'esborra amb «Començar de zero»: té el seu botó.
 - `remigi:remicrack:rendiment`: el mode lleuger forçat, o quan els fotogrames van anar lents.
 - `remigi:remicrack:dies`, `remigi:remicrack:ajudes`,
   `remigi:remicrack:vistos` i `remigi:remicrack:cofres`: els nivells oberts,
@@ -931,6 +983,76 @@ icona com a imatge principal), la icona pròpia (`icona.svg`, PNG de 192 i 512 i
 la de l'iPhone) i un text amb el logo abans que carregui l'app. Surt al
 `sitemap.xml` (amb les imatges), a la pàgina principal i a `rummy-en-catala/`.
 
+## Historial de partides i validació
+
+- **Historial local** (`remicrack/historial.ts`, `remigi:remicrack:historial`):
+  les darreres **50 partides** (acabades, abandonades o en curs, cadascuna amb
+  el seu estat) en un JSON versionat (`versio: 1`), com a molt ~1,5 MB (si es
+  passa, es treuen les més velles). Només a l'aparell: **no s'envia mai
+  enlloc** i no porta dades personals (l'identificador és l'hora i un número a
+  l'atzar). A «Com es juga» › Configuració › Diagnòstic: «Descarrega
+  historial de partides» (`remicrack-historial-AAAAMMDD.json`) i «Esborra
+  l'historial».
+- Cada partida: les versions (publicació, `GENERATOR_VERSION`,
+  `RULES_VERSION`, format), el nivell, la forma, els elements, el grau, els
+  intents fallats, el ritme, els paràmetres efectius (objectiu, moviments,
+  ajuda, pistes), els factors i els llindars de les estrelles, si la pista
+  automàtica estava activada (i si es va canviar a mitja partida), el tauler
+  de l'inici (compacte) amb les caselles i l'**estat de l'atzar** (i la
+  llavor), el resultat (punts, estrelles, moviments usats i sobrants, bonus) i
+  les vegades que el generador no va arribar a les jugades senzilles.
+- Cada acció, en ordre: jugades, intents que no valien, ajudes (martell,
+  intercanvi, fitxes noves, +3), pistes demanades i automàtiques (amb la
+  fase). Amb el **temps actiu de decisió** (sense animacions, menús,
+  explicacions ni l'app amagada), les jugades que hi havia (totes,
+  senzilles, especials, dobles), la pista que es veia, els punts directes i
+  de cascada (passos, línies i multiplicador del primer pas), els moviments
+  guanyats, els canvis de l'ajuda adaptativa, i l'atzar i el tauler de
+  després: **cada tauler es pot reconstruir** (`unpackGrid` i `playMove`; hi
+  ha una prova que ho fa).
+- L'escriptura no toca les animacions: les jugades classificades es calculen
+  amb el tauler quiet (una vegada per tauler) i el desat es fa quan el
+  navegador és lliure (`requestIdleCallback`) o en amagar la pàgina.
+- **Analitzador**: `npx tsx tools/analitza-historial.ts fitxer.json [més…]`
+  ajunta fitxers sense repetir partides i resumeix, per assistència (pista
+  automàtica sí/no/canviada), per versió, per forma i per grau: partides,
+  victòries, estrelles, abandonades, temps de decisió (mediana i p90),
+  intents invàlids per jugada, pistes automàtiques (fase 1 i 2) i demanades
+  per partida; i de les jugades, les dobles, les senzilles a la vista (cap,
+  una), punts directes i de cascada, quantes es fan amb la pista
+  automàtica a la vista i quantes la segueixen, l'ajuda adaptativa, el
+  generador, els punts sobre l'objectiu i les partides acabades abans d'hora.
+- **Validació abans/després** (desembre del 2026): mateixes llavors, 22
+  nivells reals (1–40, amb els elements de Nadal), graus 0, 12 i 24, 8
+  partides per nivell i jugador automàtic: «atzar», «línies» (la que esborra
+  més línies) i «senzill» (com una persona que comença: el 80 % de les
+  vegades una jugada senzilla qualsevol). Percentatge de partides amb
+  0/1/2/3 estrelles:
+
+  | Jugador · grau | Abans 0/1/2/3★ | Després 0/1/2/3★ | Fi amb ★★★ abans → després |
+  |---|---|---|---|
+  | atzar · 0 | 1/2/9/89 | 1/1/3/95 | 85 % → 93 % |
+  | atzar · 12 | 0/23/44/34 | 3/8/27/62 | 30 % → 60 % |
+  | atzar · 24 | 14/56/19/11 | 14/22/41/23 | 7 % → 20 % |
+  | senzill · 0 | 0/1/3/96 | 0/1/2/97 | 96 % → 97 % |
+  | senzill · 12 | 1/7/38/55 | 1/2/11/86 | 50 % → 80 % |
+  | senzill · 24 | 4/47/39/11 | 5/15/40/40 | 9 % → 35 % |
+  | línies · 24 | 0/2/18/81 | 0/1/1/98 | 78 % → 97 % |
+
+  Les partides sense cap estrella no canvien (l'objectiu és el mateix); les
+  ★★ i ★★★ arriben molt més sovint i, per això, el nivell s'acaba abans més
+  sovint (al grau 12 el «senzill» fa 14,9 moviments de mitjana, abans 17,8).
+  Els punts directes són el 43–65 % segons el jugador, igual que abans. Les
+  carreres (40 nivells seguits, 6 llavors) guanyen el 95 % i el grau puja
+  més a poc a poc (vegeu «Dificultat adaptativa»).
+- **Què no diuen les simulacions**: els jugadors automàtics no s'equivoquen,
+  no dubten ni es cansen, i no entenen ni malentenen res. Cal validar amb
+  partides reals (l'historial): si la pista automàtica arriba massa d'hora o
+  massa tard (temps de decisió), si les estrelles noves fan el joc massa
+  curt (fi abans d'hora i premis: cada estrella nova dona una ajuda, així
+  que ara se'n guanyen més), si el grau s'estabilitza al 75–80 % de
+  victòries i si la previsualització es fa servir.
+
 ## Codi
 
 - `apps/web/src/remicrack/remicrack.ts`: regles pures (combinacions, línies,
@@ -953,6 +1075,9 @@ la de l'iPhone) i un text amb el logo abans que carregui l'app. Surt al
   partides antigues i recorregut dels nivells 1–100).
 - `apps/web/src/remicrack/calibratge.ts` i `calibratge.test.ts`: simulacions.
 - `apps/web/src/remicrack/dificultat.ts` i `desat.ts`.
+- `apps/web/src/remicrack/historial.ts`: l'historial local de partides, amb
+  proves a `historial.test.ts` (format, límit, abandonades i reconstrucció
+  d'una partida); `tools/analitza-historial.ts`, l'analitzador.
 - `apps/web/src/screens/RemiCrackScreen.tsx`: la pantalla;
   `RemiCrackPeces.tsx`, com es dibuixa cada peça i la presentació dels
   elements. Proves de Nadal, ajudes i nivells per dia a `nadal.test.ts`; de la neu, el glaç, les bombetes en lloc dels daus, el camí i la nadala, a `hivern.test.ts`.

@@ -77,6 +77,73 @@ test('RemiCrack: en triar una fitxa es veuen les veïnes que combinen i les juga
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '20');
 });
 
+/**
+ * La pista automàtica: als 10 s de decidir sense moure, una fitxa batega; als 16 s, també la fletxa. No gasta
+ * pistes, s'atura amb l'ajuda oberta i es pot desactivar. Apuntar a una veïna amb una fitxa triada marca les
+ * fitxes que combinaran directament. L'historial es descarrega des de Configuració.
+ */
+test('RemiCrack: pista automàtica, previsualització del destí i historial de partides', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('./');
+  await obre(page);
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  await expect(page.locator('.remicrack-cel')).toHaveCount(64);
+  const auto = page.locator('.remicrack-cel.pista-auto');
+  // El temps de decisió (avançat amb el rellotge de la prova).
+  await page.clock.runFor(8_000);
+  await expect(auto).toHaveCount(0);
+  await page.clock.runFor(2_500);
+  await expect(auto).toHaveCount(1);
+  await expect(page.locator('.remicrack-cel[data-pista-dir]')).toHaveCount(0);
+  await page.clock.runFor(6_000);
+  await expect(auto).toHaveAttribute('data-pista-dir', /^[nsew]$/);
+  // No gasta cap pista ni cap moviment.
+  await expect(page.getByRole('button', { name: /^Pista \(en queden 2\)/ })).toBeVisible();
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '20');
+
+  // Amb una fitxa triada, passar el ratolí per una veïna que hi combina marca les fitxes de la combinació.
+  const fitxa = auto;
+  const [fila, col] = await fitxa.evaluate((el) => [Number(el.getAttribute('data-fila')), Number(el.getAttribute('data-col'))]);
+  await fitxa.click({ force: true });
+  const combina = page.locator('.remicrack-cel.combina').first();
+  await expect(combina).toBeVisible();
+  const box = (await combina.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
+  await expect.poll(() => page.locator('.remicrack-cel.previst').count()).toBeGreaterThanOrEqual(3);
+  // Si la jugada és doble, el destí diu «Doble! ×…».
+  const previst = page.locator('.remicrack-cel[data-previst]');
+  if (await previst.count()) await expect(previst).toHaveAttribute('data-previst', /^(Doble! )?×/);
+  // Es deixa anar la fitxa: ja no es marca res, i no s'ha gastat cap moviment.
+  await page.locator(`.remicrack-cel[data-fila="${fila}"][data-col="${col}"]`).click({ force: true });
+  await page.mouse.move(0, 0);
+  await expect(page.locator('.remicrack-cel.previst')).toHaveCount(0);
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '20');
+
+  // A «Com es juga» › Configuració es desactiva; amb l'ajuda oberta, el temps no corre.
+  await page.getByRole('button', { name: 'Com es juga' }).click();
+  const opcio = page.getByRole('checkbox', { name: /Pista automàtica/ });
+  await expect(opcio).toBeChecked();
+  await opcio.uncheck();
+  // L'historial: la partida en curs, amb la pista automàtica que s'ha mostrat. Es descarrega sense enviar-lo enlloc.
+  await page.getByText('Diagnòstic').click();
+  const baixada = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descarrega historial de partides' }).click();
+  const fitxer = await baixada;
+  expect(fitxer.suggestedFilename()).toMatch(/^remicrack-historial-\d{8}\.json$/);
+  const historial = JSON.parse(await (await fitxer.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8')));
+  expect(historial.joc).toBe('RemiCrack');
+  const partida = historial.partides.at(-1);
+  expect(partida.estat).toBe('en-curs');
+  expect(partida.assistencia).toBe(true);
+  expect(partida.assistenciaCanviada).toBe(true);
+  expect(partida.estrelles.factors).toEqual([1, 1.25, 1.6]);
+  expect(partida.accions.filter((a: { tipus: string }) => a.tipus === 'pista-auto').map((a: { fase: number }) => a.fase)).toEqual([1, 2]);
+  await page.getByRole('button', { name: 'Entesos' }).click();
+  await expect(auto).toHaveCount(0);
+  await page.clock.runFor(20_000);
+  await expect(auto).toHaveCount(0);
+});
+
 test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partida es reprèn', async ({ page }) => {
   // Espera les cascades i, si la pista acaba el nivell, en comença un altre: a la CI no hi cap en 30 s.
   test.slow();
@@ -97,13 +164,13 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   // Les fitxes porten el símbol del color a la cantonada.
   await expect(page.locator('.rc-fitxa .tile-forma').first()).toBeVisible();
 
-  // No hi ha pistes automàtiques: només si es demanen, i n'hi ha un nombre limitat.
+  // Les pistes demanades són limitades (la pista automàtica no surt fins als 10 s i és una altra marca).
   await page.waitForTimeout(5500);
   await expect(page.locator('.remicrack-cel.pista')).toHaveCount(0);
   await page.getByRole('button', { name: /^Pista \(en queden 2\)/ }).click();
   await expect(page.locator('.remicrack-cel.pista')).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Pista \(en queda 1\)/ })).toBeDisabled();
-  // Els llindars de les estrelles són a la vista: objectiu, 1,5 vegades i el doble.
+  // Els llindars de les estrelles són a la vista: objectiu, ×1,25 i ×1,6 (`STAR_FACTORS`).
   await expect(page.locator('.rc-llindars')).toContainText(/★★★ [\d.]+/);
   await expect(page.getByRole('button', { name: 'Efectes sonors' })).toHaveAttribute('aria-pressed', 'true');
 
