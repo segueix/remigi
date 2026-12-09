@@ -14,7 +14,7 @@ import {
   type Piece,
   type TilePiece,
 } from './remicrack';
-import { CHRISTMAS_ELEMENTS, ICE_FROM, SNOW_FROM, debutsAt, elementsFactor, isChristmasDate, levelCover, withCover } from './elements';
+import { CHRISTMAS_ELEMENTS, ELEMENT_ORDER, type ElementId, ICE_FROM, SNOW_FROM, TARGET_EFFECT, debutsAt, elementsFactor, isChristmasDate, levelCover, withCover } from './elements';
 import { createLevelBoard, levelLayout } from './nivells';
 import { parseGame } from './desat';
 import { CHORDS, MELODY } from './nadala';
@@ -123,10 +123,17 @@ describe('Nadal fins a l’1 de gener', () => {
   });
 
   it('l’objectiu baixa per Nadal (sense daus es fan menys punts)', () => {
-    expect(elementsFactor([...CHRISTMAS_ELEMENTS])).toBeLessThan(0.7);
-    // El dels altres elements queda entre 0,75 i 2,5.
-    expect(elementsFactor(['caixa', 'caixa2', 'molsa', 'pinzell', 'caixa', 'molsa'])).toBe(0.75);
-    expect(elementsFactor(['mirall', 'comodi'])).toBe(2.5);
+    // Els valors es recalibren sols (calibrat.ts): es comprova la regla, no els números.
+    expect(elementsFactor([...CHRISTMAS_ELEMENTS])).toBeLessThan(1);
+    // El dels altres elements és el producte, acotat entre 0,75 i 2,5; el de Nadal, a sobre.
+    const ids = ELEMENT_ORDER.filter((id) => !CHRISTMAS_ELEMENTS.includes(id));
+    for (let i = 0; i < ids.length; i++) {
+      const combo = [ids[i]!, ids[(i * 7 + 3) % ids.length]!, ids[(i * 11 + 5) % ids.length]!];
+      const product = combo.reduce((acc, id) => acc * TARGET_EFFECT[id], 1);
+      expect(elementsFactor(combo)).toBeCloseTo(Math.min(2.5, Math.max(0.75, product)), 10);
+    }
+    const many = Array<ElementId>(30).fill('mirall');
+    expect(elementsFactor(many)).toBeCloseTo(Math.min(2.5, Math.max(0.75, TARGET_EFFECT.mirall ** 30)), 10);
   });
 
   it('al camí: les de Nadal al nivell 1, la neu al 2, el glaç al 5 i cada element al seu nivell', () => {

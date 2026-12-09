@@ -41,6 +41,7 @@ async function obre(page: import('@playwright/test').Page) {
  * línies o més (doble), l'insígnia «×2». El tauler de l'inici té, com a mínim, dues jugades dobles.
  */
 test('RemiCrack: en triar una fitxa es veuen les veïnes que combinen i les jugades dobles (×2)', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto('./');
   await obre(page);
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
@@ -50,8 +51,12 @@ test('RemiCrack: en triar una fitxa es veuen les veïnes que combinen i les juga
   await expect.poll(() => page.locator('.remicrack-cel.viable').count()).toBeGreaterThanOrEqual(8);
   let combina = 0;
   let dobles = 0;
-  for (let i = 0; i < 64; i++) {
-    const cel = cells.nth(i);
+  // Només les fitxes amb llum (les de les jugades): de les altres no en surt cap combinació.
+  const viables = await page.locator('.remicrack-cel.viable').evaluateAll((els) =>
+    els.map((el) => [el.getAttribute('data-fila'), el.getAttribute('data-col')] as const),
+  );
+  for (const [fila, col] of viables) {
+    const cel = page.locator(`.remicrack-cel[data-fila="${fila}"][data-col="${col}"]`);
     await cel.click({ force: true });
     await expect(cel).toHaveClass(/triada/);
     combina += await page.locator('.remicrack-cel.combina').count();
@@ -83,8 +88,8 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   await expect(entrada.locator('.rcn-forma')).toBeVisible();
   await expect(entrada).toContainText(/Objectiu[\s\S]*[\d.]+ punts/);
   await expect(entrada).toContainText(/Moviments[\s\S]*20/);
-  // El quadrat va de l’1 al 5 (cap forma no arriba al 6).
-  await expect(entrada).toContainText('Fitxes de l’1 al 5');
+  // Totes les formes van de l’1 al 3.
+  await expect(entrada).toContainText('Fitxes de l’1 al 3');
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
 
   const cells = page.locator('.remicrack-cel');
@@ -284,7 +289,7 @@ test('«El pont» (nivell 10): la forma té buits, les caselles actives i la mat
   await obre(page);
   const entrada = page.locator('.rc-capa-entrada');
   await expect(entrada.getByRole('heading', { name: 'Nivell 10 · El pont' })).toBeVisible();
-  await expect(entrada).toContainText('Fitxes de l’1 al 4');
+  await expect(entrada).toContainText('Fitxes de l’1 al 3');
   // El mapa real és visible al darrere; el tauler només es munta en jugar.
   await expect(page.locator('.rc-mapa-terra').first()).toBeAttached();
   await expect(page.locator('.remicrack-cel')).toHaveCount(0);
@@ -296,7 +301,7 @@ test('«El pont» (nivell 10): la forma té buits, les caselles actives i la mat
   await expect(page.locator('.rc-slot')).toHaveCount(52);
   const desat = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:partida')!));
   expect(desat.mask[0]).toBe('111001110');
-  expect(desat.numbers).toBe(4);
+  expect(desat.numbers).toBe(3);
   // Reintentar: la mateixa silueta.
   await page.reload();
   await obre(page);
@@ -833,13 +838,14 @@ test('rendiment: triar i gastar intercanvis no reinicialitza la partida', async 
   // Surt del joc abans de preparar la partida: el pagehide desa el tauler
   // actiu, i sobreescriuria les dades de la prova si el joc encara fos obert.
   await page.goto('./');
-  // Tauler determinista: els dos intercanvis no fan cap combinació. Els daus
+  // Tauler determinista (de l'1 al 3): els dos intercanvis no fan cap
+  // combinació (2 3 3 1… i 3 2 3 1…, tot vermell). Els daus
   // del final garanteixen que el tauler té una jugada possible.
   await page.evaluate(() => {
     const key = 'remigi:remicrack:partida';
     const g = JSON.parse(localStorage.getItem(key)!);
     g.grid = Array.from({ length: 9 }, (_, r) => Array.from({ length: 9 }, (_, c) =>
-      r < 8 && c < 8 ? { id: `prova-${r}-${c}`, kind: 'tile', color: 'red', value: c === 0 && r === 0 ? 2 : c === 1 && r === 0 ? 4 : 1 } : null,
+      r < 8 && c < 8 ? { id: `prova-${r}-${c}`, kind: 'tile', color: 'red', value: r === 0 && c === 0 ? 2 : r === 0 && c <= 2 ? 3 : 1 } : null,
     ));
     g.grid[7][6] = { id: 'dau-a', kind: 'die', face: 5 };
     g.grid[7][7] = { id: 'dau-b', kind: 'die', face: 6 };
@@ -866,7 +872,7 @@ test('rendiment: triar i gastar intercanvis no reinicialitza la partida', async 
   const b = page.locator('.remicrack-cel[data-fila="0"][data-col="1"]');
   const canvi = page.getByRole('button', { name: /^Intercanvi lliure/ });
   await expect(a.locator('.rc-num')).toHaveText('2');
-  await expect(b.locator('.rc-num')).toHaveText('4');
+  await expect(b.locator('.rc-num')).toHaveText('3');
   for (let i = 0; i < 6; i++) {
     await canvi.click();
     await a.click();
@@ -874,7 +880,7 @@ test('rendiment: triar i gastar intercanvis no reinicialitza la partida', async 
     await canvi.click();
     await expect(a).toHaveAttribute('aria-selected', 'false');
   }
-  for (const [left, right, count] of [['4', '2', 1], ['2', '4', 0]] as const) {
+  for (const [left, right, count] of [['3', '2', 1], ['2', '3', 0]] as const) {
     await canvi.click();
     await a.click();
     await b.click();

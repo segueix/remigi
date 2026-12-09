@@ -131,7 +131,7 @@ export function movesFor(step: number): number {
  * calibrar el grau: la mediana de punts de la forma sense ajuda (dos jugadors
  * automàtics, 60 partides) dividida per la del 9×9, arrodonida a 0,05. Es
  * mesura sol (`calibrat.ts`). Les formes de 8×8 fan punts molt diferents
- * entre elles: el quadrat (1–5) i el pont (1–4) en fan més; l'escala, poc.
+ * entre elles: el quadrat i el pont en fan més; l'escala, poc.
  */
 export const FAMILY_FACTOR = CALIBRAT.familyFactor as Readonly<Record<Family, number>>;
 /** Una forma nova que encara no s'ha calibrat: un factor mitjà. */

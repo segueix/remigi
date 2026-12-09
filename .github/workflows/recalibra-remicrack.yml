@@ -43,6 +43,12 @@ jobs:
       - name: Recalibra
         run: npm run recalibra
 
+      # No es desa res si, amb els números nous, alguna prova falla.
+      - name: Comprova els tipus i les proves
+        run: |
+          npm run typecheck
+          npm test
+
       - name: Desa el calibratge nou i torna a publicar
         env:
           GH_TOKEN: ${{ github.token }}

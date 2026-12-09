@@ -267,9 +267,9 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
     tip: 'El número petit diu quants moviments falten.',
   },
   clepsidra: {
-    name: 'Clepsidra', group: 'objectiu', start: [2, 2], spawn: { clepsidra: 0.006 },
+    name: 'Clepsidra', group: 'objectiu', start: [2, 2], spawn: { clepsidra: 0.002 },
     text: 'Una fitxa amb un rellotge de sorra.',
-    how: 'Si l’esborres (en una combinació o un raig), tens 2 moviments més.',
+    how: 'Si l’esborres (en una combinació o un raig), tens 2 moviments més (com a molt 2 per jugada). N’entra una de nova quan ja no en queda cap.',
     tip: 'Cada clepsidra és temps extra: no la deixis escapar.',
   },
   gerro: {
@@ -299,7 +299,7 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
   estrella: {
     name: 'Estrella de Nadal', group: 'nadal', start: [1, 1],
     text: 'L’estrella de dalt de l’arbre. Només n’hi ha una a tota la partida.',
-    how: 'Si un raig de fila o columna hi passa per sobre, esclata tot el tauler i cada fitxa suma 25 vegades el seu número: uns 4.000 punts. No combina.',
+    how: 'Si un raig de fila o columna hi passa per sobre, esclata tot el tauler i cada fitxa suma 50 vegades el seu número: uns 8.000 punts. No combina.',
     tip: 'Prepara un trio o una escala a la seva fila o columna: és la jugada més gran del nivell.',
   },
 };

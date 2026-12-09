@@ -367,3 +367,29 @@ describe('resultats i desat', () => {
     expect(parseGame({ ...game, grid: [] })).toBeNull();
   });
 });
+
+describe('cascades i clepsidres amb l’1–3', () => {
+  it('una jugada dona com a molt 2 moviments de clepsidres i les cascades s’acaben', async () => {
+    const { chooseMove } = await import('./calibratge');
+    const { HOURGLASS_MOVES: max, createRng: rngOf, createBoard: board, enrichBoard: enrich, playMove: play, emptyCells: empty } = await import('./remicrack');
+    let removed = 0;
+    let n = 0;
+    for (let g = 0; g < 4; g++) {
+      const rng = rngOf(100 + g);
+      const pick = rngOf(7 + g);
+      let grid = enrich(board(rng, { numbers: 3 }), rng, { numbers: 3 });
+      const cells = empty();
+      for (let k = 0; k < 15; k++) {
+        const mv = chooseMove(grid, 'linies', pick, undefined, cells);
+        if (!mv) break;
+        const r = play(grid, mv[0], mv[1], rng, { help: 0, numbers: 3, cells, extras: { clepsidra: 0.05 } });
+        expect(r.moves).toBeLessThanOrEqual(max);
+        removed += r.steps.reduce((s, st) => s + st.removed.length, 0);
+        n++;
+        grid = r.grid;
+      }
+    }
+    // Sense calmar les peces noves, unes 270 per jugada al quadrat; ara, unes 20.
+    expect(removed / n).toBeLessThan(60);
+  });
+});
