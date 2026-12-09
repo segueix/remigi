@@ -461,27 +461,37 @@ export function parseGame(raw: unknown): SavedGame | null {
   };
 }
 
-/* ---------- Pista automàtica ---------- */
+/* ---------- Partides amb faristol ---------- */
 
-const AUTO_HINT_KEY = 'remigi:remicrack:pista-auto';
+const RACK_GAMES_KEY = 'remigi:remicrack:faristol-partides';
+/** A partir de quina partida amb faristol ja no se'n mostren les normes (el faristol és petit i net). */
+export const RACK_RULES_GAMES = 2;
 
-/** La pista automàtica (una fitxa que batega si fa estona que no es troba cap jugada): activada si no s'ha desactivat. */
-export function readAutoHint(): boolean {
+/** Quantes partides amb faristol s'han començat. */
+export function readRackGames(): number {
   try {
-    return localStorage.getItem(AUTO_HINT_KEY) !== 'no';
+    const n = Number(localStorage.getItem(RACK_GAMES_KEY));
+    return Number.isInteger(n) && n > 0 ? n : 0;
   } catch {
-    return true;
+    return 0;
   }
 }
 
-export function saveAutoHint(on: boolean): void {
+/** Una partida amb faristol més; torna quantes n'hi ha ara. */
+export function countRackGame(): number {
+  const n = readRackGames() + 1;
   try {
-    if (on) localStorage.removeItem(AUTO_HINT_KEY);
-    else localStorage.setItem(AUTO_HINT_KEY, 'no');
+    localStorage.setItem(RACK_GAMES_KEY, String(n));
   } catch {
     // Res.
   }
+  return n;
 }
+
+/* ---------- Pista automàtica (retirada) ---------- */
+
+/** On es desava si la pista automàtica era activa (ja no n'hi ha: només s'esborra en començar de zero). */
+const AUTO_HINT_KEY = 'remigi:remicrack:pista-auto';
 
 export function loadGame(): SavedGame | null {
   try {
@@ -504,7 +514,7 @@ export function saveGame(game: SavedGame): void {
 /** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, estrelles, dies, ajudes, elements vistos, partida i so). */
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY]) localStorage.removeItem(key);
   } catch {
     // Res.
   }

@@ -97,8 +97,8 @@ export interface GameRecord {
   estrelles: { factors: readonly number[]; llindars: number[] };
   /** L'objectiu del Remigi del nivell (trios, escales, fitxes d'un color, sortida…), si en té: ★ és complir-lo. */
   objectiu?: { tipus: string; quantitat: number; color?: string };
-  /** Les fitxes del faristol en començar i les baixades del nivell (si en té). */
-  faristol?: { fitxes: { color: string; valor: number }[]; baixades: number };
+  /** Les fitxes del faristol en començar (si en té). `baixades`: el límit de baixades del nivell, que hi havia abans. */
+  faristol?: { fitxes: { color: string; valor: number }[]; baixades?: number };
   /** La pista automàtica estava activada en començar. */
   assistencia: boolean;
   /** Es va activar o desactivar a mitja partida. */

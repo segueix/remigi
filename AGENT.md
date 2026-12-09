@@ -4939,6 +4939,32 @@ taulers rics; `elements.test.ts`: cap bloqueig) i `e2e/remicrack.spec.ts` (veïn
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`calibrat.test.ts`, `nadal.test.ts`), `npm run recalibra`
 i `e2e/remicrack.spec.ts`.
 
+### RemiCrack: bombetes que esclaten, faristol sempre a punt i sense pistes d'on moure ✅ Feta (2026-12-09)
+
+- [x] Bombetes: quan s'esborren en un trio o una escala o les toca un raig, esclaten i trenquen les 8 peces del
+      voltant; les bombetes veïnes esclaten en cadena (`clearSet`, `ClearStep.bulbs`). Amb gel o cadena, no.
+      A la pantalla, una ona de llum del color de la bombeta sobre les nou caselles (`.rc-esclat-bombeta`) i les
+      veïnes que es trenquen després; so propi (`sfx.bulb`).
+- [x] Faristol: sense límit de baixades (fora `RACK_USES`; les partides desades amb `usesLeft` es llegeixen igual), mai
+      desactivat ni apagat (els tocs durant les animacions s'ignoren). A partir de la 3a partida amb faristol
+      (`RACK_RULES_GAMES`, `remigi:remicrack:faristol-partides`), petit i net: només les tres fitxes en una lleixa
+      que sobresurt pels costats.
+- [x] Fora les pistes d'on moure: el marc verd i «×2» en triar una fitxa, la previsualització del destí, la llum
+      subliminal, la pista automàtica (i la seva opció) i les caselles daurades i «Σ» del faristol. Queda el botó
+      «Pista». El tauler porta `aria-busy` mentre hi ha animacions.
+- [x] Efectes més lents i millors: esclat de cada peça 0,68 s amb anell d'espurnes, raig 55 ms per casella, caiguda
+      0,52 s; sons nous de peça, dau i bombeta.
+- [x] Icones dels objectius i mostres dels elements amb fitxes de l'1 al 3.
+- [x] `RULES_VERSION` 2026-12-13.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nadal.test.ts`: la bombeta esclata; `faristol.test.ts`)
+i `e2e/remicrack.spec.ts` («el tauler no dona pistes», «faristol: … des de la 3a partida, petit i sense normes»).
+
+**Problemes trobats**
+- [2026-12-09] El faristol s'estrena al nivell 9 (`RACK_FROM`); «es pugui jugar sempre» s'ha entès com «sense límit i
+  sense desactivar-se». Si es vol des del nivell 1, només cal canviar `RACK_FROM`.
+- [2026-12-09] Futur: el dau ha de tenir 3 cares (1–3) més la cara del comodí del Remigi. No fet encara.
+
 ### RemiCrack: faristol (prototip) ✅ Feta (2026-12-09)
 
 - [x] Faristol de 3 fitxes entre el tauler i les ajudes, des del nivell 9: a cada jugada, intercanviar al tauler o baixar

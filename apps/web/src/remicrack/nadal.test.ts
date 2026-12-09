@@ -66,6 +66,61 @@ describe('la bombeta de l’arbre', () => {
     expect(isTrio([t('red', 4), bulb('red'), t('black', 4)])).toBe(false);
     expect(isTrio([t('red', 4), bulb('orange'), t('black', 5)])).toBe(false);
   });
+
+  const row4 = (g: Grid) => findMatches(g).filter((m) => m.dir === 'row' && m.cells[0]!.row === 4);
+  const has = (set: { removed: { row: number; col: number }[] }, row: number, col: number) =>
+    set.removed.some((p) => p.row === row && p.col === col);
+
+  it('esclata quan és en un trio i trenca totes les peces del voltant', () => {
+    const g = quietGrid();
+    g[4]![0] = t('red', 4);
+    g[4]![1] = bulb('blue');
+    g[4]![2] = t('black', 4);
+    expect(has(clearSet(quietGrid(), []), 3, 1)).toBe(false);
+    const set = clearSet(g, row4(g));
+    expect(set.bulbs).toEqual([{ pos: { row: 4, col: 1 }, color: 'blue' }]);
+    expect(set.events).toContain('bombeta');
+    for (const [r, c] of [[3, 0], [3, 1], [3, 2], [5, 0], [5, 1], [5, 2]] as const) expect(has(set, r, c)).toBe(true);
+    expect(has(set, 3, 3)).toBe(false);
+  });
+
+  it('esclata quan la toca un raig, i les bombetes veïnes esclaten en cadena', () => {
+    const g = quietGrid();
+    g[4]![0] = t('red', 3);
+    g[4]![1] = t('blue', 3);
+    g[4]![2] = t('black', 3);
+    g[4]![6] = bulb('orange');
+    g[5]![7] = bulb('red');
+    const set = clearSet(g, row4(g));
+    expect(set.bulbs.map((b) => b.color)).toEqual(['orange', 'red']);
+    // La de la línia trenca el voltant; la veïna, el seu.
+    expect(has(set, 3, 5)).toBe(true);
+    expect(has(set, 6, 6)).toBe(true);
+    expect(has(set, 6, 8)).toBe(true);
+    expect(has(set, 7, 7)).toBe(false);
+  });
+
+  it('amb gel no esclata: només perd la protecció', () => {
+    const g = quietGrid();
+    g[4]![0] = t('red', 3);
+    g[4]![1] = t('blue', 3);
+    g[4]![2] = t('black', 3);
+    g[4]![6] = { ...(bulb('orange') as object), guard: 'gel' } as Piece;
+    const set = clearSet(g, row4(g));
+    expect(set.bulbs).toEqual([]);
+    expect(has(set, 3, 6)).toBe(false);
+  });
+
+  it('en una partida, el pas porta les bombetes que han esclatat', () => {
+    const g = quietGrid();
+    g[4]![0] = t('red', 3);
+    g[4]![1] = t('blue', 3);
+    g[5]![2] = t('black', 3);
+    g[4]![6] = bulb('orange');
+    const result = playMove(g, { row: 4, col: 2 }, { row: 5, col: 2 }, createRng(9), { help: 0 });
+    expect(result.used).toBe(true);
+    expect(result.steps[0]!.bulbs?.[0]?.color).toBe('orange');
+  });
 });
 
 describe('l’estrella de Nadal', () => {

@@ -373,7 +373,7 @@ export function countMelds(matches: readonly Match[]): { trio: number; escala: n
  * jugar cada partida. Canvia-la quan canviïn els punts, els multiplicadors,
  * les estrelles o com entren les peces.
  */
-export const RULES_VERSION = '2026-12-12';
+export const RULES_VERSION = '2026-12-13';
 
 export const POINTS = {
   /** Cada peça que desapareix. */
@@ -530,6 +530,8 @@ export interface ClearStep {
   events?: ElementEvent[];
   /** On era l'estrella de Nadal que ha fet esclatar tot el tauler. */
   star?: Pos;
+  /** Les bombetes que esclaten (cadascuna trenca les peces del voltant), amb el seu color. */
+  bulbs?: { pos: Pos; color: TileColor }[];
   /** El tauler després de treure les peces, fer-les caure i omplir els forats. */
   grid: Grid;
   /** Les caselles especials després del pas. */
@@ -696,6 +698,26 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
   if (star)
     for (let row = 0; row < SIZE; row++) for (let col = 0; col < SIZE; col++) hit({ row, col });
 
+  // La bombeta que s'esborra (en un trio, en una escala o tocada per un raig)
+  // esclata i trenca totes les peces del voltant; les bombetes veïnes
+  // esclaten també, en cadena. Amb gel o cadena, només perd la protecció.
+  const bulbs: { pos: Pos; color: TileColor }[] = [];
+  const burst = new Set<string>();
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const key of [...remove]) {
+      if (burst.has(key)) continue;
+      const [row, col] = key.split(',').map(Number) as [number, number];
+      const piece = grid[row]![col];
+      if (piece?.kind !== 'tile' || piece.special !== 'bombeta' || piece.guard) continue;
+      burst.add(key);
+      bulbs.push({ pos: { row, col }, color: piece.color });
+      events.add('bombeta');
+      for (const [dr, dc] of AROUND) hit({ row: row + dr, col: col + dc });
+      grew = true;
+    }
+  }
+
   const weak = new Set<string>();
   for (const p of matched.values())
     for (const [dr, dc] of NEXT_TO) {
@@ -719,6 +741,7 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
     specials,
     construction,
     star: star as Pos | null,
+    bulbs,
     events: [...events],
   };
 }
@@ -1626,6 +1649,7 @@ export function resolve(
       multiplier,
       points: Math.round(base * multiplier) + starBonus,
       ...(hits.moves ? { moves: hits.moves } : {}),
+      ...(set.bulbs.length ? { bulbs: set.bulbs } : {}),
       ...(set.star ? { label: `Estrella de Nadal: tot el tauler, valor ×${POINTS.starValue} (+${starBonus})`, star: set.star } : {}),
       ...(events.size ? { events: [...events] } : {}),
       grid: cloneGrid(fallen),

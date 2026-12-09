@@ -72,18 +72,14 @@ i també per les línies). Ara depèn més de l'habilitat:
   (1,45 passos per jugada, unes 18 peces) i l'hàbil fa entre 1,8 i 2,2
   vegades els punts del de l'atzar (amb l'1–4, 1,65). Després de cada
   moviment queden unes 25 jugades al quadrat, 17 a l'embut i 11 a l'escala.
-- **Es veu què combina**: en triar una fitxa, les veïnes amb què fa una
-  combinació porten un marc verd i, si la jugada multiplica, l'insígnia
-  «×2» (o «×3,5»…) amb el multiplicador real del primer pas, el mateix que
-  farà servir el motor (també la casella daurada i la fitxa ×2)
-  (`comboTargets`, `previewSwap`). La cadena no es mostra: cal veure-la.
-- **Previsualització del destí**: amb una fitxa triada, en assenyalar una
-  veïna (lliscant el dit a poc a poc, passant-hi el ratolí o prement-la), les
-  fitxes de les combinacions que farà directament l'intercanvi porten un marc
-  discontinu blau clar i, a dalt del destí, «Doble! ×2» si n'esborra dues o
-  més (o «×2» si multiplica per una casella daurada). És el primer pas: les
-  cascades que vindran després no es coneixen i no es marquen. Fa servir el
-  mateix càlcul que el motor (`previewSwap`, amb una prova que ho comprova).
+- **El tauler no diu on moure** (13 de desembre del 2026): en triar una
+  fitxa, les veïnes no es marquen; en assenyalar un destí no es
+  previsualitza res; no hi ha llum a les fitxes que combinen ni pista
+  automàtica. Les jugades les ha de trobar el jugador; l'única ajuda és el
+  botó «Pista». Abans hi havia el marc verd i «×2» en triar una fitxa
+  (`comboTargets`), la previsualització «Doble! ×2» del destí (`previewSwap`),
+  una llum subliminal a les jugades i la pista automàtica (`easyMove`); les
+  funcions del motor es queden (proves i jugadors automàtics).
 - **Jugades senzilles** (desembre del 2026, `classifyMoves`): les jugades es
   classifiquen en *senzilles* (dues fitxes normals veïnes, sense especials ni
   coses tapades, que fan un trio o una escala de fitxes normals), *especials*
@@ -95,11 +91,6 @@ i també per les línies). Ara depèn més de l'habilitat:
   límits d'intents; si no hi arriba (formes estretes o plenes d'obstacles),
   es queda la millor tirada i ho compta (`generatorStats`), i l'historial de
   partides ho desa.
-- **Una llum subliminal**: mentre el tauler és quiet, les fitxes de totes
-  les jugades que combinen brillen una mica més que les altres (una
-  respiració lenta de 6 s, entre un 3 % i un 7 % més de llum). No es veu com
-  una pista, però l'ull hi va. En mode lleuger i amb menys moviment, la
-  mateixa llum (+5 %), quieta.
 - Amb les jugades senzilles (simulació de 22 nivells reals × 3 graus × 3
   jugadors automàtics, 8 partides cadascun, mateixes llavors abans i
   després): els moments de decidir **sense cap jugada senzilla** passen de
@@ -312,8 +303,12 @@ el persegueix ho té més fàcil que els robots, que juguen a cegues.
 `remicrack/faristol.ts`, `screens/RemiCrackFaristol.tsx`. Com al Remigi, el
 jugador té el seu faristol: tres fitxes, en un suport de fusta entre el tauler
 i les ajudes. Des del nivell 9 (`RACK_FROM`), a cada jugada hi ha **dues
-maneres de jugar**, i el faristol ho diu des del principi («Comença
-intercanviant dues fitxes del tauler o surt del faristol amb 30»):
+maneres de jugar**. A les dues primeres partides amb faristol, el faristol ho
+diu («Comença intercanviant dues fitxes del tauler o surt del faristol amb
+30»); a partir de la tercera (`RACK_RULES_GAMES`, comptades a
+`remigi:remicrack:faristol-partides`), és **petit i net**: només les tres
+fitxes, centrades, recolzades en una lleixa de fusta que sobresurt una mica
+pels dos costats (amb el respatller al darrere), sense normes:
 
 1. Intercanviar dues fitxes veïnes del tauler, com sempre.
 2. Baixar una fitxa del faristol: es toca la fitxa i després la fitxa del
@@ -326,14 +321,15 @@ intercanviant dues fitxes del tauler o surt del faristol amb 30»):
   les fitxes de les línies que s'esborren i els daus (la mateixa suma que
   l'objectiu de sortida, `rackPlacement`). Després n'hi ha prou que faci
   combinació. Mai no bloqueja la partida: sempre es pot jugar al tauler.
-- **Previsualització**: amb una fitxa del faristol triada, les caselles on
-  combina porten la insígnia «Σ 31» amb el que suma la jugada d'entrada (el
-  primer pas no depèn de l'atzar). Abans de sortir, les que arriben a 30 són
-  daurades i les altres, grises i ratllades (no s'hi val: «Per sortir cal 30
-  (fas 24)», sense gastar res).
-- **Límits**: cada baixada gasta un moviment; 3 baixades per nivell
-  (`RACK_USES`). Només se substitueixen fitxes normals o comodins (no daus,
-  fitxes especials, amb gel o cadena, ni tapades).
+- **Sense pistes**: amb una fitxa del faristol triada, el tauler no marca on
+  combina (abans, caselles daurades i «Σ 31»). Si la casella no val, el rètol
+  diu per què, sense gastar res: «Aquí no fa trio ni escala» o «Per sortir cal
+  30 (fas 24)».
+- **Sempre a punt**: el faristol no s'apaga mai (tampoc durant les
+  animacions: els tocs s'ignoren, però les fitxes no es desactiven) i **no hi
+  ha límit de baixades** (abans, 3 per nivell, `RACK_USES`). Cada baixada
+  gasta un moviment. Només se substitueixen fitxes normals o comodins (no
+  daus, fitxes especials, amb gel o cadena, ni tapades).
 - **Fitxes inicials**: tres colors diferents i números a l'atzar, amb un atzar
   propi a partir de la llavor (el tauler és el mateix amb faristol o sense).
 - **Mida**: tres, perquè gairebé qualsevol fitxa troba lloc (el 98 % dels
@@ -342,15 +338,16 @@ intercanviant dues fitxes del tauler o surt del faristol amb 30»):
   i el 25 % dels estrets, i durant el nivell n'apareixen més.
 - **Desat i historial**: la partida desada porta `rack`; l'historial, el
   faristol inicial i cada baixada (`tipus: 'faristol'`: fitxa, suma, si era la
-  sortida i la ranura). `RULES_VERSION` 2026-12-12.
+  sortida i la ranura). Les partides desades amb `usesLeft` (el límit d'abans)
+  es llegeixen igual. `RULES_VERSION` 2026-12-13.
 
 Validació (nivells 9–60, fora de Nadal, robots «atzar» i «senzill» que baixen
 del faristol quan poden sortir o, un cop obert, quan fan una doble): obren el
 faristol en el 95–98 % de les partides i en fan servir 2,8–2,9 baixades. Passen
 el nivell entre 0 i 6 punts més sovint que sense faristol (grau 24: atzar 83 %
 contra 82 %, senzill 90 % contra 84 %) i fan un 3–5 % més de punts. L'efecte
-és moderat; si amb partides reals resulta massa fàcil, el primer ajust és
-`RACK_USES`.
+és moderat. Sense el límit de baixades ajuda una mica més; si amb partides
+reals resulta massa fàcil, el primer ajust és tornar a posar-ne un.
 
 ## Dificultat adaptativa
 
@@ -572,6 +569,14 @@ trucat) o en l'últim recurs d'un tauler sense jugades.
   qualsevol número (i compta pel seu color); en una escala, del número que
   falti del seu color. No es pinta (pinzell) ni l'esborra el número daurat.
   Es col·loquen on no facin cap combinació.
+  **Esclata** (13 de desembre del 2026) quan s'esborra en un trio o una
+  escala o la toca un raig (de combinació, de dau, de fletxa o de mirall):
+  trenca totes les peces del voltant (les 8 veïnes, com la bomba), i les
+  bombetes veïnes esclaten també, en cadena (`clearSet`). Amb gel o cadena
+  només perd la protecció i no esclata. A la pantalla, una ona de llum del
+  color de la bombeta (blanca la negra) s'obre sobre les nou caselles i les
+  veïnes es trenquen una mica després; sona a vidre que es trenca i un cop
+  sord (`sfx.bulb`). El pas ho porta a `ClearStep.bulbs`.
 - **Estrella de Nadal**: una sola per partida, a les tres primeres files, i
   no n'entra cap més. Cau com una peça, però no es mou ni combina. Només la
   desperta un **raig** de fila o columna (el d'una combinació, el d'un dau,
@@ -733,19 +738,9 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 - **El tauler respira**: cada peça té una brillantor molt suau que puja i baixa
   (4,2 s, només l'opacitat d'una capa), en una onada en diagonal. No ho fa amb
   «reduir el moviment».
-- **Pista automàtica** (desembre del 2026): després de **10 s de decisió**
-  sense cap jugada, una fitxa d'una jugada fàcil batega suaument (més lent i
-  més fluix que la pista demanada); **6 s després**, una fletxa petita a la
-  vora mostra cap a on moure-la. La jugada és la més fàcil d'entendre
-  (`easyMove`): una de senzilla d'una sola línia; si no n'hi ha, una entre
-  veïnes; els portals i les especials, al final. El temps només corre amb el
-  tauler quiet i a punt (sense animacions, eina triada, ajuda, explicacions,
-  ni l'app amagada) i mai amb el dit sobre el tauler, que també l'amaga. Es
-  reinicia a cada jugada (i amb «Fitxes noves»), no en triar fitxes ni amb
-  els intents que no valen. No gasta pistes ni moviments ni treu estrelles,
-  i es desactiva a «Com es juga» › Configuració
-  (`remigi:remicrack:pista-auto` = `no`). Amb una pista demanada a la vista,
-  no surt.
+- **Pista automàtica**: retirada el 13 de desembre del 2026 (el tauler no
+  dona pistes d'on moure). En començar de zero s'esborra la preferència que
+  en quedés (`remigi:remicrack:pista-auto`).
 - **Pistes**: el joc no en dona mai sol. El botó «Pista» marca una jugada
   que combina; n'hi ha 2 per nivell als graus 0–3, 1 als graus 4–7 i cap a
   partir del grau 8 (`hintsFor`). Les que queden es
@@ -770,6 +765,13 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   mateix ritme (cada 0,5 s): 1 s en el primer pas i 2 s en cada pas de
   **reacció en cadena**, amb el rètol «Reacció en cadena: pas N, punts ×M». Després el raig
   recorre la línia i les peces esclaten; els daus fan una explosió més gran.
+  Des del 13 de desembre del 2026, una mica més lent perquè es vegi: cada
+  peça esclata en 0,68 s (abans 0,52) amb un anell d'espurnes que s'obre al
+  voltant de la casella, el raig avança 55 ms per casella (abans 45), els
+  daus en cadena es separen 300 ms (abans 260) i les peces noves cauen en
+  0,52 s (abans 0,42). L'esclat de cada peça sona a «poc» rodó amb un espetec
+  petit; el dau, amb un cop sord i trossos que cauen; la bombeta, a vidre que
+  es trenca. En mode lleuger i amb menys moviment, sense espurnes.
 - **Estrelles**: la barra va fins a les 3 estrelles (×1,6 l'objectiu), amb
   una marca a cada llindar i els valors a sota (★ objectiu, ★★ ×1,25, ★★★
   ×1,6), marcats quan s'assoleixen. Una línia
@@ -782,7 +784,7 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   «↻ Torna a jugar». Cap altra informació: els punts i les dades són a la
   barra i a «Dades».
 - **Començar de zero**, a l'ajuda: amb confirmació, esborra el nivell, la
-  dificultat, el rècord, la partida i les preferències de so i de pista automàtica (l'historial de partides, no).
+  dificultat, el rècord, la partida, la preferència de so i el recompte de partides amb faristol (l'historial de partides, no).
 - **So** (`remicrack/so.ts`, sintetitzat amb Web Audio, es pot apagar amb el
   botó de l'altaveu): triar, intercanviar, rodar el dau, xoc de daus, jugada
   no vàlida, cada parpelleig del motiu (més agut com més llarga la cadena),
@@ -1028,7 +1030,8 @@ En lleuger es marca `<html data-rc-lleuger>` i:
 - `remigi:remicrack:estrelles`: les estrelles de cada nivell superat (la
   millor vegada), per al camí.
 - `remigi:remicrack:musica`: si sona la nadala (`no` si s'ha silenciat).
-- `remigi:remicrack:pista-auto`: `no` si s'ha desactivat la pista automàtica.
+- `remigi:remicrack:pista-auto`: `no` si s'havia desactivat la pista automàtica (retirada; només s'esborra).
+- `remigi:remicrack:faristol-partides`: quantes partides amb faristol s'han començat (des de la tercera, el faristol va sense normes).
 - `remigi:remicrack:historial`: l'historial local de partides (a sota). No
   s'esborra amb «Començar de zero»: té el seu botó.
 - `remigi:remicrack:rendiment`: el mode lleuger forçat, o quan els fotogrames van anar lents.

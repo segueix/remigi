@@ -164,8 +164,7 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
       </p>
       {info.rack && (
         <p className="rcn-faristol">
-          Faristol: comença intercanviant al tauler o baixa una fitxa teva que sumi {OPENING_VALUE} ·{' '}
-          {info.rack.usesLeft === 1 ? '1 baixada' : `${info.rack.usesLeft} baixades`}
+          Faristol: comença intercanviant al tauler o baixa una fitxa teva que sumi {OPENING_VALUE}
         </p>
       )}
       <ElementList ids={layout.elements} intro={layout.intro} onOpen={onElement} />

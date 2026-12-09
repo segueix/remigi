@@ -10779,12 +10779,41 @@ button.amb-icona {
 
 /* Cada peça esclata quan hi passa el raig: primer s'il·lumina, després s'infla i desapareix. */
 .remicrack-cel.esclata > * {
-  animation: remicrack-esclata 0.52s ease-in var(--retard, 0ms) forwards;
+  animation: remicrack-esclata 0.68s ease-in var(--retard, 0ms) forwards;
+}
+
+/* I en esclatar, un anell d'espurnes que s'obre al voltant de la casella. */
+.remicrack-cel.esclata {
+  position: relative;
+}
+
+.remicrack-cel.esclata::before {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  z-index: 2;
+  border-radius: 50%;
+  border: calc(var(--rc-cel) * 0.07) dotted #fff7c2;
+  box-shadow: 0 0 calc(var(--rc-cel) * 0.2) rgb(253 224 71 / 0.8);
+  pointer-events: none;
+  opacity: 0;
+  animation: remicrack-espurnes 0.6s ease-out calc(var(--retard, 0ms) + 0.12s) forwards;
+}
+
+@keyframes remicrack-espurnes {
+  0% {
+    opacity: 1;
+    transform: scale(0.4) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7) rotate(40deg);
+  }
 }
 
 /* Les peces noves cauen des de dalt. */
 .remicrack-cel.nova > * {
-  animation: remicrack-cau 0.42s cubic-bezier(0.3, 0.7, 0.4, 1.15) both;
+  animation: remicrack-cau 0.52s cubic-bezier(0.3, 0.7, 0.4, 1.15) both;
 }
 
 @keyframes remicrack-pista {
@@ -11128,6 +11157,74 @@ button.amb-icona {
   100% {
     opacity: 0;
     transform: scaleY(1);
+  }
+}
+
+/* L'esclat d'una bombeta: una ona de llum del seu color que s'obre sobre les nou caselles del voltant. */
+.rc-esclat-bombeta {
+  position: absolute;
+  z-index: 3;
+  width: calc(var(--rc-cel) * 3);
+  height: calc(var(--rc-cel) * 3);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, #fff 0 12%, var(--rc-esclat) 30%, color-mix(in srgb, var(--rc-esclat) 45%, transparent) 55%, transparent 72%);
+  box-shadow: 0 0 calc(var(--rc-cel) * 0.6) calc(var(--rc-cel) * 0.25) var(--rc-esclat);
+  animation: rc-esclat-bombeta 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) var(--retard, 0ms) forwards;
+}
+
+/* L'anell de l'ona, que s'obre una mica més enllà. */
+.rc-esclat-bombeta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: calc(var(--rc-cel) * 0.12) solid var(--rc-esclat);
+  opacity: 0;
+  animation: rc-esclat-anell 0.9s ease-out var(--retard, 0ms) forwards;
+}
+
+.rc-esclat-red {
+  --rc-esclat: #fb7185;
+}
+
+.rc-esclat-blue {
+  --rc-esclat: #60a5fa;
+}
+
+.rc-esclat-orange {
+  --rc-esclat: #fcd34d;
+}
+
+/* La negra, de llum blanca i freda, perquè es vegi sobre el tauler fosc. */
+.rc-esclat-black {
+  --rc-esclat: #e4e4e7;
+}
+
+@keyframes rc-esclat-bombeta {
+  0% {
+    opacity: 1;
+    transform: scale(0.15);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes rc-esclat-anell {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
   }
 }
 
@@ -11845,6 +11942,21 @@ button.amb-icona {
     opacity: 0.8;
   }
 
+  .remicrack-cel.esclata::before {
+    content: none;
+  }
+
+  /* L'esclat de la bombeta, sense ona: un cercle de llum del seu color, quiet, mentre esclaten les peces. */
+  .rc-esclat-bombeta {
+    animation: none;
+    opacity: 0.85;
+    transform: scale(0.9);
+  }
+
+  .rc-esclat-bombeta::after {
+    content: none;
+  }
+
   .remicrack-cel.esclata > *,
   .remicrack-cel.nova > *,
   .remicrack-cel.mou > *,
@@ -12065,192 +12177,6 @@ button.amb-icona {
 /* Amb una ajuda triada, s'aplica directament al tauler (sense marc ni rètol damunt): només canvia el cursor. */
 .remicrack-embolcall[data-eina] .remicrack-tauler {
   cursor: crosshair;
-}
-
-/*
- * Les fitxes de les jugades que combinen brillen una mica més que les altres: tan poc que no es veu com una
- * pista, però l'ull hi va. Una respiració lenta (6 s) entre +3 % i +7 % de llum.
- */
-.remicrack-cel.viable {
-  animation: rc-viable 6s ease-in-out infinite alternate;
-}
-
-@keyframes rc-viable {
-  from {
-    filter: brightness(1.03) saturate(1.02);
-  }
-  to {
-    filter: brightness(1.07) saturate(1.05);
-  }
-}
-
-/* Amb una fitxa triada, les veïnes que hi combinen: un marc verd. Si la jugada fa dues línies o més, l'insígnia «×2». */
-.remicrack-cel.combina {
-  position: relative;
-}
-
-.remicrack-cel.combina > * {
-  outline: 3px solid #4ade80;
-  outline-offset: 1px;
-}
-
-/*
- * Amb una fitxa del faristol triada: on es pot baixar (marc daurat) i, abans de sortir, on combina però no arriba
- * a 30 (gris, no s'hi val). La insígnia «Σ 31» diu el que suma la jugada d'entrada.
- */
-.remicrack-cel.faristol-lloc,
-.remicrack-cel.faristol-curt {
-  position: relative;
-}
-
-.remicrack-cel.faristol-lloc > * {
-  outline: 3px solid #facc15;
-  outline-offset: 1px;
-  box-shadow: 0 0 10px 2px rgb(250 204 21 / 0.6);
-}
-
-.remicrack-cel.faristol-curt > * {
-  outline: 2px dashed rgb(255 255 255 / 0.55);
-  outline-offset: 1px;
-  opacity: 0.75;
-}
-
-.remicrack-cel[data-suma]::before {
-  content: attr(data-suma);
-  position: absolute;
-  bottom: -0.35em;
-  left: 50%;
-  z-index: 3;
-  transform: translateX(-50%);
-  padding: 0.05em 0.35em;
-  border-radius: 999px;
-  background: #64748b;
-  color: #fff;
-  font-size: clamp(0.55rem, calc(var(--rc-cel, 2.5rem) * 0.28), 0.8rem);
-  font-weight: 800;
-  line-height: 1.3;
-  white-space: nowrap;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
-  pointer-events: none;
-}
-
-.remicrack-cel.faristol-lloc[data-suma]::before {
-  background: linear-gradient(180deg, #fde68a, #f59e0b);
-  color: #78350f;
-}
-
-.remicrack-cel[data-doble]::after {
-  content: attr(data-doble);
-  position: absolute;
-  top: -0.35em;
-  right: -0.35em;
-  z-index: 3;
-  padding: 0.05em 0.35em;
-  border-radius: 999px;
-  background: #f97316;
-  color: #fff;
-  font-size: clamp(0.6rem, calc(var(--rc-cel, 2.5rem) * 0.3), 0.85rem);
-  font-weight: 800;
-  line-height: 1.3;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
-  pointer-events: none;
-}
-
-/*
- * La pista automàtica (10 s sense jugar): la fitxa d'una jugada fàcil batega suaument, més lenta i més fluixa
- * que la pista demanada. 6 s després, una fletxa petita a la vora mostra cap a on s'ha de moure.
- */
-.remicrack-cel.pista-auto {
-  position: relative;
-}
-
-.remicrack-cel.pista-auto > * {
-  animation: rc-pista-auto 1.8s ease-in-out infinite;
-}
-
-@keyframes rc-pista-auto {
-  50% {
-    transform: scale(1.06);
-    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.75), 0 0 10px 2px rgb(253 224 71 / 0.55);
-  }
-}
-
-.remicrack-cel[data-pista-dir='n'] {
-  --rc-pdx: 0;
-  --rc-pdy: -1;
-  --rc-prot: -45deg;
-}
-.remicrack-cel[data-pista-dir='s'] {
-  --rc-pdx: 0;
-  --rc-pdy: 1;
-  --rc-prot: 135deg;
-}
-.remicrack-cel[data-pista-dir='e'] {
-  --rc-pdx: 1;
-  --rc-pdy: 0;
-  --rc-prot: 45deg;
-}
-.remicrack-cel[data-pista-dir='w'] {
-  --rc-pdx: -1;
-  --rc-pdy: 0;
-  --rc-prot: 225deg;
-}
-
-.remicrack-cel[data-pista-dir]::before {
-  content: '';
-  position: absolute;
-  z-index: 3;
-  left: calc(50% + var(--rc-pdx) * 46%);
-  top: calc(50% + var(--rc-pdy) * 46%);
-  width: calc(var(--rc-cel, 2.5rem) * 0.22);
-  height: calc(var(--rc-cel, 2.5rem) * 0.22);
-  border-top: 3px solid #fff;
-  border-right: 3px solid #fff;
-  border-radius: 1px;
-  transform: translate(-50%, -50%) rotate(var(--rc-prot));
-  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.7));
-  pointer-events: none;
-  animation: rc-pista-dir 1.2s ease-in-out infinite;
-}
-
-@keyframes rc-pista-dir {
-  50% {
-    translate: calc(var(--rc-pdx) * 4px) calc(var(--rc-pdy) * 4px);
-    opacity: 0.65;
-  }
-}
-
-/*
- * El destí que s'assenyala amb una fitxa triada (o el dit que llisca): les fitxes de les combinacions que farà
- * directament l'intercanvi, amb un marc discontinu (no és el motiu que ja esclata), i a dalt del destí «Doble! ×2».
- */
-.remicrack-cel.previst > * {
-  outline: 2px dashed #a5f3fc;
-  outline-offset: 2px;
-  filter: brightness(1.12);
-}
-
-.remicrack-cel[data-previst] {
-  position: relative;
-}
-
-.remicrack-cel[data-previst]::after {
-  content: attr(data-previst);
-  position: absolute;
-  bottom: calc(100% - 0.2em);
-  left: 50%;
-  z-index: 4;
-  transform: translateX(-50%);
-  padding: 0.1em 0.45em;
-  border-radius: 999px;
-  background: #7c3aed;
-  color: #fff;
-  font-size: clamp(0.65rem, calc(var(--rc-cel, 2.5rem) * 0.32), 0.9rem);
-  font-weight: 800;
-  line-height: 1.3;
-  white-space: nowrap;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
-  pointer-events: none;
 }
 
 /* L'intercanvi lliure: amb una fitxa triada, les que s'hi poden canviar porten un marc blanc. */
@@ -12711,20 +12637,6 @@ button.amb-icona {
     animation: none;
   }
 
-  .remicrack-cel.viable {
-    animation: none;
-    filter: brightness(1.05);
-  }
-
-  /* La pista automàtica, quieta: un anell suau i la fletxa fixa. */
-  .remicrack-cel.pista-auto > * {
-    animation: none;
-    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.75), 0 0 8px 2px rgb(253 224 71 / 0.5);
-  }
-
-  .remicrack-cel[data-pista-dir]::before {
-    animation: none;
-  }
 }
 
 /* A l'entrada del nivell, els elements en fitxes petites; el nou, amb l'explicació. */
@@ -14205,18 +14117,63 @@ button.amb-icona {
   box-shadow: 0 0 12px 3px rgb(250 204 21 / 0.7);
 }
 
-.rc-faristol-fitxa:disabled {
-  cursor: default;
-  opacity: 0.55;
+/*
+ * A partir de la tercera partida amb faristol: sense normes, només un suport de fusta petit i net, centrat, amb
+ * les tres fitxes recolzades a la lleixa. El respatller i la lleixa sobresurten una mica pels dos costats.
+ */
+.remicrack[data-faristol='net'] {
+  --rc-faristol: 3.2rem;
 }
 
-/* Abans de sortir, les fitxes una mica apagades; en sortir, s'il·luminen. */
-.rc-faristol:not([data-obert]) .rc-faristol-fitxa:not(.triada):not(:disabled) {
-  filter: saturate(0.8) brightness(0.92);
+.rc-faristol[data-net] {
+  position: relative;
+  display: block;
+  width: max-content;
+  margin: 0.4rem auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
-.rc-faristol[data-buit] {
-  filter: grayscale(0.5);
+/* El respatller: la fusta de darrere, una mica més baixa que les fitxes. */
+.rc-faristol[data-net]::before {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  right: -0.55rem;
+  bottom: 0.3rem;
+  left: -0.55rem;
+  border-radius: 0.45rem 0.45rem 0 0;
+  background: linear-gradient(180deg, #a86b35, #7a4920);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.2);
+}
+
+/* La lleixa on s'aguanten les fitxes: més ampla que el respatller. */
+.rc-faristol[data-net]::after {
+  content: '';
+  position: absolute;
+  right: -0.9rem;
+  bottom: 0;
+  left: -0.9rem;
+  height: 0.55rem;
+  border-radius: 0.2rem 0.2rem 0.4rem 0.4rem;
+  background: linear-gradient(180deg, #c58a4f, #8a5427 60%, #5e3616);
+  box-shadow: 0 3px 6px rgb(0 0 0 / 0.35);
+}
+
+.rc-faristol[data-net] .rc-faristol-fitxes {
+  position: relative;
+  z-index: 1;
+  gap: 0.25rem;
+  padding-bottom: 0.4rem;
+}
+
+.rc-faristol[data-net] .rc-faristol-fitxa {
+  --rc-cel: 2.45rem;
+  background: none;
+  box-shadow: none;
 }
 
 .rc-ajudes {
@@ -15198,6 +15155,15 @@ h4.rcn-desada { margin: 0; }
   animation: none;
 }
 
+/* Sense l'anell d'espurnes; l'esclat de la bombeta, sense ombra. */
+:root[data-rc-lleuger] .remicrack-cel.esclata::before {
+  content: none;
+}
+
+:root[data-rc-lleuger] .rc-esclat-bombeta {
+  box-shadow: none;
+}
+
 /* Les explosions: escala i opacitat (sense lluentor ni ombres animades). */
 :root[data-rc-lleuger] .remicrack-cel.esclata > *,
 :root[data-rc-lleuger] .remicrack-cel.esclata > .rc-dau {
@@ -15233,29 +15199,6 @@ h4.rcn-desada { margin: 0; }
 :root[data-rc-lleuger] .remicrack-cel.canviable > * {
   box-shadow: none;
   animation: none;
-}
-
-/* Les jugades que combinen: la mateixa llum, quieta (sense filtre animat a cada fotograma). */
-:root[data-rc-lleuger] .remicrack-cel.viable {
-  animation: none;
-  filter: brightness(1.05);
-}
-
-/* La pista automàtica: un anell quiet (sense ombra animada) i la fletxa fixa. */
-:root[data-rc-lleuger] .remicrack-cel.pista-auto > * {
-  animation: none;
-  outline: 2px solid rgb(253 224 71 / 0.85);
-  outline-offset: 1px;
-}
-
-:root[data-rc-lleuger] .remicrack-cel[data-pista-dir]::before {
-  animation: none;
-  filter: none;
-}
-
-/* El destí assenyalat: sense filtre de llum. */
-:root[data-rc-lleuger] .remicrack-cel.previst > * {
-  filter: none;
 }
 
 /* El cofre ple: es distingeix per un cercle de llum quiet. */
