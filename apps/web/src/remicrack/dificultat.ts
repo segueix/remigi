@@ -4,7 +4,7 @@
  * - Un «grau» (`step`) mou les palanques alhora: l'ajuda de les peces noves
  *   (quantes surten encaixant amb les veïnes), la fracció del que fa un
  *   jugador automàtic que cal fer (l'objectiu) i, al final, els moviments.
- * - L'objectiu és una fracció (del 22 % al 45 %) del que fa de mitjana un
+ * - L'objectiu és una fracció (del 50 % al 115 %) del que fa de mitjana un
  *   jugador automàtic senzill amb aquella ajuda (`BOT_MEAN`): és assolible
  *   jugant bé, sense haver de ser perfecte, i no baixa mai en pujar de grau.
  *
@@ -16,6 +16,7 @@
  */
 import type { Family } from './nivells';
 import { elementsFactor, type ElementId } from './elements';
+import { CALIBRAT } from './calibrat';
 
 /** Moviments de cada nivell. */
 export const BASE_MOVES = 20;
@@ -37,27 +38,24 @@ export const WIN_RATE_LOW = 0.6;
 /**
  * Punts de mitjana en 20 moviments d'un jugador automàtic que tria a l'atzar
  * entre les jugades que combinen (un jugador poc expert), segons l'ajuda de
- * les peces noves, al quadrat de 9×9 de referència. Simulació de 24 partides
- * per valor (desembre del 2026, amb el multiplicador de cadena de Fibonacci i
- * més daus després de les cadenes). Les puntuacions tenen una cua molt llarga
- * (alguna partida passa dels 100.000), per això l'objectiu és només una
- * fracció de la mitjana.
+ * les peces noves, al quadrat de 9×9 de referència. Es mesura sol cada vegada
+ * que canvia el motor del joc (`calibrat.ts`, `tools/recalibra-remicrack.ts`).
+ * Des del desembre del 2026 (taulers rics, jugades dobles ×2/×3,5 i la cadena
+ * fins a ×3) la mitjana i la mediana gairebé coincideixen, i el jugador que
+ * tria la jugada amb més línies en fa un 60 % més sense ajuda.
  */
-export const BOT_MEAN: readonly (readonly [help: number, points: number])[] = [
-  [0, 58400],
-  [0.05, 71200],
-  [0.1, 82900],
-  [0.15, 139400],
-];
+export const BOT_MEAN: readonly (readonly [help: number, points: number])[] = CALIBRAT.botMean;
 
 /**
- * La fracció del que fa el jugador automàtic que cal fer: el 32 % al grau 0
- * i el 55 % a partir del grau 24 (`SHARE_STEPS`). Abans de començar a
- * jugar més difícil (desembre del 2026), el primer nivell demanava el 4 % i
- * el sostre, el 35 %: es passava tot amb facilitat.
+ * La fracció del que fa el jugador automàtic a l'atzar que cal fer: el 50 %
+ * al grau 0 (l'atzar passa 9 de cada 10 nivells) i el 115 % a partir del grau
+ * 24 (`SHARE_STEPS`): llavors el que tria les jugades dobles en passa uns 8 de
+ * cada 10 i l'atzar, gairebé cap. Al grau 12, uns 9 de 10 contra 5 o 6.
+ * Abans (amb la cadena que multiplicava fins a ×13, la mitjana tenia una cua
+ * molt llarga), el 32 % i el 55 %.
  */
-export const START_SHARE = 0.32;
-export const MAX_SHARE = 0.55;
+export const START_SHARE = 0.5;
+export const MAX_SHARE = 1.15;
 export const SHARE_STEPS = 24;
 
 /** L'ajuda: del 10 % al primer nivell fins a cap ajuda al grau 20. */
@@ -131,31 +129,13 @@ export function movesFor(step: number): number {
 /**
  * L'objectiu de cada forma, en vegades el del quadrat de 9×9 amb què es va
  * calibrar el grau: la mediana de punts de la forma sense ajuda (dos jugadors
- * automàtics, 60 partides) dividida per la del 9×9, arrodonida a 0,05.
- * Les formes de 8×8 fan punts molt diferents entre elles: el quadrat (1–5)
- * i el pont (1–4) encadenen molt; l'escala, poc. Recalculat al desembre del
- * 2026, amb 1–5 o 1–4 i els daus dins del rang. Vegeu `docs/REMICRACK.md`.
+ * automàtics, 60 partides) dividida per la del 9×9, arrodonida a 0,05. Es
+ * mesura sol (`calibrat.ts`). Les formes de 8×8 fan punts molt diferents
+ * entre elles: el quadrat (1–5) i el pont (1–4) en fan més; l'escala, poc.
  */
-export const FAMILY_FACTOR: Record<Family, number> = {
-  quadrat: 1.15,
-  octagon: 0.85,
-  cercle: 0.5,
-  piramide: 0.35,
-  rectangle: 0.5,
-  rombe: 0.55,
-  creu: 0.4,
-  copa: 0.45,
-  marc: 0.55,
-  pont: 1.05,
-  embut: 0.45,
-  arc: 0.55,
-  finestres: 0.8,
-  te: 0.95,
-  rellotge: 0.55,
-  ziga: 0.25,
-  escaire: 0.35,
-  escala: 0.2,
-};
+export const FAMILY_FACTOR = CALIBRAT.familyFactor as Readonly<Record<Family, number>>;
+/** Una forma nova que encara no s'ha calibrat: un factor mitjà. */
+const NEW_FAMILY_FACTOR = 0.6;
 
 /**
  * Els paràmetres d'un nivell segons el grau, els intents fallats seguits, la
@@ -168,7 +148,7 @@ export function levelParams(step: number, fails = 0, family?: Family, level?: nu
   const moves = movesFor(step) + (fails >= 2 ? EXTRA_MOVES : 0);
   const rhythm = level ? rhythmOf(level) : 'normal';
   const factor =
-    (family ? FAMILY_FACTOR[family] : 1) * RHYTHM_FACTOR[rhythm] * elementsFactor(elements) * (fails >= 3 ? 0.8 : 1);
+    (family ? (FAMILY_FACTOR[family] ?? NEW_FAMILY_FACTOR) : 1) * RHYTHM_FACTOR[rhythm] * elementsFactor(elements) * (fails >= 3 ? 0.8 : 1);
   return { target: round10(baseTarget(step) * factor), moves, help, hints: hintsFor(step), rhythm };
 }
 

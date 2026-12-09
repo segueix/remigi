@@ -62,7 +62,7 @@ describe.skipIf(!on)('calibratge', () => {
     const games = Number(process.env.RC_PARTIDES ?? 60);
     // L'objectiu del quadrat sense ajuda (el sostre) i amb l'ajuda del nivell 1.
     for (const [label, h, t] of [
-      ['nivell 1 (ajuda 15 %)', help, target],
+      ['nivell 1 (ajuda 10 %)', help, target],
       ['sostre (sense ajuda)', 0, levelParams(40).target],
     ] as const) {
       if (process.env.RC_CONDICIO && !label.startsWith(process.env.RC_CONDICIO)) continue;

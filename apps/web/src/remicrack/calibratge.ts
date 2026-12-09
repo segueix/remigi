@@ -16,6 +16,7 @@ import {
   clearSet,
   createBoard,
   emptyCells,
+  enrichBoard,
   createRng,
   findMatches,
   moveKind,
@@ -41,12 +42,13 @@ export interface Shape {
 
 /** Un tauler d'inici amb els elements posats (com `createLevelBoard`). */
 function startBoard(shape: Shape, rng: Rng): { grid: Grid; cells: Cells } {
+  const rich = (grid: Grid, cells: Cells) => ({ grid: enrichBoard(grid, rng, { mask: shape.mask, cells, numbers: shape.numbers }), cells });
   for (let attempt = 0; attempt < 60; attempt++) {
     const grid = createBoard(rng, { mask: shape.mask, numbers: shape.numbers, bulbs: dicedAsBulbs(shape.elements ?? []) });
     const cells = emptyCells();
-    if (!shape.elements?.length) return { grid, cells };
+    if (!shape.elements?.length) return rich(grid, cells);
     if (placeElements(grid, cells, shape.mask!, shape.elements, rng, shape.numbers, null) && scoringMoves(grid, shape.mask, cells).length >= 3)
-      return { grid, cells };
+      return rich(grid, cells);
   }
   return { grid: createBoard(rng, { mask: shape.mask, numbers: shape.numbers }), cells: emptyCells() };
 }

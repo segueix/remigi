@@ -15,6 +15,7 @@
     "test:engine": "npm run test:engine -w @remigi/core",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "simulate": "npm run simulate -w @remigi/core --",
-    "test:e2e": "npm run test:e2e -w @remigi/web --"
+    "test:e2e": "npm run test:e2e -w @remigi/web --",
+    "recalibra": "tsx tools/recalibra-remicrack.ts"
   }
 }

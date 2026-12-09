@@ -36,6 +36,42 @@ async function obre(page: import('@playwright/test').Page) {
  * amb daus, moure un dau gasta un moviment i, si l'app es tanca, la partida
  * es reprèn on era.
  */
+/**
+ * En triar una fitxa, les veïnes amb què fa una combinació porten un marc i, si la jugada fa dues
+ * línies o més (doble), l'insígnia «×2». El tauler de l'inici té, com a mínim, dues jugades dobles.
+ */
+test('RemiCrack: en triar una fitxa es veuen les veïnes que combinen i les jugades dobles (×2)', async ({ page }) => {
+  await page.goto('./');
+  await obre(page);
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  const cells = page.locator('.remicrack-cel');
+  await expect(cells).toHaveCount(64);
+  // Les fitxes de totes les jugades que combinen porten una llum subliminal.
+  await expect.poll(() => page.locator('.remicrack-cel.viable').count()).toBeGreaterThanOrEqual(8);
+  let combina = 0;
+  let dobles = 0;
+  for (let i = 0; i < 64; i++) {
+    const cel = cells.nth(i);
+    await cel.click({ force: true });
+    await expect(cel).toHaveClass(/triada/);
+    combina += await page.locator('.remicrack-cel.combina').count();
+    const doble = page.locator('.remicrack-cel[data-doble]');
+    if (await doble.count()) {
+      dobles++;
+      await expect(doble.first()).toHaveAttribute('data-doble', /^×(2|3,5|5)/);
+      await expect(doble.first()).toHaveClass(/combina/);
+    }
+    // Un altre toc a la mateixa fitxa la deixa anar (i no juga res).
+    await cel.click({ force: true });
+    await expect(page.locator('.remicrack-cel.combina')).toHaveCount(0);
+  }
+  // Cada jugada es veu des de les dues fitxes: 8 jugades o més i 2 dobles o més.
+  expect(combina).toBeGreaterThanOrEqual(8);
+  expect(dobles).toBeGreaterThanOrEqual(2);
+  // Triar i deixar anar no gasta cap moviment.
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '20');
+});
+
 test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partida es reprèn', async ({ page }) => {
   // Espera les cascades i, si la pista acaba el nivell, en comença un altre: a la CI no hi cap en 30 s.
   test.slow();
@@ -100,6 +136,46 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
     await page.getByRole('button', { name: 'Juga', exact: true }).click();
   }
   const abans = Number(await page.locator('[data-moviments]').getAttribute('data-moviments'));
+
+  // Les jugades dobles poden fer esclatar tots els daus: si no en queda cap, se'n posa un a la partida
+  // desada, on no faci cap combinació, i es reprèn.
+  if (!(await page.locator('.remicrack-cel[aria-label^="Dau"]').count())) {
+    await page.evaluate(() => {
+      type P = { kind: string; color?: string; value?: number; face?: number; special?: string } | null;
+      const g = JSON.parse(localStorage.getItem('remigi:remicrack:partida')!) as { grid: P[][] };
+      const at = (r: number, c: number) => g.grid[r]?.[c] ?? null;
+      const forms = (cells: P[]) => {
+        if (cells.some((p) => !p || (p.kind !== 'tile' && p.kind !== 'die'))) return false;
+        if (cells.some((p) => p!.special)) return true;
+        const n = cells.map((p) => (p!.kind === 'die' ? p!.face! : p!.value!));
+        const colors = cells.filter((p) => p!.kind === 'tile').map((p) => p!.color);
+        const trio = n.every((v) => v === n[0]) && new Set(colors).size === colors.length;
+        const escala = new Set(colors).size <= 1 && [1, -1].some((d) => n.every((v, i) => v === n[0]! + d * i));
+        return trio || escala;
+      };
+      for (let r = 0; r < 8; r++)
+        for (let c = 0; c < 7; c++)
+          for (let face = 1; face <= 5; face++) {
+            if (at(r, c)?.kind !== 'tile' || at(r, c)?.special) continue;
+            const old = g.grid[r]![c]!;
+            g.grid[r]![c] = { kind: 'die', face, id: 'e2e-dau' } as P;
+            let bad = false;
+            for (let k = -2; k <= 0; k++) {
+              const row = [0, 1, 2].map((i) => at(r, c + k + i));
+              const col = [0, 1, 2].map((i) => at(r + k + i, c));
+              if ((c + k >= 0 && c + k + 2 < 8 && forms(row)) || (r + k >= 0 && r + k + 2 < 8 && forms(col))) bad = true;
+            }
+            if (!bad) {
+              localStorage.setItem('remigi:remicrack:partida', JSON.stringify(g));
+              return;
+            }
+            g.grid[r]![c] = old;
+          }
+    });
+    await page.reload();
+    await obre(page);
+    await page.getByRole('button', { name: 'Continua' }).click();
+  }
 
   const dau = page.locator('.remicrack-cel[aria-label^="Dau"]').first();
   await expect(dau).toBeVisible();

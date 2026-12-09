@@ -4899,3 +4899,42 @@ baixar fins al nivell 1»).
 **Problemes trobats**
 - [2026-12-09] En mode lleuger el camí només dibuixava el capítol que toca i els del costat: al nivell 2x no es podia
   baixar més avall del nivell 11 (en complet, tres capítols per sota).
+
+### RemiCrack: més habilitat i menys sort ✅ Feta (2026-12-09)
+
+- [x] **Taulers rics**: l'inici té com a mínim 8 jugades i 2 dobles (dues línies d'un cop; `enrichBoard`). Després de
+      cada jugada, si queden menys de 4 jugades o cap de doble, es tornen a sortejar les peces que acaben d'entrar i
+      es queda la tirada que en deixa més (`improveFresh`). Mai no es toca el que ja s'ha vist.
+- [x] **Puntuació**: la jugada que es tria multiplica per les línies que esborra alhora (×2, ×3,5, ×5); la cadena,
+      només ×1,5–×3 i no per les línies (abans, ×13 i també per les línies: la sort pesava 3–6 vegades més que la
+      jugada).
+- [x] **Previsualització**: en triar una fitxa, les veïnes amb què combina porten un marc verd i, si la jugada és
+      doble, l'insígnia «×2» (`comboTargets`). Explicat a l'ajuda del nivell.
+- [x] **Calibratge amb els robots**: `BOT_MEAN`, `FAMILY_FACTOR`, `TARGET_EFFECT` (elements i Nadal) i la fracció de
+      l'objectiu (50 %–115 %). Al grau 12, el robot hàbil passa el 95–100 % i el de l'atzar, el 65–72 %; al grau 0,
+      tots dos gairebé sempre.
+- [x] La molsa que creix en acabar el moviment podia deixar el tauler sense jugades: ara es tornen a sortejar les
+      fitxes que han entrat en aquell moviment.
+- [x] `moveStats` ràpid (mira només les línies de les dues fitxes): un tauler es genera en ~30 ms i una jugada, ~6 ms.
+- [x] Documentat a `docs/REMICRACK.md` (regles 7–9, punts, taulers rics, dificultat i calibratges).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`: multiplicadors, jugades dobles,
+taulers rics; `elements.test.ts`: cap bloqueig) i `e2e/remicrack.spec.ts` (veïnes que combinen i «×2»).
+
+**Problemes trobats**
+- [2026-12-09] Amb ajuda de les peces noves, el robot a l'atzar feia més punts que el que triava les jugades de més
+  línies: les cadenes (×13 i per línies) decidien la partida.
+
+### RemiCrack: llum subliminal, estrella que es nota i recalibratge automàtic ✅ Feta (2026-12-09)
+
+- [x] Les fitxes de les jugades que combinen brillen una mica més (+3–7 % de llum, respiració de 6 s; quieta en
+      mode lleuger).
+- [x] L'estrella de Nadal suma ×25 el valor de les fitxes que esborra (abans ×5: uns 900 punts, ara uns 4.500), amb
+      un rètol daurat i gran «★ +N · Estrella de Nadal».
+- [x] Recalibratge automàtic: `tools/recalibra-remicrack.ts` (`npm run recalibra`) mesura amb els jugadors
+      automàtics `botMean`, `familyFactor` i `targetEffect` i els escriu a `apps/web/src/remicrack/calibrat.ts` (i
+      `docs/REMICRACK-CALIBRATGE.md`). El workflow `recalibra-remicrack.yml` ho fa sol a cada canvi del motor a main,
+      ho desa i torna a publicar.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`calibrat.test.ts`, `nadal.test.ts`), `npm run recalibra`
+i `e2e/remicrack.spec.ts`.

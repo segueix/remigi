@@ -353,8 +353,11 @@ export const POINTS = {
   construction: 150,
   /** Dos daus junts: la suma de les cares per aquest valor. */
   diceSum: 20,
-  /** L'estrella de Nadal: la suma dels valors de les fitxes que esborra, per aquest valor. */
-  starValue: 5,
+  /**
+   * L'estrella de Nadal: la suma dels valors de les fitxes que esborra, per aquest valor (uns 4.000–5.000
+   * punts amb el tauler ple: es nota. Abans, ×5: uns 900, gairebé res al costat de l'objectiu).
+   */
+  starValue: 25,
   /** Cada moviment que sobra en passar el nivell. */
   spareMove: 100,
   /** Cada rajola bruta que es neteja. */
@@ -370,18 +373,30 @@ export const HOURGLASS_MOVES = 2;
 export const COUNTDOWN_PENALTY = 3;
 
 /**
- * El multiplicador d'un pas: creix amb cada pas de la reacció en cadena com
- * la successió de Fibonacci (×1, ×2, ×3, ×5, ×8, fins a ×13), i cada línia de
- * més esborrada en el mateix pas hi suma la meitat (2 línies, ×1,5; 3, ×2…).
+ * El multiplicador d'un pas. Compta sobretot el que es tria: la jugada que fa
+ * el jugador, si esborra diverses línies alhora (dues combinacions d'un cop,
+ * una creu, un dau que travessa), multiplica ×2 amb dues línies, ×3,5 amb
+ * tres, ×5 amb quatre i 1,5 més per cada una de més (`lineMultiplier`). Els
+ * passos de la reacció en cadena, que depenen de les peces que cauen, només
+ * multipliquen per la cadena: ×1,5, ×2, ×2,5 i, com a molt, ×3 (abans, com
+ * Fibonacci fins a ×13 i també per les línies: la sort pesava molt més que
+ * la jugada).
  */
-export const CHAIN_MULTIPLIERS = [1, 2, 3, 5, 8, 13] as const;
+export const CHAIN_MULTIPLIERS = [1, 1.5, 2, 2.5, 3] as const;
+export const LINE_MULTIPLIERS = [1, 2, 3.5, 5] as const;
 
 export function chainMultiplier(chain: number): number {
   return CHAIN_MULTIPLIERS[Math.min(CHAIN_MULTIPLIERS.length, Math.max(1, chain)) - 1]!;
 }
 
+export function lineMultiplier(lines: number): number {
+  const n = Math.max(1, lines);
+  if (n <= LINE_MULTIPLIERS.length) return LINE_MULTIPLIERS[n - 1]!;
+  return LINE_MULTIPLIERS[LINE_MULTIPLIERS.length - 1]! + 1.5 * (n - LINE_MULTIPLIERS.length);
+}
+
 export function stepMultiplier(chain: number, lines: number): number {
-  return chainMultiplier(chain) * (1 + 0.5 * Math.max(0, lines - 1));
+  return chain <= 1 ? lineMultiplier(lines) : chainMultiplier(chain);
 }
 
 /**
@@ -866,6 +881,11 @@ export interface Spawn {
   extras?: Partial<Record<SpawnKind, number>>;
   /** Per Nadal: les peces que serien daus surten com a bombetes de l'arbre. */
   bulbs?: boolean;
+  /**
+   * Si les peces noves es tornen a sortejar perquè quedin jugades i alguna de
+   * doble (`improveFresh`). Per defecte, sí; el cofre del camí, no.
+   */
+  rich?: boolean;
 }
 
 /** Les bombetes del tauler. */
@@ -981,6 +1001,87 @@ export function moveKind(grid: Grid, a: Pos, b: Pos, mask?: Mask, cells?: Cells)
   if (pa!.kind === 'die' && pb!.kind === 'die') return 'dice';
   if (findMatches(swapped(grid, a, b)).length > 0) return 'match';
   return pa!.kind === 'die' || pb!.kind === 'die' ? 'die' : 'invalid';
+}
+
+/**
+ * Quantes combinacions fa una jugada d'entrada: les línies diferents (files o
+ * columnes) on queda un trio o una escala en intercanviar `a` i `b`. Una
+ * jugada «doble» en fa dues o més: les dues fitxes combinen cadascuna pel seu
+ * costat, o fan una creu. (Sense comptar els daus ni la cadena, que no es
+ * veuen fins després.)
+ */
+export function comboLines(grid: Grid, a: Pos, b: Pos): number {
+  const lines = new Set<string>();
+  for (const m of findMatches(swapped(grid, a, b))) lines.add(m.dir === 'row' ? `r${m.cells[0]!.row}` : `c${m.cells[0]!.col}`);
+  return lines.size;
+}
+
+/** Hi ha trio o escala a la fila (`row`) o columna (`col`) `i`? Mira només aquesta línia. */
+function lineHasMatch(grid: Grid, dir: 'row' | 'col', i: number): boolean {
+  for (let b = 0; b + 2 < SIZE; b++) {
+    const pieces: Piece[] = [];
+    for (let k = 0; k < 3; k++) {
+      const piece = dir === 'row' ? grid[i]![b + k] : grid[b + k]![i];
+      if (!isMatchable(piece)) break;
+      pieces.push(piece!);
+    }
+    if (pieces.length === 3 && (isEscala(pieces) || isTrio(pieces))) return true;
+  }
+  return false;
+}
+
+/**
+ * Com `comboLines`, però de pressa i només per a un tauler sense
+ * combinacions: intercanvia al mateix tauler, mira les línies de `a` i `b`
+ * i ho desfà.
+ */
+function quickLines(grid: Grid, a: Pos, b: Pos): number {
+  const pa = grid[a.row]![a.col]!;
+  const pb = grid[b.row]![b.col]!;
+  const turned = (p: Piece): Piece => (p.kind === 'die' ? { ...p, face: (p.face % facesOf(p)) + 1 } : p);
+  grid[a.row]![a.col] = turned(pb);
+  grid[b.row]![b.col] = turned(pa);
+  let n = 0;
+  const rows = a.row === b.row ? [a.row] : [a.row, b.row];
+  const cols = a.col === b.col ? [a.col] : [a.col, b.col];
+  for (const r of rows) if (lineHasMatch(grid, 'row', r)) n++;
+  for (const c of cols) if (lineHasMatch(grid, 'col', c)) n++;
+  grid[a.row]![a.col] = pa;
+  grid[b.row]![b.col] = pb;
+  return n;
+}
+
+/** Les jugades del tauler i quantes en són de dobles (dues combinacions o més d'un cop). */
+export function moveStats(grid: Grid, mask?: Mask, cells?: Cells): { moves: number; doubles: number } {
+  if (findMatches(grid).length) {
+    const list = scoringMoves(grid, mask, cells);
+    let doubles = 0;
+    for (const [a, b] of list) if (comboLines(grid, a, b) >= 2) doubles++;
+    return { moves: list.length, doubles };
+  }
+  let moves = 0;
+  let doubles = 0;
+  const count = (a: Pos, b: Pos) => {
+    if (!isActive(mask, a) || !isActive(mask, b) || !linked(a, b, cells)) return;
+    const pa = grid[a.row]![a.col];
+    const pb = grid[b.row]![b.col];
+    if (!canSwap(pa, cellOf(cells, a)) || !canSwap(pb, cellOf(cells, b))) return;
+    if (pa!.kind === 'die' && pb!.kind === 'die') {
+      moves++;
+      return;
+    }
+    const n = quickLines(grid, a, b);
+    if (n > 0) moves++;
+    if (n >= 2) doubles++;
+  };
+  for (let row = 0; row < SIZE; row++)
+    for (let col = 0; col < SIZE; col++) {
+      if (col + 1 < SIZE) count({ row, col }, { row, col: col + 1 });
+      if (row + 1 < SIZE) count({ row, col }, { row: row + 1, col });
+    }
+  const [p, q] = portals(cells);
+  if (p && q && !areAdjacent(p, q)) count(p, q);
+  return { moves, doubles };
 }
 
 /** Els dos portals del tauler, si n'hi ha. */
@@ -1176,6 +1277,8 @@ export function resolve(
   let current = grid;
   let chain = firstChain;
   let lastAdded: Pos[] = justAdded;
+  /** Totes les peces que han entrat en aquest moviment (per si en acabar no n'entra cap i el tauler queda sense jugades). */
+  const allAdded: Pos[] = [...justAdded];
   const numbers = spawn.numbers ?? MAX_NUMBER;
   for (let guard = 0; guard < 200; guard++) {
     const matches = findMatches(current);
@@ -1209,6 +1312,7 @@ export function resolve(
         }
         const { fallen, added } = settle(next, rng, ctx, chain);
         lastAdded = added;
+        allAdded.push(...added);
         steps.push({
           kind: 'collect',
           removed,
@@ -1236,10 +1340,28 @@ export function resolve(
           steps.push(end.step);
           current = cloneGrid(end.step.grid);
           lastAdded = end.added;
+          allAdded.push(...end.added);
           continue;
         }
       }
-      if (scoringMoves(current, spawn.mask, ctx.cells).length > 0 || lastAdded.length === 0) return current;
+      // Si en acabar el moviment no ha entrat res (la molsa que creix…) i no queda cap jugada, es tornen a sortejar les fitxes que han entrat abans.
+      if (!lastAdded.length && !scoringMoves(current, spawn.mask, ctx.cells).length) {
+        const seen = new Set<string>();
+        lastAdded = allAdded.filter((p) => {
+          const piece = current[p.row]![p.col];
+          const k = `${p.row},${p.col}`;
+          if (seen.has(k) || piece?.kind !== 'tile' || piece.special || piece.guard || piece.hidden) return false;
+          seen.add(k);
+          return true;
+        });
+      }
+      if (scoringMoves(current, spawn.mask, ctx.cells).length > 0 || lastAdded.length === 0) {
+        if (lastAdded.length && spawn.rich !== false) current = improveFresh(current, lastAdded, rng, spawn, ctx.cells);
+        // El darrer pas mostra el tauler tal com queda (amb les peces noves que s'hi han quedat).
+        const last = steps[steps.length - 1];
+        if (last) last.grid = cloneGrid(current);
+        return current;
+      }
       // Cap jugada: es tornen a sortejar les peces que acaben d'entrar.
       for (const p of lastAdded) current[p.row]![p.col] = null;
       for (const p of lastAdded) if (isActive(spawn.mask, p)) current[p.row]![p.col] = spawnPiece(current, p, rng, spawn);
@@ -1271,6 +1393,7 @@ export function resolve(
     // Després d'una reacció en cadena, entren més daus que de costum.
     const { fallen, added } = settle(hits.grid, rng, ctx, chain);
     lastAdded = added;
+    allAdded.push(...added);
     const multiplier = stepMultiplier(chain, set.lines.length) * factor;
     // L'estrella de Nadal: a més, el valor de cada fitxa que esborra, per 5, tot sumat.
     const starBonus = set.star ? POINTS.starValue * removedValue(current, hits.removed) : 0;
@@ -1442,6 +1565,26 @@ export function freeSwapTargets(grid: Grid, a: Pos, mask?: Mask, cells?: Cells):
   return out;
 }
 
+/**
+ * Amb una fitxa triada, les veïnes (i el portal de l'altra banda) amb què fa
+ * una combinació, i quantes línies fa cada jugada d'entrada: si en fa dues o
+ * més, la jugada és doble i multiplica (×2, ×3,5…). No compta la cadena ni
+ * els daus, que no es veuen fins després.
+ */
+export function comboTargets(grid: Grid, a: Pos, mask?: Mask, cells?: Cells): { pos: Pos; lines: number }[] {
+  if (!isActive(mask, a) || !canSwap(grid[a.row]?.[a.col], cellOf(cells, a))) return [];
+  const near = [
+    { row: a.row - 1, col: a.col },
+    { row: a.row + 1, col: a.col },
+    { row: a.row, col: a.col - 1 },
+    { row: a.row, col: a.col + 1 },
+  ].filter(inside);
+  if (cellOf(cells, a)?.kind === 'portal') for (const p of portals(cells)) if ((p.row !== a.row || p.col !== a.col) && !areAdjacent(a, p)) near.push(p);
+  const out: { pos: Pos; lines: number }[] = [];
+  for (const b of near) if (moveKind(grid, a, b, mask, cells) === 'match') out.push({ pos: b, lines: comboLines(grid, a, b) });
+  return out;
+}
+
 /* ---------- Tauler nou ---------- */
 
 /** Com es genera un tauler: la forma, el rang de números i els daus de l'inici. */
@@ -1488,6 +1631,86 @@ export function createBoard(rng: Rng, minMovesOrOptions: number | BoardOptions =
     if (findMatches(grid).length === 0 && scoringMoves(grid, mask).length >= minMoves) return grid;
   }
   throw new Error('No s’ha pogut generar el tauler');
+}
+
+/**
+ * Com de ric ha de ser un tauler: a l'inici d'un nivell, com a mínim 8
+ * jugades i 2 de dobles (dues combinacions d'un cop); després de cada
+ * jugada, com a mínim 4 i una de doble. Així sempre hi ha unes quantes
+ * combinacions per triar i val la pena buscar la que en fa més.
+ */
+export const RICH_MOVES = 8;
+export const RICH_DOUBLES = 2;
+export const LIVE_MOVES = 4;
+export const LIVE_DOUBLES = 1;
+/** Quantes vegades, com a molt, es tornen a sortejar les peces noves d'una jugada. */
+const FRESH_TRIES = 20;
+
+const richScore = (st: { moves: number; doubles: number }, minMoves: number, minDoubles: number) =>
+  Math.min(st.doubles, minDoubles) * 100 + Math.min(st.moves, minMoves);
+
+/**
+ * Enriqueix un tauler d'inici (sense combinacions fetes) fins que té
+ * `minMoves` jugades i `minDoubles` dobles: canvia fitxes normals d'una en
+ * una per unes altres a l'atzar i es queda el canvi si no fa cap combinació
+ * i no empitjora. No toca els daus, els elements ni les caselles especials.
+ */
+export function enrichBoard(
+  grid: Grid,
+  rng: Rng,
+  opts: { mask?: Mask; cells?: Cells; numbers?: number; minMoves?: number; minDoubles?: number; tries?: number } = {},
+): Grid {
+  const { mask, cells, numbers = MAX_NUMBER, minMoves = RICH_MOVES, minDoubles = RICH_DOUBLES, tries = 500 } = opts;
+  const goal = minDoubles * 100 + minMoves;
+  let best = cloneGrid(grid);
+  let score = richScore(moveStats(best, mask, cells), minMoves, minDoubles);
+  const spots: Pos[] = [];
+  for (let row = 0; row < SIZE; row++)
+    for (let col = 0; col < SIZE; col++) {
+      const piece = best[row]![col];
+      if (isActive(mask, { row, col }) && piece?.kind === 'tile' && !piece.special && !piece.guard && !piece.hidden && !cellOf(cells, { row, col }))
+        spots.push({ row, col });
+    }
+  if (!spots.length) return best;
+  for (let t = 0; t < tries && score < goal; t++) {
+    const p = spots[pickInt(rng, spots.length)]!;
+    const candidate = cloneGrid(best);
+    candidate[p.row]![p.col] = randomTile(rng, numbers);
+    if (findMatches(candidate).length) continue;
+    const next = richScore(moveStats(candidate, mask, cells), minMoves, minDoubles);
+    if (next >= score) {
+      best = candidate;
+      score = next;
+    }
+  }
+  return best;
+}
+
+/**
+ * Després d'una jugada, si al tauler hi queden poques jugades o cap de doble,
+ * es tornen a sortejar unes quantes vegades les peces que acaben d'entrar
+ * (encara no s'han vist) i es queda la tirada que en deixa més. Mai no es
+ * barreja el que ja hi era.
+ */
+function improveFresh(grid: Grid, added: readonly Pos[], rng: Rng, spawn: Spawn, cells?: Cells): Grid {
+  const fresh = added.filter((p) => isActive(spawn.mask, p));
+  if (!fresh.length) return grid;
+  const goal = LIVE_DOUBLES * 100 + LIVE_MOVES;
+  let best = grid;
+  let score = richScore(moveStats(grid, spawn.mask, cells), LIVE_MOVES, LIVE_DOUBLES);
+  for (let t = 0; t < FRESH_TRIES && score < goal; t++) {
+    const candidate = cloneGrid(grid);
+    for (const p of fresh) candidate[p.row]![p.col] = null;
+    // De baix a dalt, com en omplir.
+    for (const p of [...fresh].sort((x, y) => y.row - x.row)) candidate[p.row]![p.col] = spawnPiece(candidate, p, rng, spawn);
+    if (findMatches(candidate).length) continue;
+    const next = richScore(moveStats(candidate, spawn.mask, cells), LIVE_MOVES, LIVE_DOUBLES);
+    if (next > score) {
+      best = candidate;
+      score = next;
+    }
+  }
+  return best;
 }
 
 /** La suma dels números de les peces esborrades: fitxes (també les de sota la neu o el glaç) i daus. */

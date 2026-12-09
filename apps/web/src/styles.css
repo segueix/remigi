@@ -11203,6 +11203,19 @@ button.amb-icona {
   animation: remicrack-cadena 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
 
+/* L'estrella de Nadal: el rètol de punts, daurat, més gran i més estona. */
+.remicrack-punts.rc-estrella-punts {
+  top: 34%;
+  padding: 0.4rem 1.1rem;
+  border-color: #fff7c2;
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  color: #3b1d00;
+  font-size: 1.75rem;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
+  box-shadow: 0 0 24px 6px rgb(253 224 71 / 0.65);
+  animation: remicrack-cadena 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
 @keyframes remicrack-puja {
   from {
     opacity: 0;
@@ -11901,6 +11914,50 @@ button.amb-icona {
   cursor: crosshair;
 }
 
+/*
+ * Les fitxes de les jugades que combinen brillen una mica més que les altres: tan poc que no es veu com una
+ * pista, però l'ull hi va. Una respiració lenta (6 s) entre +3 % i +7 % de llum.
+ */
+.remicrack-cel.viable {
+  animation: rc-viable 6s ease-in-out infinite alternate;
+}
+
+@keyframes rc-viable {
+  from {
+    filter: brightness(1.03) saturate(1.02);
+  }
+  to {
+    filter: brightness(1.07) saturate(1.05);
+  }
+}
+
+/* Amb una fitxa triada, les veïnes que hi combinen: un marc verd. Si la jugada fa dues línies o més, l'insígnia «×2». */
+.remicrack-cel.combina {
+  position: relative;
+}
+
+.remicrack-cel.combina > * {
+  outline: 3px solid #4ade80;
+  outline-offset: 1px;
+}
+
+.remicrack-cel[data-doble]::after {
+  content: attr(data-doble);
+  position: absolute;
+  top: -0.35em;
+  right: -0.35em;
+  z-index: 3;
+  padding: 0.05em 0.35em;
+  border-radius: 999px;
+  background: #f97316;
+  color: #fff;
+  font-size: clamp(0.6rem, calc(var(--rc-cel, 2.5rem) * 0.3), 0.85rem);
+  font-weight: 800;
+  line-height: 1.3;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+
 /* L'intercanvi lliure: amb una fitxa triada, les que s'hi poden canviar porten un marc blanc. */
 .remicrack-cel.canviable > * {
   outline: 3px solid #fff;
@@ -12357,6 +12414,11 @@ button.amb-icona {
   .rc-estrella,
   .remicrack-cel.canviable > * {
     animation: none;
+  }
+
+  .remicrack-cel.viable {
+    animation: none;
+    filter: brightness(1.05);
   }
 }
 
@@ -14761,6 +14823,12 @@ h4.rcn-desada { margin: 0; }
 :root[data-rc-lleuger] .remicrack-cel.canviable > * {
   box-shadow: none;
   animation: none;
+}
+
+/* Les jugades que combinen: la mateixa llum, quieta (sense filtre animat a cada fotograma). */
+:root[data-rc-lleuger] .remicrack-cel.viable {
+  animation: none;
+  filter: brightness(1.05);
 }
 
 /* El cofre ple: es distingeix per un cercle de llum quiet. */
