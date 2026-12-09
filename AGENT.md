@@ -4961,6 +4961,10 @@ cercle del Remi obre la secció…»).
 **Problemes trobats**
 - [2026-12-09] El recalibratge automàtic posterior al #175 no es va desar: una prova esperava que Nadal abaixés
   l'objectiu. Corregida la prova; cal tornar a engegar el recalibratge a mà en fusionar (les proves no l'engeguen).
+- [2026-12-09] El recalibratge del #176 (s'engega sol perquè canvia `desat.ts`) va acabar bé: només canvia la bombeta
+  (0,6 → 1,1). Comprovat amb nivells reals del 3 al 30: amb Nadal i sense, la mediana de punts en vegades l'objectiu
+  és pràcticament la mateixa (vegeu `docs/REMICRACK.md`, Nadal). L'execució fallida de les 20:00 era la de la prova
+  ja corregida.
 
 ### RemiCrack: bombetes que esclaten, faristol sempre a punt i sense pistes d'on moure ✅ Feta (2026-12-09)
 

@@ -609,6 +609,15 @@ trucat) o en l'últim recurs d'un tauler sense jugades.
   (abans 0,69), i l'objectiu dels nivells de Nadal puja. El factor de Nadal es
   multiplica fora del límit de 0,75–2,5 dels altres elements
   (`elementsFactor`).
+- Comprovació del recalibratge del 9 de desembre del 2026 (bombeta 0,6 → 1,1;
+  estrella 1,15): 10 nivells reals (del 3 al 30), graus 4 i 10, els dos
+  jugadors automàtics, cada nivell amb i sense els elements de Nadal. La
+  mediana de punts en vegades l'objectiu surt igual amb Nadal i sense: 2,95
+  contra 3,07 al grau 4, i 2,40 contra 2,49 al grau 10 (Nadal, un 4 % més
+  difícil). Amb el factor d'abans (0,69), els nivells de Nadal haurien estat
+  gairebé el doble de fàcils. La resta del calibratge (`botMean`, formes i
+  altres elements) no va canviar: les llavors són fixes i el motor només havia
+  canviat per a les bombetes.
 - **La nadala**: una melodia de piano pròpia (`nadala.ts`), en sol major i a
   ritme de vals, sona en bucle al camí i a les partides. El botó de la nota
   musical (a dalt, al camí i a la partida) la silencia; es recorda
