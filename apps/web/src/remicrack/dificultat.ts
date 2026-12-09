@@ -86,7 +86,10 @@ export function botMean(help: number): number {
 
 const round10 = (n: number) => Math.round(n / 10) * 10;
 
-const rawTarget = (step: number) => (START_SHARE + (MAX_SHARE - START_SHARE) * Math.min(1, step / SHARE_STEPS)) * botMean(helpFor(step));
+/** La fracció del que fa el jugador automàtic que es demana a un grau (del 50 % al 90 %). */
+export const targetShare = (step: number) => START_SHARE + (MAX_SHARE - START_SHARE) * Math.min(1, step / SHARE_STEPS);
+
+const rawTarget = (step: number) => targetShare(step) * botMean(helpFor(step));
 
 /** L'objectiu del quadrat de 9×9 de referència a un grau: no baixa mai en pujar de grau. */
 export function baseTarget(step: number): number {
@@ -107,7 +110,16 @@ export function rhythmOf(level: number): Rhythm {
   return k === 5 ? 'dificil' : k === 0 ? 'descans' : 'normal';
 }
 
-const RHYTHM_FACTOR: Record<Rhythm, number> = { normal: 1, dificil: 1.1, descans: 0.85 };
+export const RHYTHM_FACTOR: Record<Rhythm, number> = { normal: 1, dificil: 1.1, descans: 0.85 };
+
+/**
+ * La fracció per als objectius dels nivells (`objectius.ts`): la del grau,
+ * amb el ritme del nivell i, al tercer intent fallat, un 20 % menys (com
+ * l'objectiu de punts).
+ */
+export function objectiveShare(step: number, fails = 0, level?: number): number {
+  return targetShare(step) * RHYTHM_FACTOR[level ? rhythmOf(level) : 'normal'] * (fails >= 3 ? 0.8 : 1);
+}
 
 export interface LevelParams {
   target: number;

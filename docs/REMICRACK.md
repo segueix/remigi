@@ -240,6 +240,73 @@ l'objectiu no ha canviat. **Sense cap estrella no es passa de nivell**: cal
 tornar-lo a jugar (`afterLevel` no avança si no hi ha almenys una estrella). Cada partida genera un tauler nou a l'atzar (sense
 combinacions fetes i amb jugades).
 
+Des del desembre del 2026, molts nivells porten un **objectiu del Remigi** en
+lloc de l'objectiu de punts: llavors ★ és complir-lo, i ★★ i ★★★ van pels
+punts (secció següent).
+
+## Objectius dels nivells (el món del Remigi)
+
+`remicrack/objectius.ts`. Perquè no tots els nivells siguin «fes N punts», la
+majoria demanen una cosa del Remigi:
+
+| Objectiu | Text | Què compta | S'estrena |
+|---|---|---|---|
+| Trios | «Fes 15 trios» | Cada trio (grup: mateix número, colors diferents) que s'esborra, també en les reaccions en cadena. | Nivell 3 |
+| Escales | «Fes 4 escales» | Cada escala (números seguits del mateix color). | Nivell 5 |
+| Color | «Baixa 40 fitxes grogues» | Cada fitxa d'aquell color que desapareix (jugada, cadena, raig, martell). | Nivell 8 |
+| Sortida de 30 | «Fes 2 sortides de 30» | Com per obrir al Remigi: una jugada que d'entrada (el primer pas, sense la cadena) esborra fitxes que sumen 30 o més (daus: la cara; bombeta: 1). Les ajudes no fan sortides. | Nivell 11 |
+| Comodins | «Recupera 2 comodins» | Cada comodí (el joker) que s'esborra. | Des del 14, si el nivell en té |
+| Neteja la taula | «Neteja 9 rajoles brutes» | Cada rajola bruta que es neteja: totes les del tauler. | Des del 56 |
+| Gerros | «Baixa 2 gerros» | Cada gerro que surt per baix: tots els del tauler. | Des del 41 |
+
+- **Quins nivells**: els dos primers no (s'aprèn a jugar); de cada sis, el
+  primer (nivell 7, 13, 19…) i el de descans (múltiples de 6) són de punts; la
+  resta, dos de cada tres, porten objectiu (`hasObjective`). El tipus és
+  reproduïble per nivell (`objectiveKindFor`): el nivell on s'estrena un tipus
+  el porta; si el nivell té comodins, gerros o rajoles, un 60 % de vegades el
+  seu; si no, un del Remigi a l'atzar, mai el mateix que el nivell anterior.
+  Cap sortida de 30 a l'escala i la ziga-zaga (amb fitxes de l'1 al 3 i formes
+  estretes gairebé no en surten). Si el tauler no té les peces d'un objectiu
+  d'element, és de trios.
+- **Quantitat**: el que fa per moviment el jugador automàtic a l'atzar a cada
+  forma (`OBJECTIVE_RATE`, mesurat: trios 1,3–1,8; escales 0,26–0,39; d'un
+  color 2–5,5; sortides 0,17–0,33) × els moviments × la fracció del grau
+  (`objectiveShare`: la mateixa corba que els punts, 50 %→90 %, amb el ritme i
+  els intents fallats) × `OBJECTIVE_SHARE` (0,85 per a trios i colors; 0,6
+  per a escales i 0,7 per a sortides, que són comptes petits i varien més).
+  Per Nadal les bombetes fan més trios i escales i moltes menys sortides
+  (`CHRISTMAS_RATE`). Mínims: 2, 6 fitxes d'un color, 1 sortida. Comodins: els
+  del tauler (com a molt 3); gerros i rajoles: tots.
+- **Estrelles**: ★ = objectiu complert (`starsWithObjective`); ★★ i ★★★, els
+  llindars de punts de sempre sobre un objectiu de punts del 90 %
+  (`OBJECTIVE_POINTS`), perquè els moviments també van a l'objectiu. Sense
+  complir l'objectiu, cap estrella encara que es facin molts punts. Complir-lo
+  no acaba el nivell (com abans amb els punts); s'acaba abans només amb ★★★.
+- **Pantalla**: una franja sota el marcador amb una icona feta de fitxes (un
+  trio, una escala, fitxes del color, el «30» daurat, el comodí, el gerro o la
+  rajola), el text i el compte (`3/15`); en complir-lo es torna verda i el
+  rètol diu «★ Objectiu complert!». La barra de punts només porta ★★ i ★★★.
+  A la finestra del nivell, l'objectiu en lloc dels punts i «★ objectiu» als
+  llindars; al final d'un nivell perdut, què ha faltat («T'ha faltat: 2
+  trios»). L'ajuda explica l'objectiu del nivell.
+- **Recompte**: el motor anota a cada pas les jugades del Remigi
+  (`ClearStep.melds`, `countMelds`: una escala de cinc són tres finestres de
+  tres però una sola escala); la resta es compta comparant el tauler d'abans i
+  de després de cada pas (les peces conserven l'identificador en caure). Els
+  efectes de final de moviment (la font, el compte enrere) no compten; el
+  martell, sí.
+- **Desat i historial**: la partida desada porta `objective` i
+  `objectiveDone`; l'historial, `objectiu` (tipus, quantitat, color), el que
+  avança cada acció i `resultat.objectiuFet`. L'analitzador ho separa per
+  objectiu. `RULES_VERSION` 2026-12-11.
+
+Validació (jugadors automàtics «atzar» i «senzill», nivells 3–82 amb
+objectiu, graus 0, 12 i 24, Nadal): passen el nivell trios 87–100 %, color
+84–100 %, escales 88–100 %, sortida 79–100 %; els mateixos nivells sense
+objectiu, 86–100 %. Fora de Nadal, 89–100 %. Un jugador que busca l'objectiu
+(prova 30 jugades i tria la que més hi avança) passa el 100 %: una persona que
+el persegueix ho té més fàcil que els robots, que juguen a cegues.
+
 ## Dificultat adaptativa
 
 Un grau de dificultat (`remicrack/dificultat.ts`) mou l'objectiu, l'ajuda de
@@ -441,8 +508,9 @@ una combinació al costat).
 | Nadal | Estrella de Nadal | No combina ni té cap altra utilitat; si un raig de fila o columna hi passa, esclata tot el tauler. Una per partida. |
 
 Simplificacions respecte de la proposta: els portals no teletransporten
-peces, només fan veïnes les dues caselles; els objectius (gerro, rajoles,
-clau) donen punts en lloc de ser obligatoris per passar el nivell.
+peces, només fan veïnes les dues caselles; la clau i el cofre donen punts en
+lloc de ser obligatoris. Els gerros i les rajoles brutes són obligatoris
+només als nivells que en porten l'objectiu (secció «Objectius dels nivells»).
 
 ### Nadal (del desembre a l'1 de gener)
 
@@ -1075,6 +1143,9 @@ la de l'iPhone) i un text amb el logo abans que carregui l'app. Surt al
   partides antigues i recorregut dels nivells 1–100).
 - `apps/web/src/remicrack/calibratge.ts` i `calibratge.test.ts`: simulacions.
 - `apps/web/src/remicrack/dificultat.ts` i `desat.ts`.
+- `apps/web/src/remicrack/objectius.ts`: els objectius del Remigi (tipus per
+  nivell, quantitat, recompte per pas, estrelles), amb proves a
+  `objectius.test.ts`; `screens/RemiCrackObjectiu.tsx`, la franja i la icona.
 - `apps/web/src/remicrack/historial.ts`: l'historial local de partides, amb
   proves a `historial.test.ts` (format, límit, abandonades i reconstrucció
   d'una partida); `tools/analitza-historial.ts`, l'analitzador.

@@ -52,7 +52,9 @@ import {
 } from '../remicrack/remicrack';
 import { CHRISTMAS_ELEMENTS, ELEMENTS, ELEMENT_ORDER, dicedAsBulbs, isChristmasDate, spawnExtras, withCover, withSeason, type ElementId } from '../remicrack/elements';
 import { musicOn, setMusicOn, startCarol, stopCarol } from '../remicrack/nadala';
-import { afterLevel, levelParams, type Progress, type Rhythm } from '../remicrack/dificultat';
+import { afterLevel, levelParams, objectiveShare, type Progress, type Rhythm } from '../remicrack/dificultat';
+import { OBJECTIVE_INFO, OBJECTIVE_POINTS, levelObjective, missingText, moveProgress, objectiveText, starsWithObjective, type Objective } from '../remicrack/objectius';
+import { ObjectiveBar, ObjectiveCard } from './RemiCrackObjectiu';
 import {
   EXTRA_MOVES,
   HELP_IDS,
@@ -228,7 +230,15 @@ interface State {
   gen?: { taulers: number; taulersCurts: number };
   /** Les peces noves que el generador portava fetes en començar (per comptar les d'aquesta partida). */
   refillBase?: { refills: number; refillsShort: number };
+  /** L'objectiu del Remigi del nivell (trios, escales, fitxes d'un color…), si en té: ★ és complir-lo. */
+  objective?: Objective;
+  /** Quant se n'ha fet. */
+  objectiveDone: number;
 }
+
+/** Les estrelles d'ara: amb objectiu, ★ és complir-lo i ★★ i ★★★ van pels punts. */
+const starsOf = (c: { score: number; target: number; objective?: Objective; objectiveDone: number }) =>
+  starsWithObjective(starsFor(c.score, c.target), c.objective, c.objectiveDone);
 
 /** Les fitxes especials de la franja de dalt: les que ajuden; per Nadal (fins a l'1 de gener), només la bombeta i l'estrella. */
 function specialTiles(christmas: boolean): ElementId[] {
@@ -284,7 +294,18 @@ function newGame(progress: Progress, level = progress.level): State {
   const before = { ...generatorStats };
   const { grid, cells, layout } = createLevelBoard(shape, rng);
   const gen = { taulers: generatorStats.boards - before.boards, taulersCurts: generatorStats.boardsShort - before.boardsShort };
-  const params = levelParams(progress.step, replay ? 0 : progress.fails, layout.family, level, layout.elements);
+  const fails = replay ? 0 : progress.fails;
+  const params = levelParams(progress.step, fails, layout.family, level, layout.elements);
+  // L'objectiu del Remigi del nivell: es compta sobre el tauler d'inici (els comodins, els gerros i les rajoles que hi ha).
+  const objective = levelObjective({
+    level,
+    family: layout.family,
+    elements: layout.elements,
+    grid,
+    cells,
+    moves: params.moves,
+    share: objectiveShare(progress.step, fails, level),
+  });
   return {
     phase: 'ready',
     level,
@@ -295,7 +316,10 @@ function newGame(progress: Progress, level = progress.level): State {
     score: 0,
     movesLeft: params.moves,
     moves: params.moves,
-    target: params.target,
+    // Amb objectiu, els punts només donen ★★ i ★★★: el llindar és més baix.
+    target: objective ? Math.round((params.target * OBJECTIVE_POINTS) / 10) * 10 : params.target,
+    ...(objective ? { objective } : {}),
+    objectiveDone: 0,
     help: params.help,
     hintsLeft: params.hints,
     levelHints: params.hints,
@@ -337,10 +361,14 @@ function initialState(progress: Progress): State {
   const saved = loadGame();
   if (!saved) return newGame(progress);
   const level = saved.level ?? progress.level;
-  const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, cells: _cells, ...rest } = saved;
+  const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, cells: _cells, objective, objectiveDone, ...rest } = saved;
+  const { objective: _new, ...fresh } = newGame(progress, level);
   return {
-    ...newGame(progress, level),
+    ...fresh,
     ...rest,
+    // Una partida desada d'abans dels objectius es continua sense.
+    ...(objective ? { objective } : {}),
+    objectiveDone: objectiveDone ?? 0,
     level,
     layout: savedLayout(saved, level),
     cells: saved.cells ?? emptyCells(),
@@ -480,7 +508,7 @@ function EstrellesFinal({ stars }: { stars: number }) {
 }
 
 /** L'explicació llarga de les regles (a l'ajuda). */
-function Regles({ target, moves, numbers }: { target: number; moves: number; numbers: number }) {
+function Regles({ target, moves, numbers, objective }: { target: number; moves: number; numbers: number; objective?: Objective }) {
   return (
     <>
       <p>
@@ -509,11 +537,25 @@ function Regles({ target, moves, numbers }: { target: number; moves: number; num
         multiplica els punts de cada pas (×1,5, ×2… fins a ×3).
       </p>
       <p>
-        En aquest nivell, les fitxes van de l’1 al {numbers}. Estrelles: ★ en arribar a {fmt(starThresholds(target)[0])}, ★★ a{' '}
-        {fmt(starThresholds(target)[1])} i ★★★ a {fmt(starThresholds(target)[2])}. El nivell s’acaba quan gastes els {moves} moviments,
-        encara que ja hagis arribat a l’objectiu; només s’acaba abans si arribes a ★★★, i llavors cada moviment que et
-        quedi suma {POINTS.spareMove}.
+        Molts nivells porten un <strong>objectiu del Remigi</strong>: fer trios o escales, baixar fitxes d’un color, fer
+        una sortida de 30 (una jugada que d’entrada sumi 30 o més, com per obrir al Remigi), recuperar comodins, netejar
+        les rajoles brutes o baixar els gerros. Complir-lo és la ★ i passa el nivell; ★★ i ★★★ van pels punts.
       </p>
+      {objective ? (
+        <p>
+          En aquest nivell, les fitxes van de l’1 al {numbers}. Objectiu: <strong>{objectiveText(objective)}</strong>.{' '}
+          {OBJECTIVE_INFO[objective.kind].how} Estrelles: ★ en complir-lo, ★★ a {fmt(starThresholds(target)[1])} punts i ★★★ a{' '}
+          {fmt(starThresholds(target)[2])}. El nivell s’acaba quan gastes els {moves} moviments, encara que ja l’hagis
+          complert; només s’acaba abans si arribes a ★★★, i llavors cada moviment que et quedi suma {POINTS.spareMove}.
+        </p>
+      ) : (
+        <p>
+          En aquest nivell, les fitxes van de l’1 al {numbers}. Estrelles: ★ en arribar a {fmt(starThresholds(target)[0])}, ★★ a{' '}
+          {fmt(starThresholds(target)[1])} i ★★★ a {fmt(starThresholds(target)[2])}. El nivell s’acaba quan gastes els {moves} moviments,
+          encara que ja hagis arribat a l’objectiu; només s’acaba abans si arribes a ★★★, i llavors cada moviment que et
+          quedi suma {POINTS.spareMove}.
+        </p>
+      )}
     </>
   );
 }
@@ -527,6 +569,12 @@ function spawnOf(c: State) {
 function afterAction(c: State, grid: Grid, cells: Cells | undefined, score: number, movesLeft: number) {
   const caselles = packCells(cells ?? c.cells);
   return { rng: { ...c.rng }, tauler: packGrid(grid), ...(caselles ? { caselles } : {}), punts_total: score, moviments_queden: movesLeft };
+}
+
+/** Quant avança l'objectiu del nivell amb una acció, per a l'historial (res si no avança). */
+function objectiveOf(c: State, result: MoveResult, isMove: boolean) {
+  const n = c.objective ? moveProgress(c.objective, result.steps, c.grid, c.cells, isMove).reduce((a, b) => a + b, 0) : 0;
+  return n ? { objectiu: n } : {};
 }
 
 /** Els punts d'una jugada per a l'historial: els del primer pas (la combinació directa) i els de les cascades. */
@@ -677,7 +725,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     [render, state],
   );
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */
-  const pending = useRef<{ grid: Grid; cells: Cells; score: number; movesLeft: number; stats: GameStats } | null>(null);
+  const pending = useRef<{ grid: Grid; cells: Cells; score: number; movesLeft: number; stats: GameStats; objectiveDone: number } | null>(null);
   const s = state.current;
   /** Les pistes que es poden demanar: les del nivell i les guardades (guanyades als nivells i als cofres). */
   const hintsTotal = s.hintsLeft + helps.pista;
@@ -717,6 +765,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       name: c.layout.name,
       version: c.layout.version,
       ...(c.historyId ? { historyId: c.historyId } : {}),
+      ...(c.objective ? { objective: c.objective, objectiveDone: end?.objectiveDone ?? c.objectiveDone } : {}),
     });
   }, []);
 
@@ -742,6 +791,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       ritme: c.rhythm,
       parametres: { objectiu: c.target, moviments: c.moves, ajuda: c.help, pistes: c.levelHints },
       estrelles: starInfo(starThresholds(c.target)),
+      ...(c.objective ? { objectiu: { tipus: c.objective.kind, quantitat: c.objective.amount, ...(c.objective.color ? { color: c.objective.color } : {}) } } : {}),
       assistencia: autoHintRef.current,
       tauler: {
         grid: packGrid(c.grid),
@@ -762,7 +812,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const finish = useCallback((reached: boolean) => {
     const c = state.current;
     // Sense cap estrella (sense arribar a l'objectiu) no es passa mai de nivell.
-    const won = reached && starsFor(c.score, c.target) >= 1;
+    const won = reached && starsOf(c) >= 1;
     c.bonus = won ? c.movesLeft * POINTS.spareMove : 0;
     c.score += c.bonus;
     c.phase = won ? 'won' : 'lost';
@@ -775,10 +825,11 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       g.final = localStamp(new Date());
       g.resultat = {
         punts: c.score,
-        estrelles: won ? starsFor(c.score, c.target) : 0,
+        estrelles: won ? starsOf(c) : 0,
         movimentsUsats: g.accions.filter((a) => a.tipus === 'jugada').length,
         movimentsSobrants: c.movesLeft,
         bonus: c.bonus,
+        ...(c.objective ? { objectiuFet: c.objectiveDone } : {}),
       };
       if (c.refillBase) {
         g.generador = {
@@ -791,12 +842,12 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     });
     if (won) {
       sfx.bonus(c.movesLeft);
-      sfx.win(starsFor(c.score, c.target));
+      sfx.win(starsOf(c));
     } else sfx.lose();
     clearGame();
     // Cada nivell superat dona tantes ajudes com estrelles (repetint-lo, només per les estrelles noves).
     if (won) {
-      const earned = starsFor(c.score, c.target);
+      const earned = starsOf(c);
       const prize = levelPrize(c.level, earned, readStars()[c.level] ?? 0, readHelps());
       setLevelStars(recordStars(c.level, earned));
       if (prize.length) setHelps(gainHelps(prize));
@@ -805,7 +856,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     const before = readProgress();
     // La ratxa només compta els nivells nous (repetir-ne un de fet no la toca).
     if (c.level >= before.level) setMarks(recordStreak(won));
-    const next = afterLevel(before, won, c.score, c.level, starsFor(c.score, c.target));
+    const next = afterLevel(before, won, c.score, c.level, starsOf(c));
     saveProgress(next);
     setProgress(next);
   }, []);
@@ -845,6 +896,9 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       c.aim = null;
       c.phase = 'animating';
       c.stats = { ...c.stats, bestMove: Math.max(c.stats.bestMove, result.points) };
+      // Quant avança l'objectiu en cada pas (sortida: només el primer pas d'una jugada, no d'una ajuda).
+      const progressBy = c.objective ? moveProgress(c.objective, result.steps, c.grid, c.cells, swap !== null && swap.kind !== 'lliure') : [];
+      const objectiveEnd = c.objectiveDone + progressBy.reduce((a, b) => a + b, 0);
       pending.current = {
         grid: result.grid,
         cells: result.cells ?? c.cells,
@@ -860,6 +914,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           }),
           c.stats,
         ),
+        objectiveDone: objectiveEnd,
       };
       persist();
 
@@ -899,7 +954,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         at += 30;
       }
 
-      for (const step of result.steps) {
+      for (const [stepIndex, step] of result.steps.entries()) {
         // 2. El motiu: primer, les peces que han fet la jugada parpellegen (més estona en les reaccions en cadena).
         const motiuMs = step.matched.length ? (step.chain > 1 ? MOTIU_CHAIN_MS : MOTIU_MS) * pace : 0;
         if (motiuMs > 0) {
@@ -951,7 +1006,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         // 4. Les peces cauen i els punts se sumen.
         later(() => {
           const before = new Set(c.grid.flatMap((row) => row.flatMap((p) => (p ? [p.id] : []))));
-          const starsBefore = starsFor(c.score, c.target);
+          const starsBefore = starsOf(c);
+          const objectiveBefore = c.objectiveDone;
           c.clearing = new Map();
           c.lines = [];
           c.burst = false;
@@ -960,6 +1016,9 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           if (step.moves) c.movesLeft = Math.max(0, c.movesLeft + step.moves);
           c.fresh = new Set(step.grid.flatMap((row) => row.flatMap((p) => (p && !before.has(p.id) ? [p.id] : []))));
           c.score += step.points;
+          c.objectiveDone += progressBy[stepIndex] ?? 0;
+          // L'objectiu del Remigi complert: el rètol ho diu (★), però el nivell continua fins als moviments o les 3 estrelles.
+          if (c.objective && objectiveBefore < c.objective.amount && c.objectiveDone >= c.objective.amount) c.banner = '★ Objectiu complert!';
           c.stats = {
             ...c.stats,
             lines: c.stats.lines + step.lines.length,
@@ -969,7 +1028,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           };
           sfx.land((FALL_MS * pace * 0.8) / 1000);
           sfx.score(0);
-          const starsNow = starsFor(c.score, c.target);
+          const starsNow = starsOf(c);
           if (starsNow > starsBefore) sfx.star(starsNow, 0.15);
           render();
         }, at);
@@ -982,15 +1041,16 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         c.movesLeft = pending.current?.movesLeft ?? c.movesLeft;
         c.score = pending.current?.score ?? c.score;
         c.stats = pending.current?.stats ?? c.stats;
+        c.objectiveDone = pending.current?.objectiveDone ?? c.objectiveDone;
         pending.current = null;
         c.fresh = new Set();
         c.motiu = new Set();
         c.banner = null;
         c.chain = 0;
         c.phase = 'playing';
-        if (c.movesLeft <= 0) finish(c.score >= c.target);
+        if (c.movesLeft <= 0) finish(starsOf(c) >= 1);
         // Amb les 3 estrelles ja no hi ha res més a guanyar: s'acaba sol i els moviments que queden sumen.
-        else if (starsFor(c.score, c.target) === 3) finish(true);
+        else if (starsOf(c) === 3) finish(true);
         else {
           if (c.movesLeft <= 3) sfxMore.alerta(c.movesLeft);
           persist();
@@ -1037,6 +1097,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         punts: pointsOf(result),
         ...(result.moves ? { movimentsDelta: result.moves } : {}),
         ...(c.help !== helpBefore ? { ajuda: { abans: helpBefore, despres: c.help } } : {}),
+        ...objectiveOf(c, result, true),
         ...afterAction(c, result.grid, result.cells, c.score + result.points, Math.max(0, c.movesLeft + result.moves)),
       });
       animate(result, { a, b, kind, pa, pb, grid: kind === 'dice' ? c.grid : swapped(c.grid, a, b) });
@@ -1116,7 +1177,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   /** Després de superar un nivell: al camí, amb les estrelles noves i el personatge que avança. */
   const continueOnMap = useCallback(() => {
     const c = state.current;
-    setCelebrate(c.level === progress.level - 1 ? { level: c.level, stars: starsFor(c.score, c.target) } : null);
+    setCelebrate(c.level === progress.level - 1 ? { level: c.level, stars: starsOf(c) } : null);
     prepare(progress.level);
     setView('mapa');
   }, [prepare, progress.level]);
@@ -1273,6 +1334,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         a: cell2(pos),
         ...seen,
         punts: pointsOf(result),
+        ...objectiveOf(c, result, false),
         ...afterAction(c, result.grid, result.cells, c.score + result.points, Math.max(0, c.movesLeft + result.moves)),
       });
       animate(result, null);
@@ -1313,6 +1375,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       a: cell2(sel),
       b: cell2(pos),
       ...decision(c),
+      ...objectiveOf(c, result, false),
       ...afterAction(c, result.grid, result.cells, c.score + result.points, Math.max(0, c.movesLeft + result.moves)),
     });
     animate(result, { a: sel, b: pos, kind: 'lliure', pa, pb, grid });
@@ -1514,7 +1577,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const autoDir = autoShown?.stage === 2 ? hintDirection(autoShown.move) : undefined;
   const maxScore = starThresholds(s.target)[2];
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
-  const stars = starsFor(s.score, s.target);
+  const stars = starsOf(s);
+  const pointsStars = starsFor(s.score, s.target);
   const title = `Nivell ${s.level} · ${s.layout.name}`;
   const ended = s.phase === 'won' || s.phase === 'lost';
   /* El nivell que ve després d'una victòria (el que toca jugar ara) i la seva forma. */
@@ -1598,6 +1662,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   level: preview.level,
                   layout: preview.layout,
                   target: preview.target,
+                  objective: preview.objective,
+                  objectiveDone: preview.objectiveDone,
                   movesLeft: preview.movesLeft,
                   score: preview.score,
                   paused: preview.phase === 'paused',
@@ -1626,6 +1692,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       className="remicrack"
       data-no-app-swipe
       data-tema={scene.theme}
+      data-repte={s.objective ? '' : undefined}
       style={{ '--rc-n': size, ...scene.vars } as React.CSSProperties}
     >
       {/* El fons: un tema per capítol i una escena diferent a cada nivell. */}
@@ -1679,7 +1746,16 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             <div className="rc-punts-linia">
               <strong data-punts={s.score}>{fmt(s.score)}</strong>
               <span className="rc-objectiu">
-                {s.score >= s.target ? (
+                {s.objective ? (
+                  // Amb objectiu del Remigi, els punts només porten a ★★ i ★★★.
+                  pointsStars >= 3 ? (
+                    <>★★★ pels punts</>
+                  ) : (
+                    <>
+                      {pointsStars >= 2 ? '★★★' : '★★'} a <b>{fmt(starThresholds(s.target)[pointsStars >= 2 ? 2 : 1]!)}</b>
+                    </>
+                  )
+                ) : s.score >= s.target ? (
                   <>Objectiu assolit: continua</>
                 ) : (
                   <>
@@ -1700,6 +1776,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
               <span className="rc-barra-ple" style={{ width: `${progressPct}%` }} />
               {STAR_FACTORS.map((f, i) => {
                 const value = starThresholds(s.target)[i]!;
+                // Amb objectiu, la primera estrella és l'objectiu, no un llindar de punts.
+                if (s.objective && i === 0) return null;
                 return (
                   <span
                     key={f}
@@ -1715,6 +1793,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             <span className="rc-llindars">
               {STAR_FACTORS.map((f, i) => {
                 const value = starThresholds(s.target)[i]!;
+                if (s.objective && i === 0) return null;
                 return (
                   <span key={f} className={s.score >= value ? 'assolit' : undefined} style={{ left: `${(f / STAR_FACTORS[2]) * 100}%` }}>
                     <span className="rc-amagat">{'★'.repeat(i + 1)} </span>
@@ -1725,6 +1804,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             </span>
           </div>
         </div>
+        {s.objective && <ObjectiveBar objective={s.objective} done={s.objectiveDone} />}
 
         <div
           className="remicrack-embolcall"
@@ -1907,9 +1987,18 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 {!s.layout.elements.length && <Capitol level={s.level} />}
                 <Silueta mask={mask} />
                 <ElementList ids={s.layout.elements} intro={s.layout.intro} onOpen={setCard} />
-                <p className="rc-entrada-objectiu">
-                  Fes <strong>{fmt(s.target)} punts</strong> en <strong>{s.moves} moviments</strong>
-                </p>
+                {s.objective ? (
+                  <>
+                    <ObjectiveCard objective={s.objective} />
+                    <p className="rc-entrada-objectiu">
+                      En <strong>{s.moves} moviments</strong> · ★★ a {fmt(starThresholds(s.target)[1]!)} punts
+                    </p>
+                  </>
+                ) : (
+                  <p className="rc-entrada-objectiu">
+                    Fes <strong>{fmt(s.target)} punts</strong> en <strong>{s.moves} moviments</strong>
+                  </p>
+                )}
                 <p className="small">
                   Fitxes de l’1 al {s.layout.numbers} ·{' '}
                   {s.levelHints > 0 ? (s.levelHints === 1 ? '1 pista' : `${s.levelHints} pistes`) : 'sense pistes'}
@@ -1927,7 +2016,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
               <div className="rc-targeta">
                 <h3>Partida desada</h3>
                 <p>
-                  {title}: {fmt(s.score)} de {fmt(s.target)} punts, {s.movesLeft} moviments.
+                  {title}: {s.objective ? `${objectiveText(s.objective)} (${Math.min(s.objectiveDone, s.objective.amount)} fets), ${fmt(s.score)} punts` : `${fmt(s.score)} de ${fmt(s.target)} punts`}, {s.movesLeft}{' '}
+                  moviments.
                 </p>
                 <div className="row remicrack-capa-botons">
                   <button type="button" className="rc-boto-gran" onClick={resume}>
@@ -1944,6 +2034,13 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             <div className="remicrack-capa rc-capa-final" role="dialog" aria-label={s.phase === 'won' ? 'Nivell superat' : 'Nivell no superat'}>
               <div className="rc-final">
                 <EstrellesFinal stars={s.phase === 'won' ? stars : 0} />
+                {s.phase === 'lost' && (
+                  <p className="rc-final-falta">
+                    {s.objective && s.objectiveDone < s.objective.amount
+                      ? `T’ha faltat: ${missingText(s.objective, s.objective.amount - s.objectiveDone)}`
+                      : `T’han faltat ${fmt(Math.max(0, s.target - s.score))} punts`}
+                  </p>
+                )}
                 {s.phase === 'won' && (
                   <div className="rc-final-premi" role="group" aria-label="Ajudes guanyades">
                     <p>
@@ -1998,7 +2095,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             <div className="remicrack-capa rc-capa-ajuda" role="dialog" aria-label="Com es juga">
               <div className="rc-targeta rc-ajuda">
                 <h3>Com es juga</h3>
-                <Regles target={s.target} moves={s.moves} numbers={s.layout.numbers} />
+                <Regles target={s.target} moves={s.moves} numbers={s.layout.numbers} objective={s.objective} />
                 <h4>Ajudes</h4>
                 <ul className="rc-ajudes-llista">
                   <li>

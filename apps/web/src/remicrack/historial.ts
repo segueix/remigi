@@ -70,6 +70,8 @@ export interface ActionRecord {
   caselles?: PackedCells;
   punts_total?: number;
   moviments_queden?: number;
+  /** Quant ha avançat l'objectiu del nivell amb aquesta acció (si en té i ha avançat). */
+  objectiu?: number;
 }
 
 export interface GameRecord {
@@ -91,6 +93,8 @@ export interface GameRecord {
   ritme: Rhythm;
   parametres: { objectiu: number; moviments: number; ajuda: number; pistes: number };
   estrelles: { factors: readonly number[]; llindars: number[] };
+  /** L'objectiu del Remigi del nivell (trios, escales, fitxes d'un color, sortida…), si en té: ★ és complir-lo. */
+  objectiu?: { tipus: string; quantitat: number; color?: string };
   /** La pista automàtica estava activada en començar. */
   assistencia: boolean;
   /** Es va activar o desactivar a mitja partida. */
@@ -100,7 +104,7 @@ export interface GameRecord {
    * especials i l'estat aleatori: amb les accions, es reprodueix (`unpackGrid` i `playMove`).
    */
   tauler: { grid: PackedGrid; cells?: PackedCells; rng: Rng; llavor?: number; mask: string[]; numbers: number };
-  resultat?: { punts: number; estrelles: number; movimentsUsats: number; movimentsSobrants: number; bonus: number };
+  resultat?: { punts: number; estrelles: number; movimentsUsats: number; movimentsSobrants: number; bonus: number; objectiuFet?: number };
   /** Quantes vegades el generador no va arribar a les jugades senzilles que volia (taulers i peces noves). */
   generador?: { taulers: number; taulersCurts: number; recarregues: number; recarreguesCurtes: number };
   accions: ActionRecord[];

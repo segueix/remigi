@@ -6,6 +6,8 @@ import type { Rhythm } from '../remicrack/dificultat';
 import { starThresholds } from '../remicrack/remicrack';
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { ElementList } from './RemiCrackPeces';
+import { ObjectiveIcon } from './RemiCrackObjectiu';
+import { OBJECTIVE_INFO, objectiveText, type Objective } from '../remicrack/objectius';
 
 /**
  * La finestra que s'obre abans de jugar un nivell, estil «neó»: arcade de nit
@@ -19,6 +21,9 @@ export interface NivellInfo {
   level: number;
   layout: Layout;
   target: number;
+  /** L'objectiu del Remigi del nivell (trios, escales…), si en té: ★ és complir-lo. */
+  objective?: Objective;
+  objectiveDone?: number;
   movesLeft: number;
   score: number;
   paused: boolean;
@@ -108,10 +113,19 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
       <div className="rcn-panell">
         <Forma layout={layout} />
         <div className="rcn-xifres">
-          <p>
-            <small>Objectiu</small>
-            <strong>{fmt(info.target)}</strong> <small>punts</small>
-          </p>
+          {info.objective ? (
+            <p className="rcn-repte" data-objectiu={info.objective.kind}>
+              <small>Objectiu</small>
+              <ObjectiveIcon objective={info.objective} />
+              <strong>{objectiveText(info.objective)}</strong>
+              {info.paused && <small>{Math.min(info.objectiveDone ?? 0, info.objective.amount)} fets</small>}
+            </p>
+          ) : (
+            <p>
+              <small>Objectiu</small>
+              <strong>{fmt(info.target)}</strong> <small>punts</small>
+            </p>
+          )}
           <p>
             <small>Moviments{info.paused ? ' restants' : ''}</small>
             <strong>{info.movesLeft}</strong>
@@ -125,12 +139,21 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
         </div>
       </div>
       <ol className="rcn-llindars" aria-label="Punts per a cada estrella">
-        {thresholds(info.target).map((points, i) => (
-          <li key={i} className={i < info.bestStars ? 'guanyada' : undefined} aria-label={`${i + 1} ${i ? 'estrelles' : 'estrella'}: ${fmt(points)} punts`}>
-            <span aria-hidden="true">{'★'.repeat(i + 1)}</span>
-            <b aria-hidden="true">{fmt(points)}</b>
-          </li>
-        ))}
+        {thresholds(info.target).map((points, i) => {
+          // Amb objectiu, ★ és complir-lo; ★★ i ★★★ van pels punts.
+          const goal = info.objective && i === 0;
+          return (
+            <li
+              key={i}
+              className={i < info.bestStars ? 'guanyada' : undefined}
+              aria-label={goal ? `1 estrella: ${objectiveText(info.objective!)}` : `${i + 1} ${i ? 'estrelles' : 'estrella'}: ${fmt(points)} punts`}
+              title={goal ? OBJECTIVE_INFO[info.objective!.kind].how : undefined}
+            >
+              <span aria-hidden="true">{'★'.repeat(i + 1)}</span>
+              <b aria-hidden="true">{goal ? 'objectiu' : fmt(points)}</b>
+            </li>
+          );
+        })}
       </ol>
       <p className="rcn-detall">
         Fitxes de l’1 al {layout.numbers} · {hints}

@@ -63,7 +63,7 @@ test('RemiCrack: en triar una fitxa es veuen les veïnes que combinen i les juga
     const doble = page.locator('.remicrack-cel[data-doble]');
     if (await doble.count()) {
       dobles++;
-      await expect(doble.first()).toHaveAttribute('data-doble', /^×(2|3,5|5)/);
+      await expect(doble.first()).toHaveAttribute('data-doble', /^×(2|3,5|5|6,5|8)$/);
       await expect(doble.first()).toHaveClass(/combina/);
     }
     // Un altre toc a la mateixa fitxa la deixa anar (i no juga res).
@@ -434,6 +434,54 @@ test('elements: el nivell 4 estrena el comodí (a l’entrada, «Nou!»), i els 
   // L'ajuda explica els elements del nivell.
   await page.getByRole('button', { name: 'Com es juga' }).click();
   await expect(page.getByRole('dialog', { name: 'Com es juga' })).toContainText('esborra les dues diagonals');
+});
+
+test('objectius del Remigi: el nivell 3 demana trios, ★ és complir-lo i la partida desada el conserva', async ({ page }) => {
+  test.slow();
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 2, fails: 0, level: 3, best: 0, recent: [] }));
+    localStorage.removeItem('remigi:remicrack:partida');
+  });
+  await page.reload();
+  await obre(page);
+  // A la finestra del nivell: l'objectiu amb la icona i, als llindars, ★ és l'objectiu (★★ i ★★★, punts).
+  const entrada = page.locator('.rc-capa-entrada');
+  await expect(entrada.locator('.rcn-repte')).toContainText(/Fes \d+ trios/);
+  await expect(entrada.locator('.rcn-repte .rc-mostra')).toHaveCount(3);
+  await expect(entrada.locator('.rcn-llindars li').first()).toContainText('objectiu');
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  // Al joc: la franja de l'objectiu amb el compte, i la barra només porta les estrelles dels punts.
+  const repte = page.locator('.rc-repte');
+  await expect(repte).toContainText(/Fes \d+ trios/);
+  await expect(repte.locator('.rc-repte-compte')).toHaveText(/^0\/\d+$/);
+  await expect(page.locator('.rc-fita')).toHaveCount(2);
+  await expect(page.locator('.rc-objectiu')).toContainText(/★★ a [\d.]+/);
+  // Es juga la pista: el compte de la franja és el que es desa.
+  await page.getByRole('button', { name: /^Pista \(/ }).click();
+  const pista = page.locator('.remicrack-cel.pista');
+  await pista.nth(0).click();
+  await pista.nth(1).click();
+  await expect(page.getByRole('button', { name: /^Pista \(en queda/ })).toBeEnabled({ timeout: 60000 });
+  const desada = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:partida')!));
+  expect(desada.objective.kind).toBe('trios');
+  await expect(repte.locator('.rc-repte-compte')).toHaveText(`${desada.objectiveDone}/${desada.objective.amount}`);
+  // Amb l'objectiu complert, la franja ho diu i la partida es reprèn amb ★ (en sortir, el joc desa la partida: primer es surt).
+  await page.goto('./');
+  await page.evaluate(() => {
+    const g = JSON.parse(localStorage.getItem('remigi:remicrack:partida')!);
+    g.objectiveDone = g.objective.amount;
+    localStorage.setItem('remigi:remicrack:partida', JSON.stringify(g));
+  });
+  await page.reload();
+  await obre(page);
+  await expect(page.locator('.rcn-repte')).toContainText('fets');
+  await page.getByRole('button', { name: 'Continua' }).click();
+  await expect(repte).toHaveAttribute('data-fet');
+  await expect(repte).toContainText('Objectiu complert ★');
+  await page.getByRole('button', { name: 'Com es juga' }).click();
+  await expect(page.getByRole('dialog', { name: 'Com es juga' })).toContainText('Objectiu: Fes');
+  await expect(page.getByRole('dialog', { name: 'Com es juga' })).toContainText('★ en complir-lo');
 });
 
 test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el nivell que toca i es torna al camí', async ({ page }) => {
