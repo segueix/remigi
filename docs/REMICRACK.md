@@ -715,11 +715,19 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
   tampoc no hi ha el botó «Inici» del Remigi: el joc és tota l'app.
 - El service worker també desa la pàgina `remicrack/` per jugar sense connexió.
 
-## Columnes del camí (tauleta i ordinador)
+## Columnes del camí (tauleta, ordinador i mòbil horitzontal)
 
-A partir de 768 px d'amplada (i 480 px d'alçada), el quadre petit de dalt a
-l'esquerra del camí es reparteix en dues columnes als costats (al mòbil no hi
-ha lloc: el camí ocupa tota l'amplada).
+A partir de 600 px d'amplada (i 480 px d'alçada), o amb el mòbil posat
+horitzontal (des de 560 px d'amplada), el quadre petit de dalt a l'esquerra
+del camí es reparteix en dues columnes als costats. Al mòbil dret no hi ha
+lloc: el camí ocupa tota l'amplada i hi ha el quadre.
+
+- **Tauletes estretes en vertical** (de 600 a 767 px): les columnes són més
+  petites segons l'amplada (`100vw / 58`), perquè el camí del mig quedi lliure.
+- **Mòbil horitzontal** (menys de 480 px d'alçada): no hi caben senceres, així
+  que cada columna es pot fer córrer amunt i avall sense moure el camí.
+- L'app RemiCrack instal·lada (`public/remicrack/manifest.webmanifest`) ja no
+  es queda dreta: `orientation: any`, perquè també es pugui girar.
 
 - **Esquerra, les ajudes**: un cercle de color per a cada una (vermell, blau,
   verd, lila i, per a les pistes guardades, groc ambre), amb la icona, el nombre en una medalla i el nom a sota. Si no
@@ -808,6 +816,33 @@ jugat i la ratxa.
   un de pendent. Cada pujada torna a llegir el document primer.
 - La regla és a `firestore.rules` (`match /remicrack/{uid}`) i s'ha de
   publicar a la consola de Firebase.
+
+### Classificació del RemiCrack
+
+A la pantalla de rànquings (la de la partida del dia) hi ha la pestanya
+**RemiCrack**: el nivell on és cada jugador al camí (el que li toca jugar) i
+les estrelles que porta; al mateix nivell, passa davant qui en té més. No hi
+surt qui encara no ha superat cap nivell.
+
+- `remicrackNivells/{uid}` a Firestore, públic: `{ alias, level, stars, at }`
+  (`cloud/ranking.ts`: `remicrackEntry`, `remicrackRanking`). L'àlies és el nom
+  del jugador a Remigi.
+- El joc el puja després de cada sincronització amb el compte, amb el progrés
+  ja ajuntat (`useRemiCrackSync`), només si el nivell, les estrelles o l'àlies
+  han canviat. Després de «Començar de zero» també baixa.
+- La pestanya, abans de llegir el top, puja el de l'aparell si va més avançat
+  que el del compte, però no el fa baixar mai (`cloud/remicrackRankSync.ts`).
+- La regla és a `firestore.rules` (`match /remicrackNivells/{uid}`) i s'ha de
+  publicar a la consola de Firebase; fins aleshores la pestanya diu que no es
+  pot carregar.
+
+### Cercadors
+
+`remicrack/index.html` porta el títol i la descripció per als cercadors,
+`robots` amb imatge gran, les dades del joc en JSON-LD (`VideoGame`, amb la
+icona com a imatge principal), la icona pròpia (`icona.svg`, PNG de 192 i 512 i
+la de l'iPhone) i un text amb el logo abans que carregui l'app. Surt al
+`sitemap.xml` (amb les imatges), a la pàgina principal i a `rummy-en-catala/`.
 
 ## Codi
 

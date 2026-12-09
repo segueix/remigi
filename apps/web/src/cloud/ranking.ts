@@ -285,3 +285,57 @@ export function tretigisRanking(
   }
   return placed;
 }
+
+/**
+ * La classificació del RemiCrack (`remicrackNivells/{uid}`): el nivell on és
+ * cada jugador al camí (el que li toca jugar) i les estrelles que porta.
+ * És pública (només l'àlies, el nivell i les estrelles); el progrés sencer
+ * va a part, privat (`remicrack/{uid}`).
+ */
+export interface RemiCrackEntry {
+  alias: string;
+  level: number;
+  stars: number;
+}
+
+/** Els màxims que s'accepten (els mateixos que `firestore.rules`). */
+export const REMICRACK_MAX_LEVEL = 100_000;
+export const REMICRACK_MAX_STARS = 300_000;
+
+export function remicrackEntry(level: number, stars: number, alias: string): RemiCrackEntry {
+  return {
+    alias: cleanAlias(alias),
+    level: Math.max(1, Math.min(Math.floor(level), REMICRACK_MAX_LEVEL)),
+    stars: Math.max(0, Math.min(Math.floor(stars), REMICRACK_MAX_STARS)),
+  };
+}
+
+export function parseRemiCrackEntry(value: unknown): RemiCrackEntry | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  if (typeof v.alias !== 'string' || !isCount(v.level, REMICRACK_MAX_LEVEL) || v.level < 1) return null;
+  if (!isCount(v.stars, REMICRACK_MAX_STARS)) return null;
+  return { alias: cleanAlias(v.alias), level: v.level, stars: v.stars };
+}
+
+/**
+ * La classificació del RemiCrack: primer qui és més amunt del camí i, al
+ * mateix nivell, qui porta més estrelles (amb el mateix nivell i estrelles,
+ * comparteixen posició). No hi surt qui encara no ha superat cap nivell. Si
+ * no hi ets però ja n'has superat algun, la teva fila va a sota, separada.
+ */
+export function remicrackRanking(
+  rows: readonly { id: string; data: unknown }[],
+  you: string | null,
+  mine: RemiCrackEntry | null = null,
+): RankRow<RemiCrackEntry>[] {
+  const parsed = rows
+    .map(({ id, data }) => ({ id, entry: parseRemiCrackEntry(data) }))
+    .filter((row): row is { id: string; entry: RemiCrackEntry } => row.entry !== null && row.entry.level > 1)
+    .sort((a, b) => b.entry.level - a.entry.level || b.entry.stars - a.entry.stars);
+  const placed = placeRows(parsed, (e) => -(e.level * (REMICRACK_MAX_STARS + 1) + e.stars), you).slice(0, RANKING_SIZE);
+  if (you && mine && mine.level > 1 && !placed.some((row) => row.you)) {
+    placed.push({ id: you, place: 0, entry: mine, you: true, gap: true });
+  }
+  return placed;
+}

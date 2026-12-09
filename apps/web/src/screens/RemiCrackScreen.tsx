@@ -104,6 +104,8 @@ import { preloadFirebase } from '../cloud/firebase';
 interface Props {
   /** Tornar a l'inici del Remigi (sense, a l'app RemiCrack instal·lada). */
   onHome?(): void;
+  /** El nom amb què surts a la classificació del RemiCrack (el teu nom a Remigi). */
+  playerName?: string;
 }
 
 /**
@@ -462,7 +464,7 @@ function spawnOf(c: State) {
  * nivell té la seva forma. Cal arribar a l'objectiu de punts amb els moviments
  * que hi ha. Regles: `docs/REMICRACK.md`.
  */
-export function RemiCrackScreen({ onHome }: Props) {
+export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [progress, setProgress] = useState<Progress>(readProgress);
   // Inicialització mandrosa: un render d'una peça o d'una animació no ha de
   // llegir la partida desada ni generar un tauler nou que després es descarta.
@@ -521,7 +523,7 @@ export function RemiCrackScreen({ onHome }: Props) {
     setLevelStars(readStars());
     setOpenedChests(readOpenedChests());
     setMarks(readMarks());
-  });
+  }, playerName);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const pointer = useRef<{ pos: Pos; x: number; y: number } | null>(null);
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */

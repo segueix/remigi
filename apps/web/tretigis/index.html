@@ -4,12 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#1c1917" />
-    <title>Tretigis · Remigi</title>
-    <meta name="description" content="Les fitxes del Remigi cauen d’una en una. Fes trios i escales i prova de superar el teu rècord." />
+    <title>Tretigis · joc de fitxes que cauen, gratis en català | Remigi</title>
+    <meta name="description" content="Les fitxes del Remigi cauen d’una en una. Fes trios i escales i prova de superar el teu rècord. Gratis, sense registrar-te i en català." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="keywords" content="Tretigis, joc de fitxes que cauen, joc de trios, joc d'escales, joc en català, jocs gratis en català, Remigi" />
     <link rel="canonical" href="https://eltauler.cat/remigi/tretigis/" />
+    <link rel="alternate" hreflang="ca" href="https://eltauler.cat/remigi/tretigis/" />
     <link rel="manifest" href="../manifest.webmanifest" />
-    <link rel="icon" href="../icona-192.png" />
-    <link rel="apple-touch-icon" href="../icona-192.png" />
+    <!-- Icona pròpia (tools/icones-tretigis.mjs): la de la pestanya i la que mostren els cercadors. -->
+    <link rel="icon" href="./icona.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icona-192.png" sizes="192x192" type="image/png" />
+    <link rel="icon" href="./icona-512.png" sizes="512x512" type="image/png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Remigi · El Tauler" />
     <meta property="og:locale" content="ca_ES" />
@@ -26,12 +32,40 @@
     <meta name="twitter:description" content="Les fitxes del Remigi cauen d’una en una. Fes trios i escales i prova de superar el teu rècord." />
     <meta name="twitter:image" content="https://eltauler.cat/remigi/compartir/tretigis-v1.jpg" />
     <meta name="twitter:image:alt" content="Tretigis, amb fitxes del Remigi que cauen en un tauler blau." />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": ["VideoGame", "WebApplication"],
+        "name": "Tretigis",
+        "url": "https://eltauler.cat/remigi/tretigis/",
+        "description": "Les fitxes del Remigi cauen d’una en una: fes trios i escales abans que s'ompli el tauler i supera el teu rècord. Gratis i en català, amb classificació.",
+        "inLanguage": "ca",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Web",
+        "gamePlatform": "Web browser",
+        "genre": ["Joc de fitxes que cauen", "Joc de trencaclosques", "Joc de combinar fitxes"],
+        "playMode": "SinglePlayer",
+        "isAccessibleForFree": true,
+        "image": [
+          "https://eltauler.cat/remigi/tretigis/icona-512.png",
+          "https://eltauler.cat/remigi/compartir/tretigis-v1.jpg"
+        ],
+        "thumbnailUrl": "https://eltauler.cat/remigi/tretigis/icona-512.png",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "isPartOf": { "@type": "WebSite", "name": "El Tauler", "url": "https://eltauler.cat/" }
+      }
+    </script>
   </head>
   <body>
     <div id="root">
       <main class="precarrega">
-        <h1>Tretigis</h1>
+        <img src="./icona-192.png" width="96" height="96" alt="Logo del Tretigis" />
+        <h1>Tretigis: les fitxes cauen, fes trios i escales</h1>
         <p>Les fitxes del Remigi cauen d’una en una. Fes trios i escales i prova de superar el teu rècord.</p>
+        <p>
+          Es juga gratis al navegador, sense registrar-te i en català. Amb un compte de Google, el teu rècord surt a
+          la classificació del Tretigis.
+        </p>
         <p class="precarrega-estat">Carregant el joc…</p>
         <noscript>Activa el JavaScript per jugar.</noscript>
       </main>

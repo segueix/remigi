@@ -4854,3 +4854,24 @@ i `e2e/remicrack.spec.ts` (columnes a l'ordinador i la tauleta, no al mòbil).
 **Problemes trobats**
 - [2026-12-08] Amb un cinquè xip al quadre del camí, el logo quedava tallat a 360 px: s'han compactat els xips.
 
+### RemiCrack i Tretigis: columnes en vertical i horitzontal, classificació del RemiCrack i cercadors ✅ Feta (2026-12-09)
+
+- [x] Columnes del camí també a les tauletes estretes en vertical (des de 600 px, més petites) i al mòbil
+      horitzontal (cada columna es fa córrer amunt i avall). L'app RemiCrack instal·lada ja es pot girar.
+- [x] Pestanya «RemiCrack» a la classificació: el nivell on és cada jugador i les estrelles
+      (`remicrackNivells/{uid}`, `cloud/remicrackRankSync.ts`; regla nova a `firestore.rules`).
+- [x] Cercadors: icona pròpia del Tretigis (`tools/icones-tretigis.mjs`), JSON-LD `VideoGame`, títols i
+      descripcions, `robots`, text amb el logo abans de carregar, `sitemap.xml` amb les dues pàgines i les
+      imatges, i enllaços des de la pàgina principal i `rummy-en-catala/`.
+- [x] Documentat a `docs/REMICRACK.md`, `docs/TRETIGIS.md` i `docs/PARTIDA-DEL-DIA.md`.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`ranking.test.ts`), `npm run build` i
+`e2e/remicrack.spec.ts` (columnes a 600×960 i 844×390), `e2e/dia.spec.ts` (pestanya RemiCrack) i
+`e2e/compartir.spec.ts` (icona, JSON-LD i mapa del lloc).
+
+**Problemes trobats**
+- [2026-12-09] Les columnes només sortien des de 768 px d'amplada: a les tauletes de 600–767 px en vertical no
+  hi eren. Al mòbil horitzontal (menys de 480 px d'alçada) tampoc.
+- [2026-12-09] Google mostra una sola icona (favicon) per domini als resultats: `eltauler.cat/remigi/remicrack/`
+  i `/tretigis/` no hi poden tenir la seva pròpia. La icona hi pot sortir com a imatge del resultat (JSON-LD i
+  `og:image`) i a Imatges de Google.

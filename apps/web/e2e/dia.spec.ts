@@ -94,7 +94,7 @@ test('l’enllaç compartit obre directament la partida del dia; a dalt de l’i
   await expect(page.locator('.inici-faristol .inici-google')).toHaveText('Entra amb Google');
 });
 
-test('el bàner explica com funciona i porta a la classificació (avui, ahir, setmana, mes, ratxes, estrelles i Tretigis)', async ({ page }) => {
+test('el bàner explica com funciona i porta a la classificació (avui, ahir, setmana, mes, ratxes, estrelles, Tretigis i RemiCrack)', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('e2e:net')) return;
     localStorage.clear();
@@ -109,7 +109,10 @@ test('el bàner explica com funciona i porta a la classificació (avui, ahir, se
   await expect(page.locator('#dia-info')).toHaveCount(0);
   await page.getByRole('button', { name: 'Classificació', exact: true }).click();
   await expect(page.locator('.dia h2')).toContainText('Partida del dia #');
-  await expect(page.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'Setmana', 'Mes', 'Ratxes', 'Estrelles', 'Tretigis']);
+  await expect(page.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'Setmana', 'Mes', 'Ratxes', 'Estrelles', 'Tretigis', 'RemiCrack']);
+  // La del RemiCrack diu a quin nivell és cadascú.
+  await page.getByRole('tab', { name: 'RemiCrack' }).click();
+  await expect(page.locator('.dia-ranking-nota')).toContainText('nivell on és cada jugador');
   // La classificació d'estrelles explica que es guanyen amb els jeroglífics de la TV.
   await page.getByRole('tab', { name: 'Estrelles' }).click();
   await expect(page.locator('.dia-ranking-nota')).toContainText('jeroglífics');

@@ -187,6 +187,18 @@ superes?») i l'enllaç `https://eltauler.cat/remigi/?partida=tretigis`, que obr
 directament el Tretigis. El Tretigis també surt a la configuració, entre les
 maneres de jugar.
 
+## Icona i cercadors
+
+El Tretigis té icona pròpia: un tauler blau marí on cau un 7 i, a baix, una
+escala 4-5-6, amb l'estil de la imatge per compartir. La genera
+`tools/icones-tretigis.mjs` (`public/tretigis/`: `icona.svg`, PNG de 192 i 512
+i `apple-touch-icon.png`). `tretigis/index.html` la fa servir a la pestanya i a
+l'iPhone, i porta el títol i la descripció per als cercadors, `robots` amb
+imatge gran, les dades del joc en JSON-LD (`VideoGame`, amb la icona com a
+imatge principal) i un text amb el logo abans que carregui l'app. Surt al
+`sitemap.xml` (amb les imatges), a la pàgina principal i a `rummy-en-catala/`.
+Per instal·lar-lo com a app es fa servir el manifest del Remigi.
+
 ## Codi
 
 - `apps/web/src/tretigis/tretigis.ts`: regles pures (combinacions, gravetat,

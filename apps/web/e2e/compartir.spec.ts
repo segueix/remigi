@@ -28,7 +28,32 @@ for (const mode of modes) {
     } else {
       await expect(page.locator('.nivell-mode')).toContainText('Partida del dia #');
     }
-    await expect(page).toHaveTitle(`${mode.title} · Remigi`);
+    await expect(page).toHaveTitle(new RegExp(`^${mode.title} · `));
+  });
+}
+
+for (const game of [
+  { path: 'remicrack', name: 'RemiCrack' },
+  { path: 'tretigis', name: 'Tretigis' },
+]) {
+  test(`${game.name} té la seva icona i es pot indexar (dades del joc i mapa del lloc)`, async ({ request }) => {
+    const html = await (await request.get(`./${game.path}/`)).text();
+    const url = `https://eltauler.cat/remigi/${game.path}/`;
+    expect(html).toContain(`<link rel="canonical" href="${url}" />`);
+    expect(html).toContain('name="robots" content="index, follow');
+    expect(html).toMatch(new RegExp(`<title>${game.name} · [^<]+</title>`));
+    // La icona pròpia: a la pestanya, a l'iPhone i com a imatge del joc per als cercadors.
+    expect(html).toContain('<link rel="icon" href="./icona.svg" type="image/svg+xml" />');
+    expect(html).toContain('<link rel="apple-touch-icon" href="./apple-touch-icon.png" />');
+    for (const file of ['icona.svg', 'icona-192.png', 'icona-512.png', 'apple-touch-icon.png']) {
+      expect((await request.get(`./${game.path}/${file}`)).ok(), file).toBe(true);
+    }
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!);
+    expect(ld).toMatchObject({ name: game.name, url, inLanguage: 'ca', isAccessibleForFree: true });
+    expect(ld.image[0]).toBe(`${url}icona-512.png`);
+    const sitemap = await (await request.get('./sitemap.xml')).text();
+    expect(sitemap).toContain(`<loc>${url}</loc>`);
+    expect(sitemap).toContain(`<image:loc>${url}icona-512.png</image:loc>`);
   });
 }
 

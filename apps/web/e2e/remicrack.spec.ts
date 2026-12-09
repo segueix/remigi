@@ -479,10 +479,23 @@ test('columnes del camí: a la tauleta i l’ordinador, les ajudes en cercles i 
   await expect(cami).toContainText('6 h 42 min');
   await expect(cami).toContainText('3 victòries');
   await expect(cami).toContainText('Millor: 6');
-  // A la tauleta dreta, també.
+  // A la tauleta dreta, també, encara que sigui estreta.
   await page.setViewportSize({ width: 768, height: 1024 });
   await expect(ajudes).toBeVisible();
   await expect(cami).toBeVisible();
+  await page.setViewportSize({ width: 600, height: 960 });
+  await expect(ajudes).toBeVisible();
+  await expect(cami).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeHidden();
+  // Al mòbil horitzontal, les ajudes a l'esquerra: no hi caben senceres i es fan córrer.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(ajudes).toBeVisible();
+  await expect(cami).toBeVisible();
+  const desborda = await ajudes.evaluate((el) => el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY === 'auto');
+  expect(desborda).toBe(true);
+  await ajudes.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(ajudes).toContainText('Regal de demà');
+  await expect(ajudes.locator('[data-ajuda="pista"]')).toBeInViewport();
 });
 
 test('pistes guardades: es guanyen com a ajuda i es gasten quan el nivell ja no en té', async ({ page }) => {

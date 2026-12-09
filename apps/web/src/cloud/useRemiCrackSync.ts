@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { dayKey, readCrackSave } from '../remicrack/desat';
 import { fingerprint } from '../remicrack/nuvol';
+import { submitRemiCrackRank } from './firebase';
+import { localRemiCrackEntry } from './remicrackRankSync';
 import { syncRemiCrack } from './remicrackSync';
 
 /** Quant s'espera després d'un canvi abans de pujar-lo (es van ajuntant els canvis seguits). */
@@ -16,8 +18,17 @@ const SETTLE_TIMEOUT_MS = 6000;
  * el puja al cap d'uns segons, i en amagar la pàgina si en quedava un de
  * pendent. Torna `settled`: ja s'ha fet la primera lectura (o no hi ha
  * compte), per donar el regal del dia sobre el progrés bo.
+ *
+ * Després de cada sincronització, si el nivell, les estrelles o l'àlies han
+ * canviat, també s'actualitza la fila de la classificació (`alias`).
  */
-export function useRemiCrackSync(uid: string | null, checking: boolean, changes: unknown, onPulled: () => void): boolean {
+export function useRemiCrackSync(
+  uid: string | null,
+  checking: boolean,
+  changes: unknown,
+  onPulled: () => void,
+  alias = '',
+): boolean {
   const [syncedUid, setSyncedUid] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const pulled = useRef(onPulled);
@@ -26,14 +37,29 @@ export function useRemiCrackSync(uid: string | null, checking: boolean, changes:
   const lastPrint = useRef('');
   const queue = useRef<Promise<void>>(Promise.resolve());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const aliasRef = useRef(alias);
+  aliasRef.current = alias;
+  /** La darrera fila de la classificació que s'ha pujat (per no tornar-la a pujar igual). */
+  const lastRank = useRef('');
 
   /* Una sincronització rere l'altra, mai dues alhora. */
   const run = useRef((id: string) => {
     queue.current = queue.current.then(() =>
       syncRemiCrack(id)
-        .then(({ pulled: changed, print }) => {
+        .then(async ({ pulled: changed, print }) => {
           lastPrint.current = print;
           if (changed) pulled.current();
+          // La classificació, amb el progrés ja ajuntat amb el del compte.
+          const entry = localRemiCrackEntry(aliasRef.current);
+          const key = `${id}|${JSON.stringify(entry)}`;
+          // També al nivell 1 (després de «Començar de zero»): la classificació no hi treu qui no n'ha superat cap.
+          if (print && key !== lastRank.current) {
+            await submitRemiCrackRank(id, entry)
+              .then(() => {
+                lastRank.current = key;
+              })
+              .catch((error: unknown) => console.warn('RemiCrack a la classificació:', error));
+          }
         })
         .catch((error: unknown) => {
           lastPrint.current = '';

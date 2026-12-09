@@ -929,7 +929,10 @@ export function App() {
 
       {/* A l'app RemiCrack instal·lada, el joc és tota l'app: no hi ha tornada a l'inici del Remigi. */}
       {!statsOpen && view === 'remicrack' && (
-        <RemiCrackScreen onHome={isInstalledRemiCrack() ? undefined : () => goTo('home')} />
+        <RemiCrackScreen
+          onHome={isInstalledRemiCrack() ? undefined : () => goTo('home')}
+          playerName={profile.profile?.name ?? ''}
+        />
       )}
 
       {!statsOpen && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}

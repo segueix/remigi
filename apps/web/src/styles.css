@@ -14791,15 +14791,16 @@ h4.rcn-desada { margin: 0; }
 }
 
 /*
- * RemiCrack: les columnes dels costats del camí (només a la tauleta i
- * l'ordinador; al mòbil hi ha el quadre petit de dalt). A l'esquerra, les
- * ajudes en cercles de colors; a la dreta, el camí en fitxes de colors.
+ * RemiCrack: les columnes dels costats del camí (a la tauleta, també en
+ * vertical, a l'ordinador i al mòbil posat horitzontal; al mòbil dret hi ha
+ * el quadre petit de dalt). A l'esquerra, les ajudes en cercles de colors; a
+ * la dreta, el camí en fitxes de colors.
  */
 .rc-torre {
   display: none;
 }
 
-@media (min-width: 768px) and (min-height: 480px) {
+@media (min-width: 600px) and (min-height: 480px), (orientation: landscape) and (min-width: 560px) {
   .rc-mapa-inventari {
     display: none;
   }
@@ -15064,6 +15065,60 @@ h4.rcn-desada { margin: 0; }
     width: 1.2em;
     height: 1.2em;
     opacity: 0.9;
+  }
+}
+
+/*
+ * Tauletes estretes en vertical (de 600 a 767 px): les columnes, més petites
+ * segons l'amplada perquè el camí del mig quedi lliure.
+ */
+@media (min-width: 600px) and (max-width: 767px) and (min-height: 480px) {
+  .rc-torre,
+  .rc-torre-ajudes {
+    width: 10.2em;
+    font-size: min(clamp(9.5px, calc((100dvh - 9.6rem) / 37), 16px), calc(100vw / 58));
+  }
+
+  .rc-torre-ajudes {
+    left: 0.6rem;
+  }
+
+  .rc-torre-cami {
+    right: 0.6rem;
+  }
+}
+
+/*
+ * Mòbil horitzontal: no hi ha alçada per a tota la columna, així que cada una
+ * es pot fer córrer amunt i avall (sense moure el camí).
+ */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 479px) {
+  .rc-torre,
+  .rc-torre-ajudes {
+    width: 9.6em;
+    font-size: 10px;
+    max-height: calc(100dvh - var(--rc-torre-top) - 0.6rem - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.5) transparent;
+    pointer-events: auto;
+    touch-action: pan-y;
+    /* Les ombres dels cercles i les medalles no queden retallades pels costats. */
+    padding: 0.4em 0.9em 0.8em;
+  }
+
+  .rc-torre-ajudes {
+    --rc-torre-top: calc(env(safe-area-inset-top, 0px) + 3.6rem);
+    top: var(--rc-torre-top);
+    left: calc(env(safe-area-inset-left, 0px) + 0.4rem);
+  }
+
+  .rc-torre-cami {
+    --rc-torre-top: calc(env(safe-area-inset-top, 0px) + 7.1rem);
+    width: 12em;
+    top: var(--rc-torre-top);
+    right: calc(env(safe-area-inset-right, 0px) + 0.4rem);
   }
 }
 
