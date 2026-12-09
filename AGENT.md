@@ -4939,16 +4939,24 @@ taulers rics; `elements.test.ts`: cap bloqueig) i `e2e/remicrack.spec.ts` (veïn
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`calibrat.test.ts`, `nadal.test.ts`), `npm run recalibra`
 i `e2e/remicrack.spec.ts`.
 
-### RemiCrack: on es pot posar fins a sortir del faristol, arc fantàstic i propostes d'avatar 🔄 En curs (2026-12-09)
+### RemiCrack: on es pot posar fins a sortir del faristol, arc fantàstic, el Remi i l'estrella gran ✅ Feta (2026-12-09)
 
 - [x] Fins que no s'ha sortit del faristol, en triar-ne una fitxa: on es pot posar i quant sumaria; daurades les de
       30 o més i la que més suma, més brillant. Un cop s'ha sortit, res.
 - [x] L'arc de la sortida, fantàstic com el bàner (torres de fitxes, comodí a la clau, portal lila, sol que gira).
 - [x] La prova del factor de Nadal ja no exigeix que sigui < 1 (les bombetes que esclaten fan més punts: el
       recalibratge automàtic del #175 es va aturar per aquesta prova).
-- [ ] Avatar «Remi»: 4 propostes (fitxa, carota, comodí i dau, cadascuna en home i dona) enviades a l'usuari; falta
-      que en triï. Després: el cercle a dalt a l'esquerra (tauleta i ordinador) i al mòbil, la secció de l'avatar,
-      i complements (barret, ulleres, bigoti…) que s'activen amb estrelles.
+- [x] Avatar «Remi»: 4 propostes (fitxa, carota, comodí i dau); l'usuari tria el «Remi Fitxa». De moment només el
+      ninotet en cinc colors (vermell, blau, taronja, negre i lila; `RemiCrackAvatar.tsx`, `readAvatar`/`saveAvatar`).
+      Cercle a dalt a l'esquerra (tauleta i ordinador, gran i primer; al mòbil, al final de la fila de botons) que
+      obre la secció «El teu Remi»; el personatge del camí és el Remi del color triat.
+- [x] Estrella de Nadal: en esclatar, una estrella daurada creix des de la seva casella fins als costats del tauler,
+      s'encongeix mentre es dissol i, darrere seu, desapareixen totes les peces (`STAR_GROW_MS`, `STAR_SHRINK_MS`,
+      `.rc-estrella-gran`).
+- [ ] Més endavant: pentinats, ulleres i complements del Remi que es desbloquegin amb estrelles.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`avatar.test.ts`) i `e2e/remicrack.spec.ts` («avatar: el
+cercle del Remi obre la secció…»).
 
 **Problemes trobats**
 - [2026-12-09] El recalibratge automàtic posterior al #175 no es va desar: una prova esperava que Nadal abaixés

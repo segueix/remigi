@@ -709,6 +709,41 @@ test('compartir: al camí, el botó de dalt a la dreta convida a fer el RemiCrac
   await expect(finestra).toHaveCount(0);
 });
 
+test('avatar: el cercle del Remi obre la secció de l’avatar; es tria entre cinc colors, es desa i el camí el mostra', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  // De sortida, el Remi lila, al cercle i caminant pel camí.
+  const cercle = page.getByRole('button', { name: /^El teu Remi/ });
+  await expect(cercle).toHaveAttribute('data-color', 'lila');
+  await expect(page.locator('.rc-mapa-jo-cara')).toHaveAttribute('data-color', 'lila');
+  await cercle.click();
+  const finestra = page.getByRole('dialog', { name: 'El teu Remi' });
+  await expect(finestra).toBeVisible();
+  const colors = finestra.getByRole('group', { name: 'Color del Remi' }).getByRole('button');
+  await expect(colors).toHaveCount(5);
+  await expect(finestra.getByRole('button', { name: 'Lila' })).toHaveAttribute('aria-pressed', 'true');
+  // De moment, només el color: els complements arribaran amb les estrelles.
+  await expect(finestra).toContainText('Aviat');
+  await finestra.getByRole('button', { name: 'Blau' }).click();
+  await expect(finestra.getByRole('button', { name: 'Blau' })).toHaveAttribute('aria-pressed', 'true');
+  await finestra.getByRole('button', { name: 'Fet' }).click();
+  await expect(finestra).toHaveCount(0);
+  await expect(cercle).toHaveAttribute('data-color', 'blau');
+  await expect(page.locator('.rc-mapa-jo-cara')).toHaveAttribute('data-color', 'blau');
+  // Queda desat: en tornar, el Remi és blau.
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^El teu Remi/ })).toHaveAttribute('data-color', 'blau');
+
+  // A l'ordinador, el cercle és el primer de dalt a l'esquerra i gran.
+  await page.setViewportSize({ width: 1280, height: 860 });
+  const box = (await page.getByRole('button', { name: /^El teu Remi/ }).boundingBox())!;
+  const inici = (await page.getByRole('button', { name: 'Inici' }).boundingBox())!;
+  expect(box.x).toBeLessThan(inici.x);
+  expect(box.width).toBeGreaterThan(60);
+});
+
 test('columnes del camí: a la tauleta i l’ordinador, les ajudes en cercles i les marques als costats; al mòbil, no', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => {

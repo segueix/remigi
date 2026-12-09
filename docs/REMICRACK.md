@@ -594,6 +594,12 @@ trucat) o en l'últim recurs d'un tauler sense jugades.
   tauler ple de l'1 al 3 (abans, per 5: uns 900, que gairebé no es notaven;
   per 25 amb l'1–5, uns 4.500). Sobre el tauler surt un rètol daurat i gran:
   «★ +8.200 · Estrella de Nadal».
+  L'esclat (`clearTimeline`, `.rc-estrella-gran`): quan el raig la toca i
+  passa una pausa (`STAR_PAUSE_MS`), una estrella daurada surt de la seva
+  casella i creix fins als costats del tauler (`STAR_GROW_MS`); després
+  s'encongeix girant mentre es dissol (`STAR_SHRINK_MS`) i, darrere seu,
+  desapareixen totes les peces alhora (amb un ressò curt d'anell a anell). Amb
+  «reduir el moviment», l'estrella gran surt quieta i mig transparent.
 - Calibratge (quadrat, grau 12, 40 partides per jugador), amb les bombetes
   en lloc dels daus i els taulers rics: bombetes ×0,45 de punts (sense els
   daus que travessen es fan molts menys punts), estrella ×1,13, totes dues
@@ -920,6 +926,23 @@ mai el cel) cap amunt.
   vespre) i es posa al dia cada minut; de nit s'encenen els fanals.
 - A dalt a la dreta, «RemiCrack» en lletres blanques rodones; a l'ordinador es
   veu més terra als costats del camí.
+
+### El Remi (l'avatar)
+
+El personatge del jugador és el **Remi** (`RemiCrackAvatar.tsx`): una fitxa del
+Remigi amb un 3 al front, cara, braços i cames (la proposta «Remi Fitxa»).
+
+- De moment només es tria el **color**: vermell, blau, taronja, negre (els de
+  les fitxes) i lila, el de sortida (`REMI_COLORS`, `readAvatar`,
+  `saveAvatar`, `remigi:remicrack:avatar`; «Començar de zero» el torna lila).
+- El cercle del Remi és a dalt a l'esquerra: a la tauleta i l'ordinador, el
+  primer i gran (la columna de les ajudes comença sota seu); al mòbil, al final
+  de la fila de botons. En tocar-lo s'obre la secció «El teu Remi»: el Remi
+  gran, les estrelles acumulades i els cinc colors.
+- El personatge que camina pel camí és el mateix Remi, del color triat (a
+  Nadal, amb barret).
+- Més endavant: pentinats, ulleres i altres complements que s'aniran
+  desbloquejant amb les estrelles (per exemple, un cada 50).
 
 ### La finestra de nivell
 

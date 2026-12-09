@@ -11961,6 +11961,12 @@ button.amb-icona {
     content: none;
   }
 
+  /* L'estrella gran, quieta: ocupa tot el tauler, mig transparent, mentre esclaten les peces. */
+  .rc-estrella-gran {
+    animation: none;
+    opacity: 0.55;
+  }
+
   .remicrack-cel.esclata > *,
   .remicrack-cel.nova > *,
   .remicrack-cel.mou > *,
@@ -12155,6 +12161,54 @@ button.amb-icona {
   pointer-events: none;
   /* Comença quan l'estrella esclata i dura mentre l'ona travessa el tauler. */
   animation: rc-esclat-estrella 2.4s ease-out var(--rc-estrella-retard, 0ms) both;
+}
+
+/*
+ * L'estrella gran: surt de la casella de l'estrella, creix fins als costats del tauler (girant una mica) i
+ * després s'encongeix mentre es dissol; darrere seu, totes les peces desapareixen.
+ */
+.rc-estrella-gran {
+  position: absolute;
+  z-index: 5;
+  top: var(--rc-marge);
+  left: var(--rc-marge);
+  width: calc(var(--rc-cel) * var(--rc-n));
+  height: calc(var(--rc-cel) * var(--rc-n));
+  pointer-events: none;
+  opacity: 0;
+  animation: rc-estrella-gran var(--rc-estrella-dura, 1.55s) linear var(--rc-estrella-retard, 0ms) forwards;
+}
+
+.rc-estrella-gran svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 calc(var(--rc-cel) * 0.35) rgb(253 224 71 / 0.95));
+}
+
+.rc-estrella-gran polygon {
+  fill: #fde047;
+  stroke: #fffbeb;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+@keyframes rc-estrella-gran {
+  0% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * var(--rc-cel)), calc(var(--dy) * var(--rc-cel))) scale(calc(1 / var(--rc-n))) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+  }
+  /* Ja toca els costats del tauler. */
+  45% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(72deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.12) rotate(200deg);
+  }
 }
 
 /* Amb l'estrella, cada peça esclata més a poc a poc, amb una llum daurada. */
@@ -13054,40 +13108,20 @@ button.amb-icona {
 
 .rc-mapa-jo-cara {
   position: absolute;
-  left: -17px;
-  bottom: 30px;
-  width: 34px;
-  height: 34px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #a78bfa, #6d28d9 70%);
-  box-shadow: 0 5px 0 rgb(0 0 0 / 0.25), 0 8px 14px rgb(0 0 0 / 0.35);
+  left: -21px;
+  bottom: 28px;
+  width: 42px;
+  height: 42px;
+  filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.22)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.3));
   animation: rc-jo-salta 0.9s ease-in-out infinite alternate;
 }
 
-/* Els ulls i el somriure. */
-.rc-mapa-jo-cara::before {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 10px;
-  width: 5px;
-  height: 7px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 9px 0 0 #fff;
-}
-
-.rc-mapa-jo-cara::after {
-  content: '';
-  position: absolute;
-  left: 9px;
-  top: 16px;
-  width: 11px;
-  height: 6px;
-  border: 2px solid #fff;
-  border-top: 0;
-  border-radius: 0 0 8px 8px;
+/* El Remi del camí: una fitxa amb cara, braços i cames (`RemiCrackAvatar.tsx`), del color triat. */
+.rc-mapa-jo-cara .rc-remi {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 @keyframes rc-jo-salta {
@@ -13099,8 +13133,8 @@ button.amb-icona {
 /* A Nadal, amb barret. */
 .rc-barret {
   position: absolute;
-  left: 3px;
-  top: -15px;
+  left: 8px;
+  top: -9px;
   width: 26px;
   height: 18px;
   background: linear-gradient(170deg, #ef4444, #b91c1c);
@@ -13136,8 +13170,178 @@ button.amb-icona {
 
 .rc-mapa-botons {
   display: flex;
+  align-items: center;
   gap: 0.45rem;
   pointer-events: auto;
+}
+
+/*
+ * El cercle del Remi (l'avatar): al mòbil, al final de la fila de botons i una mica més gran; a la tauleta i
+ * l'ordinador, el primer de tot, a dalt a l'esquerra, i gran. En tocar-lo s'obre la secció de l'avatar.
+ */
+.rc-mapa-avatar {
+  --remi-llum: #c4b5fd;
+  order: 10;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  margin-block: -0.3rem;
+  padding: 0.15rem;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #fff, var(--remi-llum) 72%);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25), 0 6px 14px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+
+.rc-mapa-avatar .rc-remi {
+  width: 100%;
+  height: 100%;
+}
+
+.rc-mapa-avatar:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 2px;
+}
+
+:is(.rc-mapa-avatar, .rc-avatar-gran, .rc-avatar-color)[data-color='vermell'] {
+  --remi-llum: #fda4af;
+}
+:is(.rc-mapa-avatar, .rc-avatar-gran, .rc-avatar-color)[data-color='blau'] {
+  --remi-llum: #93c5fd;
+}
+:is(.rc-mapa-avatar, .rc-avatar-gran, .rc-avatar-color)[data-color='taronja'] {
+  --remi-llum: #fcd34d;
+}
+:is(.rc-mapa-avatar, .rc-avatar-gran, .rc-avatar-color)[data-color='negre'] {
+  --remi-llum: #a1a1aa;
+}
+:is(.rc-mapa-avatar, .rc-avatar-gran, .rc-avatar-color)[data-color='lila'] {
+  --remi-llum: #c4b5fd;
+}
+
+@media (min-width: 600px) and (min-height: 480px), (orientation: landscape) and (min-width: 560px) {
+  .rc-mapa-avatar {
+    order: -1;
+    width: 4.6rem;
+    height: 4.6rem;
+    margin-block: 0;
+    border-width: 4px;
+  }
+}
+
+/* La secció de l'avatar: el Remi gran, les estrelles i els cinc colors. */
+.rc-avatar {
+  box-sizing: border-box;
+  width: min(92vw, 24rem);
+  max-height: min(92dvh, 40rem);
+  padding: 0;
+  overflow: auto;
+  border: 3px solid rgb(255 255 255 / 0.8);
+  border-radius: 1.4rem;
+  background: linear-gradient(180deg, #5b3ba8, #2a1a57);
+  color: #fff;
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.3), 0 18px 50px rgb(0 0 0 / 0.5);
+}
+
+.rc-avatar[open] {
+  animation: rc-dialog-nivell-entra 0.24s cubic-bezier(0.2, 0.8, 0.25, 1.1) both;
+}
+
+.rc-avatar::backdrop {
+  background: rgb(14 10 40 / 0.6);
+}
+
+.rc-avatar-interior {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding: 1.1rem 1.1rem 1.2rem;
+  text-align: center;
+}
+
+.rc-avatar h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.rc-avatar-gran {
+  --remi-llum: #c4b5fd;
+  width: 9rem;
+  height: 9rem;
+  padding: 0.4rem;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #fff, var(--remi-llum) 72%);
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.3), 0 10px 24px rgb(0 0 0 / 0.35);
+}
+
+.rc-avatar-gran .rc-remi {
+  width: 100%;
+  height: 100%;
+}
+
+.rc-avatar-estrelles {
+  margin: 0;
+  font-weight: 800;
+}
+
+.rc-avatar-estrelles i {
+  color: #fde047;
+  font-style: normal;
+}
+
+.rc-avatar-colors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.rc-avatar-color {
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: 0.15rem;
+  border: 3px solid rgb(255 255 255 / 0.35);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #fff, var(--remi-llum) 72%);
+  cursor: pointer;
+}
+
+.rc-avatar-color .rc-remi {
+  width: 100%;
+  height: 100%;
+}
+
+.rc-avatar-color[aria-pressed='true'] {
+  border-color: #fde047;
+  box-shadow: 0 0 0 3px rgb(253 224 71 / 0.45), 0 0 14px rgb(253 224 71 / 0.6);
+}
+
+.rc-avatar-color:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.rc-avatar-aviat {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.85;
+  line-height: 1.35;
+}
+
+.rc-avatar-fet {
+  min-width: 8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-avatar[open] {
+    animation: none;
+  }
 }
 
 /* «RemiCrack»: lletres blanques, rodones i gruixudes, que ballen. */
@@ -14110,7 +14314,7 @@ button.amb-icona {
   transform: none;
 }
 .rc-mapa-jo-boto .rc-mapa-jo-cara {
-  left: 7px;
+  left: 3px;
   bottom: 4px;
   pointer-events: none;
 }
@@ -15258,6 +15462,14 @@ h4.rcn-desada { margin: 0; }
   box-shadow: none;
 }
 
+:root[data-rc-lleuger] .rc-estrella-gran svg {
+  filter: none;
+}
+
+:root[data-rc-lleuger] .rc-mapa-jo-cara {
+  filter: none;
+}
+
 /* Les explosions: escala i opacitat (sense lluentor ni ombres animades). */
 :root[data-rc-lleuger] .remicrack-cel.esclata > *,
 :root[data-rc-lleuger] .remicrack-cel.esclata > .rc-dau {
@@ -15355,9 +15567,10 @@ h4.rcn-desada { margin: 0; }
 
   .rc-torre-ajudes {
     /* La columna de les ajudes és més curta i comença més amunt: pot ser més gran. */
-    font-size: clamp(9.5px, calc((100dvh - 7rem) / 37), 16px);
+    /* Comença sota el cercle del Remi (l'avatar), a dalt a l'esquerra. */
+    font-size: clamp(9.5px, calc((100dvh - 9rem) / 37), 16px);
     left: 1.2rem;
-    top: calc(env(safe-area-inset-top, 0px) + 4.4rem);
+    top: calc(env(safe-area-inset-top, 0px) + 6.4rem);
   }
 
   .rc-torre-cami {

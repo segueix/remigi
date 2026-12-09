@@ -9,7 +9,8 @@ import { RemiCrackInstal } from './RemiCrackInstal';
 import { RemiCrackComparteix } from './RemiCrackComparteix';
 import { CofreArt } from './RemiCrackCofre';
 import { CHEST_NAMES, chestReached, chestsBetween, type Chest } from '../remicrack/cofres';
-import { PRIZE_IDS, LEVELS_PER_DAY, dayKey, formatPlayTime, giftOf, type Helps, type Marks } from '../remicrack/desat';
+import { PRIZE_IDS, LEVELS_PER_DAY, dayKey, formatPlayTime, giftOf, readAvatar, saveAvatar, type Helps, type Marks, type RemiColor } from '../remicrack/desat';
+import { REMI_INFO, RemiCrackAvatar, RemiFitxa } from './RemiCrackAvatar';
 import {
   MID,
   SPACING,
@@ -314,6 +315,9 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
   const [avatarAt, setAvatarAt] = useState(celebrate ? celebrate.level : reach);
   const [shake, setShake] = useState<number | null>(null);
   const [shakeChest, setShakeChest] = useState<number | null>(null);
+  // El Remi: el color triat i si la secció de l'avatar és oberta.
+  const [remi, setRemi] = useState<RemiColor>(readAvatar);
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   useEffect(() => {
     const onResize = () => setWidth(window.innerWidth);
@@ -610,7 +614,10 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
           {/* El jugador. */}
           <div className="rc-mapa-jo" style={{ left: px(avatar.x), top: py(avatar.y) }}>
             <button type="button" className="rc-mapa-jo-boto" aria-label={`Juga des del personatge: nivell ${reach}`} onClick={() => tap(reach)}>
-              <span className="rc-mapa-jo-cara" aria-hidden="true">{christmas && <i className="rc-barret" />}</span>
+              <span className="rc-mapa-jo-cara" data-color={remi} aria-hidden="true">
+                <RemiFitxa color={remi} />
+                {christmas && <i className="rc-barret" />}
+              </span>
             </button>
           </div>
         </div>
@@ -619,6 +626,17 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
       <header className="rc-mapa-cap">
         <div className="rc-mapa-esquerra">
           <div className="rc-mapa-botons">
+            {/* El Remi, l'avatar: a la tauleta i l'ordinador, el primer (cercle gran); al mòbil, al final de la fila. */}
+            <button
+              type="button"
+              className="rc-mapa-avatar"
+              data-color={remi}
+              aria-label={`El teu Remi (${REMI_INFO[remi].name.toLowerCase()}): canvia l'avatar`}
+              aria-haspopup="dialog"
+              onClick={() => setAvatarOpen(true)}
+            >
+              <RemiFitxa color={remi} />
+            </button>
             {onHome && (
               <button type="button" className="rc-boto-rodo" aria-label="Inici" onClick={onHome}>
                 <BackIcon />
@@ -660,6 +678,18 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
 
       {/* A la tauleta i l'ordinador (CSS): les ajudes i les marques, en dues columnes als costats del camí. */}
       <Torres helps={helps} current={current} stars={totalStars} record={record} marks={marks} clock={clock} />
+
+      {avatarOpen && (
+        <RemiCrackAvatar
+          color={remi}
+          stars={totalStars}
+          onPick={(color) => {
+            setRemi(color);
+            saveAvatar(color);
+          }}
+          onClose={() => setAvatarOpen(false)}
+        />
+      )}
 
       {gift && (
         <button type="button" className="rc-mapa-regal" onClick={onGiftSeen}>
