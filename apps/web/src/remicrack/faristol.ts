@@ -35,8 +35,6 @@ import {
 
 /** Quantes fitxes té el faristol (sempre plenes). */
 export const RACK_SIZE = 3;
-/** Quantes vegades es pot baixar del faristol en un nivell. */
-export const RACK_USES = 3;
 /** El nivell on s'estrena el faristol. */
 export const RACK_FROM = 9;
 
@@ -44,8 +42,6 @@ export interface Rack {
   tiles: TilePiece[];
   /** Ja s'ha sortit amb 30: ara n'hi ha prou que la fitxa faci combinació. */
   opened: boolean;
-  /** Les baixades que queden en aquest nivell. */
-  usesLeft: number;
 }
 
 export const hasRack = (level: number) => level >= RACK_FROM;
@@ -65,7 +61,7 @@ export function dealRack(seed: number, numbers: number): Rack {
     const [color] = colors.splice(Math.floor(nextRandom(rng) * colors.length), 1);
     tiles.push({ id: `f${i}`, kind: 'tile', color: color!, value: 1 + Math.floor(nextRandom(rng) * numbers) });
   }
-  return { tiles, opened: false, usesLeft: RACK_USES };
+  return { tiles, opened: false };
 }
 
 /** Es pot substituir aquesta peça amb una del faristol: una fitxa normal que es pugui moure, o un comodí. */
@@ -169,7 +165,6 @@ export function parseRack(raw: unknown, numbers: number): Rack | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (!Array.isArray(r.tiles) || r.tiles.length !== RACK_SIZE || typeof r.opened !== 'boolean') return null;
-  if (!Number.isInteger(r.usesLeft) || (r.usesLeft as number) < 0 || (r.usesLeft as number) > RACK_USES) return null;
   const tiles: TilePiece[] = [];
   for (const [i, t] of (r.tiles as unknown[]).entries()) {
     const o = t as Record<string, unknown> | null;
@@ -182,5 +177,6 @@ export function parseRack(raw: unknown, numbers: number): Rack | null {
       ...(o.special === 'comodi' ? { special: 'comodi' as const } : {}),
     });
   }
-  return { tiles, opened: r.opened, usesLeft: r.usesLeft as number };
+  // Les partides desades amb el límit de baixades d'abans (`usesLeft`) també valen: ara no n'hi ha.
+  return { tiles, opened: r.opened };
 }

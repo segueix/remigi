@@ -188,14 +188,29 @@ export const sfx = {
     tone({ freq: 300, to: 1400, dur: 0.42, gain: 0.1, type: 'sawtooth', at });
     hiss({ dur: 0.42, from: 800, to: 5000, gain: 0.12, at });
   },
-  /** Una peça que esclata. */
+  /** Una peça que esclata: un «poc» rodó amb un espetec petit (cada una d'un to una mica diferent). */
   pop(at: number) {
-    tone({ freq: 500 + Math.random() * 500, to: 180, dur: 0.07, gain: 0.09, type: 'triangle', at });
+    const f = 520 + Math.random() * 420;
+    tone({ freq: f, to: f * 0.35, dur: 0.09, gain: 0.1, type: 'sine', at });
+    tone({ freq: f * 2, to: f * 0.8, dur: 0.05, gain: 0.035, type: 'triangle', at });
+    hiss({ dur: 0.05, from: 2600 + Math.random() * 1400, filter: 'highpass', gain: 0.05, at });
   },
-  /** Un dau que explota. */
+  /** Un dau que explota: un cop sord de baix, l'esclat i uns quants trossos que cauen. */
   boom(at: number) {
-    hiss({ dur: 0.55, from: 900, to: 80, filter: 'lowpass', gain: 0.5, at });
-    tone({ freq: 120, to: 38, dur: 0.5, gain: 0.4, at });
+    hiss({ dur: 0.65, from: 1100, to: 70, filter: 'lowpass', gain: 0.5, at });
+    tone({ freq: 130, to: 34, dur: 0.6, gain: 0.42, at });
+    tone({ freq: 62, to: 30, dur: 0.45, gain: 0.3, type: 'triangle', at });
+    for (let i = 0; i < 3; i++) hiss({ dur: 0.03, from: 2400 + i * 700, filter: 'highpass', gain: 0.08, at: at + 0.16 + i * 0.09 });
+  },
+  /** Una bombeta que esclata: el vidre que es trenca, una ona de llum que s'obre i el cop que trenca les veïnes. */
+  bulb(at: number) {
+    for (let i = 0; i < 5; i++)
+      hiss({ dur: 0.04, from: 5200 + ((i * 1300) % 3000), filter: 'highpass', gain: 0.13 - i * 0.015, at: at + i * 0.028 });
+    tone({ freq: 2793.83, dur: 0.22, gain: 0.05, type: 'sine', at });
+    tone({ freq: 3729.31, dur: 0.18, gain: 0.03, type: 'sine', at: at + 0.03 });
+    tone({ freq: 440, to: 1760, dur: 0.32, gain: 0.07, type: 'triangle', at: at + 0.06 });
+    hiss({ dur: 0.6, from: 1600, to: 90, filter: 'lowpass', gain: 0.42, at: at + 0.1 });
+    tone({ freq: 110, to: 40, dur: 0.5, gain: 0.32, at: at + 0.1 });
   },
   /** La creu (escala i trio que es creuen). */
   cross(at: number) {

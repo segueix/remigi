@@ -10,6 +10,7 @@ import {
   SpeakerIcon,
   MusicIcon,
 } from '../components/icons';
+import type { TileColor } from '@remigi/core';
 import { holdUpdates } from '../pwa/updates';
 import {
   facesOf,
@@ -21,7 +22,6 @@ import {
   createRng,
   freeSwap,
   freeSwapTargets,
-  comboTargets,
   hammer,
   isActive,
   linked,
@@ -33,9 +33,7 @@ import {
   STAR_FACTORS,
   RULES_VERSION,
   classifyMoves,
-  easyMove,
   generatorStats,
-  previewSwap,
   starThresholds,
   swapped,
   emptyCells,
@@ -55,7 +53,7 @@ import { musicOn, setMusicOn, startCarol, stopCarol } from '../remicrack/nadala'
 import { afterLevel, levelParams, objectiveShare, type Progress, type Rhythm } from '../remicrack/dificultat';
 import { OBJECTIVE_INFO, OBJECTIVE_POINTS, OPENING_VALUE, levelObjective, missingText, moveProgress, objectiveText, starsWithObjective, type Objective } from '../remicrack/objectius';
 import { ObjectiveBar, ObjectiveCard } from './RemiCrackObjectiu';
-import { RACK_FROM, RACK_USES, dealRack, hasRack, placeFromRack, placementOk, rackPlacement, rackTargets, toRack, type Placement, type Rack } from '../remicrack/faristol';
+import { RACK_FROM, dealRack, hasRack, placeFromRack, placementOk, rackPlacement, toRack, type Placement, type Rack } from '../remicrack/faristol';
 import { Faristol } from './RemiCrackFaristol';
 import {
   EXTRA_MOVES,
@@ -76,12 +74,13 @@ import {
   readOpenedChests,
   markChestOpened,
   readProgress,
-  readAutoHint,
-  saveAutoHint,
   readSeen,
   readStars,
   recordStars,
   resetAll,
+  countRackGame,
+  readRackGames,
+  RACK_RULES_GAMES,
   saveGame,
   saveProgress,
   spendHelp,
@@ -114,7 +113,7 @@ import { ELEMENT_SFX, playElements, setSoundOn, sfx, sfxMore, soundOn, stopAll }
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { useCloudContext, type CloudHandle } from '../cloud/useCloud';
 import { useRemiCrackSync } from '../cloud/useRemiCrackSync';
-import { cellFromTarget, useGridSwipe } from '../ui/useGridSwipe';
+import { useGridSwipe } from '../ui/useGridSwipe';
 import {
   abandonRecord,
   cell2,
@@ -160,6 +159,14 @@ interface Motion {
 }
 
 /** Una línia que s'esborra: d'on surt el raig (la casella de la combinació o del dau) i quan. */
+/** L'esclat de llum d'una bombeta, del seu color. */
+interface Blast {
+  id: string;
+  pos: Pos;
+  color: TileColor;
+  delay: number;
+}
+
 interface Ray {
   id: string;
   delay: number;
@@ -202,6 +209,8 @@ interface State {
   clearing: Map<string, number>;
   /** Les línies que s'esborren ara. */
   lines: Ray[];
+  /** Les bombetes que esclaten ara. */
+  blasts: Blast[];
   /** Les peces que acaben d'entrar per dalt (cauen). */
   fresh: Set<string>;
   /** La pista demanada (fins a la jugada següent). */
@@ -224,10 +233,6 @@ interface State {
   seed?: number;
   /** El temps actiu de decisió des de la jugada anterior (ms): sense animacions, menús ni l'app amagada. */
   activeMs: number;
-  /** La pista automàtica: la jugada fàcil i fins on s'ha mostrat (1, la fitxa batega; 2, també la direcció). */
-  autoHint: { move: [Pos, Pos]; stage: 1 | 2 } | null;
-  /** Cap on apunta el jugador amb una fitxa (el dit que llisca, el ratolí, el dit sobre la veïna): es mostra què farà l'intercanvi. */
-  aim: { from: Pos; to: Pos } | null;
   /** Els taulers d'inici que el generador ha fet per a aquesta partida i quants no han arribat a les jugades senzilles. */
   gen?: { taulers: number; taulersCurts: number };
   /** Les peces noves que el generador portava fetes en començar (per comptar les d'aquesta partida). */
@@ -258,22 +263,23 @@ const MOTIU_CHAIN_MS = 2000;
 /** El ritme del parpelleig (igual que l'animació CSS `remicrack-motiu`). */
 const BLINK_MS = 500;
 /** Retard entre peça i peça quan el raig recorre una línia. */
-const CELL_STEP_MS = 45;
+const CELL_STEP_MS = 55;
 /** Retard entre una línia i la següent (els daus en cadena). */
-const LINE_STEP_MS = 260;
+const LINE_STEP_MS = 300;
 /** Retard entre dues línies de combinacions del mateix pas. */
 const MATCH_LINE_STEP_MS = 120;
 /** Quant dura l'explosió d'una peça. */
-const EXPLODE_MS = 520;
+const EXPLODE_MS = 680;
 /** L'estrella de Nadal: la pausa des que el raig la toca, cada anell de l'ona que esclata tot el tauler i quant dura cada explosió. */
 const STAR_PAUSE_MS = 450;
 const STAR_RING_MS = 190;
 const STAR_EXPLODE_MS = 900;
+/** La bombeta: la pausa des que es trenca fins que esclata, quan trenca les veïnes i quant dura l'esclat de llum. */
+const BULB_PAUSE_MS = 200;
+const BULB_RING_MS = 140;
+const BULB_MS = 900;
 /** Quant triguen a caure les peces noves. */
-const FALL_MS = 420;
-/** La pista automàtica: als 10 s de decidir sense moure, una fitxa batega; 6 s després, també la direcció. */
-const AUTO_HINT_MS = 10_000;
-const AUTO_HINT_DIR_MS = 6_000;
+const FALL_MS = 520;
 /** Cada quan es compta el temps de decisió. */
 const TICK_MS = 250;
 
@@ -340,6 +346,7 @@ function newGame(progress: Progress, level = progress.level): State {
     motiu: new Set(),
     clearing: new Map(),
     lines: [],
+    blasts: [],
     fresh: new Set(),
     hint: null,
     banner: null,
@@ -351,8 +358,6 @@ function newGame(progress: Progress, level = progress.level): State {
     seed,
     gen,
     activeMs: 0,
-    autoHint: null,
-    aim: null,
   };
 }
 
@@ -446,8 +451,22 @@ function clearTimeline(step: ClearStep, mask: Mask) {
       clearing.set(key(p), starAt + ring * STAR_RING_MS);
     }
   }
-  const total = clearing.size ? Math.max(0, ...clearing.values()) + (step.star ? STAR_EXPLODE_MS : EXPLODE_MS) : 0;
-  return { clearing, rays, total, starAt };
+  // Les bombetes: cadascuna esclata quan li toca i, una mica després, trenca les veïnes (que, si són bombetes, esclaten també).
+  const blasts: Blast[] = [];
+  for (const bulb of step.bulbs ?? []) {
+    const at = (clearing.get(key(bulb.pos)) ?? last) + BULB_PAUSE_MS;
+    blasts.push({ id: key(bulb.pos), pos: bulb.pos, color: bulb.color, delay: at });
+    for (let dr = -1; dr <= 1; dr++)
+      for (let dc = -1; dc <= 1; dc++) {
+        const k = key({ row: bulb.pos.row + dr, col: bulb.pos.col + dc });
+        const d = delays.get(k);
+        if (!(dr || dc) || !clearing.has(k) || (d !== undefined && d <= at - BULB_PAUSE_MS)) continue;
+        clearing.set(k, d === undefined ? at + BULB_RING_MS : Math.min(d, at + BULB_RING_MS));
+      }
+  }
+  const cleared = clearing.size ? Math.max(0, ...clearing.values()) + (step.star ? STAR_EXPLODE_MS : EXPLODE_MS) : 0;
+  const total = Math.max(cleared, ...blasts.map((b) => b.delay + BULB_MS));
+  return { clearing, rays, total, starAt, blasts };
 }
 
 /** La silueta d'una forma, en petit (a l'entrada del nivell i al botó per continuar). */
@@ -533,14 +552,8 @@ function Regles({ target, moves, numbers, objective }: { target: number; moves: 
       </p>
       <p>
         Una <strong>jugada doble</strong>, que esborra dues línies o més alhora, multiplica els punts: ×2 amb dues
-        línies, ×3,5 amb tres. Quan tries una fitxa, les veïnes amb què combina porten un marc verd i, si la jugada
-        multiplica, «×2». Si llisques el dit a poc a poc cap a una veïna (o hi passes el ratolí, o la prems), es marquen
-        les fitxes que combinaran directament i, si la jugada és doble, surt «Doble! ×2». Les reaccions en cadena que
-        vindran després no es poden saber i no es marquen.
-      </p>
-      <p>
-        Si fa estona que no trobes cap jugada, una fitxa batega suaument i, una mica després, mostra cap on moure-la: és
-        la <strong>pista automàtica</strong>, que no gasta res i es pot treure a Configuració.
+        línies, ×3,5 amb tres. El tauler no et diu on hi ha jugades: les has de trobar tu. Si t’encalles, el botó de la
+        <strong> pista</strong> te n’ensenya una (en gasta una).
       </p>
       <p>
         Els buits tallen el tauler: no s’hi pot moure res a través. Les peces cauen dins de cada tram i n’entren de noves
@@ -557,9 +570,8 @@ function Regles({ target, moves, numbers, objective }: { target: number; moves: 
         triar: intercanviar dues fitxes veïnes del tauler, o tocar una fitxa del faristol i després la fitxa del tauler on
         la vols baixar. La fitxa baixada ha de fer trio o escala, i la del tauler va al faristol. Com per obrir al Remigi,
         la primera vegada la jugada ha de sumar {OPENING_VALUE} o més d’entrada (les fitxes de les línies que s’esborren i
-        els daus): les caselles daurades hi arriben i la insígnia «Σ» diu quant sumen. Després, n’hi ha prou que faci
-        combinació. Cada baixada gasta un moviment i n’hi ha {RACK_USES} per nivell. Si baixes sobre un comodí, el
-        comodí va al teu faristol.
+        els daus); si no hi arriba, el rètol et diu quant fa. Després, n’hi ha prou que faci combinació. Cada baixada
+        gasta un moviment, i pots baixar-ne tantes com vulguis. Si baixes sobre un comodí, el comodí va al teu faristol.
       </p>
       {objective ? (
         <p>
@@ -610,12 +622,6 @@ function pointsOf(result: MoveResult) {
   };
 }
 
-/** Cap on apunta la pista automàtica: de la fitxa que batega cap a la veïna (amb un portal, enlloc). */
-function hintDirection([a, b]: [Pos, Pos]): 'n' | 's' | 'e' | 'w' | undefined {
-  if (Math.abs(a.row - b.row) + Math.abs(a.col - b.col) !== 1) return undefined;
-  return b.row < a.row ? 'n' : b.row > a.row ? 's' : b.col > a.col ? 'e' : 'w';
-}
-
 /**
  * RemiCrack: intercanvia dues peces veïnes; un trio o una escala esborra tota
  * la fila o la columna, i els daus que hi ha esclaten la perpendicular. Cada
@@ -629,6 +635,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [state] = useState(() => ({ current: initialState(progress) }));
   const [, setVersion] = useState(0);
   const [sound, setSound] = useState(soundOn);
+  /** Les partides començades amb faristol: a partir de la tercera, el faristol va sense normes. */
+  const [rackGames, setRackGames] = useState(readRackGames);
   /** La nadala de fons (per Nadal, fins a l'1 de gener). */
   const [music, setMusic] = useState(musicOn);
   const christmas = isChristmasDate(new Date());
@@ -693,19 +701,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     canSwipe: () => !state.current.tool,
     onSwipe: (a, b) => play(a, b),
     onTap: (pos) => tapCell(pos),
-    // El dit que llisca, abans d'arribar a fer la jugada: què farà l'intercanvi.
-    onAim: (from, to) => aimAt(to ? { from, to } : null),
-    onPress: (down) => {
-      const c = state.current;
-      // Amb el dit sobre el tauler, la pista automàtica s'amaga; el que s'assenyalava, en aixecar-lo, també.
-      if (!down && c.aim) aimAt(null);
-      else if (c.autoHint) render();
-    },
   });
-  /** La pista automàtica activada (es pot treure a «Com es juga»). */
-  const [autoHintOn, setAutoHintOn] = useState(readAutoHint);
-  const autoHintRef = useRef(autoHintOn);
-  autoHintRef.current = autoHintOn;
   /** Hi ha alguna cosa damunt del tauler (l'ajuda, una explicació): el temps de decisió no corre. */
   const blocking = useRef(false);
   /** Les jugades del tauler, classificades: es calculen una vegada per tauler, quan el joc està quiet. */
@@ -728,21 +724,9 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const decision = useCallback(
     (c: State): Pick<ActionRecord, 'decisioMs' | 'pistaAuto' | 'pistaManual'> => ({
       decisioMs: Math.round(c.activeMs),
-      pistaAuto: autoHintRef.current && !c.hint ? (c.autoHint?.stage ?? 0) : 0,
       pistaManual: c.hint !== null,
     }),
     [],
-  );
-  /** Cap on apunta el jugador: només es torna a pintar si canvia. */
-  const aimAt = useCallback(
-    (aim: { from: Pos; to: Pos } | null) => {
-      const c = state.current;
-      const same = aim && c.aim && key(aim.from) === key(c.aim.from) && key(aim.to) === key(c.aim.to);
-      if (same || (!aim && !c.aim)) return;
-      c.aim = aim && c.phase === 'playing' && !c.tool ? aim : null;
-      render();
-    },
-    [render, state],
   );
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */
   const pending = useRef<{ grid: Grid; cells: Cells; score: number; movesLeft: number; stats: GameStats; objectiveDone: number } | null>(null);
@@ -813,8 +797,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       parametres: { objectiu: c.target, moviments: c.moves, ajuda: c.help, pistes: c.levelHints },
       estrelles: starInfo(starThresholds(c.target)),
       ...(c.objective ? { objectiu: { tipus: c.objective.kind, quantitat: c.objective.amount, ...(c.objective.color ? { color: c.objective.color } : {}) } } : {}),
-      ...(c.rack ? { faristol: { fitxes: c.rack.tiles.map((t) => ({ color: t.color, valor: t.value })), baixades: c.rack.usesLeft } } : {}),
-      assistencia: autoHintRef.current,
+      ...(c.rack ? { faristol: { fitxes: c.rack.tiles.map((t) => ({ color: t.color, valor: t.value })) } } : {}),
+      assistencia: false,
       tauler: {
         grid: packGrid(c.grid),
         ...(packCells(c.cells) ? { cells: packCells(c.cells) } : {}),
@@ -840,8 +824,6 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     c.phase = won ? 'won' : 'lost';
     c.selected = null;
     c.hint = null;
-    c.autoHint = null;
-    c.aim = null;
     updateRecord(c.historyId ?? null, (g) => {
       g.estat = won ? 'guanyada' : 'perduda';
       g.final = localStamp(new Date());
@@ -919,10 +901,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       c.rackPick = null;
       if (place) c.grid = place.grid;
       c.hint = null;
-      // Una jugada (o una ajuda sobre el tauler): el temps de decisió i la pista automàtica tornen a començar.
+      // Una jugada (o una ajuda sobre el tauler): el temps de decisió torna a començar.
       c.activeMs = 0;
-      c.autoHint = null;
-      c.aim = null;
       c.phase = 'animating';
       c.stats = { ...c.stats, bestMove: Math.max(c.stats.bestMove, result.points) };
       // Quant avança l'objectiu en cada pas (sortida: només el primer pas d'una jugada, no d'una ajuda).
@@ -1012,6 +992,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           c.chain = step.chain;
           c.clearing = new Map([...timeline.clearing].map(([k, d]) => [k, d * speed]));
           c.lines = timeline.rays.map((l) => ({ ...l, delay: l.delay * speed }));
+          c.blasts = timeline.blasts.map((b) => ({ ...b, delay: b.delay * speed }));
           const extra = [
             step.moves && step.moves > 0 && `+${step.moves} moviments`,
             step.label,
@@ -1028,6 +1009,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           for (const l of c.lines) sfx.ray(l.delay / 1000);
           const dice = new Set(step.diceAt.map(key));
           for (const [k, d] of c.clearing) (dice.has(k) ? sfx.boom : sfx.pop)(d / 1000);
+          for (const b of c.blasts) sfx.bulb(b.delay / 1000);
           if (step.construction) sfx.cross(0);
           // Cada element que s'activa en aquest pas sona a la seva manera.
           playElements(step.events, 0.05);
@@ -1044,6 +1026,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           const objectiveBefore = c.objectiveDone;
           c.clearing = new Map();
           c.lines = [];
+          c.blasts = [];
           c.burst = false;
           c.grid = step.grid;
           if (step.cells) c.cells = step.cells;
@@ -1161,7 +1144,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const startOver = useCallback(() => {
     resetAll();
     setSound(soundOn());
-    setAutoHintOn(readAutoHint());
+    setRackGames(0);
     setConfirmReset(false);
     setProgress(readProgress());
     setLevelStars({});
@@ -1222,6 +1205,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     if (c.phase !== 'ready') return;
     c.phase = 'playing';
     c.activeMs = 0;
+    if (c.rack) setRackGames(countRackGame());
     startHistory(c);
     sfx.start();
     if (c.layout.intro) sfxMore.novetat();
@@ -1235,7 +1219,6 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     c.phase = 'playing';
     c.restored = false;
     c.activeMs = 0;
-    c.autoHint = null;
     if (!hasRecord(c.historyId ?? null)) {
       startHistory(c, true);
       persist();
@@ -1331,9 +1314,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       recordAction(c.historyId ?? null, { tipus: 'noves', ...decision(c), ...afterAction(c, next, c.cells, c.score, c.movesLeft) });
       c.grid = next;
       c.hint = null;
-      // Un tauler nou: el temps de decisió i la pista automàtica tornen a començar.
+      // Un tauler nou: el temps de decisió torna a començar.
       c.activeMs = 0;
-      c.autoHint = null;
       c.selected = null;
       c.tool = null;
       c.banner = 'Fitxes noves';
@@ -1420,11 +1402,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   /** Tria (o deixa) una fitxa del faristol per baixar-la. */
   const pickRack = (slot: number) => {
     const c = state.current;
-    if (c.phase !== 'playing' || !c.rack || c.rack.usesLeft <= 0) return;
+    if (c.phase !== 'playing' || !c.rack) return;
     c.rackPick = c.rackPick === slot ? null : slot;
     c.selected = null;
     c.tool = null;
-    c.aim = null;
     if (c.rackPick !== null) sfx.select();
     render();
   };
@@ -1432,7 +1413,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   /**
    * Baixa la fitxa triada del faristol a una casella: ha de fer trio o escala
    * i, si encara no s'ha sortit, sumar 30 o més d'entrada. La del tauler va al
-   * faristol. Gasta un moviment i una de les baixades del nivell.
+   * faristol. Gasta un moviment (es pot fer tantes vegades com es vulgui).
    */
   const placeRack = (pos: Pos) => {
     const c = state.current;
@@ -1465,7 +1446,6 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     c.rack = {
       tiles: rack.tiles.map((t, i) => (i === slot && result.replaced ? toRack(result.replaced, slot, n) : t)),
       opened: true,
-      usesLeft: rack.usesLeft - 1,
     };
     c.movesLeft -= 1;
     recordAction(c.historyId ?? null, {
@@ -1547,9 +1527,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   /*
    * El temps de decisió: només corre amb el tauler quiet i a punt per jugar
    * (sense animacions, sense eina triada, sense res obert al damunt, amb
-   * l'app visible i sense el dit sobre el tauler). Als 10 s sense moure, la
-   * pista automàtica fa bategar una fitxa d'una jugada fàcil; 6 s després,
-   * també mostra cap on s'ha de moure. No gasta pistes ni moviments.
+   * l'app visible i sense el dit sobre el tauler), per a l'historial.
    */
   useEffect(() => {
     if (view !== 'joc') return;
@@ -1561,31 +1539,12 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       const c = state.current;
       if (c.phase !== 'playing' || c.tool || blocking.current || document.visibilityState !== 'visible' || pressing()) return;
       c.activeMs += dt;
-      // Amb el joc quiet, les jugades del tauler es classifiquen d'avançada (per a l'historial i la pista).
+      // Amb el joc quiet, les jugades del tauler es classifiquen d'avançada (per a l'historial).
       classesOf(c);
-      if (!autoHintRef.current || c.hint) return;
-      const stage = c.activeMs >= AUTO_HINT_MS + AUTO_HINT_DIR_MS ? 2 : c.activeMs >= AUTO_HINT_MS ? 1 : 0;
-      if (stage === 0 || stage <= (c.autoHint?.stage ?? 0)) return;
-      const move = c.autoHint?.move ?? easyMove(c.grid, c.layout.mask, c.cells);
-      if (!move) return;
-      c.autoHint = { move, stage };
-      recordAction(c.historyId ?? null, { tipus: 'pista-auto', fase: stage, a: cell2(move[0]), b: cell2(move[1]), decisioMs: Math.round(c.activeMs) });
-      render();
     }, TICK_MS);
     return () => clearInterval(tick);
   }, [view, render, pressing, classesOf, state]);
 
-  const toggleAutoHint = () => {
-    const on = !autoHintOn;
-    saveAutoHint(on);
-    setAutoHintOn(on);
-    const c = state.current;
-    if (!on) c.autoHint = null;
-    // Si es canvia a mitja partida, queda anotat (per separar-ho en analitzar).
-    updateRecord(c.historyId ?? null, (g) => {
-      if (g.estat === 'en-curs' && g.assistencia !== on) g.assistenciaCanviada = true;
-    });
-  };
   const [historyCount, setHistoryCount] = useState<number | null>(null);
   const [confirmClearHistory, setConfirmClearHistory] = useState(false);
   /** Descarrega l'historial de partides (un JSON; no s'envia enlloc). */
@@ -1653,49 +1612,6 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const hintKeys = new Set(s.hint ? s.hint.map(key) : []);
   /** Amb l'intercanvi lliure i una fitxa triada: les fitxes amb què es pot canviar (marc blanc). */
   const swapKeys = new Set(s.tool === 'canvi' && s.selected ? freeSwapTargets(s.grid, s.selected, mask, s.cells).map(key) : []);
-  /** Quiet i sense eina: les fitxes de totes les jugades que combinen brillen una mica més (gairebé no es nota). */
-  const viableKeys = useMemo(
-    () =>
-      new Set(
-        s.phase === 'playing' && !s.tool
-          ? classesOf(s)
-              .all.filter(([a, b]) => moveKind(s.grid, a, b, mask, s.cells) === 'match')
-              .flatMap(([a, b]) => [key(a), key(b)])
-          : [],
-      ),
-    [s.phase, s.tool, s.grid, s.cells, mask, classesOf],
-  );
-  /** Sense eina i amb una fitxa triada: les veïnes que hi combinen, i el multiplicador real del primer pas (les dobles porten «×2»). */
-  const comboAt = new Map(
-    !s.tool && s.selected && s.phase === 'playing'
-      ? comboTargets(s.grid, s.selected, mask, s.cells).map(({ pos, lines, multiplier }) => [key(pos), { lines, multiplier }] as const)
-      : [],
-  );
-  /**
-   * El jugador apunta a un destí (llisca el dit, passa el ratolí o prem la
-   * veïna): les fitxes de les combinacions que farà directament aquell
-   * intercanvi, i a la de destí, «Doble! ×2» si n'esborra dues o més. Les
-   * cascades que vindran després no es coneixen i no es mostren.
-   */
-  /**
-   * Amb una fitxa del faristol triada: les caselles on combina i el que sumaria
-   * cada jugada d'entrada. Abans de sortir, les que arriben a 30 són daurades
-   * i les altres, grises (no s'hi val); després, totes les que combinen.
-   */
-  const rackTile = s.rack && s.rackPick !== null && s.phase === 'playing' ? s.rack.tiles[s.rackPick] : undefined;
-  const rackAt = useMemo(
-    () => new Map(rackTile ? rackTargets(s.grid, rackTile, mask, s.cells).map(({ pos, placement }) => [key(pos), placement] as const) : []),
-    [rackTile, s.grid, s.cells, mask],
-  );
-  const rackOpened = s.rack?.opened ?? false;
-  const aimed = s.aim && s.phase === 'playing' && !s.tool ? previewSwap(s.grid, s.aim.from, s.aim.to, mask, s.cells) : null;
-  const aimedKeys = new Set(aimed ? aimed.matched.map(key) : []);
-  const aimedTo = aimed && s.aim ? key(s.aim.to) : null;
-  const aimedLabel = aimed ? (aimed.lines >= 2 ? `Doble! ×${fmtMult(aimed.multiplier)}` : aimed.multiplier > 1 ? `×${fmtMult(aimed.multiplier)}` : null) : null;
-  /** La pista automàtica que es veu: no amb una pista demanada, ni amb una eina, ni amb el dit sobre el tauler. */
-  const autoShown = autoHintOn && s.autoHint && !s.hint && s.phase === 'playing' && !s.tool && !pressing() ? s.autoHint : null;
-  const autoKey = autoShown ? key(autoShown.move[0]) : null;
-  const autoDir = autoShown?.stage === 2 ? hintDirection(autoShown.move) : undefined;
   const maxScore = starThresholds(s.target)[2];
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
   const stars = starsOf(s);
@@ -1815,7 +1731,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       data-no-app-swipe
       data-tema={scene.theme}
       data-repte={s.objective ? '' : undefined}
-      data-faristol={s.rack ? '' : undefined}
+      data-faristol={s.rack ? (rackGames > RACK_RULES_GAMES ? 'net' : '') : undefined}
       style={{ '--rc-n': size, ...scene.vars } as React.CSSProperties}
     >
       {/* El fons: un tema per capítol i una escena diferent a cada nivell. */}
@@ -1941,25 +1857,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             className="remicrack-tauler"
             role="grid"
             aria-label={`Tauler: ${s.layout.name}`}
+            aria-busy={s.phase === 'animating'}
             {...swipeHandlers}
-            onPointerDown={(e) => {
-              swipeHandlers.onPointerDown(e);
-              // Amb una fitxa triada, prémer la veïna mostra què farà l'intercanvi fins que s'aixeca el dit.
-              const c = state.current;
-              const pos = cellFromTarget(e.target);
-              if (c.selected && pos && pressing() && linked(c.selected, pos, c.cells)) aimAt({ from: c.selected, to: pos });
-            }}
-            onPointerMove={(e) => {
-              swipeHandlers.onPointerMove(e);
-              // El ratolí, sense prémer, per damunt d'una veïna de la fitxa triada.
-              if (e.pointerType !== 'mouse' || pressing()) return;
-              const c = state.current;
-              const pos = cellFromTarget(e.target);
-              aimAt(c.selected && pos && linked(c.selected, pos, c.cells) ? { from: c.selected, to: pos } : null);
-            }}
-            onPointerLeave={(e) => {
-              if (e.pointerType === 'mouse' && !pressing()) aimAt(null);
-            }}
           >
             {s.grid.slice(0, size).map((row, r) =>
               row.slice(0, size).map((piece, c) => {
@@ -1974,12 +1873,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   sel && 'triada',
                   delay !== undefined && 'esclata',
                   hintKeys.has(k) && 'pista',
-                  k === autoKey && 'pista-auto',
                   swapKeys.has(k) && 'canviable',
-                  comboAt.has(k) && 'combina',
-                  rackAt.has(k) && (placementOk(rackAt.get(k)!, rackOpened) ? 'faristol-lloc' : 'faristol-curt'),
-                  aimedKeys.has(k) && 'previst',
-                  viableKeys.has(k) && 'viable',
                   piece && s.fresh.has(piece.id) && 'nova',
                   s.motiu.has(k) && 'motiu',
                   s.refused.has(k) && 'nega',
@@ -2002,12 +1896,6 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                     role="gridcell"
                     aria-label={label(piece, s.cells[r]![c])}
                     aria-selected={sel}
-                    data-doble={
-                      k !== aimedTo && (comboAt.get(k)?.multiplier ?? 1) > 1 ? `×${fmtMult(comboAt.get(k)!.multiplier)}` : undefined
-                    }
-                    data-previst={k === aimedTo && aimedLabel ? aimedLabel : undefined}
-                    data-pista-dir={k === autoKey ? autoDir : undefined}
-                    data-suma={rackAt.has(k) && (!rackOpened || rackAt.get(k)!.value >= OPENING_VALUE) ? `Σ ${rackAt.get(k)!.value}` : undefined}
                   >
                     {/* El dau que roda en 3D; en mode lleuger, només llisca. */}
                     {piece &&
@@ -2066,6 +1954,21 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 );
               });
             })}
+            {/* L'esclat de cada bombeta: una ona de llum del seu color que cobreix les veïnes. */}
+            {s.blasts.map((b) => (
+              <span
+                key={`esclat-${b.id}`}
+                className={`rc-esclat-bombeta rc-esclat-${b.color}`}
+                style={
+                  {
+                    '--retard': `${b.delay}ms`,
+                    top: `calc(var(--rc-marge) + var(--rc-cel) * ${b.pos.row - 1})`,
+                    left: `calc(var(--rc-marge) + var(--rc-cel) * ${b.pos.col - 1})`,
+                  } as unknown as React.CSSProperties
+                }
+                aria-hidden="true"
+              />
+            ))}
           </div>
           {s.banner && (
             <div
@@ -2128,7 +2031,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   <p className="rc-entrada-faristol">
                     <strong>Faristol:</strong> dues maneres de començar. Intercanvia dues fitxes veïnes del tauler, com
                     sempre, o baixa una fitxa del teu faristol sobre una del tauler: la primera vegada, la jugada ha de sumar{' '}
-                    {OPENING_VALUE} o més (com per obrir al Remigi). {RACK_USES} baixades per nivell.
+                    {OPENING_VALUE} o més (com per obrir al Remigi). Pots baixar-ne tantes com vulguis: cada una gasta un moviment.
                   </p>
                 )}
                 <p className="small">
@@ -2290,13 +2193,6 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   </>
                 )}
                 <h4>Configuració</h4>
-                <label className="rc-opcio">
-                  <input type="checkbox" checked={autoHintOn} onChange={toggleAutoHint} />
-                  <span>
-                    <strong>Pista automàtica</strong>: si passen 10 segons sense cap jugada, una fitxa d’una jugada fàcil batega
-                    suaument; 6 segons després, també mostra cap on moure-la. No gasta pistes ni moviments, ni treu estrelles.
-                  </span>
-                </label>
                 <details
                   className="rc-diagnostic"
                   onToggle={(e) => {
@@ -2370,7 +2266,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             rack={s.rack}
             pick={s.rackPick}
             fresh={s.movesLeft === s.moves && !s.rack.opened}
-            disabled={s.phase !== 'playing'}
+            compact={rackGames > RACK_RULES_GAMES}
             onPick={pickRack}
           />
         )}

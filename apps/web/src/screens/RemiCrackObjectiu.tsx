@@ -14,11 +14,11 @@ const tile = (id: string, color: 'red' | 'blue' | 'black' | 'orange', value: num
 function samplePieces(o: Objective): Piece[] {
   switch (o.kind) {
     case 'trios':
-      return [tile('a', 'red', 7), tile('b', 'blue', 7), tile('c', 'black', 7)];
+      return [tile('a', 'red', 2), tile('b', 'blue', 2), tile('c', 'black', 2)];
     case 'escales':
-      return [tile('a', 'orange', 3), tile('b', 'orange', 4), tile('c', 'orange', 5)];
+      return [tile('a', 'orange', 1), tile('b', 'orange', 2), tile('c', 'orange', 3)];
     case 'color':
-      return [tile('a', o.color ?? 'red', 2), tile('b', o.color ?? 'red', 5)];
+      return [tile('a', o.color ?? 'red', 1), tile('b', o.color ?? 'red', 3)];
     default:
       return [];
   }

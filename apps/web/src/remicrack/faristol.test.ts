@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SIZE, createRng, emptyGrid, fullMask, type Grid, type Piece, type TilePiece } from './remicrack';
-import { RACK_SIZE, RACK_USES, canReplace, dealRack, hasRack, parseRack, placeFromRack, placementOk, rackPlacement, rackTargets, toRack } from './faristol';
+import { RACK_SIZE, canReplace, dealRack, hasRack, parseRack, placeFromRack, placementOk, rackPlacement, rackTargets, toRack } from './faristol';
 
 let n = 0;
 const t = (color: 'red' | 'blue' | 'black' | 'orange', value: number, extra: Partial<TilePiece> = {}): TilePiece => ({
@@ -39,7 +39,7 @@ describe('faristol', () => {
     expect(rack.tiles.every((p) => p.value >= 1 && p.value <= 3)).toBe(true);
     expect(rack).toEqual(dealRack(42, 3));
     expect(rack.opened).toBe(false);
-    expect(rack.usesLeft).toBe(RACK_USES);
+    expect(rack).not.toHaveProperty('usesLeft');
     expect(hasRack(1)).toBe(false);
   });
 
@@ -98,7 +98,8 @@ describe('faristol', () => {
   it('llegeix un faristol desat i rebutja els que no valen', () => {
     const rack = dealRack(7, 3);
     expect(parseRack(JSON.parse(JSON.stringify(rack)), 3)).toEqual(rack);
-    expect(parseRack({ ...rack, usesLeft: 99 }, 3)).toBeNull();
+    // Un faristol desat amb el límit de baixades d'abans també val (ara no n'hi ha).
+    expect(parseRack({ ...rack, usesLeft: 0 }, 3)).toEqual(rack);
     expect(parseRack({ ...rack, tiles: rack.tiles.slice(0, 2) }, 3)).toBeNull();
     expect(parseRack({ ...rack, tiles: [{ color: 'red', value: 9 }, ...rack.tiles.slice(1)] }, 3)).toBeNull();
     expect(parseRack(null, 3)).toBeNull();
