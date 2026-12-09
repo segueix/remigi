@@ -302,13 +302,14 @@ el persegueix ho té més fàcil que els robots, que juguen a cegues.
 
 `remicrack/faristol.ts`, `screens/RemiCrackFaristol.tsx`. Com al Remigi, el
 jugador té el seu faristol: tres fitxes, en un suport de fusta entre el tauler
-i les ajudes. Des del nivell 9 (`RACK_FROM`), a cada jugada hi ha **dues
+i les ajudes. Des del nivell 1 (`RACK_FROM`; fins al 9 de desembre del 2026, des del 9), a cada jugada hi ha **dues
 maneres de jugar**. A les dues primeres partides amb faristol, el faristol ho
 diu («Comença intercanviant dues fitxes del tauler o surt del faristol amb
 30»); a partir de la tercera (`RACK_RULES_GAMES`, comptades a
 `remigi:remicrack:faristol-partides`), és **petit i net**: només les tres
 fitxes, centrades, recolzades en una lleixa de fusta que sobresurt una mica
-pels dos costats (amb el respatller al darrere), sense normes:
+pels dos costats (amb el respatller al darrere), sense normes; tampoc la
+finestra del nivell ni l'entrada no la repeteixen:
 
 1. Intercanviar dues fitxes veïnes del tauler, com sempre.
 2. Baixar una fitxa del faristol: es toca la fitxa i després la fitxa del
@@ -609,6 +610,15 @@ trucat) o en l'últim recurs d'un tauler sense jugades.
   (abans 0,69), i l'objectiu dels nivells de Nadal puja. El factor de Nadal es
   multiplica fora del límit de 0,75–2,5 dels altres elements
   (`elementsFactor`).
+- Comprovació del recalibratge del 9 de desembre del 2026 (bombeta 0,6 → 1,1;
+  estrella 1,15): 10 nivells reals (del 3 al 30), graus 4 i 10, els dos
+  jugadors automàtics, cada nivell amb i sense els elements de Nadal. La
+  mediana de punts en vegades l'objectiu surt igual amb Nadal i sense: 2,95
+  contra 3,07 al grau 4, i 2,40 contra 2,49 al grau 10 (Nadal, un 4 % més
+  difícil). Amb el factor d'abans (0,69), els nivells de Nadal haurien estat
+  gairebé el doble de fàcils. La resta del calibratge (`botMean`, formes i
+  altres elements) no va canviar: les llavors són fixes i el motor només havia
+  canviat per a les bombetes.
 - **La nadala**: una melodia de piano pròpia (`nadala.ts`), en sol major i a
   ritme de vals, sona en bucle al camí i a les partides. El botó de la nota
   musical (a dalt, al camí i a la partida) la silencia; es recorda

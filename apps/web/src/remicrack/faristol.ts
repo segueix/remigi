@@ -35,8 +35,8 @@ import {
 
 /** Quantes fitxes té el faristol (sempre plenes). */
 export const RACK_SIZE = 3;
-/** El nivell on s'estrena el faristol. */
-export const RACK_FROM = 9;
+/** El nivell on s'estrena el faristol: des del primer (abans, el 9). */
+export const RACK_FROM = 1;
 
 export interface Rack {
   tiles: TilePiece[];

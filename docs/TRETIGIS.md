@@ -4,6 +4,20 @@ Joc a banda (sense rivals) amb les fitxes del Remigi. S'obre des del bàner
 **Tretigis** de la part de baix de l'inici, sota les maneres de jugar, que
 mostra el teu rècord i porta també a la classificació.
 
+Al bàner hi ha una graella en miniatura animada (`HomeScreen.tsx`,
+`.tretigis-mini`), que es repeteix cada 6 segons:
+
+1. Un 5 negre cau sobre un 2 taronja.
+2. Un dit translúcid amb la vora blanca (`.tretigis-mini-dit`, el mateix dibuix
+   del gest de la primera partida) el prem i l'arrossega cap avall: les dues
+   fitxes s'intercanvien.
+3. El 5 negre fa un trio amb el 5 vermell i el 5 blau, que s'encén i
+   desapareix.
+4. El 2 torna a caure.
+
+Així es veu que les fitxes es poden moure. Amb «reduir el moviment», tot queda
+quiet i el dit es veu damunt del 5 negre.
+
 ## Com es juga
 
 - Les fitxes cauen d'una en una per una graella de **6 columnes × 10 files**.
@@ -134,8 +148,15 @@ però hi podia haver ratxes d'un color que gairebé no sortia).
 
 A l'ordinador la graella s'adapta a la pantalla: cada casella fa
 `min(6,5rem, (ample − 16rem) / 6, (alt − 6,5rem − 14px) / 10)`, és a dir,
-gairebé tota l'alçada, amb el marcador al costat. Amb pantalla tàctil gran
-(tauleta) es deixa lloc als botons de sota; al mòbil, la fórmula de sempre.
+gairebé tota l'alçada, amb el marcador al costat. Al mòbil, la fórmula de
+sempre.
+
+A la tauleta (pantalla tàctil més ampla de 40rem), la graella queda
+exactament al centre de la pantalla, amb el marcador a la dreta. Els botons
+◀ ▼ ▶ són fixos al centre de la part de baix, a 1rem de la vora. Cada
+casella fa `min(6,5rem, (ample − 19rem − 14px) / 6, (alt − 11rem − 14px) / 10)`,
+perquè hi càpiga un marcador a cada costat: sense aquest lloc, la pàgina
+sobresortia i el centre quedava desplaçat.
 
 ## Fons de l'ordinador
 

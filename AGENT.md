@@ -4961,6 +4961,10 @@ cercle del Remi obre la secció…»).
 **Problemes trobats**
 - [2026-12-09] El recalibratge automàtic posterior al #175 no es va desar: una prova esperava que Nadal abaixés
   l'objectiu. Corregida la prova; cal tornar a engegar el recalibratge a mà en fusionar (les proves no l'engeguen).
+- [2026-12-09] El recalibratge del #176 (s'engega sol perquè canvia `desat.ts`) va acabar bé: només canvia la bombeta
+  (0,6 → 1,1). Comprovat amb nivells reals del 3 al 30: amb Nadal i sense, la mediana de punts en vegades l'objectiu
+  és pràcticament la mateixa (vegeu `docs/REMICRACK.md`, Nadal). L'execució fallida de les 20:00 era la de la prova
+  ja corregida.
 
 ### RemiCrack: bombetes que esclaten, faristol sempre a punt i sense pistes d'on moure ✅ Feta (2026-12-09)
 
@@ -4986,6 +4990,7 @@ i `e2e/remicrack.spec.ts` («el tauler no dona pistes», «faristol: … des de 
 **Problemes trobats**
 - [2026-12-09] El faristol s'estrena al nivell 9 (`RACK_FROM`); «es pugui jugar sempre» s'ha entès com «sense límit i
   sense desactivar-se». Si es vol des del nivell 1, només cal canviar `RACK_FROM`.
+- [2026-12-09] Fet: el faristol, des del nivell 1 (`RACK_FROM = 1`).
 - [2026-12-09] Futur: el dau ha de tenir 3 cares (1–3) més la cara del comodí del Remigi. No fet encara.
 
 ### RemiCrack: faristol (prototip) ✅ Feta (2026-12-09)
@@ -5101,3 +5106,33 @@ automàtica, previsualització del destí i historial de partides»).
   entren al 0,2 % (abans 0,6 %): ×1,7, com abans.
 - [2026-12-09] Dues proves depenien dels números calibrats; ara comproven la regla. El workflow de recalibratge passa
   el typecheck i les proves abans de desar res a main.
+
+### RemiCrack: el faristol des del nivell 1 ✅ Feta (2026-12-09)
+
+- [x] `RACK_FROM` 9 → 1: el faristol i tot el que hi va lligat (sortida de 30, on es pot posar fins a sortir, baixades
+      sense límit, petit i net des de la 3a partida) a tots els nivells. Era l'únic que començava al nivell 9.
+- [x] Les normes del faristol a la finestra del nivell i a l'entrada, només a les dues primeres partides amb faristol
+      (com al faristol mateix); si no, sortirien a cada nivell.
+- [x] Proves: `hasRack(1)`; e2e, el faristol al nivell 1 i sense normes des de la 3a partida. La prova de les ajudes
+      busca el missatge del martell entre els dos `status` (el del faristol hi és sempre); la dels objectius accepta
+      «✓» si una cadena llarga el compleix d'una jugada (tauler a l'atzar).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i `e2e/remicrack.spec.ts`.
+
+### Tretigis: el dit del bàner ✅ Feta (2026-12-09)
+
+- [x] A la graella en miniatura del bàner de l'inici, un dit translúcid amb la vora blanca arrossega el 5 negre
+      que acaba de caure i l'intercanvia amb el 2 de sota per fer el trio, perquè es vegi que les fitxes es poden moure
+      (`.tretigis-mini-dit`, bucle de 6 s; quiet amb «reduir el moviment»).
+
+**Criteris d'acceptació**: `npm run typecheck` i `e2e/tretigis.spec.ts`.
+
+### Tretigis: controls al centre de la part de baix a la tauleta ✅ Feta (2026-12-09)
+
+- [x] A la tauleta (`pointer: coarse` i més de 40rem), la graella va al centre de la pantalla, amb el marcador a la
+      dreta i una columna buida de contrapès a l'esquerra. Els botons ◀ ▼ ▶ són fixos exactament al centre de la part
+      de baix. La casella reserva lloc per al marcador a tots dos costats (`100vw − 19rem − 14px`); si no, a l'iPad
+      Pro 11 la pàgina sobresortia 13 px i el centre es desplaçava.
+
+**Criteris d'acceptació**: `e2e/tretigis.spec.ts`; captures a l'iPad (vertical i horitzontal) i l'iPad Pro 11, amb
+el centre dels botons igual al de la pantalla.

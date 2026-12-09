@@ -53,7 +53,7 @@ import { musicOn, setMusicOn, startCarol, stopCarol } from '../remicrack/nadala'
 import { afterLevel, levelParams, objectiveShare, type Progress, type Rhythm } from '../remicrack/dificultat';
 import { OBJECTIVE_INFO, OBJECTIVE_POINTS, OPENING_VALUE, levelObjective, missingText, moveProgress, objectiveText, starsWithObjective, type Objective } from '../remicrack/objectius';
 import { ObjectiveBar, ObjectiveCard } from './RemiCrackObjectiu';
-import { RACK_FROM, dealRack, hasRack, placeFromRack, placementOk, rackPlacement, rackTargets, toRack, type Placement, type Rack } from '../remicrack/faristol';
+import { dealRack, hasRack, placeFromRack, placementOk, rackPlacement, rackTargets, toRack, type Placement, type Rack } from '../remicrack/faristol';
 import { Faristol } from './RemiCrackFaristol';
 import {
   EXTRA_MOVES,
@@ -244,7 +244,7 @@ interface State {
   objective?: Objective;
   /** Quant se n'ha fet. */
   objectiveDone: number;
-  /** El faristol del jugador (des del nivell `RACK_FROM`). */
+  /** El faristol del jugador (des del nivell `RACK_FROM`, el primer). */
   rack?: Rack;
   /** La fitxa del faristol triada per baixar-la (0–2) o cap. */
   rackPick: number | null;
@@ -583,7 +583,7 @@ function Regles({ target, moves, numbers, objective }: { target: number; moves: 
         les rajoles brutes o baixar els gerros. Complir-lo és la ★ i passa el nivell; ★★ i ★★★ van pels punts.
       </p>
       <p>
-        Des del nivell {RACK_FROM}, a sota del tauler hi ha el teu <strong>faristol</strong>, amb tres fitxes. A cada jugada pots
+        A sota del tauler hi ha el teu <strong>faristol</strong>, amb tres fitxes. A cada jugada pots
         triar: intercanviar dues fitxes veïnes del tauler, o tocar una fitxa del faristol i després la fitxa del tauler on
         la vols baixar. La fitxa baixada ha de fer trio o escala, i la del tauler va al faristol. Com per obrir al Remigi,
         la primera vegada la jugada ha de sumar {OPENING_VALUE} o més d’entrada (les fitxes de les línies que s’esborren i
@@ -1732,7 +1732,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   layout: preview.layout,
                   target: preview.target,
                   objective: preview.objective,
-                  rack: preview.rack,
+                  // La norma del faristol, només a les dues primeres partides amb faristol.
+                  rack: rackGames < RACK_RULES_GAMES ? preview.rack : undefined,
                   objectiveDone: preview.objectiveDone,
                   movesLeft: preview.movesLeft,
                   score: preview.score,
@@ -2083,7 +2084,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                     Fes <strong>{fmt(s.target)} punts</strong> en <strong>{s.moves} moviments</strong>
                   </p>
                 )}
-                {s.rack && (
+                {/* Les normes del faristol, només a les dues primeres partides amb faristol (després ja se saben). */}
+                {s.rack && rackGames < RACK_RULES_GAMES && (
                   <p className="rc-entrada-faristol">
                     <strong>Faristol:</strong> dues maneres de començar. Intercanvia dues fitxes veïnes del tauler, com
                     sempre, o baixa una fitxa del teu faristol sobre una del tauler: la primera vegada, la jugada ha de sumar{' '}
