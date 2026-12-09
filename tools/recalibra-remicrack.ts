@@ -16,8 +16,8 @@
  *   en vegades la del 9×9, arrodonida a 0,05;
  * - `targetEffect`: cada element sol (també els de Nadal, la neu i el glaç),
  *   al quadrat i al grau 12: la mediana en vegades la del nivell sense
- *   elements, esmorteïda (relació^0,85, arrodonida a 0,05; entre 0,96 i 1,06,
- *   1).
+ *   elements, esmorteïda (relació^0,85 si fa baixar els punts i ^0,5 si els
+ *   fa pujar, arrodonida a 0,05; entre 0,96 i 1,06, 1).
  * Les llavors són fixes: amb el mateix codi, surt el mateix. Si els números no
  * canvien, el fitxer no es toca.
  */
@@ -146,7 +146,9 @@ function compute(r: Record<string, { median: number; mean: number }>) {
   for (const id of Object.keys(ELEMENTS) as ElementId[]) {
     const med = (get(`element|${id}|atzar`).median + get(`element|${id}|linies`).median) / 2;
     const rel = med / base;
-    targetEffect[id] = rel >= 0.96 && rel <= 1.06 ? 1 : Math.max(0.05, round05(rel ** 0.85));
+    // Les peces que ajuden (rel > 1), més esmorteïdes: es mesuren al quadrat i a les formes estretes ajuden
+    // menys (al marc, amb el comodí i la clepsidra, ni el jugador hàbil arribava a l'objectiu).
+    targetEffect[id] = rel >= 0.96 && rel <= 1.06 ? 1 : Math.max(0.05, round05(rel ** (rel > 1 ? 0.5 : 0.85)));
     elementRows.push(`| ${id} | ${fmt(med)} | ${dec(rel)} | ${dec(targetEffect[id]!)} |`);
   }
   const report = [

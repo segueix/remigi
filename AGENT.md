@@ -4939,6 +4939,17 @@ taulers rics; `elements.test.ts`: cap bloqueig) i `e2e/remicrack.spec.ts` (veïn
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`calibrat.test.ts`, `nadal.test.ts`), `npm run recalibra`
 i `e2e/remicrack.spec.ts`.
 
+### RemiCrack: objectius més assolibles amb l'1–3 ✅ Feta (2026-12-09)
+
+- [x] L'objectiu va del 50 % al 90 % de la mitjana del jugador a l'atzar (abans, fins al 115 %): amb l'1–3 costava
+      arribar a una estrella.
+- [x] Els elements que fan pujar els punts, més esmorteïts (relació^0,5; els que els fan baixar, ^0,85): es mesuren al
+      quadrat i a les formes estretes ajuden menys (al marc, ni el jugador hàbil arribava a l'objectiu).
+- [x] Comprovat als nivells reals (22 nivells entre l'1 i el 40, amb els elements de Nadal): al grau 24 l'atzar passa el
+      83 % i l'hàbil el 100 % (★★★: 3 % i 80 %).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i `npm run recalibra`.
+
 ### RemiCrack: de l'1 al 3 a totes les formes i peces noves calmades ✅ Feta (2026-12-09)
 
 - [x] Totes les formes van de l'1 al 3 (abans 1–4 les amples i 1–3 les estretes). 288 taulers dels nivells 1–36: a

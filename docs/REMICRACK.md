@@ -229,7 +229,7 @@ al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
   més; el tercer, a més, un objectiu un 20 % més baix.
 - **L'habilitat compta** (desembre del 2026): l'objectiu és una fracció de
   la mitjana del jugador automàtic que tria a l'atzar, per a l'ajuda d'aquell
-  grau (`BOT_MEAN`): el **50 %** al grau 0 i fins al **115 %** al grau 24,
+  grau (`BOT_MEAN`): el **50 %** al grau 0 i fins al **90 %** al grau 24,
   per el factor de la forma i el dels elements del nivell. L'ajuda de les
   peces noves baixa del 10 % (grau 0) a cap (grau 20). L'objectiu no baixa
   mai en pujar de grau. Abans era el 32–55 % d'una mitjana inflada per les
@@ -237,29 +237,24 @@ al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
 - **Sense replà**: a partir del grau 24, un moviment menys cada 6 graus, fins
   a 16.
 - Pistes: 2 als graus 0–3, 1 als graus 4–7 i cap a partir del 8.
-- Corba mesurada (40 partides per punt i jugador; quadrat, pont i escala;
-  amb l'1–3 a totes les formes, les peces noves calmades i 7 jugades després
-  de cada moviment). «Atzar» tria a l'atzar entre les jugades que combinen;
-  «hàbil», la que esborra més línies (les dobles), sense mirar la cadena:
+- Corba mesurada als **nivells reals** (desembre del 2026: 22 nivells entre
+  l'1 i el 40, amb la seva forma, els seus elements i els de Nadal; 16
+  partides per nivell, grau i jugador). «Atzar» tria a l'atzar entre les
+  jugades que combinen; «hàbil», la que esborra més línies (les dobles):
 
-  | Grau | Moviments | Passa: atzar / hàbil | ★★★: atzar / hàbil |
-  |---|---|---|---|
-  | 0 | 20 | 92–100 % / 100 % | 30–65 % / 100 % |
-  | 4 | 20 | 88–98 % / 100 % | 10–45 % / 95–100 % |
-  | 8 | 20 | 75–82 % / 100 % | 5–12 % / 92–95 % |
-  | 12 | 20 | 42–80 % / 100 % | 0–5 % / 70–82 % |
-  | 16 | 20 | 32–58 % / 100 % | 0–2 % / 45–68 % |
-  | 20 | 20 | 22–42 % / 100 % | 0 % / 35–40 % |
-  | 24 | 19 | 12–20 % / 95–100 % | 0 % / 10–20 % |
-  | 30 | 18 | 10–12 % / 98–100 % | 0 % / 12–15 % |
-  | 36 | 17 | 5–10 % / 90–98 % | 0 % / 0–8 % |
+  | Grau | Passa: atzar / hàbil | ★★★: atzar / hàbil |
+  |---|---|---|
+  | 0 | 100 % / 100 % | 86 % / 100 % |
+  | 8 | 98 % / 100 % | 51 % / 100 % |
+  | 16 | 95 % / 100 % | 19 % / 97 % |
+  | 24 | 83 % / 100 % | 3 % / 80 % |
+  | 30 | 80 % / 100 % | 3 % / 75 % |
 
-  L'hàbil fa unes 2–2,4 vegades els punts del de l'atzar (amb l'1–4 i l'1–3
-  d'abans, 1,6–1,8): qui tria bé passa gairebé sempre i la dificultat, per a
-  ell, són les ★★★; qui juga sense mirar baixa del 90 % al 5–10 %. Amb l'1–4
-  i l'1–3 (sense calmar les peces noves), al grau 12 passaven el 52–70 % i el
-  98–100 %; amb la cadena fins a ×13, el 70–93 % tots dos. Una persona, que
-  veu les jugades dobles en triar una fitxa, queda entre tots dos o per sobre.
+  Qui tria bé passa sempre i la diferència són les ★★★. El marc és la forma
+  més dura (al grau 24, l'atzar en passa el 25–56 %). Amb el 115 % d'abans,
+  des del grau 16 el de l'atzar passava del 0 al 70 % segons el nivell,
+  l'hàbil gairebé no feia ★★★ i al marc ni l'hàbil arribava sempre a
+  l'objectiu (25–50 %): una persona, entremig, costava que fes una estrella.
 - Ajuda discreta: a partir de mitja partida, si vas per sota del 80 % del
   ritme necessari, les peces noves encaixen una mica més.
 - Repetir un nivell ja superat no canvia res, només el rècord.
@@ -338,14 +333,15 @@ recalibra`, uns 12 minuts amb 4 nuclis) i torna a calcular:
 - `familyFactor`: el factor de cada forma (medianes sense ajuda, 60
   partides per jugador);
 - `targetEffect`: el factor de cada element, també els de Nadal, la neu i el
-  glaç (al quadrat, grau 12, 30 partides per jugador; relació^0,85).
+  glaç (al quadrat, grau 12, 30 partides per jugador; relació^0,85 si fa
+  baixar els punts i ^0,5 si els fa pujar).
 
 Els valors van a `apps/web/src/remicrack/calibrat.ts` (generat: no s'edita a
 mà) i les taules, a `docs/REMICRACK-CALIBRATGE.md`. Les llavors són fixes:
 amb el mateix codi surt el mateix, i si els números no canvien no es desa
 res. Si canvien, el workflow ho desa a main i torna a publicar el joc. Un
 element o una forma nous fan servir 1 i 0,6 fins que es recalibren. La
-fracció de l'objectiu (50 %–115 %) i la corba no són automàtiques: es
+fracció de l'objectiu (50 %–90 %) i la corba no són automàtiques: es
 comproven amb `RC_PART=corba` (`calibratge.test.ts`). Les taules d'aquest
 document són les de la darrera revisió a mà; les vigents, les de l'informe.
 
@@ -525,8 +521,9 @@ Cada element sol, al quadrat del nivell 1 i al grau 12, 30 partides per
 jugador automàtic (recalculat amb els taulers rics i les jugades dobles):
 la mediana de punts en vegades la del nivell sense elements (36.858; abans,
 amb 50 partides i la cadena fins a ×13, 28.111 i el mirall ×2,91). L'objectiu
-del nivell es multiplica per aquesta relació esmorteïda (relació^0,85,
-arrodonida a 0,05; entre 0,96 i 1,06, 1; `TARGET_EFFECT`), i el producte
+del nivell es multiplica per aquesta relació esmorteïda (relació^0,85 si
+fa baixar els punts i ^0,5 si els fa pujar, perquè a les formes estretes
+les peces que ajuden ajuden menys que al quadrat; arrodonida a 0,05; entre 0,96 i 1,06, 1; `TARGET_EFFECT`), i el producte
 dels elements d'un nivell queda entre 0,75 i 2,5.
 
 | Element | Relació | Factor | | Element | Relació | Factor |

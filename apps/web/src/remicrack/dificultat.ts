@@ -4,7 +4,7 @@
  * - Un «grau» (`step`) mou les palanques alhora: l'ajuda de les peces noves
  *   (quantes surten encaixant amb les veïnes), la fracció del que fa un
  *   jugador automàtic que cal fer (l'objectiu) i, al final, els moviments.
- * - L'objectiu és una fracció (del 50 % al 115 %) del que fa de mitjana un
+ * - L'objectiu és una fracció (del 50 % al 90 %) del que fa de mitjana un
  *   jugador automàtic senzill amb aquella ajuda (`BOT_MEAN`): és assolible
  *   jugant bé, sense haver de ser perfecte, i no baixa mai en pujar de grau.
  *
@@ -48,14 +48,14 @@ export const BOT_MEAN: readonly (readonly [help: number, points: number])[] = CA
 
 /**
  * La fracció del que fa el jugador automàtic a l'atzar que cal fer: el 50 %
- * al grau 0 (l'atzar passa 9 de cada 10 nivells) i el 115 % a partir del grau
- * 24 (`SHARE_STEPS`): llavors el que tria les jugades dobles en passa uns 8 de
- * cada 10 i l'atzar, gairebé cap. Al grau 12, uns 9 de 10 contra 5 o 6.
- * Abans (amb la cadena que multiplicava fins a ×13, la mitjana tenia una cua
- * molt llarga), el 32 % i el 55 %.
+ * al grau 0 i el 90 % a partir del grau 24 (`SHARE_STEPS`). Amb l'1–3 i les
+ * peces calmades, el 115 % d'abans era massa: als nivells reals, des del grau
+ * 16 el de l'atzar en passava del 0 al 70 % i el que tria bé gairebé no feia
+ * ★★★; una persona, entremig, costava que arribés a una estrella. Abans (amb
+ * la cadena que multiplicava fins a ×13), el 32 % i el 55 %.
  */
 export const START_SHARE = 0.5;
-export const MAX_SHARE = 1.15;
+export const MAX_SHARE = 0.9;
 export const SHARE_STEPS = 24;
 
 /** L'ajuda: del 10 % al primer nivell fins a cap ajuda al grau 20. */
