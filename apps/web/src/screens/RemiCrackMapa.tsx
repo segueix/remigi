@@ -80,27 +80,89 @@ function Estrelles({ stars, pop }: { stars: number; pop: boolean }) {
   );
 }
 
+/** Els colors de les fitxes de l'arc (vermell, blau, groc i negre, com les del joc). */
+const ARC_COLORS = [
+  ['#fb7185', '#e11d48', '#9f1239'],
+  ['#60a5fa', '#2563eb', '#1e3a8a'],
+  ['#fde047', '#f59e0b', '#a16207'],
+  ['#71717a', '#27272a', '#09090b'],
+] as const;
+
+/** Una fitxa de l'arc: el cos del seu color amb relleu i el número blanc (1–3). */
+function ArcFitxa({ x, y, w, h, color, value, rotate = 0 }: { x: number; y: number; w: number; h: number; color: number; value: number; rotate?: number }) {
+  const dark = ARC_COLORS[color % 4]![2];
+  return (
+    <g transform={`rotate(${rotate} ${x + w / 2} ${y + h / 2})`}>
+      <rect x={x} y={y + 1.6} width={w} height={h} rx="3.2" fill={dark} />
+      <rect x={x} y={y} width={w} height={h} rx="3.2" fill={`url(#rc-arc-f${color % 4})`} stroke={dark} strokeWidth="0.8" />
+      <rect x={x + 2} y={y + 1.5} width={w - 4} height={h * 0.28} rx="2" fill="#fff" opacity="0.28" />
+      <text x={x + w / 2} y={y + h * 0.72} textAnchor="middle" fontSize={h * 0.62} fontWeight="900" fill="#fff" stroke={dark} strokeWidth="0.6" paintOrder="stroke">
+        {value}
+      </text>
+      <circle cx={x + w - 3.4} cy={y + 3.4} r="1.3" fill="#fff" opacity="0.85" />
+    </g>
+  );
+}
+
+/** Una espurna de quatre puntes. */
+const espurna = (x: number, y: number, r: number) =>
+  `M${x} ${y - r}Q${x + r * 0.18} ${y - r * 0.18} ${x + r} ${y}Q${x + r * 0.18} ${y + r * 0.18} ${x} ${y + r}Q${x - r * 0.18} ${y + r * 0.18} ${x - r} ${y}Q${x - r * 0.18} ${y - r * 0.18} ${x} ${y - r}Z`;
+
 /**
- * L'arc de triomf de la sortida: pedra clara amb columnes, cornisa daurada,
- * banderes a dalt i la línia de sortida a quadres. La trena del camí neix a
- * dins de l'arc i en surt per dalt. Per Nadal, una garlanda amb llums.
+ * L'arc de la sortida, fantàstic com el bàner del RemiCrack: un sol de raigs
+ * lila que gira al darrere, dues torres de fitxes de colors apilades (1, 2 i
+ * 3), l'arc fet de fitxes amb el comodí a la clau, daus a dalt de les torres,
+ * un portal de llum lila on neix la trena del camí, espurnes que parpellegen
+ * i la línia de sortida a quadres. Per Nadal, una garlanda amb llums.
  */
 function ArcSortida({ christmas }: { christmas: boolean }) {
+  // L'arc de fitxes: set dovelles en semicercle al voltant de l'obertura (centre 100,122).
+  const dovelles = Array.from({ length: 8 }, (_, i) => {
+    const a = Math.PI - (i + 0.5) * (Math.PI / 8);
+    return { x: 100 + Math.cos(a) * 53, y: 122 - Math.sin(a) * 53, rot: 90 - (a * 180) / Math.PI, i };
+  }).filter((d) => Math.abs(d.x - 100) > 12);
+  const torre = (x0: number, side: number) =>
+    Array.from({ length: 6 }, (_, k) => (
+      <ArcFitxa
+        key={`${side}-${k}`}
+        x={x0 + (k % 2 ? 1.5 : -1.5) * side}
+        y={160 - k * 17.5}
+        w={36}
+        h={17}
+        color={(k + side + 4) % 4}
+        value={((k + (side > 0 ? 1 : 0)) % 3) + 1}
+      />
+    ));
   return (
     <svg className="rc-arc-svg" viewBox="0 0 200 190" aria-hidden="true">
       <defs>
-        <linearGradient id="rc-arc-pedra" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#e7dcc7" />
-          <stop offset="0.5" stopColor="#fbf4e4" />
-          <stop offset="1" stopColor="#d6c6a6" />
-        </linearGradient>
+        {ARC_COLORS.map(([light, mid, dark], i) => (
+          <linearGradient key={i} id={`rc-arc-f${i}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={light} />
+            <stop offset="0.55" stopColor={mid} />
+            <stop offset="1" stopColor={dark} />
+          </linearGradient>
+        ))}
+        <radialGradient id="rc-arc-halo" cx="0.5" cy="0.55" r="0.55">
+          <stop offset="0" stopColor="#f0abfc" stopOpacity="0.9" />
+          <stop offset="0.45" stopColor="#a855f7" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#6d28d9" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="rc-arc-portal" cx="0.5" cy="0.62" r="0.65">
+          <stop offset="0" stopColor="#fdf4ff" stopOpacity="0.85" />
+          <stop offset="0.35" stopColor="#e879f9" stopOpacity="0.55" />
+          <stop offset="0.75" stopColor="#7c3aed" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#4c1d95" stopOpacity="0.6" />
+        </radialGradient>
         <linearGradient id="rc-arc-or" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fde68a" />
+          <stop offset="0" stopColor="#fef08a" />
           <stop offset="1" stopColor="#d97706" />
         </linearGradient>
-        <linearGradient id="rc-arc-dins" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1e293b" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#1e293b" stopOpacity="0.15" />
+        <linearGradient id="rc-arc-comodi" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#f43f5e" />
+          <stop offset="0.35" stopColor="#f59e0b" />
+          <stop offset="0.65" stopColor="#22c55e" />
+          <stop offset="1" stopColor="#3b82f6" />
         </linearGradient>
         <pattern id="rc-arc-quadres" width="10" height="10" patternUnits="userSpaceOnUse">
           <rect width="10" height="10" fill="#fff" />
@@ -108,54 +170,78 @@ function ArcSortida({ christmas }: { christmas: boolean }) {
           <rect x="5" y="5" width="5" height="5" fill="#111827" />
         </pattern>
       </defs>
-      {/* Les banderes, cap enfora. */}
-      <path d="M22 40V6M178 40V6" stroke="#78350f" strokeWidth="2.2" strokeLinecap="round" />
-      <path className="rc-arc-bandera" d="M21 7c-8-3-14 4-22 1v12c8 3 14-4 22-1Z" fill="#e11d48" />
-      <path className="rc-arc-bandera rc-arc-bandera-b" d="M179 7c8-3 14 4 22 1v12c-8 3-14-4-22-1Z" fill="#2563eb" />
-      <circle cx="22" cy="5" r="2.4" fill="url(#rc-arc-or)" />
-      <circle cx="178" cy="5" r="2.4" fill="url(#rc-arc-or)" />
-      {/* L'àtic, amb la cornisa daurada. */}
-      <rect x="4" y="38" width="192" height="30" rx="3" fill="url(#rc-arc-pedra)" stroke="#a8916a" strokeWidth="1.5" />
-      <rect x="0" y="64" width="200" height="8" rx="2" fill="url(#rc-arc-or)" stroke="#92400e" strokeWidth="1" />
-      <rect x="2" y="34" width="196" height="6" rx="2" fill="url(#rc-arc-or)" stroke="#92400e" strokeWidth="1" />
-      {/* El cos de l'arc, amb l'obertura. */}
-      <path
-        d="M10 72h180v108h-48v-58a42 42 0 0 0-84 0v58H10Z"
-        fill="url(#rc-arc-pedra)"
-        stroke="#a8916a"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path d="M58 180v-58a42 42 0 0 1 84 0v58Z" fill="url(#rc-arc-dins)" />
-      {/* La clau de l'arc i les dovelles. */}
-      <path d="M93 78h14l-3 10h-8Z" fill="url(#rc-arc-or)" stroke="#92400e" strokeWidth="1" />
-      <path d="M62 102l-7-4M70 90l-5-6M138 102l7-4M130 90l5-6M84 82l-2-7M116 82l2-7" stroke="#bda57d" strokeWidth="1.6" strokeLinecap="round" />
-      {/* Les columnes. */}
-      {[18, 38, 150, 170].map((x) => (
-        <g key={x}>
-          <rect x={x - 5} y="80" width="10" height="94" rx="2" fill="#fffaf0" stroke="#bda57d" strokeWidth="1" />
-          <path d={`M${x - 2} 84v86M${x + 2} 84v86`} stroke="#e5d8bd" strokeWidth="1" />
-          <rect x={x - 7} y="76" width="14" height="5" rx="1" fill="url(#rc-arc-or)" />
-          <rect x={x - 7} y="172" width="14" height="6" rx="1" fill="#cbb892" />
+      {/* El sol de raigs lila que gira al darrere, com el del bàner. */}
+      <circle cx="100" cy="100" r="98" fill="url(#rc-arc-halo)" />
+      <g className="rc-arc-sol">
+        {Array.from({ length: 16 }, (_, i) => (
+          <path key={i} d="M100 100L93 -12L107 -12Z" fill="#f5d0fe" opacity="0.22" transform={`rotate(${i * 22.5} 100 100)`} />
+        ))}
+      </g>
+      {/* El portal: la trena del camí hi neix. */}
+      <path d="M58 180v-58a42 42 0 0 1 84 0v58Z" fill="url(#rc-arc-portal)" />
+      <g className="rc-arc-remoli">
+        <ellipse cx="100" cy="140" rx="30" ry="34" fill="none" stroke="#fdf4ff" strokeWidth="1.4" strokeDasharray="6 9" opacity="0.7" />
+        <ellipse cx="100" cy="140" rx="18" ry="21" fill="none" stroke="#f0abfc" strokeWidth="1.2" strokeDasharray="4 7" opacity="0.8" />
+      </g>
+      {/* Les torres de fitxes apilades. */}
+      {torre(12, -1)}
+      {torre(152, 1)}
+      {/* L'arc de fitxes, amb el comodí a la clau. */}
+      {dovelles.map((d) => (
+        <ArcFitxa key={d.i} x={d.x - 9} y={d.y - 12} w={18} h={24} color={d.i + 1} value={(d.i % 3) + 1} rotate={d.rot} />
+      ))}
+      <g>
+        <rect x="87" y="56" width="26" height="32" rx="4" fill="#4c1d95" />
+        <rect x="87" y="54" width="26" height="32" rx="4" fill="url(#rc-arc-comodi)" stroke="#fff" strokeWidth="1.6" />
+        <path d={espurna(100, 70, 9)} fill="#fff" />
+      </g>
+      {/* Daus a dalt de les torres. */}
+      {[
+        [24, 63, -12],
+        [176, 63, 14],
+      ].map(([x, y, r]) => (
+        <g key={x} transform={`rotate(${r} ${x} ${y})`}>
+          <rect x={x - 10} y={y - 9} width="20" height="20" rx="4.5" fill="#c4b5fd" />
+          <rect x={x - 10} y={y - 10} width="20" height="20" rx="4.5" fill="#fff" stroke="#7c3aed" strokeWidth="1.2" />
+          {[
+            [-5, -5],
+            [5, -5],
+            [0, 0],
+            [-5, 5],
+            [5, 5],
+          ].map(([dx, dy], k) => (
+            <circle key={k} cx={x + dx} cy={y + dy} r="1.8" fill="#6d28d9" />
+          ))}
         </g>
+      ))}
+      {/* Espurnes que parpellegen. */}
+      {[
+        [8, 34, 4],
+        [64, 44, 3],
+        [138, 42, 3.5],
+        [194, 46, 4],
+        [4, 80, 3],
+        [198, 96, 3.5],
+        [72, 108, 2.5],
+        [128, 112, 3],
+        [100, 160, 3],
+      ].map(([x, y, r], i) => (
+        <path key={i} className="rc-arc-llum" d={espurna(x, y, r)} fill="#fff" style={{ '--i': i } as React.CSSProperties} />
       ))}
       {/* La línia de sortida, a quadres. */}
       <path d="M58 172h84v10H58Z" fill="url(#rc-arc-quadres)" stroke="#111827" strokeWidth="1" />
       {christmas && (
         <g className="rc-arc-garlanda">
-          <path d="M14 74c20 14 40 14 60 4s40-10 52 0 40 10 60-4" fill="none" stroke="#166534" strokeWidth="6" strokeLinecap="round" />
-          <path d="M14 74c20 14 40 14 60 4s40-10 52 0 40 10 60-4" fill="none" stroke="#22c55e" strokeWidth="2" strokeDasharray="3 5" strokeLinecap="round" />
+          <path d="M40 66c14 10 28 12 40 4M120 70c12 8 26 6 40-4" fill="none" stroke="#166534" strokeWidth="5" strokeLinecap="round" />
           {[
-            [24, 81, '#ef4444'],
-            [44, 85, '#facc15'],
-            [64, 82, '#3b82f6'],
-            [86, 76, '#ef4444'],
-            [114, 76, '#facc15'],
-            [136, 82, '#3b82f6'],
-            [156, 85, '#ef4444'],
-            [176, 81, '#facc15'],
+            [46, 71, '#ef4444'],
+            [60, 75, '#facc15'],
+            [74, 73, '#3b82f6'],
+            [126, 73, '#ef4444'],
+            [140, 75, '#facc15'],
+            [154, 71, '#3b82f6'],
           ].map(([x, y, c], i) => (
-            <circle key={i} className="rc-arc-llum" cx={x as number} cy={y as number} r="2.8" fill={c as string} style={{ '--i': i } as React.CSSProperties} />
+            <circle key={i} className="rc-arc-llum" cx={x as number} cy={y as number} r="2.6" fill={c as string} style={{ '--i': i } as React.CSSProperties} />
           ))}
         </g>
       )}
@@ -416,7 +502,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
               <div className="rc-mapa-arc" style={{ left: px(MID), top: py(ARC_BASE), width: ARC_W * scale, height: ARC_W * 0.95 * scale }}>
                 <ArcSortida christmas={christmas} />
               </div>
-              <div className="rc-mapa-sortida" style={{ left: px(MID), top: py(ARC_BASE - ARC_W * 0.95 * 0.71) }}>
+              <div className="rc-mapa-sortida" style={{ left: px(MID), top: py(ARC_BASE - ARC_W * 0.95 * 0.82) }}>
                 {christmas ? 'Sortida · Bon Nadal!' : 'Sortida'}
               </div>
             </>

@@ -434,7 +434,7 @@ async function baixaFitxa(page: import('@playwright/test').Page, abans: string) 
   return false;
 }
 
-test('faristol: dues maneres de començar, sense pistes ni límit de baixades; des de la 3a partida, petit i sense normes', async ({ page }) => {
+test('faristol: dues maneres de començar; abans de sortir marca on es pot posar (daurades ≥ 30), després no; sense límit; des de la 3a partida, petit', async ({ page }) => {
   test.slow();
   await page.goto('./');
   await page.evaluate(() => {
@@ -457,10 +457,20 @@ test('faristol: dues maneres de començar, sense pistes ni límit de baixades; d
   expect(caixa.y + caixa.height).toBeLessThan(ajudes.y + 2);
   const fitxes = faristol.getByRole('button', { name: /^Fitxa del faristol/ });
   await expect(fitxes).toHaveCount(3);
-  // Triar una fitxa no marca cap casella del tauler (no hi ha pistes): cal provar-ho.
+  // Abans de sortir, triar una fitxa marca on es pot posar i quant sumaria: daurades les de 30 o més, i la que més
+  // suma, més brillant; les altres, grises.
   await fitxes.nth(0).click();
   await expect(fitxes.nth(0)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.remicrack-cel.faristol-lloc, .remicrack-cel.faristol-curt, .remicrack-cel[data-suma]')).toHaveCount(0);
+  const sumes = await page.locator('.remicrack-cel[data-suma]').evaluateAll((els) =>
+    els.map((el) => ({ suma: Number(el.getAttribute('data-suma')), daurada: el.classList.contains('faristol-lloc'), millor: el.classList.contains('faristol-millor') })),
+  );
+  for (const c of sumes) expect(c.daurada).toBe(c.suma >= 30);
+  const daurades = sumes.filter((c) => c.daurada);
+  if (daurades.length) {
+    const max = Math.max(...daurades.map((c) => c.suma));
+    expect(sumes.filter((c) => c.millor).every((c) => c.suma === max)).toBe(true);
+    expect(sumes.some((c) => c.millor)).toBe(true);
+  }
   // Una casella on no s'hi val: el rètol diu per què i no gasta res.
   await page.locator('.remicrack-cel').first().click({ force: true });
   const moviments = await page.locator('[data-moviments]').getAttribute('data-moviments');
@@ -478,6 +488,10 @@ test('faristol: dues maneres de començar, sense pistes ni límit de baixades; d
   await obre(page);
   await page.getByRole('button', { name: 'Continua' }).click();
   await expect(faristol).toContainText('obert');
+  // Un cop s'ha sortit, ja no es marca res.
+  await fitxes.nth(0).click();
+  await expect(page.locator('.remicrack-cel[data-suma], .remicrack-cel.faristol-lloc, .remicrack-cel.faristol-curt')).toHaveCount(0);
+  await fitxes.nth(0).click();
   let baixades = 0;
   for (let i = 0; i < 3 && baixades < 2; i++) {
     const abans = (await page.locator('[data-moviments]').getAttribute('data-moviments'))!;

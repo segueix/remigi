@@ -53,7 +53,7 @@ import { musicOn, setMusicOn, startCarol, stopCarol } from '../remicrack/nadala'
 import { afterLevel, levelParams, objectiveShare, type Progress, type Rhythm } from '../remicrack/dificultat';
 import { OBJECTIVE_INFO, OBJECTIVE_POINTS, OPENING_VALUE, levelObjective, missingText, moveProgress, objectiveText, starsWithObjective, type Objective } from '../remicrack/objectius';
 import { ObjectiveBar, ObjectiveCard } from './RemiCrackObjectiu';
-import { RACK_FROM, dealRack, hasRack, placeFromRack, placementOk, rackPlacement, toRack, type Placement, type Rack } from '../remicrack/faristol';
+import { RACK_FROM, dealRack, hasRack, placeFromRack, placementOk, rackPlacement, rackTargets, toRack, type Placement, type Rack } from '../remicrack/faristol';
 import { Faristol } from './RemiCrackFaristol';
 import {
   EXTRA_MOVES,
@@ -570,7 +570,9 @@ function Regles({ target, moves, numbers, objective }: { target: number; moves: 
         triar: intercanviar dues fitxes veïnes del tauler, o tocar una fitxa del faristol i després la fitxa del tauler on
         la vols baixar. La fitxa baixada ha de fer trio o escala, i la del tauler va al faristol. Com per obrir al Remigi,
         la primera vegada la jugada ha de sumar {OPENING_VALUE} o més d’entrada (les fitxes de les línies que s’esborren i
-        els daus); si no hi arriba, el rètol et diu quant fa. Després, n’hi ha prou que faci combinació. Cada baixada
+        els daus). Fins aleshores, en triar una fitxa del faristol, el tauler marca on es pot posar i quant sumaria: les
+        daurades arriben a {OPENING_VALUE} i la més brillant és la que més suma. Després, n’hi ha prou que faci combinació,
+        i ja no es marca res. Cada baixada
         gasta un moviment, i pots baixar-ne tantes com vulguis. Si baixes sobre un comodí, el comodí va al teu faristol.
       </p>
       {objective ? (
@@ -1612,6 +1614,17 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const hintKeys = new Set(s.hint ? s.hint.map(key) : []);
   /** Amb l'intercanvi lliure i una fitxa triada: les fitxes amb què es pot canviar (marc blanc). */
   const swapKeys = new Set(s.tool === 'canvi' && s.selected ? freeSwapTargets(s.grid, s.selected, mask, s.cells).map(key) : []);
+  /**
+   * Fins que no s'ha sortit del faristol, amb una fitxa del faristol triada: on es pot posar i el que sumaria la
+   * jugada d'entrada. Les que arriben a 30 són daurades, i la que més suma, encara més brillant; les altres, grises
+   * (no s'hi val). Un cop s'ha sortit, ja no es marca res.
+   */
+  const rackTile = s.rack && !s.rack.opened && s.rackPick !== null && s.phase === 'playing' ? s.rack.tiles[s.rackPick] : undefined;
+  const rackAt = useMemo(
+    () => new Map(rackTile ? rackTargets(s.grid, rackTile, mask, s.cells).map(({ pos, placement }) => [key(pos), placement.value] as const) : []),
+    [rackTile, s.grid, s.cells, mask],
+  );
+  const rackBest = Math.max(0, ...rackAt.values());
   const maxScore = starThresholds(s.target)[2];
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
   const stars = starsOf(s);
@@ -1874,6 +1887,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   delay !== undefined && 'esclata',
                   hintKeys.has(k) && 'pista',
                   swapKeys.has(k) && 'canviable',
+                  rackAt.has(k) && (rackAt.get(k)! >= OPENING_VALUE ? 'faristol-lloc' : 'faristol-curt'),
+                  rackAt.has(k) && rackAt.get(k)! >= OPENING_VALUE && rackAt.get(k) === rackBest && 'faristol-millor',
                   piece && s.fresh.has(piece.id) && 'nova',
                   s.motiu.has(k) && 'motiu',
                   s.refused.has(k) && 'nega',
@@ -1896,6 +1911,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                     role="gridcell"
                     aria-label={label(piece, s.cells[r]![c])}
                     aria-selected={sel}
+                    data-suma={rackAt.has(k) ? rackAt.get(k) : undefined}
                   >
                     {/* El dau que roda en 3D; en mode lleuger, només llisca. */}
                     {piece &&

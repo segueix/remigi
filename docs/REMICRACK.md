@@ -321,10 +321,14 @@ pels dos costats (amb el respatller al darrere), sense normes:
   les fitxes de les línies que s'esborren i els daus (la mateixa suma que
   l'objectiu de sortida, `rackPlacement`). Després n'hi ha prou que faci
   combinació. Mai no bloqueja la partida: sempre es pot jugar al tauler.
-- **Sense pistes**: amb una fitxa del faristol triada, el tauler no marca on
-  combina (abans, caselles daurades i «Σ 31»). Si la casella no val, el rètol
-  diu per què, sense gastar res: «Aquí no fa trio ni escala» o «Per sortir cal
-  30 (fas 24)».
+- **On es pot posar, només fins a sortir**: mentre el faristol està tancat,
+  cada vegada que es tria una fitxa del faristol el tauler marca on combina,
+  amb el que sumaria la jugada d'entrada a sota (`rackTargets`). Les que
+  arriben a 30 són daurades i la que més suma, encara més brillant i
+  bategant (`faristol-millor`); les altres, grises i ratllades. Un cop s'ha
+  sortit, ja no es marca res (el tauler no dona pistes d'on moure). Si la
+  casella no val, el rètol diu per què, sense gastar res: «Aquí no fa trio ni
+  escala» o «Per sortir cal 30 (fas 24)».
 - **Sempre a punt**: el faristol no s'apaga mai (tampoc durant les
   animacions: els tocs s'ignoren, però les fitxes no es desactiven) i **no hi
   ha límit de baixades** (abans, 3 per nivell, `RACK_USES`). Cada baixada
@@ -936,6 +940,14 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
   nivell (en tocar-los s'explica cadascun, amb el mateix fons del capítol) i les ajudes disponibles.
 - «Juga!» (o «Continua») és lila clar a tots els capítols; amb una partida desada, també hi ha
   «Torna a començar».
+
+- **L'arc de la sortida** (13 de desembre del 2026): fantàstic, com el bàner
+  del RemiCrack. Un sol de raigs lila que gira al darrere, dues torres de
+  fitxes de colors apilades (de l'1 al 3), l'arc fet de fitxes amb el comodí
+  a la clau, daus a dalt de les torres, un portal de llum lila amb un remolí
+  on neix la trena del camí, espurnes que parpellegen i la línia de sortida a
+  quadres. Per Nadal, garlanda amb llums. El rètol «Sortida» va a dalt de tot.
+  Amb menys moviment i en mode lleuger, quiet.
 
 ## Bàner de l'inici i app pròpia
 
