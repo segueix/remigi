@@ -13,6 +13,7 @@ import {
   type RankRow,
   type StarEntry,
   type TretigisEntry,
+  type RemiCrackEntry,
 } from './ranking';
 import { LIVE_LIMIT, parseSnapshot, snapshotRanking } from './snapshot';
 import {
@@ -404,6 +405,36 @@ export function fetchTretigisRanking(): Promise<RawRow[]> {
     const { db } = await load();
     const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
     const snap = await getDocs(query(collection(db, 'tretigis'), orderBy('best', 'desc'), limit(RANKING_SIZE)));
+    return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  });
+}
+
+/** Desa el nivell del RemiCrack del jugador a la classificació (`remicrackNivells/{uid}`). */
+export async function submitRemiCrackRank(uid: string, entry: RemiCrackEntry): Promise<void> {
+  const { db } = await load();
+  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore/lite');
+  await setDoc(doc(db, 'remicrackNivells', uid), { ...entry, at: serverTimestamp() });
+  clearRankingCache();
+}
+
+/** La fila del RemiCrack del compte a la classificació; null si encara no n'hi ha. */
+export async function fetchRemiCrackRank(uid: string): Promise<unknown> {
+  const { db } = await load();
+  const { doc, getDoc } = await import('firebase/firestore/lite');
+  const snap = await getDoc(doc(db, 'remicrackNivells', uid));
+  return snap.exists() ? snap.data() : null;
+}
+
+/**
+ * El top del RemiCrack per nivell (índex simple de `level`, que Firestore ja
+ * fa sol). Se'n llegeixen uns quants més del top perquè, al mateix nivell,
+ * les estrelles desempaten aquí.
+ */
+export function fetchRemiCrackRanking(): Promise<RawRow[]> {
+  return cached('remicrack', async () => {
+    const { db } = await load();
+    const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
+    const snap = await getDocs(query(collection(db, 'remicrackNivells'), orderBy('level', 'desc'), limit(RANKING_SIZE * 2)));
     return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
   });
 }

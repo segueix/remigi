@@ -11,6 +11,7 @@ import { createTretigisSound, type SoundSettings, type TretigisSound } from '../
 import { ShareIcon } from '../components/icons';
 import { gameUrl } from '../ui/gameUrl';
 import { modeShareUrl } from '../ui/shareUrl';
+import { useGridSwipe } from '../ui/useGridSwipe';
 import { whatsappUrl } from '../lliga/champion';
 import {
   COLS,
@@ -101,8 +102,6 @@ function TretigisShare({ score, label = 'Comparteix' }: { score: number; label?:
 
 /** Quant es veuen les fitxes que desapareixen abans de treure-les. */
 const CLEAR_MS = 280;
-/** A partir de quants píxels un toc es llegeix com a lliscar el dit. */
-const SWIPE_PX = 18;
 
 type Phase = 'ready' | 'tutorial' | 'falling' | 'resolving' | 'paused' | 'over';
 
@@ -274,7 +273,19 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     if (uid) sync(uid);
   }, [uid, sync]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pointer = useRef<{ pos: Pos; x: number; y: number; id: number } | null>(null);
+  /**
+   * El dit sobre la graella (`ui/useGridSwipe.ts`): lliscar una fitxa la mou
+   * cap a aquell costat tan bon punt el dit avança; un toc la tria, o mou la
+   * triada a la casella del costat. Les funcions es criden després de pintar.
+   */
+  const { handlers: swipeHandlers, cancel: cancelSwipe } = useGridSwipe({
+    canStart: () => state.current.phase === 'falling',
+    canSwipe: (pos) => Boolean(state.current.grid[pos.row]?.[pos.col]),
+    onSwipe: (from, to) => {
+      swap(from, to);
+    },
+    onTap: (pos) => tapCell(pos),
+  });
   /* Els clics per deixar anar fitxes de cop: un per fitxa, en ordre (vegeu `addDropClick`). */
   const burst = useRef<DropBurst>(NO_BURST);
   const burstTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -495,7 +506,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     clearGame();
     burst.current = NO_BURST;
     if (burstTimer.current) clearTimeout(burstTimer.current);
-    pointer.current = null;
+    cancelSwipe();
     softDropId.current = null;
     if (takeSwapTutorial()) state.current.phase = 'tutorial';
     else spawn();
@@ -650,44 +661,14 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
 
   /* ---------- Clic i tacte sobre la graella ---------- */
 
-  function cellAt(event: React.PointerEvent): Pos | null {
-    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-fila]');
-    if (!target) return null;
-    return { row: Number(target.dataset.fila), col: Number(target.dataset.col) };
-  }
-
-  function onPointerDown(event: React.PointerEvent) {
-    if (state.current.phase !== 'falling') return;
-    const pos = cellAt(event);
-    if (!pos) return;
-    pointer.current = { pos, x: event.clientX, y: event.clientY, id: event.pointerId };
-    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-  }
-
-  function onPointerUp(event: React.PointerEvent) {
-    const down = pointer.current;
-    pointer.current = null;
-    if (!down || down.id !== event.pointerId) return;
+  /** Un toc: tria la fitxa, o mou la triada a la casella del costat. */
+  function tapCell(pos: Pos) {
     const current = state.current;
     if (current.phase !== 'falling') return;
-    const dx = event.clientX - down.x;
-    const dy = event.clientY - down.y;
-    const tile = current.grid[down.pos.row]![down.pos.col];
-
-    // Lliscar el dit (o arrossegar) sobre una fitxa: es mou cap a aquell costat.
-    if (tile && Math.max(Math.abs(dx), Math.abs(dy)) >= SWIPE_PX) {
-      const to =
-        Math.abs(dx) > Math.abs(dy)
-          ? { row: down.pos.row, col: down.pos.col + Math.sign(dx) }
-          : { row: down.pos.row + Math.sign(dy), col: down.pos.col };
-      swap(down.pos, to);
-      return;
-    }
-
-    // Un toc: tria la fitxa, o mou la triada a la casella del costat.
+    const tile = current.grid[pos.row]![pos.col];
     const selectedAt = current.selected ? findTile(current.grid, current.selected) : null;
-    if (selectedAt && areAdjacent(selectedAt, down.pos)) {
-      if (swap(selectedAt, down.pos)) return;
+    if (selectedAt && areAdjacent(selectedAt, pos)) {
+      if (swap(selectedAt, pos)) return;
     }
     current.selected = tile && tile.id !== current.selected ? tile.id : null;
     render();
@@ -812,9 +793,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
             aria-label="Graella del Tretigis"
             data-colocades={s.placed}
             style={{ gridTemplateColumns: `repeat(${COLS}, var(--cel))` }}
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerUp}
-            onPointerCancel={() => (pointer.current = null)}
+            {...swipeHandlers}
           >
             {cells}
           </div>

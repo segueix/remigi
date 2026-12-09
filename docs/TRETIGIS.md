@@ -31,7 +31,7 @@ mostra el teu rècord i porta també a la classificació.
 | Moure la fitxa que cau | ← → | botons ◀ ▶ de sota |
 | Baixar-la | ↓ (una fila) · espai o ↑ (de cop) | botó ▼ |
 | Deixar-ne anar diverses | espai dos o tres cops seguits | ▼ dos o tres tocs seguits |
-| Intercanviar fitxes posades | clic a una i clic a la del costat (o arrossegar-la) | tocar-ne una i la del costat, o lliscar-la |
+| Intercanviar fitxes posades | clic a una i clic a la del costat (o arrossegar-la) | tocar-ne una i la del costat, o lliscar-la (es mou tan bon punt el dit avança; `ui/useGridSwipe.ts`) |
 | Pausa | P o botó «Pausa» | botó «Pausa» (també en canviar d'app) |
 | Desfer la tria | Esc | tornar a tocar la fitxa |
 
@@ -186,6 +186,18 @@ del mòbil o, a l'ordinador, WhatsApp, amb el rècord o els punts («Em
 superes?») i l'enllaç `https://eltauler.cat/remigi/?partida=tretigis`, que obre
 directament el Tretigis. El Tretigis també surt a la configuració, entre les
 maneres de jugar.
+
+## Icona i cercadors
+
+El Tretigis té icona pròpia: un tauler blau marí on cau un 7 i, a baix, una
+escala 4-5-6, amb l'estil de la imatge per compartir. La genera
+`tools/icones-tretigis.mjs` (`public/tretigis/`: `icona.svg`, PNG de 192 i 512
+i `apple-touch-icon.png`). `tretigis/index.html` la fa servir a la pestanya i a
+l'iPhone, i porta el títol i la descripció per als cercadors, `robots` amb
+imatge gran, les dades del joc en JSON-LD (`VideoGame`, amb la icona com a
+imatge principal) i un text amb el logo abans que carregui l'app. Surt al
+`sitemap.xml` (amb les imatges), a la pàgina principal i a `rummy-en-catala/`.
+Per instal·lar-lo com a app es fa servir el manifest del Remigi.
 
 ## Codi
 

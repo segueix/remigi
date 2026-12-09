@@ -66,11 +66,25 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   await expect(page.locator('.rc-llindars')).toContainText(/★★★ [\d.]+/);
   await expect(page.getByRole('button', { name: 'Efectes sonors' })).toHaveAttribute('aria-pressed', 'true');
 
-  // Es juga la pista: abans d'esclatar, les peces del motiu parpellegen.
+  // Es juga la pista lliscant el dit d'una fitxa a l'altra: es mou abans d'aixecar-lo, i abans
+  // d'esclatar, les peces del motiu parpellegen.
   const pista = page.locator('.remicrack-cel.pista');
-  await pista.nth(0).click();
-  await pista.nth(1).click();
-  await expect(page.locator('.remicrack-cel.motiu').first()).toBeVisible();
+  const de = (await pista.nth(0).boundingBox())!;
+  const a = (await pista.nth(1).boundingBox())!;
+  // El parpelleig dura poc: es vigila si apareix.
+  await page.evaluate(() => {
+    const w = window as unknown as { motiu?: boolean };
+    w.motiu = false;
+    new MutationObserver(() => {
+      if (document.querySelector('.remicrack-cel.motiu')) w.motiu = true;
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+  await page.mouse.move(de.x + de.width / 2, de.y + de.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2, { steps: 6 });
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { motiu?: boolean }).motiu)).toBe(true);
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
   // Amb les cadenes, una sola jugada pot arribar a les 3 estrelles i acabar el nivell: llavors se'n comença un altre.
   const superat = page.getByRole('dialog', { name: 'Nivell superat' });
@@ -479,10 +493,23 @@ test('columnes del camí: a la tauleta i l’ordinador, les ajudes en cercles i 
   await expect(cami).toContainText('6 h 42 min');
   await expect(cami).toContainText('3 victòries');
   await expect(cami).toContainText('Millor: 6');
-  // A la tauleta dreta, també.
+  // A la tauleta dreta, també, encara que sigui estreta.
   await page.setViewportSize({ width: 768, height: 1024 });
   await expect(ajudes).toBeVisible();
   await expect(cami).toBeVisible();
+  await page.setViewportSize({ width: 600, height: 960 });
+  await expect(ajudes).toBeVisible();
+  await expect(cami).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeHidden();
+  // Al mòbil horitzontal, les ajudes a l'esquerra: no hi caben senceres i es fan córrer.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(ajudes).toBeVisible();
+  await expect(cami).toBeVisible();
+  const desborda = await ajudes.evaluate((el) => el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY === 'auto');
+  expect(desborda).toBe(true);
+  await ajudes.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(ajudes).toContainText('Regal de demà');
+  await expect(ajudes.locator('[data-ajuda="pista"]')).toBeInViewport();
 });
 
 test('pistes guardades: es guanyen com a ajuda i es gasten quan el nivell ja no en té', async ({ page }) => {
@@ -523,6 +550,28 @@ test('mode lleuger: als mòbils de gama baixa, sense portes, neu, llums ni desen
   await expect(page.getByRole('button', { name: 'Camí' })).toHaveCSS('backdrop-filter', 'none');
   // El joc és el mateix: es pot jugar una pista.
   await expect(page.locator('.remicrack-cel')).not.toHaveCount(0);
+});
+
+test('mode lleuger: al camí es pot baixar fins al nivell 1, encara que es vagi pel 25', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 9, fails: 0, level: 25, best: 0, recent: [] }));
+    localStorage.removeItem('remigi:remicrack:partida');
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Nivell 25, / })).toBeVisible();
+  const scroll = page.locator('.rc-mapa-scroll');
+  // Baixant de mica en mica, es van dibuixant els capítols de sota.
+  for (let i = 0; i < 30; i++) {
+    await scroll.evaluate((el) => el.scrollBy(0, el.clientHeight * 0.8));
+    await page.waitForTimeout(60);
+  }
+  await expect(page.getByRole('button', { name: /^Nivell 1, superat/ })).toBeInViewport();
+  await expect(page.locator('.rc-mapa-sortida')).toBeAttached();
+  // Però a la memòria, només uns quants capítols alhora.
+  expect(await page.locator('.rc-mapa-terra').count()).toBeLessThanOrEqual(3);
+  await expect(page.getByRole('button', { name: /^Nivell 25, / })).toHaveCount(0);
 });
 
 test('mode complet: als mòbils potents no canvia res', async ({ page }) => {
@@ -605,8 +654,22 @@ test('cofres: un al camí cada 5 nivells; s’obre una vegada, el tauler de 5×5
           }
       throw new Error('Cap jugada');
     });
-    await cel.and(page.locator(`[data-fila="${jugada[0].row}"][data-col="${jugada[0].col}"]`)).click();
-    await cel.and(page.locator(`[data-fila="${jugada[1].row}"][data-col="${jugada[1].col}"]`)).click();
+    const a = cel.and(page.locator(`[data-fila="${jugada[0].row}"][data-col="${jugada[0].col}"]`));
+    const b = cel.and(page.locator(`[data-fila="${jugada[1].row}"][data-col="${jugada[1].col}"]`));
+    if (i === 0) {
+      // Lliscant el dit de la fitxa cap a la veïna: es mou abans d'aixecar-lo.
+      const from = (await a.boundingBox())!;
+      const to = (await b.boundingBox())!;
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
+      await expect(cofre.getByRole('button', { name: 'Queden 2 intents' })).toBeVisible();
+      await page.mouse.up();
+    } else {
+      // Amb dos tocs: la fitxa i la veïna.
+      await a.click();
+      await b.click();
+    }
     await expect(cofre.locator('.rc-cofre-premi')).toHaveCount(i + 1);
   }
   const premis = await cofre.locator('.rc-cofre-premi').evaluateAll((els) => els.map((e) => e.getAttribute('data-ajuda')!));

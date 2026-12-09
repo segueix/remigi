@@ -6,6 +6,7 @@ import {
   fetchStarRanking,
   fetchStreakRanking,
   fetchStreakRecord,
+  fetchRemiCrackRanking,
   fetchTretigisRanking,
   type DayView,
   type PeriodView,
@@ -23,12 +24,14 @@ import {
   RANKING_SIZE,
   dayEntry,
   dayRanking,
+  remicrackRanking,
   starEntry,
   starRanking,
   streakRanking,
   tretigisEntry,
   tretigisRanking,
   type DayEntry,
+  type RemiCrackEntry,
   type PlayerEntry,
   type RankRow,
   type StarEntry,
@@ -39,11 +42,12 @@ import { safeStorage } from '../musica/useMusicPrefs';
 import { loadStars, saveStars } from '../tv/stars';
 import { syncStars } from '../cloud/starSync';
 import { syncTretigis } from '../cloud/tretigisSync';
+import { localRemiCrackEntry, syncRemiCrackRank } from '../cloud/remicrackRankSync';
 import { readRecord, saveRecord } from '../tretigis/record';
 import { useCloudContext } from '../cloud/useCloud';
 import { previousDay, resultText, type DailyResult } from '../dia/daily';
 
-export type RankingTab = 'avui' | 'ahir' | 'setmana' | 'mes' | 'ratxes' | 'estrelles' | 'tretigis';
+export type RankingTab = 'avui' | 'ahir' | 'setmana' | 'mes' | 'ratxes' | 'estrelles' | 'tretigis' | 'remicrack';
 type Tab = RankingTab;
 
 type Load<T> = { state: 'carregant' } | { state: 'error' } | { state: 'fet'; rows: RankRow<T>[] };
@@ -74,6 +78,7 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
   const cloud = useCloudContext();
   const [tab, setTab] = useState<Tab>(initialTab);
   const [tretigis, setTretigis] = useState<Load<TretigisEntry>>({ state: 'carregant' });
+  const [remicrack, setRemicrack] = useState<Load<RemiCrackEntry>>({ state: 'carregant' });
   const [day, setDay] = useState<Load<DayEntry>>({ state: 'carregant' });
   const [streaks, setStreaks] = useState<Load<PlayerEntry>>({ state: 'carregant' });
   const [stars, setStars] = useState<Load<StarEntry>>({ state: 'carregant' });
@@ -131,6 +136,18 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
         })
         .then((rows) => !cancelled && setTretigis({ state: 'fet', rows }))
         .catch(() => !cancelled && setTretigis({ state: 'error' }));
+    } else if (tab === 'remicrack') {
+      setRemicrack({ state: 'carregant' });
+      setRecord(null);
+      const local = localRemiCrackEntry(alias);
+      // Amb el compte, primer s'hi puja el nivell si el de l'aparell va més avançat (si falla, es mira igual).
+      (uid ? syncRemiCrackRank(uid, alias).catch(() => local) : Promise.resolve(local))
+        .then(async (mineEntry) => {
+          const rows = await fetchRemiCrackRanking();
+          return remicrackRanking(rows, uid, uid ? mineEntry : null);
+        })
+        .then((rows) => !cancelled && setRemicrack({ state: 'fet', rows }))
+        .catch(() => !cancelled && setRemicrack({ state: 'error' }));
     } else if (tab === 'estrelles') {
       setStars({ state: 'carregant' });
       setRecord(null);
@@ -176,6 +193,7 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
               ['ratxes', 'Ratxes'],
               ['estrelles', 'Estrelles'],
               ['tretigis', 'Tretigis'],
+              ['remicrack', 'RemiCrack'],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -227,6 +245,24 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
             column="Punts"
             value={(e) => e.best.toLocaleString('ca')}
             label={(e) => `${e.best} punts al Tretigis`}
+            good={() => true}
+          />
+        </>
+      ) : tab === 'remicrack' ? (
+        <>
+          <p className="muted small dia-ranking-nota" role="note">
+            💥 El nivell on és cada jugador al camí del RemiCrack; al mateix nivell, passa davant qui porta més
+            estrelles. Per sortir a la classificació cal entrar amb Google.
+          </p>
+          <RankList
+            load={remicrack}
+            empty="Encara no hi ha ningú al RemiCrack. Juga-hi des de l’inici i supera el primer nivell!"
+            column="Nivell"
+            value={(e) => String(e.level)}
+            extraColumn="Estrelles"
+            extra={(e) => `★ ${e.stars}`}
+            extraNeutral
+            label={(e) => `Nivell ${e.level} del RemiCrack, ${e.stars} ${e.stars === 1 ? 'estrella' : 'estrelles'}`}
             good={() => true}
           />
         </>

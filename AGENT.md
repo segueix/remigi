@@ -4854,3 +4854,48 @@ i `e2e/remicrack.spec.ts` (columnes a l'ordinador i la tauleta, no al mòbil).
 **Problemes trobats**
 - [2026-12-08] Amb un cinquè xip al quadre del camí, el logo quedava tallat a 360 px: s'han compactat els xips.
 
+### RemiCrack i Tretigis: columnes en vertical i horitzontal, classificació del RemiCrack i cercadors ✅ Feta (2026-12-09)
+
+- [x] Columnes del camí també a les tauletes estretes en vertical (des de 600 px, més petites) i al mòbil
+      horitzontal (cada columna es fa córrer amunt i avall). L'app RemiCrack instal·lada ja es pot girar.
+- [x] Pestanya «RemiCrack» a la classificació: el nivell on és cada jugador i les estrelles
+      (`remicrackNivells/{uid}`, `cloud/remicrackRankSync.ts`; regla nova a `firestore.rules`).
+- [x] Cercadors: icona pròpia del Tretigis (`tools/icones-tretigis.mjs`), JSON-LD `VideoGame`, títols i
+      descripcions, `robots`, text amb el logo abans de carregar, `sitemap.xml` amb les dues pàgines i les
+      imatges, i enllaços des de la pàgina principal i `rummy-en-catala/`.
+- [x] Documentat a `docs/REMICRACK.md`, `docs/TRETIGIS.md` i `docs/PARTIDA-DEL-DIA.md`.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`ranking.test.ts`), `npm run build` i
+`e2e/remicrack.spec.ts` (columnes a 600×960 i 844×390), `e2e/dia.spec.ts` (pestanya RemiCrack) i
+`e2e/compartir.spec.ts` (icona, JSON-LD i mapa del lloc).
+
+**Problemes trobats**
+- [2026-12-09] Les columnes només sortien des de 768 px d'amplada: a les tauletes de 600–767 px en vertical no
+  hi eren. Al mòbil horitzontal (menys de 480 px d'alçada) tampoc.
+- [2026-12-09] Google mostra una sola icona (favicon) per domini als resultats: `eltauler.cat/remigi/remicrack/`
+  i `/tretigis/` no hi poden tenir la seva pròpia. La icona hi pot sortir com a imatge del resultat (JSON-LD i
+  `og:image`) i a Imatges de Google.
+
+### Taulers: lliscar el dit a tots els jocs ✅ Feta (2026-12-09)
+
+- [x] `ui/useGridSwipe.ts`: un sol gest per als taulers en graella (tocar una fitxa i la veïna, o lliscar-la cap a
+      la veïna). El moviment es fa tan bon punt el dit avança 18 px, sense esperar a aixecar-lo, i el tauler captura
+      el dit encara que surti de la casella.
+- [x] Al tauler del cofre del RemiCrack, que només anava amb tocs, ara també es llisca (`touch-action: none`). El
+      tauler del RemiCrack i el del Tretigis fan servir el mateix gest. Al Remigi i als jeroglífics de la TV les
+      fitxes ja s'arrosseguen amb el dit (`useDragTile`).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`useGridSwipe.test.ts`) i `e2e/remicrack.spec.ts` (la
+pista i el primer intent del cofre es fan lliscant, i la jugada es fa abans d'aixecar el dit) i `e2e/tretigis.spec.ts`.
+
+### RemiCrack: el camí es pot baixar sempre fins al nivell 1 ✅ Feta (2026-12-09)
+
+- [x] El mapa arriba sempre fins a la sortida. Només es dibuixen els capítols del voltant del que es mira (en mode
+      lleuger, tres; en complet, sis), i es van canviant en moure'l. Per dalt, com abans.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i `e2e/remicrack.spec.ts` («mode lleuger: al camí es pot
+baixar fins al nivell 1»).
+
+**Problemes trobats**
+- [2026-12-09] En mode lleuger el camí només dibuixava el capítol que toca i els del costat: al nivell 2x no es podia
+  baixar més avall del nivell 11 (en complet, tres capítols per sota).

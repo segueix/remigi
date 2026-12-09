@@ -267,21 +267,54 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
   const x0 = MID - vw / 2;
 
   const here = chapterOf(current);
-  // Els capítols que es dibuixen: en mode lleuger, només l'actual i els dos del costat (menys memòria i menys SVG).
-  const first = Math.max(1, here - (lite ? 1 : 3));
+  /*
+   * El mapa arriba sempre fins a la sortida (es pot baixar fins al nivell 1)
+   * i, per dalt, fins a un o dos capítols més enllà del que toca. Però només
+   * es dibuixen els capítols del voltant del que es mira (`view`, segons on
+   * és el mapa): en mode lleuger, el del mig i els dos del costat; si no, tres
+   * per sota i dos per sobre. Així hi ha poca memòria i poc SVG encara que el
+   * camí sigui llarg.
+   */
+  const [view, setView] = useState(here);
   const last = here + (lite ? 1 : 2);
+  const first = Math.max(1, Math.min(view, last) - (lite ? 1 : 3));
+  const drawLast = Math.min(last, Math.max(view, 1) + (lite ? 1 : 2));
   const fog = SPACING * 1.6;
   const top = chapterBounds(last).top - fog;
-  const bottom = chapterBounds(first).bottom;
+  const bottom = chapterBounds(1).bottom;
   const px = (x: number) => (x - x0) * scale;
   const py = (y: number) => (y - top) * scale;
 
+  /* Els capítols que continuen a la vista no es tornen a dibuixar; els que en surten s'obliden. */
+  const drawn = useRef(new Map<string, ReturnType<typeof chapterMap>>());
   const chapters = useMemo(() => {
     const list = [];
-    for (let c = last; c >= first; c--) list.push(chapterMap(c, christmas));
+    const keep = new Map<string, ReturnType<typeof chapterMap>>();
+    for (let c = drawLast; c >= first; c--) {
+      const k = `${c}|${christmas}|${lite}`;
+      const m = drawn.current.get(k) ?? chapterMap(c, christmas);
+      keep.set(k, m);
+      list.push(m);
+    }
+    drawn.current = keep;
     return list;
     // `lite`: en passar a lleuger, els capítols es tornen a dibuixar amb menys decoració.
-  }, [first, last, christmas, lite]);
+  }, [first, drawLast, christmas, lite]);
+
+  /* En moure el mapa, quin capítol queda al mig de la pantalla (un cop per fotograma). */
+  const viewFrame = useRef(0);
+  const onScroll = () => {
+    if (viewFrame.current) return;
+    viewFrame.current = requestAnimationFrame(() => {
+      viewFrame.current = 0;
+      const el = scroller.current;
+      if (!el) return;
+      const y = top + (el.scrollTop + el.clientHeight / 2) / scale;
+      const chapter = Math.min(last, chapterOf(Math.round(-y / SPACING)));
+      setView((v) => (v === chapter ? v : chapter));
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(viewFrame.current), []);
   const ropes = useMemo(() => chapters.map((m) => chapterRope(m.chapter, current, christmas)), [chapters, current, christmas]);
 
   // Si el mapa passa a lleuger mentre és obert (els fotogrames anaven lents), es treuen capítols de dalt:
@@ -303,7 +336,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
   }, []);
 
   const levels: number[] = [];
-  for (let l = (first - 1) * CHAPTER_LENGTH + 1; l <= last * CHAPTER_LENGTH; l++) levels.push(l);
+  for (let l = (first - 1) * CHAPTER_LENGTH + 1; l <= drawLast * CHAPTER_LENGTH; l++) levels.push(l);
   const avatar = nodePos(avatarAt);
   const totalStars = useMemo(() => Object.values(stars).reduce((sum, n) => sum + n, 0), [stars]);
   // La tanca dels nivells que encara no s'han obert: entre l'últim obert i el següent.
@@ -328,7 +361,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
 
   return (
     <div className="rc-mapa" data-nadal={christmas ? '' : undefined} data-llum={light.name}>
-      <div className="rc-mapa-scroll" ref={scroller}>
+      <div className="rc-mapa-scroll" ref={scroller} onScroll={onScroll}>
         <div className="rc-mapa-mon" style={{ width: cw, height: (bottom - top) * scale, '--rc-cel': `${tileSize}px`, '--rc-nit': light.night.toFixed(2) } as React.CSSProperties}>
           {/* El terra i els objectes de cada capítol. */}
           {chapters.map((m) => (

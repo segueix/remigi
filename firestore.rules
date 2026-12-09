@@ -95,6 +95,20 @@ service cloud.firestore {
     // El rècord del Tretigis de cada jugador: tothom el pot llegir; només el
     // propi jugador el pot escriure, i només a l'alça (una partida pitjor no
     // el pot rebaixar). L'àlies sí que es pot canviar amb el mateix rècord.
+    // La classificació del RemiCrack: el nivell on és cada jugador i les estrelles (públic).
+    match /remicrackNivells/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['alias', 'level', 'stars', 'at'])
+        && validAlias(request.resource.data.alias)
+        && count(request.resource.data.level, 100000)
+        && request.resource.data.level >= 1
+        && count(request.resource.data.stars, 300000)
+        && request.resource.data.at == request.time;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
     match /tretigis/{uid} {
       allow read: if true;
       allow create, update: if request.auth != null

@@ -142,3 +142,44 @@ describe('classificació del Tretigis', () => {
     expect(rows.at(-1)).toMatchObject({ id: 'me', you: true, gap: true, entry: { alias: 'Jo', best: 120 } });
   });
 });
+
+describe('classificació del RemiCrack', () => {
+  it('ordena per nivell i, al mateix nivell, per estrelles; treu qui no ha superat cap nivell i les fitxes dolentes', async () => {
+    const { remicrackRanking } = await import('./ranking');
+    const rows = remicrackRanking(
+      [
+        { id: 'a', data: { alias: 'Anna', level: 12, stars: 20 } },
+        { id: 'b', data: { alias: 'Biel', level: 30, stars: 50 } },
+        { id: 'c', data: { alias: 'Cesc', level: 12, stars: 31 } },
+        { id: 'd', data: { alias: 'Dani', level: 1, stars: 0 } },
+        { id: 'e', data: { alias: 'Eli', level: 0, stars: 0 } },
+        { id: 'f', data: { level: 40, stars: 3 } },
+        { id: 'g', data: { alias: 'Gal', level: 12, stars: 31 } },
+      ],
+      'a',
+    );
+    expect(rows.map((r) => [r.entry.alias, r.place, r.you])).toEqual([
+      ['Biel', 1, false],
+      ['Cesc', 2, false],
+      ['Gal', 2, false],
+      ['Anna', 4, true],
+    ]);
+  });
+
+  it('si no hi ets però ja has superat algun nivell, la teva fila va a sota', async () => {
+    const { remicrackRanking, remicrackEntry } = await import('./ranking');
+    const rows = remicrackRanking([{ id: 'b', data: { alias: 'Biel', level: 30, stars: 50 } }], 'me', remicrackEntry(7.9, 12, 'Jo'));
+    expect(rows.at(-1)).toMatchObject({ id: 'me', you: true, gap: true, entry: { alias: 'Jo', level: 7, stars: 12 } });
+    expect(remicrackRanking([], 'me', remicrackEntry(1, 0, 'Jo'))).toEqual([]);
+  });
+
+  it('només puja la fila de l’aparell si va més avançada', async () => {
+    const { isAhead } = await import('./remicrackRankSync');
+    const e = (level: number, stars: number) => ({ alias: 'Jo', level, stars });
+    expect(isAhead(e(5, 3), null)).toBe(true);
+    expect(isAhead(e(5, 3), e(4, 9))).toBe(true);
+    expect(isAhead(e(5, 4), e(5, 3))).toBe(true);
+    expect(isAhead(e(5, 3), e(5, 3))).toBe(false);
+    expect(isAhead(e(3, 9), e(5, 0))).toBe(false);
+  });
+});

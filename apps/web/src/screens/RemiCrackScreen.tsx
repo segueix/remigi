@@ -99,11 +99,14 @@ import { ELEMENT_SFX, playElements, setSoundOn, sfx, sfxMore, soundOn, stopAll }
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { useCloudContext, type CloudHandle } from '../cloud/useCloud';
 import { useRemiCrackSync } from '../cloud/useRemiCrackSync';
+import { useGridSwipe } from '../ui/useGridSwipe';
 import { preloadFirebase } from '../cloud/firebase';
 
 interface Props {
   /** Tornar a l'inici del Remigi (sense, a l'app RemiCrack instal·lada). */
   onHome?(): void;
+  /** El nom amb què surts a la classificació del RemiCrack (el teu nom a Remigi). */
+  playerName?: string;
 }
 
 /**
@@ -182,8 +185,6 @@ interface State {
   /** Quan comença l'ona de l'estrella (ms des del començament del pas). */
   burstAt?: number;
 }
-
-const SWIPE_PX = 18;
 
 /** Les fitxes especials de la franja de dalt: les que ajuden; per Nadal (fins a l'1 de gener), només la bombeta i l'estrella. */
 function specialTiles(christmas: boolean): ElementId[] {
@@ -462,7 +463,7 @@ function spawnOf(c: State) {
  * nivell té la seva forma. Cal arribar a l'objectiu de punts amb els moviments
  * que hi ha. Regles: `docs/REMICRACK.md`.
  */
-export function RemiCrackScreen({ onHome }: Props) {
+export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [progress, setProgress] = useState<Progress>(readProgress);
   // Inicialització mandrosa: un render d'una peça o d'una animació no ha de
   // llegir la partida desada ni generar un tauler nou que després es descarta.
@@ -521,9 +522,19 @@ export function RemiCrackScreen({ onHome }: Props) {
     setLevelStars(readStars());
     setOpenedChests(readOpenedChests());
     setMarks(readMarks());
-  });
+  }, playerName);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
-  const pointer = useRef<{ pos: Pos; x: number; y: number } | null>(null);
+  /**
+   * El dit sobre el tauler (`ui/useGridSwipe.ts`): tocar una fitxa i la veïna,
+   * o lliscar-la cap a la veïna. Amb una eina triada (martell, intercanvi), tot
+   * és un toc. Les funcions es criden després de pintar, quan ja existeixen.
+   */
+  const { handlers: swipeHandlers, cancel: cancelSwipe } = useGridSwipe({
+    canStart: () => state.current.phase === 'playing',
+    canSwipe: () => !state.current.tool,
+    onSwipe: (a, b) => play(a, b),
+    onTap: (pos) => tapCell(pos),
+  });
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */
   const pending = useRef<{ grid: Grid; cells: Cells; score: number; movesLeft: number; stats: GameStats } | null>(null);
   const s = state.current;
@@ -816,7 +827,7 @@ export function RemiCrackScreen({ onHome }: Props) {
     (level?: number) => {
       clearTimers();
       pending.current = null;
-      pointer.current = null;
+      cancelSwipe();
       clearGame();
       setHelp(false);
       const p = readProgress();
@@ -914,7 +925,7 @@ export function RemiCrackScreen({ onHome }: Props) {
     if (preview !== state.current) {
       clearTimers();
       pending.current = null;
-      pointer.current = null;
+      cancelSwipe();
       clearGame();
       state.current = preview;
     }
@@ -1121,46 +1132,24 @@ export function RemiCrackScreen({ onHome }: Props) {
       clearTimers();
       onHide();
       pending.current = null;
-      pointer.current = null;
+      cancelSwipe();
       stopAll();
     };
   }, [persist, clearTimers]);
 
-  /* Clic (o toc) per triar i clic a la veïna; o lliscar el dit cap a la veïna. Els buits no responen. */
-  const cellAt = (target: EventTarget | null): Pos | null => {
-    const el = (target as HTMLElement | null)?.closest<HTMLElement>('[data-fila]');
-    if (!el) return null;
-    return { row: Number(el.dataset.fila), col: Number(el.dataset.col) };
-  };
-  const onPointerDown = (event: React.PointerEvent) => {
-    const pos = cellAt(event.target);
-    if (!pos || state.current.phase !== 'playing') return;
-    pointer.current = { pos, x: event.clientX, y: event.clientY };
-  };
-  const onPointerUp = (event: React.PointerEvent) => {
-    const from = pointer.current;
-    pointer.current = null;
+  /* Un toc: tria la fitxa, o juga la triada amb la veïna; amb una eina, l'aplica. Els buits no responen. */
+  const tapCell = (pos: Pos) => {
     const c = state.current;
-    if (!from || c.phase !== 'playing') return;
+    if (c.phase !== 'playing') return;
     if (c.tool) {
-      applyTool(from.pos);
-      return;
-    }
-    const dx = event.clientX - from.x;
-    const dy = event.clientY - from.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) >= SWIPE_PX) {
-      const to =
-        Math.abs(dx) > Math.abs(dy)
-          ? { row: from.pos.row, col: from.pos.col + Math.sign(dx) }
-          : { row: from.pos.row + Math.sign(dy), col: from.pos.col };
-      play(from.pos, to);
+      applyTool(pos);
       return;
     }
     const sel = c.selected;
-    if (sel && linked(sel, from.pos, c.cells)) {
-      play(sel, from.pos);
+    if (sel && linked(sel, pos, c.cells)) {
+      play(sel, pos);
     } else {
-      c.selected = sel && sel.row === from.pos.row && sel.col === from.pos.col ? null : from.pos;
+      c.selected = sel && sel.row === pos.row && sel.col === pos.col ? null : pos;
       if (c.selected) sfx.select();
       render();
     }
@@ -1396,9 +1385,7 @@ export function RemiCrackScreen({ onHome }: Props) {
             className="remicrack-tauler"
             role="grid"
             aria-label={`Tauler: ${s.layout.name}`}
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerUp}
-            onPointerCancel={() => (pointer.current = null)}
+            {...swipeHandlers}
           >
             {s.grid.slice(0, size).map((row, r) =>
               row.slice(0, size).map((piece, c) => {

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="fons" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#22325a"/><stop offset="1" stop-color="#0d1426"/>
+    </radialGradient>
+    <clipPath id="retall"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#retall)">
+    <rect width="512" height="512" fill="url(#fons)"/>
+    <g transform="translate(256 256) scale(1) translate(-256 -256)">
+      <rect x="60" y="60" width="392" height="392" rx="44" fill="#0f182c" stroke="#7f95c9" stroke-width="5"/>
+      <rect x="86" y="86" width="104" height="104" rx="14.560000000000002" fill="#1d2b4b"/><rect x="322" y="86" width="104" height="104" rx="14.560000000000002" fill="#1d2b4b"/><rect x="86" y="204" width="104" height="104" rx="14.560000000000002" fill="#1d2b4b"/><rect x="204" y="204" width="104" height="104" rx="14.560000000000002" fill="#2a4374"/><path d="M241.44 247.68 L256 264.32 L270.56 247.68" fill="none" stroke="#a5b8f0" stroke-width="7.280000000000001" stroke-linecap="round" stroke-linejoin="round"/><rect x="322" y="204" width="104" height="104" rx="14.560000000000002" fill="#1d2b4b"/>
+      
+    <defs><linearGradient id="g-crema" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbeccb"/><stop offset="1" stop-color="#f3d9a4"/></linearGradient></defs>
+    <g transform="translate(204 86)">
+      <rect y="5.2" width="104" height="104" rx="16.64" fill="#000" opacity="0.35"/>
+      <rect width="104" height="104" rx="16.64" fill="url(#g-crema)"/>
+      <text x="52" y="68.64" text-anchor="middle" font-family="'DejaVu Serif', Georgia, serif" font-weight="700" font-size="58.24000000000001" fill="#5b3a1a">7</text>
+      <circle cx="52" cy="86.32" r="5.2" fill="#5b3a1a"/>
+    </g>
+      
+    <defs><linearGradient id="g-blau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd8ff"/><stop offset="1" stop-color="#a7bdfb"/></linearGradient></defs>
+    <g transform="translate(86 322)">
+      <rect y="5.2" width="104" height="104" rx="16.64" fill="#000" opacity="0.35"/>
+      <rect width="104" height="104" rx="16.64" fill="url(#g-blau)"/>
+      <text x="52" y="68.64" text-anchor="middle" font-family="'DejaVu Serif', Georgia, serif" font-weight="700" font-size="58.24000000000001" fill="#1e3a8a">4</text>
+      <circle cx="52" cy="86.32" r="5.2" fill="#1e3a8a"/>
+    </g>
+      
+    <defs><linearGradient id="g-blau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd8ff"/><stop offset="1" stop-color="#a7bdfb"/></linearGradient></defs>
+    <g transform="translate(204 322)">
+      <rect y="5.2" width="104" height="104" rx="16.64" fill="#000" opacity="0.35"/>
+      <rect width="104" height="104" rx="16.64" fill="url(#g-blau)"/>
+      <text x="52" y="68.64" text-anchor="middle" font-family="'DejaVu Serif', Georgia, serif" font-weight="700" font-size="58.24000000000001" fill="#1e3a8a">5</text>
+      <circle cx="52" cy="86.32" r="5.2" fill="#1e3a8a"/>
+    </g>
+      
+    <defs><linearGradient id="g-blau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd8ff"/><stop offset="1" stop-color="#a7bdfb"/></linearGradient></defs>
+    <g transform="translate(322 322)">
+      <rect y="5.2" width="104" height="104" rx="16.64" fill="#000" opacity="0.35"/>
+      <rect width="104" height="104" rx="16.64" fill="url(#g-blau)"/>
+      <text x="52" y="68.64" text-anchor="middle" font-family="'DejaVu Serif', Georgia, serif" font-weight="700" font-size="58.24000000000001" fill="#1e3a8a">6</text>
+      <circle cx="52" cy="86.32" r="5.2" fill="#1e3a8a"/>
+    </g>
+    </g>
+  </g>
+</svg>
