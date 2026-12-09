@@ -833,13 +833,14 @@ test('rendiment: triar i gastar intercanvis no reinicialitza la partida', async 
   // Surt del joc abans de preparar la partida: el pagehide desa el tauler
   // actiu, i sobreescriuria les dades de la prova si el joc encara fos obert.
   await page.goto('./');
-  // Tauler determinista: els dos intercanvis no fan cap combinació. Els daus
+  // Tauler determinista (de l'1 al 3): els dos intercanvis no fan cap
+  // combinació (2 3 3 1… i 3 2 3 1…, tot vermell). Els daus
   // del final garanteixen que el tauler té una jugada possible.
   await page.evaluate(() => {
     const key = 'remigi:remicrack:partida';
     const g = JSON.parse(localStorage.getItem(key)!);
     g.grid = Array.from({ length: 9 }, (_, r) => Array.from({ length: 9 }, (_, c) =>
-      r < 8 && c < 8 ? { id: `prova-${r}-${c}`, kind: 'tile', color: 'red', value: c === 0 && r === 0 ? 2 : c === 1 && r === 0 ? 4 : 1 } : null,
+      r < 8 && c < 8 ? { id: `prova-${r}-${c}`, kind: 'tile', color: 'red', value: r === 0 && c === 0 ? 2 : r === 0 && c <= 2 ? 3 : 1 } : null,
     ));
     g.grid[7][6] = { id: 'dau-a', kind: 'die', face: 5 };
     g.grid[7][7] = { id: 'dau-b', kind: 'die', face: 6 };
@@ -866,7 +867,7 @@ test('rendiment: triar i gastar intercanvis no reinicialitza la partida', async 
   const b = page.locator('.remicrack-cel[data-fila="0"][data-col="1"]');
   const canvi = page.getByRole('button', { name: /^Intercanvi lliure/ });
   await expect(a.locator('.rc-num')).toHaveText('2');
-  await expect(b.locator('.rc-num')).toHaveText('4');
+  await expect(b.locator('.rc-num')).toHaveText('3');
   for (let i = 0; i < 6; i++) {
     await canvi.click();
     await a.click();
@@ -874,7 +875,7 @@ test('rendiment: triar i gastar intercanvis no reinicialitza la partida', async 
     await canvi.click();
     await expect(a).toHaveAttribute('aria-selected', 'false');
   }
-  for (const [left, right, count] of [['4', '2', 1], ['2', '4', 0]] as const) {
+  for (const [left, right, count] of [['3', '2', 1], ['2', '3', 0]] as const) {
     await canvi.click();
     await a.click();
     await b.click();
