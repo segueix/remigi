@@ -117,6 +117,7 @@ block('Per assistència', assistance);
 block('Per versió', version);
 block('Per forma', (g) => g.forma);
 block('Per grau de dificultat (en començar)', gradeBand);
+block('Per objectiu del nivell', (g) => g.objectiu?.tipus ?? 'punts');
 
 console.log('## Les jugades\n');
 const allMoves = all.flatMap(moves);
@@ -164,5 +165,13 @@ const ratio = all
   .map((g) => (g.resultat ? g.resultat.punts / g.parametres.objectiu : NaN))
   .filter(Number.isFinite);
 console.log(`Punts finals / objectiu (partides acabades): mediana ${num(quantile(ratio, 0.5), 2)} · p10 ${num(quantile(ratio, 0.1), 2)} · p90 ${num(quantile(ratio, 0.9), 2)}`);
+// Els nivells amb objectiu del Remigi: quina part de l'objectiu es fa (1 = just complert).
+const goalRatio = all
+  .filter((g) => finished(g) && g.objectiu && g.resultat?.objectiuFet !== undefined)
+  .map((g) => g.resultat!.objectiuFet! / g.objectiu!.quantitat);
+if (goalRatio.length)
+  console.log(
+    `Objectiu fet / demanat (nivells amb objectiu): mediana ${num(quantile(goalRatio, 0.5), 2)} · p10 ${num(quantile(goalRatio, 0.1), 2)} · p90 ${num(quantile(goalRatio, 0.9), 2)} · no complert ${pct(goalRatio.filter((r) => r < 1).length, goalRatio.length)}`,
+  );
 const early = all.filter((g) => g.estat === 'guanyada' && (g.resultat?.movimentsSobrants ?? 0) > 0).length;
 console.log(`Acabades abans d’hora amb ★★★: ${pct(early, all.filter(finished).length)}`);

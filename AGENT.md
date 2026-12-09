@@ -4939,6 +4939,25 @@ taulers rics; `elements.test.ts`: cap bloqueig) i `e2e/remicrack.spec.ts` (veïn
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`calibrat.test.ts`, `nadal.test.ts`), `npm run recalibra`
 i `e2e/remicrack.spec.ts`.
 
+### RemiCrack: objectius del Remigi als nivells (trios, escales, colors, sortida de 30, comodins, gerros, rajoles) ✅ Feta (2026-12-09)
+
+- [x] Objectius variats del món del Remigi (`remicrack/objectius.ts`): fer trios (grups) o escales, baixar fitxes d'un
+      color, fer sortides de 30 (com per obrir), recuperar comodins, baixar gerros i netejar les rajoles brutes. Un per
+      nivell, reproduïble; dos de cada tres nivells en porten (no l'1–2, ni el primer de cada sis ni el de descans).
+      Estrenes: trios 3, escales 5, color 8, sortida 11; els dels elements, quan el nivell té l'element.
+- [x] El motor anota les jugades del Remigi de cada pas (`ClearStep.melds`, `countMelds`); la resta es compta pel tauler
+      d'abans i de després de cada pas (`moveProgress`).
+- [x] ★ = objectiu complert; ★★ i ★★★ pels punts, amb l'objectiu de punts al 90 % (`OBJECTIVE_POINTS`). Quantitat:
+      taxa mesurada per forma × moviments × corba del grau × `OBJECTIVE_SHARE` (escales i sortides, menys).
+- [x] Pantalla: franja amb icona de fitxes i compte, rètol en complir-lo, barra només amb ★★ i ★★★, finestra del nivell,
+      ajuda, partida desada i «T'ha faltat: …» al final. Historial (`objectiu`, progrés per acció, `objectiuFet`) i
+      analitzador per objectiu. `RULES_VERSION` 2026-12-11.
+- [x] Validació amb jugadors automàtics als nivells 3–82 (`docs/REMICRACK.md` › «Objectius dels nivells»): passen com
+      els nivells de punts (79–100 %). Pendent: comprovar-ho amb partides reals (historial).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`objectius.test.ts`), `npm run build` i
+`e2e/remicrack.spec.ts` («objectius del Remigi»).
+
 ### RemiCrack: fluïdesa, comprensió i satisfacció (pista automàtica, estrelles, jugades senzilles, historial) ✅ Feta (2026-12-09)
 
 - [x] Pista automàtica discreta: als 10 s de decisió activa sense jugar, una fitxa d'una jugada fàcil (`easyMove`)

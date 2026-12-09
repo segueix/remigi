@@ -340,6 +340,31 @@ export function findMatches(grid: Grid): Match[] {
   return matches;
 }
 
+/**
+ * Quantes jugades del Remigi hi ha entre unes combinacions: les finestres de
+ * tres que es trepitgen (una escala de quatre en té dues) són la mateixa
+ * jugada; a la mateixa línia, una que comença tres caselles més enllà, una
+ * altra.
+ */
+export function countMelds(matches: readonly Match[]): { trio: number; escala: number } {
+  const out = { trio: 0, escala: 0 };
+  const groups = new Map<string, number[]>();
+  for (const m of matches) {
+    const first = m.cells[0]!;
+    const k = `${m.kind}:${m.dir}:${m.dir === 'row' ? first.row : first.col}`;
+    groups.set(k, [...(groups.get(k) ?? []), m.dir === 'row' ? first.col : first.row]);
+  }
+  for (const [k, starts] of groups) {
+    const kind = k.split(':')[0] as MatchKind;
+    let last = -Infinity;
+    for (const start of starts.sort((a, b) => a - b)) {
+      if (start > last + 2) out[kind]++;
+      last = start;
+    }
+  }
+  return out;
+}
+
 /* ---------- Punts ---------- */
 
 /**
@@ -348,7 +373,7 @@ export function findMatches(grid: Grid): Match[] {
  * jugar cada partida. Canvia-la quan canviïn els punts, els multiplicadors,
  * les estrelles o com entren les peces.
  */
-export const RULES_VERSION = '2026-12-10';
+export const RULES_VERSION = '2026-12-11';
 
 export const POINTS = {
   /** Cada peça que desapareix. */
@@ -487,6 +512,13 @@ export interface ClearStep {
   construction: boolean;
   /** Pas de la cadena (1, 2, 3…). */
   chain: number;
+  /**
+   * Les jugades del Remigi que ha fet el pas: trios (grups) i escales. Cada
+   * jugada compta una vegada encara que faci més de tres fitxes (un grup de
+   * quatre colors o una escala llarga); dues de separades a la mateixa línia,
+   * dues. Per als objectius dels nivells (`objectius.ts`).
+   */
+  melds?: { trio: number; escala: number };
   /** El multiplicador dels punts d'aquest pas (`stepMultiplier`, per les caselles daurades i les fitxes ×2). */
   multiplier: number;
   points: number;
@@ -1555,6 +1587,7 @@ export function resolve(
       continue;
     }
     const set = clearSet(current, matches, ctx.cells);
+    const melds = countMelds(matches);
     const hits = applyHits(current, ctx.cells, set.removed, set.weak, rng, numbers, set.star !== null);
     if (hits.moss) ctx.moss = true;
     afterEffects(hits.grid, ctx.cells, set.specials, rng);
@@ -1589,6 +1622,7 @@ export function resolve(
       dice: set.dice,
       construction: set.construction,
       chain,
+      melds,
       multiplier,
       points: Math.round(base * multiplier) + starBonus,
       ...(hits.moves ? { moves: hits.moves } : {}),

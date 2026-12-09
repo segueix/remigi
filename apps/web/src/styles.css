@@ -10258,7 +10258,9 @@ button.amb-icona {
   /* La casella: cap a l'ample i cap a l'alt de la pantalla (9×9), deixant lloc a la capçalera i la pista. */
   /* Les caselles del costat del tauler: 8 (9 només a les partides d'abans de les formes). */
   --rc-n: 8;
-  --rc-cel: min(4.8rem, calc((100vw - 1rem - 2 * var(--rc-marge)) / var(--rc-n)), calc((100dvh - 16.2rem) / var(--rc-n)));
+  /* L'alçada de la franja de l'objectiu del Remigi (als nivells que en tenen). */
+  --rc-repte: 0rem;
+  --rc-cel: min(4.8rem, calc((100vw - 1rem - 2 * var(--rc-marge)) / var(--rc-n)), calc((100dvh - 16.2rem - var(--rc-repte)) / var(--rc-n)));
   /* La safata i l'accent per defecte; cada fons (`fons.ts`) els posa a joc. */
   --rc-safata: #1d3557;
   --rc-safata-clar: #28466f;
@@ -10491,6 +10493,114 @@ button.amb-icona {
 
 .rc-objectiu b {
   color: #1f1b2e;
+}
+
+/* L'objectiu del Remigi: una franja de vidre sota el marcador, amb fitxes de mostra i el compte. */
+.remicrack[data-repte] {
+  --rc-repte: 2.6rem;
+}
+
+.rc-repte {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.1rem;
+  padding: 0.2rem 0.75rem 0.2rem 0.3rem;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 0.82);
+  color: #1f1b2e;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+}
+
+.rc-repte .rc-mostra,
+.rc-repte .rc-mostra-fila .rc-mostra {
+  --rc-cel: 1.6rem;
+  border-radius: 0.4rem;
+}
+
+.rc-repte .rc-mostra-fila {
+  gap: 0.12rem;
+}
+
+.rc-repte-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rc-repte-compte {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La sortida de 30: una fitxa daurada amb el 30. */
+.rc-repte-sortida {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.1rem;
+  height: 1.6rem;
+  border-radius: 0.4rem;
+  background: linear-gradient(180deg, #fde68a, #f59e0b);
+  color: #78350f;
+  font-weight: 900;
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2);
+}
+
+/* Objectiu complert: la franja es torna verda i fa un bot. */
+.rc-repte[data-fet] {
+  border-color: #86efac;
+  background: rgb(220 252 231 / 0.92);
+  animation: rc-repte-fet 0.6s ease-out;
+}
+
+.rc-repte[data-fet] .rc-repte-compte {
+  color: #15803d;
+}
+
+@keyframes rc-repte-fet {
+  40% {
+    transform: scale(1.05);
+  }
+}
+
+/* L'objectiu a l'entrada del nivell: la icona i l'explicació. */
+.rc-repte-targeta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+}
+
+.rc-repte-targeta > span:last-child {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.rc-repte-targeta strong {
+  font-size: 1.1rem;
+}
+
+.rc-repte-targeta small {
+  opacity: 0.8;
+  line-height: 1.3;
+}
+
+.rc-repte-targeta .rc-mostra-fila .rc-mostra,
+.rc-repte-targeta > .rc-mostra {
+  --rc-cel: 2rem;
+}
+
+/* Al final d'un nivell perdut: què ha faltat. */
+.rc-final-falta {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
 }
 
 /* La barra fins a les 3 estrelles, amb cada estrella al seu llindar real (50 %, 75 % i 100 %). */
@@ -11671,7 +11781,7 @@ button.amb-icona {
 @media (min-width: 60rem) {
   .remicrack {
     --rc-marge: 9px;
-    --rc-cel: min(4.8rem, calc((100dvh - 19.8rem) / var(--rc-n)));
+    --rc-cel: min(4.8rem, calc((100dvh - 19.8rem - var(--rc-repte)) / var(--rc-n)));
   }
 
   .rc-titol h2 {
@@ -11717,6 +11827,7 @@ button.amb-icona {
   .rc-fitxa::after,
   .rc-dau::after,
   .rc-moviments[data-pocs],
+  .rc-repte[data-fet],
   .rc-fita.assolit,
   .rc-targeta,
   .rc-final,
@@ -14517,6 +14628,11 @@ button.amb-icona {
   box-shadow: 0 5px 0 #7c3aed, 0 0 26px rgb(196 181 253 / 0.65);
 }
 .rcn-actuals strong { color: #fff; text-shadow: none; }
+.rcn-xifres .rcn-repte { grid-template-columns: auto 1fr; align-items: center; column-gap: 0.4rem; }
+.rcn-xifres .rcn-repte > small { grid-column: 1 / -1; }
+.rcn-xifres .rcn-repte strong { font-size: 1.05rem; line-height: 1.15; }
+.rcn-repte .rc-mostra, .rcn-repte .rc-mostra-fila .rc-mostra { --rc-cel: 1.5rem; border-radius: 0.35rem; }
+.rcn-repte .rc-mostra-fila { gap: 0.1rem; }
 h4.rcn-desada { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
