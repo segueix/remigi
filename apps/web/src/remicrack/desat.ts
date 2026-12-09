@@ -463,6 +463,31 @@ export function parseGame(raw: unknown): SavedGame | null {
 
 /* ---------- Partides amb faristol ---------- */
 
+/** El color del Remi, l'avatar del jugador (`screens/RemiCrackAvatar.tsx`). */
+const AVATAR_KEY = 'remigi:remicrack:avatar';
+export const REMI_COLORS = ['vermell', 'blau', 'taronja', 'negre', 'lila'] as const;
+export type RemiColor = (typeof REMI_COLORS)[number];
+/** El Remi de sempre (el personatge del camí era lila). */
+export const REMI_DEFAULT: RemiColor = 'lila';
+
+/** El color triat del Remi (lila si no se n'ha triat cap o el desat no és vàlid). */
+export function readAvatar(): RemiColor {
+  try {
+    const raw = localStorage.getItem(AVATAR_KEY);
+    return (REMI_COLORS as readonly string[]).includes(raw ?? '') ? (raw as RemiColor) : REMI_DEFAULT;
+  } catch {
+    return REMI_DEFAULT;
+  }
+}
+
+export function saveAvatar(color: RemiColor): void {
+  try {
+    localStorage.setItem(AVATAR_KEY, color);
+  } catch {
+    // Res.
+  }
+}
+
 const RACK_GAMES_KEY = 'remigi:remicrack:faristol-partides';
 /** A partir de quina partida amb faristol ja no se'n mostren les normes (el faristol és petit i net). */
 export const RACK_RULES_GAMES = 2;
@@ -514,7 +539,7 @@ export function saveGame(game: SavedGame): void {
 /** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, estrelles, dies, ajudes, elements vistos, partida i so). */
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY]) localStorage.removeItem(key);
   } catch {
     // Res.
   }

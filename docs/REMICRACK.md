@@ -321,10 +321,14 @@ pels dos costats (amb el respatller al darrere), sense normes:
   les fitxes de les línies que s'esborren i els daus (la mateixa suma que
   l'objectiu de sortida, `rackPlacement`). Després n'hi ha prou que faci
   combinació. Mai no bloqueja la partida: sempre es pot jugar al tauler.
-- **Sense pistes**: amb una fitxa del faristol triada, el tauler no marca on
-  combina (abans, caselles daurades i «Σ 31»). Si la casella no val, el rètol
-  diu per què, sense gastar res: «Aquí no fa trio ni escala» o «Per sortir cal
-  30 (fas 24)».
+- **On es pot posar, només fins a sortir**: mentre el faristol està tancat,
+  cada vegada que es tria una fitxa del faristol el tauler marca on combina,
+  amb el que sumaria la jugada d'entrada a sota (`rackTargets`). Les que
+  arriben a 30 són daurades i la que més suma, encara més brillant i
+  bategant (`faristol-millor`); les altres, grises i ratllades. Un cop s'ha
+  sortit, ja no es marca res (el tauler no dona pistes d'on moure). Si la
+  casella no val, el rètol diu per què, sense gastar res: «Aquí no fa trio ni
+  escala» o «Per sortir cal 30 (fas 24)».
 - **Sempre a punt**: el faristol no s'apaga mai (tampoc durant les
   animacions: els tocs s'ignoren, però les fitxes no es desactiven) i **no hi
   ha límit de baixades** (abans, 3 per nivell, `RACK_USES`). Cada baixada
@@ -590,11 +594,19 @@ trucat) o en l'últim recurs d'un tauler sense jugades.
   tauler ple de l'1 al 3 (abans, per 5: uns 900, que gairebé no es notaven;
   per 25 amb l'1–5, uns 4.500). Sobre el tauler surt un rètol daurat i gran:
   «★ +8.200 · Estrella de Nadal».
+  L'esclat (`clearTimeline`, `.rc-estrella-gran`): quan el raig la toca i
+  passa una pausa (`STAR_PAUSE_MS`), una estrella daurada surt de la seva
+  casella i creix fins als costats del tauler (`STAR_GROW_MS`); després
+  s'encongeix girant mentre es dissol (`STAR_SHRINK_MS`) i, darrere seu,
+  desapareixen totes les peces alhora (amb un ressò curt d'anell a anell). Amb
+  «reduir el moviment», l'estrella gran surt quieta i mig transparent.
 - Calibratge (quadrat, grau 12, 40 partides per jugador), amb les bombetes
   en lloc dels daus i els taulers rics: bombetes ×0,45 de punts (sense els
   daus que travessen es fan molts menys punts), estrella ×1,13, totes dues
   ×0,54. Factors de l'objectiu: bombeta 0,5 i estrella 1,1 (×0,55; abans,
-  0,57 i 1,05). El factor de Nadal es
+  0,57 i 1,05). Des que les bombetes esclaten (13 de desembre del 2026), fan
+  més punts: el recalibratge automàtic va mesurar un factor de Nadal d'1,27
+  (abans 0,69), i l'objectiu dels nivells de Nadal puja. El factor de Nadal es
   multiplica fora del límit de 0,75–2,5 dels altres elements
   (`elementsFactor`).
 - **La nadala**: una melodia de piano pròpia (`nadala.ts`), en sol major i a
@@ -915,6 +927,23 @@ mai el cel) cap amunt.
 - A dalt a la dreta, «RemiCrack» en lletres blanques rodones; a l'ordinador es
   veu més terra als costats del camí.
 
+### El Remi (l'avatar)
+
+El personatge del jugador és el **Remi** (`RemiCrackAvatar.tsx`): una fitxa del
+Remigi amb un 3 al front, cara, braços i cames (la proposta «Remi Fitxa»).
+
+- De moment només es tria el **color**: vermell, blau, taronja, negre (els de
+  les fitxes) i lila, el de sortida (`REMI_COLORS`, `readAvatar`,
+  `saveAvatar`, `remigi:remicrack:avatar`; «Començar de zero» el torna lila).
+- El cercle del Remi és a dalt a l'esquerra: a la tauleta i l'ordinador, el
+  primer i gran (la columna de les ajudes comença sota seu); al mòbil, al final
+  de la fila de botons. En tocar-lo s'obre la secció «El teu Remi»: el Remi
+  gran, les estrelles acumulades i els cinc colors.
+- El personatge que camina pel camí és el mateix Remi, del color triat (a
+  Nadal, amb barret).
+- Més endavant: pentinats, ulleres i altres complements que s'aniran
+  desbloquejant amb les estrelles (per exemple, un cada 50).
+
 ### La finestra de nivell
 
 A la tauleta (des de 600 px d'amplada), la finestra pot ser tan alta com la
@@ -934,6 +963,14 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
   nivell (en tocar-los s'explica cadascun, amb el mateix fons del capítol) i les ajudes disponibles.
 - «Juga!» (o «Continua») és lila clar a tots els capítols; amb una partida desada, també hi ha
   «Torna a començar».
+
+- **L'arc de la sortida** (13 de desembre del 2026): fantàstic, com el bàner
+  del RemiCrack. Un sol de raigs lila que gira al darrere, dues torres de
+  fitxes de colors apilades (de l'1 al 3), l'arc fet de fitxes amb el comodí
+  a la clau, daus a dalt de les torres, un portal de llum lila amb un remolí
+  on neix la trena del camí, espurnes que parpellegen i la línia de sortida a
+  quadres. Per Nadal, garlanda amb llums. El rètol «Sortida» va a dalt de tot.
+  Amb menys moviment i en mode lleuger, quiet.
 
 ## Bàner de l'inici i app pròpia
 

@@ -53,7 +53,7 @@ import { musicOn, setMusicOn, startCarol, stopCarol } from '../remicrack/nadala'
 import { afterLevel, levelParams, objectiveShare, type Progress, type Rhythm } from '../remicrack/dificultat';
 import { OBJECTIVE_INFO, OBJECTIVE_POINTS, OPENING_VALUE, levelObjective, missingText, moveProgress, objectiveText, starsWithObjective, type Objective } from '../remicrack/objectius';
 import { ObjectiveBar, ObjectiveCard } from './RemiCrackObjectiu';
-import { RACK_FROM, dealRack, hasRack, placeFromRack, placementOk, rackPlacement, toRack, type Placement, type Rack } from '../remicrack/faristol';
+import { RACK_FROM, dealRack, hasRack, placeFromRack, placementOk, rackPlacement, rackTargets, toRack, type Placement, type Rack } from '../remicrack/faristol';
 import { Faristol } from './RemiCrackFaristol';
 import {
   EXTRA_MOVES,
@@ -227,6 +227,9 @@ interface State {
   burst: boolean;
   /** Quan comença l'ona de l'estrella (ms des del començament del pas). */
   burstAt?: number;
+  /** On és l'estrella que esclata (d'allà surt l'estrella gran) i quant dura, ja amb el ritme del pas. */
+  burstPos?: Pos;
+  burstMs?: number;
   /** La partida a l'historial local (`remicrack/historial.ts`). */
   historyId?: string;
   /** La llavor de l'atzar amb què es va generar el tauler. */
@@ -270,9 +273,14 @@ const LINE_STEP_MS = 300;
 const MATCH_LINE_STEP_MS = 120;
 /** Quant dura l'explosió d'una peça. */
 const EXPLODE_MS = 680;
-/** L'estrella de Nadal: la pausa des que el raig la toca, cada anell de l'ona que esclata tot el tauler i quant dura cada explosió. */
+/**
+ * L'estrella de Nadal: la pausa des que el raig la toca; quant triga a créixer fins als costats del tauler i a
+ * encongir-se mentre es dissol; després, totes les peces esclaten alhora (amb un ressò d'anell a anell) i quant dura cada explosió.
+ */
 const STAR_PAUSE_MS = 450;
-const STAR_RING_MS = 190;
+export const STAR_GROW_MS = 700;
+export const STAR_SHRINK_MS = 850;
+const STAR_RING_MS = 35;
 const STAR_EXPLODE_MS = 900;
 /** La bombeta: la pausa des que es trenca fins que esclata, quan trenca les veïnes i quant dura l'esclat de llum. */
 const BULB_PAUSE_MS = 200;
@@ -440,15 +448,17 @@ function clearTimeline(step: ClearStep, mask: Mask) {
   // El que no és de cap línia (la creu de la construcció, els daus junts) esclata al final.
   const clearing = new Map<string, number>();
   for (const p of step.removed) clearing.set(key(p), delays.get(key(p)) ?? last);
-  // L'estrella: quan el raig la toca, una ona lenta surt d'ella i fa esclatar el tauler anell a anell.
+  // L'estrella: quan el raig la toca, es fa gran fins als costats del tauler, s'encongeix mentre es dissol i,
+  // darrere seu, totes les peces que encara hi són desapareixen.
   let starAt: number | undefined;
   if (step.star) {
     const star = step.star;
     starAt = (delays.get(key(star)) ?? 0) + STAR_PAUSE_MS;
+    const gone = starAt + STAR_GROW_MS + STAR_SHRINK_MS * 0.7;
     for (const p of step.removed) {
       if (delays.has(key(p)) && delays.get(key(p))! <= starAt - STAR_PAUSE_MS) continue;
       const ring = Math.max(Math.abs(p.row - star.row), Math.abs(p.col - star.col));
-      clearing.set(key(p), starAt + ring * STAR_RING_MS);
+      clearing.set(key(p), gone + ring * STAR_RING_MS);
     }
   }
   // Les bombetes: cadascuna esclata quan li toca i, una mica després, trenca les veïnes (que, si són bombetes, esclaten també).
@@ -468,6 +478,13 @@ function clearTimeline(step: ClearStep, mask: Mask) {
   const total = Math.max(cleared, ...blasts.map((b) => b.delay + BULB_MS));
   return { clearing, rays, total, starAt, blasts };
 }
+
+/** Els cinc puntes de l'estrella gran (radis 48 i 20). */
+const STAR_POINTS = Array.from({ length: 10 }, (_, i) => {
+  const r = i % 2 ? 20 : 48;
+  const a = (Math.PI / 5) * i - Math.PI / 2;
+  return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`;
+}).join(' ');
 
 /** La silueta d'una forma, en petit (a l'entrada del nivell i al botó per continuar). */
 export function Silueta({ mask, className }: { mask: Mask; className?: string }) {
@@ -570,7 +587,9 @@ function Regles({ target, moves, numbers, objective }: { target: number; moves: 
         triar: intercanviar dues fitxes veïnes del tauler, o tocar una fitxa del faristol i després la fitxa del tauler on
         la vols baixar. La fitxa baixada ha de fer trio o escala, i la del tauler va al faristol. Com per obrir al Remigi,
         la primera vegada la jugada ha de sumar {OPENING_VALUE} o més d’entrada (les fitxes de les línies que s’esborren i
-        els daus); si no hi arriba, el rètol et diu quant fa. Després, n’hi ha prou que faci combinació. Cada baixada
+        els daus). Fins aleshores, en triar una fitxa del faristol, el tauler marca on es pot posar i quant sumaria: les
+        daurades arriben a {OPENING_VALUE} i la més brillant és la que més suma. Després, n’hi ha prou que faci combinació,
+        i ja no es marca res. Cada baixada
         gasta un moviment, i pots baixar-ne tantes com vulguis. Si baixes sobre un comodí, el comodí va al teu faristol.
       </p>
       {objective ? (
@@ -1015,6 +1034,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           playElements(step.events, 0.05);
           c.burst = Boolean(step.star);
           c.burstAt = (timeline.starAt ?? 0) * speed;
+          c.burstPos = step.star ?? undefined;
+          c.burstMs = (STAR_GROW_MS + STAR_SHRINK_MS) * speed;
           render();
         }, at);
         at += timeline.total * speed + 60;
@@ -1612,6 +1633,17 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const hintKeys = new Set(s.hint ? s.hint.map(key) : []);
   /** Amb l'intercanvi lliure i una fitxa triada: les fitxes amb què es pot canviar (marc blanc). */
   const swapKeys = new Set(s.tool === 'canvi' && s.selected ? freeSwapTargets(s.grid, s.selected, mask, s.cells).map(key) : []);
+  /**
+   * Fins que no s'ha sortit del faristol, amb una fitxa del faristol triada: on es pot posar i el que sumaria la
+   * jugada d'entrada. Les que arriben a 30 són daurades, i la que més suma, encara més brillant; les altres, grises
+   * (no s'hi val). Un cop s'ha sortit, ja no es marca res.
+   */
+  const rackTile = s.rack && !s.rack.opened && s.rackPick !== null && s.phase === 'playing' ? s.rack.tiles[s.rackPick] : undefined;
+  const rackAt = useMemo(
+    () => new Map(rackTile ? rackTargets(s.grid, rackTile, mask, s.cells).map(({ pos, placement }) => [key(pos), placement.value] as const) : []),
+    [rackTile, s.grid, s.cells, mask],
+  );
+  const rackBest = Math.max(0, ...rackAt.values());
   const maxScore = starThresholds(s.target)[2];
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
   const stars = starsOf(s);
@@ -1850,7 +1882,11 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           data-cadena={s.chain > 1 ? Math.min(s.chain, 6) : undefined}
           data-estrella={s.burst ? '' : undefined}
           data-eina={s.tool ?? undefined}
-          style={s.burst ? ({ '--rc-estrella-retard': `${s.burstAt ?? 0}ms` } as React.CSSProperties) : undefined}
+          style={
+            s.burst
+              ? ({ '--rc-estrella-retard': `${s.burstAt ?? 0}ms`, '--rc-estrella-dura': `${s.burstMs ?? 0}ms` } as React.CSSProperties)
+              : undefined
+          }
         >
           <Safata mask={mask} size={size} />
           <div
@@ -1874,6 +1910,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   delay !== undefined && 'esclata',
                   hintKeys.has(k) && 'pista',
                   swapKeys.has(k) && 'canviable',
+                  rackAt.has(k) && (rackAt.get(k)! >= OPENING_VALUE ? 'faristol-lloc' : 'faristol-curt'),
+                  rackAt.has(k) && rackAt.get(k)! >= OPENING_VALUE && rackAt.get(k) === rackBest && 'faristol-millor',
                   piece && s.fresh.has(piece.id) && 'nova',
                   s.motiu.has(k) && 'motiu',
                   s.refused.has(k) && 'nega',
@@ -1896,6 +1934,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                     role="gridcell"
                     aria-label={label(piece, s.cells[r]![c])}
                     aria-selected={sel}
+                    data-suma={rackAt.has(k) ? rackAt.get(k) : undefined}
                   >
                     {/* El dau que roda en 3D; en mode lleuger, només llisca. */}
                     {piece &&
@@ -1954,6 +1993,23 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 );
               });
             })}
+            {/* L'estrella de Nadal: surt de la seva casella, creix fins als costats del tauler i s'encongeix mentre es dissol. */}
+            {s.burst && s.burstPos && (
+              <span
+                className="rc-estrella-gran"
+                style={
+                  {
+                    '--dx': s.burstPos.col + 0.5 - size / 2,
+                    '--dy': s.burstPos.row + 0.5 - size / 2,
+                  } as unknown as React.CSSProperties
+                }
+                aria-hidden="true"
+              >
+                <svg viewBox="-50 -50 100 100">
+                  <polygon points={STAR_POINTS} />
+                </svg>
+              </span>
+            )}
             {/* L'esclat de cada bombeta: una ona de llum del seu color que cobreix les veïnes. */}
             {s.blasts.map((b) => (
               <span

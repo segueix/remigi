@@ -122,9 +122,13 @@ describe('Nadal fins a l’1 de gener', () => {
     expect(countDice(board)).toBe(0);
   });
 
-  it('l’objectiu baixa per Nadal (sense daus es fan menys punts)', () => {
-    // Els valors es recalibren sols (calibrat.ts): es comprova la regla, no els números.
-    expect(elementsFactor([...CHRISTMAS_ELEMENTS])).toBeLessThan(1);
+  it('el factor de Nadal (bombetes i estrella) es multiplica a part, fora del límit dels altres elements', () => {
+    // Els valors es recalibren sols (calibrat.ts): es comprova la regla, no els números. Abans les bombetes
+    // abaixaven l'objectiu (sense daus es feien menys punts); des que esclaten, poden pujar-lo.
+    const nadal = CHRISTMAS_ELEMENTS.reduce((acc, id) => acc * TARGET_EFFECT[id], 1);
+    expect(nadal).toBeGreaterThan(0);
+    expect(elementsFactor([...CHRISTMAS_ELEMENTS])).toBeCloseTo(nadal, 10);
+    expect(elementsFactor(['mirall', ...CHRISTMAS_ELEMENTS])).toBeCloseTo(Math.min(2.5, Math.max(0.75, TARGET_EFFECT.mirall)) * nadal, 10);
     // El dels altres elements és el producte, acotat entre 0,75 i 2,5; el de Nadal, a sobre.
     const ids = ELEMENT_ORDER.filter((id) => !CHRISTMAS_ELEMENTS.includes(id));
     for (let i = 0; i < ids.length; i++) {

@@ -434,7 +434,7 @@ async function baixaFitxa(page: import('@playwright/test').Page, abans: string) 
   return false;
 }
 
-test('faristol: dues maneres de començar, sense pistes ni límit de baixades; des de la 3a partida, petit i sense normes', async ({ page }) => {
+test('faristol: dues maneres de començar; abans de sortir marca on es pot posar (daurades ≥ 30), després no; sense límit; des de la 3a partida, petit', async ({ page }) => {
   test.slow();
   await page.goto('./');
   await page.evaluate(() => {
@@ -457,10 +457,20 @@ test('faristol: dues maneres de començar, sense pistes ni límit de baixades; d
   expect(caixa.y + caixa.height).toBeLessThan(ajudes.y + 2);
   const fitxes = faristol.getByRole('button', { name: /^Fitxa del faristol/ });
   await expect(fitxes).toHaveCount(3);
-  // Triar una fitxa no marca cap casella del tauler (no hi ha pistes): cal provar-ho.
+  // Abans de sortir, triar una fitxa marca on es pot posar i quant sumaria: daurades les de 30 o més, i la que més
+  // suma, més brillant; les altres, grises.
   await fitxes.nth(0).click();
   await expect(fitxes.nth(0)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.remicrack-cel.faristol-lloc, .remicrack-cel.faristol-curt, .remicrack-cel[data-suma]')).toHaveCount(0);
+  const sumes = await page.locator('.remicrack-cel[data-suma]').evaluateAll((els) =>
+    els.map((el) => ({ suma: Number(el.getAttribute('data-suma')), daurada: el.classList.contains('faristol-lloc'), millor: el.classList.contains('faristol-millor') })),
+  );
+  for (const c of sumes) expect(c.daurada).toBe(c.suma >= 30);
+  const daurades = sumes.filter((c) => c.daurada);
+  if (daurades.length) {
+    const max = Math.max(...daurades.map((c) => c.suma));
+    expect(sumes.filter((c) => c.millor).every((c) => c.suma === max)).toBe(true);
+    expect(sumes.some((c) => c.millor)).toBe(true);
+  }
   // Una casella on no s'hi val: el rètol diu per què i no gasta res.
   await page.locator('.remicrack-cel').first().click({ force: true });
   const moviments = await page.locator('[data-moviments]').getAttribute('data-moviments');
@@ -478,6 +488,10 @@ test('faristol: dues maneres de començar, sense pistes ni límit de baixades; d
   await obre(page);
   await page.getByRole('button', { name: 'Continua' }).click();
   await expect(faristol).toContainText('obert');
+  // Un cop s'ha sortit, ja no es marca res.
+  await fitxes.nth(0).click();
+  await expect(page.locator('.remicrack-cel[data-suma], .remicrack-cel.faristol-lloc, .remicrack-cel.faristol-curt')).toHaveCount(0);
+  await fitxes.nth(0).click();
   let baixades = 0;
   for (let i = 0; i < 3 && baixades < 2; i++) {
     const abans = (await page.locator('[data-moviments]').getAttribute('data-moviments'))!;
@@ -693,6 +707,41 @@ test('compartir: al camí, el botó de dalt a la dreta convida a fer el RemiCrac
   await expect(whatsapp).toHaveAttribute('href', /comen%C3%A7a%20el%20teu%20cam%C3%AD/);
   await finestra.getByRole('button', { name: 'Tanca' }).click();
   await expect(finestra).toHaveCount(0);
+});
+
+test('avatar: el cercle del Remi obre la secció de l’avatar; es tria entre cinc colors, es desa i el camí el mostra', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  // De sortida, el Remi lila, al cercle i caminant pel camí.
+  const cercle = page.getByRole('button', { name: /^El teu Remi/ });
+  await expect(cercle).toHaveAttribute('data-color', 'lila');
+  await expect(page.locator('.rc-mapa-jo-cara')).toHaveAttribute('data-color', 'lila');
+  await cercle.click();
+  const finestra = page.getByRole('dialog', { name: 'El teu Remi' });
+  await expect(finestra).toBeVisible();
+  const colors = finestra.getByRole('group', { name: 'Color del Remi' }).getByRole('button');
+  await expect(colors).toHaveCount(5);
+  await expect(finestra.getByRole('button', { name: 'Lila' })).toHaveAttribute('aria-pressed', 'true');
+  // De moment, només el color: els complements arribaran amb les estrelles.
+  await expect(finestra).toContainText('Aviat');
+  await finestra.getByRole('button', { name: 'Blau' }).click();
+  await expect(finestra.getByRole('button', { name: 'Blau' })).toHaveAttribute('aria-pressed', 'true');
+  await finestra.getByRole('button', { name: 'Fet' }).click();
+  await expect(finestra).toHaveCount(0);
+  await expect(cercle).toHaveAttribute('data-color', 'blau');
+  await expect(page.locator('.rc-mapa-jo-cara')).toHaveAttribute('data-color', 'blau');
+  // Queda desat: en tornar, el Remi és blau.
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^El teu Remi/ })).toHaveAttribute('data-color', 'blau');
+
+  // A l'ordinador, el cercle és el primer de dalt a l'esquerra i gran.
+  await page.setViewportSize({ width: 1280, height: 860 });
+  const box = (await page.getByRole('button', { name: /^El teu Remi/ }).boundingBox())!;
+  const inici = (await page.getByRole('button', { name: 'Inici' }).boundingBox())!;
+  expect(box.x).toBeLessThan(inici.x);
+  expect(box.width).toBeGreaterThan(60);
 });
 
 test('columnes del camí: a la tauleta i l’ordinador, les ajudes en cercles i les marques als costats; al mòbil, no', async ({ page }) => {

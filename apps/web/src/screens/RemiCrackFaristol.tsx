@@ -28,7 +28,7 @@ export function Faristol({ rack, pick, fresh, compact, onPick }: Props) {
     pick !== null
       ? rack.opened
         ? 'Toca la fitxa del tauler que vols canviar'
-        : `Toca on la vols baixar: ha de sumar ${OPENING_VALUE} o més`
+        : `Les daurades sumen ${OPENING_VALUE} o més: toca on la vols baixar`
       : rack.opened
         ? 'Intercanvia al tauler o baixa una fitxa'
         : fresh
