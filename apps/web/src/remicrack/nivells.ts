@@ -25,6 +25,7 @@ import {
   SIZE,
   countActive,
   createBoard,
+  enrichBoard,
   createRng,
   emptyCells,
   fullMask,
@@ -283,13 +284,15 @@ export function legacyLayout(level: number): Layout {
  * limitat d'intents, la forma de reserva.
  */
 export function createLevelBoard(layout: Layout, rng: Rng): { grid: Grid; cells: Cells; layout: Layout } {
+  // Com a mínim 8 jugades i 2 de dobles (`enrichBoard`): sempre n'hi ha unes quantes per triar.
+  const rich = (grid: Grid, cells: Cells) => enrichBoard(grid, rng, { mask: layout.mask, cells, numbers: layout.numbers });
   try {
     for (let attempt = 0; attempt < 60; attempt++) {
       const grid = createBoard(rng, { mask: layout.mask, numbers: layout.numbers, minMoves: 3, attempts: 300, bulbs: dicedAsBulbs(layout.elements) });
       const cells = emptyCells();
-      if (!layout.elements.length) return { grid, cells, layout };
+      if (!layout.elements.length) return { grid: rich(grid, cells), cells, layout };
       if (placeElements(grid, cells, layout.mask, layout.elements, rng, layout.numbers, layout.intro) && scoringMoves(grid, layout.mask, cells).length >= 3)
-        return { grid, cells, layout };
+        return { grid: rich(grid, cells), cells, layout };
     }
     // Si els elements no hi caben, el nivell es juga sense.
     return { grid: createBoard(rng, { mask: layout.mask, numbers: layout.numbers, minMoves: 3, attempts: 300 }), cells: emptyCells(), layout: { ...layout, elements: [], intro: null } };

@@ -11901,6 +11901,33 @@ button.amb-icona {
   cursor: crosshair;
 }
 
+/* Amb una fitxa triada, les veïnes que hi combinen: un marc verd. Si la jugada fa dues línies o més, l'insígnia «×2». */
+.remicrack-cel.combina {
+  position: relative;
+}
+
+.remicrack-cel.combina > * {
+  outline: 3px solid #4ade80;
+  outline-offset: 1px;
+}
+
+.remicrack-cel[data-doble]::after {
+  content: attr(data-doble);
+  position: absolute;
+  top: -0.35em;
+  right: -0.35em;
+  z-index: 3;
+  padding: 0.05em 0.35em;
+  border-radius: 999px;
+  background: #f97316;
+  color: #fff;
+  font-size: clamp(0.6rem, calc(var(--rc-cel, 2.5rem) * 0.3), 0.85rem);
+  font-weight: 800;
+  line-height: 1.3;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+
 /* L'intercanvi lliure: amb una fitxa triada, les que s'hi poden canviar porten un marc blanc. */
 .remicrack-cel.canviable > * {
   outline: 3px solid #fff;

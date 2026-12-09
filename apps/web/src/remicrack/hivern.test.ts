@@ -124,7 +124,9 @@ describe('Nadal fins a l’1 de gener', () => {
 
   it('l’objectiu baixa per Nadal (sense daus es fan menys punts)', () => {
     expect(elementsFactor([...CHRISTMAS_ELEMENTS])).toBeLessThan(0.7);
-    expect(elementsFactor(['molsa', 'remoli', 'bomba', 'clau'])).toBe(0.75);
+    // El dels altres elements queda entre 0,75 i 2,5.
+    expect(elementsFactor(['caixa', 'caixa2', 'molsa', 'pinzell', 'caixa', 'molsa'])).toBe(0.75);
+    expect(elementsFactor(['mirall', 'comodi'])).toBe(2.5);
   });
 
   it('al camí: les de Nadal al nivell 1, la neu al 2, el glaç al 5 i cada element al seu nivell', () => {

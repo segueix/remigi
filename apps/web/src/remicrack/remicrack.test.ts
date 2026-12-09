@@ -5,6 +5,13 @@ import {
   MAX_NUMBER,
   SIZE,
   chainMultiplier,
+  comboLines,
+  comboTargets,
+  enrichBoard,
+  moveStats,
+  RICH_DOUBLES,
+  RICH_MOVES,
+  lineMultiplier,
   clearSet,
   dieChanceAfter,
   createBoard,
@@ -100,11 +107,13 @@ describe('esborrar línies i daus', () => {
 });
 
 describe('cadenes', () => {
-  it('el multiplicador creix amb la cadena (×1, ×2, ×3, ×5, ×8, ×13) i cada línia de més suma la meitat', () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 12].map(chainMultiplier)).toEqual([1, 2, 3, 5, 8, 13, 13, 13]);
+  it('la cadena multiplica poc (×1 … ×3) i la jugada doble molt (dues línies ×2, tres ×3,5)', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 12].map(chainMultiplier)).toEqual([1, 1.5, 2, 2.5, 3, 3, 3, 3]);
+    expect([1, 2, 3, 4, 5, 6].map(lineMultiplier)).toEqual([1, 2, 3.5, 5, 6.5, 8]);
     expect(stepMultiplier(1, 1)).toBe(1);
-    expect(stepMultiplier(1, 2)).toBe(1.5);
-    expect(stepMultiplier(3, 3)).toBe(6);
+    expect(stepMultiplier(1, 2)).toBe(2);
+    // A la cadena, només compta la cadena: la sort no multiplica les línies.
+    expect(stepMultiplier(3, 3)).toBe(2);
   });
 
   it('després d’un pas de cadena entren més daus que de costum', () => {
@@ -189,6 +198,58 @@ describe('tauler nou', () => {
       g = playMove(g, a, b, rng, { help: 0.2 }).grid;
       expect(findMatches(g)).toHaveLength(0);
     }
+  });
+});
+
+describe('taulers rics i jugades dobles', () => {
+  /** Al tauler quiet: un trio a la fila 4 i una escala a la columna 3 amb un sol intercanvi. */
+  function doubleGrid(): Grid {
+    const g = quietGrid();
+    g[4]![0] = t('red', 3);
+    g[4]![1] = t('blue', 3);
+    g[4]![2] = t('red', 4);
+    g[4]![3] = t('black', 3);
+    g[5]![3] = t('red', 5);
+    g[6]![3] = t('red', 6);
+    return g;
+  }
+
+  it('una jugada que fa dues línies és doble, i en triar la fitxa la veïna ho mostra', () => {
+    const g = doubleGrid();
+    expect(findMatches(g)).toHaveLength(0);
+    const a = { row: 4, col: 3 };
+    const b = { row: 4, col: 2 };
+    expect(comboLines(g, a, b)).toBe(2);
+    const targets = comboTargets(g, a);
+    expect(targets).toContainEqual({ pos: b, lines: 2 });
+    expect(moveStats(g).doubles).toBeGreaterThanOrEqual(1);
+    // Al tauler quiet, cap veïna no hi combina.
+    expect(comboTargets(quietGrid(), a)).toEqual([]);
+  });
+
+  it('el tauler de l’inici té com a mínim 8 jugades i 2 dobles, sense combinacions fetes', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const rng = createRng(seed);
+      const g = enrichBoard(createBoard(rng, { numbers: 5 }), rng, { numbers: 5 });
+      expect(findMatches(g)).toHaveLength(0);
+      const st = moveStats(g);
+      expect(st.moves).toBeGreaterThanOrEqual(RICH_MOVES);
+      expect(st.doubles).toBeGreaterThanOrEqual(RICH_DOUBLES);
+      expect(st.moves).toBe(scoringMoves(g).length);
+    }
+  });
+
+  it('després de les jugades, la majoria de taulers encara tenen alguna jugada doble', () => {
+    const rng = createRng(7);
+    let g = enrichBoard(createBoard(rng, { numbers: 5 }), rng, { numbers: 5 });
+    let withDouble = 0;
+    for (let i = 0; i < 40; i++) {
+      const moves = scoringMoves(g);
+      const [a, b] = moves[i % moves.length]!;
+      g = playMove(g, a, b, rng, { help: 0.05, numbers: 5 }).grid;
+      if (moveStats(g).doubles > 0) withDouble++;
+    }
+    expect(withDouble).toBeGreaterThan(24);
   });
 });
 

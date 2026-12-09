@@ -21,6 +21,8 @@ import {
   createRng,
   freeSwap,
   freeSwapTargets,
+  comboTargets,
+  lineMultiplier,
   hammer,
   isActive,
   linked,
@@ -438,9 +440,14 @@ function Regles({ target, moves, numbers }: { target: number; moves: number; num
         cara puja un número) i fan de qualsevol color; dos daus junts s’emporten tantes fitxes com sumen.
       </p>
       <p>
+        Una <strong>jugada doble</strong>, que esborra dues línies o més alhora, multiplica els punts: ×2 amb dues
+        línies, ×3,5 amb tres. Quan tries una fitxa, les veïnes amb què combina porten un marc verd i, si la jugada és
+        doble, «×2».
+      </p>
+      <p>
         Els buits tallen el tauler: no s’hi pot moure res a través. Les peces cauen dins de cada tram i n’entren de noves
         per dalt de cada tram. Les combinacions que es formen soles fan una <strong>reacció en cadena</strong>, que
-        multiplica els punts (×2, ×3, ×5…).
+        multiplica els punts de cada pas (×1,5, ×2… fins a ×3).
       </p>
       <p>
         En aquest nivell, les fitxes van de l’1 al {numbers}. Estrelles: ★ en arribar a {fmt(target)}, ★★ a{' '}
@@ -1161,6 +1168,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const hintKeys = new Set(s.hint ? s.hint.map(key) : []);
   /** Amb l'intercanvi lliure i una fitxa triada: les fitxes amb què es pot canviar (marc blanc). */
   const swapKeys = new Set(s.tool === 'canvi' && s.selected ? freeSwapTargets(s.grid, s.selected, mask, s.cells).map(key) : []);
+  /** Sense eina i amb una fitxa triada: les veïnes que hi combinen, i quantes línies fa cada jugada (les dobles porten «×2»). */
+  const comboLinesAt = new Map(
+    !s.tool && s.selected && s.phase === 'playing' ? comboTargets(s.grid, s.selected, mask, s.cells).map(({ pos, lines }) => [key(pos), lines] as const) : [],
+  );
   const maxScore = s.target * STAR_FACTORS[2];
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
   const stars = starsFor(s.score, s.target);
@@ -1401,6 +1412,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   delay !== undefined && 'esclata',
                   hintKeys.has(k) && 'pista',
                   swapKeys.has(k) && 'canviable',
+                  comboLinesAt.has(k) && 'combina',
                   piece && s.fresh.has(piece.id) && 'nova',
                   s.motiu.has(k) && 'motiu',
                   s.refused.has(k) && 'nega',
@@ -1423,6 +1435,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                     role="gridcell"
                     aria-label={label(piece, s.cells[r]![c])}
                     aria-selected={sel}
+                    data-doble={(comboLinesAt.get(k) ?? 0) >= 2 ? `×${fmtMult(lineMultiplier(comboLinesAt.get(k)!))}` : undefined}
                   >
                     {/* El dau que roda en 3D; en mode lleuger, només llisca. */}
                     {piece &&

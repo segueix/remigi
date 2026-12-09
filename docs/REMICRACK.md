@@ -35,15 +35,41 @@ té una forma pròpia (vegeu *Nivells i formes*).
    combinació compten pel número de la cara i fan de qualsevol color.
 6. **Dos daus junts** (moure'n un damunt de l'altre): desapareixen i
    s'emporten a l'atzar tantes fitxes com sumen les cares.
-7. Les peces cauen, n'entren de noves per dalt i les combinacions que es formen
-   soles esclaten en cadena: cada pas multiplica els punts com la successió
-   de Fibonacci (×1, ×2, ×3, ×5, ×8, fins a ×13), i cada línia de més en el
-   mateix pas hi suma la meitat (2 línies ×1,5; 3 línies ×2…). Després de cada
+7. **Jugades dobles**: la jugada que fa el jugador, si esborra dues línies o
+   més alhora (cada fitxa combina pel seu costat, una creu, un dau que
+   travessa), multiplica els punts del pas: 2 línies ×2, 3 línies ×3,5,
+   4 línies ×5 i 1,5 més per cada línia de més (`lineMultiplier`).
+8. Les peces cauen, n'entren de noves per dalt i les combinacions que es formen
+   soles esclaten en cadena: cada pas de cadena multiplica els seus punts per
+   ×1,5, ×2, ×2,5 i, com a molt, ×3 (`chainMultiplier`), però no per les
+   línies (la cadena depèn de les peces que cauen: és sort). Després de cada
    pas de cadena, les peces noves porten més daus (6 % en lloc del 4 %; el
    límit de 8 daus al tauler no canvia).
-8. **Mai no es barreja**: si després d'una jugada no quedés cap jugada que
+9. **Mai no es barreja**: si després d'una jugada no quedés cap jugada que
    combini, es tornen a sortejar només les peces que acaben d'entrar (encara no
-   s'han vist).
+   s'han vist). Si en acabar el moviment no n'ha entrat cap (la molsa que
+   creix…), les fitxes que han entrat abans en el mateix moviment.
+
+### Taulers rics i jugades a la vista (desembre del 2026)
+
+Abans, sovint costava trobar una combinació i se'n trobava una de sola: la
+puntuació depenia de la sort de la cadena (la cadena multiplicava fins a ×13
+i també per les línies). Ara depèn més de l'habilitat:
+
+- **Taulers rics**: el tauler de l'inici té com a mínim **8 jugades** i
+  **2 dobles** (`enrichBoard`: canvia fitxes normals d'una en una sense fer
+  cap combinació, ni tocar daus, elements o caselles). Després de cada
+  jugada, si queden menys de 4 jugades o cap de doble, es tornen a sortejar
+  (fins a 20 vegades) les peces que acaben d'entrar i es queda la tirada que
+  en deixa més (`improveFresh`; mai no es toca el que ja s'ha vist).
+- **Es veu què combina**: en triar una fitxa, les veïnes amb què fa una
+  combinació porten un marc verd i, si la jugada és doble, l'insígnia
+  «×2» (o «×3,5»…) (`comboTargets`). La cadena no es mostra: cal veure-la.
+- Mesurat en 600 taulers dels nivells 1–60: a l'inici, 12,2 jugades de
+  mitjana (mínim 8) i 2,2 dobles (abans 9,8 jugades, el 31 % dels taulers
+  amb 6 o menys, i 0,7 dobles: només el 40 % en tenia alguna). Després de
+  cada jugada, 9,1 jugades i el 82 % dels taulers amb alguna doble.
+  Generar un tauler triga uns 30 ms de mitjana; cada jugada, uns 6 ms.
 
 ## Nivells i formes
 
@@ -82,29 +108,32 @@ dos rangs: **1–5** a les formes amb més combinacions i **1–4** a les que en
 tenen menys. El criteri: amb 1–5, almenys 9 jugades a l'inici de mitjana (300
 inicis per forma); si no, 1–4. El factor és la mediana de punts de la forma
 sense ajuda dividida per la del quadrat de 9×9 amb què es va calibrar el grau
-(60 partides, dos jugadors automàtics, desembre del 2026):
+(60 partides, dos jugadors automàtics; recalculat al desembre del 2026 amb els
+taulers rics i les jugades dobles; abans anava del ×0,2 de l'escala al ×1,15
+del quadrat). Les jugades a l'inici són les del tauler a l'atzar, abans
+d'enriquir-lo fins a 8 jugades i 2 dobles com a mínim:
 
 | Forma | Números | Jugades a l'inici (1–5 · 1–4) | Mediana sense ajuda | Factor |
 |---|---|---|---|---|
-| Quadrat 9×9 (referència) | 1–6 | 14,4 | 49.600 | ×1 |
-| Quadrat | 1–5 | 14,5 · 20,3 | 57.000 | ×1,15 |
-| Octàgon | 1–5 | 13,8 · 19,2 | 41.400 | ×0,85 |
-| Cercle | 1–5 | 10,9 · 14,9 | 23.800 | ×0,5 |
-| Piràmide | 1–5 | 9,1 · 12,9 | 16.700 | ×0,35 |
-| Rectangle | 1–5 | 10,1 · 13,9 | 24.500 | ×0,5 |
-| Rombe | 1–4 | 7,1 · 10,1 | 27.900 | ×0,55 |
-| Creu | 1–5 | 9,4 · 13,5 | 19.200 | ×0,4 |
-| Copa | 1–5 | 9,8 · 14,0 | 21.800 | ×0,45 |
-| Marc | 1–4 | 6,3 · 8,3 | 26.300 | ×0,55 |
-| Pont | 1–4 | 8,1 · 11,2 | 52.900 | ×1,05 |
-| Embut | 1–5 | 9,0 · 12,6 | 21.400 | ×0,45 |
-| Arc | 1–5 | 9,9 · 13,7 | 26.700 | ×0,55 |
-| Finestres | 1–4 | 5,5 · 7,5 | 39.400 | ×0,8 |
-| Te | 1–4 | 8,2 · 11,6 | 47.600 | ×0,95 |
-| Rellotge | 1–5 | 9,3 · 13,2 | 26.200 | ×0,55 |
-| Ziga-zaga | 1–4 | 6,7 · 8,9 | 13.500 | ×0,25 |
-| Escaire | 1–4 | 6,2 · 8,4 | 18.200 | ×0,35 |
-| Escala | 1–4 | 5,6 · 7,6 | 8.800 | ×0,2 |
+| Quadrat 9×9 (referència) | 1–6 | 14,4 | 40.000 | ×1 |
+| Quadrat | 1–5 | 14,5 · 20,3 | 35.300 | ×0,9 |
+| Octàgon | 1–5 | 13,8 · 19,2 | 30.600 | ×0,75 |
+| Cercle | 1–5 | 10,9 · 14,9 | 25.300 | ×0,65 |
+| Piràmide | 1–5 | 9,1 · 12,9 | 19.800 | ×0,5 |
+| Rectangle | 1–5 | 10,1 · 13,9 | 23.100 | ×0,6 |
+| Rombe | 1–4 | 7,1 · 10,1 | 22.700 | ×0,55 |
+| Creu | 1–5 | 9,4 · 13,5 | 22.000 | ×0,55 |
+| Copa | 1–5 | 9,8 · 14,0 | 23.600 | ×0,6 |
+| Marc | 1–4 | 6,3 · 8,3 | 22.700 | ×0,55 |
+| Pont | 1–4 | 8,1 · 11,2 | 31.300 | ×0,8 |
+| Embut | 1–5 | 9,0 · 12,6 | 22.500 | ×0,55 |
+| Arc | 1–5 | 9,9 · 13,7 | 24.100 | ×0,6 |
+| Finestres | 1–4 | 5,5 · 7,5 | 26.600 | ×0,65 |
+| Te | 1–4 | 8,2 · 11,6 | 29.800 | ×0,75 |
+| Rellotge | 1–5 | 9,3 · 13,2 | 24.000 | ×0,6 |
+| Ziga-zaga | 1–4 | 6,7 · 8,9 | 15.800 | ×0,4 |
+| Escaire | 1–4 | 6,2 · 8,4 | 20.700 | ×0,5 |
+| Escala | 1–4 | 5,6 · 7,6 | 11.900 | ×0,3 |
 
 Abans (fins al desembre del 2026) el quadrat, l'octàgon i el cercle anaven de
 l'1 al 6 (11,3, 10,2 i 8,3 jugades a l'inici: costava trobar combinacions als
@@ -113,8 +142,8 @@ cares: en una forma de l'1 al 4, un dau amb el 6 no podia combinar amb cap
 fitxa. Amb els daus dins del rang, totes les formes fan més punts (el pont,
 de 32.200 a 52.900 de mediana), i els factors s'han tornat a calcular.
 
-Comprovació amb els factors (sostre, sense ajuda, 60 partides per forma i
-jugador, desembre del 2026): cada forma es passa entre el 62 % i el 88 % de les
+Comprovació amb els factors d'abans dels taulers rics (sostre, sense ajuda, 60
+partides per forma i jugador, desembre del 2026): cada forma es passa entre el 62 % i el 88 % de les
 vegades, com el 9×9 de referència (67–73 %), i fa ★★★ entre el 15 % i el 48 %;
 amb els factors d'abans, el rellotge es passava el 18 % de les vegades i el
 quadrat, el 100 %. Cap bloqueig. Els jugadors automàtics no aprofiten les
@@ -148,8 +177,8 @@ rècord, les pistes i els moviments desats.
 | Cada dau que esclata | +60 |
 | Construcció | +150 |
 | Dos daus junts | suma de les cares × 20 |
-| Pas de cadena | ×1, ×2, ×3, ×5, ×8, ×13 |
-| Línies de més en el mateix pas | +×0,5 cadascuna |
+| Jugada que fa 2, 3 o 4 línies alhora (doble) | ×2, ×3,5, ×5 (+1,5 cada línia de més) |
+| Pas de cadena | ×1,5, ×2, ×2,5, ×3 (no multiplica les línies) |
 | Moviment que sobra en passar el nivell | +100 |
 
 Cada nivell: un objectiu de punts en 20 moviments (l'objectiu del grau per
@@ -180,30 +209,35 @@ al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
   «Nivell de descans», amb una fulla).
 - **Ningú no s'encalla**: dos intents fallats seguits donen 3 moviments de
   més; el tercer, a més, un objectiu un 20 % més baix.
-- **Més difícil des del primer nivell** (desembre del 2026): l'objectiu és
-  una fracció de la mitjana del jugador automàtic per a l'ajuda d'aquell grau
-  (`BOT_MEAN`): el 32 % al grau 0 i fins al 55 % al grau 24, per el factor de
-  la forma i el dels elements del nivell. L'ajuda de les peces noves baixa del
-  10 % (grau 0) a cap (grau 20). L'objectiu no baixa mai en pujar de grau.
-  Abans (versió publicada) el grau 0 demanava el 4 % i el sostre, el 35 %:
-  es passava tot amb facilitat.
+- **L'habilitat compta** (desembre del 2026): l'objectiu és una fracció de
+  la mitjana del jugador automàtic que tria a l'atzar, per a l'ajuda d'aquell
+  grau (`BOT_MEAN`): el **50 %** al grau 0 i fins al **115 %** al grau 24,
+  per el factor de la forma i el dels elements del nivell. L'ajuda de les
+  peces noves baixa del 10 % (grau 0) a cap (grau 20). L'objectiu no baixa
+  mai en pujar de grau. Abans era el 32–55 % d'una mitjana inflada per les
+  cadenes (fins a ×13): passar depenia sobretot de la sort.
 - **Sense replà**: a partir del grau 24, un moviment menys cada 6 graus, fins
   a 16.
 - Pistes: 2 als graus 0–3, 1 als graus 4–7 i cap a partir del 8.
-- Corba mesurada (30 partides per punt i jugador; quadrat, pont i escala):
+- Corba mesurada (40 partides per punt i jugador; quadrat, pont i escala).
+  «Atzar» tria a l'atzar entre les jugades que combinen; «hàbil», la que
+  esborra més línies (les dobles), sense mirar la cadena:
 
-  | Grau | Moviments | Passa (robots) | ★★★ (robots) | Amb el 22–45 %: passa / ★★★ |
-  |---|---|---|---|---|
-  | 0 | 20 | 83–100 % | 53–70 % | 96–100 % / 72–84 % |
-  | 8 | 20 | 73–100 % | 47–63 % | 90–100 % / 66–80 % |
-  | 12 | 20 | 70–93 % | 10–53 % | 82–100 % / 46–72 % |
-  | 20 | 20 | 67–87 % | 23–43 % | 82–96 % / 42–58 % |
-  | 24 | 19 | 70–87 % | 23–53 % | 76–94 % / 34–52 % |
-  | 36 | 17 | 57–80 % | 13–40 % | 76–92 % / 22–44 % |
+  | Grau | Moviments | Passa: atzar / hàbil | ★★★: atzar / hàbil |
+  |---|---|---|---|
+  | 0 | 20 | 92–100 % / 100 % | 22–48 % / 80–90 % |
+  | 4 | 20 | 75–88 % / 100 % | 10–32 % / 75–78 % |
+  | 8 | 20 | 72–75 % / 98–100 % | 2–12 % / 52–70 % |
+  | 12 | 20 | 65–72 % / 95–100 % | 2–5 % / 30–55 % |
+  | 16 | 20 | 50–58 % / 98–100 % | 0–5 % / 20–30 % |
+  | 20 | 20 | 28–50 % / 88–100 % | 0–2 % / 12–22 % |
+  | 24 | 19 | 22–42 % / 85–98 % | 0 % / 5–15 % |
+  | 36 | 17 | 15–32 % / 58–80 % | 0 % / 2 % |
 
-  Els robots juguen pitjor que una persona (un tria a l'atzar entre les
-  jugades que combinen; l'altre, la que fa més línies): per a una persona,
-  els percentatges són més alts.
+  Abans, amb la cadena fins a ×13, els dos robots passaven gairebé igual
+  (al grau 12, 70–93 % tots dos): ara, al mig de la corba, l'hàbil en passa
+  uns 9 de cada 10 i el de l'atzar, 6 o 7. Una persona, que veu les jugades
+  dobles en triar una fitxa, queda entre tots dos o per sobre.
 - Ajuda discreta: a partir de mitja partida, si vas per sota del 80 % del
   ritme necessari, les peces noves encaixen una mica més.
 - Repetir un nivell ja superat no canvia res, només el rècord.
@@ -269,25 +303,22 @@ Cap bloqueig en cap partida. Curiosament, el jugador que prioritza les línies
 visibles no fa més punts que el de l'atzar: les cascades, que no es veuen,
 pesen més.
 
-### Calibratge del multiplicador de cadena (simulació, desembre del 2026)
+### Calibratge dels taulers rics i les jugades dobles (desembre del 2026)
 
-Amb el multiplicador de Fibonacci i més daus després de les cadenes; 20
-moviments, 24 partides per valor, jugador que tria a l'atzar. Mitjana de
-punts en 20 moviments: 58.400 sense ajuda, 71.200 (5 %), 82.900 (10 %),
-139.400 (15 %); abans, 17.000–24.100.
+Quadrat de 9×9 de referència, 20 moviments, 60–80 partides per valor.
+Mitjana del jugador a l'atzar: 30.500 sense ajuda, 34.900 (5 %), 39.800
+(10 %), 43.000 (15 %); el que tria les dobles, uns 50.000 sense ajuda (un
+60 % més). Abans (cadena fins a ×13, també per línies): 58.400–139.400, i
+amb ajuda el de l'atzar fins i tot superava el «bo».
 
-| Objectiu | Ajuda | Passa | ★ | ★★ | ★★★ |
-|---|---|---|---|---|---|
-| 6.000 (grau 0) | 15 % | 24/24 | 9 | 3 | 12 |
-| 15.000 | 0 % | 23/24 | 14 | 5 | 4 |
-| 20.000 (≈ sostre) | 0 % | 21/24 | 14 | 3 | 4 |
-| 25.000 | 0 % | 18/24 | 12 | 1 | 5 |
+D'on surten els punts de cada moviment (sense ajuda): la jugada que es
+tria fa 940 punts a l'atzar i 1.840 triant les dobles (el 95 % de les
+jugades d'aquest jugador són dobles, el 43 % de les de l'atzar); la cadena,
+uns 650. Abans, la cadena en feia 3.100 (×13 i per línies) i ofegava la
+diferència.
 
-Abans del canvi, amb el sostre de 10.200 sense ajuda, el mateix jugador
-passava 35 de 40 nivells i gairebé mai no feia més d'una estrella. Ara les
-cadenes fan que la darrera jugada passi sovint de l'objectiu i les 2 o 3
-estrelles són a l'abast. Un augment de daus més gran (fins al 12–20 %)
-feia cadenes interminables (milions de punts) i es va descartar.
+Sense ajuda, percentils de punts en 20 moviments: atzar p10 16.500, mediana
+30.000, p90 42.500; hàbil p10 30.100, mediana 47.400, p90 70.600.
 
 ## Elements (generador v3)
 
@@ -361,9 +392,10 @@ trucat) o en l'últim recurs d'un tauler sense jugades.
   de cada fitxa, el de sota la neu i el glaç, la cara dels daus i 3 per
   bombeta), després del multiplicador de cadena.
 - Calibratge (quadrat, grau 12, 40 partides per jugador), amb les bombetes
-  en lloc dels daus: bombetes ×0,40 de punts (sense les cadenes dels daus es
-  fan molts menys punts), estrella ×0,97, totes dues ×0,55. Factors de
-  l'objectiu: bombeta 0,57 i estrella 1,05 (×0,60). El factor de Nadal es
+  en lloc dels daus i els taulers rics: bombetes ×0,45 de punts (sense els
+  daus que travessen es fan molts menys punts), estrella ×1,13, totes dues
+  ×0,54. Factors de l'objectiu: bombeta 0,5 i estrella 1,1 (×0,55; abans,
+  0,57 i 1,05). El factor de Nadal es
   multiplica fora del límit de 0,75–2,5 dels altres elements
   (`elementsFactor`).
 - **La nadala**: una melodia de piano pròpia (`nadala.ts`), en sol major i a
@@ -383,8 +415,8 @@ guarda la fitxa de sota (`under`). No es mouen ni cauen (fan de terra). Una
 combinació just al costat o un raig de fila o columna hi fan un cop: la neu
 es trenca amb un, el glaç amb dos (el primer l'esquerda); llavors la fitxa
 de sota queda al seu lloc i ja pot combinar. El martell i l'estrella les
-treuen senceres. Calibratge: neu ×0,94 i glaç ×0,82 de punts; factors 0,95
-i 0,85.
+treuen senceres. Calibratge (amb els taulers rics): neu ×0,95 i glaç ×0,92
+de punts; factors 0,95 i 0,95 (abans, glaç ×0,82 i factor 0,85).
 
 ### Elements al camí
 
@@ -440,23 +472,27 @@ que fa pampallugues, i quan esclata, tot el tauler s'il·lumina de daurat.
 
 ### Calibratge dels elements (desembre del 2026)
 
-Cada element sol, al quadrat del nivell 1 i al grau 12, 50 partides per
-jugador automàtic: la mediana de punts en vegades la del nivell sense
-elements (28.111). L'objectiu del nivell es multiplica per aquesta relació
-esmorteïda (relació^0,85, arrodonida a 0,05; `TARGET_EFFECT`), i el producte
+Cada element sol, al quadrat del nivell 1 i al grau 12, 30 partides per
+jugador automàtic (recalculat amb els taulers rics i les jugades dobles):
+la mediana de punts en vegades la del nivell sense elements (36.858; abans,
+amb 50 partides i la cadena fins a ×13, 28.111 i el mirall ×2,91). L'objectiu
+del nivell es multiplica per aquesta relació esmorteïda (relació^0,85,
+arrodonida a 0,05; entre 0,96 i 1,06, 1; `TARGET_EFFECT`), i el producte
 dels elements d'un nivell queda entre 0,75 i 2,5.
 
 | Element | Relació | Factor | | Element | Relació | Factor |
 |---|---|---|---|---|---|---|
-| mirall | 2,91 | 2,5 | | gerro | 1,30 | 1,25 |
-| comodí | 2,43 | 2,1 | | teranyina | 1,17 | 1,15 |
-| cinta | 1,74 | 1,6 | | número | 1,07 | 1,05 |
-| font | 1,57 | 1,45 | | llamp | 1,05 | 1,05 |
-| daurada | 1,56 | 1,45 | | bomba | 0,92 | 0,95 |
-| cofre | 1,38 | 1,3 | | clau | 0,93 | 0,95 |
-| clepsidra | 1,38 | 1,3 | | molsa | 0,91 | 0,9 |
-| trucat | 1,37 | 1,3 | | remolí | 0,89 | 0,9 |
-| ou | 1,36 | 1,3 | | la resta | 0,96–1,06 | 1 |
+| mirall | 2,26 | 2 | portal | 1,13 | 1,1 |
+| clepsidra | 1,77 | 1,6 | font | 1,11 | 1,1 |
+| comodí | 1,74 | 1,6 | cofre | 1,11 | 1,1 |
+| trucat | 1,47 | 1,4 | bruta | 1,08 | 1,05 |
+| daurada | 1,39 | 1,3 | cadena | 1,07 | 1,05 |
+| ou | 1,32 | 1,25 | gerro | 1,07 | 1,05 |
+| cinta | 1,31 | 1,25 | caixa2 | 0,95 | 0,95 |
+| fletxa | 1,26 | 1,2 | molsa | 0,95 | 0,95 |
+| llamp | 1,24 | 1,2 | pinzell | 0,95 | 0,95 |
+| número | 1,23 | 1,2 | caixa | 0,94 | 0,95 |
+| teranyina | 1,14 | 1,1 | la resta | 0,97–1,06 | 1 |
 
 ## Pantalla i pistes
 
