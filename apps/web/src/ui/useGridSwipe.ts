@@ -36,6 +36,14 @@ interface Options {
   onSwipe(from: GridPos, to: GridPos): void;
   /** Un toc (o un gest que no s'ha pogut lliscar). */
   onTap(pos: GridPos): void;
+  /**
+   * Mentre el dit llisca i encara no ha arribat a fer la jugada: la veïna cap
+   * on apunta (a partir d'un terç del recorregut), o null quan deixa
+   * d'apuntar-hi. Serveix per avançar què farà l'intercanvi.
+   */
+  onAim?(from: GridPos, to: GridPos | null): void;
+  /** El dit (o el ratolí) es posa sobre el tauler o se n'aixeca. */
+  onPress?(down: boolean): void;
   threshold?: number;
 }
 
@@ -48,14 +56,21 @@ interface Options {
  * `touch-action: none` perquè lliscar no faci córrer la pàgina. Les caselles
  * porten `data-fila` i `data-col`.
  */
-export function useGridSwipe({ canStart, canSwipe, onSwipe, onTap, threshold = SWIPE_PX }: Options) {
-  const latest = useRef({ canStart, canSwipe, onSwipe, onTap, threshold });
-  latest.current = { canStart, canSwipe, onSwipe, onTap, threshold };
-  const pointer = useRef<{ pos: GridPos; x: number; y: number; id: number; swiped: boolean } | null>(null);
+export function useGridSwipe({ canStart, canSwipe, onSwipe, onTap, onAim, onPress, threshold = SWIPE_PX }: Options) {
+  const latest = useRef({ canStart, canSwipe, onSwipe, onTap, onAim, onPress, threshold });
+  latest.current = { canStart, canSwipe, onSwipe, onTap, onAim, onPress, threshold };
+  const pointer = useRef<{ pos: GridPos; x: number; y: number; id: number; swiped: boolean; aim: GridPos | null } | null>(null);
 
-  const cancel = useCallback(() => {
+  /** S'acaba el gest: deixa d'apuntar i avisa que el dit ja no hi és. */
+  const release = useCallback(() => {
+    const p = pointer.current;
     pointer.current = null;
+    if (!p) return;
+    if (p.aim) latest.current.onAim?.(p.pos, null);
+    latest.current.onPress?.(false);
   }, []);
+
+  const cancel = useCallback(() => release(), [release]);
 
   const handlers = useMemo(
     () => ({
@@ -63,7 +78,8 @@ export function useGridSwipe({ canStart, canSwipe, onSwipe, onTap, threshold = S
         if (event.button !== 0 && event.pointerType === 'mouse') return;
         const pos = cellFromTarget(event.target);
         if (!pos || !latest.current.canStart(pos)) return;
-        pointer.current = { pos, x: event.clientX, y: event.clientY, id: event.pointerId, swiped: false };
+        pointer.current = { pos, x: event.clientX, y: event.clientY, id: event.pointerId, swiped: false, aim: null };
+        latest.current.onPress?.(true);
         try {
           (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
         } catch {
@@ -73,17 +89,31 @@ export function useGridSwipe({ canStart, canSwipe, onSwipe, onTap, threshold = S
       onPointerMove(event: React.PointerEvent) {
         const p = pointer.current;
         if (!p || p.swiped || p.id !== event.pointerId) return;
-        const { canSwipe: can, onSwipe: swipe, threshold: min } = latest.current;
+        const { canSwipe: can, onSwipe: swipe, onAim: aim, threshold: min } = latest.current;
         if (can && !can(p.pos)) return;
-        const to = swipeTarget(p.pos, event.clientX - p.x, event.clientY - p.y, min);
-        if (!to) return;
+        const dx = event.clientX - p.x;
+        const dy = event.clientY - p.y;
+        const to = swipeTarget(p.pos, dx, dy, min);
+        if (!to) {
+          // Encara no és una jugada: cap on apunta el dit.
+          const toward = swipeTarget(p.pos, dx, dy, min / 3);
+          if (aim && (toward?.row !== p.aim?.row || toward?.col !== p.aim?.col)) {
+            p.aim = toward;
+            aim(p.pos, toward);
+          }
+          return;
+        }
         p.swiped = true;
+        if (p.aim) {
+          p.aim = null;
+          aim?.(p.pos, null);
+        }
         swipe(p.pos, to);
       },
       onPointerUp(event: React.PointerEvent) {
         const p = pointer.current;
         if (!p || p.id !== event.pointerId) return;
-        pointer.current = null;
+        release();
         if (p.swiped) return;
         const { canSwipe: can, onSwipe: swipe, onTap: tap, threshold: min } = latest.current;
         // Si no hi ha hagut cap `pointermove` (un gest molt ràpid), es mira on s'ha aixecat el dit.
@@ -92,11 +122,14 @@ export function useGridSwipe({ canStart, canSwipe, onSwipe, onTap, threshold = S
         else tap(p.pos);
       },
       onPointerCancel() {
-        pointer.current = null;
+        release();
       },
     }),
-    [],
+    [release],
   );
 
-  return { handlers, cancel };
+  /** El dit és sobre el tauler (un gest a mig fer). */
+  const pressing = useCallback(() => pointer.current !== null, []);
+
+  return { handlers, cancel, pressing };
 }

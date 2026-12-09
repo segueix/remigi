@@ -12,6 +12,11 @@ import {
   RICH_DOUBLES,
   RICH_MOVES,
   lineMultiplier,
+  classifyMoves,
+  easyMove,
+  previewSwap,
+  SIMPLE_GOAL,
+  spreadOut,
   clearSet,
   dieChanceAfter,
   createBoard,
@@ -27,6 +32,8 @@ import {
   playMove,
   scoringMoves,
   starsFor,
+  STAR_FACTORS,
+  starThresholds,
   stepMultiplier,
   swapped,
   type Grid,
@@ -221,10 +228,71 @@ describe('taulers rics i jugades dobles', () => {
     const b = { row: 4, col: 2 };
     expect(comboLines(g, a, b)).toBe(2);
     const targets = comboTargets(g, a);
-    expect(targets).toContainEqual({ pos: b, lines: 2 });
+    expect(targets).toContainEqual({ pos: b, lines: 2, multiplier: lineMultiplier(2) });
     expect(moveStats(g).doubles).toBeGreaterThanOrEqual(1);
     // Al tauler quiet, cap veïna no hi combina.
     expect(comboTargets(quietGrid(), a)).toEqual([]);
+  });
+
+  it('classifica les jugades: senzilles (fitxes normals), especials (daus) i dobles', () => {
+    const g = doubleGrid();
+    const k = classifyMoves(g);
+    const a = { row: 4, col: 3 };
+    const b = { row: 4, col: 2 };
+    const has = (list: [typeof a, typeof a][]) => list.some(([x, y]) => (x.row === a.row && x.col === a.col && y.row === b.row && y.col === b.col) || (x.row === b.row && x.col === b.col && y.row === a.row && y.col === a.col));
+    expect(has(k.simple)).toBe(true);
+    expect(has(k.doubles)).toBe(true);
+    expect(k.simple.length + k.special.length).toBe(k.all.length);
+    // Amb un dau, la jugada ja no és senzilla.
+    const withDie = doubleGrid();
+    withDie[5]![3] = d(5);
+    const kd = classifyMoves(withDie);
+    expect(kd.simple.some(([x, y]) => [x, y].some((p) => p.row === 5 && p.col === 3))).toBe(false);
+  });
+
+  it('la pista automàtica tria una jugada senzilla d’una sola línia abans que una de doble', () => {
+    const g = doubleGrid();
+    // Un trio senzill a la fila 1, lluny de la doble.
+    g[1]![0] = t('red', 2);
+    g[1]![1] = t('blue', 2);
+    g[1]![2] = t('orange', 5);
+    g[0]![2] = t('black', 2);
+    const move = easyMove(g)!;
+    expect(move).not.toBeNull();
+    const k = classifyMoves(g);
+    expect(k.simple).toContainEqual(move);
+    expect(k.doubles).not.toContainEqual(move);
+    expect(easyMove(quietGrid())).toBeNull();
+  });
+
+  it('la previsualització d’un intercanvi dona el motiu i el multiplicador del primer pas, el mateix que el motor', () => {
+    const g = doubleGrid();
+    const a = { row: 4, col: 3 };
+    const b = { row: 4, col: 2 };
+    const p = previewSwap(g, a, b)!;
+    expect(p.lines).toBe(2);
+    expect(p.multiplier).toBe(lineMultiplier(2));
+    const first = playMove(g, a, b, createRng(1), { help: 0 }).steps[0]!;
+    expect(first.multiplier).toBe(p.multiplier);
+    expect(new Set(p.matched.map((q) => `${q.row},${q.col}`))).toEqual(new Set(first.matched.map((q) => `${q.row},${q.col}`)));
+    // Un intercanvi que no combina no es previsualitza.
+    expect(previewSwap(quietGrid(), a, b)).toBeNull();
+  });
+
+  it('dues jugades són a zones diferents si estan a 3 caselles o més', () => {
+    const p = (row: number, col: number) => ({ row, col });
+    expect(spreadOut([[p(0, 0), p(0, 1)], [p(0, 2), p(0, 3)]])).toBe(false);
+    expect(spreadOut([[p(0, 0), p(0, 1)], [p(3, 0), p(3, 1)]])).toBe(true);
+  });
+
+  it('el tauler de l’inici, de l’1 al 3, té com a mínim 2 jugades senzilles en zones diferents', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const rng = createRng(seed);
+      const g = enrichBoard(createBoard(rng, { numbers: 3 }), rng, { numbers: 3 });
+      const st = moveStats(g);
+      expect(st.simple).toBeGreaterThanOrEqual(SIMPLE_GOAL);
+      expect(st.spread).toBe(true);
+    }
   });
 
   it('el tauler de l’inici té com a mínim 8 jugades i 2 dobles, sense combinacions fetes', () => {
@@ -279,14 +347,16 @@ describe('dificultat adaptativa', () => {
     expect(levelParams(p.step, p.fails).moves).toBe(20);
   });
 
-  it('les estrelles marquen quant puja el grau; el ritme de les darreres partides el corregeix', () => {
+  it('les estrelles marquen poc quant puja el grau; la tendència de les darreres partides pesa més', () => {
     const base = { ...START_PROGRESS, step: 10 };
-    expect(afterLevel(base, true, 0, 1, 1).step).toBeCloseTo(10.6);
-    expect(afterLevel(base, true, 0, 1, 2).step).toBeCloseTo(11);
-    expect(afterLevel(base, true, 0, 1, 3).step).toBeCloseTo(11.4);
+    expect(afterLevel(base, true, 0, 1, 1).step).toBeCloseTo(10.5);
+    expect(afterLevel(base, true, 0, 1, 2).step).toBeCloseTo(10.6);
+    // Una partida excepcional no fa saltar el nivell següent.
+    expect(afterLevel(base, true, 0, 1, 3).step).toBeCloseTo(10.7);
     expect(afterLevel(base, false, 0).step).toBeCloseTo(8.6);
-    // Guanyant-ho gairebé tot, cada victòria puja més; perdent sovint, cada derrota baixa més.
-    expect(afterLevel({ ...base, recent: [2, 2, 3, 1] }, true, 0, 1, 2).step).toBeCloseTo(11.4);
+    // Guanyant-ho gairebé tot, cada victòria puja més (segons les estrelles de mitjana); perdent sovint, cada derrota baixa més.
+    expect(afterLevel({ ...base, recent: [2, 2, 3, 1] }, true, 0, 1, 2).step).toBeCloseTo(10.6 + 0.15 * 2);
+    expect(afterLevel({ ...base, recent: [3, 3, 3, 3] }, true, 0, 1, 3).step).toBeCloseTo(10.7 + 0.45);
     expect(afterLevel({ ...base, recent: [0, 1, 0, 0] }, false, 0).step).toBeCloseTo(8.2);
     // Només es recorden les cinc darreres.
     expect(afterLevel({ ...base, recent: [1, 1, 1, 1, 1] }, false, 0).recent).toEqual([1, 1, 1, 1, 0]);
@@ -351,11 +421,15 @@ describe('dificultat adaptativa', () => {
 });
 
 describe('resultats i desat', () => {
-  it('estrelles: 1 a l’objectiu, 2 a 1,5 vegades, 3 al doble', () => {
-    expect(starsFor(900, 1000)).toBe(0);
+  it('estrelles: 1 a l’objectiu, 2 al 125 %, 3 al 160 % (`STAR_FACTORS`)', () => {
+    expect(STAR_FACTORS).toEqual([1, 1.25, 1.6]);
+    expect(starThresholds(1000)).toEqual([1000, 1250, 1600]);
+    expect(starsFor(999, 1000)).toBe(0);
     expect(starsFor(1000, 1000)).toBe(1);
-    expect(starsFor(1500, 1000)).toBe(2);
-    expect(starsFor(2000, 1000)).toBe(3);
+    expect(starsFor(1249, 1000)).toBe(1);
+    expect(starsFor(1250, 1000)).toBe(2);
+    expect(starsFor(1599, 1000)).toBe(2);
+    expect(starsFor(1600, 1000)).toBe(3);
   });
 
   it('una partida desada es torna a llegir; el que no és vàlid es descarta', () => {

@@ -23,6 +23,7 @@ import {
   nextRandom,
   playMove,
   scoringMoves,
+  STAR_FACTORS,
   swapped,
   type Cells,
   type Grid,
@@ -112,7 +113,7 @@ export function firstMoveReport(shape: Shape, target: number, help: number, star
     min = Math.min(min, moves.length);
     const [a, b] = moves[Math.floor(nextRandom(pick) * moves.length)]!;
     const r = playMove(grid, a, b, rng, { help, mask: shape.mask, numbers: shape.numbers });
-    if (r.points >= target * 2) three++;
+    if (r.points >= target * STAR_FACTORS[2]) three++;
   }
   return { starts, meanMoves: total / starts, minMoves: min, threeStarsFirst: (three / starts) * 100 };
 }
@@ -157,7 +158,7 @@ export function gameReport(shape: Shape, player: Player, target: number, help: n
     }
     scores.push(score);
     if (score >= target) wins++;
-    if (score >= target * 2) three++;
+    if (score >= target * STAR_FACTORS[2]) three++;
   }
   return {
     games,

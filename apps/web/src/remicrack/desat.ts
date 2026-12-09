@@ -326,6 +326,8 @@ export interface SavedGame {
   version?: number;
   /** Les caselles especials (daurades, brutes, miralls…). Les partides d'abans dels elements no en tenen. */
   cells?: Cells;
+  /** La partida a l'historial local (`historial.ts`), per continuar-la en reprendre. */
+  historyId?: string;
 }
 
 /** Les dades de la partida que es mostren al voltant del tauler. */
@@ -446,7 +448,30 @@ export function parseGame(raw: unknown): SavedGame | null {
     ...(typeof g.name === 'string' && g.name.length <= 40 ? { name: g.name } : {}),
     ...(isCount(g.version) ? { version: g.version } : {}),
     ...(g.cells !== undefined ? { cells } : {}),
+    ...(typeof g.historyId === 'string' && g.historyId.length <= 40 ? { historyId: g.historyId } : {}),
   };
+}
+
+/* ---------- Pista automàtica ---------- */
+
+const AUTO_HINT_KEY = 'remigi:remicrack:pista-auto';
+
+/** La pista automàtica (una fitxa que batega si fa estona que no es troba cap jugada): activada si no s'ha desactivat. */
+export function readAutoHint(): boolean {
+  try {
+    return localStorage.getItem(AUTO_HINT_KEY) !== 'no';
+  } catch {
+    return true;
+  }
+}
+
+export function saveAutoHint(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem(AUTO_HINT_KEY);
+    else localStorage.setItem(AUTO_HINT_KEY, 'no');
+  } catch {
+    // Res.
+  }
 }
 
 export function loadGame(): SavedGame | null {
@@ -470,7 +495,7 @@ export function saveGame(game: SavedGame): void {
 /** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, estrelles, dies, ajudes, elements vistos, partida i so). */
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY]) localStorage.removeItem(key);
   } catch {
     // Res.
   }

@@ -24,13 +24,22 @@ export const BASE_MOVES = 20;
 export const EXTRA_MOVES = 3;
 
 /**
- * Quant puja el grau en guanyar, segons les estrelles (★, ★★, ★★★): un nivell
- * passat just puja poc; un de passat de sobres, més. Perdre'l el baixa.
+ * Quant puja el grau en guanyar, segons les estrelles (★, ★★, ★★★). Des del
+ * desembre del 2026 les estrelles són més fàcils (`STAR_FACTORS`) i una
+ * partida excepcional no fa saltar el nivell següent: entre ★ i ★★★ hi ha
+ * poca diferència (abans, 0,6, 1 i 1,4). Pesa més la tendència
+ * (`TREND_STEP`). Perdre'l el baixa.
  */
-export const STEP_UP = [0, 0.6, 1, 1.4] as const;
+export const STEP_UP = [0, 0.5, 0.6, 0.7] as const;
 export const STEP_DOWN = 1.4;
-/** El ritme de les darreres partides corregeix el grau: si guanyes gairebé sempre, puja més; si perds sovint, baixa més. */
+/** Si perds sovint, cada derrota baixa una mica més. */
 export const RHYTHM_STEP = 0.4;
+/**
+ * La tendència: si de les darreres partides n'has guanyat més del 85 %, cada
+ * victòria puja una mica més, segons les estrelles de mitjana d'aquelles
+ * victòries (per estrella, 0,15: de 0,15 a 0,45).
+ */
+export const TREND_STEP = 0.15;
 /** Quantes partides recorda el ritme i el percentatge de victòries que es busca (el 75–80 %). */
 export const RECENT = 5;
 export const WIN_RATE_HIGH = 0.85;
@@ -170,10 +179,12 @@ export const START_PROGRESS: Progress = { step: 0, fails: 0, level: 1, best: 0, 
  * Després d'un nivell, la dificultat s'adapta perquè el jugador guanyi al
  * voltant del 75–80 % de les vegades i sempre tingui ganes de fer el següent:
  *
- * - Guanyar puja el grau segons les estrelles (+0,6, +1 o +1,4); perdre el
- *   baixa (−1,4).
- * - El ritme de les darreres cinc partides ho corregeix: si n'has guanyat més
- *   del 85 %, cada victòria puja 0,4 més; si menys del 60 %, cada derrota
+ * - Guanyar puja el grau segons les estrelles (+0,5, +0,6 o +0,7); perdre el
+ *   baixa (−1,4). Amb el sistema en equilibri, es guanya un 70–75 % de les
+ *   vegades.
+ * - La tendència de les darreres cinc partides pesa més que un resultat
+ *   aïllat: si n'has guanyat més del 85 %, cada victòria puja de 0,15 a 0,45
+ *   més (segons les estrelles de mitjana); si menys del 60 %, cada derrota
  *   baixa 0,4 més.
  * - Repetir un nivell ja superat no canvia res, només el rècord.
  */
@@ -186,7 +197,9 @@ export function afterLevel(progress: Progress, won: boolean, score: number, play
   const rate = recent.filter((s) => s > 0).length / recent.length;
   const full = recent.length >= 4;
   if (passed) {
-    const up = STEP_UP[Math.min(3, stars)] + (full && rate > WIN_RATE_HIGH ? RHYTHM_STEP : 0);
+    const wins = recent.filter((s) => s > 0);
+    const meanStars = wins.reduce((sum, s) => sum + s, 0) / Math.max(1, wins.length);
+    const up = STEP_UP[Math.min(3, stars)] + (full && rate > WIN_RATE_HIGH ? TREND_STEP * meanStars : 0);
     return { step: progress.step + up, fails: 0, level: progress.level + 1, best, recent };
   }
   const down = STEP_DOWN + (full && rate < WIN_RATE_LOW ? RHYTHM_STEP : 0);

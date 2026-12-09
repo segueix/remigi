@@ -4939,6 +4939,32 @@ taulers rics; `elements.test.ts`: cap bloqueig) i `e2e/remicrack.spec.ts` (veïn
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`calibrat.test.ts`, `nadal.test.ts`), `npm run recalibra`
 i `e2e/remicrack.spec.ts`.
 
+### RemiCrack: fluïdesa, comprensió i satisfacció (pista automàtica, estrelles, jugades senzilles, historial) ✅ Feta (2026-12-09)
+
+- [x] Pista automàtica discreta: als 10 s de decisió activa sense jugar, una fitxa d'una jugada fàcil (`easyMove`)
+      batega suaument; 6 s després, també la direcció. El temps només corre amb el tauler quiet i a punt, sense res
+      obert, amb l'app visible i sense el dit al tauler (que també l'amaga). Es reinicia a cada jugada, no en triar
+      fitxes. No gasta pistes ni moviments ni treu estrelles; es desactiva a «Com es juga» › Configuració.
+- [x] Estrelles al 100/125/160 % de l'objectiu (abans 100/150/200), centralitzades a `STAR_FACTORS` i
+      `starThresholds` (motor, barra, textos, finestra del nivell, pantalla final, calibratge i simulacions). Les
+      estrelles guanyades es conserven; l'objectiu no canvia. `RULES_VERSION` a l'historial.
+- [x] Jugades classificades (`classifyMoves`: senzilles, especials, dobles). El generador vol 2 jugades senzilles a zones
+      diferents a l'inici i després de cada jugada (només peces noves no vistes), amb els límits d'intents i el
+      recompte quan no hi arriba (`generatorStats`).
+- [x] Previsualització: amb una fitxa triada, en assenyalar una veïna (lliscar a poc a poc, ratolí o prémer-la), les
+      fitxes que combinaran directament i «Doble! ×N» amb el multiplicador real (`previewSwap`); l'insígnia «×N» de
+      les veïnes, també real. Les cascades no es mostren.
+- [x] Dificultat més estable: ★ +0,5, ★★ +0,6, ★★★ +0,7 i, amb el 85 % de victòries recents, +0,15 per la mitjana
+      d'estrelles (`TREND_STEP`). Es mantenen l'ajuda després de perdre i les dents de serra.
+- [x] Historial local de 50 partides (`historial.ts`, JSON versionat, mai enviat) amb tot el que cal per reconstruir
+      cada tauler; descàrrega i esborrat a Configuració › Diagnòstic. Analitzador: `tools/analitza-historial.ts`.
+- [x] Validació abans/després amb les mateixes llavors (`docs/REMICRACK.md` › «Historial de partides i validació»).
+      Pendent: validar-ho amb partides reals (els robots no representen la dificultat humana).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`: estrelles, jugades senzilles,
+previsualització, pista fàcil, dificultat; `historial.test.ts`), `npm run build` i `e2e/remicrack.spec.ts` («pista
+automàtica, previsualització del destí i historial de partides»).
+
 ### RemiCrack: objectius més assolibles amb l'1–3 ✅ Feta (2026-12-09)
 
 - [x] L'objectiu va del 50 % al 90 % de la mitjana del jugador a l'atzar (abans, fins al 115 %): amb l'1–3 costava
