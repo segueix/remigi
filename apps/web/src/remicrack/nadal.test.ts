@@ -123,7 +123,7 @@ describe('l’estrella de Nadal', () => {
     expect(result.grid.flat().some((p) => p?.kind === 'estrella')).toBe(false);
   });
 
-  it('les fitxes que esborra valen ×25, tot sumat, a més dels punts de la jugada', () => {
+  it('les fitxes que esborra valen ×50, tot sumat, a més dels punts de la jugada', () => {
     const g = quietGrid();
     g[0]![0] = t('red', 3);
     g[0]![1] = t('blue', 3);

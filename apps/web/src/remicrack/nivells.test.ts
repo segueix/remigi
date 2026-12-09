@@ -75,7 +75,7 @@ describe('generació de nivells', () => {
     expect(first.family).toBe('quadrat');
     expect(maskSize(first.mask)).toBe(BOARD);
     expect(countActive(first.mask)).toBe(64);
-    expect(first.numbers).toBe(5);
+    expect(first.numbers).toBe(4);
     expect(Array.from({ length: 18 }, (_, i) => levelLayout(i + 1).family)).toEqual(SHAPE_ORDER);
     // La fila i la columna de més de la graella del motor no s'usen mai.
     for (let level = 1; level <= 60; level++) expect(maskSize(levelLayout(level).mask), `nivell ${level}`).toBe(BOARD);
@@ -84,7 +84,7 @@ describe('generació de nivells', () => {
   it('el nivell 10 és «El pont»: dues ales unides per dues files centrals completes', () => {
     const pont = levelLayout(10);
     expect(pont.name).toBe('El pont');
-    expect(pont.numbers).toBe(4);
+    expect(pont.numbers).toBe(3);
     expect(maskToRows(pont.mask)).toEqual([
       '111001110',
       '111001110',
@@ -220,10 +220,10 @@ describe('formes i regles', () => {
 });
 
 describe('rang de números', () => {
-  it('cada família té el seu rang (de l’1 al 4 o al 5) i s’aplica a les fitxes i als daus, inicials i que entren', () => {
-    expect(new Set(Object.values(FAMILY_NUMBERS))).toEqual(new Set([4, 5]));
+  it('cada família té el seu rang (de l’1 al 3 o al 4) i s’aplica a les fitxes i als daus, inicials i que entren', () => {
+    expect(new Set(Object.values(FAMILY_NUMBERS))).toEqual(new Set([3, 4]));
     const layout = levelLayout(10);
-    expect(layout.numbers).toBe(4);
+    expect(layout.numbers).toBe(3);
     const rng = createRng(77);
     let g = createLevelBoard(layout, rng).grid;
     const check = (grid: Grid) => {
@@ -280,11 +280,11 @@ describe('desat i represa', () => {
         expect(back.grid).toEqual(result.grid);
         expect(back.rng).toEqual(probe);
         expect(sameMask(back.mask, layout.mask)).toBe(true);
-        expect(back.numbers).toBe(4);
+        expect(back.numbers).toBe(3);
         expect(back.level).toBe(10);
         // Continuar des del desat dona el mateix que continuar sense tancar l'app.
         const [c, e] = scoringMoves(back.grid, back.mask)[0]!;
-        const live = playMove(result.grid, c, e, { ...probe }, { help: 0.1, mask: layout.mask, numbers: 4 });
+        const live = playMove(result.grid, c, e, { ...probe }, { help: 0.1, mask: layout.mask, numbers: layout.numbers });
         const resumed = playMove(back.grid, c, e, back.rng, { help: 0.1, mask: back.mask, numbers: back.numbers });
         expect(resumed.grid).toEqual(live.grid);
         expect(resumed.points).toBe(live.points);

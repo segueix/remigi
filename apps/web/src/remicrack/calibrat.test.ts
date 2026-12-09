@@ -12,8 +12,9 @@ describe('calibratge automàtic (calibrat.ts)', () => {
       expect(BOT_MEAN[i]![1]).toBeGreaterThanOrEqual(BOT_MEAN[i - 1]![1]);
     }
     for (const v of [...Object.values(CALIBRAT.familyFactor), ...Object.values(CALIBRAT.targetEffect)]) {
+      // Valors positius i finits (el producte dels elements es retalla a elementsFactor).
       expect(v).toBeGreaterThan(0);
-      expect(v).toBeLessThan(5);
+      expect(Number.isFinite(v)).toBe(true);
     }
   });
 

@@ -83,8 +83,8 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   await expect(entrada.locator('.rcn-forma')).toBeVisible();
   await expect(entrada).toContainText(/Objectiu[\s\S]*[\d.]+ punts/);
   await expect(entrada).toContainText(/Moviments[\s\S]*20/);
-  // El quadrat va de l’1 al 5 (cap forma no arriba al 6).
-  await expect(entrada).toContainText('Fitxes de l’1 al 5');
+  // El quadrat va de l’1 al 4 (les formes estretes, de l’1 al 3).
+  await expect(entrada).toContainText('Fitxes de l’1 al 4');
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
 
   const cells = page.locator('.remicrack-cel');
@@ -284,7 +284,7 @@ test('«El pont» (nivell 10): la forma té buits, les caselles actives i la mat
   await obre(page);
   const entrada = page.locator('.rc-capa-entrada');
   await expect(entrada.getByRole('heading', { name: 'Nivell 10 · El pont' })).toBeVisible();
-  await expect(entrada).toContainText('Fitxes de l’1 al 4');
+  await expect(entrada).toContainText('Fitxes de l’1 al 3');
   // El mapa real és visible al darrere; el tauler només es munta en jugar.
   await expect(page.locator('.rc-mapa-terra').first()).toBeAttached();
   await expect(page.locator('.remicrack-cel')).toHaveCount(0);
@@ -296,7 +296,7 @@ test('«El pont» (nivell 10): la forma té buits, les caselles actives i la mat
   await expect(page.locator('.rc-slot')).toHaveCount(52);
   const desat = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:partida')!));
   expect(desat.mask[0]).toBe('111001110');
-  expect(desat.numbers).toBe(4);
+  expect(desat.numbers).toBe(3);
   // Reintentar: la mateixa silueta.
   await page.reload();
   await obre(page);

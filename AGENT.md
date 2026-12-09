@@ -4929,7 +4929,7 @@ taulers rics; `elements.test.ts`: cap bloqueig) i `e2e/remicrack.spec.ts` (veïn
 
 - [x] Les fitxes de les jugades que combinen brillen una mica més (+3–7 % de llum, respiració de 6 s; quieta en
       mode lleuger).
-- [x] L'estrella de Nadal suma ×25 el valor de les fitxes que esborra (abans ×5: uns 900 punts, ara uns 4.500), amb
+- [x] L'estrella de Nadal suma ×50 el valor de les fitxes que esborra (abans ×5: uns 900 punts, ara uns 8.000), amb
       un rètol daurat i gran «★ +N · Estrella de Nadal».
 - [x] Recalibratge automàtic: `tools/recalibra-remicrack.ts` (`npm run recalibra`) mesura amb els jugadors
       automàtics `botMean`, `familyFactor` i `targetEffect` i els escriu a `apps/web/src/remicrack/calibrat.ts` (i
@@ -4938,3 +4938,23 @@ taulers rics; `elements.test.ts`: cap bloqueig) i `e2e/remicrack.spec.ts` (veïn
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`calibrat.test.ts`, `nadal.test.ts`), `npm run recalibra`
 i `e2e/remicrack.spec.ts`.
+
+### RemiCrack: més opcions (menys números i més jugades després de cada moviment) ✅ Feta (2026-12-09)
+
+- [x] Rangs de números: les formes amples, de l'1 al 4 (abans 1–5); les estretes, de l'1 al 3 (abans 1–4).
+- [x] Després de cada jugada, com a mínim 7 jugades i 2 dobles (abans 4 i una): es tornen a sortejar fins a 40 vegades
+      les peces que acaben d'entrar. Després de cada moviment queden unes 13 jugades (abans 9,1) i el 73–75 % de les
+      vegades s'arriba al mínim.
+- [x] Recalibrat amb `npm run recalibra` i comprovada la corba (`RC_PART=corba`).
+- [x] No es canvien les regles del trio i l'escala (com al rummy): una escala de colors barrejats triplicava les
+      jugades i tornava a fer pesar la sort.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`nivells.test.ts`: rangs 3 i 4) i `e2e/remicrack.spec.ts`
+(«Fitxes de l’1 al 4» al quadrat i «de l’1 al 3» al pont).
+
+**Problemes trobats**
+- [2026-12-09] El recalibratge va trobar que la clepsidra feia partides gairebé infinites (×14,5 de punts): amb els
+  rangs nous s'esborren moltes més peces i cada clepsidra dona 2 moviments. Ara n'hi ha com a molt una al tauler i
+  entren al 0,2 % (abans 0,6 %): ×1,7, com abans.
+- [2026-12-09] Dues proves depenien dels números calibrats; ara comproven la regla. El workflow de recalibratge passa
+  el typecheck i les proves abans de desar res a main.

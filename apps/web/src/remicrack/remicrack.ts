@@ -354,10 +354,10 @@ export const POINTS = {
   /** Dos daus junts: la suma de les cares per aquest valor. */
   diceSum: 20,
   /**
-   * L'estrella de Nadal: la suma dels valors de les fitxes que esborra, per aquest valor (uns 4.000–5.000
-   * punts amb el tauler ple: es nota. Abans, ×5: uns 900, gairebé res al costat de l'objectiu).
+   * L'estrella de Nadal: la suma dels valors de les fitxes que esborra, per aquest valor (uns 8.000 punts
+   * amb el tauler ple, de l'1 al 4: es nota. Abans, ×5: uns 900, gairebé res al costat de l'objectiu).
    */
-  starValue: 25,
+  starValue: 50,
   /** Cada moviment que sobra en passar el nivell. */
   spareMove: 100,
   /** Cada rajola bruta que es neteja. */
@@ -917,6 +917,11 @@ export function elementPiece(kind: SpawnKind, rng: Rng, numbers: number): Piece 
  * una veïna ja posada (el mateix número d'un altre color, o el número del
  * costat del mateix color), cosa que fa més fàcil combinar.
  */
+/** Hi ha alguna clepsidra al tauler? */
+function hasHourglass(grid: Grid): boolean {
+  return grid.some((row) => row.some((p) => p?.kind === 'tile' && p.special === 'clepsidra'));
+}
+
 export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece {
   const numbers = spawn.numbers ?? MAX_NUMBER;
   if (nextRandom(rng) < (spawn.dieChance ?? DIE_CHANCE)) {
@@ -929,7 +934,9 @@ export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece 
       let acc = 0;
       for (const [kind, chance] of Object.entries(spawn.extras) as [SpawnKind, number][]) {
         acc += chance;
-        if (r < acc) return elementPiece(kind, rng, numbers);
+        // Una sola clepsidra al tauler alhora: amb moltes, la partida guanyava més moviments dels que gastava.
+        if (r < acc && !(kind === 'clepsidra' && hasHourglass(grid))) return elementPiece(kind, rng, numbers);
+        if (r < acc) break;
       }
     }
   }
@@ -1636,15 +1643,15 @@ export function createBoard(rng: Rng, minMovesOrOptions: number | BoardOptions =
 /**
  * Com de ric ha de ser un tauler: a l'inici d'un nivell, com a mínim 8
  * jugades i 2 de dobles (dues combinacions d'un cop); després de cada
- * jugada, com a mínim 4 i una de doble. Així sempre hi ha unes quantes
- * combinacions per triar i val la pena buscar la que en fa més.
+ * jugada, com a mínim 7 i 2 de dobles (abans, 4 i una). Així sempre hi ha
+ * unes quantes combinacions per triar i val la pena buscar la que en fa més.
  */
 export const RICH_MOVES = 8;
 export const RICH_DOUBLES = 2;
-export const LIVE_MOVES = 4;
-export const LIVE_DOUBLES = 1;
+export const LIVE_MOVES = 7;
+export const LIVE_DOUBLES = 2;
 /** Quantes vegades, com a molt, es tornen a sortejar les peces noves d'una jugada. */
-const FRESH_TRIES = 20;
+const FRESH_TRIES = 40;
 
 const richScore = (st: { moves: number; doubles: number }, minMoves: number, minDoubles: number) =>
   Math.min(st.doubles, minDoubles) * 100 + Math.min(st.moves, minMoves);
