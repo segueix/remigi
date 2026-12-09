@@ -9997,26 +9997,65 @@ button.amb-icona {
   border-radius: 0.3rem;
 }
 
-/* El bucle: la fitxa cau (0-35 %), el trio s'encén (35-55 %), desapareix (55-70 %) i torna a començar. */
+/*
+ * El bucle (6 s): el 5 negre cau sobre el 2 taronja (0-18 %); el dit hi arriba (20-28 %), el prem i l'arrossega
+ * cap avall: el 5 baixa i el 2 puja (32-46 %); el dit se'n va; el trio s'encén (50-64 %) i desapareix (64-74 %);
+ * el 2 torna a caure (74-82 %) i tot torna a començar.
+ */
+.tretigis-mini-graella {
+  --mini-pas: calc(var(--mini) + 3px);
+  --mini-marge: 5px;
+  position: relative;
+}
+
 .tretigis-mini-fitxa.cau {
-  animation: tretigis-mini-cau 3.6s ease-in infinite;
+  animation: tretigis-mini-cau 6s ease-in-out infinite;
 }
 
 .tretigis-mini-fitxa.trio {
-  animation: tretigis-mini-trio 3.6s ease-in-out infinite;
+  animation: tretigis-mini-trio 6s ease-in-out infinite;
 }
 
 .tretigis-mini-fitxa.trio.cau {
   animation:
-    tretigis-mini-cau 3.6s ease-in infinite,
-    tretigis-mini-trio 3.6s ease-in-out infinite;
+    tretigis-mini-cau 6s ease-in-out infinite,
+    tretigis-mini-trio 6s ease-in-out infinite;
+}
+
+.tretigis-mini-fitxa.puja {
+  animation: tretigis-mini-puja 6s ease-in-out infinite;
 }
 
 @keyframes tretigis-mini-cau {
   0% {
-    translate: 0 calc(-3 * (var(--mini) + 3px));
+    translate: 0 calc(-2 * var(--mini-pas));
+    animation-timing-function: ease-in;
   }
-  35%,
+  18%,
+  32% {
+    translate: 0 0;
+  }
+  46%,
+  94% {
+    translate: 0 var(--mini-pas);
+  }
+  95%,
+  100% {
+    translate: 0 calc(-2 * var(--mini-pas));
+  }
+}
+
+@keyframes tretigis-mini-puja {
+  0%,
+  32% {
+    translate: 0 0;
+  }
+  46%,
+  74% {
+    translate: 0 calc(-1 * var(--mini-pas));
+    animation-timing-function: ease-in;
+  }
+  82%,
   100% {
     translate: 0 0;
   }
@@ -10024,22 +10063,22 @@ button.amb-icona {
 
 @keyframes tretigis-mini-trio {
   0%,
-  35% {
+  48% {
     scale: 1;
     opacity: 1;
     filter: none;
   }
-  45% {
+  56% {
     scale: 1.14;
     filter: brightness(1.5) drop-shadow(0 0 6px #ffd84d);
   }
-  55% {
+  64% {
     scale: 1.1;
     opacity: 1;
     filter: brightness(1.5) drop-shadow(0 0 6px #ffd84d);
   }
-  70%,
-  92% {
+  74%,
+  95% {
     scale: 0.2;
     opacity: 0;
   }
@@ -10049,11 +10088,69 @@ button.amb-icona {
   }
 }
 
+/* El dit: la punta, sobre el 5 negre (columna 3, fila 3 de la graella). */
+.tretigis-mini-dit {
+  position: absolute;
+  z-index: 2;
+  width: calc(var(--mini) * 1.5);
+  height: calc(var(--mini) * 1.8);
+  left: calc(var(--mini-marge) + 2 * var(--mini-pas) + var(--mini) / 2 - var(--mini) * 1.5 * 0.4);
+  top: calc(var(--mini-marge) + 2 * var(--mini-pas) + var(--mini) / 2 - var(--mini) * 1.8 * 0.06);
+  pointer-events: none;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+  transform-origin: 40% 6%;
+  opacity: 0;
+  animation: tretigis-mini-dit 6s ease-in-out infinite;
+}
+
+@keyframes tretigis-mini-dit {
+  0%,
+  18% {
+    opacity: 0;
+    translate: calc(var(--mini) * 0.7) calc(var(--mini) * 0.9);
+    scale: 1;
+  }
+  27% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+  31% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 0.9;
+  }
+  46% {
+    opacity: 1;
+    translate: 0 var(--mini-pas);
+    scale: 0.9;
+  }
+  50% {
+    opacity: 1;
+    translate: 0 var(--mini-pas);
+    scale: 1;
+  }
+  58%,
+  100% {
+    opacity: 0;
+    translate: calc(var(--mini) * 0.7) calc(var(--mini-pas) + var(--mini) * 0.9);
+    scale: 1;
+  }
+}
+
+/* Amb «reduir el moviment»: tot quiet, amb el dit damunt del 5 negre que es pot moure. */
 @media (prefers-reduced-motion: reduce) {
   .tretigis-mini-fitxa.cau,
   .tretigis-mini-fitxa.trio,
-  .tretigis-mini-fitxa.trio.cau {
+  .tretigis-mini-fitxa.trio.cau,
+  .tretigis-mini-fitxa.puja {
     animation: none;
+  }
+
+  .tretigis-mini-dit {
+    animation: none;
+    opacity: 0.9;
   }
 }
 
@@ -10075,6 +10172,8 @@ button.amb-icona {
   }
   .tretigis-mini-graella {
     --mini: 1.3rem;
+    --mini-pas: calc(var(--mini) + 2px);
+    --mini-marge: 3px;
     gap: 2px;
     padding: 3px;
   }

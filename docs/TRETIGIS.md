@@ -4,6 +4,20 @@ Joc a banda (sense rivals) amb les fitxes del Remigi. S'obre des del bàner
 **Tretigis** de la part de baix de l'inici, sota les maneres de jugar, que
 mostra el teu rècord i porta també a la classificació.
 
+Al bàner hi ha una graella en miniatura animada (`HomeScreen.tsx`,
+`.tretigis-mini`), que es repeteix cada 6 segons:
+
+1. Un 5 negre cau sobre un 2 taronja.
+2. Un dit translúcid amb la vora blanca (`.tretigis-mini-dit`, el mateix dibuix
+   del gest de la primera partida) el prem i l'arrossega cap avall: les dues
+   fitxes s'intercanvien.
+3. El 5 negre fa un trio amb el 5 vermell i el 5 blau, que s'encén i
+   desapareix.
+4. El 2 torna a caure.
+
+Així es veu que les fitxes es poden moure. Amb «reduir el moviment», tot queda
+quiet i el dit es veu damunt del 5 negre.
+
 ## Com es juga
 
 - Les fitxes cauen d'una en una per una graella de **6 columnes × 10 files**.

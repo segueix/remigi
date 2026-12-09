@@ -89,15 +89,17 @@ interface Props {
 
 /** Les fitxes en ventall del faristol de l'inici: un grup de tres 13, com al Rummikub. */
 /**
- * La graella en miniatura del bàner del Tretigis: tres files de baix a dalt
- * (null, casella buida). El 5 negre cau a la casella buida de baix i fa un
- * trio amb el 5 vermell i el 5 blau, que desapareixen (en bucle).
+ * La graella en miniatura del bàner del Tretigis: tres files de dalt a baix
+ * (null, casella buida). El 5 negre cau sobre el 2 taronja; un dit translúcid
+ * l'arrossega cap avall (s'intercanvien) i fa un trio amb el 5 vermell i el 5
+ * blau, que desapareixen; el 2 torna a caure (en bucle). Així es veu que les
+ * fitxes es poden moure.
  */
-type MiniCell = { color: TileColor; value: number; trio?: boolean } | null;
+type MiniCell = { color: TileColor; value: number; trio?: boolean; puja?: boolean } | null;
 const MINI_GRAELLA: MiniCell[][] = [
   [null, null, null, { color: 'red', value: 4 }],
   [{ color: 'orange', value: 3 }, null, null, { color: 'blue', value: 6 }],
-  [{ color: 'red', value: 5, trio: true }, { color: 'blue', value: 5, trio: true }, null, { color: 'orange', value: 2 }],
+  [{ color: 'red', value: 5, trio: true }, { color: 'blue', value: 5, trio: true }, { color: 'orange', value: 2, puja: true }, { color: 'orange', value: 6 }],
 ];
 
 const VENTALL: Tile[] = (['red', 'blue', 'orange'] as const).map((color) => ({
@@ -515,7 +517,7 @@ export function HomeScreen({
                   cell ? (
                     <span
                       key={`${r}-${c}`}
-                      className={`tile tile-${cell.color} tretigis-mini-fitxa${cell.trio ? ' trio' : ''}`}
+                      className={`tile tile-${cell.color} tretigis-mini-fitxa${cell.trio ? ' trio' : ''}${cell.puja ? ' puja' : ''}`}
                       style={{ gridRow: r + 2, gridColumn: c + 1 }}
                     >
                       {cell.value}
@@ -523,9 +525,20 @@ export function HomeScreen({
                   ) : null,
                 ),
               )}
-              <span className="tile tile-black tretigis-mini-fitxa trio cau" style={{ gridRow: 4, gridColumn: 3 }}>
+              <span className="tile tile-black tretigis-mini-fitxa trio cau" style={{ gridRow: 3, gridColumn: 3 }}>
                 5
               </span>
+              {/* El dit: translúcid i amb la vora blanca, com el gest de la primera partida (`TretigisGest`). */}
+              <svg className="tretigis-mini-dit" viewBox="-40 -12 100 120">
+                <path
+                  d="M-8 39V3a8 8 0 0 1 16 0v34l7-7a8 8 0 0 1 12 3 8 8 0 0 1 13 5 8 8 0 0 1 13 7v17c0 12-6 22-15 29v12H-5V91c-9-8-15-19-22-32l-7-13c-5-10 5-17 12-10l14 14z"
+                  fill="rgba(255,255,255,.3)"
+                  stroke="white"
+                  strokeWidth="5"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              </svg>
             </span>
           </span>
           <button type="button" className="tretigis-banner-cta" onClick={onTretigis} aria-label="Tretigis">

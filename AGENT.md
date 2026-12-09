@@ -5118,3 +5118,11 @@ automàtica, previsualització del destí i historial de partides»).
       «✓» si una cadena llarga el compleix d'una jugada (tauler a l'atzar).
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` i `e2e/remicrack.spec.ts`.
+
+### Tretigis: el dit del bàner ✅ Feta (2026-12-09)
+
+- [x] A la graella en miniatura del bàner de l'inici, un dit translúcid amb la vora blanca arrossega el 5 negre
+      que acaba de caure i l'intercanvia amb el 2 de sota per fer el trio, perquè es vegi que les fitxes es poden moure
+      (`.tretigis-mini-dit`, bucle de 6 s; quiet amb «reduir el moviment»).
+
+**Criteris d'acceptació**: `npm run typecheck` i `e2e/tretigis.spec.ts`.
