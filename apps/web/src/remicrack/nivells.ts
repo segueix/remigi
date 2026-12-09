@@ -50,8 +50,9 @@ const shapeVersion = (version: number) => Math.min(version, 2);
 /** La mida de les formes: 8×8. */
 export const BOARD = 8;
 
-/** Nivells per capítol (la paleta del fons i les deu posicions de la capçalera). */
-export const CHAPTER_LENGTH = 10;
+/** Nivells per capítol: 15, tres dies (`capitols.ts`). */
+export { CHAPTER_LENGTH } from './capitols';
+import { CHAPTER_LENGTH } from './capitols';
 
 /** Les 18 formes, en l'ordre dels nivells 1–18 (`#`, casella activa). */
 const SHAPES = {
@@ -304,7 +305,7 @@ export function createLevelBoard(layout: Layout, rng: Rng): { grid: Grid; cells:
 
 /* ---------- Capítols ---------- */
 
-/** El nom del capítol: el del tema del seu fons (`fons.ts`), que canvia cada 10 nivells. */
+/** El nom del capítol: el títol (`capitols.ts`), el mateix al camí i a la partida. */
 export function chapterName(chapter: number): string {
   return themeName(chapter);
 }

@@ -3,9 +3,11 @@ import type { TileColor } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
 import { BackIcon, GiftIcon, MusicIcon, SpeakerIcon } from '../components/icons';
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
-import { ELEMENTS, debutsAt, type ElementId } from '../remicrack/elements';
+import { ELEMENTS, debutsAt, seasonInfo, seasonOf, type ElementId } from '../remicrack/elements';
 import { ElementSample } from './RemiCrackPeces';
 import { RemiCrackInstal } from './RemiCrackInstal';
+import { RemiCrackSol } from './RemiCrackSol';
+import { lightHours } from '../remicrack/sol';
 import { RemiCrackComparteix } from './RemiCrackComparteix';
 import { CofreArt } from './RemiCrackCofre';
 import { CHEST_NAMES, chestReached, chestsBetween, type Chest } from '../remicrack/cofres';
@@ -344,7 +346,8 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
   }, [celebrate, reach]);
 
   const christmas = isChristmas(clock);
-  const light = lightAt(clock.getHours() + clock.getMinutes() / 60);
+  // La llum segueix el sol de cada dia de l'any: l'alba quan surt, la nit (i els llums) quan es pon.
+  const light = lightAt(lightHours(clock));
 
   // L'escala: al mòbil es veu la franja del mig; a l'ordinador, més terra als costats.
   const cw = Math.min(width, 1400);
@@ -485,17 +488,24 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
               dangerouslySetInnerHTML={{ __html: `<defs>${glowDefs(m.chapter)}</defs><g class="rc-mapa-llums">${m.lights}</g>${ropes[i]}` }}
             />
           ))}
-          {/* Els rètols de capítol i de terra nova. */}
+          {/* Els rètols de capítol: el títol i, als de la història del Remi, la seva frase. */}
           {chapters.map((m) => {
             const lv = (m.chapter - 1) * CHAPTER_LENGTH + 1;
             const p = nodePos(lv);
             // El del capítol 1, a sota de l'arc de la sortida (que és on hi hauria el rètol).
-            const left = m.chapter === 1 ? px(MID) - 75 * Math.min(scale, 1.2) : p.x > MID ? px(p.x) - 150 * Math.min(scale, 1.2) : px(p.x) + 50 * Math.min(scale, 1.2);
+            // Al costat del nivell on hi ha més lloc; a l'esquerra, el rètol s'hi arrima per la seva vora dreta.
+            const gap = 50 * Math.min(scale, 1.2);
+            const roomLeft = px(p.x) - gap;
+            const roomRight = cw - px(p.x) - gap;
+            const toLeft = m.chapter !== 1 && roomLeft > roomRight;
+            const left = m.chapter === 1 ? px(MID) - 75 * Math.min(scale, 1.2) : toLeft ? roomLeft : px(p.x) + gap;
+            const room = m.chapter === 1 ? cw - left - 8 : (toLeft ? roomLeft : roomRight) - 8;
             const at = m.chapter === 1 ? py(ARC_BASE) + 14 : py(p.y) + 18;
             return (
-              <div key={`t${m.chapter}`} className={m.newLand || m.chapter === 1 ? 'rc-mapa-retol rc-terra-nova' : 'rc-mapa-retol'} style={{ left, top: at }}>
+              <div key={`t${m.chapter}`} className={['rc-mapa-retol rc-terra-nova', m.land.tale && 'rc-historia', toLeft && 'rc-retol-esquerra'].filter(Boolean).join(' ')} style={{ left, top: at, maxWidth: Math.max(130, room) }}>
                 <small>Capítol {m.chapter}</small>
-                {(m.newLand || m.chapter === 1) && <strong>{m.land.name}</strong>}
+                <strong>{m.land.name}</strong>
+                {m.land.tale && <em>{m.land.tale}</em>}
               </div>
             );
           })}
@@ -666,6 +676,8 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
             </p>
           </div>
         </div>
+        {/* La corba del sol: on és el sol (o la lluna) ara. */}
+        <RemiCrackSol clock={clock} />
         <div className="rc-mapa-dreta">
           <RemiCrackLogo />
           <div className="rc-mapa-dreta-botons">
@@ -704,7 +716,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
       <footer className="rc-mapa-peu">
         <p className="rc-mapa-on">
           Capítol {here} · {chapterMap(here, christmas).land.name}
-          {christmas ? ' · Nadal' : ''}
+          {seasonOf(clock) ? ` · ${seasonInfo(seasonOf(clock)!).tagline}` : ''}
         </p>
         {waiting ? (
           <button type="button" className="rc-boto-gran rc-mapa-juga rc-mapa-espera" disabled>

@@ -1,26 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTER_LEVELS, MOMENT_ORDER, THEME_ORDER, luminance, momentOf, sceneFor, themeName, themeOf } from './fons';
+import { CHAPTER_LEVELS, MOMENT_ORDER, luminance, momentOf, sceneFor, themeName, themeOf } from './fons';
+import { titleOf } from './capitols';
 import { chapterName } from './nivells';
 
 describe('fons: un tema per capítol i una escena per nivell', () => {
-  it('els 10 nivells d’un capítol comparteixen tema; el nivell 11 en canvia', () => {
-    for (let level = 1; level <= 10; level++) expect(sceneFor(level).theme).toBe('paisatge');
-    expect(sceneFor(11).theme).toBe('mar');
+  it('els 15 nivells d’un capítol comparteixen tema, el del títol', () => {
+    for (let level = 1; level <= 15; level++) expect(sceneFor(level).theme).toBe('paisatge');
     expect(sceneFor(1).moment).toBe('mati');
-    expect(sceneFor(20).theme).toBe('mar');
-    expect(sceneFor(21).theme).toBe('bosc');
-  });
-
-  it('els 10 primers capítols fan els 10 temes; després, voltes remenades, mai el mateix tema dos capítols seguits', () => {
-    expect(Array.from({ length: 10 }, (_, k) => themeOf(k + 1))).toEqual([...THEME_ORDER]);
-    for (let chapter = 2; chapter <= 300; chapter++) expect(themeOf(chapter), `capítol ${chapter}`).not.toBe(themeOf(chapter - 1));
-    for (let round = 1; round < 20; round++) {
-      const themes = Array.from({ length: 10 }, (_, k) => themeOf(round * 10 + k + 1));
-      expect(new Set(themes).size).toBe(10);
-    }
-    // Les voltes no són sempre iguals.
-    const orders = new Set(Array.from({ length: 10 }, (_, r) => Array.from({ length: 10 }, (_, k) => themeOf(r * 10 + k + 1)).join()));
-    expect(orders.size).toBeGreaterThan(5);
+    // El capítol 3 (nivells 31–45) és «El bosc de les escales»; el 4, «El poble dels trios»; el 9, «La nit dels estels».
+    expect(sceneFor(31).theme).toBe('bosc');
+    expect(sceneFor(46).theme).toBe('ciutat');
+    expect(themeOf(9)).toBe('espai');
+    for (let chapter = 1; chapter <= 600; chapter++) expect(titleOf(chapter).themes, `capítol ${chapter}`).toContain(themeOf(chapter));
   });
 
   it('dins d’un capítol, cada nivell té un moment del dia diferent (els 10) i una escena diferent', () => {
@@ -49,8 +40,10 @@ describe('fons: un tema per capítol i una escena per nivell', () => {
     }
   });
 
-  it('el nom del capítol és el del tema', () => {
+  it('el nom del capítol és el títol, el mateix al camí i a la partida', () => {
     expect(chapterName(1)).toBe(themeName(1));
-    expect(chapterName(2)).toBe('Mar i illes');
+    expect(chapterName(1)).toBe('La capsa del Remi');
+    expect(chapterName(2)).toBe('La riera dels comodins');
+    expect(chapterName(10)).toBe('La gran partida del Remigi');
   });
 });

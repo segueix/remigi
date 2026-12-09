@@ -121,6 +121,81 @@ function Bulb() {
   );
 }
 
+/**
+ * La llufa dels Innocents: un ninot de paper retallat, del color de la fitxa, amb l'agulla d'enganxar a dalt.
+ * També és la llufa que vola cap a les fitxes que penja (`RemiCrackScreen`).
+ */
+export function LlufaArt({ className = 'rc-llufa-svg' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      {/* L'agulla de cap, travessada a dalt. */}
+      <path d="M6.5 3.2 17.8 1.6" stroke="#94a3b8" strokeWidth="0.9" strokeLinecap="round" />
+      <circle cx="6.3" cy="3.25" r="1.25" fill="#fbbf24" stroke="#92400e" strokeWidth="0.4" />
+      {/* El ninot: cap, braços oberts, cos i cames, amb la vora retallada en zig-zag. */}
+      <g className="rc-llufa-ninot">
+        <circle cx="12" cy="6.4" r="3" />
+        <path d="M12 9.2c-1.4 0-2.4.6-2.9 1.4L4 9.4l-.6 1.2.6.6-.5.8 1 .5L9 13.4v3.2l-2.6 5 .7.5.5-.6.7.6 2.8-4.7h1.8l2.8 4.7.7-.6.5.6.7-.5-2.6-5v-3.2l5-1.4 1-.5-.5-.8.6-.6-.6-1.2-5.1 1.2c-.5-.8-1.5-1.4-2.9-1.4Z" />
+      </g>
+      {/* La cara, rient (és una broma). */}
+      <circle cx="10.9" cy="6" r="0.45" fill="#fff" />
+      <circle cx="13.1" cy="6" r="0.45" fill="#fff" />
+      <path d="M10.6 7.4c.8.9 2 .9 2.8 0" stroke="#fff" strokeWidth="0.55" fill="none" strokeLinecap="round" />
+      {/* Els botons del vestit. */}
+      <circle cx="12" cy="11.6" r="0.5" fill="#fff" opacity="0.85" />
+      <circle cx="12" cy="13.6" r="0.5" fill="#fff" opacity="0.85" />
+    </svg>
+  );
+}
+
+/**
+ * El tortell de Reis vist de dalt: la rosca daurada amb sucre, fruita confitada (cirera, meló, taronja) i la
+ * corona de paper daurat. També és el dibuix gran quan esclata (`RemiCrackScreen`).
+ */
+export function TortellArt() {
+  return (
+    <>
+      <defs>
+        <radialGradient id="rc-tortell-massa" cx="0.4" cy="0.35" r="0.75">
+          <stop offset="0" stopColor="#f6c47a" />
+          <stop offset="0.55" stopColor="#d98f3a" />
+          <stop offset="1" stopColor="#9a5418" />
+        </radialGradient>
+        <linearGradient id="rc-tortell-or" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff7c2" />
+          <stop offset="0.5" stopColor="#facc15" />
+          <stop offset="1" stopColor="#d97706" />
+        </linearGradient>
+      </defs>
+      {/* La rosca: un anell gruixut amb el forat al mig. */}
+      <circle cx="12" cy="13" r="6.6" fill="none" stroke="#7c3f12" strokeWidth="6.4" />
+      <circle cx="12" cy="13" r="6.6" fill="none" stroke="url(#rc-tortell-massa)" strokeWidth="5.4" />
+      <circle cx="12" cy="13" r="6.9" fill="none" stroke="#fde9c4" strokeOpacity="0.55" strokeWidth="1" strokeDasharray="1.2 2.2" />
+      {/* La fruita confitada. */}
+      <ellipse cx="6.6" cy="10.6" rx="1.5" ry="1" fill="#e11d48" stroke="#9f1239" strokeWidth="0.4" transform="rotate(-30 6.6 10.6)" />
+      <ellipse cx="17.6" cy="11" rx="1.6" ry="0.95" fill="#22c55e" stroke="#15803d" strokeWidth="0.4" transform="rotate(35 17.6 11)" />
+      <ellipse cx="15.6" cy="18.4" rx="1.5" ry="1" fill="#f97316" stroke="#c2410c" strokeWidth="0.4" transform="rotate(-20 15.6 18.4)" />
+      <ellipse cx="8" cy="18" rx="1.4" ry="0.95" fill="#e11d48" stroke="#9f1239" strokeWidth="0.4" transform="rotate(25 8 18)" />
+      <circle cx="12" cy="19.9" r="0.9" fill="#22c55e" stroke="#15803d" strokeWidth="0.35" />
+      {/* El sucre. */}
+      {[
+        [9.4, 8.2],
+        [14.4, 8],
+        [5.8, 14.2],
+        [18.3, 14.6],
+        [10.4, 19.6],
+        [13.9, 20],
+      ].map(([x, y]) => (
+        <circle key={`${x},${y}`} cx={x} cy={y} r="0.45" fill="#fff" />
+      ))}
+      {/* La corona de paper daurat, a dalt. */}
+      <path d="M8.2 7.4 8.7 2.6 10.5 4.9 12 1.6 13.5 4.9 15.3 2.6 15.8 7.4Z" fill="url(#rc-tortell-or)" stroke="#92400e" strokeWidth="0.7" strokeLinejoin="round" />
+      <circle cx="12" cy="5.6" r="0.8" fill="#e11d48" />
+      <circle cx="9.8" cy="6.2" r="0.55" fill="#2563eb" />
+      <circle cx="14.2" cy="6.2" r="0.55" fill="#16a34a" />
+    </>
+  );
+}
+
 /** Les peces que no són fitxes ni daus: dibuixades amb SVG, en el mateix estil. */
 function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { kind: 'die' }> }) {
   const hp = piece.hp ?? 1;
@@ -189,6 +264,7 @@ function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { ki
         {hp < 2 && <path d="M12 12 8 7.5M12 12l5-3M12 12l-1.5 6M12 12l6.5 3.5M12 12 5 14.5" stroke="#1e3a8a" strokeOpacity="0.55" strokeWidth="1" />}
       </>
     ),
+    tortell: <TortellArt />,
     estrella: (
       <>
         <path
@@ -251,7 +327,8 @@ export const PieceView = memo(function PieceView({ piece }: { piece: Piece }) {
     );
   const wild = piece.special === 'comodi';
   const bulb = piece.special === 'bombeta';
-  const helper = piece.special && !['comodi', 'camaleo', 'compte', 'bombeta'].includes(piece.special);
+  const llufa = piece.special === 'llufa';
+  const helper = piece.special && !['comodi', 'camaleo', 'compte', 'bombeta', 'llufa'].includes(piece.special);
   const cls = [
     'rc-fitxa',
     wild ? 'rc-comodi' : `rc-${piece.color}`,
@@ -263,7 +340,7 @@ export const PieceView = memo(function PieceView({ piece }: { piece: Piece }) {
     .join(' ');
   return (
     <span className={cls}>
-      {bulb ? <Bulb /> : <span className="rc-num">{wild ? '✦' : piece.value}</span>}
+      {bulb ? <Bulb /> : llufa ? <LlufaArt /> : <span className="rc-num">{wild ? '✦' : piece.value}</span>}
       {!wild && <ColorShape color={piece.color} />}
       {piece.special && <SpecialMark special={piece.special} />}
       {piece.special === 'compte' && <span className="rc-compte">{piece.count}</span>}
@@ -296,6 +373,7 @@ const OBSTACLE_NAMES = {
   clau: 'Clau',
   cadenat: 'Cadenat',
   estrella: 'Estrella de Nadal',
+  tortell: 'Tortell de Reis',
   neu: 'Neu',
   glac: 'Glaç',
 } as const;
@@ -313,6 +391,7 @@ const SPECIAL_NAMES: Record<Special, string> = {
   camaleo: 'camaleó',
   compte: 'compte enrere',
   bombeta: 'bombeta',
+  llufa: 'llufa',
 };
 
 export const ELEMENT_CELL_NAMES: Record<Cell['kind'], string> = {
@@ -334,6 +413,7 @@ export function label(piece: Piece | null, cell?: Cell | null): string {
   if (piece.hidden) return `Fitxa tapada${where}`;
   if (piece.special === 'comodi') return `Comodí${where}`;
   if (piece.special === 'bombeta') return `Bombeta ${COLOR_NAMES[piece.color]}${piece.guard ? `, ${piece.guard}` : ''}${where}`;
+  if (piece.special === 'llufa') return `Llufa ${COLOR_NAMES[piece.color]}${piece.guard ? `, ${piece.guard}` : ''}${where}`;
   const extra = [piece.special && SPECIAL_NAMES[piece.special], piece.special === 'compte' && `${piece.count}`, piece.guard].filter(Boolean);
   return `${piece.value} ${COLOR_NAMES[piece.color]}${extra.length ? `, ${extra.join(', ')}` : ''}${where}`;
 }
@@ -374,6 +454,8 @@ const SAMPLE: Record<ElementId, { piece?: Piece; cell?: Cell['kind'] }> = {
   glac: { piece: { id: 's', kind: 'glac', hp: 2 } },
   bombeta: { piece: { id: 's', kind: 'tile', color: 'red', value: 1, special: 'bombeta' } },
   estrella: { piece: { id: 's', kind: 'estrella' } },
+  llufa: { piece: { id: 's', kind: 'tile', color: 'red', value: 1, special: 'llufa' } },
+  tortell: { piece: { id: 's', kind: 'tortell' } },
 };
 
 export function ElementSample({ id, big }: { id: ElementId; big?: boolean }) {
@@ -386,13 +468,13 @@ export function ElementSample({ id, big }: { id: ElementId; big?: boolean }) {
   );
 }
 
-/** Les quatre bombetes, una de cada color (a la presentació). */
-function Bulbs() {
+/** Les quatre bombetes (o les quatre llufes), una de cada color (a la presentació). */
+function Bulbs({ special = 'bombeta' }: { special?: 'bombeta' | 'llufa' }) {
   return (
     <span className="rc-mostra-fila" aria-hidden="true">
       {(['red', 'blue', 'orange', 'black'] as const).map((color) => (
         <span key={color} className="rc-mostra">
-          <PieceView piece={{ id: color, kind: 'tile', color, value: 1, special: 'bombeta' }} />
+          <PieceView piece={{ id: color, kind: 'tile', color, value: 1, special }} />
         </span>
       ))}
     </span>
@@ -443,7 +525,7 @@ export function ElementCard({ id, isNew }: { id: ElementId; isNew?: boolean }) {
   return (
     <article className={`rc-presentacio rc-grup-${info.group}`} aria-label={info.name}>
       <div className="rc-presentacio-cap">
-        {id === 'bombeta' ? <Bulbs /> : <ElementSample id={id} big />}
+        {id === 'bombeta' || id === 'llufa' ? <Bulbs special={id} /> : <ElementSample id={id} big />}
         <div>
           <span className="rc-grup">{isNew ? `${GROUP_NAMES[info.group]} · Nou!` : GROUP_NAMES[info.group]}</span>
           <h3>{info.name}</h3>

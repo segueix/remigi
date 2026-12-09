@@ -212,6 +212,13 @@ export const sfx = {
     hiss({ dur: 0.6, from: 1600, to: 90, filter: 'lowpass', gain: 0.42, at: at + 0.1 });
     tone({ freq: 110, to: 40, dur: 0.5, gain: 0.32, at: at + 0.1 });
   },
+  /** Una llufa que s'enganxa: el paper que es despenja amb un fregadís, i la tonada de burla (sol-mi-la-sol-mi). */
+  llufa(at: number) {
+    hiss({ dur: 0.18, from: 2600, to: 5200, filter: 'bandpass', gain: 0.16, at });
+    hiss({ dur: 0.12, from: 4800, to: 2400, filter: 'bandpass', gain: 0.1, at: at + 0.16 });
+    arp([783.99, 659.25, 880, 783.99, 659.25], { step: 0.11, dur: 0.16, gain: 0.07, type: 'triangle', at: at + 0.12 });
+    tone({ freq: 196, to: 98, dur: 0.25, gain: 0.12, at: at + 0.05 });
+  },
   /** La creu (escala i trio que es creuen). */
   cross(at: number) {
     for (const [i, f] of [523.25, 659.25, 783.99, 1046.5].entries()) tone({ freq: f, dur: 0.5, gain: 0.1, type: 'triangle', at: at + i * 0.03 });
@@ -431,6 +438,20 @@ export const ELEMENT_SFX: Record<ElementEvent, (at: number) => void> = {
     tone({ freq: 98, to: 40, dur: 0.9, gain: 0.35, at: at + 0.1 });
     arp([783.99, 987.77, 1174.66, 1567.98, 1975.53, 2349.32], { step: 0.07, dur: 0.4, gain: 0.08, at: at + 0.2 });
     chord([392, 493.88, 587.33, 783.99], { dur: 1.4, gain: 0.05, at: at + 0.5 });
+  },
+  // Gener.
+  llufa: (at) => {
+    // Paper que es retalla: dues tisorades.
+    for (let i = 0; i < 2; i++) hiss({ dur: 0.05, from: 5000, filter: 'highpass', gain: 0.12, at: at + i * 0.09 });
+  },
+  tortell: (at) => {
+    // Una fanfàrria de Reis (trompetes en sol major), el tauler que esclata i l'acord que s'obre.
+    arp([392, 493.88, 587.33, 783.99], { step: 0.11, dur: 0.22, gain: 0.09, type: 'square', at });
+    tone({ freq: 783.99, dur: 0.5, gain: 0.08, type: 'square', at: at + 0.46 });
+    hiss({ dur: 1.1, from: 1500, to: 60, filter: 'lowpass', gain: 0.45, at: at + 0.3 });
+    tone({ freq: 98, to: 40, dur: 0.9, gain: 0.35, at: at + 0.3 });
+    for (let i = 0; i < 8; i++) hiss({ dur: 0.04, from: 6500 + (i % 3) * 1000, filter: 'highpass', gain: 0.08, at: at + 0.5 + i * 0.06 });
+    chord([392, 493.88, 587.33, 783.99], { dur: 1.4, gain: 0.05, at: at + 0.7 });
   },
   neu: (at) => {
     // Neu que s'esmicola: un fregadís suau i tou.

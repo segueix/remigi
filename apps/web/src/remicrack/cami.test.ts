@@ -1,25 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { LAND_ORDER, chapterBounds, chapterMap, chapterRope, isChristmas, landIndexOf, landOf, lightAt, nodePos } from './cami';
+import { chapterBounds, chapterMap, chapterRope, isChristmas, landOf, lightAt, nodePos } from './cami';
 import { levelTiles, tileColor } from '../screens/RemiCrackMapa';
 
 describe('el camí dels nivells', () => {
-  it('canvia de terra cada 30 nivells (tres capítols)', () => {
-    expect([1, 2, 3, 4, 6, 7].map(landIndexOf)).toEqual([0, 0, 0, 1, 1, 2]);
-    expect(LAND_ORDER.map((_, i) => landOf(i).ground)).toEqual([...LAND_ORDER]);
-  });
-
-  it('després de les set terres, les combina sense repetir mai la d\'abans', () => {
-    for (let i = 1; i < 80; i++) {
-      expect(landOf(i).ground).not.toBe(landOf(i - 1).ground);
-      expect(landOf(i).props.length).toBeGreaterThan(0);
-    }
-    expect(landOf(LAND_ORDER.length).props).toHaveLength(2);
+  it('cada capítol (15 nivells) porta la terra i la decoració del seu títol', () => {
+    expect(landOf(1)).toMatchObject({ ground: 'prat', kit: 'capsa', name: 'La capsa del Remi' });
+    expect(landOf(3)).toMatchObject({ ground: 'bosc', kit: 'escales' });
+    for (let c = 1; c < 400; c++) expect(landOf(c).props.length).toBeGreaterThan(0);
   });
 
   it('els nivells pugen i cada capítol els conté', () => {
     expect(nodePos(2).y).toBeLessThan(nodePos(1).y);
     const { top, bottom } = chapterBounds(1);
-    for (let l = 1; l <= 10; l++) {
+    for (let l = 1; l <= 15; l++) {
       const { y } = nodePos(l);
       expect(y).toBeGreaterThan(top);
       expect(y).toBeLessThan(bottom);
@@ -32,8 +25,14 @@ describe('el camí dels nivells', () => {
     expect(chapterMap(5, false)).toBe(a);
     expect(chapterRope(5, 44, false)).toBe(chapterRope(5, 44, false));
     expect(chapterMap(5, true).ground).not.toBe(a.ground);
-    expect(chapterMap(4, false).newLand).toBe(true);
-    expect(chapterMap(5, false).newLand).toBe(false);
+    expect(chapterMap(2, false).newLand).toBe(true);
+    expect(chapterMap(1, false).newLand).toBe(false);
+    // La decoració de la història: la capsa del joc (lila) al capítol 1, les escales de fusta al 3.
+    expect(chapterMap(1, false).ground).toContain('#7c3aed');
+    expect(chapterMap(3, false).ground).toContain('#8a5a2b');
+    // Una terra de vinyes del mode automàtic es dibuixa.
+    const vinya = Array.from({ length: 200 }, (_, k) => k + 11).find((c) => landOf(c).ground === 'vinya')!;
+    expect(chapterMap(vinya, false).ground).toMatch(/#5a9a3a|#4a8a30|#c2741f|#a8501c/);
   });
 
   it('és Nadal tot el desembre', () => {

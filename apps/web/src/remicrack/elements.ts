@@ -1,6 +1,7 @@
 /**
  * Els 30 elements de RemiCrack (obstacles, peces que ajuden, caselles
- * especials i objectius), els de Nadal (bombetes i estrella) i la neu i el
+ * especials i objectius), els de temporada (per Nadal, bombetes i estrella; al
+ * gener, llufes dels Innocents i el tortell de Reis) i la neu i el
  * glaç, que tapen una part del tauler en alguns nivells (`levelCover`). Regles a `docs/REMICRACK.md`.
  *
  * - **Com apareixen**: el nivell 4 n'introdueix el primer i, a partir d'allà,
@@ -31,6 +32,7 @@ import {
   type Mask,
   type Pos,
   type Rng,
+  type BulbKind,
   type SpawnKind,
   type TilePiece,
   coverPiece,
@@ -69,10 +71,12 @@ export type ElementId =
   | 'cofre'
   | 'bombeta'
   | 'estrella'
+  | 'llufa'
+  | 'tortell'
   | 'neu'
   | 'glac';
 
-export type ElementGroup = 'obstacle' | 'ajuda' | 'casella' | 'objectiu' | 'nadal';
+export type ElementGroup = 'obstacle' | 'ajuda' | 'casella' | 'objectiu' | 'nadal' | 'gener';
 
 export const GROUP_NAMES: Record<ElementGroup, string> = {
   obstacle: 'Obstacle',
@@ -80,6 +84,7 @@ export const GROUP_NAMES: Record<ElementGroup, string> = {
   casella: 'Casella',
   objectiu: 'Objectiu',
   nadal: 'Nadal',
+  gener: 'Gener',
 };
 
 export interface ElementInfo {
@@ -302,6 +307,18 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
     how: 'Si un raig de fila o columna hi passa per sobre, esclata tot el tauler i cada fitxa suma 50 vegades el seu número: uns 8.000 punts. No combina.',
     tip: 'Prepara un trio o una escala a la seva fila o columna: és la jugada més gran del nivell.',
   },
+  llufa: {
+    name: 'Llufa dels Innocents', group: 'gener', start: [3, 4], spawn: { llufa: 0.02 },
+    text: 'Una llufa de paper retallat, com les que es pengen d’amagat a l’esquena pels Innocents: vermella, blava, groga o negra. Al gener, surten en lloc dels daus.',
+    how: 'Fa de qualsevol fitxa del seu color: de qualsevol número, però només d’aquell color. Quan s’esborra, s’enganxa a totes les fitxes del seu color de la seva fila i la seva columna, que se’n van amb ella: 75 punts més per cada una. Les llufes penjades fan el mateix, en cadena.',
+    tip: 'Esborra-la en una fila o una columna plena del seu color: com més fitxes penja, més punts.',
+  },
+  tortell: {
+    name: 'Tortell de Reis', group: 'gener', start: [1, 1],
+    text: 'El tortell dels Reis d’Orient, amb fruita confitada i la corona. Només n’hi ha un a tota la partida.',
+    how: 'Si un raig de fila o columna hi passa per sobre, es fa gran, esclata tot el tauler i cada fitxa suma 50 vegades el seu número: uns 8.000 punts. I després, la sorpresa: els tres Reis hi deixen tres comodins. No combina.',
+    tip: 'Prepara un trio o una escala a la seva fila o columna: la sorpresa del tortell és la jugada més gran del nivell.',
+  },
 };
 
 /**
@@ -418,32 +435,93 @@ export function spawnExtras(ids: readonly ElementId[]): Partial<Record<SpawnKind
 }
 
 /**
+ * Els de gener fan el mateix que els de Nadal: fins que el recalibratge
+ * automàtic els mesuri (`calibrat.ts`), prenen el factor del seu bessó.
+ */
+const TWIN: Partial<Record<ElementId, ElementId>> = { llufa: 'bombeta', tortell: 'estrella' };
+
+/**
  * L'objectiu de punts, en vegades el del nivell sense elements: els obstacles
  * fan fer menys punts i les peces que ajuden, més. Es mesura sol amb els
  * jugadors automàtics cada vegada que canvia el motor del joc (`calibrat.ts`,
  * `tools/recalibra-remicrack.ts`); un element nou, fins que es recalibra, 1.
  */
 export const TARGET_EFFECT: Record<ElementId, number> = Object.fromEntries(
-  (Object.keys(ELEMENTS) as ElementId[]).map((id) => [id, CALIBRAT.targetEffect[id] ?? 1]),
+  (Object.keys(ELEMENTS) as ElementId[]).map((id) => [id, CALIBRAT.targetEffect[id] ?? CALIBRAT.targetEffect[TWIN[id] ?? id] ?? 1]),
 ) as Record<ElementId, number>;
 
-/** El factor de l'objectiu: el dels elements del nivell (entre 0,75 i 2,5) i, a sobre, el dels de Nadal. */
+/** El factor de l'objectiu: el dels elements del nivell (entre 0,75 i 2,5) i, a sobre, el dels de temporada. */
 export function elementsFactor(ids: readonly ElementId[]): number {
-  const season = ids.filter((id) => CHRISTMAS_ELEMENTS.includes(id));
-  const f = ids.filter((id) => !CHRISTMAS_ELEMENTS.includes(id)).reduce((acc, id) => acc * TARGET_EFFECT[id], 1);
+  const season = ids.filter(isSeasonElement);
+  const f = ids.filter((id) => !isSeasonElement(id)).reduce((acc, id) => acc * TARGET_EFFECT[id], 1);
   return Math.min(2.5, Math.max(0.75, f)) * season.reduce((acc, id) => acc * TARGET_EFFECT[id], 1);
 }
 
-/* ---------- Nadal ---------- */
+/* ---------- Temporades: el calendari d'elements per mes ---------- */
 
+/**
+ * La base dels elements de cada mes, que es torna a fer servir cada any. Cada
+ * temporada té dos elements principals (a més dels de cada nivell):
+ * - el **gran** (`star`): un de sol a dalt del tauler, que un raig desperta i
+ *   fa esclatar tot el tauler (l'estrella de Nadal, el tortell de Reis);
+ * - el **comú** (`bulb`): surt en lloc dels daus, d'un dels quatre colors, i fa
+ *   de qualsevol número del seu color (la bombeta, la llufa).
+ * Per afegir un mes: el seu `SeasonId`, els dos elements a `ELEMENTS` (grup amb
+ * el nom de la temporada), el dibuix, el so, i una entrada aquí. Els mesos sense
+ * entrada no en porten cap.
+ */
+export type SeasonId = 'nadal' | 'gener';
+
+export interface Season {
+  id: SeasonId;
+  /** El mes (0 = gener … 11 = desembre): tot el mes, cada any. */
+  month: number;
+  /** El que es llegeix al peu del mapa. */
+  tagline: string;
+  /** L'element gran: un per partida, que fa esclatar tot el tauler. */
+  star: ElementId & ('estrella' | 'tortell');
+  /** L'element comú: surt en lloc dels daus. */
+  bulb: ElementId & BulbKind;
+}
+
+export const SEASON_CALENDAR: readonly Season[] = [
+  { id: 'gener', month: 0, tagline: 'Reis i llufes', star: 'tortell', bulb: 'llufa' },
+  { id: 'nadal', month: 11, tagline: 'Nadal', star: 'estrella', bulb: 'bombeta' },
+];
+
+const SEASONS = Object.fromEntries(SEASON_CALENDAR.map((s) => [s.id, s])) as Record<SeasonId, Season>;
+export const seasonInfo = (id: SeasonId): Season => SEASONS[id];
+
+/** Els elements de cada temporada: el comú i el gran. */
+export const SEASON_ELEMENTS = Object.fromEntries(SEASON_CALENDAR.map((s) => [s.id, [s.bulb, s.star]])) as unknown as Record<SeasonId, readonly ElementId[]>;
 /** Els elements de Nadal (tot el desembre): les bombetes de l'arbre i una estrella per partida. */
-export const CHRISTMAS_ELEMENTS: readonly ElementId[] = ['bombeta', 'estrella'];
+export const CHRISTMAS_ELEMENTS: readonly ElementId[] = SEASON_ELEMENTS.nadal;
+/** Els elements de gener (tot el mes): les llufes dels Innocents i el tortell de Reis (6 de gener). */
+export const JANUARY_ELEMENTS: readonly ElementId[] = SEASON_ELEMENTS.gener;
+const ALL_SEASON: readonly ElementId[] = SEASON_CALENDAR.flatMap((s) => [s.bulb, s.star]);
+export const isSeasonElement = (id: ElementId) => ALL_SEASON.includes(id);
 
-/** Nadal: tot el desembre i l'1 de gener. */
-export const isChristmasDate = (date: Date) => date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() === 1);
+/** La temporada d'una data, segons el calendari (Nadal tot el desembre, gener tot el gener); la resta de l'any, cap. Cada any torna. */
+export function seasonOf(date: Date): SeasonId | null {
+  return SEASON_CALENDAR.find((s) => s.month === date.getMonth())?.id ?? null;
+}
 
-/** Per Nadal, les peces que serien daus (les de l'inici i les que entren) són bombetes de l'arbre. */
-export const dicedAsBulbs = (ids: readonly ElementId[]) => ids.includes('bombeta');
+/** Nadal: tot el desembre (al gener, els Reis i les llufes). */
+export const isChristmasDate = (date: Date) => seasonOf(date) === 'nadal';
+
+/** La temporada dels elements d'una partida (la de les peces que porta), o cap. */
+export function seasonOfElements(ids: readonly ElementId[]): SeasonId | null {
+  return SEASON_CALENDAR.find((s) => ids.includes(s.bulb) || ids.includes(s.star))?.id ?? null;
+}
+
+/** La temporada de les peces que hi ha en un tauler (una partida desada es queda amb els seus, encara que canviï el mes). */
+export function seasonOfPieces(pieces: Iterable<{ kind: string; special?: string } | null>): SeasonId | null {
+  const list = [...pieces];
+  return SEASON_CALENDAR.find((s) => list.some((p) => p && (p.kind === s.star || (p.kind === 'tile' && p.special === s.bulb))))?.id ?? null;
+}
+
+/** En temporada, les peces que serien daus (les de l'inici i les que entren) són l'element comú: bombetes per Nadal, llufes al gener. */
+export const dicedAsBulbs = (ids: readonly ElementId[]): BulbKind | false => SEASON_CALENDAR.find((s) => ids.includes(s.bulb))?.bulb ?? false;
 
 /* ---------- Neu i glaç ---------- */
 
@@ -472,7 +550,8 @@ export function withCover(ids: readonly ElementId[], level: number): ElementId[]
  */
 export function debutsAt(level: number, date: Date): ElementId[] {
   const out: ElementId[] = [];
-  if (level === 1 && isChristmasDate(date)) out.push(...CHRISTMAS_ELEMENTS);
+  const season = seasonOf(date);
+  if (level === 1 && season) out.push(...SEASON_ELEMENTS[season]);
   if (level === SNOW_FROM) out.push('neu');
   if (level === ICE_FROM) out.push('glac');
   const intro = introducedAt(level);
@@ -480,9 +559,10 @@ export function debutsAt(level: number, date: Date): ElementId[] {
   return out;
 }
 
-/** Els elements d'un nivell amb els de la temporada (al desembre, els de Nadal hi són a tots els nivells). */
+/** Els elements d'un nivell amb els de la temporada (al desembre, els de Nadal hi són a tots els nivells; al gener, els de gener). */
 export function withSeason(ids: readonly ElementId[], date: Date): ElementId[] {
-  return isChristmasDate(date) ? [...ids.filter((id) => !CHRISTMAS_ELEMENTS.includes(id)), ...CHRISTMAS_ELEMENTS] : [...ids];
+  const season = seasonOf(date);
+  return season ? [...ids.filter((id) => !isSeasonElement(id)), ...SEASON_ELEMENTS[season]] : [...ids];
 }
 
 /* ---------- Col·locació al tauler ---------- */
@@ -599,14 +679,15 @@ export function placeElements(grid: Grid, cells: Cells, mask: Mask, ids: readonl
         cells[b.row]![b.col] = { kind: 'portal' };
         break;
       }
-      case 'bombeta': {
-        // Cada bombeta, on no faci ja una combinació (fa de qualsevol número del seu color).
+      case 'bombeta':
+      case 'llufa': {
+        // Cada bombeta (o llufa), on no faci ja una combinació (fa de qualsevol número del seu color).
         const list = free();
         let placed = 0;
         while (placed < count && list.length) {
           const p = take(list)!;
           const before = grid[p.row]![p.col];
-          grid[p.row]![p.col] = { ...tileAt(p), value: 1, special: 'bombeta' };
+          grid[p.row]![p.col] = { ...tileAt(p), value: 1, special: id };
           if (findMatches(grid).length) grid[p.row]![p.col] = before;
           else placed++;
         }
@@ -631,11 +712,12 @@ export function placeElements(grid: Grid, cells: Cells, mask: Mask, ids: readonl
         for (const p of best) grid[p.row]![p.col] = coverPiece(id, tileAt(p), `${id}-${p.row}-${p.col}-${rng.n++}`);
         break;
       }
-      case 'estrella': {
-        // Una sola estrella, a dalt, perquè vagi baixant.
+      case 'estrella':
+      case 'tortell': {
+        // Una sola estrella (o un tortell), a dalt, perquè vagi baixant.
         const [p] = many(1, (q) => q.row <= 2 && !runBottom(q));
         if (!p) return false;
-        grid[p.row]![p.col] = { id: `estrella-${p.row}-${p.col}-${rng.n++}`, kind: 'estrella' };
+        grid[p.row]![p.col] = { id: `${id}-${p.row}-${p.col}-${rng.n++}`, kind: id };
         break;
       }
       case 'cinta': {

@@ -48,7 +48,7 @@ import {
   type Pos,
   type Rng,
 } from '../remicrack/remicrack';
-import { CHRISTMAS_ELEMENTS, ELEMENTS, ELEMENT_ORDER, dicedAsBulbs, isChristmasDate, spawnExtras, withCover, withSeason, type ElementId } from '../remicrack/elements';
+import { ELEMENTS, ELEMENT_ORDER, SEASON_ELEMENTS, dicedAsBulbs, isChristmasDate, isSeasonElement, seasonOf, seasonOfPieces, spawnExtras, withCover, withSeason, type ElementId, type SeasonId } from '../remicrack/elements';
 import { musicOn, setMusicOn, startCarol, stopCarol } from '../remicrack/nadala';
 import { afterLevel, levelParams, objectiveShare, type Progress, type Rhythm } from '../remicrack/dificultat';
 import { OBJECTIVE_INFO, OBJECTIVE_POINTS, OPENING_VALUE, levelObjective, missingText, moveProgress, objectiveText, starsWithObjective, type Objective } from '../remicrack/objectius';
@@ -95,7 +95,7 @@ import { RemiCrackCofre } from './RemiCrackCofre';
 import type { Chest } from '../remicrack/cofres';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
 import { RemiCrackNivell } from './RemiCrackNivell';
-import { ElementCard, ElementList, ElementSample, PieceView, RollingDie, label } from './RemiCrackPeces';
+import { ElementCard, ElementList, ElementSample, PieceView, RollingDie, TortellArt, LlufaArt, label } from './RemiCrackPeces';
 import {
   CHAPTER_LENGTH,
   GENERATOR_VERSION,
@@ -165,6 +165,10 @@ interface Blast {
   pos: Pos;
   color: TileColor;
   delay: number;
+  /** La llufa (al gener) s'enganxa a les fitxes del seu color de la fila i la columna; la bombeta esclata en llum. */
+  kind?: 'llufa';
+  /** Les fitxes on va a parar cada llufa que vola (les del seu color de la seva fila i la seva columna). */
+  hooks?: Pos[];
 }
 
 interface Ray {
@@ -230,6 +234,8 @@ interface State {
   /** On és l'estrella que esclata (d'allà surt l'estrella gran) i quant dura, ja amb el ritme del pas. */
   burstPos?: Pos;
   burstMs?: number;
+  /** Quina peça esclata: l'estrella de Nadal o el tortell de Reis. */
+  burstKind?: 'estrella' | 'tortell';
   /** La partida a l'historial local (`remicrack/historial.ts`). */
   historyId?: string;
   /** La llavor de l'atzar amb què es va generar el tauler. */
@@ -254,9 +260,9 @@ interface State {
 const starsOf = (c: { score: number; target: number; objective?: Objective; objectiveDone: number }) =>
   starsWithObjective(starsFor(c.score, c.target), c.objective, c.objectiveDone);
 
-/** Les fitxes especials de la franja de dalt: les que ajuden; per Nadal (fins a l'1 de gener), només la bombeta i l'estrella. */
-function specialTiles(christmas: boolean): ElementId[] {
-  return christmas ? [...CHRISTMAS_ELEMENTS] : ELEMENT_ORDER.filter((id) => ELEMENTS[id].group === 'ajuda');
+/** Les fitxes especials de la franja de dalt: les que ajuden; per Nadal, només la bombeta i l'estrella; al gener, la llufa i el tortell. */
+function specialTiles(season: SeasonId | null): ElementId[] {
+  return season ? [...SEASON_ELEMENTS[season]] : ELEMENT_ORDER.filter((id) => ELEMENTS[id].group === 'ajuda');
 }
 /** Quant dura l'intercanvi (i el dau que roda). */
 const SWAP_MS = 380;
@@ -284,6 +290,8 @@ const STAR_RING_MS = 35;
 const STAR_EXPLODE_MS = 900;
 /** La bombeta: la pausa des que es trenca fins que esclata, quan trenca les veïnes i quant dura l'esclat de llum. */
 const BULB_PAUSE_MS = 200;
+/** Quant triga una llufa a volar d'una punta del tauler a l'altra (més a prop, menys). */
+const LLUFA_FLY_MS = 700;
 const BULB_RING_MS = 140;
 const BULB_MS = 900;
 /** Quant triguen a caure les peces noves. */
@@ -297,7 +305,7 @@ const fmtMult = (n: number) => n.toLocaleString('ca', { maximumFractionDigits: 1
 
 /**
  * La forma d'un nivell amb la seva capa de neu o de glaç (alguns nivells) i
- * els elements de la temporada (per Nadal, les bombetes i l'estrella).
+ * els elements de la temporada (per Nadal, les bombetes i l'estrella; al gener, les llufes i el tortell).
  */
 function seasonalLayout(level: number, version?: number): Layout {
   const base = version === undefined ? levelLayout(level) : levelLayout(level, version);
@@ -373,9 +381,9 @@ function newGame(progress: Progress, level = progress.level): State {
 function savedLayout(saved: SavedGame, level: number): Layout {
   if (!saved.family) return { ...legacyLayout(level), ...(saved.name ? { name: saved.name } : {}), mask: saved.mask, numbers: saved.numbers };
   const base = seasonalLayout(level, saved.version ?? GENERATOR_VERSION);
-  // Les bombetes i l'estrella es queden amb la partida, encara que s'acabi el desembre.
-  const christmas = saved.grid.some((row) => row.some((p) => p?.kind === 'estrella' || (p?.kind === 'tile' && p.special === 'bombeta')));
-  const elements = christmas && !isChristmasDate(new Date()) ? [...base.elements, ...CHRISTMAS_ELEMENTS] : base.elements;
+  // Els elements de temporada es queden amb la partida, encara que s'acabi el mes: les bombetes i l'estrella, o les llufes i el tortell.
+  const kept: SeasonId | null = seasonOfPieces(saved.grid.flat());
+  const elements = kept ? [...base.elements.filter((id) => !isSeasonElement(id)), ...SEASON_ELEMENTS[kept]] : base.elements;
   return { ...base, elements, family: saved.family, name: saved.name ?? base.name, mask: saved.mask, numbers: saved.numbers };
 }
 
@@ -465,6 +473,19 @@ function clearTimeline(step: ClearStep, mask: Mask) {
   const blasts: Blast[] = [];
   for (const bulb of step.bulbs ?? []) {
     const at = (clearing.get(key(bulb.pos)) ?? last) + BULB_PAUSE_MS;
+    if (bulb.kind === 'llufa') {
+      // La llufa: en surten volant llufes petites cap a cada fitxa que penja, que se'n va quan li arriba.
+      const hooks = bulb.hooks ?? [];
+      blasts.push({ id: key(bulb.pos), pos: bulb.pos, color: bulb.color, delay: at, kind: 'llufa', hooks });
+      for (const h of hooks) {
+        const k = key(h);
+        const land = at + LLUFA_FLY_MS * (0.45 + 0.1 * (Math.abs(h.row - bulb.pos.row) + Math.abs(h.col - bulb.pos.col)));
+        const d = delays.get(k);
+        if (!clearing.has(k) || (d !== undefined && d <= at - BULB_PAUSE_MS)) continue;
+        clearing.set(k, d === undefined ? land : Math.min(d, land));
+      }
+      continue;
+    }
     blasts.push({ id: key(bulb.pos), pos: bulb.pos, color: bulb.color, delay: at });
     for (let dr = -1; dr <= 1; dr++)
       for (let dc = -1; dc <= 1; dc++) {
@@ -475,7 +496,8 @@ function clearTimeline(step: ClearStep, mask: Mask) {
       }
   }
   const cleared = clearing.size ? Math.max(0, ...clearing.values()) + (step.star ? STAR_EXPLODE_MS : EXPLODE_MS) : 0;
-  const total = Math.max(cleared, ...blasts.map((b) => b.delay + BULB_MS));
+  const flight = (b: Blast, h: Pos) => LLUFA_FLY_MS * (0.45 + 0.1 * (Math.abs(h.row - b.pos.row) + Math.abs(h.col - b.pos.col)));
+  const total = Math.max(cleared, ...blasts.map((b) => b.delay + Math.max(BULB_MS, ...(b.hooks ?? []).map((h) => flight(b, h) + 250))));
   return { clearing, rays, total, starAt, blasts };
 }
 
@@ -656,9 +678,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [sound, setSound] = useState(soundOn);
   /** Les partides començades amb faristol: a partir de la tercera, el faristol va sense normes. */
   const [rackGames, setRackGames] = useState(readRackGames);
-  /** La nadala de fons (per Nadal, fins a l'1 de gener). */
+  /** La nadala de fons (tot el desembre). */
   const [music, setMusic] = useState(musicOn);
   const christmas = isChristmasDate(new Date());
+  const season = seasonOf(new Date());
   const [help, setHelp] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   /** S'obre pel camí dels nivells; el joc, en triar-ne un. */
@@ -1017,7 +1040,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             step.label,
           ].filter(Boolean);
           c.banner = step.star
-            ? `★ +${fmt(step.points)} · Estrella de Nadal`
+            ? `★ +${fmt(step.points)} · ${step.starKind === 'tortell' ? 'Tortell de Reis' : 'Estrella de Nadal'}`
             : step.points > 0
               ? `+${fmt(step.points)}${step.multiplier > 1 ? ` · ×${fmtMult(step.multiplier)}` : ''}${
                   step.dice > 0 ? ` · ${step.dice === 1 ? '1 dau' : `${step.dice} daus`}` : ''
@@ -1028,13 +1051,14 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           for (const l of c.lines) sfx.ray(l.delay / 1000);
           const dice = new Set(step.diceAt.map(key));
           for (const [k, d] of c.clearing) (dice.has(k) ? sfx.boom : sfx.pop)(d / 1000);
-          for (const b of c.blasts) sfx.bulb(b.delay / 1000);
+          for (const b of c.blasts) (b.kind === 'llufa' ? sfx.llufa : sfx.bulb)(b.delay / 1000);
           if (step.construction) sfx.cross(0);
           // Cada element que s'activa en aquest pas sona a la seva manera.
           playElements(step.events, 0.05);
           c.burst = Boolean(step.star);
           c.burstAt = (timeline.starAt ?? 0) * speed;
           c.burstPos = step.star ?? undefined;
+          c.burstKind = step.star ? (step.starKind ?? 'estrella') : undefined;
           c.burstMs = (STAR_GROW_MS + STAR_SHRINK_MS) * speed;
           render();
         }, at);
@@ -1771,9 +1795,9 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       <RemiCrackFons level={s.layout.level} light={light} />
 
       <div className="rc-columna">
-        {/* A dalt de tot, tots els tipus de fitxes especials (per Nadal, la bombeta i l'estrella); en tocar-les, s'expliquen. */}
+        {/* A dalt de tot, tots els tipus de fitxes especials (per Nadal, la bombeta i l'estrella; al gener, la llufa i el tortell); en tocar-les, s'expliquen. */}
         <div className="rc-especials" role="group" aria-label="Fitxes especials">
-          {specialTiles(christmas).map((id) => (
+          {specialTiles(season).map((id) => (
             <button key={id} type="button" className="rc-especials-boto" aria-label={`${ELEMENTS[id].name}: com funciona`} title={ELEMENTS[id].name} onClick={() => setCard(id)}>
               <ElementSample id={id} />
             </button>
@@ -1994,10 +2018,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 );
               });
             })}
-            {/* L'estrella de Nadal: surt de la seva casella, creix fins als costats del tauler i s'encongeix mentre es dissol. */}
+            {/* L'estrella de Nadal (o el tortell de Reis): surt de la seva casella, creix fins als costats del tauler i s'encongeix mentre es dissol. */}
             {s.burst && s.burstPos && (
               <span
-                className="rc-estrella-gran"
+                className={s.burstKind === 'tortell' ? 'rc-estrella-gran rc-tortell-gran' : 'rc-estrella-gran'}
                 style={
                   {
                     '--dx': s.burstPos.col + 0.5 - size / 2,
@@ -2006,16 +2030,22 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 }
                 aria-hidden="true"
               >
-                <svg viewBox="-50 -50 100 100">
-                  <polygon points={STAR_POINTS} />
-                </svg>
+                {s.burstKind === 'tortell' ? (
+                  <svg viewBox="0 0 24 24">
+                    <TortellArt />
+                  </svg>
+                ) : (
+                  <svg viewBox="-50 -50 100 100">
+                    <polygon points={STAR_POINTS} />
+                  </svg>
+                )}
               </span>
             )}
             {/* L'esclat de cada bombeta: una ona de llum del seu color que cobreix les veïnes. */}
             {s.blasts.map((b) => (
               <span
                 key={`esclat-${b.id}`}
-                className={`rc-esclat-bombeta rc-esclat-${b.color}`}
+                className={`rc-esclat-bombeta rc-esclat-${b.color}${b.kind === 'llufa' ? ' rc-esclat-llufa' : ''}`}
                 style={
                   {
                     '--retard': `${b.delay}ms`,
@@ -2026,6 +2056,28 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 aria-hidden="true"
               />
             ))}
+            {/* Les llufes que volen: de la llufa que s'esborra cap a cada fitxa del seu color que penja. */}
+            {s.blasts.flatMap((b) =>
+              (b.hooks ?? []).map((h) => (
+                <span
+                  key={`llufa-${b.id}-${key(h)}`}
+                  className={`rc-llufa-vol rc-${b.color}`}
+                  style={
+                    {
+                      '--retard': `${b.delay}ms`,
+                      '--vol': `${Math.round(LLUFA_FLY_MS * (0.45 + 0.1 * (Math.abs(h.row - b.pos.row) + Math.abs(h.col - b.pos.col))))}ms`,
+                      '--dx': h.col - b.pos.col,
+                      '--dy': h.row - b.pos.row,
+                      top: `calc(var(--rc-marge) + var(--rc-cel) * ${b.pos.row})`,
+                      left: `calc(var(--rc-marge) + var(--rc-cel) * ${b.pos.col})`,
+                    } as unknown as React.CSSProperties
+                  }
+                  aria-hidden="true"
+                >
+                  <LlufaArt className="rc-llufa-vol-svg" />
+                </span>
+              )),
+            )}
           </div>
           {s.banner && (
             <div

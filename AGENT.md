@@ -5136,3 +5136,34 @@ automàtica, previsualització del destí i historial de partides»).
 
 **Criteris d'acceptació**: `e2e/tretigis.spec.ts`; captures a l'iPad (vertical i horitzontal) i l'iPad Pro 11, amb
 el centre dels botons igual al de la pantalla.
+
+### RemiCrack: capítols de 15 nivells amb la història del Remi, corba del sol i elements de gener ✅ Feta (2026-12-09)
+
+- [x] **Capítols de 15 nivells** (tres dies; `remicrack/capitols.ts`, `CHAPTER_LENGTH`): els 10 primers fan la història
+      del Remi (`STORY`: «La capsa del Remi», «La riera dels comodins»… «La gran partida del Remigi»), cadascun amb
+      terra, tema de fons i un joc de decoracions propi al camí (`KITS` a `cami.ts`: capses, comodins, escales, trios,
+      daus, rais de fitxes, faristols, llufes, estels, corones i tortells). El rètol del capítol al camí en diu el nom
+      i la història, i es posa al costat on hi ha lloc. Del capítol 11 en endavant, **mode automàtic** sense fi: un
+      catàleg de 100 títols en voltes remenades, sense repetir la terra de dos capítols seguits, i decoracions a
+      l'atzar en un 40 %. Terra nova: la vinya.
+- [x] **Corba del sol** a dalt del camí (`RemiCrackSol.tsx`, `remicrack/sol.ts`): el sol on és a aquella hora entre la
+      sortida i la posta de cada dia de l'any; de nit, la lluna. La llum del camí (i els fanals, de nit) segueix el
+      sol (`lightHours`).
+- [x] **Gener** (tot el mes): la **llufa dels Innocents** (comuna, en lloc dels daus, dels quatre colors; quan
+      s'esborra penja les fitxes del seu color de la fila i la columna, +75 cada una, en cadena, amb llufes que volen
+      cap a cada fitxa) i el **tortell de Reis** (com l'estrella: esclata tot el tauler i, després, hi deixa tres
+      comodins, els tres Reis). Dibuix, so i presentació propis.
+- [x] **Calendari de temporades** (`SEASON_CALENDAR` a `elements.ts`): per mes, l'element gran i el comú; tornen cada
+      any (Nadal tot el desembre, i ja no l'1 de gener). Una partida desada es queda amb els elements de la seva
+      temporada (`seasonOfPieces`).
+- [x] Documentat a `docs/REMICRACK.md` («Capítols i història del Remi», «Calendari de temporades», «Gener», el camí).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`capitols.test.ts`, `cami.test.ts`, `fons.test.ts`,
+`sol.test.ts`, `gener.test.ts`, `nadal.test.ts`, `hivern.test.ts`) i `e2e/remicrack.spec.ts` («presentació: al gener,
+la llufa dels Innocents i el tortell de Reis…», el camí, el mode lleuger fins al 46 i els nivells per dia).
+
+**Problemes trobats**
+- [2026-12-09] Amb la corba del sol a la capçalera, al mòbil el logo baixava de línia (la capçalera era flex amb
+  `wrap`): ara és una graella de dues columnes amb la corba a sota.
+- [2026-12-09] Els factors de l'objectiu de la llufa i el tortell encara no estan mesurats: fan servir els del bessó
+  (bombeta i estrella) fins que el recalibratge automàtic els inclogui (ja els recorre tots).
