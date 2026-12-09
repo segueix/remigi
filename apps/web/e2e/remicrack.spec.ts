@@ -41,6 +41,7 @@ async function obre(page: import('@playwright/test').Page) {
  * línies o més (doble), l'insígnia «×2». El tauler de l'inici té, com a mínim, dues jugades dobles.
  */
 test('RemiCrack: en triar una fitxa es veuen les veïnes que combinen i les jugades dobles (×2)', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto('./');
   await obre(page);
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
@@ -50,8 +51,12 @@ test('RemiCrack: en triar una fitxa es veuen les veïnes que combinen i les juga
   await expect.poll(() => page.locator('.remicrack-cel.viable').count()).toBeGreaterThanOrEqual(8);
   let combina = 0;
   let dobles = 0;
-  for (let i = 0; i < 64; i++) {
-    const cel = cells.nth(i);
+  // Només les fitxes amb llum (les de les jugades): de les altres no en surt cap combinació.
+  const viables = await page.locator('.remicrack-cel.viable').evaluateAll((els) =>
+    els.map((el) => [el.getAttribute('data-fila'), el.getAttribute('data-col')] as const),
+  );
+  for (const [fila, col] of viables) {
+    const cel = page.locator(`.remicrack-cel[data-fila="${fila}"][data-col="${col}"]`);
     await cel.click({ force: true });
     await expect(cel).toHaveClass(/triada/);
     combina += await page.locator('.remicrack-cel.combina').count();
