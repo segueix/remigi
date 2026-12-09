@@ -552,6 +552,28 @@ test('mode lleuger: als mòbils de gama baixa, sense portes, neu, llums ni desen
   await expect(page.locator('.remicrack-cel')).not.toHaveCount(0);
 });
 
+test('mode lleuger: al camí es pot baixar fins al nivell 1, encara que es vagi pel 25', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 9, fails: 0, level: 25, best: 0, recent: [] }));
+    localStorage.removeItem('remigi:remicrack:partida');
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Nivell 25, / })).toBeVisible();
+  const scroll = page.locator('.rc-mapa-scroll');
+  // Baixant de mica en mica, es van dibuixant els capítols de sota.
+  for (let i = 0; i < 30; i++) {
+    await scroll.evaluate((el) => el.scrollBy(0, el.clientHeight * 0.8));
+    await page.waitForTimeout(60);
+  }
+  await expect(page.getByRole('button', { name: /^Nivell 1, superat/ })).toBeInViewport();
+  await expect(page.locator('.rc-mapa-sortida')).toBeAttached();
+  // Però a la memòria, només uns quants capítols alhora.
+  expect(await page.locator('.rc-mapa-terra').count()).toBeLessThanOrEqual(3);
+  await expect(page.getByRole('button', { name: /^Nivell 25, / })).toHaveCount(0);
+});
+
 test('mode complet: als mòbils potents no canvia res', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();

@@ -4887,3 +4887,15 @@ i `e2e/remicrack.spec.ts` (columnes a l'ordinador i la tauleta, no al mòbil).
 
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`useGridSwipe.test.ts`) i `e2e/remicrack.spec.ts` (la
 pista i el primer intent del cofre es fan lliscant, i la jugada es fa abans d'aixecar el dit) i `e2e/tretigis.spec.ts`.
+
+### RemiCrack: el camí es pot baixar sempre fins al nivell 1 ✅ Feta (2026-12-09)
+
+- [x] El mapa arriba sempre fins a la sortida. Només es dibuixen els capítols del voltant del que es mira (en mode
+      lleuger, tres; en complet, sis), i es van canviant en moure'l. Per dalt, com abans.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i `e2e/remicrack.spec.ts` («mode lleuger: al camí es pot
+baixar fins al nivell 1»).
+
+**Problemes trobats**
+- [2026-12-09] En mode lleuger el camí només dibuixava el capítol que toca i els del costat: al nivell 2x no es podia
+  baixar més avall del nivell 11 (en complet, tres capítols per sota).

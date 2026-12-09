@@ -769,9 +769,12 @@ En lleuger es marca `<html data-rc-lleuger>` i:
   sense ombra animada).
 - Les explosions només escalen i s'esvaeixen; el dau llisca en lloc de rodar
   en 3D; sense les portes de l'entrada.
-- Menys memòria: el camí dibuixa el capítol que toca i els dos del costat (en
+- Menys memòria: el camí dibuixa el capítol que es mira i els dos del costat (en
   complet, sis), amb la meitat de decoració al terra, i les memòries cau del
-  camí i dels fons en guarden menys (6 capítols i 4 escenes).
+  camí i dels fons en guarden menys (6 capítols i 4 escenes). El mapa, però,
+  arriba sempre fins a la sortida: en baixar, es dibuixen els capítols de sota
+  i s'obliden els de dalt (`view` a `RemiCrackMapa.tsx`). Per dalt, arriba a un
+  capítol més enllà del que toca (en complet, dos).
 - Mesura (Chromium sense GPU, 360 px, CPU 6 vegades més lenta): el camí passa
   de ~5 a 60 fotogrames per segon i la partida, de ~44 a 60.
 
