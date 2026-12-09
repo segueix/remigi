@@ -73,7 +73,7 @@ export const CALIBRAT: {
     gerro: 1.05,
     clau: 1.05,
     cofre: 1.1,
-    bombeta: 0.6,
+    bombeta: 1.1,
     estrella: 1.15,
   },
 };

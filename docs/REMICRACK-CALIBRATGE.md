@@ -72,5 +72,5 @@ Els valors són a `apps/web/src/remicrack/calibrat.ts`; el mètode, a `docs/REMI
 | gerro | 32.684 | 1,06 | 1,05 |
 | clau | 34.039 | 1,11 | 1,05 |
 | cofre | 35.998 | 1,17 | 1,10 |
-| bombeta | 17.110 | 0,56 | 0,60 |
+| bombeta | 36.886 | 1,20 | 1,10 |
 | estrella | 40.433 | 1,31 | 1,15 |
