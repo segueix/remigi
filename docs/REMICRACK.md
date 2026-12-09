@@ -307,6 +307,51 @@ objectiu, 86–100 %. Fora de Nadal, 89–100 %. Un jugador que busca l'objectiu
 (prova 30 jugades i tria la que més hi avança) passa el 100 %: una persona que
 el persegueix ho té més fàcil que els robots, que juguen a cegues.
 
+## Faristol (prototip, desembre del 2026)
+
+`remicrack/faristol.ts`, `screens/RemiCrackFaristol.tsx`. Com al Remigi, el
+jugador té el seu faristol: tres fitxes, en un suport de fusta entre el tauler
+i les ajudes. Des del nivell 9 (`RACK_FROM`), a cada jugada hi ha **dues
+maneres de jugar**, i el faristol ho diu des del principi («Comença
+intercanviant dues fitxes del tauler o surt del faristol amb 30»):
+
+1. Intercanviar dues fitxes veïnes del tauler, com sempre.
+2. Baixar una fitxa del faristol: es toca la fitxa i després la fitxa del
+   tauler on es vol posar. Ha de fer trio o escala; la fitxa del tauler va al
+   mateix lloc del faristol (un intercanvi: sempre n'hi ha tres). Si és un
+   comodí, va al faristol com a comodí (com recuperar el joker de la mesa).
+
+- **Sortir amb 30**: com per obrir al Remigi, mentre el faristol està tancat
+  (cadenat, «surt amb 30») la primera baixada ha de sumar 30 o més d'entrada:
+  les fitxes de les línies que s'esborren i els daus (la mateixa suma que
+  l'objectiu de sortida, `rackPlacement`). Després n'hi ha prou que faci
+  combinació. Mai no bloqueja la partida: sempre es pot jugar al tauler.
+- **Previsualització**: amb una fitxa del faristol triada, les caselles on
+  combina porten la insígnia «Σ 31» amb el que suma la jugada d'entrada (el
+  primer pas no depèn de l'atzar). Abans de sortir, les que arriben a 30 són
+  daurades i les altres, grises i ratllades (no s'hi val: «Per sortir cal 30
+  (fas 24)», sense gastar res).
+- **Límits**: cada baixada gasta un moviment; 3 baixades per nivell
+  (`RACK_USES`). Només se substitueixen fitxes normals o comodins (no daus,
+  fitxes especials, amb gel o cadena, ni tapades).
+- **Fitxes inicials**: tres colors diferents i números a l'atzar, amb un atzar
+  propi a partir de la llavor (el tauler és el mateix amb faristol o sense).
+- **Mida**: tres, perquè gairebé qualsevol fitxa troba lloc (el 98 % dels
+  tipus, 6,5 caselles de mitjana en 300 taulers): amb més, massa opcions al
+  mòbil. Una sortida de 30 d'entrada és possible en el 80 % dels taulers amples
+  i el 25 % dels estrets, i durant el nivell n'apareixen més.
+- **Desat i historial**: la partida desada porta `rack`; l'historial, el
+  faristol inicial i cada baixada (`tipus: 'faristol'`: fitxa, suma, si era la
+  sortida i la ranura). `RULES_VERSION` 2026-12-12.
+
+Validació (nivells 9–60, fora de Nadal, robots «atzar» i «senzill» que baixen
+del faristol quan poden sortir o, un cop obert, quan fan una doble): obren el
+faristol en el 95–98 % de les partides i en fan servir 2,8–2,9 baixades. Passen
+el nivell entre 0 i 6 punts més sovint que sense faristol (grau 24: atzar 83 %
+contra 82 %, senzill 90 % contra 84 %) i fan un 3–5 % més de punts. L'efecte
+és moderat; si amb partides reals resulta massa fàcil, el primer ajust és
+`RACK_USES`.
+
 ## Dificultat adaptativa
 
 Un grau de dificultat (`remicrack/dificultat.ts`) mou l'objectiu, l'ajuda de
@@ -1146,6 +1191,9 @@ la de l'iPhone) i un text amb el logo abans que carregui l'app. Surt al
 - `apps/web/src/remicrack/objectius.ts`: els objectius del Remigi (tipus per
   nivell, quantitat, recompte per pas, estrelles), amb proves a
   `objectius.test.ts`; `screens/RemiCrackObjectiu.tsx`, la franja i la icona.
+- `apps/web/src/remicrack/faristol.ts`: el faristol (repartir, on es pot
+  baixar i què suma, baixar amb l'intercanvi, desat), amb proves a
+  `faristol.test.ts`; `screens/RemiCrackFaristol.tsx`, el suport i les fitxes.
 - `apps/web/src/remicrack/historial.ts`: l'historial local de partides, amb
   proves a `historial.test.ts` (format, límit, abandonades i reconstrucció
   d'una partida); `tools/analitza-historial.ts`, l'analitzador.

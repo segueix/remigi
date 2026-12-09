@@ -10260,7 +10260,13 @@ button.amb-icona {
   --rc-n: 8;
   /* L'alçada de la franja de l'objectiu del Remigi (als nivells que en tenen). */
   --rc-repte: 0rem;
-  --rc-cel: min(4.8rem, calc((100vw - 1rem - 2 * var(--rc-marge)) / var(--rc-n)), calc((100dvh - 16.2rem - var(--rc-repte)) / var(--rc-n)));
+  /* L'alçada del faristol (des del nivell 9). */
+  --rc-faristol: 0rem;
+  --rc-cel: min(
+    4.8rem,
+    calc((100vw - 1rem - 2 * var(--rc-marge)) / var(--rc-n)),
+    calc((100dvh - 16.2rem - var(--rc-repte) - var(--rc-faristol)) / var(--rc-n))
+  );
   /* La safata i l'accent per defecte; cada fons (`fons.ts`) els posa a joc. */
   --rc-safata: #1d3557;
   --rc-safata-clar: #28466f;
@@ -11781,7 +11787,7 @@ button.amb-icona {
 @media (min-width: 60rem) {
   .remicrack {
     --rc-marge: 9px;
-    --rc-cel: min(4.8rem, calc((100dvh - 19.8rem - var(--rc-repte)) / var(--rc-n)));
+    --rc-cel: min(4.8rem, calc((100dvh - 19.8rem - var(--rc-repte) - var(--rc-faristol)) / var(--rc-n)));
   }
 
   .rc-titol h2 {
@@ -12086,6 +12092,51 @@ button.amb-icona {
 .remicrack-cel.combina > * {
   outline: 3px solid #4ade80;
   outline-offset: 1px;
+}
+
+/*
+ * Amb una fitxa del faristol triada: on es pot baixar (marc daurat) i, abans de sortir, on combina però no arriba
+ * a 30 (gris, no s'hi val). La insígnia «Σ 31» diu el que suma la jugada d'entrada.
+ */
+.remicrack-cel.faristol-lloc,
+.remicrack-cel.faristol-curt {
+  position: relative;
+}
+
+.remicrack-cel.faristol-lloc > * {
+  outline: 3px solid #facc15;
+  outline-offset: 1px;
+  box-shadow: 0 0 10px 2px rgb(250 204 21 / 0.6);
+}
+
+.remicrack-cel.faristol-curt > * {
+  outline: 2px dashed rgb(255 255 255 / 0.55);
+  outline-offset: 1px;
+  opacity: 0.75;
+}
+
+.remicrack-cel[data-suma]::before {
+  content: attr(data-suma);
+  position: absolute;
+  bottom: -0.35em;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 0.05em 0.35em;
+  border-radius: 999px;
+  background: #64748b;
+  color: #fff;
+  font-size: clamp(0.55rem, calc(var(--rc-cel, 2.5rem) * 0.28), 0.8rem);
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+
+.remicrack-cel.faristol-lloc[data-suma]::before {
+  background: linear-gradient(180deg, #fde68a, #f59e0b);
+  color: #78350f;
 }
 
 .remicrack-cel[data-doble]::after {
@@ -14070,6 +14121,104 @@ button.amb-icona {
 
 /* Safata d'ajudes: quatre fitxes, com el mateix joc. Sense filtres de fons
  * ni animacions permanents: també ha de ser àgil en tauletes. */
+/*
+ * El faristol, entre el tauler i les ajudes: un suport de fusta com el del Remigi, amb les tres fitxes del
+ * jugador. A l'esquerra, el nom, l'estat (cadenat i «surt amb 30», o obert) i què es pot fer.
+ */
+.remicrack[data-faristol] {
+  --rc-faristol: 3.9rem;
+}
+
+.rc-faristol {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.5rem 0.45rem 0.7rem;
+  border: 1px solid rgb(0 0 0 / 0.35);
+  border-radius: 0.8rem 0.8rem 0.5rem 0.5rem;
+  background: linear-gradient(180deg, #b7793f, #8a5427 70%, #6b3f1c);
+  color: #fff7ed;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.25),
+    inset 0 -5px 0 rgb(0 0 0 / 0.25),
+    0 4px 12px rgb(0 0 0 / 0.3);
+}
+
+.rc-faristol-cap {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.rc-faristol-cap strong {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.95rem;
+}
+
+.rc-faristol-cadenat {
+  font-size: 0.8rem;
+}
+
+.rc-faristol-compte {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.rc-faristol-text {
+  overflow: hidden;
+  font-size: 0.7rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.rc-faristol-fitxes {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.rc-faristol-fitxa {
+  --rc-cel: 2.75rem;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--rc-cel);
+  height: var(--rc-cel);
+  padding: 0;
+  border: 0;
+  border-radius: 0.55rem;
+  background: rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.3);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.rc-faristol-fitxa.triada {
+  transform: translateY(-0.35rem);
+  outline: 3px solid #facc15;
+  outline-offset: 2px;
+  box-shadow: 0 0 12px 3px rgb(250 204 21 / 0.7);
+}
+
+.rc-faristol-fitxa:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* Abans de sortir, les fitxes una mica apagades; en sortir, s'il·luminen. */
+.rc-faristol:not([data-obert]) .rc-faristol-fitxa:not(.triada):not(:disabled) {
+  filter: saturate(0.8) brightness(0.92);
+}
+
+.rc-faristol[data-buit] {
+  filter: grayscale(0.5);
+}
+
 .rc-ajudes {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -14628,6 +14777,8 @@ button.amb-icona {
   box-shadow: 0 5px 0 #7c3aed, 0 0 26px rgb(196 181 253 / 0.65);
 }
 .rcn-actuals strong { color: #fff; text-shadow: none; }
+.rcn-faristol { margin: 0; font-size: 0.8rem; color: #fde68a; text-align: center; }
+.rc-entrada-faristol { margin: 0; font-size: 0.85rem; line-height: 1.35; text-align: left; }
 .rcn-xifres .rcn-repte { grid-template-columns: auto 1fr; align-items: center; column-gap: 0.4rem; }
 .rcn-xifres .rcn-repte > small { grid-column: 1 / -1; }
 .rcn-xifres .rcn-repte strong { font-size: 1.05rem; line-height: 1.15; }

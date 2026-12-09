@@ -373,7 +373,7 @@ export function countMelds(matches: readonly Match[]): { trio: number; escala: n
  * jugar cada partida. Canvia-la quan canviïn els punts, els multiplicadors,
  * les estrelles o com entren les peces.
  */
-export const RULES_VERSION = '2026-12-11';
+export const RULES_VERSION = '2026-12-12';
 
 export const POINTS = {
   /** Cada peça que desapareix. */
@@ -1704,7 +1704,7 @@ export function playMove(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): Mo
  * diverses (en va entrant una de nova cada vegada que no en queda cap) i les
  * partides no s'acabaven. Retalla també el que diu cada pas.
  */
-function capHourglass(steps: ClearStep[]): number {
+export function capHourglass(steps: ClearStep[]): number {
   let gained = 0;
   let total = 0;
   for (const s of steps) {

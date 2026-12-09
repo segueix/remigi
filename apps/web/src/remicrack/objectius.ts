@@ -111,7 +111,8 @@ export function missingText(o: Objective, missing: number): string {
 
 /* ---------- Recompte ---------- */
 
-const pieceValue = (p: Piece): number =>
+/** El valor d'una peça per a la sortida: el número de la fitxa (la bombeta, 1), la cara del dau. */
+export const pieceValue = (p: Piece): number =>
   p.kind === 'tile' ? (p.special === 'bombeta' ? BULB_VALUE : p.value) : p.kind === 'die' ? p.face : 0;
 
 /** Les peces que hi havia abans d'un pas i ja no hi són després (les que es mouen o cauen conserven l'identificador). */

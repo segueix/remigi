@@ -484,6 +484,67 @@ test('objectius del Remigi: el nivell 3 demana trios, ★ és complir-lo i la pa
   await expect(page.getByRole('dialog', { name: 'Com es juga' })).toContainText('★ en complir-lo');
 });
 
+test('faristol: entre el tauler i les ajudes, dues maneres de començar; per sortir cal 30 i després n’hi ha prou que combini', async ({ page }) => {
+  test.slow();
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 8, fails: 0, level: 9, best: 0, recent: [] }));
+    localStorage.removeItem('remigi:remicrack:partida');
+  });
+  await page.reload();
+  await obre(page);
+  await expect(page.locator('.rcn-faristol')).toContainText('baixa una fitxa teva que sumi 30');
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  // El faristol és entre el tauler i les ajudes, tancat i amb les dues maneres de començar.
+  const faristol = page.getByRole('group', { name: 'Faristol' });
+  await expect(faristol).toContainText('surt amb 30 · 3 baixades');
+  await expect(faristol).toContainText('Comença intercanviant dues fitxes del tauler o surt del faristol amb 30');
+  const tauler = (await page.locator('.remicrack-tauler').boundingBox())!;
+  const caixa = (await faristol.boundingBox())!;
+  const ajudes = (await page.getByRole('group', { name: 'Ajudes' }).boundingBox())!;
+  expect(caixa.y).toBeGreaterThan(tauler.y + tauler.height - 2);
+  expect(caixa.y + caixa.height).toBeLessThan(ajudes.y + 2);
+  const fitxes = faristol.getByRole('button', { name: /^Fitxa del faristol/ });
+  await expect(fitxes).toHaveCount(3);
+  // Triar una fitxa marca on es pot baixar (daurat, ≥ 30) i on combina però no arriba (gris, amb la suma).
+  await fitxes.nth(0).click();
+  await expect(fitxes.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  const curt = page.locator('.remicrack-cel.faristol-curt');
+  if (await curt.count()) {
+    await expect(curt.first()).toHaveAttribute('data-suma', /^Σ \d+$/);
+    await curt.first().click();
+    await expect(page.locator('.remicrack-punts')).toContainText(/Per sortir cal 30 \(fas \d+\)/);
+    await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '20');
+  }
+  // Ja oberta (es desa la partida així), n'hi ha prou que la fitxa faci combinació: baixar-la gasta un moviment i una baixada.
+  await page.goto('./');
+  await page.evaluate(() => {
+    const g = JSON.parse(localStorage.getItem('remigi:remicrack:partida')!);
+    g.rack.opened = true;
+    localStorage.setItem('remigi:remicrack:partida', JSON.stringify(g));
+  });
+  await page.reload();
+  await obre(page);
+  await page.getByRole('button', { name: 'Continua' }).click();
+  await expect(faristol).toContainText('obert · 3 baixades');
+  let posat = false;
+  for (let i = 0; i < 3 && !posat; i++) {
+    await fitxes.nth(i).click();
+    const lloc = page.locator('.remicrack-cel.faristol-lloc');
+    if (await lloc.count()) {
+      await lloc.first().click();
+      posat = true;
+    } else await fitxes.nth(i).click();
+  }
+  expect(posat).toBe(true);
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', /^(19|20|21)$/);
+  await expect(faristol).toContainText('obert · 2 baixades', { timeout: 30000 });
+  await expect(fitxes).toHaveCount(3);
+  // L'ajuda ho explica.
+  await page.getByRole('button', { name: 'Com es juga' }).click();
+  await expect(page.getByRole('dialog', { name: 'Com es juga' })).toContainText('la primera vegada la jugada ha de sumar 30 o més');
+});
+
 test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el nivell que toca i es torna al camí', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => {
