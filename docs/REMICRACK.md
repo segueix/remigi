@@ -238,26 +238,28 @@ al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
   a 16.
 - Pistes: 2 als graus 0–3, 1 als graus 4–7 i cap a partir del 8.
 - Corba mesurada (40 partides per punt i jugador; quadrat, pont i escala;
-  amb els rangs 1–4 i 1–3 i 7 jugades després de cada moviment).
-  «Atzar» tria a l'atzar entre les jugades que combinen; «hàbil», la que
-  esborra més línies (les dobles), sense mirar la cadena:
+  amb l'1–3 a totes les formes, les peces noves calmades i 7 jugades després
+  de cada moviment). «Atzar» tria a l'atzar entre les jugades que combinen;
+  «hàbil», la que esborra més línies (les dobles), sense mirar la cadena:
 
   | Grau | Moviments | Passa: atzar / hàbil | ★★★: atzar / hàbil |
   |---|---|---|---|
-  | 0 | 20 | 90–98 % / 100 % | 40–58 % / 85–95 % |
-  | 4 | 20 | 85–98 % / 98–100 % | 8–48 % / 70–88 % |
-  | 8 | 20 | 70–85 % / 100 % | 5–38 % / 65–88 % |
-  | 12 | 20 | 52–70 % / 98–100 % | 2–15 % / 50–58 % |
-  | 16 | 20 | 62–78 % / 95–100 % | 0–10 % / 40–42 % |
-  | 20 | 20 | 40–55 % / 80–100 % | 0–2 % / 12–38 % |
-  | 24 | 19 | 22–35 % / 78–100 % | 0 % / 10–12 % |
-  | 30 | 18 | 18–40 % / 65–95 % | 0–2 % / 2–10 % |
-  | 36 | 17 | 15–40 % / 68–82 % | 0 % / 2–8 % |
+  | 0 | 20 | 92–100 % / 100 % | 30–65 % / 100 % |
+  | 4 | 20 | 88–98 % / 100 % | 10–45 % / 95–100 % |
+  | 8 | 20 | 75–82 % / 100 % | 5–12 % / 92–95 % |
+  | 12 | 20 | 42–80 % / 100 % | 0–5 % / 70–82 % |
+  | 16 | 20 | 32–58 % / 100 % | 0–2 % / 45–68 % |
+  | 20 | 20 | 22–42 % / 100 % | 0 % / 35–40 % |
+  | 24 | 19 | 12–20 % / 95–100 % | 0 % / 10–20 % |
+  | 30 | 18 | 10–12 % / 98–100 % | 0 % / 12–15 % |
+  | 36 | 17 | 5–10 % / 90–98 % | 0 % / 0–8 % |
 
-  Abans, amb la cadena fins a ×13, els dos robots passaven gairebé igual
-  (al grau 12, 70–93 % tots dos): ara, al mig de la corba, l'hàbil en passa
-  uns 9 de cada 10 i el de l'atzar, 6 o 7. Una persona, que veu les jugades
-  dobles en triar una fitxa, queda entre tots dos o per sobre.
+  L'hàbil fa unes 2–2,4 vegades els punts del de l'atzar (amb l'1–4 i l'1–3
+  d'abans, 1,6–1,8): qui tria bé passa gairebé sempre i la dificultat, per a
+  ell, són les ★★★; qui juga sense mirar baixa del 90 % al 5–10 %. Amb l'1–4
+  i l'1–3 (sense calmar les peces noves), al grau 12 passaven el 52–70 % i el
+  98–100 %; amb la cadena fins a ×13, el 70–93 % tots dos. Una persona, que
+  veu les jugades dobles en triar una fitxa, queda entre tots dos o per sobre.
 - Ajuda discreta: a partir de mitja partida, si vas per sota del 80 % del
   ritme necessari, les peces noves encaixen una mica més.
 - Repetir un nivell ja superat no canvia res, només el rècord.

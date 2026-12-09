@@ -4939,6 +4939,28 @@ taulers rics; `elements.test.ts`: cap bloqueig) i `e2e/remicrack.spec.ts` (veïn
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`calibrat.test.ts`, `nadal.test.ts`), `npm run recalibra`
 i `e2e/remicrack.spec.ts`.
 
+### RemiCrack: de l'1 al 3 a totes les formes i peces noves calmades ✅ Feta (2026-12-09)
+
+- [x] Totes les formes van de l'1 al 3 (abans 1–4 les amples i 1–3 les estretes). 288 taulers dels nivells 1–36: a
+      l'inici 17,7 jugades (mínim 8) i 2,8 dobles; després de cada moviment, 16,5 i 2,4.
+- [x] Peces noves calmades (`refill`, `CALM_TRIES = 1`): una fitxa nova que faria combinació en entrar es torna a
+      sortejar una vegada (no les de l'ajuda). Sense això, amb l'1–3 una jugada al quadrat esborrava unes 270 peces i
+      l'hàbil feia 1,17 vegades els punts del de l'atzar; ara 1,45 passos per jugada i 2–2,4 vegades.
+- [x] Clepsidra: com a molt +2 moviments per jugada (`capHourglass`), i els nous sortejos de `improveFresh` només
+      canvien fitxes i daus normals (abans, cada sorteig podia fer entrar una clepsidra).
+- [x] Recalibrat (`npm run recalibra`) i corba (`RC_PART=corba`): l'hàbil passa el 90–100 % a tots els graus; el de
+      l'atzar, del 92–100 % al 5–10 %.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`remicrack.test.ts`: «cascades i clepsidres amb l’1–3»;
+`nivells.test.ts`: rang 3) i `e2e/remicrack.spec.ts` («Fitxes de l’1 al 3»).
+
+**Problemes trobats**
+- [2026-12-09] El recalibratge no acabava (aturat als 30 minuts): amb l'1–3 les cascades no s'acabaven i, amb la
+  clepsidra, cada jugada en guanyava diverses (fins a +18 moviments en una jugada).
+- [2026-12-09] Les peces calmades desfeien l'ajuda discreta (la mitjana del robot ja no pujava amb l'ajuda): les fitxes
+  de l'ajuda (`spawnPiece(..., out)`, `out.helped`) es queden com són.
+- [2026-12-09] Una prova e2e posava un 4 a la partida desada i, amb l'1–3, es rebutjava.
+
 ### RemiCrack: més opcions (menys números i més jugades després de cada moviment) ✅ Feta (2026-12-09)
 
 - [x] Rangs de números: les formes amples, de l'1 al 4 (abans 1–5); les estretes, de l'1 al 3 (abans 1–4).
