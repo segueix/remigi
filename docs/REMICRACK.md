@@ -594,7 +594,9 @@ trucat) o en l'últim recurs d'un tauler sense jugades.
   en lloc dels daus i els taulers rics: bombetes ×0,45 de punts (sense els
   daus que travessen es fan molts menys punts), estrella ×1,13, totes dues
   ×0,54. Factors de l'objectiu: bombeta 0,5 i estrella 1,1 (×0,55; abans,
-  0,57 i 1,05). El factor de Nadal es
+  0,57 i 1,05). Des que les bombetes esclaten (13 de desembre del 2026), fan
+  més punts: el recalibratge automàtic va mesurar un factor de Nadal d'1,27
+  (abans 0,69), i l'objectiu dels nivells de Nadal puja. El factor de Nadal es
   multiplica fora del límit de 0,75–2,5 dels altres elements
   (`elementsFactor`).
 - **La nadala**: una melodia de piano pròpia (`nadala.ts`), en sol major i a
