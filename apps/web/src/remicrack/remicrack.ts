@@ -922,7 +922,8 @@ function hasHourglass(grid: Grid): boolean {
   return grid.some((row) => row.some((p) => p?.kind === 'tile' && p.special === 'clepsidra'));
 }
 
-export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece {
+/** `out.helped`: si la peça l'ha triat l'ajuda (encaixa amb una veïna a propòsit). */
+export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn, out?: { helped: boolean }): Piece {
   const numbers = spawn.numbers ?? MAX_NUMBER;
   if (nextRandom(rng) < (spawn.dieChance ?? DIE_CHANCE)) {
     if (!spawn.bulbs && countDice(grid) < MAX_DICE) return randomDie(rng, numbers);
@@ -948,6 +949,7 @@ export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece 
     }
     if (neighbours.length) {
       const near = neighbours[pickInt(rng, neighbours.length)]!;
+      if (out) out.helped = true;
       if (nextRandom(rng) < 0.5) {
         const others = COLORS.filter((c) => c !== near.color);
         return { id: newId(rng), kind: 'tile', color: others[pickInt(rng, others.length)]!, value: near.value };
@@ -997,10 +999,11 @@ export function refill(grid: Grid, rng: Rng, spawn: Spawn): Pos[] {
     for (let col = 0; col < SIZE; col++) {
       if (grid[row]![col] || !isActive(spawn.mask, { row, col })) continue;
       const pos = { row, col };
-      let piece = spawnPiece(grid, pos, rng, spawn);
+      const drawn = { helped: false };
+      let piece = spawnPiece(grid, pos, rng, spawn, drawn);
       // Les fitxes noves, si poden, no fan combinació en entrar: amb l'1–3, les cascades de peces noves
-      // no s'acabaven i la sort pesava més que la jugada triada.
-      for (let t = 0; t < CALM_TRIES && isPlainPiece(piece) && makesLineAt(grid, pos, piece); t++)
+      // no s'acabaven i la sort pesava més que la jugada triada. Les de l'ajuda es queden com són.
+      for (let t = 0; t < CALM_TRIES && !drawn.helped && isPlainPiece(piece) && makesLineAt(grid, pos, piece); t++)
         piece = spawnPiece(grid, pos, rng, { ...spawn, extras: undefined, dieChance: 0 });
       grid[row]![col] = piece;
       added.push(pos);
