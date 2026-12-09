@@ -46,6 +46,8 @@ test('RemiCrack: en triar una fitxa es veuen les veïnes que combinen i les juga
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
   const cells = page.locator('.remicrack-cel');
   await expect(cells).toHaveCount(64);
+  // Les fitxes de totes les jugades que combinen porten una llum subliminal.
+  await expect.poll(() => page.locator('.remicrack-cel.viable').count()).toBeGreaterThanOrEqual(8);
   let combina = 0;
   let dobles = 0;
   for (let i = 0; i < 64; i++) {

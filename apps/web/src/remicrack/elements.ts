@@ -18,6 +18,7 @@
  * Tot és reproduïble a partir del número de nivell i de la versió del
  * generador; les posicions, a l'atzar de cada partida.
  */
+import { CALIBRAT } from './calibrat';
 import {
   SIZE,
   createRng,
@@ -298,7 +299,7 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
   estrella: {
     name: 'Estrella de Nadal', group: 'nadal', start: [1, 1],
     text: 'L’estrella de dalt de l’arbre. Només n’hi ha una a tota la partida.',
-    how: 'Si un raig de fila o columna hi passa per sobre, esclata tot el tauler. No combina ni té cap altra utilitat.',
+    how: 'Si un raig de fila o columna hi passa per sobre, esclata tot el tauler i cada fitxa suma 25 vegades el seu número: uns 4.000 punts. No combina.',
     tip: 'Prepara un trio o una escala a la seva fila o columna: és la jugada més gran del nivell.',
   },
 };
@@ -418,46 +419,13 @@ export function spawnExtras(ids: readonly ElementId[]): Partial<Record<SpawnKind
 
 /**
  * L'objectiu de punts, en vegades el del nivell sense elements: els obstacles
- * fan fer menys punts i les peces que ajuden, més. Calibrat amb simulacions
- * (`calibratge.test.ts`, `docs/REMICRACK.md`).
+ * fan fer menys punts i les peces que ajuden, més. Es mesura sol amb els
+ * jugadors automàtics cada vegada que canvia el motor del joc (`calibrat.ts`,
+ * `tools/recalibra-remicrack.ts`); un element nou, fins que es recalibra, 1.
  */
-export const TARGET_EFFECT: Record<ElementId, number> = {
-  bloc: 1,
-  caixa: 0.95,
-  caixa2: 0.95,
-  gel: 1,
-  cadena: 1.05,
-  molsa: 0.95,
-  teranyina: 1.1,
-  compte: 1,
-  tapada: 1,
-  camaleo: 1,
-  comodi: 1.6,
-  bomba: 1,
-  fletxa: 1.2,
-  llamp: 1.2,
-  numero: 1.2,
-  pinzell: 0.95,
-  remoli: 1,
-  doble: 1,
-  trucat: 1.4,
-  ou: 1.25,
-  daurada: 1.3,
-  bruta: 1.05,
-  mirall: 2,
-  portal: 1.1,
-  cinta: 1.25,
-  font: 1.1,
-  clepsidra: 1.6,
-  gerro: 1.05,
-  clau: 1,
-  cofre: 1.1,
-  // Per Nadal les bombetes surten en lloc dels daus: sense les cadenes dels daus es fan molts menys punts.
-  bombeta: 0.5,
-  estrella: 1.1,
-  neu: 0.95,
-  glac: 0.95,
-};
+export const TARGET_EFFECT: Record<ElementId, number> = Object.fromEntries(
+  (Object.keys(ELEMENTS) as ElementId[]).map((id) => [id, CALIBRAT.targetEffect[id] ?? 1]),
+) as Record<ElementId, number>;
 
 /** El factor de l'objectiu: el dels elements del nivell (entre 0,75 i 2,5) i, a sobre, el dels de Nadal. */
 export function elementsFactor(ids: readonly ElementId[]): number {

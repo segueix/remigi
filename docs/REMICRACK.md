@@ -65,6 +65,11 @@ i també per les línies). Ara depèn més de l'habilitat:
 - **Es veu què combina**: en triar una fitxa, les veïnes amb què fa una
   combinació porten un marc verd i, si la jugada és doble, l'insígnia
   «×2» (o «×3,5»…) (`comboTargets`). La cadena no es mostra: cal veure-la.
+- **Una llum subliminal**: mentre el tauler és quiet, les fitxes de totes
+  les jugades que combinen brillen una mica més que les altres (una
+  respiració lenta de 6 s, entre un 3 % i un 7 % més de llum). No es veu com
+  una pista, però l'ull hi va. En mode lleuger i amb menys moviment, la
+  mateixa llum (+5 %), quieta.
 - Mesurat en 600 taulers dels nivells 1–60: a l'inici, 12,2 jugades de
   mitjana (mínim 8) i 2,2 dobles (abans 9,8 jugades, el 31 % dels taulers
   amb 6 o menys, i 0,7 dobles: només el 40 % en tenia alguna). Després de
@@ -303,6 +308,30 @@ Cap bloqueig en cap partida. Curiosament, el jugador que prioritza les línies
 visibles no fa més punts que el de l'atzar: les cascades, que no es veuen,
 pesen més.
 
+### Recalibratge automàtic
+
+No cal demanar-ho: cada vegada que canvia el motor del joc a main (les
+regles, les formes, els elements o les caselles especials:
+`apps/web/src/remicrack/**`), el workflow `recalibra-remicrack.yml` fa jugar
+els dos jugadors automàtics (`tools/recalibra-remicrack.ts`, `npm run
+recalibra`, uns 12 minuts amb 4 nuclis) i torna a calcular:
+
+- `botMean`: la mitjana del de l'atzar al 9×9 de referència per a cada ajuda
+  (60 partides);
+- `familyFactor`: el factor de cada forma (medianes sense ajuda, 60
+  partides per jugador);
+- `targetEffect`: el factor de cada element, també els de Nadal, la neu i el
+  glaç (al quadrat, grau 12, 30 partides per jugador; relació^0,85).
+
+Els valors van a `apps/web/src/remicrack/calibrat.ts` (generat: no s'edita a
+mà) i les taules, a `docs/REMICRACK-CALIBRATGE.md`. Les llavors són fixes:
+amb el mateix codi surt el mateix, i si els números no canvien no es desa
+res. Si canvien, el workflow ho desa a main i torna a publicar el joc. Un
+element o una forma nous fan servir 1 i 0,6 fins que es recalibren. La
+fracció de l'objectiu (50 %–115 %) i la corba no són automàtiques: es
+comproven amb `RC_PART=corba` (`calibratge.test.ts`). Les taules d'aquest
+document són les de la darrera revisió a mà; les vigents, les de l'informe.
+
 ### Calibratge dels taulers rics i les jugades dobles (desembre del 2026)
 
 Quadrat de 9×9 de referència, 20 moviments, 60–80 partides per valor.
@@ -388,9 +417,11 @@ trucat) o en l'últim recurs d'un tauler sense jugades.
   o cadena, senceres; les caixes, també; l'ou i el cofre perden un cop). Una
   bomba, les diagonals del comodí o la creu no la desperten.
   A més dels punts de la jugada, l'estrella suma el **valor de totes les
-  fitxes que esborra, per 5** (`POINTS.starValue`, `removedValue`: el número
+  fitxes que esborra, per 25** (`POINTS.starValue`, `removedValue`: el número
   de cada fitxa, el de sota la neu i el glaç, la cara dels daus i 3 per
-  bombeta), després del multiplicador de cadena.
+  bombeta), després del multiplicador de cadena: uns 4.000–5.000 punts amb
+  el tauler ple (abans, per 5: uns 900, que gairebé no es notaven). Sobre
+  el tauler surt un rètol daurat i gran: «★ +4.950 · Estrella de Nadal».
 - Calibratge (quadrat, grau 12, 40 partides per jugador), amb les bombetes
   en lloc dels daus i els taulers rics: bombetes ×0,45 de punts (sense els
   daus que travessen es fan molts menys punts), estrella ×1,13, totes dues

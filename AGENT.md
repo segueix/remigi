@@ -4924,3 +4924,17 @@ taulers rics; `elements.test.ts`: cap bloqueig) i `e2e/remicrack.spec.ts` (veïn
 **Problemes trobats**
 - [2026-12-09] Amb ajuda de les peces noves, el robot a l'atzar feia més punts que el que triava les jugades de més
   línies: les cadenes (×13 i per línies) decidien la partida.
+
+### RemiCrack: llum subliminal, estrella que es nota i recalibratge automàtic ✅ Feta (2026-12-09)
+
+- [x] Les fitxes de les jugades que combinen brillen una mica més (+3–7 % de llum, respiració de 6 s; quieta en
+      mode lleuger).
+- [x] L'estrella de Nadal suma ×25 el valor de les fitxes que esborra (abans ×5: uns 900 punts, ara uns 4.500), amb
+      un rètol daurat i gran «★ +N · Estrella de Nadal».
+- [x] Recalibratge automàtic: `tools/recalibra-remicrack.ts` (`npm run recalibra`) mesura amb els jugadors
+      automàtics `botMean`, `familyFactor` i `targetEffect` i els escriu a `apps/web/src/remicrack/calibrat.ts` (i
+      `docs/REMICRACK-CALIBRATGE.md`). El workflow `recalibra-remicrack.yml` ho fa sol a cada canvi del motor a main,
+      ho desa i torna a publicar.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`calibrat.test.ts`, `nadal.test.ts`), `npm run recalibra`
+i `e2e/remicrack.spec.ts`.

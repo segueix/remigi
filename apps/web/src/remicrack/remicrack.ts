@@ -353,8 +353,11 @@ export const POINTS = {
   construction: 150,
   /** Dos daus junts: la suma de les cares per aquest valor. */
   diceSum: 20,
-  /** L'estrella de Nadal: la suma dels valors de les fitxes que esborra, per aquest valor. */
-  starValue: 5,
+  /**
+   * L'estrella de Nadal: la suma dels valors de les fitxes que esborra, per aquest valor (uns 4.000–5.000
+   * punts amb el tauler ple: es nota. Abans, ×5: uns 900, gairebé res al costat de l'objectiu).
+   */
+  starValue: 25,
   /** Cada moviment que sobra en passar el nivell. */
   spareMove: 100,
   /** Cada rajola bruta que es neteja. */

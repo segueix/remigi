@@ -729,8 +729,9 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             step.moves && step.moves > 0 && `+${step.moves} moviments`,
             step.label,
           ].filter(Boolean);
-          c.banner =
-            step.points > 0
+          c.banner = step.star
+            ? `★ +${fmt(step.points)} · Estrella de Nadal`
+            : step.points > 0
               ? `+${fmt(step.points)}${step.multiplier > 1 ? ` · ×${fmtMult(step.multiplier)}` : ''}${
                   step.dice > 0 ? ` · ${step.dice === 1 ? '1 dau' : `${step.dice} daus`}` : ''
                 }${step.construction ? ' · creu!' : ''}${extra.length ? ` · ${extra.join(' · ')}` : ''}`
@@ -1168,6 +1169,18 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const hintKeys = new Set(s.hint ? s.hint.map(key) : []);
   /** Amb l'intercanvi lliure i una fitxa triada: les fitxes amb què es pot canviar (marc blanc). */
   const swapKeys = new Set(s.tool === 'canvi' && s.selected ? freeSwapTargets(s.grid, s.selected, mask, s.cells).map(key) : []);
+  /** Quiet i sense eina: les fitxes de totes les jugades que combinen brillen una mica més (gairebé no es nota). */
+  const viableKeys = useMemo(
+    () =>
+      new Set(
+        s.phase === 'playing' && !s.tool
+          ? scoringMoves(s.grid, mask, s.cells)
+              .filter(([a, b]) => moveKind(s.grid, a, b, mask, s.cells) === 'match')
+              .flatMap(([a, b]) => [key(a), key(b)])
+          : [],
+      ),
+    [s.phase, s.tool, s.grid, s.cells, mask],
+  );
   /** Sense eina i amb una fitxa triada: les veïnes que hi combinen, i quantes línies fa cada jugada (les dobles porten «×2»). */
   const comboLinesAt = new Map(
     !s.tool && s.selected && s.phase === 'playing' ? comboTargets(s.grid, s.selected, mask, s.cells).map(({ pos, lines }) => [key(pos), lines] as const) : [],
@@ -1413,6 +1426,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   hintKeys.has(k) && 'pista',
                   swapKeys.has(k) && 'canviable',
                   comboLinesAt.has(k) && 'combina',
+                  viableKeys.has(k) && 'viable',
                   piece && s.fresh.has(piece.id) && 'nova',
                   s.motiu.has(k) && 'motiu',
                   s.refused.has(k) && 'nega',
@@ -1496,7 +1510,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             })}
           </div>
           {s.banner && (
-            <div className={s.chain > 1 ? 'remicrack-punts rc-cadena' : 'remicrack-punts'} key={s.banner + s.score}>
+            <div
+              className={s.banner.startsWith('★') ? 'remicrack-punts rc-estrella-punts' : s.chain > 1 ? 'remicrack-punts rc-cadena' : 'remicrack-punts'}
+              key={s.banner + s.score}
+            >
               {s.banner}
             </div>
           )}
