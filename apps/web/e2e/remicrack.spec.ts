@@ -48,6 +48,8 @@ test('RemiCrack: el tauler no dona pistes d’on moure, i l’historial de parti
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
   const cells = page.locator('.remicrack-cel');
   await expect(cells).toHaveCount(64);
+  // El faristol hi és des del nivell 1.
+  await expect(page.locator('.rc-faristol')).toBeVisible();
   await page.clock.runFor(20_000);
   await expect(page.locator('.remicrack-cel.viable, .remicrack-cel.pista-auto, .remicrack-cel[data-pista-dir]')).toHaveCount(0);
 
@@ -405,7 +407,10 @@ test('objectius del Remigi: el nivell 3 demana trios, ★ és complir-lo i la pa
   await expect(page.getByRole('button', { name: /^Pista \(en queda/ })).toBeEnabled({ timeout: 60000 });
   const desada = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:partida')!));
   expect(desada.objective.kind).toBe('trios');
-  await expect(repte.locator('.rc-repte-compte')).toHaveText(`${desada.objectiveDone}/${desada.objective.amount}`);
+  // (Si una cadena llarga l'ha complert d'una jugada, la franja ja hi posa ✓.)
+  await expect(repte.locator('.rc-repte-compte')).toHaveText(
+    desada.objectiveDone >= desada.objective.amount ? '✓' : `${desada.objectiveDone}/${desada.objective.amount}`,
+  );
   // Amb l'objectiu complert, la franja ho diu i la partida es reprèn amb ★ (en sortir, el joc desa la partida: primer es surt).
   await page.goto('./');
   await page.evaluate(() => {
@@ -519,6 +524,9 @@ test('faristol: dues maneres de començar; abans de sortir marca on es pot posar
   });
   await page.reload();
   await obre(page);
+  // Ni la finestra del nivell ni l'entrada repeteixen la norma del faristol.
+  await expect(page.locator('.rcn-faristol')).toHaveCount(0);
+  await expect(page.locator('.rc-entrada-faristol')).toHaveCount(0);
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
   await expect(page.locator('.rc-faristol[data-net]')).toBeVisible();
   await expect(faristol).toHaveAccessibleName('Faristol (surt amb 30)');
@@ -652,7 +660,8 @@ test('ajudes: +3 moviments, el martell i l’intercanvi lliure no gasten movimen
 
   // El martell: es tria, s'explica i treu la peça tocada.
   await page.getByRole('button', { name: 'Fitxa fora (en queden 2)' }).click();
-  await expect(page.getByRole('status')).toContainText('Toca la peça que vols treure');
+  // (També hi ha el text del faristol, que des del nivell 1 hi és sempre: es busca el missatge de l'ajuda.)
+  await expect(page.getByRole('status').filter({ hasText: 'Toca la peça que vols treure' })).toHaveCount(1);
   const peca = page.locator('.remicrack-cel[data-fila="7"][data-col="3"]');
   await peca.click();
   await expect(page.getByRole('button', { name: 'Fitxa fora (en queda 1)' })).toBeEnabled({ timeout: 30000 });

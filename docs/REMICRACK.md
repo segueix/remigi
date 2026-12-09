@@ -302,13 +302,14 @@ el persegueix ho té més fàcil que els robots, que juguen a cegues.
 
 `remicrack/faristol.ts`, `screens/RemiCrackFaristol.tsx`. Com al Remigi, el
 jugador té el seu faristol: tres fitxes, en un suport de fusta entre el tauler
-i les ajudes. Des del nivell 9 (`RACK_FROM`), a cada jugada hi ha **dues
+i les ajudes. Des del nivell 1 (`RACK_FROM`; fins al 9 de desembre del 2026, des del 9), a cada jugada hi ha **dues
 maneres de jugar**. A les dues primeres partides amb faristol, el faristol ho
 diu («Comença intercanviant dues fitxes del tauler o surt del faristol amb
 30»); a partir de la tercera (`RACK_RULES_GAMES`, comptades a
 `remigi:remicrack:faristol-partides`), és **petit i net**: només les tres
 fitxes, centrades, recolzades en una lleixa de fusta que sobresurt una mica
-pels dos costats (amb el respatller al darrere), sense normes:
+pels dos costats (amb el respatller al darrere), sense normes; tampoc la
+finestra del nivell ni l'entrada no la repeteixen:
 
 1. Intercanviar dues fitxes veïnes del tauler, com sempre.
 2. Baixar una fitxa del faristol: es toca la fitxa i després la fitxa del

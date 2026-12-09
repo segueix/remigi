@@ -40,7 +40,9 @@ describe('faristol', () => {
     expect(rack).toEqual(dealRack(42, 3));
     expect(rack.opened).toBe(false);
     expect(rack).not.toHaveProperty('usesLeft');
-    expect(hasRack(1)).toBe(false);
+    // Des del primer nivell.
+    expect(hasRack(1)).toBe(true);
+    expect(hasRack(0)).toBe(false);
   });
 
   it('només substitueix fitxes normals (o un comodí), no daus ni fitxes amb gel o cadena', () => {

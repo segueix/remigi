@@ -4990,6 +4990,7 @@ i `e2e/remicrack.spec.ts` («el tauler no dona pistes», «faristol: … des de 
 **Problemes trobats**
 - [2026-12-09] El faristol s'estrena al nivell 9 (`RACK_FROM`); «es pugui jugar sempre» s'ha entès com «sense límit i
   sense desactivar-se». Si es vol des del nivell 1, només cal canviar `RACK_FROM`.
+- [2026-12-09] Fet: el faristol, des del nivell 1 (`RACK_FROM = 1`).
 - [2026-12-09] Futur: el dau ha de tenir 3 cares (1–3) més la cara del comodí del Remigi. No fet encara.
 
 ### RemiCrack: faristol (prototip) ✅ Feta (2026-12-09)
@@ -5105,3 +5106,15 @@ automàtica, previsualització del destí i historial de partides»).
   entren al 0,2 % (abans 0,6 %): ×1,7, com abans.
 - [2026-12-09] Dues proves depenien dels números calibrats; ara comproven la regla. El workflow de recalibratge passa
   el typecheck i les proves abans de desar res a main.
+
+### RemiCrack: el faristol des del nivell 1 ✅ Feta (2026-12-09)
+
+- [x] `RACK_FROM` 9 → 1: el faristol i tot el que hi va lligat (sortida de 30, on es pot posar fins a sortir, baixades
+      sense límit, petit i net des de la 3a partida) a tots els nivells. Era l'únic que començava al nivell 9.
+- [x] Les normes del faristol a la finestra del nivell i a l'entrada, només a les dues primeres partides amb faristol
+      (com al faristol mateix); si no, sortirien a cada nivell.
+- [x] Proves: `hasRack(1)`; e2e, el faristol al nivell 1 i sense normes des de la 3a partida. La prova de les ajudes
+      busca el missatge del martell entre els dos `status` (el del faristol hi és sempre); la dels objectius accepta
+      «✓» si una cadena llarga el compleix d'una jugada (tauler a l'atzar).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` i `e2e/remicrack.spec.ts`.
