@@ -14584,6 +14584,10 @@ h4.rcn-desada { margin: 0; }
   border-radius: 0.9rem;
   background: #1d3557;
   box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.35);
+  /* El dit llisca les fitxes, no la finestra. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .rc-cofre-cel {
   padding: 0;

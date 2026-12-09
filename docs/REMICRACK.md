@@ -17,7 +17,8 @@ té una forma pròpia (vegeu *Nivells i formes*).
 
 ## Regles
 
-1. S'intercanvien dues peces veïnes (clic i clic, o lliscar el dit). Dues
+1. S'intercanvien dues peces veïnes (clic i clic, o lliscar el dit: es mou
+   tan bon punt el dit avança, sense esperar a aixecar-lo; `ui/useGridSwipe.ts`). Dues
    fitxes només s'intercanvien si fan una combinació; si no, tornen al seu lloc
    i no gasten moviment.
 2. **Trio** (mateix número, colors diferents) o **escala** (tres números
@@ -619,7 +620,8 @@ columna de l'esquerra i a la finestra del nivell (cinc en una fila).
   3 dels quatre colors, sense fitxes especials ni daus, sense cap combinació
   feta i amb **4 jugades que combinen** com a mínim (`createChestBoard`).
 - Hi ha **3 intents** (`CHEST_TRIES`): cada intercanvi de dues fitxes veïnes
-  en gasta un. Si fa un trio o una escala de tres, la combinació esclata,
+  en gasta un, tocant-ne una i després l'altra o lliscant el dit (com al
+  tauler del joc, `ui/useGridSwipe.ts`). Si fa un trio o una escala de tres, la combinació esclata,
   n'entren de noves (sense combinacions fetes) i es guanya **una ajuda a
   l'atzar** de les quatre, també «Fitxes noves», o **una pista** guardada
   (`chestPrize`, d'entre `PRIZE_IDS`). Si no combina,

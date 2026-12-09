@@ -6,6 +6,7 @@ import { sfx, sfxMore } from '../remicrack/so';
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { CHEST_VIEWBOX, chestSvg } from './RemiCrackCofreArt';
 import { PieceView, label } from './RemiCrackPeces';
+import { useGridSwipe } from '../ui/useGridSwipe';
 
 /** El dibuix d'un cofre (al camí i a dalt del tauler). */
 export function CofreArt({ chest, id }: { chest: Chest; id: string }) {
@@ -59,7 +60,13 @@ export function RemiCrackCofre({ chest, onPrize, onClose }: Props) {
       setSelected(null);
       return;
     }
-    const a = selected;
+    trySwap(selected, pos);
+  };
+
+  /** Canvia dues fitxes veïnes (amb dos tocs o lliscant el dit): gasta un intent. */
+  const trySwap = (a: Pos, pos: Pos) => {
+    if (busy || tries <= 0) return;
+    if (pos.row < 0 || pos.col < 0 || pos.row >= CHEST_SIZE || pos.col >= CHEST_SIZE || !near(a, pos)) return;
     setSelected(null);
     setTries((n) => n - 1);
     const move = chestSwap(grid, a, pos, rng.current);
@@ -99,6 +106,13 @@ export function RemiCrackCofre({ chest, onPrize, onClose }: Props) {
     }, 1000);
   };
 
+  /** El dit (`ui/useGridSwipe.ts`): lliscar una fitxa cap a la veïna, o tocar-ne una i després l'altra. */
+  const { handlers: swipeHandlers } = useGridSwipe({
+    canStart: () => !busy && tries > 0,
+    onSwipe: trySwap,
+    onTap: tap,
+  });
+
   const cells: React.ReactNode[] = [];
   for (let row = 0; row < CHEST_SIZE; row++)
     for (let col = 0; col < CHEST_SIZE; col++) {
@@ -115,7 +129,10 @@ export function RemiCrackCofre({ chest, onPrize, onClose }: Props) {
         .filter(Boolean)
         .join(' ');
       cells.push(
-        <button key={k} type="button" className={cls} data-fila={row} data-col={col} aria-label={label(piece ?? null)} aria-pressed={selected ? key(selected) === k : false} disabled={done} onClick={() => tap({ row, col })}>
+        <button key={k} type="button" className={cls} data-fila={row} data-col={col} aria-label={label(piece ?? null)} aria-pressed={selected ? key(selected) === k : false} disabled={done} onClick={(event) => {
+            // Amb el dit o el ratolí ja respon el tauler (`useGridSwipe`); aquí, només el teclat.
+            if (event.detail === 0) tap({ row, col });
+          }}>
           {piece && <PieceView piece={piece} />}
         </button>,
       );
@@ -137,7 +154,7 @@ export function RemiCrackCofre({ chest, onPrize, onClose }: Props) {
             <i key={i} className={i < tries ? 'ple' : undefined} aria-hidden="true" />
           ))}
         </p>
-        <div className="rc-cofre-tauler" role="grid" aria-label="Tauler del cofre" aria-busy={busy}>
+        <div className="rc-cofre-tauler" role="grid" aria-label="Tauler del cofre" aria-busy={busy} {...swipeHandlers}>
           {cells}
         </div>
         <div className="rc-cofre-premis" aria-live="polite">

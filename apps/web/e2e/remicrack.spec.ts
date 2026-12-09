@@ -66,11 +66,25 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   await expect(page.locator('.rc-llindars')).toContainText(/★★★ [\d.]+/);
   await expect(page.getByRole('button', { name: 'Efectes sonors' })).toHaveAttribute('aria-pressed', 'true');
 
-  // Es juga la pista: abans d'esclatar, les peces del motiu parpellegen.
+  // Es juga la pista lliscant el dit d'una fitxa a l'altra: es mou abans d'aixecar-lo, i abans
+  // d'esclatar, les peces del motiu parpellegen.
   const pista = page.locator('.remicrack-cel.pista');
-  await pista.nth(0).click();
-  await pista.nth(1).click();
-  await expect(page.locator('.remicrack-cel.motiu').first()).toBeVisible();
+  const de = (await pista.nth(0).boundingBox())!;
+  const a = (await pista.nth(1).boundingBox())!;
+  // El parpelleig dura poc: es vigila si apareix.
+  await page.evaluate(() => {
+    const w = window as unknown as { motiu?: boolean };
+    w.motiu = false;
+    new MutationObserver(() => {
+      if (document.querySelector('.remicrack-cel.motiu')) w.motiu = true;
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+  await page.mouse.move(de.x + de.width / 2, de.y + de.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2, { steps: 6 });
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { motiu?: boolean }).motiu)).toBe(true);
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
   // Amb les cadenes, una sola jugada pot arribar a les 3 estrelles i acabar el nivell: llavors se'n comença un altre.
   const superat = page.getByRole('dialog', { name: 'Nivell superat' });
@@ -618,8 +632,22 @@ test('cofres: un al camí cada 5 nivells; s’obre una vegada, el tauler de 5×5
           }
       throw new Error('Cap jugada');
     });
-    await cel.and(page.locator(`[data-fila="${jugada[0].row}"][data-col="${jugada[0].col}"]`)).click();
-    await cel.and(page.locator(`[data-fila="${jugada[1].row}"][data-col="${jugada[1].col}"]`)).click();
+    const a = cel.and(page.locator(`[data-fila="${jugada[0].row}"][data-col="${jugada[0].col}"]`));
+    const b = cel.and(page.locator(`[data-fila="${jugada[1].row}"][data-col="${jugada[1].col}"]`));
+    if (i === 0) {
+      // Lliscant el dit de la fitxa cap a la veïna: es mou abans d'aixecar-lo.
+      const from = (await a.boundingBox())!;
+      const to = (await b.boundingBox())!;
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
+      await expect(cofre.getByRole('button', { name: 'Queden 2 intents' })).toBeVisible();
+      await page.mouse.up();
+    } else {
+      // Amb dos tocs: la fitxa i la veïna.
+      await a.click();
+      await b.click();
+    }
     await expect(cofre.locator('.rc-cofre-premi')).toHaveCount(i + 1);
   }
   const premis = await cofre.locator('.rc-cofre-premi').evaluateAll((els) => els.map((e) => e.getAttribute('data-ajuda')!));

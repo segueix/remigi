@@ -4875,3 +4875,15 @@ i `e2e/remicrack.spec.ts` (columnes a l'ordinador i la tauleta, no al mòbil).
 - [2026-12-09] Google mostra una sola icona (favicon) per domini als resultats: `eltauler.cat/remigi/remicrack/`
   i `/tretigis/` no hi poden tenir la seva pròpia. La icona hi pot sortir com a imatge del resultat (JSON-LD i
   `og:image`) i a Imatges de Google.
+
+### Taulers: lliscar el dit a tots els jocs ✅ Feta (2026-12-09)
+
+- [x] `ui/useGridSwipe.ts`: un sol gest per als taulers en graella (tocar una fitxa i la veïna, o lliscar-la cap a
+      la veïna). El moviment es fa tan bon punt el dit avança 18 px, sense esperar a aixecar-lo, i el tauler captura
+      el dit encara que surti de la casella.
+- [x] Al tauler del cofre del RemiCrack, que només anava amb tocs, ara també es llisca (`touch-action: none`). El
+      tauler del RemiCrack i el del Tretigis fan servir el mateix gest. Al Remigi i als jeroglífics de la TV les
+      fitxes ja s'arrosseguen amb el dit (`useDragTile`).
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`useGridSwipe.test.ts`) i `e2e/remicrack.spec.ts` (la
+pista i el primer intent del cofre es fan lliscant, i la jugada es fa abans d'aixecar el dit) i `e2e/tretigis.spec.ts`.

@@ -31,7 +31,7 @@ mostra el teu rècord i porta també a la classificació.
 | Moure la fitxa que cau | ← → | botons ◀ ▶ de sota |
 | Baixar-la | ↓ (una fila) · espai o ↑ (de cop) | botó ▼ |
 | Deixar-ne anar diverses | espai dos o tres cops seguits | ▼ dos o tres tocs seguits |
-| Intercanviar fitxes posades | clic a una i clic a la del costat (o arrossegar-la) | tocar-ne una i la del costat, o lliscar-la |
+| Intercanviar fitxes posades | clic a una i clic a la del costat (o arrossegar-la) | tocar-ne una i la del costat, o lliscar-la (es mou tan bon punt el dit avança; `ui/useGridSwipe.ts`) |
 | Pausa | P o botó «Pausa» | botó «Pausa» (també en canviar d'app) |
 | Desfer la tria | Esc | tornar a tocar la fitxa |
 
