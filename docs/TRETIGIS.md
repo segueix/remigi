@@ -148,8 +148,15 @@ però hi podia haver ratxes d'un color que gairebé no sortia).
 
 A l'ordinador la graella s'adapta a la pantalla: cada casella fa
 `min(6,5rem, (ample − 16rem) / 6, (alt − 6,5rem − 14px) / 10)`, és a dir,
-gairebé tota l'alçada, amb el marcador al costat. Amb pantalla tàctil gran
-(tauleta) es deixa lloc als botons de sota; al mòbil, la fórmula de sempre.
+gairebé tota l'alçada, amb el marcador al costat. Al mòbil, la fórmula de
+sempre.
+
+A la tauleta (pantalla tàctil més ampla de 40rem), la graella queda
+exactament al centre de la pantalla, amb el marcador a la dreta. Els botons
+◀ ▼ ▶ són fixos al centre de la part de baix, a 1rem de la vora. Cada
+casella fa `min(6,5rem, (ample − 19rem − 14px) / 6, (alt − 11rem − 14px) / 10)`,
+perquè hi càpiga un marcador a cada costat: sense aquest lloc, la pàgina
+sobresortia i el centre quedava desplaçat.
 
 ## Fons de l'ordinador
 

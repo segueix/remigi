@@ -9104,6 +9104,35 @@ button.amb-icona {
   }
 }
 
+/*
+ * A la tauleta (tàctil i més ampla que un mòbil): la graella al centre de la pantalla, amb el marcador a la dreta
+ * (la columna de l'esquerra, buida, fa de contrapès), i els botons fixos exactament al centre de la part de baix.
+ */
+@media (pointer: coarse) and (min-width: 40.0625rem) {
+  .tretigis {
+    /*
+     * La graella, centrada: a cada costat hi ha d'haver lloc per al marcador (uns 7,2rem, i l'espai entre columnes),
+     * més el marge de la pàgina i el marc de la graella (14 px). A l'alçada, el lloc per als botons de sota.
+     */
+    --cel: min(6.5rem, calc((100vw - 19rem - 14px) / 6), calc((100dvh - 11rem - 14px) / 10));
+  }
+  .tretigis-joc {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: '. tauler marcador';
+    justify-content: stretch;
+  }
+  .tretigis-marcador {
+    justify-self: start;
+  }
+  .tretigis-controls {
+    position: fixed;
+    z-index: 5;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+    transform: translateX(-50%);
+  }
+}
+
 /* Al mòbil, el marcador va a dalt, en una fila, i la graella ocupa l'ample. */
 @media (max-width: 40rem) {
   .tretigis {

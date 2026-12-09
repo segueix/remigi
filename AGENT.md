@@ -5126,3 +5126,13 @@ automàtica, previsualització del destí i historial de partides»).
       (`.tretigis-mini-dit`, bucle de 6 s; quiet amb «reduir el moviment»).
 
 **Criteris d'acceptació**: `npm run typecheck` i `e2e/tretigis.spec.ts`.
+
+### Tretigis: controls al centre de la part de baix a la tauleta ✅ Feta (2026-12-09)
+
+- [x] A la tauleta (`pointer: coarse` i més de 40rem), la graella va al centre de la pantalla, amb el marcador a la
+      dreta i una columna buida de contrapès a l'esquerra. Els botons ◀ ▼ ▶ són fixos exactament al centre de la part
+      de baix. La casella reserva lloc per al marcador a tots dos costats (`100vw − 19rem − 14px`); si no, a l'iPad
+      Pro 11 la pàgina sobresortia 13 px i el centre es desplaçava.
+
+**Criteris d'acceptació**: `e2e/tretigis.spec.ts`; captures a l'iPad (vertical i horitzontal) i l'iPad Pro 11, amb
+el centre dels botons igual al de la pantalla.
