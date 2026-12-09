@@ -269,7 +269,7 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
   clepsidra: {
     name: 'Clepsidra', group: 'objectiu', start: [2, 2], spawn: { clepsidra: 0.002 },
     text: 'Una fitxa amb un rellotge de sorra.',
-    how: 'Si l’esborres (en una combinació o un raig), tens 2 moviments més. N’entra una de nova quan ja no en queda cap.',
+    how: 'Si l’esborres (en una combinació o un raig), tens 2 moviments més (com a molt 2 per jugada). N’entra una de nova quan ja no en queda cap.',
     tip: 'Cada clepsidra és temps extra: no la deixis escapar.',
   },
   gerro: {

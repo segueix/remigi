@@ -959,6 +959,36 @@ export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn): Piece 
   return randomTile(rng, numbers);
 }
 
+/**
+ * Quantes vegades es torna a sortejar una fitxa nova que faria combinació en
+ * entrar. Amb una, encara hi ha cascades (1,45 passos per jugada) però el
+ * jugador que tria bé fa unes 2 vegades els punts del que juga a l'atzar (sense,
+ * amb l'1–3, 1,17: les cascades ho decidien tot).
+ */
+export const CALM_TRIES = 1;
+
+/** La peça `piece`, posada a `pos`, faria un trio o una escala (en fila o en columna)? */
+function makesLineAt(grid: Grid, pos: Pos, piece: Piece): boolean {
+  const old = grid[pos.row]![pos.col];
+  grid[pos.row]![pos.col] = piece;
+  let hit = false;
+  for (const [dr, dc] of [[0, 1], [1, 0]] as const) {
+    for (let start = -2; start <= 0 && !hit; start++) {
+      const pieces: Piece[] = [];
+      for (let k = 0; k < 3; k++) {
+        const r = pos.row + dr * (start + k);
+        const c = pos.col + dc * (start + k);
+        const q = r >= 0 && r < SIZE && c >= 0 && c < SIZE ? grid[r]![c] : null;
+        if (!isMatchable(q)) break;
+        pieces.push(q!);
+      }
+      if (pieces.length === 3 && (isEscala(pieces) || isTrio(pieces))) hit = true;
+    }
+  }
+  grid[pos.row]![pos.col] = old;
+  return hit;
+}
+
 /** Omple els forats de les caselles actives amb peces noves; retorna on n'han entrat. */
 export function refill(grid: Grid, rng: Rng, spawn: Spawn): Pos[] {
   const added: Pos[] = [];
@@ -966,8 +996,14 @@ export function refill(grid: Grid, rng: Rng, spawn: Spawn): Pos[] {
   for (let row = SIZE - 1; row >= 0; row--) {
     for (let col = 0; col < SIZE; col++) {
       if (grid[row]![col] || !isActive(spawn.mask, { row, col })) continue;
-      grid[row]![col] = spawnPiece(grid, { row, col }, rng, spawn);
-      added.push({ row, col });
+      const pos = { row, col };
+      let piece = spawnPiece(grid, pos, rng, spawn);
+      // Les fitxes noves, si poden, no fan combinació en entrar: amb l'1–3, les cascades de peces noves
+      // no s'acabaven i la sort pesava més que la jugada triada.
+      for (let t = 0; t < CALM_TRIES && isPlainPiece(piece) && makesLineAt(grid, pos, piece); t++)
+        piece = spawnPiece(grid, pos, rng, { ...spawn, extras: undefined, dieChance: 0 });
+      grid[row]![col] = piece;
+      added.push(pos);
     }
   }
   return added;
@@ -1484,9 +1520,31 @@ export function playMove(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): Mo
     grid: current,
     cells,
     points: steps.reduce((sum, s) => sum + s.points, 0),
-    moves: steps.reduce((sum, s) => sum + (s.moves ?? 0), 0),
+    moves: capHourglass(steps),
     used: true,
   };
+}
+
+/**
+ * Els moviments que guanya (o perd) una jugada. Les clepsidres en donen com a
+ * molt HOURGLASS_MOVES per jugada: amb l'1–3, una cascada n'esborrava
+ * diverses (en va entrant una de nova cada vegada que no en queda cap) i les
+ * partides no s'acabaven. Retalla també el que diu cada pas.
+ */
+function capHourglass(steps: ClearStep[]): number {
+  let gained = 0;
+  let total = 0;
+  for (const s of steps) {
+    if (!s.moves) continue;
+    if (s.moves > 0) {
+      const gain = Math.min(s.moves, HOURGLASS_MOVES - gained);
+      gained += gain;
+      if (gain > 0) s.moves = gain;
+      else delete s.moves;
+      total += gain;
+    } else total += s.moves;
+  }
+  return total;
 }
 
 /* ---------- Ajudes (`ajudes.ts`): no gasten moviment ---------- */
@@ -1507,7 +1565,7 @@ function afterHelp(start: Grid, first: ClearStep | null, rng: Rng, spawn: Spawn,
     grid: current,
     cells,
     points: steps.reduce((sum, s) => sum + s.points, 0),
-    moves: steps.reduce((sum, s) => sum + (s.moves ?? 0), 0),
+    moves: capHourglass(steps),
     used: true,
   };
 }
@@ -1699,9 +1757,17 @@ export function enrichBoard(
  * (encara no s'han vist) i es queda la tirada que en deixa més. Mai no es
  * barreja el que ja hi era.
  */
+/** Una fitxa sense res d'especial o un dau. */
+function isPlainPiece(p: Piece | null | undefined): boolean {
+  return p?.kind === 'die' || (p?.kind === 'tile' && !p.special && !p.guard && !p.hidden);
+}
+
 function improveFresh(grid: Grid, added: readonly Pos[], rng: Rng, spawn: Spawn, cells?: Cells): Grid {
-  const fresh = added.filter((p) => isActive(spawn.mask, p));
+  // Només es tornen a sortejar les fitxes i els daus normals, sense elements: si no, cada sorteig era una altra
+  // oportunitat de fer sortir una peça especial (amb 40 sortejos, la clepsidra entrava gairebé sempre).
+  const fresh = added.filter((p) => isActive(spawn.mask, p) && isPlainPiece(grid[p.row]?.[p.col]));
   if (!fresh.length) return grid;
+  const plain: Spawn = { ...spawn, extras: undefined };
   const goal = LIVE_DOUBLES * 100 + LIVE_MOVES;
   let best = grid;
   let score = richScore(moveStats(grid, spawn.mask, cells), LIVE_MOVES, LIVE_DOUBLES);
@@ -1709,7 +1775,7 @@ function improveFresh(grid: Grid, added: readonly Pos[], rng: Rng, spawn: Spawn,
     const candidate = cloneGrid(grid);
     for (const p of fresh) candidate[p.row]![p.col] = null;
     // De baix a dalt, com en omplir.
-    for (const p of [...fresh].sort((x, y) => y.row - x.row)) candidate[p.row]![p.col] = spawnPiece(candidate, p, rng, spawn);
+    for (const p of [...fresh].sort((x, y) => y.row - x.row)) candidate[p.row]![p.col] = spawnPiece(candidate, p, rng, plain);
     if (findMatches(candidate).length) continue;
     const next = richScore(moveStats(candidate, spawn.mask, cells), LIVE_MOVES, LIVE_DOUBLES);
     if (next > score) {

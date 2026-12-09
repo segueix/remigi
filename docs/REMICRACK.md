@@ -60,7 +60,18 @@ i també per les línies). Ara depèn més de l'habilitat:
   cap combinació, ni tocar daus, elements o caselles). Després de cada
   jugada, si queden menys de 7 jugades o menys de 2 dobles, es tornen a
   sortejar (fins a 40 vegades) les peces que acaben d'entrar i es queda la tirada que
-  en deixa més (`improveFresh`; mai no es toca el que ja s'ha vist).
+  en deixa més (`improveFresh`; mai no es toca el que ja s'ha vist). Només
+  es tornen a sortejar les fitxes i els daus normals: els elements es queden
+  com han sortit (abans, cada sorteig era una altra oportunitat de fer entrar
+  una clepsidra).
+- **Peces noves calmades** (`refill`, `CALM_TRIES`): una fitxa nova que faria
+  una combinació en entrar es torna a sortejar una vegada. Amb l'1–3 a totes
+  les formes, sense això, una jugada al quadrat esborrava unes 270 peces en
+  cascada (el tauler en té 64) i el jugador hàbil feia només 1,17 vegades els
+  punts del que juga a l'atzar: decidia la sort. Ara encara hi ha cascades
+  (1,45 passos per jugada, unes 18 peces) i l'hàbil fa entre 1,8 i 2,2
+  vegades els punts del de l'atzar (amb l'1–4, 1,65). Després de cada
+  moviment queden unes 25 jugades al quadrat, 17 a l'embut i 11 a l'escala.
 - **Es veu què combina**: en triar una fitxa, les veïnes amb què fa una
   combinació porten un marc verd i, si la jugada és doble, l'insígnia
   «×2» (o «×3,5»…) (`comboTargets`). La cadena no es mostra: cal veure-la.
@@ -388,7 +399,7 @@ una combinació al costat).
 | Casella | Portals | Les peces dels dos portals es poden intercanviar com si fossin veïnes. |
 | Casella | Cinta transportadora | A cada moviment, les peces de la fila avancen una casella. |
 | Casella | Font de daus | Cada 4 moviments, la fitxa que hi ha es converteix en un dau. |
-| Objectiu | Clepsidra | Si l'esborres, +2 moviments. Com a molt una al tauler alhora, i n'entren poques (0,2 % de les peces noves): amb els taulers rics i l'1–4, se n'esborraven tantes que la partida guanyava més moviments dels que gastava (mediana d'1,2 milions de punts). |
+| Objectiu | Clepsidra | Si l'esborres, +2 moviments, com a molt +2 per jugada (en una cascada en podien caure diverses). Com a molt una al tauler alhora, i n'entren poques (0,2 % de les peces noves): amb els taulers rics i l'1–4, se n'esborraven tantes que la partida guanyava més moviments dels que gastava (mediana d'1,2 milions de punts). |
 | Objectiu | Gerro | No combina; fes-lo baixar fins a baix de tot: +500 punts. |
 | Objectiu | Clau i cadenats | Fes baixar la clau fins a baix: obre tots els cadenats (+100 cada un). |
 | Objectiu | Cofre | Amb tres cops s'obre: en surten un comodí i dos daus. |
