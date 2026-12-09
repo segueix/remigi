@@ -74,3 +74,5 @@ Els valors són a `apps/web/src/remicrack/calibrat.ts`; el mètode, a `docs/REMI
 | cofre | 35.998 | 1,17 | 1,10 |
 | bombeta | 36.886 | 1,20 | 1,10 |
 | estrella | 40.433 | 1,31 | 1,15 |
+| llufa | 43.539 | 1,42 | 1,20 |
+| tortell | 40.686 | 1,32 | 1,15 |

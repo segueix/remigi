@@ -75,5 +75,7 @@ export const CALIBRAT: {
     cofre: 1.1,
     bombeta: 1.1,
     estrella: 1.15,
+    llufa: 1.2,
+    tortell: 1.15,
   },
 };
