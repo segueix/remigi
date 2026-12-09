@@ -4939,6 +4939,22 @@ taulers rics; `elements.test.ts`: cap bloqueig) i `e2e/remicrack.spec.ts` (veïn
 **Criteris d'acceptació**: `npm run typecheck`, `npm test` (`calibrat.test.ts`, `nadal.test.ts`), `npm run recalibra`
 i `e2e/remicrack.spec.ts`.
 
+### RemiCrack: faristol (prototip) ✅ Feta (2026-12-09)
+
+- [x] Faristol de 3 fitxes entre el tauler i les ajudes, des del nivell 9: a cada jugada, intercanviar al tauler o baixar
+      una fitxa del faristol (ha de fer trio o escala; la del tauler va al faristol; el comodí hi va com a comodí).
+- [x] Com per obrir al Remigi, la primera baixada ha de sumar 30 d'entrada; després n'hi ha prou que combini. Mai no
+      bloqueja: sempre es pot jugar al tauler. El text del faristol deixa clares les dues maneres de començar.
+- [x] Previsualització amb la suma («Σ 31»): caselles daurades (s'hi val) i grises (combina però no arriba a 30), i el
+      rètol «Per sortir cal 30 (fas 24)» sense gastar res.
+- [x] 3 baixades per nivell, cada una gasta un moviment. Desat, historial (`tipus: 'faristol'`), ajuda, finestra del
+      nivell. `RULES_VERSION` 2026-12-12.
+- [x] Simulació (nivells 9–60): el faristol s'obre en el 95–98 % de les partides; +0–6 punts de nivells passats i
+      +3–5 % de punts. Pendent: comprovar-ho amb partides reals i ajustar `RACK_USES` si cal.
+
+**Criteris d'acceptació**: `npm run typecheck`, `npm test` (`faristol.test.ts`), `npm run build` i
+`e2e/remicrack.spec.ts` («faristol»).
+
 ### RemiCrack: objectius del Remigi als nivells (trios, escales, colors, sortida de 30, comodins, gerros, rajoles) ✅ Feta (2026-12-09)
 
 - [x] Objectius variats del món del Remigi (`remicrack/objectius.ts`): fer trios (grups) o escales, baixar fitxes d'un

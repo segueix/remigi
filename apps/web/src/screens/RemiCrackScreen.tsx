@@ -53,8 +53,10 @@ import {
 import { CHRISTMAS_ELEMENTS, ELEMENTS, ELEMENT_ORDER, dicedAsBulbs, isChristmasDate, spawnExtras, withCover, withSeason, type ElementId } from '../remicrack/elements';
 import { musicOn, setMusicOn, startCarol, stopCarol } from '../remicrack/nadala';
 import { afterLevel, levelParams, objectiveShare, type Progress, type Rhythm } from '../remicrack/dificultat';
-import { OBJECTIVE_INFO, OBJECTIVE_POINTS, levelObjective, missingText, moveProgress, objectiveText, starsWithObjective, type Objective } from '../remicrack/objectius';
+import { OBJECTIVE_INFO, OBJECTIVE_POINTS, OPENING_VALUE, levelObjective, missingText, moveProgress, objectiveText, starsWithObjective, type Objective } from '../remicrack/objectius';
 import { ObjectiveBar, ObjectiveCard } from './RemiCrackObjectiu';
+import { RACK_FROM, RACK_USES, dealRack, hasRack, placeFromRack, placementOk, rackPlacement, rackTargets, toRack, type Placement, type Rack } from '../remicrack/faristol';
+import { Faristol } from './RemiCrackFaristol';
 import {
   EXTRA_MOVES,
   HELP_IDS,
@@ -234,6 +236,10 @@ interface State {
   objective?: Objective;
   /** Quant se n'ha fet. */
   objectiveDone: number;
+  /** El faristol del jugador (des del nivell `RACK_FROM`). */
+  rack?: Rack;
+  /** La fitxa del faristol triada per baixar-la (0–2) o cap. */
+  rackPick: number | null;
 }
 
 /** Les estrelles d'ara: amb objectiu, ★ és complir-lo i ★★ i ★★★ van pels punts. */
@@ -320,6 +326,9 @@ function newGame(progress: Progress, level = progress.level): State {
     target: objective ? Math.round((params.target * OBJECTIVE_POINTS) / 10) * 10 : params.target,
     ...(objective ? { objective } : {}),
     objectiveDone: 0,
+    // El faristol, amb un atzar propi a partir de la llavor (el tauler és el mateix amb faristol o sense).
+    ...(hasRack(level) ? { rack: dealRack(seed, layout.numbers) } : {}),
+    rackPick: null,
     help: params.help,
     hintsLeft: params.hints,
     levelHints: params.hints,
@@ -361,14 +370,16 @@ function initialState(progress: Progress): State {
   const saved = loadGame();
   if (!saved) return newGame(progress);
   const level = saved.level ?? progress.level;
-  const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, cells: _cells, objective, objectiveDone, ...rest } = saved;
-  const { objective: _new, ...fresh } = newGame(progress, level);
+  const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, cells: _cells, objective, objectiveDone, rack, ...rest } = saved;
+  const { objective: _new, rack: _newRack, ...fresh } = newGame(progress, level);
   return {
     ...fresh,
     ...rest,
     // Una partida desada d'abans dels objectius es continua sense.
     ...(objective ? { objective } : {}),
     objectiveDone: objectiveDone ?? 0,
+    // Una partida desada d'abans del faristol es continua sense.
+    ...(rack ? { rack } : {}),
     level,
     layout: savedLayout(saved, level),
     cells: saved.cells ?? emptyCells(),
@@ -541,6 +552,15 @@ function Regles({ target, moves, numbers, objective }: { target: number; moves: 
         una sortida de 30 (una jugada que d’entrada sumi 30 o més, com per obrir al Remigi), recuperar comodins, netejar
         les rajoles brutes o baixar els gerros. Complir-lo és la ★ i passa el nivell; ★★ i ★★★ van pels punts.
       </p>
+      <p>
+        Des del nivell {RACK_FROM}, a sota del tauler hi ha el teu <strong>faristol</strong>, amb tres fitxes. A cada jugada pots
+        triar: intercanviar dues fitxes veïnes del tauler, o tocar una fitxa del faristol i després la fitxa del tauler on
+        la vols baixar. La fitxa baixada ha de fer trio o escala, i la del tauler va al faristol. Com per obrir al Remigi,
+        la primera vegada la jugada ha de sumar {OPENING_VALUE} o més d’entrada (les fitxes de les línies que s’esborren i
+        els daus): les caselles daurades hi arriben i la insígnia «Σ» diu quant sumen. Després, n’hi ha prou que faci
+        combinació. Cada baixada gasta un moviment i n’hi ha {RACK_USES} per nivell. Si baixes sobre un comodí, el
+        comodí va al teu faristol.
+      </p>
       {objective ? (
         <p>
           En aquest nivell, les fitxes van de l’1 al {numbers}. Objectiu: <strong>{objectiveText(objective)}</strong>.{' '}
@@ -572,8 +592,8 @@ function afterAction(c: State, grid: Grid, cells: Cells | undefined, score: numb
 }
 
 /** Quant avança l'objectiu del nivell amb una acció, per a l'historial (res si no avança). */
-function objectiveOf(c: State, result: MoveResult, isMove: boolean) {
-  const n = c.objective ? moveProgress(c.objective, result.steps, c.grid, c.cells, isMove).reduce((a, b) => a + b, 0) : 0;
+function objectiveOf(c: State, result: MoveResult, isMove: boolean, before: Grid = c.grid) {
+  const n = c.objective ? moveProgress(c.objective, result.steps, before, c.cells, isMove).reduce((a, b) => a + b, 0) : 0;
   return n ? { objectiu: n } : {};
 }
 
@@ -766,6 +786,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       version: c.layout.version,
       ...(c.historyId ? { historyId: c.historyId } : {}),
       ...(c.objective ? { objective: c.objective, objectiveDone: end?.objectiveDone ?? c.objectiveDone } : {}),
+      ...(c.rack ? { rack: c.rack } : {}),
     });
   }, []);
 
@@ -792,6 +813,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       parametres: { objectiu: c.target, moviments: c.moves, ajuda: c.help, pistes: c.levelHints },
       estrelles: starInfo(starThresholds(c.target)),
       ...(c.objective ? { objectiu: { tipus: c.objective.kind, quantitat: c.objective.amount, ...(c.objective.color ? { color: c.objective.color } : {}) } } : {}),
+      ...(c.rack ? { faristol: { fitxes: c.rack.tiles.map((t) => ({ color: t.color, valor: t.value })), baixades: c.rack.usesLeft } } : {}),
       assistencia: autoHintRef.current,
       tauler: {
         grid: packGrid(c.grid),
@@ -884,11 +906,18 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
    * que esclaten una rere l'altra i les noves que cauen. Cada cosa amb el seu so.
    */
   const animate = useCallback(
-    (result: MoveResult, swap: { a: Pos; b: Pos; kind: string; pa: Piece; pb: Piece; grid: Grid } | null) => {
+    (
+      result: MoveResult,
+      swap: { a: Pos; b: Pos; kind: string; pa: Piece; pb: Piece; grid: Grid } | null,
+      /** Una baixada del faristol: el tauler amb la fitxa posada i, si és la sortida, el que suma. */
+      place?: { grid: Grid; opening: number | null },
+    ) => {
       const c = state.current;
       const mask = c.layout.mask;
       c.tool = null;
       c.selected = null;
+      c.rackPick = null;
+      if (place) c.grid = place.grid;
       c.hint = null;
       // Una jugada (o una ajuda sobre el tauler): el temps de decisió i la pista automàtica tornen a començar.
       c.activeMs = 0;
@@ -897,7 +926,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       c.phase = 'animating';
       c.stats = { ...c.stats, bestMove: Math.max(c.stats.bestMove, result.points) };
       // Quant avança l'objectiu en cada pas (sortida: només el primer pas d'una jugada, no d'una ajuda).
-      const progressBy = c.objective ? moveProgress(c.objective, result.steps, c.grid, c.cells, swap !== null && swap.kind !== 'lliure') : [];
+      const progressBy = c.objective ? moveProgress(c.objective, result.steps, c.grid, c.cells, place !== undefined || (swap !== null && swap.kind !== 'lliure')) : [];
       const objectiveEnd = c.objectiveDone + progressBy.reduce((a, b) => a + b, 0);
       pending.current = {
         grid: result.grid,
@@ -961,7 +990,12 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           later(() => {
             c.motiu = new Set(step.matched.map(key));
             c.chain = step.chain;
-            c.banner = step.chain > 1 ? `Cadena ${step.chain} · punts ×${fmtMult(step.multiplier)}` : null;
+            c.banner =
+              step.chain > 1
+                ? `Cadena ${step.chain} · punts ×${fmtMult(step.multiplier)}`
+                : stepIndex === 0 && place?.opening != null
+                  ? `Has obert el faristol! · ${place.opening}`
+                  : null;
             if (step.chain > 1) sfx.chain(step.chain, 0);
             for (let t = 0; t < motiuMs - 50; t += BLINK_MS * pace) sfx.blink(step.chain, t / 1000);
             render();
@@ -1088,6 +1122,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       const disponibles = available(c);
       const result = playMove(c.grid, a, b, c.rng, spawnOf(c));
       c.movesLeft -= 1;
+      c.rackPick = null;
       recordAction(c.historyId ?? null, {
         tipus: 'jugada',
         a: cell2(a),
@@ -1260,6 +1295,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const pickHelp = (id: HelpId) => {
     const c = state.current;
     if (c.phase !== 'playing') return;
+    c.rackPick = null;
     if ((id === 'martell' || id === 'canvi') && c.tool === id) {
       c.tool = null;
       c.selected = null;
@@ -1379,6 +1415,76 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       ...afterAction(c, result.grid, result.cells, c.score + result.points, Math.max(0, c.movesLeft + result.moves)),
     });
     animate(result, { a: sel, b: pos, kind: 'lliure', pa, pb, grid });
+  };
+
+  /** Tria (o deixa) una fitxa del faristol per baixar-la. */
+  const pickRack = (slot: number) => {
+    const c = state.current;
+    if (c.phase !== 'playing' || !c.rack || c.rack.usesLeft <= 0) return;
+    c.rackPick = c.rackPick === slot ? null : slot;
+    c.selected = null;
+    c.tool = null;
+    c.aim = null;
+    if (c.rackPick !== null) sfx.select();
+    render();
+  };
+
+  /**
+   * Baixa la fitxa triada del faristol a una casella: ha de fer trio o escala
+   * i, si encara no s'ha sortit, sumar 30 o més d'entrada. La del tauler va al
+   * faristol. Gasta un moviment i una de les baixades del nivell.
+   */
+  const placeRack = (pos: Pos) => {
+    const c = state.current;
+    const rack = c.rack;
+    const slot = c.rackPick;
+    if (!rack || slot === null) return;
+    const tile = rack.tiles[slot]!;
+    const placement: Placement | null = rackPlacement(c.grid, pos, tile, c.layout.mask, c.cells);
+    if (!placementOk(placement, rack.opened)) {
+      // No s'hi val: la casella tremola i el rètol diu per què (no gasta res).
+      c.refused = new Set([key(pos)]);
+      c.banner = !placement
+        ? 'Aquesta peça no es pot canviar'
+        : !placement.combines
+          ? 'Aquí no fa trio ni escala'
+          : `Per sortir cal ${OPENING_VALUE} (fas ${placement.value})`;
+      sfx.refuse();
+      render();
+      later(() => {
+        c.refused = new Set();
+        if (c.phase === 'playing') c.banner = null;
+        render();
+      }, 1600);
+      return;
+    }
+    const seen = decision(c);
+    const result = placeFromRack(c.grid, pos, tile, c.rng, spawnOf(c), rack.opened);
+    const opening = rack.opened ? null : placement!.value;
+    const n = c.moves - c.movesLeft;
+    c.rack = {
+      tiles: rack.tiles.map((t, i) => (i === slot && result.replaced ? toRack(result.replaced, slot, n) : t)),
+      opened: true,
+      usesLeft: rack.usesLeft - 1,
+    };
+    c.movesLeft -= 1;
+    recordAction(c.historyId ?? null, {
+      tipus: 'faristol',
+      a: cell2(pos),
+      ...seen,
+      faristol: {
+        fitxa: { color: tile.color, valor: tile.value, ...(tile.special === 'comodi' ? { comodi: true } : {}) },
+        suma: placement!.value,
+        sortida: opening !== null,
+        ranura: slot,
+      },
+      punts: pointsOf(result),
+      ...(result.moves ? { movimentsDelta: result.moves } : {}),
+      ...objectiveOf(c, result, true, result.placed),
+      ...afterAction(c, result.grid, result.cells, c.score + result.points, Math.max(0, c.movesLeft + result.moves)),
+    });
+    sfx.swap();
+    animate(result, null, { grid: result.placed, opening });
   };
 
   // La nadala sona al camí i a les partides mentre és Nadal (es pot silenciar).
@@ -1527,6 +1633,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       applyTool(pos);
       return;
     }
+    if (c.rackPick !== null) {
+      placeRack(pos);
+      return;
+    }
     const sel = c.selected;
     if (sel && linked(sel, pos, c.cells)) {
       play(sel, pos);
@@ -1567,6 +1677,17 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
    * intercanvi, i a la de destí, «Doble! ×2» si n'esborra dues o més. Les
    * cascades que vindran després no es coneixen i no es mostren.
    */
+  /**
+   * Amb una fitxa del faristol triada: les caselles on combina i el que sumaria
+   * cada jugada d'entrada. Abans de sortir, les que arriben a 30 són daurades
+   * i les altres, grises (no s'hi val); després, totes les que combinen.
+   */
+  const rackTile = s.rack && s.rackPick !== null && s.phase === 'playing' ? s.rack.tiles[s.rackPick] : undefined;
+  const rackAt = useMemo(
+    () => new Map(rackTile ? rackTargets(s.grid, rackTile, mask, s.cells).map(({ pos, placement }) => [key(pos), placement] as const) : []),
+    [rackTile, s.grid, s.cells, mask],
+  );
+  const rackOpened = s.rack?.opened ?? false;
   const aimed = s.aim && s.phase === 'playing' && !s.tool ? previewSwap(s.grid, s.aim.from, s.aim.to, mask, s.cells) : null;
   const aimedKeys = new Set(aimed ? aimed.matched.map(key) : []);
   const aimedTo = aimed && s.aim ? key(s.aim.to) : null;
@@ -1663,6 +1784,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   layout: preview.layout,
                   target: preview.target,
                   objective: preview.objective,
+                  rack: preview.rack,
                   objectiveDone: preview.objectiveDone,
                   movesLeft: preview.movesLeft,
                   score: preview.score,
@@ -1693,6 +1815,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       data-no-app-swipe
       data-tema={scene.theme}
       data-repte={s.objective ? '' : undefined}
+      data-faristol={s.rack ? '' : undefined}
       style={{ '--rc-n': size, ...scene.vars } as React.CSSProperties}
     >
       {/* El fons: un tema per capítol i una escena diferent a cada nivell. */}
@@ -1854,6 +1977,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   k === autoKey && 'pista-auto',
                   swapKeys.has(k) && 'canviable',
                   comboAt.has(k) && 'combina',
+                  rackAt.has(k) && (placementOk(rackAt.get(k)!, rackOpened) ? 'faristol-lloc' : 'faristol-curt'),
                   aimedKeys.has(k) && 'previst',
                   viableKeys.has(k) && 'viable',
                   piece && s.fresh.has(piece.id) && 'nova',
@@ -1883,6 +2007,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                     }
                     data-previst={k === aimedTo && aimedLabel ? aimedLabel : undefined}
                     data-pista-dir={k === autoKey ? autoDir : undefined}
+                    data-suma={rackAt.has(k) && (!rackOpened || rackAt.get(k)!.value >= OPENING_VALUE) ? `Σ ${rackAt.get(k)!.value}` : undefined}
                   >
                     {/* El dau que roda en 3D; en mode lleuger, només llisca. */}
                     {piece &&
@@ -1997,6 +2122,13 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 ) : (
                   <p className="rc-entrada-objectiu">
                     Fes <strong>{fmt(s.target)} punts</strong> en <strong>{s.moves} moviments</strong>
+                  </p>
+                )}
+                {s.rack && (
+                  <p className="rc-entrada-faristol">
+                    <strong>Faristol:</strong> dues maneres de començar. Intercanvia dues fitxes veïnes del tauler, com
+                    sempre, o baixa una fitxa del teu faristol sobre una del tauler: la primera vegada, la jugada ha de sumar{' '}
+                    {OPENING_VALUE} o més (com per obrir al Remigi). {RACK_USES} baixades per nivell.
                   </p>
                 )}
                 <p className="small">
@@ -2233,6 +2365,15 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           )}
         </div>
 
+        {s.rack && (
+          <Faristol
+            rack={s.rack}
+            pick={s.rackPick}
+            fresh={s.movesLeft === s.moves && !s.rack.opened}
+            disabled={s.phase !== 'playing'}
+            onPick={pickRack}
+          />
+        )}
         {s.tool && (
           // L'ajuda s'aplica directament al tauler: l'explicació només la llegeixen els lectors de pantalla.
           <p className="rc-amagat" role="status">

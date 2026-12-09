@@ -7,7 +7,8 @@ import { starThresholds } from '../remicrack/remicrack';
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { ElementList } from './RemiCrackPeces';
 import { ObjectiveIcon } from './RemiCrackObjectiu';
-import { OBJECTIVE_INFO, objectiveText, type Objective } from '../remicrack/objectius';
+import { OBJECTIVE_INFO, OPENING_VALUE, objectiveText, type Objective } from '../remicrack/objectius';
+import type { Rack } from '../remicrack/faristol';
 
 /**
  * La finestra que s'obre abans de jugar un nivell, estil «neó»: arcade de nit
@@ -24,6 +25,8 @@ export interface NivellInfo {
   /** L'objectiu del Remigi del nivell (trios, escales…), si en té: ★ és complir-lo. */
   objective?: Objective;
   objectiveDone?: number;
+  /** El faristol (des del nivell 9). */
+  rack?: Rack;
   movesLeft: number;
   score: number;
   paused: boolean;
@@ -159,6 +162,12 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
         Fitxes de l’1 al {layout.numbers} · {hints}
         {info.done ? ' · nivell ja superat' : ''}
       </p>
+      {info.rack && (
+        <p className="rcn-faristol">
+          Faristol: comença intercanviant al tauler o baixa una fitxa teva que sumi {OPENING_VALUE} ·{' '}
+          {info.rack.usesLeft === 1 ? '1 baixada' : `${info.rack.usesLeft} baixades`}
+        </p>
+      )}
       <ElementList ids={layout.elements} intro={layout.intro} onOpen={onElement} />
       <div className="rcn-ajudes" role="group" aria-label="Ajudes disponibles">
         {PRIZE_IDS.map((id) => (

@@ -8,6 +8,7 @@ import { START_PROGRESS, type Progress } from './dificultat';
 import { FAMILY_NUMBERS, maskToRows, rowsToMask, type Family } from './nivells';
 import type { CrackSave } from './nuvol';
 import { parseObjective, type Objective } from './objectius';
+import { parseRack, type Rack } from './faristol';
 
 export const PROGRESS_KEY = 'remigi:remicrack';
 export const GAME_KEY = 'remigi:remicrack:partida';
@@ -332,6 +333,8 @@ export interface SavedGame {
   /** L'objectiu del nivell (trios, escales…) i quant se n'ha fet. Les partides d'abans dels objectius no en tenen. */
   objective?: Objective;
   objectiveDone?: number;
+  /** El faristol (fitxes, si ja s'ha sortit i les baixades que queden). Les partides d'abans del faristol no en tenen. */
+  rack?: Rack;
 }
 
 /** Les dades de la partida que es mostren al voltant del tauler. */
@@ -453,6 +456,7 @@ export function parseGame(raw: unknown): SavedGame | null {
     ...(isCount(g.version) ? { version: g.version } : {}),
     ...(g.cells !== undefined ? { cells } : {}),
     ...(typeof g.historyId === 'string' && g.historyId.length <= 40 ? { historyId: g.historyId } : {}),
+    ...(parseRack(g.rack, numbers as number) ? { rack: parseRack(g.rack, numbers as number)! } : {}),
     ...(parseObjective(g.objective) ? { objective: parseObjective(g.objective)!, objectiveDone: isCount(g.objectiveDone) ? g.objectiveDone : 0 } : {}),
   };
 }

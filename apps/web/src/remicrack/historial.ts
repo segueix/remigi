@@ -44,7 +44,7 @@ export interface Available {
 export interface ActionRecord {
   /** Ordre dins de la partida (0, 1, 2…). */
   n: number;
-  tipus: 'jugada' | 'invalida' | 'martell' | 'canvi' | 'noves' | 'moviments' | 'pista' | 'pista-auto';
+  tipus: 'jugada' | 'invalida' | 'martell' | 'canvi' | 'noves' | 'moviments' | 'pista' | 'pista-auto' | 'faristol';
   a?: Cell2;
   b?: Cell2;
   /** Temps actiu de decisió des de la jugada anterior (ms): sense animacions, menús, explicacions ni l'app en segon pla. */
@@ -72,6 +72,8 @@ export interface ActionRecord {
   moviments_queden?: number;
   /** Quant ha avançat l'objectiu del nivell amb aquesta acció (si en té i ha avançat). */
   objectiu?: number;
+  /** Baixada del faristol: la fitxa baixada (a la casella `a`), el que sumava d'entrada i si era la sortida (la primera, amb 30). */
+  faristol?: { fitxa: { color: string; valor: number; comodi?: boolean }; suma: number; sortida: boolean; ranura: number };
 }
 
 export interface GameRecord {
@@ -95,6 +97,8 @@ export interface GameRecord {
   estrelles: { factors: readonly number[]; llindars: number[] };
   /** L'objectiu del Remigi del nivell (trios, escales, fitxes d'un color, sortida…), si en té: ★ és complir-lo. */
   objectiu?: { tipus: string; quantitat: number; color?: string };
+  /** Les fitxes del faristol en començar i les baixades del nivell (si en té). */
+  faristol?: { fitxes: { color: string; valor: number }[]; baixades: number };
   /** La pista automàtica estava activada en començar. */
   assistencia: boolean;
   /** Es va activar o desactivar a mitja partida. */
