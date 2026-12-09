@@ -122,8 +122,10 @@ mateixa mida en totes les formes.
   l'anterior, de manera que **la forma canvia a cada nivell**. Algunes surten
   en mirall (50 %) o capgirades (25 %); en les formes simètriques no canvia
   res. En 120 nivells surten 22 siluetes diferents.
-- **Capítols de deu nivells**, cadascun amb la seva paleta de fons (6 paletes
-  que es reprenen) i deu posicions marcades a la capçalera.
+- **Capítols de quinze nivells** (tres dies de joc, a 5 nivells per dia;
+  `CHAPTER_LENGTH = 15`, `remicrack/capitols.ts`), cadascun amb el seu títol,
+  la seva terra al camí, les seves decoracions i el seu tema de fons. Vegeu
+  «Capítols i història del Remi».
 - **Validació**: forma connectada, prou gran, cada casella activa dins d'un tram
   de 3 o més i trams de 3 en les dues direccions. Si no ho és, s'hi proven
   altres variants i, si no, la **forma de reserva** (el quadrat). El tauler
@@ -514,7 +516,7 @@ Sense ajuda, percentils de punts en 20 moviments: atzar p10 16.500, mediana
 
 ## Elements (generador v3)
 
-Trenta elements, més dos de Nadal (`remicrack/elements.ts`), que fan que cada nivell sigui
+Trenta elements, més els de temporada (dos per Nadal i dos per al gener; `remicrack/elements.ts`), que fan que cada nivell sigui
 diferent. Les regles generals no canvien: un element especial només actua
 quan forma part del trio o l'escala (o, si no combina, quan el toca un raig o
 una combinació al costat).
@@ -553,15 +555,70 @@ una combinació al costat).
 | Objectiu | Cofre | Amb tres cops s'obre: en surten un comodí i dos daus. |
 | Nadal | Bombeta de l'arbre | Vermella, blava, groga o negra: fa de qualsevol fitxa del seu color (qualsevol número, només aquell color). |
 | Nadal | Estrella de Nadal | No combina ni té cap altra utilitat; si un raig de fila o columna hi passa, esclata tot el tauler. Una per partida. |
+| Gener | Llufa dels Innocents | Vermella, blava, groga o negra: fa de qualsevol fitxa del seu color. Quan s'esborra, penja totes les fitxes del seu color de la seva fila i la seva columna (+75 cada una), en cadena. |
+| Gener | Tortell de Reis | Com l'estrella: un raig el desperta i esclata tot el tauler (valor ×50); després hi deixa tres comodins (els tres Reis). Un per partida. |
 
 Simplificacions respecte de la proposta: els portals no teletransporten
 peces, només fan veïnes les dues caselles; la clau i el cofre donen punts en
 lloc de ser obligatoris. Els gerros i les rajoles brutes són obligatoris
 només als nivells que en porten l'objectiu (secció «Objectius dels nivells»).
 
-### Nadal (del desembre a l'1 de gener)
+### Calendari de temporades (cada any)
 
-Per Nadal (`isChristmasDate`: tot el desembre i l'1 de gener), **tots els
+La base dels elements de cada mes és `SEASON_CALENDAR` (`elements.ts`): una
+entrada per mes, amb dos elements principals, que tornen cada any sense
+tocar res.
+
+| Mes | Temporada | Element gran (`star`) | Element comú (`bulb`) | Peu del camí |
+|---|---|---|---|---|
+| Desembre | `nadal` | Estrella de Nadal | Bombeta de l'arbre | «Nadal» |
+| Gener | `gener` | Tortell de Reis | Llufa dels Innocents | «Reis i llufes» |
+
+- **L'element gran**: un de sol per partida, a les tres primeres files; no
+  combina; un raig de fila o columna el desperta i fa esclatar tot el
+  tauler, amb el valor de cada fitxa per 50 (`isStar`).
+- **L'element comú**: surt en lloc dels daus (`dicedAsBulbs`), d'un dels
+  quatre colors, i fa de qualsevol número del seu color (`isBulb`); quan
+  s'esborra fa el seu efecte, que dona punts.
+- `seasonOf(date)` diu la temporada d'una data (la del mes al calendari, o
+  cap); `withSeason` hi afegeix els dos elements a tots els nivells;
+  `seasonOfPieces` reconeix la temporada d'una partida desada, que es queda
+  amb els seus elements encara que canviï el mes.
+- **Per afegir un mes**: un `SeasonId` nou, els dos elements a `ELEMENTS`
+  (amb el grup de la temporada, `GROUP_NAMES`), el dibuix
+  (`RemiCrackPeces.tsx`), el so (`so.ts`), l'efecte al motor si és nou, i la
+  línia del calendari. Fins que el recalibratge automàtic els mesuri, el
+  factor de l'objectiu és el del bessó (`TWIN` a `elements.ts`).
+
+### Gener: la llufa dels Innocents i el tortell de Reis
+
+Tot el gener (`seasonOf` = `gener`), en lloc dels de Nadal:
+
+- **Llufa dels Innocents** (`special: 'llufa'`): un ninot de paper retallat
+  del color de la fitxa, penjat d'una agulla, sobre paper de llibreta. Surt
+  com la bombeta (3–4 en començar, les que serien daus i un 2 % de les
+  noves) i fa de qualsevol número del seu color. Quan s'esborra (en un trio,
+  una escala o tocada per un raig) **s'enganxa** a totes les fitxes del seu
+  color de la seva fila i la seva columna (no als comodins ni a les tapades),
+  que se'n van amb ella; si alguna és una altra llufa, fa el mateix, en
+  cadena (`clearSet`, `Burst.hooks`). Cada fitxa penjada suma
+  `POINTS.llufa` = 75 punts, fora del multiplicador, amb el rètol «N fitxes
+  penjades per les llufes (+…)». A la pantalla, de la llufa en surten
+  llufes petites que volen en arc cap a cada fitxa penjada, que desapareix
+  quan li arriba (`.rc-llufa-vol`); sona a paper i a la tonada de burla
+  (`sfx.llufa`). Amb «reduir el moviment», les llufes surten quietes damunt
+  de les fitxes.
+- **Tortell de Reis** (peça `tortell`): fa com l'estrella (un per partida, el
+  desperta un raig, esclata tot el tauler amb el valor ×50; el tortell gran
+  creix i es dissol), però en acabar **hi deixa tres comodins** (els tres
+  Reis, `POINTS.reis`) en fitxes normals a l'atzar del tauler nou
+  (`ClearStep.reis`); el rètol ho diu. Sona una fanfàrria en sol major.
+- Sense música de Nadal. Factors de l'objectiu: els del bessó (bombeta i
+  estrella) fins al proper recalibratge automàtic, que ja els inclou.
+
+### Nadal (tot el desembre)
+
+Per Nadal (`isChristmasDate`: tot el desembre), **tots els
 nivells** porten els dos elements de Nadal, a més dels seus (`withSeason`,
 `CHRISTMAS_ELEMENTS`), i **les bombetes surten en lloc dels daus**: els daus
 de l'inici i els que entrarien (`Spawn.bulbs`, `BoardOptions.bulbs`,
@@ -642,8 +699,8 @@ de punts; factors 0,95 i 0,95 (abans, glaç ×0,82 i factor 0,85).
 ### Elements al camí
 
 Al camí, al costat del nivell on surt per primera vegada cada element hi ha
-la seva peça amb el nom (`debutsAt`): per Nadal, la bombeta i l'estrella al
-nivell 1; la neu al 2, el glaç al 5 i cada element de la llista al nivell que
+la seva peça amb el nom (`debutsAt`): en temporada, els seus dos elements al
+nivell 1 (per Nadal, la bombeta i l'estrella; al gener, la llufa i el tortell); la neu al 2, el glaç al 5 i cada element de la llista al nivell que
 l'introdueix (4, 7, 10…). En tocar-la, se n'obre la targeta (què és, com
 funciona i un consell).
 
@@ -741,13 +798,13 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   l'objectiu, els moviments, el rang de números i les pistes.
 - **Fons** (`remicrack/fons.ts`, `screens/RemiCrackFons.tsx`): un generador
   d'escenes en SVG, amb les capes llunyanes més difuminades i una vinyeta.
-  - **Un tema per capítol de 10 nivells**: valls i muntanyes, mar i illes, el
-    bosc, les dunes, cims nevats, la ciutat, l'espai, sota l'aigua, terra de
-    volcans i aurora boreal. Els 10 primers capítols els fan en aquest ordre;
-    després, voltes de 10 capítols amb l'ordre remenat, sense repetir mai el
-    tema de dos capítols seguits. El nom del capítol és el del tema.
-  - **Una escena diferent a cada nivell**: cada un dels 10 nivells del capítol
-    té un moment diferent (alba, matí, migdia, tarda, posta, capvespre, nit,
+  - **Un tema per capítol de 15 nivells** (`chapterTheme`): el que diu la
+    història del Remi per als 10 primers (el prat amb valls, el bosc, la
+    ciutat, les dunes, el mar, els cims nevats, l'espai…) i, després, un dels
+    temes del títol del catàleg. El nom del capítol és el seu títol
+    (`themeName`).
+  - **Una escena diferent a cada nivell**: cada bloc de 10 nivells
+    té un moment diferent per nivell (alba, matí, migdia, tarda, posta, capvespre, nit,
     boira, tempesta i hora daurada), en un ordre remenat per capítol (el
     nivell 1, sempre de matí), i el dibuix (serralades, illes, pins, dunes,
     edificis amb finestres enceses de nit, planetes, algues i bombolles,
@@ -907,6 +964,35 @@ se n'obrien 10 cada dia: en canviar, es conserven els que ja eren oberts i els
 amb el temps que falta fins a mitjanit) separa els oberts dels de demà, que
 queden enfosquits; si ja s'han superat tots, el botó diu «Torna demà».
 
+## Capítols i història del Remi
+
+Cada **15 nivells** (tres dies, a 5 per dia) comença un capítol amb el seu
+títol (`remicrack/capitols.ts`, `titleOf`). Al camí, un rètol al primer
+nivell del capítol en diu el nom i la història; a la partida i a la finestra
+del nivell, el nom.
+
+Els 10 primers capítols (150 nivells, 30 dies) fan la **història del Remi**
+(`STORY`), amb la seva terra, el tema de fons i les decoracions:
+
+| Capítol | Nivells | Títol | La història |
+|---|---|---|---|
+| 1 | 1–15 | La capsa del Remi | La capsa del joc ha bolcat al prat i les fitxes s'han escampat. El Remi surt a buscar-les. |
+| 2 | 16–30 | La riera dels comodins | Per creuar la riera, el Remi salta de comodí en comodí. |
+| 3 | 31–45 | El bosc de les escales | Les fitxes del bosc s'enfilen 1, 2, 3 pels arbres: el Remi aprèn a fer escales. |
+| 4 | 46–60 | El poble dels trios | Les cases van de tres en tres, de tres colors. |
+| 5 | 61–75 | L'oasi dels daus | Una caravana de daus travessa les dunes. |
+| 6 | 76–90 | L'arxipèlag de les fitxes | Les fitxes perdudes naveguen en rais. |
+| 7 | 91–105 | Els cims del faristol | Cada refugi guarda un faristol. |
+| 8 | 106–120 | La fira de les llufes | La fira dels Innocents: al Remi li han penjat una llufa! |
+| 9 | 121–135 | La nit dels estels | Un estel ensenya el camí. |
+| 10 | 136–150 | La gran partida del Remigi | Totes les fitxes tornen a ser a taula: la partida de Reis. |
+
+**Mode automàtic** (del capítol 11 en endavant, sense fi): els títols surten
+d'un catàleg de 100 llocs (`TITLES`), cadascun amb la seva terra i el seu
+tema, en voltes remenades amb una llavor fixa, sense repetir mai la terra de
+dos capítols seguits; un 40 % porta també un joc de decoracions a l'atzar.
+El mateix capítol fa sempre el mateix títol i el mateix mapa.
+
 ## El camí dels nivells
 
 RemiCrack s'obre pel camí (`RemiCrackMapa.tsx`, `remicrack/cami.ts`): un mapa
@@ -921,19 +1007,33 @@ mai el cel) cap amunt.
   més amunt surten apagats, amb un cadenat. Després de superar un nivell, el
   botó «Camí: nivell N» torna al mapa: les estrelles hi surten i el personatge
   camina fins al nivell nou. Les estrelles de cada nivell es desen.
-- Terres: canvien cada 30 nivells (tres capítols), en aquest ordre: el prat,
-  la taula de joc, l'arxipèlag, el bosc, el poble, el desert i els cims.
-  Després, combinacions (el terra d'una i els objectes de dues), sense repetir
-  mai el terra d'abans. Cada capítol de la terra fa servir una variant, i el
-  primer capítol d'una terra nova comença amb una franja de l'anterior.
+- Terres: cada capítol (15 nivells) té la seva, segons el títol
+  (`landOf` → `titleOf`): el terra, els objectes d'una o dues terres i, als
+  capítols de la història, un **joc de decoracions** propi (`KITS`): capses i
+  fitxes escampades, pedres-comodí i nenúfars, escales recolzades als
+  arbres, trios de cases i banderetes, caravanes i torres de daus, rais amb
+  fitxes, faristols als cims, llufes penjades, telescopis i estels fugaços,
+  i corones, confeti i tortells. Hi ha vuit terres (el prat, la taula de joc,
+  l'arxipèlag, el bosc, el poble, el desert, els cims i la vinya). Quan el
+  terra canvia, el primer capítol comença amb una franja de l'anterior.
 - Al costat del camí hi surten objectes de la terra (arbres, cartes, daus,
   barques, cases…). La trena que uneix els nivells té dos fils de colors que
   canvien a cada capítol; la part per jugar és grisa.
 - Nadal: tot el desembre, neu (i gel a l'aigua), un 42 % d'objectes nadalencs
   (avets, regals, bastons, ninots de neu, garlandes), trena vermella i verda,
   barret al personatge i neu que cau.
-- La llum segueix l'hora del jugador (nit, alba, matí, migdia, tarda, posta,
-  vespre) i es posa al dia cada minut; de nit s'encenen els fanals.
+- **La corba del sol** (`RemiCrackSol.tsx`, `remicrack/sol.ts`): a dalt (al
+  mòbil, sota els botons i el logo; a l'ordinador, entre tots dos), un arc
+  de l'horitzó d'una punta a l'altra amb el sol on és a aquella hora, entre
+  la sortida i la posta de cada dia de l'any a Catalunya (aproximades:
+  `sunTimes`, de 8:15–17:25 al desembre a 6:15–21:30 al juny). Quan es pon,
+  hi surt la lluna (amb estels), que fa el camí de la nit fins a la sortida.
+  Les hores de sortida i posta surten a les puntes; la part ja feta de l'arc,
+  més clara.
+- La llum del camí segueix el sol (`lightHours` porta l'hora a un dia de
+  referència segons la sortida i la posta d'avui, i `lightAt` en treu nit,
+  alba, matí, migdia, tarda, posta o vespre) i es posa al dia cada minut; de
+  nit s'encenen els fanals i es veuen les llumetes; de dia s'apaguen.
 - A dalt a la dreta, «RemiCrack» en lletres blanques rodones; a l'ordinador es
   veu més terra als costats del camí.
 

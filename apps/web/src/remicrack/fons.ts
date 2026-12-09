@@ -1,15 +1,15 @@
 /**
- * El generador de fons de RemiCrack: un **tema** per capítol de 10 nivells
+ * El generador de fons de RemiCrack: un **tema** per capítol de 15 nivells
  * (paisatges, mar, bosc, desert, neu, ciutat, espai, sota l'aigua, volcans i
- * aurora) i, dins del capítol, una **escena diferent a cada nivell**: cada un
+ * aurora), el del títol del capítol (`capitols.ts`), i, dins del capítol, una **escena diferent a cada nivell**: cada un
  * dels 10 nivells té un moment del dia diferent (alba, matí, migdia, tarda,
  * posta, capvespre, nit, boira, tempesta, hora daurada), en un ordre remenat
  * per capítol, i el dibuix (serralades, arbres, edificis, estrelles…) es
  * genera a l'atzar a partir del número de nivell.
  *
- * - Els 10 primers capítols fan els 10 temes en ordre; després, voltes de 10
- *   capítols amb els temes remenats, sense repetir mai el tema de dos
- *   capítols seguits.
+ * - El tema surt del títol del capítol (15 nivells): «El bosc de les
+ *   escales», el bosc; «La nit dels estels», l'espai; «El delta de l'Ebre»,
+ *   el mar. Els moments del dia van per voltes de 10 nivells.
  * - Tot és pur i reproduïble: el mateix nivell fa sempre la mateixa escena.
  * - L'escena es dibuixa en un SVG de 200×200 ancorat a baix
  *   (`xMidYMax slice`): el que importa és a la franja central (x 50–150) i a
@@ -17,7 +17,9 @@
  */
 import { createRng, nextRandom, type Rng } from './remicrack';
 import { isLight } from './rendiment';
+import { chapterOfLevel, chapterTheme, titleOf } from './capitols';
 
+/** Cada 10 nivells, els 10 moments del dia (el capítol, de 15 nivells, és a `capitols.ts`). */
 export const CHAPTER_LEVELS = 10;
 
 export type ThemeId = 'paisatge' | 'mar' | 'bosc' | 'desert' | 'neu' | 'ciutat' | 'espai' | 'submari' | 'volcans' | 'aurora';
@@ -135,31 +137,26 @@ function shuffled<T>(items: readonly T[], rng: Rng): T[] {
   return out;
 }
 
-function themeRound(round: number): ThemeId[] {
-  if (round === 0) return [...THEME_ORDER];
-  const order = shuffled(THEME_ORDER, createRng(0x7e3a + round * 7919));
-  // Mai el mateix tema dos capítols seguits, tampoc entre voltes.
-  const previous = themeRound(round - 1);
-  if (order[0] === previous[previous.length - 1]) [order[0], order[1]] = [order[1]!, order[0]!];
-  return order;
-}
+/** El tema d'un capítol (1, 2, 3…): el del seu títol (`capitols.ts`), lligat al paisatge del camí. */
+export const themeOf = (chapter: number): ThemeId => chapterTheme(chapter);
 
-/** El tema d'un capítol (1, 2, 3…). */
-export function themeOf(chapter: number): ThemeId {
-  const k = Math.max(0, chapter - 1);
-  return themeRound(Math.floor(k / THEME_ORDER.length))[k % THEME_ORDER.length]!;
-}
-
-/** El moment del dia de cada nivell: dins d'un capítol, els 10 són diferents. */
-export function momentOf(level: number): MomentId {
-  const chapter = Math.ceil(level / CHAPTER_LEVELS);
-  const slot = (level - 1) % CHAPTER_LEVELS;
+function rawMoments(chapter: number): MomentId[] {
   const order = shuffled(MOMENT_ORDER, createRng(0x50f + chapter * 104729));
   // El primer nivell del joc, sempre de matí: la primera impressió, lluminosa.
   if (chapter === 1) {
     const i = order.indexOf('mati');
     [order[0], order[i]] = [order[i]!, order[0]!];
   }
+  return order;
+}
+
+/** El moment del dia de cada nivell: dins d'un capítol, els 10 són diferents. */
+export function momentOf(level: number): MomentId {
+  const chapter = Math.ceil(level / CHAPTER_LEVELS);
+  const slot = (level - 1) % CHAPTER_LEVELS;
+  const order = rawMoments(chapter);
+  // Un títol dura diversos capítols amb el mateix tema: el primer nivell d'un capítol no repeteix el moment de l'últim d'abans.
+  if (chapter > 1 && order[0] === rawMoments(chapter - 1)[CHAPTER_LEVELS - 1]) [order[0], order[1]] = [order[1]!, order[0]!];
   return order[slot]!;
 }
 
@@ -301,7 +298,7 @@ export function sceneFor(level: number): Scene {
 }
 
 function buildScene(lv: number): Scene {
-  const chapter = Math.ceil(lv / CHAPTER_LEVELS);
+  const chapter = chapterOfLevel(lv);
   const themeId = themeOf(chapter);
   const momentId = momentOf(lv);
   const theme = THEMES[themeId];
@@ -505,5 +502,5 @@ function buildScene(lv: number): Scene {
   return { level: lv, theme: themeId, moment: momentId, name: theme.name, sky, layers, vars };
 }
 
-/** El nom del capítol: el del seu tema. */
-export const themeName = (chapter: number) => THEMES[themeOf(chapter)].name;
+/** El nom del capítol: el títol (`capitols.ts`), el mateix al camí i a la partida. */
+export const themeName = (chapter: number) => titleOf(chapter).name;

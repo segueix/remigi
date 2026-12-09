@@ -4,12 +4,11 @@
  * el mateix tros de mapa) i es dibuixa en SVG, per trams de 10 nivells (un
  * capítol).
  *
- * - **Terres**: cada 30 nivells (3 capítols) el mapa canvia de terra: prat,
- *   taula de joc, arxipèlag, bosc de les lluernes, poble del Remigi, desert i
- *   cims. Les set primeres en aquest ordre; després es combinen (el terra d'una
- *   amb els objectes de dues), sense repetir mai la terra de la volta d'abans.
- *   Dins de la terra, cada capítol en fa una variant (`variant`), i el primer
- *   capítol d'una terra nova comença amb una franja de la d'abans: el canvi és
+ * - **Capítols**: un cada 15 nivells, amb el seu títol (`capitols.ts`): el
+ *   terra (prat, taula de joc, arxipèlag, bosc, poble, desert, cims o
+ *   vinyes), els objectes d'una o dues terres i, als de la història del Remi,
+ *   la seva decoració (`KITS`: la capsa, els comodins, les escales…). Quan
+ *   canvia el terra, el capítol comença amb una franja del d'abans: el canvi és
  *   progressiu.
  * - **Nadal**: tot el desembre, el mapa és nevat i hi surten avets guarnits,
  *   regals, bastons de caramel i ninots de neu, sense deixar de canviar de
@@ -24,12 +23,11 @@
  */
 import { CHAPTER_LENGTH } from './nivells';
 import { isLight } from './rendiment';
+import { titleOf, type KitId } from './capitols';
 
 export const SPACING = 96;
 export const WORLD_W = 1000;
 export const MID = WORLD_W / 2;
-/** Nivells de cada terra (3 capítols). */
-export const LEVELS_PER_LAND = 30;
 /** Sota el nivell 1 hi ha la sortida. */
 export const START_PAD = SPACING * 2.9;
 /** On neix la trena: la línia de sortida, a la base de l'arc de triomf. */
@@ -97,17 +95,9 @@ function centerline(from: number, to: number, per = 14): { x: number; y: number;
 
 /* ---------- Les terres ---------- */
 
-export type LandId = 'prat' | 'taula' | 'illes' | 'bosc' | 'poble' | 'desert' | 'cims';
-export const LAND_ORDER: readonly LandId[] = ['prat', 'taula', 'illes', 'bosc', 'poble', 'desert', 'cims'];
-export const LAND_NAMES: Record<LandId, string> = {
-  prat: 'El prat de la riera',
-  taula: 'La taula de joc',
-  illes: 'L’arxipèlag',
-  bosc: 'El bosc de les lluernes',
-  poble: 'El poble del Remigi',
-  desert: 'L’oasi',
-  cims: 'Els cims',
-};
+export type LandId = 'prat' | 'taula' | 'illes' | 'bosc' | 'poble' | 'desert' | 'cims' | 'vinya';
+/** Totes les terres (els terres del camí). */
+export const LAND_ORDER: readonly LandId[] = ['prat', 'taula', 'illes', 'bosc', 'poble', 'desert', 'cims', 'vinya'];
 
 export interface Land {
   /** La terra del terra. */
@@ -115,29 +105,17 @@ export interface Land {
   /** D'on surten els objectes del costat del camí (una o dues terres). */
   props: LandId[];
   name: string;
+  /** La decoració pròpia del capítol (la de la història). */
+  kit?: KitId;
+  /** La frase de la història del capítol. */
+  tale?: string;
 }
 
-function landRound(round: number): LandId[] {
-  return LAND_ORDER.map((_, i) => LAND_ORDER[(i * 3 + round * 2) % LAND_ORDER.length]!);
+/** La terra d'un capítol: la del seu títol (`capitols.ts`). */
+export function landOf(chapter: number): Land {
+  const title = titleOf(chapter);
+  return { ground: title.ground, props: title.props, name: title.name, ...(title.kit ? { kit: title.kit } : {}), ...(title.tale ? { tale: title.tale } : {}) };
 }
-
-/** La terra de cada tros de 30 nivells (0, 1, 2…). */
-export function landOf(index: number): Land {
-  if (index < LAND_ORDER.length) {
-    const id = LAND_ORDER[index]!;
-    return { ground: id, props: [id], name: LAND_NAMES[id] };
-  }
-  // Després de les set, combinacions: el terra d'una i els objectes de dues, mai la mateixa terra dues vegades seguides.
-  const R = rand(0xc0ffee + index * 104729);
-  const previous = index - 1 < LAND_ORDER.length ? LAND_ORDER[index - 1]! : landOf(index - 1).ground;
-  const options = landRound(index).filter((id) => id !== previous);
-  const ground = options[Math.floor(R() * options.length)]!;
-  const others = LAND_ORDER.filter((id) => id !== ground);
-  const second = others[Math.floor(R() * others.length)]!;
-  return { ground, props: [ground, second], name: `${LAND_NAMES[ground]} · ${LAND_NAMES[second].replace(/^(El|La|L’|Els) /, '').toLowerCase()}` };
-}
-
-export const landIndexOf = (chapter: number) => Math.floor((chapter - 1) / (LEVELS_PER_LAND / CHAPTER_LENGTH));
 
 /** Nadal: tot el desembre. */
 export const isChristmas = (date: Date) => date.getMonth() === 11;
@@ -146,6 +124,9 @@ export const isChristmas = (date: Date) => date.getMonth() === 11;
 
 /** Els llums porten `class="llum"`: van a la capa de sobre i només brillen de nit. */
 const glow = (x: number, y: number, r: number) => `<circle class="llum" cx="${r1(x)}" cy="${r1(y)}" r="${r}" fill="url(#GLOW)"/>`;
+
+/** Els quatre colors de les fitxes del Remigi. */
+const TILE_COLORS = ['#e11d48', '#2563eb', '#f59e0b', '#27272a'] as const;
 
 const D = {
   tree(x: number, y: number, s: number, c = '#3f8f3a') {
@@ -292,6 +273,135 @@ const D = {
   lake(x: number, y: number, R: Rand) {
     const w = 30 + R() * 26;
     return `<ellipse cx="${x}" cy="${y}" rx="${r1(w + 4)}" ry="${r1(w * 0.5 + 4)}" fill="#c9d6e2"/><ellipse cx="${x}" cy="${y}" rx="${r1(w)}" ry="${r1(w * 0.5)}" fill="#5ab0d8"/><path d="M${r1(x - w * 0.5)} ${y} q${r1(w * 0.3)} -3 ${r1(w * 0.6)} 0" stroke="#fff" stroke-width="1.5" fill="none" opacity=".6"/>`;
+  },
+  /* La història del Remi. */
+  /** Una fitxa del Remigi de cara: el color i el número (o el ✦ del comodí). */
+  tile(x: number, y: number, rot: number, c: string, label: string | number) {
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><rect x="-8" y="-9" width="18" height="23" rx="3.5" fill="rgba(0,0,0,.25)"/><rect x="-9" y="-12" width="18" height="23" rx="3.5" fill="${c}" stroke="${dark(c, 0.35)}" stroke-width="1.2"/><path d="M-6 9 h12" stroke="${dark(c, 0.35)}" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="13" font-weight="900" font-family="system-ui,sans-serif" fill="#fff">${label}</text></g>`;
+  },
+  /** La capsa del joc, oberta, amb la tapa al costat. */
+  box(x: number, y: number, rot: number) {
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><rect x="-17" y="-11" width="38" height="28" rx="3" fill="rgba(0,0,0,.25)"/><rect x="-20" y="-14" width="38" height="28" rx="3" fill="#7c3aed" stroke="#4c1d95" stroke-width="1.5"/><rect x="-16" y="-10" width="30" height="20" rx="2" fill="#2e1065"/>${[0, 1, 2, 3]
+      .map((i) => `<rect x="${-14 + i * 7}" y="-8" width="5.5" height="7.5" rx="1" fill="${TILE_COLORS[i]}"/><rect x="${-14 + i * 7}" y="1" width="5.5" height="7.5" rx="1" fill="${TILE_COLORS[(i + 2) % 4]}"/>`)
+      .join('')}<rect x="22" y="-16" width="24" height="18" rx="3" fill="#8b5cf6" stroke="#4c1d95" stroke-width="1.2" transform="rotate(18 34 -7)"/><text x="34" y="-3" text-anchor="middle" font-size="10" font-weight="900" fill="#fde68a" transform="rotate(18 34 -7)">R</text></g>`;
+  },
+  /** Un comodí de pedra a la riera: els quatre colors i l'estrella blanca. */
+  jokerStone(x: number, y: number) {
+    return `<ellipse cx="${x + 2}" cy="${y + 3}" rx="13" ry="11" fill="rgba(0,0,0,.2)"/><g transform="translate(${x} ${y}) rotate(45)"><rect x="-10" y="-10" width="10" height="10" fill="#e11d48"/><rect x="0" y="-10" width="10" height="10" fill="#2563eb"/><rect x="-10" y="0" width="10" height="10" fill="#f59e0b"/><rect x="0" y="0" width="10" height="10" fill="#27272a"/><rect x="-10" y="-10" width="20" height="20" rx="3" fill="none" stroke="#fff" stroke-width="2"/></g><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#fff" font-weight="900">✦</text>`;
+  },
+  lilyPad(x: number, y: number, R: Rand) {
+    return `<path d="M${x} ${y} L${x + 9} ${y - 4} A10 10 0 1 0 ${x + 9} ${y + 4}Z" fill="#4f9a3a" stroke="#2f6a23"/>${R() < 0.4 ? `<circle cx="${x - 3}" cy="${y - 1}" r="2.6" fill="#ff8fb3"/>` : ''}`;
+  },
+  /** Una escala de fusta recolzada en un arbre, amb una escala de fitxes (1, 2, 3) al costat. */
+  ladder(x: number, y: number, rot: number) {
+    let o = `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><path d="M-6 -20 V20 M6 -20 V20" stroke="rgba(0,0,0,.25)" stroke-width="3" transform="translate(2 2)"/><path d="M-6 -20 V20 M6 -20 V20" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/>`;
+    for (let k = -15; k <= 15; k += 7.5) o += `<path d="M-6 ${k} H6" stroke="#b07a40" stroke-width="2.2"/>`;
+    return `${o}</g>`;
+  },
+  run(x: number, y: number, R: Rand) {
+    const c = TILE_COLORS[Math.floor(R() * 4)]!;
+    const n = 1 + Math.floor(R() * 2);
+    const rot = R() * 30 - 15;
+    return D.tile(x - 20, y + 4, rot, c, n) + D.tile(x, y, rot, c, n + 1) + D.tile(x + 20, y - 4, rot, c, n + 2);
+  },
+  trio(x: number, y: number, R: Rand) {
+    const n = 1 + Math.floor(R() * 4);
+    const skip = Math.floor(R() * 4);
+    const cs = TILE_COLORS.filter((_, i) => i !== skip);
+    return D.tile(x - 20, y, -10, cs[0]!, n) + D.tile(x, y - 3, 0, cs[1]!, n) + D.tile(x + 20, y, 10, cs[2]!, n);
+  },
+  /** Tres cases seguides, de tres colors: el poble dels trios. */
+  houses3(x: number, y: number, R: Rand) {
+    const skip = Math.floor(R() * 4);
+    const cs = TILE_COLORS.filter((_, i) => i !== skip);
+    return D.house(x - 36, y, 0, cs[0]!) + D.house(x, y, 0, cs[1]!) + D.house(x + 36, y, 0, cs[2]!);
+  },
+  /** Una garlanda de banderetes dels quatre colors. */
+  bunting(x: number, y: number) {
+    let o = `<path d="M${x - 40} ${y} Q${x} ${y + 14} ${x + 40} ${y}" stroke="#5a3a1a" stroke-width="1.2" fill="none"/>`;
+    for (let i = 0; i < 7; i++) {
+      const bx = x - 34 + i * 11.3;
+      const by = y + 14 * (1 - ((bx - x) / 40) ** 2) * 0.95;
+      o += `<path d="M${r1(bx - 4)} ${r1(by)} h8 l-4 8z" fill="${TILE_COLORS[i % 4]}"/>`;
+    }
+    return o;
+  },
+  /** Una caravana de daus que travessa les dunes. */
+  diceCaravan(x: number, y: number, R: Rand) {
+    let o = '';
+    for (let i = 0; i < 3; i++) o += D.die(x - 22 + i * 22, y + (i % 2) * 6, R() * 40 - 20, 1 + Math.floor(R() * 6));
+    return o;
+  },
+  diceTower(x: number, y: number, R: Rand) {
+    return D.die(x, y + 8, 10, 1 + Math.floor(R() * 6)) + D.die(x + 3, y - 2, -12, 1 + Math.floor(R() * 6)) + D.die(x + 1, y - 12, 25, 1 + Math.floor(R() * 6));
+  },
+  /** Un rai amb una fitxa perduda a sobre. */
+  raft(x: number, y: number, R: Rand) {
+    const rot = R() * 60 - 30;
+    let o = `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><rect x="-15" y="-11" width="34" height="26" rx="3" fill="rgba(0,0,0,.2)"/>`;
+    for (let i = 0; i < 5; i++) o += `<rect x="${-17 + i * 6.8}" y="-14" width="6.4" height="26" rx="2" fill="${i % 2 ? '#c98a45' : '#b07a40'}"/>`;
+    o += `<path d="M-17 -6 h34 M-17 6 h34" stroke="#6b4423" stroke-width="1.4"/></g>`;
+    return o + D.tile(x, y - 2, rot, TILE_COLORS[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4));
+  },
+  /** Un faristol de fusta amb tres fitxes. */
+  rack(x: number, y: number, R: Rand) {
+    const rot = R() * 30 - 15;
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><rect x="-27" y="4" width="58" height="12" rx="3" fill="rgba(0,0,0,.25)"/><rect x="-30" y="0" width="60" height="13" rx="3" fill="#a16207" stroke="#713f12" stroke-width="1.4"/><path d="M-28 4 h56" stroke="#ca8a04" stroke-width="1.5"/></g>${[-18, 0, 18]
+      .map((dx, i) => D.tile(x + dx, y - 7, rot, TILE_COLORS[(i + Math.floor(R() * 4)) % 4]!, 1 + Math.floor(R() * 4)))
+      .join('')}`;
+  },
+  /** Una llufa de paper retallat (els Innocents). */
+  llufa(x: number, y: number, rot: number, c: string) {
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><path d="M0 -13 a4 4 0 1 1 0.1 0 M-3 -6 L-9 -2 L-8 0 L-3 -3 L-4 6 L-7 13 L-4 14 L0 7 L4 14 L7 13 L4 6 L3 -3 L8 0 L9 -2 L3 -6Z" fill="rgba(0,0,0,.22)" transform="translate(2 2)"/><circle cx="0" cy="-12" r="4" fill="${c}" stroke="${dark(c, 0.35)}"/><path d="M-3 -7 L-10 -3 L-9 -1 L-3 -4 L-4 6 L-7 13 L-4 14 L0 7 L4 14 L7 13 L4 6 L3 -4 L9 -1 L10 -3 L3 -7Z" fill="${c}" stroke="${dark(c, 0.35)}" stroke-linejoin="round"/><path d="M-1 -16 l1 -5 l1 5" stroke="#9ca3af" stroke-width="1"/></g>`;
+  },
+  /** Un telescopi amb el trípode. */
+  telescope(x: number, y: number) {
+    return `<path d="M${x} ${y} l-8 14 M${x} ${y} l8 14 M${x} ${y} v15" stroke="#3f3f46" stroke-width="2"/><g transform="rotate(-35 ${x} ${y})"><rect x="${x - 14}" y="${y - 4}" width="28" height="8" rx="3" fill="#2563eb" stroke="#1e3a8a"/><rect x="${x + 12}" y="${y - 5}" width="5" height="10" rx="2" fill="#fbbf24"/></g>`;
+  },
+  /** Un estel fugaç, que de nit brilla. */
+  shootingStar(x: number, y: number) {
+    return `${glow(x, y, 18)}<path d="M${x - 30} ${y + 14} L${x} ${y}" stroke="#fde68a" stroke-width="3" stroke-linecap="round" opacity=".55"/><path d="M${x} ${y - 7} l2 5 5 .5 -4 3.5 1.3 5 -4.3 -2.8 -4.3 2.8 1.3 -5 -4 -3.5 5 -.5z" fill="#fde047" stroke="#b45309" stroke-width=".8"/>`;
+  },
+  /** Una corona daurada de Reis. */
+  crown(x: number, y: number, rot: number) {
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><path d="M-12 7 L-13 -6 L-6 0 L0 -9 L6 0 L13 -6 L12 7Z" fill="rgba(0,0,0,.22)" transform="translate(2 2)"/><path d="M-12 7 L-13 -6 L-6 0 L0 -9 L6 0 L13 -6 L12 7Z" fill="#facc15" stroke="#a16207" stroke-width="1.2" stroke-linejoin="round"/><circle cx="0" cy="3" r="2" fill="#e11d48"/><circle cx="-7" cy="4" r="1.4" fill="#2563eb"/><circle cx="7" cy="4" r="1.4" fill="#16a34a"/></g>`;
+  },
+  confetti(x: number, y: number, R: Rand) {
+    let o = '';
+    for (let i = 0; i < 9; i++) o += `<rect x="${r1(x + R() * 40 - 20)}" y="${r1(y + R() * 30 - 15)}" width="4" height="2.4" fill="${[...TILE_COLORS, '#a855f7', '#22c55e'][i % 6]}" transform="rotate(${r1(R() * 180)} ${r1(x)} ${r1(y)})"/>`;
+    return o;
+  },
+  /** El tortell de Reis, amb la fruita confitada i la corona. */
+  tortell(x: number, y: number) {
+    return `<ellipse cx="${x + 2}" cy="${y + 3}" rx="17" ry="15" fill="rgba(0,0,0,.22)"/><circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#c97a2c" stroke-width="10"/><circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#fde9c4" stroke-width="1.2" stroke-dasharray="1.5 3"/>${[
+      [0, '#e11d48'],
+      [90, '#22c55e'],
+      [180, '#f97316'],
+      [270, '#e11d48'],
+    ]
+      .map(([a, c]) => `<ellipse cx="${r1(x + 11 * Math.cos((Number(a) * Math.PI) / 180))}" cy="${r1(y + 11 * Math.sin((Number(a) * Math.PI) / 180))}" rx="2.6" ry="1.7" fill="${c}"/>`)
+      .join('')}${D.crown(x, y - 2, 0)}`;
+  },
+  /** Un cep (des de dalt): la soca, fulles i, a la tardor, raïm. */
+  vine(x: number, y: number, R: Rand, autumn = false) {
+    const leaf = autumn ? ['#c2741f', '#a8501c', '#d99a2b'] : ['#4f9a3a', '#3f8530', '#62ad45'];
+    let o = `<ellipse cx="${x + 3}" cy="${y + 4}" rx="11" ry="8" fill="rgba(0,0,0,.2)"/><path d="M${x - 9} ${y + 1} q9 -5 18 0" stroke="#6b4423" stroke-width="2.4" fill="none"/>`;
+    for (let i = 0; i < 4; i++) o += `<circle cx="${r1(x - 7 + i * 4.6 + R() * 2)}" cy="${r1(y - 3 + R() * 5)}" r="${r1(4 + R() * 1.6)}" fill="${leaf[i % 3]}"/>`;
+    const grape = R() < 0.5 ? '#5b2a6e' : '#9fb83a';
+    for (const [dx, dy] of [[0, 3], [-2, 6], [2, 6], [0, 9]] as const) o += `<circle cx="${x + 1 + dx}" cy="${y + dy}" r="1.9" fill="${grape}"/>`;
+    return o;
+  },
+  /** Un rengle de ceps al llarg d'un fil. */
+  vineRow(x: number, y: number, R: Rand, autumn = false) {
+    return `<path d="M${x - 30} ${y} H${x + 30}" stroke="#8a6a4a" stroke-width="1.2" opacity=".7"/>${D.vine(x - 20, y, R, autumn)}${D.vine(x, y, R, autumn)}${D.vine(x + 20, y, R, autumn)}`;
+  },
+  /** Una bóta de vi (des de dalt). */
+  barrel(x: number, y: number) {
+    return `<ellipse cx="${x + 3}" cy="${y + 4}" rx="11" ry="9" fill="rgba(0,0,0,.22)"/><circle cx="${x}" cy="${y}" r="10" fill="#9a5a2a"/><circle cx="${x}" cy="${y}" r="10" fill="none" stroke="#3f3f46" stroke-width="2"/><circle cx="${x}" cy="${y}" r="6.5" fill="none" stroke="#3f3f46" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="2" fill="#6b3a1a"/>`;
+  },
+  /** Una masia: teulada de dues aigües vista de dalt. */
+  masia(x: number, y: number, rot: number) {
+    return `<g transform="rotate(${r1(rot)} ${x} ${y})"><rect x="${x - 20}" y="${y - 13}" width="44" height="30" fill="rgba(0,0,0,.25)"/><rect x="${x - 22}" y="${y - 15}" width="44" height="30" fill="#c2410c"/><rect x="${x - 22}" y="${y}" width="44" height="15" fill="#9a3412"/><path d="M${x - 22} ${y} H${x + 22}" stroke="#7c2d12" stroke-width="1.6"/><rect x="${x + 8}" y="${y - 12}" width="6" height="6" fill="#d6d3d1"/></g>`;
   },
   flag(x: number, y: number, c: string) {
     return `<rect x="${x - 1}" y="${y - 24}" width="2.4" height="28" fill="#5a3a1a"/><path d="M${x + 1} ${y - 24} h16 l-4 5 l4 5 h-16z" fill="${c}"/>`;
@@ -505,6 +615,87 @@ const ART: Record<LandId, LandArt> = {
       (x, y) => D.tent(x, y, '#f77f00'),
     ],
   },
+  vinya: {
+    bases: ['#b58a55', '#a97f4a', '#bf9560'],
+    patches: ['#a37443', '#c79c66'],
+    ground(R, box, base, v) {
+      let o = fill(box, base) + patches(R, box, this.patches, Math.round(30 * area(box)), 50);
+      // Els solcs de les vinyes, una mica inclinats per feixes.
+      const autumn = v === 2;
+      for (let y = box.top + 12; y < box.bottom; y += 22) {
+        const tilt = R() * 10 - 5;
+        o += `<path d="M0 ${r1(y)} L${WORLD_W} ${r1(y + tilt)}" stroke="${dark(base, 0.18)}" stroke-width="3" opacity=".55"/>`;
+        for (let x = 10 + R() * 20; x < WORLD_W; x += 26 + R() * 6)
+          o += `<circle cx="${r1(x)}" cy="${r1(y + (tilt * x) / WORLD_W - 4)}" r="${r1(4 + R() * 2)}" fill="${autumn ? ['#c2741f', '#a8501c'][Math.floor(R() * 2)] : ['#5a9a3a', '#4a8a30'][Math.floor(R() * 2)]}" opacity=".85"/>`;
+      }
+      return o;
+    },
+    props: [
+      (x, y, R, v) => D.vineRow(x, y, R, v === 2),
+      (x, y, R, v) => D.vine(x, y, R, v === 2) + D.vine(x + 16, y + 4, R, v === 2),
+      (x, y) => D.barrel(x, y) + D.barrel(x + 18, y + 6),
+      (x, y, R) => D.masia(x, y, R() * 30 - 15),
+      (x, y, R) => D.tree(x, y, 0.8, '#7d8f4a') + (R() < 0.5 ? D.rock(x + 16, y + 6, 0.6) : ''),
+    ],
+  },
+};
+
+/** Les decoracions de la història del Remi (`capitols.ts`), una per capítol. */
+const KITS: Record<KitId, Prop[]> = {
+  capsa: [
+    (x, y, R) => D.box(x, y, R() * 40 - 20),
+    (x, y, R) => D.tile(x, y, R() * 80 - 40, TILE_COLORS[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4)) + D.tileBack(x + 16, y + 8, R() * 60),
+    (x, y, R) => D.tile(x, y, R() * 360, TILE_COLORS[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4)),
+    (x, y, R) => D.die(x, y, R() * 60, 1 + Math.floor(R() * 6)),
+  ],
+  comodins: [
+    (x, y) => D.jokerStone(x, y),
+    (x, y, R) => D.lilyPad(x, y, R) + D.lilyPad(x + 16, y + 9, R),
+    (x, y, R) => D.tile(x, y, R() * 40 - 20, '#7c3aed', '✦'),
+  ],
+  escales: [
+    (x, y, R) => D.tree(x, y, 1.1) + D.ladder(x + 18, y + 8, R() * 30 - 15),
+    (x, y, R) => D.run(x, y, R),
+    (x, y, R) => D.pine(x, y, 1.1) + D.tile(x + 16, y + 10, 15, TILE_COLORS[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4)),
+  ],
+  trios: [
+    (x, y, R) => D.houses3(x, y, R),
+    (x, y, R) => D.trio(x, y, R),
+    (x, y) => D.bunting(x, y),
+  ],
+  daus: [
+    (x, y, R) => D.diceCaravan(x, y, R),
+    (x, y, R) => D.diceTower(x, y, R),
+    (x, y, R) => D.die(x, y, R() * 90, 1 + Math.floor(R() * 6)) + D.cactus(x + 22, y + 6, 0.8),
+  ],
+  fitxes: [
+    (x, y, R) => D.raft(x, y, R),
+    (x, y, R) => D.raft(x, y, R) + D.fish(x + 26, y + 12, R() * 360),
+    (x, y, R) => D.tile(x, y, R() * 90 - 45, TILE_COLORS[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4)) + D.buoy(x + 20, y + 8),
+  ],
+  faristols: [
+    (x, y, R) => D.rack(x, y, R),
+    (x, y, R) => D.house(x, y, R() * 20 - 10, '#7c2d12') + D.rack(x + 8, y + 26, R),
+    (x, y) => D.pine(x, y, 1.1, '#2f5a3a'),
+  ],
+  llufes: [
+    (x, y, R) => D.llufa(x, y, R() * 40 - 20, TILE_COLORS[Math.floor(R() * 4)]!),
+    (x, y, R) => D.llufa(x - 10, y, -15, TILE_COLORS[Math.floor(R() * 4)]!) + D.llufa(x + 10, y + 4, 12, TILE_COLORS[Math.floor(R() * 4)]!),
+    (x, y) => D.bunting(x, y),
+    (x, y, R) => D.stall(x, y, TILE_COLORS[Math.floor(R() * 4)]!),
+  ],
+  estels: [
+    (x, y) => D.shootingStar(x, y),
+    (x, y) => D.telescope(x, y),
+    (x, y) => D.firefly(x, y) + D.firefly(x + 14, y - 8) + D.lantern(x + 8, y + 12),
+  ],
+  festa: [
+    (x, y) => D.tortell(x, y),
+    (x, y, R) => D.crown(x, y, R() * 40 - 20),
+    (x, y, R) => D.confetti(x, y, R),
+    (x, y, R) => D.trio(x, y, R),
+    (x, y, R) => D.gift(x, y, R() * 40 - 20, TILE_COLORS[Math.floor(R() * 4)]!),
+  ],
 };
 
 const XMAS_PROPS: Prop[] = [
@@ -626,23 +817,24 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   // En mode lleuger (mòbils de gama baixa), se'n guarden menys: cada capítol és un SVG gran.
   if (cache.size > (isLight() ? 6 : 40)) cache.clear();
   const { top, bottom } = chapterBounds(chapter);
-  const landIndex = landIndexOf(chapter);
-  const land = landOf(landIndex);
-  const variant = (chapter - 1) % (LEVELS_PER_LAND / CHAPTER_LENGTH);
-  const newLand = variant === 0 && chapter > 1;
+  const land = landOf(chapter);
+  const variant = (chapter - 1) % 3;
+  const newLand = chapter > 1;
   const R = rand(chapter * 2654435761 + (christmas ? 17 : 0));
   const art = ART[land.ground];
   const box = { top, bottom };
   let o = art.ground(R, box, art.bases[variant]!, variant);
 
   // El canvi de terra és progressiu: a baix del primer capítol, encara la terra d'abans, amb una vora ondulada.
-  if (newLand) {
-    const prev = ART[landOf(landIndex - 1).ground];
+  const before = chapter > 1 ? landOf(chapter - 1).ground : null;
+  if (before && before !== land.ground) {
+    const prev = ART[before];
+    const prevVariant = (chapter - 2) % 3;
     const edge = bottom - SPACING * 1.4;
     let d = `M0 ${r1(bottom)} V${r1(edge)}`;
     for (let x = 0; x <= WORLD_W; x += 50) d += ` Q${x + 25} ${r1(edge + (R() - 0.5) * 50)} ${x + 50} ${r1(edge + (R() - 0.5) * 20)}`;
     d += ` V${r1(bottom)}Z`;
-    o += `<clipPath id="CLIP"><path d="${d}"/></clipPath><g clip-path="url(#CLIP)">${prev.ground(R, { top: edge - 40, bottom }, prev.bases[2]!, 2)}</g>`;
+    o += `<clipPath id="CLIP"><path d="${d}"/></clipPath><g clip-path="url(#CLIP)">${prev.ground(R, { top: edge - 40, bottom }, prev.bases[prevVariant]!, prevVariant)}</g>`;
   }
 
   // Nadal: neu per tot (l'aigua es glaça a trossos).
@@ -687,7 +879,9 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
     if (props.some((p) => Math.hypot(p.x - x, p.y - y) < 34)) continue;
     const sources = land.props.map((id) => ART[id].props);
     const xmas = christmas && R() < 0.42;
-    const list = xmas ? XMAS_PROPS : sources[Math.floor(R() * sources.length)]!;
+    // La decoració de la història, gairebé la meitat dels objectes.
+    const kit = !xmas && land.kit && R() < 0.45;
+    const list = xmas ? XMAS_PROPS : kit ? KITS[land.kit!] : sources[Math.floor(R() * sources.length)]!;
     const draw = list[Math.floor(R() * list.length)]!(r1(x), r1(y), R, variant);
     props.push({ x, y, draw });
   }

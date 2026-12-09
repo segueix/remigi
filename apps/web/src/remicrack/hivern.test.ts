@@ -14,7 +14,7 @@ import {
   type Piece,
   type TilePiece,
 } from './remicrack';
-import { CHRISTMAS_ELEMENTS, ELEMENT_ORDER, type ElementId, ICE_FROM, SNOW_FROM, TARGET_EFFECT, debutsAt, elementsFactor, isChristmasDate, levelCover, withCover } from './elements';
+import { CHRISTMAS_ELEMENTS, ELEMENT_ORDER, isSeasonElement, type ElementId, ICE_FROM, SNOW_FROM, TARGET_EFFECT, debutsAt, elementsFactor, isChristmasDate, levelCover, withCover } from './elements';
 import { createLevelBoard, levelLayout } from './nivells';
 import { parseGame } from './desat';
 import { CHORDS, MELODY } from './nadala';
@@ -101,11 +101,12 @@ describe('neu i glaç', () => {
   });
 });
 
-describe('Nadal fins a l’1 de gener', () => {
-  it('les dates', () => {
+describe('Nadal, tot el desembre', () => {
+  it('les dates (l’1 de gener ja és gener: Reis i llufes)', () => {
     expect(isChristmasDate(new Date(2026, 11, 1))).toBe(true);
-    expect(isChristmasDate(new Date(2027, 0, 1))).toBe(true);
-    expect(isChristmasDate(new Date(2027, 0, 2))).toBe(false);
+    expect(isChristmasDate(new Date(2026, 11, 31))).toBe(true);
+    expect(isChristmasDate(new Date(2027, 0, 1))).toBe(false);
+    expect(isChristmasDate(new Date(2027, 11, 1))).toBe(true);
   });
 
   it('les bombetes surten en lloc dels daus', () => {
@@ -130,7 +131,7 @@ describe('Nadal fins a l’1 de gener', () => {
     expect(elementsFactor([...CHRISTMAS_ELEMENTS])).toBeCloseTo(nadal, 10);
     expect(elementsFactor(['mirall', ...CHRISTMAS_ELEMENTS])).toBeCloseTo(Math.min(2.5, Math.max(0.75, TARGET_EFFECT.mirall)) * nadal, 10);
     // El dels altres elements és el producte, acotat entre 0,75 i 2,5; el de Nadal, a sobre.
-    const ids = ELEMENT_ORDER.filter((id) => !CHRISTMAS_ELEMENTS.includes(id));
+    const ids = ELEMENT_ORDER.filter((id) => !isSeasonElement(id));
     for (let i = 0; i < ids.length; i++) {
       const combo = [ids[i]!, ids[(i * 7 + 3) % ids.length]!, ids[(i * 11 + 5) % ids.length]!];
       const product = combo.reduce((acc, id) => acc * TARGET_EFFECT[id], 1);

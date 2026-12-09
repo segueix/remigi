@@ -40,7 +40,13 @@ export type Special =
   | 'clepsidra'
   | 'camaleo'
   | 'compte'
-  | 'bombeta';
+  | 'bombeta'
+  | 'llufa';
+
+/** Les peces de temporada que fan de qualsevol número del seu color i esclaten: la bombeta (desembre) i la llufa (gener). */
+export type BulbKind = 'bombeta' | 'llufa';
+/** Les peces de temporada que, si les toca un raig, fan esclatar tot el tauler: l'estrella (desembre) i el tortell (gener). */
+export type StarKind = 'estrella' | 'tortell';
 
 export interface TilePiece {
   id: string;
@@ -73,11 +79,12 @@ export interface DiePiece {
  * Peces que no combinen: el bloc gris (fix), la caixa (cau), la molsa (fixa,
  * s'escampa), l'ou i el cofre (es trenquen a cops), el gerro i la clau (cal
  * fer-los baixar), el cadenat (fix; l'obre la clau) i l'estrella de Nadal
- * (cau; si la toca un raig, esclata tot el tauler). La neu i el glaç tapen
+ * o el tortell de Reis, al gener (cauen; si els toca un raig, esclata tot el
+ * tauler). La neu i el glaç tapen
  * una fitxa (`under`): no es mouen ni cauen i, quan es trenquen (un cop la
  * neu, dos el glaç), la fitxa de sota queda al seu lloc.
  */
-export type ObstacleKind = 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat' | 'estrella' | 'neu' | 'glac';
+export type ObstacleKind = 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat' | 'estrella' | 'tortell' | 'neu' | 'glac';
 
 export interface ObstaclePiece {
   id: string;
@@ -265,8 +272,10 @@ export function countElements(grid: Grid): number {
 }
 
 const isWild = (p: Piece) => p.kind === 'tile' && p.special === 'comodi';
-/** La bombeta de l'arbre: fa de qualsevol número, però només del seu color. */
-export const isBulb = (p: Piece | null | undefined): boolean => p?.kind === 'tile' && p.special === 'bombeta';
+/** La bombeta de l'arbre (o la llufa dels Innocents, al gener): fa de qualsevol número, però només del seu color. */
+export const isBulb = (p: Piece | null | undefined): boolean => p?.kind === 'tile' && (p.special === 'bombeta' || p.special === 'llufa');
+/** L'estrella de Nadal o el tortell de Reis: si la toca un raig, esclata tot el tauler. */
+export const isStar = (p: Piece | null | undefined): boolean => p?.kind === 'estrella' || p?.kind === 'tortell';
 /** Fa de qualsevol número (comodí o bombeta): no té un número propi que compti. */
 const anyNumber = (p: Piece) => isWild(p) || isBulb(p);
 
@@ -391,6 +400,10 @@ export const POINTS = {
    * amb el tauler ple, de l'1 al 4: es nota. Abans, ×5: uns 900, gairebé res al costat de l'objectiu).
    */
   starValue: 50,
+  /** Cada fitxa que penja una llufa dels Innocents (les del seu color de la seva fila i la seva columna). */
+  llufa: 75,
+  /** Els comodins (els tres Reis) que deixa el tortell de Reis al tauler, després d'esclatar. */
+  reis: 3,
   /** Cada moviment que sobra en passar el nivell. */
   spareMove: 100,
   /** Cada rajola bruta que es neteja. */
@@ -491,6 +504,8 @@ export type ElementEvent =
   | 'portal'
   | 'bombeta'
   | 'estrella'
+  | 'llufa'
+  | 'tortell'
   | 'martell'
   | 'neu'
   | 'glac';
@@ -528,14 +543,29 @@ export interface ClearStep {
   label?: string;
   /** Els elements que s'activen en aquest pas (cada un sona d'una manera). */
   events?: ElementEvent[];
-  /** On era l'estrella de Nadal que ha fet esclatar tot el tauler. */
+  /** On era l'estrella de Nadal (o el tortell de Reis) que ha fet esclatar tot el tauler. */
   star?: Pos;
-  /** Les bombetes que esclaten (cadascuna trenca les peces del voltant), amb el seu color. */
-  bulbs?: { pos: Pos; color: TileColor }[];
+  /** Quina era: l'estrella o el tortell. */
+  starKind?: StarKind;
+  /**
+   * Les bombetes que esclaten (cadascuna trenca les peces del voltant) i les llufes que s'enganxen
+   * (cadascuna penja les fitxes del seu color de la seva fila i la seva columna: `hooks`), amb el seu color.
+   */
+  bulbs?: Burst[];
+  /** On han quedat els comodins (els tres Reis) que deixa el tortell. */
+  reis?: Pos[];
   /** El tauler després de treure les peces, fer-les caure i omplir els forats. */
   grid: Grid;
   /** Les caselles especials després del pas. */
   cells?: Cells;
+}
+
+/** Una bombeta que esclata o una llufa que s'enganxa (amb les fitxes que penja). */
+export interface Burst {
+  pos: Pos;
+  color: TileColor;
+  kind?: 'llufa';
+  hooks?: Pos[];
 }
 
 const DIAGONALS = [
@@ -564,6 +594,7 @@ const SPECIAL_EVENT: Partial<Record<Special, ElementEvent>> = {
   remoli: 'remoli',
   doble: 'doble',
   bombeta: 'bombeta',
+  llufa: 'llufa',
 };
 
 /**
@@ -590,6 +621,7 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
   const events = new Set<ElementEvent>();
   /** L'estrella de Nadal que toca un raig (fa esclatar tot el tauler). */
   let star: Pos | null = null;
+  let starKind: StarKind | null = null;
   const queue: { dir: 'row' | 'col'; index: number }[] = [];
   const push = (dir: 'row' | 'col', index: number, byDie = false) => {
     const key = `${dir === 'row' ? 'r' : 'c'}${index}`;
@@ -655,9 +687,10 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
       const piece = grid[pos.row]![pos.col];
       if (!piece) continue;
       remove.add(at);
-      if (piece.kind === 'estrella' && !star) {
+      if (isStar(piece) && !star) {
         star = pos;
-        events.add('estrella');
+        starKind = piece.kind as StarKind;
+        events.add(starKind);
       }
       if (piece.kind === 'die' && !exploded.has(piece.id)) {
         exploded.add(piece.id);
@@ -673,7 +706,7 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
     if (!inside(p)) return;
     const piece = grid[p.row]![p.col];
     // L'estrella de Nadal només la desperta un raig de fila o columna.
-    if (piece && (piece.kind !== 'estrella' || star)) remove.add(`${p.row},${p.col}`);
+    if (piece && (!isStar(piece) || star)) remove.add(`${p.row},${p.col}`);
   };
   for (const p of ring) hit(p);
 
@@ -701,7 +734,10 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
   // La bombeta que s'esborra (en un trio, en una escala o tocada per un raig)
   // esclata i trenca totes les peces del voltant; les bombetes veïnes
   // esclaten també, en cadena. Amb gel o cadena, només perd la protecció.
-  const bulbs: { pos: Pos; color: TileColor }[] = [];
+  // La llufa dels Innocents, en canvi, s'enganxa a l'esquena de totes les
+  // fitxes del seu color de la seva fila i la seva columna, que se'n van amb
+  // ella (i les llufes penjades fan el mateix, en cadena).
+  const bulbs: Burst[] = [];
   const burst = new Set<string>();
   for (let grew = true; grew; ) {
     grew = false;
@@ -709,12 +745,27 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
       if (burst.has(key)) continue;
       const [row, col] = key.split(',').map(Number) as [number, number];
       const piece = grid[row]![col];
-      if (piece?.kind !== 'tile' || piece.special !== 'bombeta' || piece.guard) continue;
+      if (piece?.kind !== 'tile' || !isBulb(piece) || piece.guard) continue;
       burst.add(key);
-      bulbs.push({ pos: { row, col }, color: piece.color });
-      events.add('bombeta');
-      for (const [dr, dc] of AROUND) hit({ row: row + dr, col: col + dc });
+      const kind = piece.special as BulbKind;
+      events.add(kind);
       grew = true;
+      if (kind === 'bombeta') {
+        bulbs.push({ pos: { row, col }, color: piece.color });
+        for (const [dr, dc] of AROUND) hit({ row: row + dr, col: col + dc });
+        continue;
+      }
+      const hooks: Pos[] = [];
+      for (let k = 0; k < SIZE; k++)
+        for (const q of [{ row, col: k }, { row: k, col }]) {
+          if (q.row === row && q.col === col) continue;
+          const other = grid[q.row]![q.col];
+          if (other?.kind !== 'tile' || other.color !== piece.color || isWild(other) || other.hidden) continue;
+          if (remove.has(`${q.row},${q.col}`)) continue;
+          hooks.push(q);
+          hit(q);
+        }
+      bulbs.push({ pos: { row, col }, color: piece.color, kind, hooks });
     }
   }
 
@@ -741,7 +792,9 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
     specials,
     construction,
     star: star as Pos | null,
+    starKind: starKind as StarKind | null,
     bulbs,
+    hooks: bulbs.reduce((n, b) => n + (b.hooks?.length ?? 0), 0),
     events: [...events],
   };
 }
@@ -827,7 +880,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
   for (const p of strong) {
     const piece = next[p.row]![p.col];
     if (!piece) continue;
-    if (piece.kind === 'estrella') removeAt(p);
+    if (isStar(piece)) removeAt(p);
     else if (smash && (piece.kind === 'tile' || piece.kind === 'caixa' || piece.kind === 'neu' || piece.kind === 'glac')) removeAt(p);
     else if (piece.kind === 'neu' || piece.kind === 'glac') crack(p, piece);
     else if (piece.kind === 'tile' && piece.guard) {
@@ -922,7 +975,7 @@ export function applyGravity(grid: Grid, mask?: Mask, cells?: Cells): Grid {
 /** El que pot entrar per dalt durant la partida, a part de les fitxes i els daus. */
 export type SpawnKind = Special | 'trucat' | 'caixa' | 'ou' | 'tapada' | 'gel';
 
-/** El número que porta una bombeta (no compta: fa de qualsevol). */
+/** El número que porta una bombeta o una llufa (no compta: fa de qualsevol). */
 export const BULB_VALUE = 1;
 
 /**
@@ -942,8 +995,8 @@ export interface Spawn {
   cells?: Cells;
   /** Probabilitat que una peça nova porti cada element del nivell. */
   extras?: Partial<Record<SpawnKind, number>>;
-  /** Per Nadal: les peces que serien daus surten com a bombetes de l'arbre. */
-  bulbs?: boolean;
+  /** Per Nadal (o al gener): les peces que serien daus surten com a bombetes de l'arbre (o llufes; `true`, bombetes). */
+  bulbs?: boolean | BulbKind;
   /**
    * Si les peces noves es tornen a sortejar perquè quedin jugades i alguna de
    * doble (`improveFresh`). Per defecte, sí; el cofre del camí, no.
@@ -951,12 +1004,15 @@ export interface Spawn {
   rich?: boolean;
 }
 
-/** Les bombetes del tauler. */
+/** Les bombetes (i les llufes) del tauler. */
 export function countBulbs(grid: Grid): number {
   let n = 0;
-  for (const row of grid) for (const p of row) if (p?.kind === 'tile' && p.special === 'bombeta') n++;
+  for (const row of grid) for (const p of row) if (isBulb(p)) n++;
   return n;
 }
+
+/** Quina peça de temporada fa de dau: `true` vol dir bombeta. */
+export const bulbKindOf = (bulbs: boolean | BulbKind | undefined): BulbKind | null => (bulbs === true ? 'bombeta' : bulbs || null);
 
 /** Elements especials al tauler, com a molt, perquè no l'omplin. */
 export const MAX_ELEMENTS = 14;
@@ -971,7 +1027,7 @@ export function elementPiece(kind: SpawnKind, rng: Rng, numbers: number): Piece 
   if (kind === 'tapada') return { ...tile, hidden: true };
   if (kind === 'gel') return { ...tile, guard: 'gel' };
   if (kind === 'compte') return { ...tile, special: 'compte', count: COUNTDOWN_START };
-  if (kind === 'bombeta') return { ...tile, value: BULB_VALUE, special: 'bombeta' };
+  if (kind === 'bombeta' || kind === 'llufa') return { ...tile, value: BULB_VALUE, special: kind };
   return { ...tile, special: kind };
 }
 
@@ -990,7 +1046,7 @@ export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn, out?: {
   const numbers = spawn.numbers ?? MAX_NUMBER;
   if (nextRandom(rng) < (spawn.dieChance ?? DIE_CHANCE)) {
     if (!spawn.bulbs && countDice(grid) < MAX_DICE) return randomDie(rng, numbers);
-    if (spawn.bulbs && countBulbs(grid) < MAX_DICE) return elementPiece('bombeta', rng, numbers);
+    if (spawn.bulbs && countBulbs(grid) < MAX_DICE) return elementPiece(bulbKindOf(spawn.bulbs)!, rng, numbers);
   }
   if (spawn.extras) {
     const r = nextRandom(rng);
@@ -1382,6 +1438,27 @@ interface Ctx {
   ended: boolean;
 }
 
+/**
+ * El tortell de Reis, en acabar d'esclatar, hi deixa els tres Reis: tres
+ * fitxes normals (sense protecció ni amagades) a l'atzar es tornen comodins.
+ */
+function crownKings(grid: Grid, rng: Rng, mask?: Mask): Pos[] {
+  const plain: Pos[] = [];
+  for (let row = 0; row < SIZE; row++)
+    for (let col = 0; col < SIZE; col++) {
+      const p = grid[row]![col];
+      if (p?.kind === 'tile' && !p.special && !p.guard && !p.hidden && isActive(mask, { row, col })) plain.push({ row, col });
+    }
+  const kings: Pos[] = [];
+  for (let k = 0; k < POINTS.reis && plain.length; k++) {
+    const [pos] = plain.splice(pickInt(rng, plain.length), 1);
+    const tile = grid[pos!.row]![pos!.col] as Piece & { kind: 'tile' };
+    grid[pos!.row]![pos!.col] = { ...tile, special: 'comodi' };
+    kings.push(pos!);
+  }
+  return kings;
+}
+
 /** Cau, entra i es desa el pas. */
 function settle(next: Grid, rng: Rng, ctx: Ctx, chain: number): { fallen: Grid; added: Pos[] } {
   const fallen = applyGravity(next, ctx.spawn.mask, ctx.cells);
@@ -1633,8 +1710,12 @@ export function resolve(
     lastAdded = added;
     allAdded.push(...added);
     const multiplier = stepMultiplier(chain, set.lines.length) * factor;
-    // L'estrella de Nadal: a més, el valor de cada fitxa que esborra, per 5, tot sumat.
+    // L'estrella de Nadal (o el tortell de Reis): a més, el valor de cada fitxa que esborra, per `starValue`, tot sumat.
     const starBonus = set.star ? POINTS.starValue * removedValue(current, hits.removed) : 0;
+    // Les llufes: cada fitxa penjada, `llufa` punts més.
+    const llufaBonus = set.hooks * POINTS.llufa;
+    // El tortell de Reis: en acabar d'esclatar, hi deixa tres comodins (els tres Reis).
+    const reis = set.starKind === 'tortell' ? crownKings(fallen, rng, spawn.mask) : [];
     steps.push({
       kind: 'match',
       removed: hits.removed,
@@ -1647,10 +1728,22 @@ export function resolve(
       chain,
       melds,
       multiplier,
-      points: Math.round(base * multiplier) + starBonus,
+      points: Math.round(base * multiplier) + starBonus + llufaBonus,
       ...(hits.moves ? { moves: hits.moves } : {}),
       ...(set.bulbs.length ? { bulbs: set.bulbs } : {}),
-      ...(set.star ? { label: `Estrella de Nadal: tot el tauler, valor ×${POINTS.starValue} (+${starBonus})`, star: set.star } : {}),
+      ...(set.star
+        ? {
+            label:
+              set.starKind === 'tortell'
+                ? `Tortell de Reis: tot el tauler, valor ×${POINTS.starValue} (+${starBonus})${reis.length ? `, i els tres Reis hi deixen ${reis.length} comodins` : ''}`
+                : `Estrella de Nadal: tot el tauler, valor ×${POINTS.starValue} (+${starBonus})`,
+            star: set.star,
+            ...(set.starKind === 'tortell' ? { starKind: 'tortell' as const } : {}),
+            ...(reis.length ? { reis } : {}),
+          }
+        : set.hooks
+          ? { label: `${set.hooks === 1 ? 'Una fitxa penjada' : `${set.hooks} fitxes penjades`} per les llufes (+${llufaBonus})` }
+          : {}),
       ...(events.size ? { events: [...events] } : {}),
       grid: cloneGrid(fallen),
       ...(ctx.cells ? { cells: cloneCells(ctx.cells) } : {}),
@@ -1746,10 +1839,10 @@ export function capHourglass(steps: ClearStep[]): number {
 
 /* ---------- Ajudes (`ajudes.ts`): no gasten moviment ---------- */
 
-/** El martell pot picar aquesta peça: fitxes, daus i obstacles que es trenquen (no el gerro, la clau, el cadenat ni l'estrella). */
+/** El martell pot picar aquesta peça: fitxes, daus i obstacles que es trenquen (no el gerro, la clau, el cadenat, l'estrella ni el tortell). */
 export function canHammer(p: Piece | null | undefined): boolean {
   if (!p) return false;
-  return p.kind !== 'gerro' && p.kind !== 'clau' && p.kind !== 'cadenat' && p.kind !== 'estrella';
+  return p.kind !== 'gerro' && p.kind !== 'clau' && p.kind !== 'cadenat' && !isStar(p);
 }
 
 /** Resol el tauler després d'una ajuda, sense els efectes de final de moviment (no se'n gasta cap). */
@@ -1861,8 +1954,8 @@ export interface BoardOptions {
   minMoves?: number;
   /** Intents abans de rendir-se (llavors es llança un error i cal una forma de reserva). */
   attempts?: number;
-  /** Per Nadal: en lloc dels daus de l'inici, bombetes de l'arbre. */
-  bulbs?: boolean;
+  /** Per Nadal (o al gener): en lloc dels daus de l'inici, bombetes de l'arbre (o llufes; `true`, bombetes). */
+  bulbs?: boolean | BulbKind;
   /** Sense daus (el tauler del cofre del camí). */
   dice?: boolean;
 }
@@ -1889,7 +1982,7 @@ export function createBoard(rng: Rng, minMovesOrOptions: number | BoardOptions =
     while (dice.size < diceCount) dice.add(pickInt(rng, cells.length));
     cells.forEach(({ row, col }, i) => {
       for (let tries = 0; tries < 30; tries++) {
-        grid[row]![col] = dice.has(i) && tries < 10 ? (bulbs ? elementPiece('bombeta', rng, numbers) : randomDie(rng, numbers)) : randomTile(rng, numbers);
+        grid[row]![col] = dice.has(i) && tries < 10 ? (bulbs ? elementPiece(bulbKindOf(bulbs)!, rng, numbers) : randomDie(rng, numbers)) : randomTile(rng, numbers);
         if (!makesMatchAt(grid, row, col)) break;
       }
     });
@@ -2016,7 +2109,7 @@ export function removedValue(grid: Grid, removed: readonly Pos[]): number {
   for (const p of removed) {
     const piece = grid[p.row]?.[p.col];
     const tile = piece?.kind === 'neu' || piece?.kind === 'glac' ? piece.under : piece;
-    if (tile?.kind === 'tile' && tile.special !== 'bombeta') sum += tile.value;
+    if (tile?.kind === 'tile' && !isBulb(tile)) sum += tile.value;
     else if (tile?.kind === 'tile') sum += BULB_VALUE;
     else if (tile?.kind === 'die') sum += tile.face;
   }

@@ -12089,6 +12089,13 @@ button.amb-icona {
     content: none;
   }
 
+  /* Les llufes que volen, ja enganxades: quietes damunt de cada fitxa que pengen. */
+  .rc-llufa-vol {
+    animation: none;
+    opacity: 0.9;
+    transform: translate(calc(var(--dx) * var(--rc-cel)), calc(var(--dy) * var(--rc-cel)));
+  }
+
   /* L'estrella gran, quieta: ocupa tot el tauler, mig transparent, mentre esclaten les peces. */
   .rc-estrella-gran {
     animation: none;
@@ -12337,6 +12344,137 @@ button.amb-icona {
     opacity: 0;
     transform: translate(0, 0) scale(0.12) rotate(200deg);
   }
+}
+
+/* La llufa dels Innocents (gener): un ninot de paper retallat, del color de la fitxa, sobre paper de llibreta. */
+.rc-fitxa.rc-esp-llufa {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--rc-cel) * 0.16), rgb(37 99 235 / 0.14) calc(var(--rc-cel) * 0.16) calc(var(--rc-cel) * 0.17)),
+    #fffaf0;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.18), inset 0 2px 0 rgb(255 255 255 / 0.6), 0 0 0 2px var(--rc-llum), 0 2px 3px rgb(0 0 0 / 0.35);
+}
+
+.rc-esp-llufa.rc-red,
+.rc-llufa-vol.rc-red {
+  --rc-llum: #fb7185;
+  --rc-paper: #e11d48;
+}
+
+.rc-esp-llufa.rc-blue,
+.rc-llufa-vol.rc-blue {
+  --rc-llum: #60a5fa;
+  --rc-paper: #2563eb;
+}
+
+.rc-esp-llufa.rc-orange,
+.rc-llufa-vol.rc-orange {
+  --rc-llum: #fcd34d;
+  --rc-paper: #f59e0b;
+}
+
+.rc-esp-llufa.rc-black,
+.rc-llufa-vol.rc-black {
+  --rc-llum: #a1a1aa;
+  --rc-paper: #27272a;
+}
+
+.rc-esp-llufa .tile-forma {
+  fill: var(--rc-paper);
+}
+
+.rc-llufa-svg {
+  width: 86%;
+  height: 86%;
+  overflow: visible;
+  transform-origin: 30% 12%;
+  animation: rc-llufa-balanc 2.4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * -0.37s);
+}
+
+.rc-llufa-ninot {
+  fill: var(--rc-paper);
+  stroke: rgb(0 0 0 / 0.3);
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+
+/* Penjada de l'agulla, es gronxa una mica. */
+@keyframes rc-llufa-balanc {
+  0% {
+    transform: rotate(-6deg);
+  }
+  100% {
+    transform: rotate(6deg);
+  }
+}
+
+/* La llufa que s'enganxa: el paper es fa gran i gira, en lloc de la llum de la bombeta. */
+.rc-esclat-bombeta.rc-esclat-llufa {
+  background: radial-gradient(circle, #fffaf0 0 18%, color-mix(in srgb, var(--rc-esclat) 45%, #fffaf0) 40%, transparent 68%);
+  box-shadow: none;
+}
+
+.rc-esclat-llufa::after {
+  border-color: var(--rc-esclat);
+  border-style: dashed;
+}
+
+/* Les llufes que volen cap a les fitxes que pengen: surten de la llufa, fan un arc i s'hi enganxen. */
+.rc-llufa-vol {
+  position: absolute;
+  z-index: 6;
+  width: var(--rc-cel);
+  height: var(--rc-cel);
+  margin: calc(var(--rc-cel) * -0.5) 0 0 calc(var(--rc-cel) * -0.5);
+  pointer-events: none;
+  opacity: 0;
+  animation: rc-llufa-vol var(--vol, 600ms) cubic-bezier(0.3, 0.1, 0.3, 1) var(--retard, 0ms) forwards;
+}
+
+.rc-llufa-vol-svg {
+  width: 70%;
+  height: 70%;
+  margin: 15%;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35));
+}
+
+@keyframes rc-llufa-vol {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(calc(var(--dx) * var(--rc-cel) * 0.55), calc(var(--dy) * var(--rc-cel) * 0.55 - var(--rc-cel) * 0.6)) scale(1.05) rotate(200deg);
+  }
+  85% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * var(--rc-cel)), calc(var(--dy) * var(--rc-cel))) scale(1) rotate(350deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * var(--rc-cel)), calc(var(--dy) * var(--rc-cel))) scale(0.8) rotate(360deg);
+  }
+}
+
+/* El tortell de Reis (gener): la rosca daurada sobre un fons morat de Reis, amb un llum daurat que batega. */
+.rc-tortell {
+  background: radial-gradient(circle at 50% 45%, #6d28d9, #2e1065 78%);
+  box-shadow: inset 0 0 0 2px #fcd34d, 0 0 12px rgb(252 211 77 / 0.8), 0 2px 3px rgb(0 0 0 / 0.4);
+  animation: rc-estrella 2.2s ease-in-out infinite;
+}
+
+.rc-tortell svg {
+  width: 94%;
+  height: 94%;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.45));
+}
+
+/* El tortell gran: igual que l'estrella, però amb la llum daurada i rosa de la festa dels Reis. */
+.rc-tortell-gran svg {
+  filter: drop-shadow(0 0 calc(var(--rc-cel) * 0.35) rgb(253 224 71 / 0.95)) drop-shadow(0 0 calc(var(--rc-cel) * 0.6) rgb(192 132 252 / 0.6));
 }
 
 /* Amb l'estrella, cada peça esclata més a poc a poc, amb una llum daurada. */
@@ -12883,6 +13021,8 @@ button.amb-icona {
   .rc-casella-portal::before,
   .rc-fitxa.rc-especial::after,
   .rc-bombeta-svg,
+  .rc-llufa-svg,
+  .rc-tortell,
   .rc-estrella,
   .remicrack-cel.canviable > * {
     animation: none;
@@ -13048,6 +13188,20 @@ button.amb-icona {
 .rc-mapa-retol strong {
   font-size: 1rem;
   font-weight: 900;
+}
+
+.rc-mapa-retol.rc-retol-esquerra {
+  transform: translateX(-100%) rotate(-3deg);
+}
+
+.rc-mapa-retol em {
+  max-width: 13.5rem;
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fffbeb;
 }
 
 .rc-mapa-retol.rc-terra-nova {
@@ -13287,13 +13441,103 @@ button.amb-icona {
   left: 0;
   right: 0;
   z-index: 10;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  /* Al mòbil: els botons a l'esquerra i el logo a la dreta, i la corba del sol a sota, d'una punta a l'altra. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: 0.5rem;
   padding: calc(env(safe-area-inset-top, 0px) + 0.6rem) 0.75rem 1.2rem;
   background: linear-gradient(180deg, rgb(0 0 0 / 0.35), transparent);
   pointer-events: none;
+}
+
+/* La corba del sol: al mòbil, una franja a sota de la capçalera; a l'ordinador, entre els botons i el logo. */
+.rc-sol {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  max-width: 22rem;
+  margin: -0.2rem auto 0;
+  padding: 0.2rem 0.6rem 0.1rem;
+  border-radius: 1.2rem 1.2rem 0.6rem 0.6rem;
+  background: rgb(15 23 42 / 0.28);
+  backdrop-filter: blur(2px);
+  pointer-events: auto;
+}
+
+.rc-sol svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.rc-sol-horitzo {
+  stroke: rgb(255 255 255 / 0.45);
+  stroke-width: 1.2;
+}
+
+.rc-sol-corba {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.55);
+  stroke-width: 1.6;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.rc-sol-fet {
+  fill: none;
+  stroke: #fde68a;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.rc-sol[data-astre='lluna'] .rc-sol-fet {
+  stroke: #c7d2fe;
+}
+
+.rc-sol-halo {
+  fill: rgb(253 224 71 / 0.35);
+}
+
+.rc-sol-raig {
+  stroke: #fde047;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.rc-sol-disc {
+  fill: #facc15;
+  stroke: #fff7c2;
+  stroke-width: 1.5;
+}
+
+.rc-lluna-halo {
+  fill: rgb(199 210 254 / 0.3);
+}
+
+.rc-lluna {
+  fill: #eef2ff;
+  stroke: #a5b4fc;
+  stroke-width: 0.8;
+}
+
+.rc-sol-estel {
+  fill: #fff;
+  opacity: 0.85;
+}
+
+.rc-sol-hora {
+  font-size: 10px;
+  font-weight: 800;
+  fill: #fff;
+  paint-order: stroke;
+  stroke: rgb(0 0 0 / 0.45);
+  stroke-width: 2.5px;
+}
+
+.rc-sol-astre {
+  filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.6));
 }
 
 .rc-mapa-botons {
@@ -13521,6 +13765,7 @@ button.amb-icona {
 /* El nom i, a sota, «Instal·la l'app» (només a l'entrada pròpia, vegeu `RemiCrackInstal.tsx`). */
 .rc-mapa-dreta {
   display: grid;
+  justify-self: end;
   justify-items: end;
   gap: 0.55rem;
 }
@@ -13717,7 +13962,16 @@ button.amb-icona {
 /* A l'ordinador: el camí al mig, més aire als costats. */
 @media (min-width: 760px) {
   .rc-mapa-cap {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
     padding: 1rem 1.5rem 1.5rem;
+  }
+
+  .rc-sol {
+    flex: 1 1 16rem;
+    margin: 0;
+    align-self: center;
   }
 
   .rc-mapa-peu {
@@ -13994,6 +14248,10 @@ button.amb-icona {
 
 .rc-grup-nadal {
   --rc-grup: #f87171;
+}
+
+.rc-grup-gener {
+  --rc-grup: #c084fc;
 }
 
 .rc-presentacio-cap {

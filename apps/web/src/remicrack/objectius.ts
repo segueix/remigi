@@ -24,7 +24,7 @@
 import { levelElements, type ElementId } from './elements';
 import { levelLayout, type Family } from './nivells';
 import type { TileColor } from '@remigi/core';
-import { BULB_VALUE, createRng, nextRandom, type Cells, type ClearStep, type Grid, type Piece } from './remicrack';
+import { BULB_VALUE, createRng, isBulb, nextRandom, type Cells, type ClearStep, type Grid, type Piece } from './remicrack';
 
 export type ObjectiveKind = 'trios' | 'escales' | 'color' | 'sortida' | 'comodins' | 'rajoles' | 'gerros';
 
@@ -113,7 +113,7 @@ export function missingText(o: Objective, missing: number): string {
 
 /** El valor d'una peça per a la sortida: el número de la fitxa (la bombeta, 1), la cara del dau. */
 export const pieceValue = (p: Piece): number =>
-  p.kind === 'tile' ? (p.special === 'bombeta' ? BULB_VALUE : p.value) : p.kind === 'die' ? p.face : 0;
+  p.kind === 'tile' ? (isBulb(p) ? BULB_VALUE : p.value) : p.kind === 'die' ? p.face : 0;
 
 /** Les peces que hi havia abans d'un pas i ja no hi són després (les que es mouen o cauen conserven l'identificador). */
 export function removedPieces(before: Grid, after: Grid): Piece[] {
@@ -321,7 +321,8 @@ export function levelObjective(o: LevelObjectiveOptions): Objective | null {
     kind = 'trios';
     present = 0;
   }
-  const christmas = o.elements.includes('bombeta');
+  // Les bombetes de Nadal i les llufes de gener fan el mateix.
+  const christmas = o.elements.includes('bombeta') || o.elements.includes('llufa');
   const share = o.share * (kind in OBJECTIVE_SHARE ? OBJECTIVE_SHARE[kind as RummyKind] : 1);
   const amount = objectiveAmount({ kind, family: o.family, moves: o.moves, share, present, christmas });
   return { kind, amount, ...(kind === 'color' && pick.color ? { color: pick.color } : {}) };

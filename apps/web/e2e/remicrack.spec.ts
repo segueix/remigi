@@ -7,7 +7,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 const TOTS = [
   'bloc', 'caixa', 'caixa2', 'gel', 'cadena', 'molsa', 'teranyina', 'compte', 'tapada', 'camaleo', 'comodi', 'bomba', 'fletxa', 'llamp',
   'numero', 'pinzell', 'remoli', 'doble', 'trucat', 'ou', 'daurada', 'bruta', 'mirall', 'portal', 'cinta', 'font', 'clepsidra', 'gerro',
-  'clau', 'cofre', 'bombeta', 'estrella', 'neu', 'glac',
+  'clau', 'cofre', 'bombeta', 'estrella', 'llufa', 'tortell', 'neu', 'glac',
 ];
 
 /** Les proves que posen la seva data (les de Nadal i les dels dies). */
@@ -648,6 +648,34 @@ test('presentació: al desembre, cada element nou s’explica abans de jugar (bo
   await expect(page.locator('.rc-capa-entrada')).toBeVisible();
 });
 
+test('presentació: al gener, la llufa dels Innocents i el tortell de Reis substitueixen els de Nadal', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-06T11:00:00') });
+  await page.goto('./');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await expect(page.locator('.rc-mapa-on')).toContainText('Reis i llufes');
+  // A les 11 del matí, la corba del sol porta el sol (i a les 11 de la nit, la lluna).
+  await expect(page.locator('.rc-sol')).toHaveAttribute('data-astre', 'sol');
+  await page.getByRole('button', { name: /^Juga el nivell 1/ }).click();
+  const entrada = page.locator('.rc-capa-entrada');
+  await expect(entrada.getByRole('button', { name: 'Tortell de Reis: com funciona' })).toBeVisible();
+  await expect(entrada.getByRole('button', { name: 'Estrella de Nadal: com funciona' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  const llufa = page.getByRole('dialog', { name: 'Element nou: Llufa dels Innocents' });
+  await expect(llufa).toContainText('només d’aquell color');
+  await llufa.getByRole('button', { name: /^Entesos/ }).click();
+  const tortell = page.getByRole('dialog', { name: 'Element nou: Tortell de Reis' });
+  await expect(tortell).toContainText('esclata tot el tauler');
+  await tortell.getByRole('button', { name: 'Entesos' }).click();
+  // Al tauler, un sol tortell, llufes i cap estrella, bombeta ni dau; a la franja de dalt, els dos de gener.
+  await expect(page.locator('.remicrack-cel[aria-label^="Tortell de Reis"]')).toHaveCount(1);
+  await expect(page.locator('.remicrack-cel[aria-label^="Llufa"]').first()).toBeVisible();
+  await expect(page.locator('.remicrack-cel[aria-label^="Estrella de Nadal"], .remicrack-cel[aria-label^="Bombeta"], .remicrack-cel[aria-label^="Dau"]')).toHaveCount(0);
+  await expect(page.locator('.rc-especials-boto')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Música de Nadal' })).toHaveCount(0);
+});
+
 test('ajudes: +3 moviments, el martell i l’intercanvi lliure no gasten moviments', async ({ page }) => {
   await page.goto('./');
   await obre(page);
@@ -843,26 +871,26 @@ test('mode lleuger: als mòbils de gama baixa, sense portes, neu, llums ni desen
   await expect(page.locator('.remicrack-cel')).not.toHaveCount(0);
 });
 
-test('mode lleuger: al camí es pot baixar fins al nivell 1, encara que es vagi pel 25', async ({ page }) => {
+test('mode lleuger: al camí es pot baixar fins al nivell 1, encara que es vagi pel 46', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => {
-    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 9, fails: 0, level: 25, best: 0, recent: [] }));
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 9, fails: 0, level: 46, best: 0, recent: [] }));
     localStorage.removeItem('remigi:remicrack:partida');
   });
   await page.reload();
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^Nivell 25, / })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Nivell 46, / })).toBeVisible();
   const scroll = page.locator('.rc-mapa-scroll');
   // Baixant de mica en mica, es van dibuixant els capítols de sota.
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 60; i++) {
     await scroll.evaluate((el) => el.scrollBy(0, el.clientHeight * 0.8));
     await page.waitForTimeout(60);
   }
   await expect(page.getByRole('button', { name: /^Nivell 1, superat/ })).toBeInViewport();
   await expect(page.locator('.rc-mapa-sortida')).toBeAttached();
-  // Però a la memòria, només uns quants capítols alhora.
+  // Però a la memòria, només uns quants capítols alhora (el 46 és del 4t, de 15 nivells cadascun).
   expect(await page.locator('.rc-mapa-terra').count()).toBeLessThanOrEqual(3);
-  await expect(page.getByRole('button', { name: /^Nivell 25, / })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Nivell 46, / })).toHaveCount(0);
 });
 
 test('mode complet: als mòbils potents no canvia res', async ({ page }) => {
@@ -1002,8 +1030,9 @@ test('nivells per dia: de sortida, 10; el nivell 11 s’obre l’endemà, i cada
   // Cada dia se n'obren 5: el 15 ja hi és i el 16 és per a demà.
   await expect(page.getByRole('button', { name: 'Nivell 16, s’obre demà' })).toBeAttached();
   await page.getByRole('button', { name: 'Juga el nivell 11' }).click();
+  // El nivell 11 encara és del primer capítol (de 15 nivells): «La capsa del Remi», amb el paisatge.
   const preview = page.getByRole('dialog', { name: /^Nivell 11 · / });
-  await expect(preview).toHaveAttribute('data-nivell-tema', 'mar');
+  await expect(preview).toHaveAttribute('data-nivell-tema', 'paisatge');
 });
 
 test('Nadal: la nadala es pot silenciar, el camí explica els elements nous i hi ha nivells amb neu', async ({ page }) => {
