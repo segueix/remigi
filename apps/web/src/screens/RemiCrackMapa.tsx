@@ -8,6 +8,7 @@ import { festaOf } from '../remicrack/festes';
 import { ElementSample } from './RemiCrackPeces';
 import { RemiCrackInstal } from './RemiCrackInstal';
 import { RemiCrackSol } from './RemiCrackSol';
+import { RemiCrackAlbum, postcardsOf } from './RemiCrackAlbum';
 import { lightHours } from '../remicrack/sol';
 import { RemiCrackComparteix } from './RemiCrackComparteix';
 import { CofreArt } from './RemiCrackCofre';
@@ -319,6 +320,10 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
   const [clock, setClock] = useState(() => now ?? new Date());
   // L'ajuda que s'explica en un requadre (en tocar-la a la barra de dalt o a la columna de l'esquerra).
   const [helpInfo, setHelpInfo] = useState<PrizeId | null>(null);
+  // L'àlbum de postals (obert, i quina postal) i la postal nova d'un capítol que s'acaba d'acabar.
+  const [album, setAlbum] = useState<{ open: number | null } | null>(null);
+  const [postal, setPostal] = useState<number | null>(() => (celebrate && celebrate.level % CHAPTER_LENGTH === 0 ? celebrate.level / CHAPTER_LENGTH : null));
+  const postcards = postcardsOf(current);
   // El personatge és al nivell que toca, o a l'últim obert si toca esperar a demà.
   const reach = Math.min(current, open);
   const [avatarAt, setAvatarAt] = useState(celebrate ? celebrate.level : reach);
@@ -690,6 +695,10 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
             <p className="rc-mapa-marques">
               <span aria-label={`${totalStars} estrelles acumulades`}><i aria-hidden="true">★</i> {totalStars}</span>
               <span>Rècord <b>{record.toLocaleString('ca')}</b></span>
+              <button type="button" className="rc-mapa-album" aria-label={`Àlbum de postals: ${postcards}`} onClick={() => setAlbum({ open: null })}>
+                <PostalIcon />
+                {postcards}
+              </button>
             </p>
           </div>
         </div>
@@ -723,7 +732,24 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
       </header>
 
       {/* A la tauleta i l'ordinador (CSS): les ajudes i les marques, en dues columnes als costats del camí. */}
-      <Torres helps={helps} current={current} stars={totalStars} record={record} marks={marks} clock={clock} onHelp={setHelpInfo} />
+      <Torres helps={helps} current={current} stars={totalStars} record={record} marks={marks} clock={clock} onHelp={setHelpInfo} postcards={postcards} onAlbum={() => setAlbum({ open: null })} />
+      {album && <RemiCrackAlbum current={current} stars={stars} open={album.open} onClose={() => setAlbum(null)} />}
+      {postal && !album && (
+        <button
+          type="button"
+          className="rc-mapa-regal rc-mapa-postal"
+          onClick={() => {
+            setAlbum({ open: postal });
+            setPostal(null);
+          }}
+        >
+          <PostalIcon />
+          <span>
+            <strong>Postal nova!</strong>
+            Capítol {postal} · mira-la a l’àlbum
+          </span>
+        </button>
+      )}
       {helpInfo && <RemiCrackAjudaInfo id={helpInfo} count={helps[helpInfo]} onClose={() => setHelpInfo(null)} />}
 
       {avatarOpen && (
@@ -792,7 +818,7 @@ const TORRE_COLORS = ['blau', 'or', 'vermell', 'verd', 'lila'] as const;
  * cercles de colors i el regal de demà; a la dreta, el camí: nivell i
  * capítol, estrelles, rècord, temps jugat i ratxa, com les fitxes de colors.
  */
-function Torres({ helps, current, stars, record, marks, clock, onHelp }: { helps: Helps; current: number; stars: number; record: number; marks?: Marks; clock: Date; onHelp: (id: PrizeId) => void }) {
+function Torres({ helps, current, stars, record, marks, clock, onHelp, postcards, onAlbum }: { helps: Helps; current: number; stars: number; record: number; marks?: Marks; clock: Date; onHelp: (id: PrizeId) => void; postcards: number; onAlbum: () => void }) {
   const tomorrow = new Date(clock.getFullYear(), clock.getMonth(), clock.getDate() + 1);
   const gift = HELP_INFO[giftOf(dayKey(tomorrow))].name;
   const maxStars = 3 * Math.max(0, current - 1);
@@ -846,8 +872,24 @@ function Torres({ helps, current, stars, record, marks, clock, onHelp }: { helps
             </div>
           ))}
         </dl>
+        <button type="button" className="rc-torre-album" onClick={onAlbum}>
+          <PostalIcon />
+          <span>Àlbum de postals</span>
+          <b>{postcards}</b>
+        </button>
       </aside>
     </>
+  );
+}
+
+/** Una postal (l'àlbum dels capítols acabats). */
+function PostalIcon() {
+  return (
+    <svg className="rc-postal-icona" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 16 5-5 4 4 3-3 6 6" />
+      <circle cx="16" cy="9" r="1.6" />
+    </svg>
   );
 }
 

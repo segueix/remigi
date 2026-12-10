@@ -556,9 +556,52 @@ export function saveGame(game: SavedGame): void {
 }
 
 /** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, estrelles, dies, ajudes, elements vistos, partida i so). */
+/* ---------- Taulers a l'atzar: una ajuda cada 3 guanyats ---------- */
+
+const RANDOM_KEY = 'remigi:remicrack:atzar';
+/** Cada quants taulers a l'atzar guanyats el mateix dia es guanya una ajuda. */
+export const RANDOM_REWARD_EVERY = 3;
+/** Quantes ajudes es poden guanyar al dia amb els taulers a l'atzar. */
+export const RANDOM_REWARDS_PER_DAY = 2;
+
+/** Com van els taulers a l'atzar d'avui: quants se n'han guanyat i quantes ajudes han donat. */
+export interface RandomDay {
+  won: number;
+  given: number;
+}
+
+export function readRandomDay(now: Date): RandomDay {
+  const raw = readJson(RANDOM_KEY) as { day?: unknown; won?: unknown; given?: unknown } | null;
+  if (!raw || raw.day !== dayKey(now)) return { won: 0, given: 0 };
+  const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : 0);
+  return { won: n(raw.won), given: Math.min(RANDOM_REWARDS_PER_DAY, n(raw.given)) };
+}
+
+/** Quants taulers falten per a la propera ajuda (0 si avui ja no se'n poden guanyar més). */
+export function randomBoardsLeft(day: RandomDay): number {
+  if (day.given >= RANDOM_REWARDS_PER_DAY) return 0;
+  return RANDOM_REWARD_EVERY - (day.won % RANDOM_REWARD_EVERY);
+}
+
+/**
+ * Un tauler a l'atzar guanyat: es compta i, cada 3 del mateix dia (fins a 2
+ * ajudes al dia), dona una ajuda. Quina, per torns a partir de la del dia, perquè
+ * no surti sempre la mateixa. No la suma: ho fa qui la rep (`gainHelps`).
+ */
+export function recordRandomWin(now: Date): RandomDay & { prize: HelpId | null } {
+  const before = readRandomDay(now);
+  const won = before.won + 1;
+  const earns = won % RANDOM_REWARD_EVERY === 0 && before.given < RANDOM_REWARDS_PER_DAY;
+  const given = before.given + (earns ? 1 : 0);
+  const day = dayKey(now);
+  const prize = earns ? HELP_IDS[(HELP_IDS.indexOf(giftOf(day)) + given) % HELP_IDS.length]! : null;
+  writeJson(RANDOM_KEY, { day, won, given });
+  return { won, given, prize };
+}
+
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY, IMPULS_KEY]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY, IMPULS_KEY, RANDOM_KEY]) localStorage.removeItem(key);
   } catch {
     // Res.
   }

@@ -1,5 +1,5 @@
 import { FlameIcon, LeafIcon } from '../components/icons';
-import { PRIZE_IDS, type Helps } from '../remicrack/desat';
+import { PRIZE_IDS, RANDOM_REWARD_EVERY, RANDOM_REWARDS_PER_DAY, type Helps } from '../remicrack/desat';
 import type { ElementId } from '../remicrack/elements';
 import { RANDOM_BOARD, SUPERCRACK, chapterName, isSupercrack, type Layout } from '../remicrack/nivells';
 import { DausIcon, SupercrackIcon } from './RemiCrackAjudes';
@@ -183,7 +183,7 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
       </ol>
       <p className="rcn-detall">
         Fitxes de l’1 al {layout.numbers} · {hints}
-        {info.free ? ' · no compta per al camí ni dona ajudes' : info.done ? ' · nivell ja superat' : ''}
+        {info.free ? ` · no compta per al camí; cada ${RANDOM_REWARD_EVERY} guanyats, una ajuda (fins a ${RANDOM_REWARDS_PER_DAY} al dia)` : info.done ? ' · nivell ja superat' : ''}
       </p>
       {info.impuls && (
         <p className="rc-impuls rcn-impuls">

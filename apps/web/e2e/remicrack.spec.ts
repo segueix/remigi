@@ -1260,7 +1260,7 @@ test('els dos daus: en gris mentre queden nivells i, fets tots els oberts, un ta
   await daus.click();
   const finestra = page.getByRole('dialog', { name: /^Tauler a l’atzar · / });
   await expect(finestra).toBeVisible();
-  await expect(finestra).toContainText('no compta per al camí ni dona ajudes');
+  await expect(finestra).toContainText('no compta per al camí; cada 3 guanyats, una ajuda (fins a 2 al dia)');
   await finestra.getByRole('button', { name: 'Juga' }).click();
   // Si hi ha elements nous, se'n passen les presentacions.
   for (let i = 0; i < 6; i++) {
@@ -1276,4 +1276,34 @@ test('els dos daus: en gris mentre queden nivells i, fets tots els oberts, un ta
   // La partida a mitges es reprèn amb els daus.
   await page.getByRole('button', { name: 'Tauler a l’atzar', exact: true }).click();
   await expect(page.getByRole('dialog', { name: /^Tauler a l’atzar · / }).getByRole('button', { name: 'Continua' })).toBeVisible();
+});
+
+test('àlbum de postals: una per capítol acabat, amb el paisatge, i la del capítol d’ara per guanyar', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 6, fails: 0, level: 34, best: 0, recent: [] }));
+    localStorage.setItem('remigi:remicrack:estrelles', JSON.stringify({ 1: 3, 2: 2, 16: 1 }));
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  // Al mòbil, al quadre de dalt: dos capítols acabats, dues postals.
+  await page.getByRole('button', { name: 'Àlbum de postals: 2' }).click();
+  const album = page.getByRole('dialog', { name: 'Àlbum de postals' });
+  await expect(album).toContainText('2 postals');
+  await expect(album).toContainText('Capítol 3');
+  await expect(album).toContainText('3/15');
+  await expect(album.getByRole('button', { name: /^Postal del capítol \d+:/ })).toHaveCount(2);
+  // Les postals es dibuixen amb el paisatge del capítol.
+  await expect(album.locator('.rc-postal-paisatge svg').first()).toBeAttached();
+  await album.getByRole('button', { name: /^Postal del capítol 1:/ }).click();
+  await expect(album.locator('.rc-postal-gran')).toContainText('Capítol 1');
+  await expect(album.locator('.rc-postal-gran')).toContainText('★ 5 / 45');
+  await album.getByRole('button', { name: 'Totes les postals' }).click();
+  await album.getByRole('button', { name: 'Tanca' }).click();
+  await expect(album).toBeHidden();
+  // A l'ordinador, a la columna del camí.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('complementary', { name: 'El teu camí' }).getByRole('button', { name: /Àlbum de postals/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Àlbum de postals' })).toBeVisible();
 });

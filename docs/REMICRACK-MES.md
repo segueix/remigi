@@ -116,7 +116,8 @@ forma.
   finestra del nivell ho diu.
 - **Taulers a l'atzar** (els dos daus del camí, `randomBoardLevel`): quan el
   jugador ha fet tots els nivells oberts, en pot jugar d'un dels últims 45
-  superats. No compten per al camí.
+  superats. No compten per al camí; cada 3 guanyats el mateix dia donen una
+  ajuda (com a molt 2 al dia).
 
 El que sí que ha de vigilar l'agent del mes:
 

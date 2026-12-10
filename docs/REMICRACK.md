@@ -1169,11 +1169,33 @@ nivells oberts per fer és gris i no es pot tocar. Quan s'han superat tots
 **tauler a l'atzar** (`randomBoardLevel`, `RANDOM_BOARD` a `nivells.ts`): la
 forma, els elements, l'objectiu i la dificultat d'un dels últims 45 nivells
 superats (`RANDOM_BOARD_SPAN`), triat a l'atzar, amb un tauler nou. És per
-jugar: no compta per al camí, no dona estrelles ni ajudes, i no toca la ratxa
-ni l'impuls (`State.free`). Les ajudes que es gasten sí que es gasten. Es desa
+jugar: no compta per al camí, no dona estrelles, i no toca la ratxa ni
+l'impuls (`State.free`). Les ajudes que es gasten sí que es gasten. Es desa
 com qualsevol partida (`SavedGame.free`): si es deixa a mitges, els daus la
 reprenen. A l'historial porta `atzar: true`. En acabar, el final ofereix
 «Camí» i «Un altre tauler».
+
+**El premi dels taulers a l'atzar.** Cada 3 taulers a l'atzar guanyats el
+mateix dia (`RANDOM_REWARD_EVERY`), una ajuda; com a molt 2 al dia
+(`RANDOM_REWARDS_PER_DAY`). El compte és a `remigi:remicrack:atzar`
+(`readRandomDay`, `recordRandomWin` a `desat.ts`) i torna a zero cada dia.
+L'ajuda va rodant a partir del regal del dia (`giftOf`), així les dues del dia
+són diferents. El final diu quants en falten per a la propera («Cada 3 taulers
+guanyats, una ajuda: en falten N.»), o que avui ja s'han guanyat les dues; la
+finestra del tauler ho explica en una línia. Proves a `atzar.test.ts`.
+
+## Àlbum de postals
+
+Cada capítol acabat (15 nivells superats) dona la **postal** del seu paisatge
+(`screens/RemiCrackAlbum.tsx`, `postcardsOf`). L'àlbum s'obre des d'una icona
+de postal amb el nombre al costat de les estrelles (mòbil, `.rc-mapa-album`) o
+des del botó «Àlbum de postals» de la columna «El teu camí» (tauleta i
+ordinador, `.rc-torre-album`). Mostra el capítol en curs com una postal per fer
+(«Capítol N · Acaba’l i tindràs la postal», amb els nivells fets de 15) i les
+postals guanyades, la més nova primer: el terra del capítol (`chapterMap`,
+dibuixat només quan la postal entra a la vista), el nom i les estrelles del
+capítol. En tocar-ne una es fa gran, amb el conte del capítol i «★ x / 45».
+Quan s'acaba un capítol, el camí avisa: «Postal nova!».
 
 ## Capítols i història del Remi
 
@@ -1607,6 +1629,18 @@ la de l'iPhone) i un text amb el logo abans que carregui l'app. Surt al
   que ara se'n guanyen més), si el grau s'estabilitza al 75–80 % de
   victòries i si la previsualització es fa servir.
 
+## Càrrega
+
+El RemiCrack és un tros a part (`React.lazy` a `App.tsx`): el codi de la
+pantalla i `RemiCrack.css` només es baixen quan s'obre el joc, i l'inici del
+Remigi carrega menys (el JS inicial passa de 1.029 kB a 839 kB i el CSS de
+248 kB a 141 kB, sense comprimir). Mentre arriba, una pantalla buida
+(`.rc-carrega`). Un cop l'inici és a la pantalla, `prefetchRemiCrack` el demana
+quan el navegador està lliure (`requestIdleCallback`): el service worker el
+desa i el joc també s'obre sense connexió. Els estils es van separar amb una
+comparació dels estils calculats de totes les pantalles abans i després, sense
+cap diferència.
+
 ## Codi
 
 - `apps/web/src/remicrack/remicrack.ts`: regles pures (combinacions, línies,
@@ -1644,8 +1678,16 @@ la de l'iPhone) i un text amb el logo abans que carregui l'app. Surt al
 - `apps/web/src/remicrack/historial.ts`: l'historial local de partides, amb
   proves a `historial.test.ts` (format, límit, abandonades i reconstrucció
   d'una partida); `tools/analitza-historial.ts`, l'analitzador.
-- `apps/web/src/screens/RemiCrackScreen.tsx`: la pantalla;
-  `RemiCrackPeces.tsx`, com es dibuixa cada peça i la presentació dels
-  elements. Proves de Nadal, ajudes i nivells per dia a `nadal.test.ts`; de la neu, el glaç, les bombetes en lloc dels daus, el camí i la nadala, a `hivern.test.ts`.
+- `apps/web/src/screens/RemiCrackScreen.tsx`: la pantalla (els estats, els
+  efectes i el tauler); `remicrack/partida.ts`, la lògica de la partida que no
+  dibuixa res (l'estat, `newGame`, les cronologies, els temps de les
+  animacions, l'objectiu i els punts); `RemiCrackPanells.tsx`, els panells
+  petits (silueta, capítol, safata, estrelles, regles, compte al núvol);
+  `RemiCrackFinal.tsx`, el final de la partida; `RemiCrackAlbum.tsx`, l'àlbum
+  de postals; `RemiCrackPeces.tsx`, com es dibuixa cada peça i la presentació
+  dels elements.
+- `apps/web/src/screens/RemiCrack.css`: els estils del joc. Van amb el tros a
+  part (vegeu «Càrrega»); a `styles.css` només hi queden el bàner de l'inici,
+  el logotip i els colors de les fitxes. Proves de Nadal, ajudes i nivells per dia a `nadal.test.ts`; de la neu, el glaç, les bombetes en lloc dels daus, el camí i la nadala, a `hivern.test.ts`.
 - `apps/web/e2e/remicrack.spec.ts`: prova de navegador; `e2e/remicrack-app.spec.ts`, el bàner,
   l'entrada pròpia, el manifest i la instal·lació.
