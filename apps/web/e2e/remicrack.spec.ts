@@ -209,8 +209,8 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   // El dau roda (un cub en 3D) fins a la casella veïna (o, si la veïna també és un dau, xoquen).
   await expect.poll(() => page.evaluate(() => (window as unknown as { rodat?: boolean }).rodat)).toBe(true);
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', String(abans - 1));
-  // Les quatre ajudes i la pista es mantenen accessibles a la safata, sense desplegable de dades.
-  await expect(page.getByRole('group', { name: 'Ajudes', exact: true }).getByRole('button')).toHaveCount(5);
+  // Les cinc ajudes i la pista es mantenen accessibles a la safata, sense desplegable de dades.
+  await expect(page.getByRole('group', { name: 'Ajudes', exact: true }).getByRole('button')).toHaveCount(6);
   await expect(page.locator('[data-moviments]')).toBeVisible();
 
   // L'app es tanca i es torna a obrir: la partida es reprèn.
@@ -677,6 +677,31 @@ test('presentació: al gener, la llufa dels Innocents i el tortell de Reis subst
   await expect(page.getByRole('button', { name: 'Música', exact: true })).toHaveAttribute('title', /^Música: la melodia de «/);
 });
 
+test('ajudes: «Cadenes potenciades» queda activa 4 jugades, es desa amb la partida i el 1r intent nou sense ★★★ en regala una', async ({ page }) => {
+  await page.goto('./');
+  // El nivell 1 ja s'ha jugat un cop sense ★★★: el proper intent porta una «Cadenes potenciades» de regal.
+  await page.evaluate(() => localStorage.setItem('remigi:remicrack:impuls', JSON.stringify({ 1: { tries: 1, best: 0.7, at: 1 } })));
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await page.getByRole('button', { name: /^Juga el nivell \d+$/ }).click();
+  await expect(page.locator('.rcn-impuls')).toContainText('Cadenes potenciades de regal');
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  // 2 de sortida + 1 de regal.
+  const cadenes = page.locator('.rc-ajudes [data-ajuda="cadenes"]');
+  await expect(cadenes).toHaveAttribute('aria-label', 'Cadenes potenciades (en queden 3)');
+  await cadenes.click();
+  await expect(cadenes).toHaveAttribute('aria-label', 'Cadenes potenciades: activa, queden 4 jugades');
+  await expect(cadenes).toHaveAttribute('aria-pressed', 'true');
+  await expect(cadenes).toContainText('×2 · 4');
+  // Mentre és activa, no se'n gasta una altra.
+  await cadenes.click();
+  await expect(cadenes).toHaveAttribute('aria-label', 'Cadenes potenciades: activa, queden 4 jugades');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:ajudes') ?? '{}').cadenes)).toBe(2);
+  // Es desa amb la partida: en reprendre-la, continua activa.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:partida') ?? '{}').chainCharge)).toBe(4);
+  // El regal no torna en tornar a començar el mateix intent.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:impuls') ?? '{}')['1'].gifted)).toBe(true);
+});
+
 test('ajudes: +3 moviments, el martell i l’intercanvi lliure no gasten moviments', async ({ page }) => {
   await page.goto('./');
   await obre(page);
@@ -803,7 +828,7 @@ test('columnes del camí: a la tauleta i l’ordinador, les ajudes en cercles i 
   await expect(ajudes).toBeVisible();
   await expect(cami).toBeVisible();
   await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeHidden();
-  await expect(ajudes.locator('.rc-torre-cercle')).toHaveCount(5);
+  await expect(ajudes.locator('.rc-torre-cercle')).toHaveCount(6);
   // Cada cercle porta el nombre (el regal del dia en pot haver sumat una).
   await expect(ajudes.locator('[data-ajuda="moviments"] b')).toHaveText(/^[45]$/);
   await expect(ajudes.locator('[data-ajuda="martell"] b')).toHaveText(/^[34]$/);
@@ -998,7 +1023,7 @@ test('cofres: un al camí cada 5 nivells; s’obre una vegada, el tauler de 5×5
 
   // Les ajudes guanyades es desen (de sortida, dues de cada i cap pista guardada).
   const desades = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:ajudes') ?? 'null'));
-  const esperades: Record<string, number> = { martell: 2, canvi: 2, moviments: 2, noves: 2, pista: 0 };
+  const esperades: Record<string, number> = { martell: 2, canvi: 2, moviments: 2, noves: 2, cadenes: 2, pista: 0 };
   for (const id of premis) esperades[id]! += 1;
   expect(desades).toMatchObject(esperades);
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_HELPS, gainHelps, levelPrize, readHelps, type Helps } from './desat';
 
-const helps = (over: Partial<Helps> = {}): Helps => ({ martell: 2, canvi: 2, moviments: 2, noves: 2, pista: 2, ...over });
+const helps = (over: Partial<Helps> = {}): Helps => ({ martell: 2, canvi: 2, moviments: 2, noves: 2, cadenes: 2, pista: 2, ...over });
 
 describe('ajudes per nivell superat', () => {
   it('tantes com estrelles, i totes diferents', () => {
@@ -26,14 +26,15 @@ describe('ajudes per nivell superat', () => {
 
   it('les que ja són al màxim no en donen', () => {
     const full = helps({ martell: MAX_HELPS, canvi: MAX_HELPS, moviments: MAX_HELPS });
-    expect(levelPrize(3, 3, 0, full)).toEqual(['noves', 'pista']);
-    expect(levelPrize(3, 3, 0, { ...full, noves: MAX_HELPS, pista: MAX_HELPS })).toEqual([]);
+    expect(levelPrize(3, 3, 0, full)).toEqual(['noves', 'cadenes', 'pista']);
+    expect(levelPrize(3, 3, 0, { ...full, noves: MAX_HELPS, cadenes: MAX_HELPS, pista: MAX_HELPS })).toEqual([]);
   });
 
   it('també es guanyen pistes', () => {
     // Amb les pistes a zero (com en començar), són les primeres que toquen.
     expect(levelPrize(1, 1, 0, helps({ pista: 0 }))).toEqual(['pista']);
-    expect(levelPrize(4, 1, 0, helps())).toEqual(['pista']);
+    expect(levelPrize(4, 1, 0, helps())).toEqual(['cadenes']);
+    expect(levelPrize(5, 1, 0, helps())).toEqual(['pista']);
   });
 });
 
@@ -51,7 +52,7 @@ describe('guanyar ajudes', () => {
 
   it('suma una de cada que toca, sense passar del màxim', () => {
     gainHelps(['martell', 'noves']);
-    expect(readHelps()).toMatchObject({ martell: 3, canvi: 2, moviments: 2, noves: 3, pista: 0 });
+    expect(readHelps()).toMatchObject({ martell: 3, canvi: 2, moviments: 2, noves: 3, cadenes: 2, pista: 0 });
     gainHelps(['pista', 'pista']);
     expect(readHelps().pista).toBe(2);
     for (let i = 0; i < 12; i++) gainHelps(['martell']);
