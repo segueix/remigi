@@ -25,6 +25,7 @@
 import { CHAPTER_LENGTH } from './nivells';
 import { isLight } from './rendiment';
 import { titleOf, type KitId } from './capitols';
+import { SCENES } from './escenes';
 
 export const SPACING = 96;
 export const WORLD_W = 1000;
@@ -593,6 +594,18 @@ const E = {
   },
 };
 
+/** Les eines de dibuix que reben les escenes fetes a mà (`escenes.ts`). */
+const SCENE_KIT = { D, E, glow, mix, dark, light, TILE_COLORS };
+export type SceneKit = typeof SCENE_KIT;
+
+/** Per on passa el camí a una alçada (entre dos nivells, en línia recta). */
+export function pathXAt(y: number): number {
+  const l = Math.max(0, -y / SPACING);
+  const a = Math.floor(l);
+  const t = l - a;
+  return nodePos(a).x + (nodePos(a + 1).x - nodePos(a).x) * t;
+}
+
 type Prop = (x: number, y: number, R: Rand, variant: number) => string;
 
 interface LandArt {
@@ -1128,6 +1141,25 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
     o += `<clipPath id="CLIP"><path d="${d}"/></clipPath><g clip-path="url(#CLIP)">${prev.ground(R, { top: edge - 40, bottom }, prev.bases[prevVariant]!, prevVariant)}</g>`;
   }
 
+  // L'escena del capítol, feta a mà (`escenes.ts`): el relleu, per sota de tot; els llocs, abans dels objectes.
+  const sceneFn = SCENES[chapter];
+  const scene = sceneFn
+    ? sceneFn({
+        top,
+        bottom,
+        R,
+        christmas,
+        y: (f) => bottom - f * (bottom - top),
+        pathX: pathXAt,
+        beside: (y, d) => {
+          const px = pathXAt(y);
+          return px > MID ? px - d : px + d;
+        },
+        k: SCENE_KIT,
+      })
+    : null;
+  if (scene) o += scene.ground;
+
   // Nadal: neu per tot (l'aigua es glaça a trossos).
   if (christmas) {
     if (land.ground === 'illes' || land.ground === 'mar') {
@@ -1158,8 +1190,9 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
     for (const p of line) best = Math.min(best, Math.hypot(p.x - x, p.y - y));
     return best;
   };
+  if (scene) o += scene.landmarks;
   const props: { x: number; y: number; draw: string }[] = [];
-  const target = Math.round(70 * area(box));
+  const target = Math.round(70 * area(box) * (scene ? scene.props : 1));
   for (let tries = 0; props.length < target && tries < target * 6; tries++) {
     // La meitat, a la franja del mig (la que es veu al mòbil).
     const x = tries % 2 ? MID - 190 + R() * 380 : 20 + R() * (WORLD_W - 40);
@@ -1168,6 +1201,7 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
     if (dist < 48 || dist > 420) continue;
     if (chapter === 1 && y > -SPACING * 0.4) continue;
     if (props.some((p) => Math.hypot(p.x - x, p.y - y) < 34)) continue;
+    if (scene?.keep.some((q) => Math.hypot(q.x - x, q.y - y) < q.r)) continue;
     const sources = land.props.map((id) => ART[id].props);
     const xmas = christmas && R() < 0.42;
     // La decoració de la història, gairebé la meitat dels objectes.

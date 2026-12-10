@@ -1122,6 +1122,28 @@ seva melodia:
 | 19 | 271–285 | La barraca del comodí | El comodí més vell del joc, entre el canyís. |
 | 20 | 286–300 | El Carnestoltes de les fitxes | Les fitxes es disfressen: el Remi és el rei de la festa. |
 
+**Escenes fetes a mà** (`remicrack/escenes.ts`, `SCENES`): els capítols de la
+història des de l'11 tenen una composició dibuixada a mà per al seu conte, que
+es pinta damunt del terra de la seva terra; els objectes a l'atzar en són pocs
+(`props`) i no entren als llocs dibuixats (`keep`). Cada escena té una idea
+central a la franja del mòbil i un relleu que travessa el capítol:
+
+| Capítol | L'escena |
+|---|---|
+| 11 | Massissos nevats, el telefèric de banda a banda amb cabines dels quatre colors, la pista de trineus i el refugi gran. |
+| 12 | Tres estanys glaçats encadenats per un rierol, amb els dibuixos dels patins, la caseta dels patins, el pantalà i un ninot. |
+| 13 | Els faigs de coure sota la neu, a banda i banda; el corriol de petjades i la talaia de fusta amb l'escala. |
+| 14 | El Croscat amb la secció de la gredera, un volcà que fumeja i la colada de lava que baixa i travessa el camí; columnes de basalt. |
+| 15 | Un cràter immens; les brases dibuixen el Carro i la W de Cassiopea; la fitxa daurada damunt d'una pedra. |
+| 16 | La illa gran amb platja, pins i caseta; la ruta de boies que va d'illeta en illeta, amb rais carregats de fitxes. |
+| 17 | Un cap de roca que entra al mar on el camí passa més a l'esquerra, amb el far i la casa del faroner; el raig escombra el mar; la costa i el port. |
+| 18 | El riu ample a dalt, la bassa dels flamencs voltada de canyís, la casa de bombes i els martinets. |
+| 19 | Canals i canyissars; la passera de fusta que va del camí a la barraca gran amb la bandera del comodí. |
+| 20 | El carrer de la rua amb cases i garlandes de banda a banda, la plaça empedrada amb confeti i la carrossa del Remi. |
+
+`escenes.test.ts` comprova que cada capítol de la història en té una i que cap
+lloc dibuixat tapa cap nivell.
+
 **Progressió de terres**: d'un capítol al següent, el camí passa a una terra
 veïna (`LAND_NEIGHBOURS`, `nextLand`: prat ↔ bosc, poble, vinya, delta, illes;
 bosc ↔ cims, Pirineu, volcans, poble; mar ↔ illes, delta, poble, desert,

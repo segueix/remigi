@@ -58,7 +58,7 @@ peces:
 | 4 | Elements nous del mes (després, a l'aleatori) | 2 | `elements.ts` (`ELEMENTS`, `MONTHLY_ELEMENTS`), motor a `remicrack.ts` |
 | 5 | Festes del mes (fins al dia 10 del mes següent) | totes les del calendari | `remicrack/festes.ts` (`FESTES`) i `FESTA_ART` a `screens/RemiCrackPeces.tsx` |
 | 6 | Capítols de la història | 10 (un mes = 30 dies × 5 nivells = 150 nivells) | `remicrack/capitols.ts` (`STORY`) |
-| 7 | Paisatges dels capítols | terres i decoracions noves | `remicrack/cami.ts` (`ART`, `KITS`, primitives) i, si cal, `fons.ts` |
+| 7 | Paisatges dels capítols | una escena feta a mà per capítol, i terres i decoracions noves | `remicrack/escenes.ts` (`SCENES`), `remicrack/cami.ts` (`ART`, `KITS`, primitives) i, si cal, `fons.ts` |
 | 8 | Melodies de piano | 10 (una per capítol nou) | `remicrack/melodies.ts` (`STORY_TUNES`) |
 | 9 | Proves, documentació, captures, PR i fusió | — | vegeu «Proves» i «Fusió» |
 
@@ -187,7 +187,32 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
   anterior (o un salt explicat a `STORY_JUMPS`), i cada capítol, veí de
   l'anterior (vegeu «Criteris de disseny»). Comprova-ho amb
   `npx vitest run src/remicrack/progressio.test.ts`.
-- **Paisatges**: almenys una o dues **terres noves** per mes a `cami.ts`
+- **Escenes fetes a mà** (el més important dels paisatges): cada capítol nou
+  de la història té la seva escena a `SCENES` (`escenes.ts`), **dibuixada a mà
+  per Claude** per a aquell capítol i el seu conte. No és una plantilla ni un
+  repartiment a l'atzar: és una composició autèntica, pensada com un
+  il·lustrador pensaria una pàgina d'un llibre de mapes. Es poden fer servir de
+  referència les terres (`ART`), les primitives (`D`, `E`) i les escenes dels
+  capítols 11–20, però cada escena nova ha de ser un dibuix nou i coherent:
+  - **Una idea central** que es reconegui d'un cop d'ull i expliqui el títol
+    (el far a la punta del cap, el cràter amb les brases, la bassa dels
+    flamencs), dibuixada gran i **a la franja del mig** (310–690, la que es
+    veu al mòbil), amb `c.beside` perquè no tapi cap nivell.
+  - **El relleu que ho lliga tot** (`ground`): un riu, una colada, una
+    carena, una costa, un cable, un carrer… que travessi el capítol i
+    connecti amb el de l'anterior i el del següent (la progressió entre
+    terrenys també es veu al mapa: on acaba un capítol comença l'altre).
+  - **Detalls que expliquen el conte** (el pantalà, la passera, la carrossa)
+    i **llums** (`k.glow`) que de nit facin el capítol màgic.
+  - **Coherència**: la paleta de la terra, les mateixes ombres (`rgba(…,.2–.3)`
+    desplaçades avall a la dreta), la mateixa mena de contorns, la mateixa
+    escala que la resta del camí; res que sembli enganxat.
+  - **Pocs objectes a l'atzar** (`props` ≤ 0,25): omplen, no manen; `keep`
+    els aparta dels llocs dibuixats.
+  - Es comprova amb `escenes.test.ts` (cada capítol de la història en té;
+    cap lloc `solid` no tapa cap nivell) i **mirant les captures**: el mapa
+    sencer, la franja del mòbil i de nit. Si no queda bé, es redibuixa.
+- **Terres i decoracions**: almenys una o dues **terres noves** per mes a `cami.ts`
   (`LandId`, `LAND_ORDER`, `ART`: colors de base, `ground` i `props`; `under`
   si els nivells van sobre alguna cosa; `pave` si el camí és empedrat) i
   **decoracions** (`KITS`, amb `KitId` i `KIT_IDS` a `capitols.ts`). Les
@@ -249,8 +274,9 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
 4. Proves (`tsc`, `vitest`, `e2e/remicrack.spec.ts`), captures, documentació
    (`docs/REMICRACK.md`, `AGENT.md` i aquesta guia), commit i push a una
    branca nova.
-5. PR i fusió (secció següent). Si alguna prova falla i no la pots arreglar,
-   no fusionis: deixa el PR obert amb l'explicació del que falla.
+5. PR i fusió (secció següent), i la publicació a `eltauler.cat`. Si alguna
+   prova falla i no la pots arreglar, no fusionis: deixa el PR obert amb
+   l'explicació del que falla.
 
 ## Fusió
 
@@ -261,7 +287,16 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
 4. Esperar «Desplega a GitHub Pages» i «Recalibra el RemiCrack» (el
    recalibratge mesura les formes i els elements nous i fa un commit a
    `main` amb `calibrat.ts`).
-5. Comprovar a la web que abans de l'1 del mes no ha canviat res.
+5. **Publicar a `eltauler.cat`**: el domini públic (`eltauler.cat/remigi/`) no
+   es publica des d'aquest repositori sinó des de `segueix/eltauler` (workflow
+   «Publica El Tauler i Remigi», `desplega-web.yml`), que incorpora el `main`
+   de Remigi. Quan el recalibratge ja és a `main`, activa'l:
+   `gh api -X POST repos/segueix/eltauler/actions/workflows/desplega-web.yml/dispatches -f ref=main`
+   (cal tenir `segueix/eltauler` a la sessió), espera que acabi
+   (`gh api 'repos/segueix/eltauler/actions/workflows/desplega-web.yml/runs?per_page=1'`)
+   i comprova que `https://eltauler.cat/versions-desplegades.txt` acaba amb el
+   sha de `main` de Remigi.
+6. Comprovar a la web que abans de l'1 del mes no ha canviat res.
 
 ## Exemple: gener del 2027
 
