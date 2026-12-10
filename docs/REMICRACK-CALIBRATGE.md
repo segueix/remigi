@@ -35,6 +35,8 @@ Els valors són a `apps/web/src/remicrack/calibrat.ts`; el mètode, a `docs/REMI
 | ziga | 9.530 | 18.988 | 0,50 |
 | escaire | 10.300 | 23.333 | 0,60 |
 | escala | 7.548 | 17.415 | 0,45 |
+| corona | 14.173 | 30.098 | 0,80 |
+| campana | 11.230 | 23.443 | 0,65 |
 
 ## Elements (quadrat, grau 12, 30 partides per jugador; sense elements 30.750)
 
@@ -42,6 +44,10 @@ Els valors són a `apps/web/src/remicrack/calibrat.ts`; el mètode, a `docs/REMI
 |---|---|---|---|
 | neu | 30.260 | 0,98 | 1,00 |
 | glac | 28.528 | 0,93 | 0,95 |
+| bassal | 30.260 | 0,98 | 1,00 |
+| boira | 30.260 | 0,98 | 1,00 |
+| sorra | 28.528 | 0,93 | 0,95 |
+| fulles | 30.260 | 0,98 | 1,00 |
 | bloc | 30.211 | 0,98 | 1,00 |
 | caixa | 31.303 | 1,02 | 1,00 |
 | caixa2 | 31.100 | 1,01 | 1,00 |
@@ -74,5 +80,9 @@ Els valors són a `apps/web/src/remicrack/calibrat.ts`; el mètode, a `docs/REMI
 | cofre | 35.998 | 1,17 | 1,10 |
 | bombeta | 36.886 | 1,20 | 1,10 |
 | estrella | 40.433 | 1,31 | 1,15 |
+| confeti | 48.993 | 1,59 | 1,25 |
+| cor | 37.696 | 1,23 | 1,10 |
 | llufa | 43.539 | 1,42 | 1,20 |
+| ninot | 27.691 | 0,90 | 0,90 |
+| pala | 34.866 | 1,13 | 1,05 |
 | tortell | 40.686 | 1,32 | 1,15 |

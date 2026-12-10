@@ -4,7 +4,7 @@
  * `recalibra-remicrack.yml` el torna a fer sol cada vegada que canvia el motor
  * del joc. No l'editis a mà. L'informe: `docs/REMICRACK-CALIBRATGE.md`.
  */
-export const CALIBRAT_DATA = '2026-12-09';
+export const CALIBRAT_DATA = '2026-12-10';
 
 export const CALIBRAT: {
   /** La mitjana del jugador a l'atzar al 9×9, per ajuda (`BOT_MEAN`). */
@@ -39,10 +39,16 @@ export const CALIBRAT: {
     ziga: 0.5,
     escaire: 0.6,
     escala: 0.45,
+    corona: 0.8,
+    campana: 0.65,
   },
   targetEffect: {
     neu: 1,
     glac: 0.95,
+    bassal: 1,
+    boira: 1,
+    sorra: 0.95,
+    fulles: 1,
     bloc: 1,
     caixa: 1,
     caixa2: 1,
@@ -75,7 +81,11 @@ export const CALIBRAT: {
     cofre: 1.1,
     bombeta: 1.1,
     estrella: 1.15,
+    confeti: 1.25,
+    cor: 1.1,
     llufa: 1.2,
+    ninot: 0.9,
+    pala: 1.05,
     tortell: 1.15,
   },
 };
