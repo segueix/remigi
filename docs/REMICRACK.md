@@ -383,6 +383,28 @@ al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
 - **Dents de serra**: de cada sis nivells, el cinquè és difícil (objectiu
   ×1,1, «Nivell difícil» amb una flama a l'entrada) i el sisè, de descans (×0,85,
   «Nivell de descans», amb una fulla).
+- **Nivells molt difícils, amb més números** (`veryHardNumbers`, `nivells.ts`;
+  desembre del 2026): un de cada cinc nivells difícils, és a dir, un cada 30
+  nivells a partir del 29, té fitxes de més números: l'**1–4** al 29, l'**1–5**
+  al 59, l'**1–6** al 89, i torna a començar (119: 1–4, 149: 1–5…). Hi ha més
+  números per combinar i és més difícil fer cadenes: l'objectiu es multiplica
+  pel factor mesurat amb els robots (`numbersFactor`, a `calibrat.ts`, que el
+  recalibratge torna a mesurar, a més del ×1,1 del nivell difícil). Mai no és
+  una forma estreta (marc, escala, ziga-zaga, escaire): si n'hi tocava una, fa
+  servir una forma ampla (rombe, cercle, octàgon o quadrat) que no tinguin els
+  nivells del costat. L'entrada i la finestra del nivell ho diuen amb dues
+  flames vermelles: «Nivell molt difícil · fitxes de l’1 al 5». Les ajudes i
+  l'impuls per a les ★★★ hi funcionen igual. El primer recalibratge va
+  donar `numbersFactor` 0,80 (1–4), 0,70 (1–5) i 0,70 (1–6) (vegeu
+  `docs/REMICRACK-CALIBRATGE.md`); l'objectiu del Remigi (fitxes a baixar,
+  trios…) es multiplica pel mateix factor. Mesura prèvia (bots, mitjana de
+  punts respecte de l'1–3; cap partida encallada):
+
+  | Números | Atzar | Hàbil |
+  |---|---|---|
+  | 1–4 | ×0,85 | ×0,84 |
+  | 1–5 | ×0,80 | ×0,77 |
+  | 1–6 | ×0,74 | ×0,71 |
 - **Ningú no s'encalla**: dos intents fallats seguits donen 3 moviments de
   més; el tercer, a més, un objectiu un 20 % més baix.
 - **L'habilitat compta** (desembre del 2026): l'objectiu és una fracció de

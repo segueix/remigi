@@ -15290,6 +15290,23 @@ button.amb-icona {
 .rcn-ritme .icona { width: 1rem; height: 1rem; }
 .rcn-ritme-dificil { background: linear-gradient(90deg, #f97316, #dc2626); color: #fff; box-shadow: 0 0 14px rgb(249 115 22 / 0.6); }
 .rcn-ritme-descans { background: #bbf7d0; color: #14532d; }
+/* Els nivells molt difícils (més números): dues flames i un vermell més fosc que batega. */
+.rcn-ritme-molt,
+.rc-ritme-molt {
+  background: linear-gradient(90deg, #dc2626, #7f1d1d);
+  box-shadow: 0 0 16px rgb(220 38 38 / 0.7);
+  animation: rc-molt-dificil 1.6s ease-in-out infinite;
+}
+/* Si no cap en una línia, talla pel punt: «Nivell molt difícil» / «· fitxes de l’1 al 5». */
+.rc-molt-text { display: inline-flex; flex-wrap: wrap; justify-content: center; column-gap: 0.3em; }
+.rc-molt-text > span { white-space: nowrap; }
+@keyframes rc-molt-dificil {
+  50% { box-shadow: 0 0 24px rgb(248 113 113 / 0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rcn-ritme-molt,
+  .rc-ritme-molt { animation: none; }
+}
 
 /* La forma: graella de caselles; les actives s'encenen una rere l'altra en obrir. */
 .rcn-forma {

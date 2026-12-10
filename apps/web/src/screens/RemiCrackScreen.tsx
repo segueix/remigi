@@ -112,6 +112,7 @@ import {
   legacyLayout,
   generatorVersionAt,
   levelLayout,
+  veryHardNumbers,
   maskSize,
   type Layout,
 } from '../remicrack/nivells';
@@ -342,7 +343,7 @@ function newGame(progress: Progress, level = progress.level, festaToo = true): S
   const { grid, cells, layout } = createLevelBoard(shape, rng);
   const gen = { taulers: generatorStats.boards - before.boards, taulersCurts: generatorStats.boardsShort - before.boardsShort };
   const fails = replay ? 0 : progress.fails;
-  const params = levelParams(progress.step, fails, layout.family, level, layout.elements);
+  const params = levelParams(progress.step, fails, layout.family, level, layout.elements, layout.numbers);
   // L'impuls d'un nou intent sense ★★★: una «Cadenes potenciades» de regal i, des del 2n, comodins (abans de comptar l'objectiu).
   const impuls = (readStars()[level] ?? 0) >= 3 ? null : readImpuls(level, fails >= 3);
   if (impuls?.jokers) giftJokers(grid, rng, layout.mask, impuls.jokers);
@@ -354,7 +355,7 @@ function newGame(progress: Progress, level = progress.level, festaToo = true): S
     grid,
     cells,
     moves: params.moves,
-    share: objectiveShare(progress.step, fails, level),
+    share: objectiveShare(progress.step, fails, level, layout.numbers),
   });
   return {
     phase: 'ready',
@@ -2194,7 +2195,15 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 </p>
                 <h3>{title}</h3>
                 {s.layout.festa && <FestaBanner id={s.layout.festa} />}
-                {s.rhythm !== 'normal' && s.level >= progress.level && (
+                {veryHardNumbers(s.level) ? (
+                  <p className="rc-ritme rc-ritme-dificil rc-ritme-molt">
+                    <FlameIcon />
+                    <FlameIcon />
+                    <span className="rc-molt-text">
+                      <span>Nivell molt difícil</span> <span>· fitxes de l’1 al {veryHardNumbers(s.level)}</span>
+                    </span>
+                  </p>
+                ) : s.rhythm !== 'normal' && s.level >= progress.level && (
                   <p className={`rc-ritme rc-ritme-${s.rhythm}`}>
                     {s.rhythm === 'dificil' ? <FlameIcon /> : <LeafIcon />}
                     {s.rhythm === 'dificil' ? 'Nivell difícil' : 'Nivell de descans'}

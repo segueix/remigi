@@ -117,8 +117,9 @@ export const RHYTHM_FACTOR: Record<Rhythm, number> = { normal: 1, dificil: 1.1, 
  * amb el ritme del nivell i, al tercer intent fallat, un 20 % menys (com
  * l'objectiu de punts).
  */
-export function objectiveShare(step: number, fails = 0, level?: number): number {
-  return targetShare(step) * RHYTHM_FACTOR[level ? rhythmOf(level) : 'normal'] * (fails >= 3 ? 0.8 : 1);
+export function objectiveShare(step: number, fails = 0, level?: number, numbers = 3): number {
+  // Amb més números (els nivells molt difícils) es combina menys: l'objectiu baixa com els punts.
+  return targetShare(step) * RHYTHM_FACTOR[level ? rhythmOf(level) : 'normal'] * (fails >= 3 ? 0.8 : 1) * numbersFactor(numbers);
 }
 
 export interface LevelParams {
@@ -159,17 +160,37 @@ export const FAMILY_FACTOR = CALIBRAT.familyFactor as Readonly<Record<Family, nu
 const NEW_FAMILY_FACTOR = 0.6;
 
 /**
+ * L'objectiu amb més números (els nivells molt difícils, `veryHardNumbers`): els punts que fan els robots amb fitxes
+ * de l'1 a N, en vegades els de l'1 al 3 (`calibrat.ts`). Amb el ×1,1 del nivell difícil, el nivell costa una mica més
+ * que un de difícil normal (a una persona, més números li costen més del que diuen els punts).
+ */
+export function numbersFactor(numbers: number): number {
+  return numbers > 3 ? (CALIBRAT.numbersFactor[String(numbers)] ?? 0.7) : 1;
+}
+
+/**
  * Els paràmetres d'un nivell segons el grau, els intents fallats seguits, la
  * forma i el número de nivell (el ritme en dents de serra). Dos intents
  * fallats seguits donen 3 moviments de més; el tercer, a més, un objectiu un
  * 20 % més baix: ningú no es queda encallat.
  */
-export function levelParams(step: number, fails = 0, family?: Family, level?: number, elements: readonly ElementId[] = []): LevelParams {
+export function levelParams(
+  step: number,
+  fails = 0,
+  family?: Family,
+  level?: number,
+  elements: readonly ElementId[] = [],
+  numbers = 3,
+): LevelParams {
   const help = helpFor(step);
   const moves = movesFor(step) + (fails >= 2 ? EXTRA_MOVES : 0);
   const rhythm = level ? rhythmOf(level) : 'normal';
   const factor =
-    (family ? (FAMILY_FACTOR[family] ?? NEW_FAMILY_FACTOR) : 1) * RHYTHM_FACTOR[rhythm] * elementsFactor(elements) * (fails >= 3 ? 0.8 : 1);
+    (family ? (FAMILY_FACTOR[family] ?? NEW_FAMILY_FACTOR) : 1) *
+    RHYTHM_FACTOR[rhythm] *
+    elementsFactor(elements) *
+    numbersFactor(numbers) *
+    (fails >= 3 ? 0.8 : 1);
   return { target: round10(baseTarget(step) * factor), moves, help, hints: hintsFor(step), rhythm };
 }
 

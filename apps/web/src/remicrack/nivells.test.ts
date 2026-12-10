@@ -38,9 +38,11 @@ import {
   rowsToMask,
   sameMask,
   validMask,
+  veryHardNumbers,
+  NARROW_FAMILIES,
 } from './nivells';
 import { parseGame } from './desat';
-import { START_PROGRESS, afterLevel, levelParams } from './dificultat';
+import { START_PROGRESS, afterLevel, levelParams, rhythmOf } from './dificultat';
 
 let n = 0;
 const t = (color: 'red' | 'blue' | 'black' | 'orange', value: number): Piece => ({ id: `t${++n}`, kind: 'tile', color, value });
@@ -117,10 +119,12 @@ describe('generació de nivells', () => {
     expect(shapesFor(3)).toHaveLength(18);
     expect(shapesFor(4)).toEqual([...SHAPE_ORDER.slice(0, 18), 'corona', 'campana']);
     for (const f of ['corona', 'campana'] as const) expect(validMask(familyLayout(f).mask), f).toBe(true);
-    // Amb la versió 4, voltes de 20 a partir del 19: totes les formes, un cop cada una.
+    // Amb la versió 4, voltes de 20 a partir del 19: totes les formes, un cop cada una (llevat dels nivells molt
+    // difícils, que canvien una forma estreta per una d'ampla).
     for (let round = 0; round < 4; round++) {
-      const families = Array.from({ length: 20 }, (_, i) => levelLayout(19 + round * 20 + i, 4).family);
-      expect(new Set(families).size).toBe(20);
+      const levels = Array.from({ length: 20 }, (_, i) => 19 + round * 20 + i).filter((l) => !veryHardNumbers(l));
+      const families = levels.map((l) => levelLayout(l, 4).family);
+      expect(new Set(families).size).toBe(levels.length);
     }
     // Els nivells 1–18 i els elements de cada nivell no canvien amb la versió 4.
     for (let level = 1; level <= 120; level++) {
@@ -237,6 +241,47 @@ describe('formes i regles', () => {
     expect(r.steps[0]!.removed).toHaveLength(2 + 8);
     expect(r.steps[0]!.removed.every((p) => pont[p.row]![p.col])).toBe(true);
     expect(fitsMask(r.grid, pont)).toBe(true);
+  });
+});
+
+describe('nivells molt difícils (més números)', () => {
+  it('un de cada cinc nivells difícils, cada 30 des del 29: l’1–4, l’1–5, l’1–6 i torna a començar', () => {
+    const found: [number, number][] = [];
+    for (let level = 1; level <= 200; level++) {
+      const n = veryHardNumbers(level);
+      if (n) found.push([level, n]);
+      expect(levelLayout(level).numbers, `nivell ${level}`).toBe(n ?? 3);
+    }
+    expect(found).toEqual([[29, 4], [59, 5], [89, 6], [119, 4], [149, 5], [179, 6]]);
+    // Tots són nivells difícils del ritme en dents de serra.
+    for (const [level] of found) expect(rhythmOf(level)).toBe('dificil');
+  });
+
+  it('mai amb una forma estreta, i l’objectiu té en compte els números', () => {
+    for (let level = 29; level <= 2000; level += 30) {
+      const layout = levelLayout(level);
+      expect(NARROW_FAMILIES, `nivell ${level}`).not.toContain(layout.family);
+      expect(layout.family).not.toBe(levelLayout(level - 1).family);
+      expect(layout.family).not.toBe(levelLayout(level + 1).family);
+    }
+    const easy = levelParams(12, 0, 'rombe', 29, [], 3).target;
+    expect(levelParams(12, 0, 'rombe', 29, [], 4).target).toBeLessThan(easy);
+    // El factor el mesura el recalibratge: amb més números, l'objectiu no puja mai (l'1–5 i l'1–6 poden quedar iguals).
+    const t = (n: number) => levelParams(12, 0, 'rombe', 29, [], n).target;
+    expect(t(5)).toBeLessThanOrEqual(t(4));
+    expect(t(6)).toBeLessThanOrEqual(t(5));
+    expect(t(6)).toBeLessThan(easy);
+  });
+
+  it('el tauler de l’1 al 6 es pot jugar: fitxes i daus dins del rang, i jugades', () => {
+    const layout = levelLayout(89);
+    const { grid } = createLevelBoard(layout, createRng(5));
+    for (const p of grid.flat()) {
+      if (p?.kind === 'tile') expect(p.value).toBeLessThanOrEqual(6);
+      // Els daus de sis cares no ho porten escrit (són els de sempre).
+      if (p?.kind === 'die') expect(p.faces ?? 6).toBe(6);
+    }
+    expect(scoringMoves(grid, layout.mask).length).toBeGreaterThan(0);
   });
 });
 
