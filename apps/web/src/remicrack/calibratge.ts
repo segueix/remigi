@@ -19,6 +19,7 @@ import {
   enrichBoard,
   createRng,
   findMatches,
+  giftJokers,
   moveKind,
   nextRandom,
   playMove,
@@ -131,7 +132,13 @@ export interface GameReport {
 }
 
 /** Partides senceres d'un jugador automàtic sobre una forma, amb un objectiu. */
-export function gameReport(shape: Shape, player: Player, target: number, help: number, moves = 20, games = 60, seed = 1): GameReport {
+/** L'impuls d'un nou intent (`impuls.ts`): cadenes que valen més i comodins de regal al tauler d'inici. */
+export interface Boost {
+  chainBoost?: number;
+  jokers?: number;
+}
+
+export function gameReport(shape: Shape, player: Player, target: number, help: number, moves = 20, games = 60, seed = 1, boost: Boost = {}): GameReport {
   const scores: number[] = [];
   let wins = 0;
   let three = 0;
@@ -140,6 +147,7 @@ export function gameReport(shape: Shape, player: Player, target: number, help: n
     const rng = createRng(seed * 7_000_003 + i * 104_729);
     const pick = createRng(seed * 17 + i * 3);
     let { grid, cells } = startBoard(shape, rng);
+    if (boost.jokers) giftJokers(grid, createRng(seed * 31 + i), shape.mask, boost.jokers);
     const extras = shape.elements ? spawnExtras(shape.elements) : undefined;
     let score = 0;
     let left = moves;
@@ -150,7 +158,7 @@ export function gameReport(shape: Shape, player: Player, target: number, help: n
         blocked++;
         break;
       }
-      const r = playMove(grid, move[0], move[1], rng, { help, mask: shape.mask, numbers: shape.numbers, cells, extras, bulbs: dicedAsBulbs(shape.elements ?? []) });
+      const r = playMove(grid, move[0], move[1], rng, { help, mask: shape.mask, numbers: shape.numbers, cells, extras, bulbs: dicedAsBulbs(shape.elements ?? []), chainBoost: boost.chainBoost });
       grid = r.grid;
       cells = r.cells ?? cells;
       score += r.points;

@@ -5,6 +5,7 @@ import {
   MAX_NUMBER,
   SIZE,
   chainMultiplier,
+  giftJokers,
   comboLines,
   comboTargets,
   enrichBoard,
@@ -140,6 +141,38 @@ describe('cadenes', () => {
       }
       g = r.grid;
     }
+  });
+});
+
+describe('impuls de les cadenes', () => {
+  it('chainBoost fa valer més els passos de cadena, i la jugada del jugador no canvia', () => {
+    let found = 0;
+    for (let seed = 1; seed < 60 && found < 5; seed++) {
+      const g = createBoard(createRng(seed));
+      const [a, b] = scoringMoves(g)[0]!;
+      const plain = playMove(g, a, b, createRng(seed * 13), { help: 0.3 });
+      const boosted = playMove(g, a, b, createRng(seed * 13), { help: 0.3, chainBoost: 0.2 });
+      expect(boosted.steps.length).toBe(plain.steps.length);
+      plain.steps.forEach((step, i) => {
+        const other = boosted.steps[i]!;
+        if (step.chain > 1) {
+          expect(other.multiplier).toBeCloseTo(step.multiplier * 1.2, 6);
+          found++;
+        } else expect(other.multiplier).toBe(step.multiplier);
+      });
+      expect(boosted.points).toBeGreaterThanOrEqual(plain.points);
+    }
+    expect(found).toBeGreaterThan(0);
+  });
+
+  it('giftJokers converteix fitxes normals en comodins', () => {
+    const g = createBoard(createRng(5));
+    const count = (grid: typeof g) => grid.flat().filter((p) => p?.kind === 'tile' && p.special === 'comodi').length;
+    const before = count(g);
+    const placed = giftJokers(g, createRng(9), undefined, 3);
+    expect(placed).toHaveLength(3);
+    expect(count(g)).toBe(before + 3);
+    expect(giftJokers(g, createRng(9), undefined, 0)).toEqual([]);
   });
 });
 

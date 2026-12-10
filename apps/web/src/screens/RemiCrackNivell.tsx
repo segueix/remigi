@@ -9,6 +9,7 @@ import { ElementList, FestaBanner } from './RemiCrackPeces';
 import { ObjectiveIcon } from './RemiCrackObjectiu';
 import { OBJECTIVE_INFO, OPENING_VALUE, objectiveText, type Objective } from '../remicrack/objectius';
 import type { Rack } from '../remicrack/faristol';
+import { impulsText, type Impuls } from '../remicrack/impuls';
 
 /**
  * La finestra que s'obre abans de jugar un nivell, estil «neó»: arcade de nit
@@ -38,6 +39,8 @@ export interface NivellInfo {
   done: boolean;
   /** Les estrelles que ja s'hi han guanyat (0 si no). */
   bestStars: number;
+  /** L'impuls d'aquest intent (`impuls.ts`), si en porta. */
+  impuls?: Impuls;
 }
 
 interface Props {
@@ -163,6 +166,11 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
         Fitxes de l’1 al {layout.numbers} · {hints}
         {info.done ? ' · nivell ja superat' : ''}
       </p>
+      {info.impuls && (
+        <p className="rc-impuls rcn-impuls">
+          <strong>Impuls per a les ★★★:</strong> {impulsText(info.impuls)}
+        </p>
+      )}
       {info.rack && (
         <p className="rcn-faristol">
           Faristol: comença intercanviant al tauler o baixa una fitxa teva que sumi {OPENING_VALUE}

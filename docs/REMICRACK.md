@@ -416,6 +416,40 @@ al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
 - Ajuda discreta: a partir de mitja partida, si vas per sota del 80 % del
   ritme necessari, les peces noves encaixen una mica més.
 - Repetir un nivell ja superat no canvia res, només el rècord.
+- **Impuls per a les ★★★** (`remicrack/impuls.ts`, desembre del 2026): un
+  nivell acabat sense ★★★ (perdut, o guanyat amb ★ o ★★) dona un impuls al
+  proper intent d'aquell nivell, mesurat per la distància a ★★★ (el millor
+  intent, en fracció dels punts de ★★★):
+  - **1r intent nou**: les cadenes valen més (`Spawn.chainBoost`: només els
+    passos de la reacció en cadena, no la jugada del jugador), el doble de la
+    distància, entre +10 % i +30 %.
+  - **Des del 2n**: a més, comodins de regal al tauler d'inici
+    (`giftJokers`): 1 si s'hi ha quedat a prop (menys del 10 %), 2 a mitja
+    distància, 3 si queda lluny, i un més per cada intent de més, fins a 3
+    (2 si l'objectiu ja és un 20 % més baix pels intents fallats).
+  - Es veu a la finestra del nivell i a l'entrada («Impuls per a les ★★★:
+    cadenes +20 % · 2 comodins de regal»), es desa amb la partida i a
+    l'historial (`impuls`). S'oblida amb ★★★; es recorden els 12 darrers
+    nivells provats (`remigi:remicrack:impuls`).
+  - Mesurat amb els robots (`gameReport(..., boost)`, 3 formes, 24 partides
+    per variant; augment de la mitjana de punts, atzar / hàbil):
+
+    | Impuls | Atzar | Hàbil |
+    |---|---|---|
+    | cadenes +10 % | +6 % | +4 % |
+    | cadenes +20 % | +12 % | +8 % |
+    | cadenes +30 % | +18 % | +11 % |
+    | 1 comodí | ±0 % | +11 % |
+    | 2 comodins | +7 % | +14 % |
+    | 3 comodins | +16 % | +18 % |
+    | cadenes +20 % i 2 comodins | +20 % | +22 % |
+
+    Per què en dos passos: les cadenes premien el que ja fa el jugador i no
+    canvien el tauler (un empenta suau, proporcional a la distància); els
+    comodins canvien el tauler i ajuden més qui els sap fer servir, i arriben
+    quan un intent amb cadenes no ha estat prou. Cap impuls sol tanca els
+    37,5 % que van de ★ a ★★★: les ★★★ s'han de guanyar, però cada intent
+    queda més a prop.
 
 ### Calibratge de les formes de 9×9 (generador v1, històric)
 
@@ -1222,6 +1256,9 @@ mai el cel) cap amunt.
   hi surt la lluna (amb estels), que fa el camí de la nit fins a la sortida.
   Les hores de sortida i posta surten a les puntes; la part ja feta de l'arc,
   més clara.
+  Sense pestanya de fons (desembre del 2026): la corba va directament sobre
+  el paisatge, amb una ombra suau perquè es llegeixi, i passa per sota dels
+  botons i l'inventari de la capçalera si es troben.
 - La llum del camí segueix el sol (`lightHours` porta l'hora a un dia de
   referència segons la sortida i la posta d'avui, i `lightAt` en treu nit,
   alba, matí, migdia, tarda, posta o vespre) i es posa al dia cada minut; de
