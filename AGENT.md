@@ -5331,3 +5331,12 @@ captures de l'entrada i de la finestra dels nivells 29, 59 i 89.
 
 **Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`, `npm run recalibra`;
 captures del camí, del requadre de l'ajuda (mòbil, tauleta, ordinador) i de la finestra d'un Supercrack.
+
+### RemiCrack: ajudes del mapa al mòbil, rodones i en fila ✅ Feta (2026-12-10)
+
+- [x] Al mòbil dret, les ajudes surten del quadre (`.rc-mapa-inventari`, ara «Progrés acumulat», només estrelles i rècord)
+      i són cercles de colors en fila (`.rc-mapa-cap .rc-mapa-ajudes`, fila 2 de la capçalera; la corba del sol passa a
+      la 3a), més grans i separats, sense caixa, amb el nombre en una medalla. A la tauleta i l'ordinador no surten
+      (hi ha la columna de l'esquerra).
+
+**Criteris d'acceptació**: `npx tsc --noEmit -p .`, `e2e/remicrack.spec.ts`; captures a 360, 390 i 430 px.

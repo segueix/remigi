@@ -1387,6 +1387,14 @@ horitzontal (des de 560 px d'amplada), el quadre petit de dalt a l'esquerra
 del camí es reparteix en dues columnes als costats. Al mòbil dret no hi ha
 lloc: el camí ocupa tota l'amplada i hi ha el quadre.
 
+- **Mòbil dret** (desembre del 2026): les ajudes ja no són dins del quadre.
+  Són sis cercles de colors (de 2,6 a 3 rem, amb el nombre en una medalla)
+  en una fila que sura damunt del mapa, a dalt, entre els botons i la corba
+  del sol. Al quadre només hi queden les estrelles i el rècord.
+- **Les ajudes s'expliquen**: en tocar-ne una (els cercles del mòbil o els de
+  la columna de l'esquerra), s'obre un requadre amb què fa, com es fa servir,
+  com se'n guanyen i quantes en tens (`RemiCrackAjudaInfo`).
+
 - **Tauletes estretes en vertical** (de 600 a 767 px): les columnes són més
   petites segons l'amplada (`100vw / 58`), perquè el camí del mig quedi lliure.
 - **Mòbil horitzontal** (menys de 480 px d'alçada): no hi caben senceres, així

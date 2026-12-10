@@ -16732,3 +16732,68 @@ h4.rcn-desada { margin: 0; }
   width: 1.45em;
   height: 1.45em;
 }
+
+/* Al mòbil dret, les ajudes del mapa: cercles de colors en una fila que sura damunt del mapa, a dalt (sense caixa),
+   amb el nombre en una medalla. Entre els botons i la corba del sol. */
+.rc-mapa-cap .rc-mapa-ajudes {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.55rem, 3.2vw, 0.9rem);
+  margin: 0.15rem 0 0;
+  padding: 0;
+  pointer-events: none;
+}
+.rc-mapa-cap .rc-sol {
+  grid-row: 3;
+}
+.rc-mapa-cap .rc-mapa-ajudes .rc-mapa-ajuda {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(2.6rem, 11.5vw, 3rem);
+  height: clamp(2.6rem, 11.5vw, 3rem);
+  padding: 0;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.5), transparent 40%),
+    radial-gradient(circle at 50% 60%, var(--rc-ajuda-clar), var(--rc-ajuda-color) 62%, var(--rc-ajuda-fosc));
+  box-shadow: 0 3px 0 var(--rc-ajuda-fosc), 0 6px 12px rgb(0 0 0 / 0.35);
+  pointer-events: auto;
+}
+.rc-mapa-cap .rc-mapa-ajudes .rc-mapa-ajuda .icona {
+  width: 62%;
+  height: 62%;
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.25));
+}
+.rc-mapa-cap .rc-mapa-ajudes .rc-mapa-ajuda b {
+  position: absolute;
+  right: -0.4rem;
+  bottom: -0.3rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.22rem;
+  border: 2px solid var(--rc-ajuda-color);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--rc-ajuda-fosc);
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.rc-mapa-cap .rc-mapa-ajudes .rc-mapa-ajuda:active {
+  transform: scale(0.94);
+}
+@media (min-width: 600px) and (min-height: 480px), (orientation: landscape) and (min-width: 560px) {
+  /* A la tauleta i l'ordinador, les ajudes són a la columna de l'esquerra. */
+  .rc-mapa-cap .rc-mapa-ajudes {
+    display: none;
+  }
+  .rc-mapa-cap .rc-sol {
+    grid-row: 2;
+  }
+}

@@ -684,23 +684,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
               </button>
             )}
           </div>
-          <div className="rc-mapa-inventari" role="group" aria-label="Progrés i ajudes acumulades">
-            <p className="rc-mapa-ajudes">
-              {PRIZE_IDS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="rc-mapa-ajuda"
-                  data-ajuda={id}
-                  aria-label={`${HELP_INFO[id].name}: en tens ${helps[id]}. Com funciona`}
-                  title={HELP_INFO[id].name}
-                  onClick={() => setHelpInfo(id)}
-                >
-                  <RemiCrackHelpIcon id={id} />
-                  <b>{helps[id]}</b>
-                </button>
-              ))}
-            </p>
+          <div className="rc-mapa-inventari" role="group" aria-label="Progrés acumulat">
             <p className="rc-mapa-marques">
               <span aria-label={`${totalStars} estrelles acumulades`}><i aria-hidden="true">★</i> {totalStars}</span>
               <span>Rècord <b>{record.toLocaleString('ca')}</b></span>
@@ -709,6 +693,23 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
         </div>
         {/* La corba del sol: on és el sol (o la lluna) ara. */}
         <RemiCrackSol clock={clock} />
+        {/* Al mòbil dret, les ajudes: cercles en fila que suren damunt del mapa (en tocar-ne una, s'explica). */}
+        <div className="rc-mapa-ajudes" role="group" aria-label="Ajudes acumulades">
+          {PRIZE_IDS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="rc-mapa-ajuda"
+              data-ajuda={id}
+              aria-label={`${HELP_INFO[id].name}: en tens ${helps[id]}. Com funciona`}
+              title={HELP_INFO[id].name}
+              onClick={() => setHelpInfo(id)}
+            >
+              <RemiCrackHelpIcon id={id} />
+              <b>{helps[id]}</b>
+            </button>
+          ))}
+        </div>
         <div className="rc-mapa-dreta">
           <RemiCrackLogo />
           <div className="rc-mapa-dreta-botons">
