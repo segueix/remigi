@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { TileColor } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
 import { BackIcon, GiftIcon, MusicIcon, SpeakerIcon } from '../components/icons';
-import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
+import { HELP_INFO, RemiCrackAjudaInfo, RemiCrackHelpIcon, SupercrackIcon } from './RemiCrackAjudes';
 import { ELEMENTS, debutsAt, seasonInfo, seasonOf, type ElementId } from '../remicrack/elements';
 import { festaOf } from '../remicrack/festes';
 import { ElementSample } from './RemiCrackPeces';
@@ -12,7 +12,7 @@ import { lightHours } from '../remicrack/sol';
 import { RemiCrackComparteix } from './RemiCrackComparteix';
 import { CofreArt } from './RemiCrackCofre';
 import { CHEST_NAMES, chestReached, chestsBetween, type Chest } from '../remicrack/cofres';
-import { PRIZE_IDS, LEVELS_PER_DAY, dayKey, formatPlayTime, giftOf, readAvatar, saveAvatar, type Helps, type Marks, type RemiColor } from '../remicrack/desat';
+import { PRIZE_IDS, LEVELS_PER_DAY, type PrizeId, dayKey, formatPlayTime, giftOf, readAvatar, saveAvatar, type Helps, type Marks, type RemiColor } from '../remicrack/desat';
 import { REMI_INFO, RemiCrackAvatar, RemiFitxa } from './RemiCrackAvatar';
 import {
   MID,
@@ -27,7 +27,7 @@ import {
   lightAt,
   nodePos,
 } from '../remicrack/cami';
-import { CHAPTER_LENGTH } from '../remicrack/nivells';
+import { CHAPTER_LENGTH, SUPERCRACK, generatorVersionAt, veryHardNumbers } from '../remicrack/nivells';
 
 /** El número d'un nivell fet amb fitxes de l'1 al 13 (101 = 10 + 1; si un 0 no s'hi pot enganxar, va sol). */
 export function levelTiles(level: number): number[] {
@@ -315,6 +315,8 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
+  // L'ajuda que s'explica en un requadre (en tocar-la a la barra de dalt o a la columna de l'esquerra).
+  const [helpInfo, setHelpInfo] = useState<PrizeId | null>(null);
   // El personatge és al nivell que toca, o a l'últim obert si toca esperar a demà.
   const reach = Math.min(current, open);
   const [avatarAt, setAvatarAt] = useState(celebrate ? celebrate.level : reach);
@@ -433,6 +435,16 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
 
   const levels: number[] = [];
   for (let l = (first - 1) * CHAPTER_LENGTH + 1; l <= drawLast * CHAPTER_LENGTH; l++) levels.push(l);
+  // Els nivells Supercrack del tros de camí que es dibuixa, amb els seus números (la forma del dia, com a la partida).
+  const version = generatorVersionAt(clock);
+  const supers = useMemo(() => {
+    const map = new Map<number, number>();
+    for (let l = (first - 1) * CHAPTER_LENGTH + 1; l <= drawLast * CHAPTER_LENGTH; l++) {
+      const n = veryHardNumbers(l, version);
+      if (n) map.set(l, n);
+    }
+    return map;
+  }, [first, drawLast, version]);
   const avatar = nodePos(avatarAt);
   const totalStars = useMemo(() => Object.values(stars).reduce((sum, n) => sum + n, 0), [stars]);
   // La tanca dels nivells que encara no s'han obert: entre l'últim obert i el següent.
@@ -538,18 +550,26 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
                   : state === 'aviat'
                     ? `Nivell ${l}, s’obre ${days === 1 ? 'demà' : `d’aquí a ${days} dies`}`
                     : `Nivell ${l}, tancat`;
+            const sup = supers.get(l);
             return (
               <button
                 key={l}
                 type="button"
                 className={`rc-node rc-node-${state}${shake === l ? ' rc-tremola' : ''}`}
+                data-super={sup ? '' : undefined}
                 style={{ left: px(p.x), top: py(p.y) }}
-                aria-label={label}
+                aria-label={sup ? `${label}. ${SUPERCRACK}: fitxes de l’1 al ${sup}` : label}
                 aria-current={state === 'ara' ? 'step' : undefined}
                 onClick={() => tap(l)}
               >
                 {state === 'fet' && <Estrelles stars={got} pop={celebrate?.level === l} />}
                 <NodeTiles level={l} />
+                {supers.get(l) && (
+                  <span className="rc-node-super" aria-hidden="true">
+                    <SupercrackIcon />
+                    1–{supers.get(l)}
+                  </span>
+                )}
                 {(state === 'tancat' || state === 'aviat') && <span className="rc-node-cadenat" aria-hidden="true" />}
               </button>
             );
@@ -667,10 +687,18 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
           <div className="rc-mapa-inventari" role="group" aria-label="Progrés i ajudes acumulades">
             <p className="rc-mapa-ajudes">
               {PRIZE_IDS.map((id) => (
-                <span key={id} className="rc-mapa-ajuda" data-ajuda={id} aria-label={`${HELP_INFO[id].name}: ${helps[id]}`} title={HELP_INFO[id].name}>
+                <button
+                  key={id}
+                  type="button"
+                  className="rc-mapa-ajuda"
+                  data-ajuda={id}
+                  aria-label={`${HELP_INFO[id].name}: en tens ${helps[id]}. Com funciona`}
+                  title={HELP_INFO[id].name}
+                  onClick={() => setHelpInfo(id)}
+                >
                   <RemiCrackHelpIcon id={id} />
                   <b>{helps[id]}</b>
-                </span>
+                </button>
               ))}
             </p>
             <p className="rc-mapa-marques">
@@ -692,7 +720,8 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
       </header>
 
       {/* A la tauleta i l'ordinador (CSS): les ajudes i les marques, en dues columnes als costats del camí. */}
-      <Torres helps={helps} current={current} stars={totalStars} record={record} marks={marks} clock={clock} />
+      <Torres helps={helps} current={current} stars={totalStars} record={record} marks={marks} clock={clock} onHelp={setHelpInfo} />
+      {helpInfo && <RemiCrackAjudaInfo id={helpInfo} count={helps[helpInfo]} onClose={() => setHelpInfo(null)} />}
 
       {avatarOpen && (
         <RemiCrackAvatar
@@ -744,7 +773,7 @@ const TORRE_COLORS = ['blau', 'or', 'vermell', 'verd', 'lila'] as const;
  * cercles de colors i el regal de demà; a la dreta, el camí: nivell i
  * capítol, estrelles, rècord, temps jugat i ratxa, com les fitxes de colors.
  */
-function Torres({ helps, current, stars, record, marks, clock }: { helps: Helps; current: number; stars: number; record: number; marks?: Marks; clock: Date }) {
+function Torres({ helps, current, stars, record, marks, clock, onHelp }: { helps: Helps; current: number; stars: number; record: number; marks?: Marks; clock: Date; onHelp: (id: PrizeId) => void }) {
   const tomorrow = new Date(clock.getFullYear(), clock.getMonth(), clock.getDate() + 1);
   const gift = HELP_INFO[giftOf(dayKey(tomorrow))].name;
   const maxStars = 3 * Math.max(0, current - 1);
@@ -768,11 +797,13 @@ function Torres({ helps, current, stars, record, marks, clock }: { helps: Helps;
         <ul>
           {PRIZE_IDS.map((id) => (
             <li key={id} className="rc-torre-ajuda" data-ajuda={id} data-buida={helps[id] === 0 ? '' : undefined}>
-              <span className="rc-torre-cercle">
-                <RemiCrackHelpIcon id={id} />
-                <b aria-label={`${helps[id]}`}>{helps[id]}</b>
-              </span>
-              <span className="rc-torre-nom">{HELP_INFO[id].name}</span>
+              <button type="button" className="rc-torre-boto" aria-label={`${HELP_INFO[id].name}: en tens ${helps[id]}. Com funciona`} onClick={() => onHelp(id)}>
+                <span className="rc-torre-cercle">
+                  <RemiCrackHelpIcon id={id} />
+                  <b>{helps[id]}</b>
+                </span>
+                <span className="rc-torre-nom">{HELP_INFO[id].name}</span>
+              </button>
             </li>
           ))}
         </ul>

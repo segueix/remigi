@@ -396,7 +396,7 @@ describe('dificultat adaptativa', () => {
   });
 
   it('dents de serra: a cada sis nivells, un de difícil i després un de descans', () => {
-    expect([1, 2, 3, 4, 5, 6, 11, 12].map(rhythmOf)).toEqual(['normal', 'normal', 'normal', 'normal', 'dificil', 'descans', 'dificil', 'descans']);
+    expect([1, 2, 3, 4, 5, 6, 11, 12].map((l) => rhythmOf(l))).toEqual(['normal', 'normal', 'normal', 'normal', 'dificil', 'descans', 'dificil', 'descans']);
     const normal = levelParams(10, 0, 'quadrat', 4).target;
     expect(levelParams(10, 0, 'quadrat', 5).target).toBeGreaterThan(normal);
     expect(levelParams(10, 0, 'quadrat', 6).target).toBeLessThan(normal);

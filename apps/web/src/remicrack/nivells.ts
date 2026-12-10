@@ -285,51 +285,56 @@ function rawLayout(level: number, version: number, salt = 0): Layout {
 }
 
 /**
- * Els nivells molt difícils: un de cada cinc nivells difícils (el 5è de cada sis, `rhythmOf`), és a dir, un cada
- * 30 nivells a partir del 29, porta més números: l'1–4, després l'1–5, després l'1–6, i torna a començar. Mesurat
- * amb els robots: un 15 %, un 22 % i un 28 % menys de punts que amb l'1–3, i cap partida sense jugades.
+ * Els nivells **Supercrack** (desembre del 2026): un de cada cinc nivells, a partir del 15 (15, 20, 25…: després del primer capítol), porta més
+ * números. Quants, a l'atzar (sempre el mateix per a cada nivell) segons la mida del tauler: els petits, l'1–4; els
+ * mitjans, l'1–4 o l'1–5; els grans, de l'1–4 a l'1–6 (`maxNumbersFor`). L'objectiu té en compte els números
+ * (`numbersFactor`, mesurat amb els robots per a cada mida).
  */
-export const VERY_HARD_FIRST = 29;
-export const VERY_HARD_EVERY = 30;
-export const VERY_HARD_NUMBERS = [4, 5, 6] as const;
-/** Les formes estretes no fan de nivell molt difícil: n'hi entra una d'ampla. */
-export const NARROW_FAMILIES: readonly Family[] = ['marc', 'escala', 'ziga', 'escaire'];
-const WIDE_FAMILIES: readonly Family[] = ['rombe', 'cercle', 'octagon', 'quadrat'];
+export const SUPERCRACK = 'Supercrack';
+export const VERY_HARD_FIRST = 15;
+export const VERY_HARD_EVERY = 5;
+/** Les mides de tauler, per caselles: fins a 45, petit; fins a 55, mitjà; a partir de 56, gran. */
+export type BoardSize = 'petit' | 'mitja' | 'gran';
+export function boardSizeOf(cells: number): BoardSize {
+  return cells >= 56 ? 'gran' : cells >= 46 ? 'mitja' : 'petit';
+}
+export const SIZE_MAX_NUMBERS: Record<BoardSize, number> = { petit: 4, mitja: 5, gran: 6 };
+export const maxNumbersFor = (cells: number): number => SIZE_MAX_NUMBERS[boardSizeOf(cells)];
+/** Quantes caselles té una forma (sense variant: el mirall i el capgirat no ho canvien). */
+export const familyCells = (family: Family): number => SHAPES[family].rows.join('').split('#').length - 1;
 
-/** Quants números té un nivell molt difícil (4, 5 o 6), o null si no ho és. */
-export function veryHardNumbers(level: number): number | null {
+/** Si un nivell és Supercrack (un de cada cinc, a partir del 15). */
+export function isSupercrack(level: number): boolean {
   const lv = Math.floor(level);
-  if (lv < VERY_HARD_FIRST || (lv - VERY_HARD_FIRST) % VERY_HARD_EVERY !== 0) return null;
-  return VERY_HARD_NUMBERS[((lv - VERY_HARD_FIRST) / VERY_HARD_EVERY) % VERY_HARD_NUMBERS.length]!;
+  return lv >= VERY_HARD_FIRST && (lv - VERY_HARD_FIRST) % VERY_HARD_EVERY === 0;
+}
+
+/** Quants números té un nivell Supercrack (4, 5 o 6), o null si no ho és. */
+export function veryHardNumbers(level: number, version = GENERATOR_VERSION): number | null {
+  if (!isSupercrack(level)) return null;
+  return levelLayout(level, version).numbers;
 }
 
 /**
  * La forma d'un nivell: reproduïble a partir del número de nivell i de la
  * versió del generador. Mai no és la mateixa silueta que la del nivell
  * anterior; si la triada no fos vàlida, la forma de reserva (el quadrat).
- * Els nivells molt difícils (`veryHardNumbers`) porten més números i una
- * forma ampla.
+ * Els nivells Supercrack (`isSupercrack`) porten més números.
  */
 export function levelLayout(level: number, version = GENERATOR_VERSION): Layout {
   const lv = Math.max(1, Math.floor(level));
   const previous = lv > 1 ? rawLayout(lv - 1, version).mask : null;
-  const extra = veryHardNumbers(lv);
   let layout: Layout | null = null;
   for (let attempt = 0; attempt < 6 && !layout; attempt++) {
     const l = rawLayout(lv, version, attempt);
     if (validMask(l.mask) && !(previous && sameMask(l.mask, previous))) layout = l;
   }
   layout ??= reserveLayout(lv, version);
-  if (!extra) return layout;
-  if (NARROW_FAMILIES.includes(layout.family)) {
-    // Una d'ampla que no repeteixi la forma (ni la silueta) del nivell d'abans ni la del de després.
-    const around = [lv > 1 ? familyOf(lv - 1, version) : null, familyOf(lv + 1, version)];
-    const wide = WIDE_FAMILIES.map((_, i) => WIDE_FAMILIES[(lv + i) % WIDE_FAMILIES.length]!).find(
-      (f) => !around.includes(f) && !(previous && sameMask(buildMask(f, false, false), previous)),
-    );
-    layout = buildLayout(lv, version, wide ?? 'quadrat');
-  }
-  return { ...layout, numbers: extra };
+  if (!isSupercrack(lv)) return layout;
+  const max = maxNumbersFor(familyCells(layout.family));
+  const rng = seededRng(shapeVersion(version), lv, 300);
+  const numbers = 4 + Math.floor(nextRandom(rng) * (max - 3));
+  return { ...layout, numbers };
 }
 
 /** Una forma tal com és (sense variant), per mesurar-la (`tools/recalibra-remicrack.ts`). */

@@ -112,7 +112,8 @@ import {
   legacyLayout,
   generatorVersionAt,
   levelLayout,
-  veryHardNumbers,
+  isSupercrack,
+  SUPERCRACK,
   maskSize,
   type Layout,
 } from '../remicrack/nivells';
@@ -120,7 +121,7 @@ import { sceneFor, THEMES, themeOf } from '../remicrack/fons';
 import { RemiCrackFons } from './RemiCrackFons';
 import { ELEMENT_SFX, playElements, setSoundOn, sfx, sfxMore, soundOn, stopAll } from '../remicrack/so';
 
-import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
+import { HELP_INFO, RemiCrackHelpIcon, SupercrackIcon } from './RemiCrackAjudes';
 import { useCloudContext, type CloudHandle } from '../cloud/useCloud';
 import { useRemiCrackSync } from '../cloud/useRemiCrackSync';
 import { useGridSwipe } from '../ui/useGridSwipe';
@@ -355,7 +356,7 @@ function newGame(progress: Progress, level = progress.level, festaToo = true): S
     grid,
     cells,
     moves: params.moves,
-    share: objectiveShare(progress.step, fails, level, layout.numbers),
+    share: objectiveShare(progress.step, fails, level, layout.numbers, layout.family),
   });
   return {
     phase: 'ready',
@@ -2195,12 +2196,11 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 </p>
                 <h3>{title}</h3>
                 {s.layout.festa && <FestaBanner id={s.layout.festa} />}
-                {veryHardNumbers(s.level) ? (
+                {isSupercrack(s.level) && s.layout.numbers > 3 ? (
                   <p className="rc-ritme rc-ritme-dificil rc-ritme-molt">
-                    <FlameIcon />
-                    <FlameIcon />
+                    <SupercrackIcon />
                     <span className="rc-molt-text">
-                      <span>Nivell molt difícil</span> <span>· fitxes de l’1 al {veryHardNumbers(s.level)}</span>
+                      <span>Nivell {SUPERCRACK}</span> <span>· fitxes de l’1 al {s.layout.numbers}</span>
                     </span>
                   </p>
                 ) : s.rhythm !== 'normal' && s.level >= progress.level && (

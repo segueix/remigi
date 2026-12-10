@@ -16620,3 +16620,115 @@ h4.rcn-desada { margin: 0; }
 .rc-volum span { white-space: nowrap; }
 .rc-volum input { flex: 1; min-width: 4rem; accent-color: #e11d48; }
 .rc-volum output { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ===== RemiCrack: nivells Supercrack (més números) ===== */
+.rc-super-icona {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.35));
+}
+/* Al camí: una pastilla vermella sota el número del nivell, amb la fitxa esquerdada i els números («1–5»),
+   i un halo vermell darrere de les fitxes del nivell. */
+.rc-node[data-super]::before {
+  content: '';
+  position: absolute;
+  inset: -0.2rem -0.35rem;
+  z-index: -1;
+  border-radius: 1.2rem;
+  background: radial-gradient(closest-side, rgb(239 68 68 / 0.75), rgb(239 68 68 / 0.25) 70%, transparent);
+  pointer-events: none;
+}
+.rc-node-super {
+  position: absolute;
+  /* A sota de les fitxes: a dalt hi ha les estrelles i, al darrer nivell obert, el rètol de demà. */
+  bottom: -0.95rem;
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.08rem 0.45rem 0.08rem 0.18rem;
+  border: 2px solid #fff5df;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ef4444, #991b1b);
+  box-shadow: 0 2px 0 #7f1d1d, 0 0 12px rgb(239 68 68 / 0.8);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 900;
+  line-height: 1.15;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-4deg);
+  pointer-events: none;
+}
+.rc-node-super .rc-super-icona {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* Les ajudes del mapa es poden tocar: obren el requadre que les explica. */
+.rc-mapa-ajudes button.rc-mapa-ajuda {
+  pointer-events: auto;
+  align-items: center;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rc-mapa-ajudes button.rc-mapa-ajuda:active {
+  transform: translateY(1px);
+}
+.rc-torre-boto {
+  pointer-events: auto;
+  display: grid;
+  justify-items: center;
+  gap: 0.2em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rc-torre-boto:hover .rc-torre-cercle,
+.rc-torre-boto:focus-visible .rc-torre-cercle {
+  transform: scale(1.06);
+}
+.rc-torre-boto:active .rc-torre-cercle {
+  transform: scale(0.96);
+}
+.rc-capa-ajuda-info {
+  display: grid;
+  place-items: center;
+  z-index: 60;
+}
+.rc-ajuda-info {
+  --rc-grup: #fca5a5;
+}
+.rc-ajuda-info[data-ajuda='canvi'] { --rc-grup: #93c5fd; }
+.rc-ajuda-info[data-ajuda='moviments'] { --rc-grup: #86efac; }
+.rc-ajuda-info[data-ajuda='noves'] { --rc-grup: #d8b4fe; }
+.rc-ajuda-info[data-ajuda='cadenes'] { --rc-grup: #fdba74; }
+.rc-ajuda-info[data-ajuda='pista'] { --rc-grup: #fde047; }
+.rc-ajuda-info-icona {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.45), transparent 45%), var(--rc-grup);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+}
+.rc-ajuda-info-icona .icona {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.rcn-ritme-molt .rc-super-icona,
+.rc-ritme-molt .rc-super-icona {
+  width: 1.45em;
+  height: 1.45em;
+}
