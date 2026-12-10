@@ -14,7 +14,7 @@
  *
  * Calibratge: `remicrack.test.ts`, `calibratge.test.ts` (i `docs/REMICRACK.md`).
  */
-import type { Family } from './nivells';
+import { boardSizeOf, familyCells, type Family } from './nivells';
 import { elementsFactor, type ElementId } from './elements';
 import { CALIBRAT } from './calibrat';
 
@@ -105,9 +105,10 @@ export function baseTarget(step: number): number {
  */
 export type Rhythm = 'normal' | 'dificil' | 'descans';
 
-export function rhythmOf(level: number): Rhythm {
+export function rhythmOf(level: number, numbers = 3): Rhythm {
   const k = level % 6;
-  return k === 5 ? 'dificil' : k === 0 ? 'descans' : 'normal';
+  // Un nivell Supercrack (més números) no és mai de descans.
+  return k === 5 ? 'dificil' : k === 0 && numbers <= 3 ? 'descans' : 'normal';
 }
 
 export const RHYTHM_FACTOR: Record<Rhythm, number> = { normal: 1, dificil: 1.1, descans: 0.85 };
@@ -117,9 +118,9 @@ export const RHYTHM_FACTOR: Record<Rhythm, number> = { normal: 1, dificil: 1.1, 
  * amb el ritme del nivell i, al tercer intent fallat, un 20 % menys (com
  * l'objectiu de punts).
  */
-export function objectiveShare(step: number, fails = 0, level?: number, numbers = 3): number {
+export function objectiveShare(step: number, fails = 0, level?: number, numbers = 3, family?: Family): number {
   // Amb més números (els nivells molt difícils) es combina menys: l'objectiu baixa com els punts.
-  return targetShare(step) * RHYTHM_FACTOR[level ? rhythmOf(level) : 'normal'] * (fails >= 3 ? 0.8 : 1) * numbersFactor(numbers);
+  return targetShare(step) * RHYTHM_FACTOR[level ? rhythmOf(level, numbers) : 'normal'] * (fails >= 3 ? 0.8 : 1) * numbersFactor(numbers, family);
 }
 
 export interface LevelParams {
@@ -160,12 +161,13 @@ export const FAMILY_FACTOR = CALIBRAT.familyFactor as Readonly<Record<Family, nu
 const NEW_FAMILY_FACTOR = 0.6;
 
 /**
- * L'objectiu amb més números (els nivells molt difícils, `veryHardNumbers`): els punts que fan els robots amb fitxes
- * de l'1 a N, en vegades els de l'1 al 3 (`calibrat.ts`). Amb el ×1,1 del nivell difícil, el nivell costa una mica més
- * que un de difícil normal (a una persona, més números li costen més del que diuen els punts).
+ * L'objectiu amb més números (els nivells Supercrack, `isSupercrack`): els punts que fan els robots amb fitxes de
+ * l'1 a N, en vegades els de l'1 al 3, per a la mida del tauler (`calibrat.ts`, claus `petit4`, `gran6`…).
  */
-export function numbersFactor(numbers: number): number {
-  return numbers > 3 ? (CALIBRAT.numbersFactor[String(numbers)] ?? 0.7) : 1;
+export function numbersFactor(numbers: number, family?: Family): number {
+  if (numbers <= 3) return 1;
+  const size = boardSizeOf(family ? familyCells(family) : 64);
+  return CALIBRAT.numbersFactor[`${size}${numbers}`] ?? 0.7;
 }
 
 /**
@@ -184,12 +186,12 @@ export function levelParams(
 ): LevelParams {
   const help = helpFor(step);
   const moves = movesFor(step) + (fails >= 2 ? EXTRA_MOVES : 0);
-  const rhythm = level ? rhythmOf(level) : 'normal';
+  const rhythm = level ? rhythmOf(level, numbers) : 'normal';
   const factor =
     (family ? (FAMILY_FACTOR[family] ?? NEW_FAMILY_FACTOR) : 1) *
     RHYTHM_FACTOR[rhythm] *
     elementsFactor(elements) *
-    numbersFactor(numbers) *
+    numbersFactor(numbers, family) *
     (fails >= 3 ? 0.8 : 1);
   return { target: round10(baseTarget(step) * factor), moves, help, hints: hintsFor(step), rhythm };
 }

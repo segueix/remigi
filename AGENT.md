@@ -5313,3 +5313,21 @@ Nadal amb la nadala al camí, «festes: el dia de Sant Antoni…»); captures de
 
 **Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`, `npm run recalibra`;
 captures de l'entrada i de la finestra dels nivells 29, 59 i 89.
+
+### RemiCrack: Supercrack un de cada cinc nivells, i les ajudes del mapa s'expliquen ✅ Feta (2026-12-10)
+
+- [x] **Supercrack** (`isSupercrack`, `SUPERCRACK`): un de cada cinc nivells des del 15 (15, 20, 25…). Els números, a
+      l'atzar per nivell (`seededRng(…, 300)`) segons la mida del tauler (`boardSizeOf`, `SIZE_MAX_NUMBERS`): petit 1–4,
+      mitjà 1–4 o 1–5, gran 1–4 a 1–6. Ja no es canvia la forma (es treu `NARROW_FAMILIES`).
+- [x] **Objectiu**: `numbersFactor(numbers, family)` per mida i números (`calibrat.ts`: `petit4`, `mitja4`, `mitja5`,
+      `gran4`, `gran5`, `gran6`); el recalibratge mesura tres formes petites, dues de mitjanes i dues de grans.
+      `rhythmOf(level, numbers)`: un Supercrack no és mai de descans.
+- [x] **Camí**: halo vermell i pastilla «⚡ 1–5» a sota del nivell (`.rc-node-super`, `data-super`); a l'etiqueta
+      accessible, «Supercrack: fitxes de l’1 al 5». Finestra i entrada: «Nivell Supercrack · fitxes de l’1 al N».
+- [x] **Ajudes del mapa**: en tocar-ne una (barra de dalt al mòbil, columna de l'esquerra a la tauleta i l'ordinador),
+      s'obre un requadre (`RemiCrackAjudaInfo`, `HELP_GUIDE`): què fa, com es fa servir, com se'n guanyen i quantes en tens.
+- [x] Proves: `nivells.test.ts` (quins nivells, rang per mida, sempre el mateix, mai de descans, objectiu, taulers jugables
+      dels nivells 15–315 sense caure a la reserva), `e2e/remicrack.spec.ts` (requadre de l'ajuda i marca del camí).
+
+**Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`, `npm run recalibra`;
+captures del camí, del requadre de l'ajuda (mòbil, tauleta, ordinador) i de la finestra d'un Supercrack.

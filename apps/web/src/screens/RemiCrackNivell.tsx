@@ -1,7 +1,8 @@
 import { FlameIcon, LeafIcon } from '../components/icons';
 import { PRIZE_IDS, type Helps } from '../remicrack/desat';
 import type { ElementId } from '../remicrack/elements';
-import { chapterName, veryHardNumbers, type Layout } from '../remicrack/nivells';
+import { SUPERCRACK, chapterName, isSupercrack, type Layout } from '../remicrack/nivells';
+import { SupercrackIcon } from './RemiCrackAjudes';
 import type { Rhythm } from '../remicrack/dificultat';
 import { starThresholds } from '../remicrack/remicrack';
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
@@ -85,8 +86,8 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
   // Les pistes guardades (guanyades) es gasten quan s'acaben les del nivell.
   const hints = helps.pista > 0 ? `${level} (+${helps.pista} ${helps.pista === 1 ? 'guardada' : 'guardades'})` : level;
   const hard = info.rhythm === 'dificil';
-  // Un de cada cinc nivells difícils porta més números: es diu sempre (també en repetir-lo).
-  const very = veryHardNumbers(info.level);
+  // Els nivells Supercrack (un de cada cinc) porten més números: es diu sempre (també en repetir-lo).
+  const very = isSupercrack(info.level) && layout.numbers > 3 ? layout.numbers : null;
   return (
     <div className="rcn rcn-neo rc-capa-entrada">
       <span className="rcn-sol" aria-hidden="true" />
@@ -114,10 +115,9 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
       </h3>
       {very ? (
         <p className="rcn-ritme rcn-ritme-dificil rcn-ritme-molt">
-          <FlameIcon />
-          <FlameIcon />
+          <SupercrackIcon />
           <span className="rc-molt-text">
-            <span>Nivell molt difícil</span> <span>· fitxes de l’1 al {very}</span>
+            <span>Nivell {SUPERCRACK}</span> <span>· fitxes de l’1 al {very}</span>
           </span>
         </p>
       ) : info.showRhythm && info.rhythm !== 'normal' && (

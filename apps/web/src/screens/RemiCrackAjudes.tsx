@@ -62,3 +62,80 @@ export function RemiCrackHelpIcon({ id }: { id: PrizeId }) {
     </svg>
   );
 }
+
+/** Què fa cada ajuda i com es fa servir: el requadre que s'obre en tocar-ne una al mapa. */
+export const HELP_GUIDE: Record<PrizeId, { what: string; how: string }> = {
+  martell: {
+    what: 'Treu del tauler la peça que toquis: la fitxa sencera, encara que tingui gel o cadena.',
+    how: 'A la partida, toca «Fitxa fora» i després la peça que vols treure. No gasta moviment.',
+  },
+  canvi: {
+    what: 'Canvia dues peces veïnes encara que no combinin.',
+    how: 'A la partida, toca «Intercanvi», una peça i després una de les marcades en blanc. No gasta moviment.',
+  },
+  moviments: {
+    what: `Afegeix ${EXTRA_MOVES} moviments al nivell que estàs jugant.`,
+    how: 'Fes-la servir quan et quedin pocs moviments i et falti poc per a l’objectiu.',
+  },
+  noves: {
+    what: 'Torna a repartir les fitxes normals que es poden moure. Les especials, els daus, el gel, la neu i les que no es poden moure es queden on són.',
+    how: 'Fes-la servir quan el tauler no et deixi bones jugades. No gasta moviment.',
+  },
+  cadenes: {
+    what: `A les ${CHAIN_HELP_MOVES} jugades següents, cada pas de la reacció en cadena val el doble (la jugada que fas, no).`,
+    how: 'Fes-la servir quan el tauler estigui a punt per encadenar. Si acabes un nivell sense ★★★, el primer intent nou te’n regala una.',
+  },
+  pista: {
+    what: 'Marca al tauler una jugada que fa punts.',
+    how: 'Cada nivell en porta algunes (menys com més difícil); quan s’acaben, es gasten les guardades.',
+  },
+};
+
+/** El requadre d'una ajuda: què és, com es fa servir i quantes en tens. Es tanca tocant fora o amb «Entesos». */
+export function RemiCrackAjudaInfo({ id, count, onClose }: { id: PrizeId; count: number; onClose: () => void }) {
+  const guide = HELP_GUIDE[id];
+  return (
+    <div className="remicrack-capa rc-capa-presentacio rc-capa-ajuda-info" role="dialog" aria-label={`${HELP_INFO[id].name}: com funciona`} onClick={onClose}>
+      <div className="rc-targeta rc-targeta-presentacio" onClick={(e) => e.stopPropagation()}>
+        <div className="rc-presentacio rc-ajuda-info" data-ajuda={id}>
+          <div className="rc-presentacio-cap">
+            <span className="rc-ajuda-info-icona">
+              <RemiCrackHelpIcon id={id} />
+            </span>
+            <div>
+              <span className="rc-grup">Ajuda · en tens {count}</span>
+              <h3>{HELP_INFO[id].name}</h3>
+            </div>
+          </div>
+          <dl>
+            <div>
+              <dt>Què fa</dt>
+              <dd>{guide.what}</dd>
+            </div>
+            <div>
+              <dt>Com es fa servir</dt>
+              <dd>{guide.how}</dd>
+            </div>
+            <div className="rc-consell">
+              <dt>Com se’n guanyen</dt>
+              <dd>Als cofres del camí, en superar nivells i amb el regal de cada dia.</dd>
+            </div>
+          </dl>
+        </div>
+        <button type="button" className="rc-boto-gran" onClick={onClose}>
+          Entesos
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** La marca dels nivells Supercrack: una fitxa esquerdada per un llamp. */
+export function SupercrackIcon() {
+  return (
+    <svg className="rc-super-icona" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="2" width="18" height="20" rx="4" fill="#fff5df" stroke="#7f1d1d" strokeWidth="1.6" />
+      <path d="M13.5 3 9 12h4l-3.5 9 7-11h-4.2L15 3z" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1" strokeLinejoin="round" />
+    </svg>
+  );
+}

@@ -18,9 +18,10 @@
  *   al quadrat i al grau 12: la mediana en vegades la del nivell sense
  *   elements, esmorteïda (relació^0,85 si fa baixar els punts i ^0,5 si els
  *   fa pujar, arrodonida a 0,05; entre 0,96 i 1,06, 1);
- * - `numbersFactor`: les formes amples dels nivells molt difícils amb fitxes
- *   de l'1 a N (4, 5 i 6): la mitjana en vegades la de l'1 al 3, arrodonida a
- *   0,05.
+ * - `numbersFactor`: els nivells Supercrack, per mida de tauler (petit, mitjà,
+ *   gran) i fitxes de l'1 a N (de 4 fins al màxim de la mida): la mitjana de
+ *   tres, dues i dues formes de la mida en vegades la de l'1 al 3, arrodonida
+ *   a 0,05 (clau `petit4`, `mitja5`, `gran6`…).
  * Les llavors són fixes: amb el mateix codi, surt el mateix. Si els números no
  * canvien, el fitxer no es toca.
  */
@@ -32,7 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { gameReport, type Player } from '../apps/web/src/remicrack/calibratge';
 import { levelParams } from '../apps/web/src/remicrack/dificultat';
 import { ELEMENTS, type ElementId } from '../apps/web/src/remicrack/elements';
-import { SHAPE_ORDER, familyLayout, legacyLayout, levelLayout } from '../apps/web/src/remicrack/nivells';
+import { SHAPE_ORDER, SIZE_MAX_NUMBERS, familyLayout, legacyLayout, levelLayout, type BoardSize, type Family } from '../apps/web/src/remicrack/nivells';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -46,8 +47,10 @@ const GAMES = 60;
 const ELEMENT_GAMES = 30;
 const ELEMENT_STEP = 12;
 /** Els rangs dels nivells molt difícils i les formes amples on es mesuren. */
-const NUMBERS = [3, 4, 5, 6] as const;
-const NUMBER_SHAPES = ['rombe', 'cercle', 'octagon', 'quadrat'] as const;
+/** Les formes que es mesuren per a cada mida de tauler dels nivells Supercrack. */
+const SIZE_SHAPES: Record<BoardSize, readonly Family[]> = { petit: ['rombe', 'ziga', 'escala'], mitja: ['cercle', 'piramide'], gran: ['quadrat', 'octagon'] };
+const SIZES = Object.keys(SIZE_SHAPES) as BoardSize[];
+const numbersOf = (size: BoardSize) => Array.from({ length: SIZE_MAX_NUMBERS[size] - 2 }, (_, i) => 3 + i);
 
 interface Job {
   id: string;
@@ -74,16 +77,17 @@ function jobs(): Job[] {
         run: () => gameReport({ mask: l.mask, numbers: l.numbers }, player, 1e9, 0, 20, GAMES, i + 1),
       });
   });
-  for (const n of NUMBERS)
-    NUMBER_SHAPES.forEach((family, i) => {
-      const l = familyLayout(family, i + 1);
-      for (const player of PLAYERS)
-        list.push({
-          id: `nombres|${n}|${family}|${player}`,
-          games: ELEMENT_GAMES,
-          run: () => gameReport({ mask: l.mask, numbers: n }, player, 1e9, 0.1, 20, ELEMENT_GAMES, i + 1),
-        });
-    });
+  for (const size of SIZES)
+    for (const n of numbersOf(size))
+      SIZE_SHAPES[size].forEach((family, i) => {
+        const l = familyLayout(family, i + 1);
+        for (const player of PLAYERS)
+          list.push({
+            id: `nombres|${n}|${family}|${player}`,
+            games: ELEMENT_GAMES,
+            run: () => gameReport({ mask: l.mask, numbers: n }, player, 1e9, 0.1, 20, ELEMENT_GAMES, i + 1),
+          });
+      });
   const square = levelLayout(1);
   const p = levelParams(ELEMENT_STEP, 0, square.family);
   const ids: (ElementId | '')[] = ['', ...(Object.keys(ELEMENTS) as ElementId[])];
@@ -168,15 +172,16 @@ function compute(r: Record<string, { median: number; mean: number }>) {
     targetEffect[id] = rel >= 0.96 && rel <= 1.06 ? 1 : Math.max(0.05, round05(rel ** (rel > 1 ? 0.5 : 0.85)));
     elementRows.push(`| ${id} | ${fmt(med)} | ${dec(rel)} | ${dec(targetEffect[id]!)} |`);
   }
-  const numbersSum = (n: number) =>
-    NUMBER_SHAPES.reduce((sum, f) => sum + get(`nombres|${n}|${f}|atzar`).mean + get(`nombres|${n}|${f}|linies`).mean, 0);
+  const numbersSum = (size: BoardSize, n: number) =>
+    SIZE_SHAPES[size].reduce((sum, f) => sum + get(`nombres|${n}|${f}|atzar`).mean + get(`nombres|${n}|${f}|linies`).mean, 0);
   const numbersFactor: Record<string, number> = {};
   const numberRows: string[] = [];
-  for (const n of NUMBERS.slice(1)) {
-    const rel = numbersSum(n) / numbersSum(3);
-    numbersFactor[n] = Math.max(0.05, round05(rel));
-    numberRows.push(`| 1–${n} | ${dec(rel)} | ${dec(numbersFactor[n]!)} |`);
-  }
+  for (const size of SIZES)
+    for (const n of numbersOf(size).slice(1)) {
+      const rel = numbersSum(size, n) / numbersSum(size, 3);
+      numbersFactor[`${size}${n}`] = Math.max(0.05, round05(rel));
+      numberRows.push(`| ${size} (${SIZE_SHAPES[size].join(', ')}) | 1–${n} | ${dec(rel)} | ${dec(numbersFactor[`${size}${n}`]!)} |`);
+    }
   const report = [
     '# RemiCrack: calibratge automàtic',
     '',
@@ -205,10 +210,10 @@ function compute(r: Record<string, { median: number; mean: number }>) {
     '|---|---|---|---|',
     ...elementRows,
     '',
-    `## Més números (nivells molt difícils; ${NUMBER_SHAPES.join(', ')}; ajuda del 10 %, ${ELEMENT_GAMES} partides per jugador)`,
+    `## Més números (nivells Supercrack, per mida de tauler; ajuda del 10 %, ${ELEMENT_GAMES} partides per jugador)`,
     '',
-    '| Fitxes | Punts, en vegades l’1–3 | `numbersFactor` |',
-    '|---|---|---|',
+    '| Mida | Fitxes | Punts, en vegades l’1–3 | `numbersFactor` |',
+    '|---|---|---|---|',
     ...numberRows,
     '',
   ].join('\n');

@@ -1201,3 +1201,39 @@ test('portada: les portes s’obren i desapareixen només en entrar a RemiCrack'
   await page.getByRole('button', { name: 'Camí' }).click();
   await expect(portada).toHaveCount(0);
 });
+
+test('Supercrack i ajudes: el camí marca els nivells amb més números i les ajudes del mapa s’expliquen en tocar-les', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 4, fails: 0, level: 18, best: 0, recent: [] }));
+    localStorage.setItem('remigi:remicrack:ajudes', JSON.stringify({ martell: 3, canvi: 1, moviments: 2, noves: 2, cadenes: 2, gift: '2026-12-08' }));
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  // Els nivells 15 i 20 són Supercrack: l'etiqueta i la pastilla diuen els números.
+  await expect(page.getByRole('button', { name: /^Nivell 15, .*Supercrack: fitxes de l’1 al [456]$/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /^Nivell 20, .*Supercrack: fitxes de l’1 al [456]$/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /^Nivell 16, / })).not.toHaveAttribute('data-super', '');
+  await expect(page.locator('.rc-node[data-super] .rc-node-super').first()).toHaveText(/^1–[456]$/);
+  // Al mòbil, les ajudes de la barra de dalt obren el requadre.
+  await page.getByRole('button', { name: /^Intercanvi lliure: en tens/ }).click();
+  const info = page.getByRole('dialog', { name: 'Intercanvi lliure: com funciona' });
+  await expect(info).toBeVisible();
+  await expect(info).toContainText('Canvia dues peces veïnes');
+  await expect(info).toContainText(/en tens \d/i);
+  await info.getByRole('button', { name: 'Entesos' }).click();
+  await expect(info).toBeHidden();
+  // A l'ordinador, els cercles de la columna de l'esquerra.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('complementary', { name: 'Les teves ajudes' }).getByRole('button', { name: /^Cadenes potenciades: en tens/ }).click();
+  const cadenes = page.getByRole('dialog', { name: 'Cadenes potenciades: com funciona' });
+  await expect(cadenes).toContainText('val el doble');
+  // Es tanca tocant fora.
+  await page.mouse.click(20, 780);
+  await expect(cadenes).toBeHidden();
+  // La finestra d'un Supercrack ja superat ho diu.
+  await page.getByRole('button', { name: /^Nivell 15, / }).click();
+  await expect(page.getByText(/Nivell Supercrack/)).toBeVisible();
+  await expect(page.getByText(/· fitxes de l’1 al [456]/)).toBeVisible();
+});
