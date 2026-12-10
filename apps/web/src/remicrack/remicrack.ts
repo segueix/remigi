@@ -1103,6 +1103,11 @@ export interface Spawn {
    * doble (`improveFresh`). Per defecte, sí; el cofre del camí, no.
    */
   rich?: boolean;
+  /**
+   * L'impuls d'un nou intent (`impuls.ts`): quant més valen els passos de la
+   * reacció en cadena (0,1: un 10 % més). La jugada del jugador no canvia.
+   */
+  chainBoost?: number;
 }
 
 /** Les bombetes (i les llufes) del tauler. */
@@ -1560,6 +1565,11 @@ function crownKings(grid: Grid, rng: Rng, mask?: Mask, special: Special = 'comod
   return kings;
 }
 
+/** Els comodins de regal d'un nou intent (`impuls.ts`): `n` fitxes normals a l'atzar passen a ser comodins. */
+export function giftJokers(grid: Grid, rng: Rng, mask: Mask | undefined, n: number): Pos[] {
+  return n > 0 ? crownKings(grid, rng, mask, 'comodi', n) : [];
+}
+
 /** Cau, entra i es desa el pas. */
 function settle(next: Grid, rng: Rng, ctx: Ctx, chain: number): { fallen: Grid; added: Pos[] } {
   const fallen = applyGravity(next, ctx.spawn.mask, ctx.cells);
@@ -1837,7 +1847,7 @@ export function resolve(
     const { fallen, added } = settle(hits.grid, rng, ctx, chain);
     lastAdded = added;
     allAdded.push(...added);
-    const multiplier = stepMultiplier(chain, set.lines.length) * factor;
+    const multiplier = stepMultiplier(chain, set.lines.length) * factor * (chain > 1 ? 1 + (spawn.chainBoost ?? 0) : 1);
     // L'estrella de Nadal (o el tortell de Reis): a més, el valor de cada fitxa que esborra, per `starValue`, tot sumat.
     const starBonus = set.star ? POINTS.starValue * removedValue(current, hits.removed) : 0;
     // Les llufes: cada fitxa penjada, `llufa` punts més; la pala, per cada obstacle; la festa, una vegada.

@@ -10,6 +10,7 @@ import type { CrackSave } from './nuvol';
 import { isFestaId, type FestaId } from './festes';
 import { parseObjective, type Objective } from './objectius';
 import { parseRack, type Rack } from './faristol';
+import { IMPULS_KEY } from './impuls';
 
 export const PROGRESS_KEY = 'remigi:remicrack';
 export const GAME_KEY = 'remigi:remicrack:partida';
@@ -338,6 +339,8 @@ export interface SavedGame {
   objectiveDone?: number;
   /** El faristol (fitxes, si ja s'ha sortit i les baixades que queden). Les partides d'abans del faristol no en tenen. */
   rack?: Rack;
+  /** L'impuls d'un nou intent (`impuls.ts`): quant més valen les cadenes. Les partides d'abans no en tenen. */
+  chainBoost?: number;
 }
 
 /** Les dades de la partida que es mostren al voltant del tauler. */
@@ -463,6 +466,7 @@ export function parseGame(raw: unknown): SavedGame | null {
     ...(g.cells !== undefined ? { cells } : {}),
     ...(typeof g.historyId === 'string' && g.historyId.length <= 40 ? { historyId: g.historyId } : {}),
     ...(parseRack(g.rack, numbers as number) ? { rack: parseRack(g.rack, numbers as number)! } : {}),
+    ...(typeof g.chainBoost === 'number' && g.chainBoost > 0 && g.chainBoost <= 0.5 ? { chainBoost: g.chainBoost } : {}),
     ...(parseObjective(g.objective) ? { objective: parseObjective(g.objective)!, objectiveDone: isCount(g.objectiveDone) ? g.objectiveDone : 0 } : {}),
   };
 }
@@ -545,7 +549,7 @@ export function saveGame(game: SavedGame): void {
 /** Començar de zero: s'esborra tot el que RemiCrack ha desat (nivell, dificultat, rècord, estrelles, dies, ajudes, elements vistos, partida i so). */
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY, IMPULS_KEY]) localStorage.removeItem(key);
   } catch {
     // Res.
   }

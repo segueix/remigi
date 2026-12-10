@@ -21,6 +21,7 @@ import {
   canSwap,
   createRng,
   freeSwap,
+  giftJokers,
   freeSwapTargets,
   hammer,
   isActive,
@@ -93,6 +94,7 @@ import {
   type PrizeId,
   type SavedGame,
 } from '../remicrack/desat';
+import { impulsText, readImpuls, recordAttempt, type Impuls } from '../remicrack/impuls';
 import { RemiCrackMapa } from './RemiCrackMapa';
 import { applyTier, isLight, probeFrames, useLight } from '../remicrack/rendiment';
 import { RemiCrackCofre } from './RemiCrackCofre';
@@ -187,6 +189,8 @@ interface Ray {
 
 interface State {
   phase: Phase;
+  /** L'impuls d'aquest intent (`impuls.ts`): cadenes que valen més i comodins de regal. */
+  impuls?: Impuls;
   /** El nivell que es juga (pot ser un de ja superat, si es repeteix). */
   level: number;
   /** La forma del tauler, el nom i el rang de números. */
@@ -335,6 +339,9 @@ function newGame(progress: Progress, level = progress.level, festaToo = true): S
   const gen = { taulers: generatorStats.boards - before.boards, taulersCurts: generatorStats.boardsShort - before.boardsShort };
   const fails = replay ? 0 : progress.fails;
   const params = levelParams(progress.step, fails, layout.family, level, layout.elements);
+  // L'impuls d'un nou intent sense ★★★: cadenes que valen més i, des del 2n, comodins de regal (abans de comptar l'objectiu).
+  const impuls = (readStars()[level] ?? 0) >= 3 ? null : readImpuls(level, fails >= 3);
+  if (impuls?.jokers) giftJokers(grid, rng, layout.mask, impuls.jokers);
   // L'objectiu del Remigi del nivell: es compta sobre el tauler d'inici (els comodins, els gerros i les rajoles que hi ha).
   const objective = levelObjective({
     level,
@@ -347,6 +354,7 @@ function newGame(progress: Progress, level = progress.level, festaToo = true): S
   });
   return {
     phase: 'ready',
+    ...(impuls ? { impuls } : {}),
     level,
     layout,
     grid,
@@ -403,11 +411,13 @@ function initialState(progress: Progress): State {
   const saved = loadGame();
   if (!saved) return newGame(progress);
   const level = saved.level ?? progress.level;
-  const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, cells: _cells, objective, objectiveDone, rack, ...rest } = saved;
-  const { objective: _new, rack: _newRack, ...fresh } = newGame(progress, level, false);
+  const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, cells: _cells, objective, objectiveDone, rack, chainBoost, ...rest } = saved;
+  const { objective: _new, rack: _newRack, impuls: _impuls, ...fresh } = newGame(progress, level, false);
   return {
     ...fresh,
     ...rest,
+    // L'impuls amb què es va començar la partida (els comodins de regal ja són al tauler desat).
+    ...(chainBoost ? { impuls: { chainBoost, jokers: 0 } } : {}),
     // Una partida desada d'abans dels objectius es continua sense.
     ...(objective ? { objective } : {}),
     objectiveDone: objectiveDone ?? 0,
@@ -647,7 +657,15 @@ function Regles({ target, moves, numbers, objective }: { target: number; moves: 
 
 /** Com entren les peces noves en aquesta partida. */
 function spawnOf(c: State) {
-  return { help: c.help, mask: c.layout.mask, numbers: c.layout.numbers, cells: c.cells, extras: spawnExtras(c.layout.elements), bulbs: dicedAsBulbs(c.layout.elements) };
+  return {
+    help: c.help,
+    mask: c.layout.mask,
+    numbers: c.layout.numbers,
+    cells: c.cells,
+    extras: spawnExtras(c.layout.elements),
+    bulbs: dicedAsBulbs(c.layout.elements),
+    ...(c.impuls ? { chainBoost: c.impuls.chainBoost } : {}),
+  };
 }
 
 /** Com queda la partida després d'una acció, per a l'historial: l'atzar, el tauler, els punts i els moviments. */
@@ -827,6 +845,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       ...(c.historyId ? { historyId: c.historyId } : {}),
       ...(c.objective ? { objective: c.objective, objectiveDone: end?.objectiveDone ?? c.objectiveDone } : {}),
       ...(c.rack ? { rack: c.rack } : {}),
+      ...(c.impuls ? { chainBoost: c.impuls.chainBoost } : {}),
     });
   }, []);
 
@@ -854,6 +873,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       estrelles: starInfo(starThresholds(c.target)),
       ...(c.objective ? { objectiu: { tipus: c.objective.kind, quantitat: c.objective.amount, ...(c.objective.color ? { color: c.objective.color } : {}) } } : {}),
       ...(c.rack ? { faristol: { fitxes: c.rack.tiles.map((t) => ({ color: t.color, valor: t.value })) } } : {}),
+      ...(c.impuls ? { impuls: { cadenes: c.impuls.chainBoost, comodins: c.impuls.jokers } } : {}),
       assistencia: false,
       tauler: {
         grid: packGrid(c.grid),
@@ -913,6 +933,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       if (prize.length) setHelps(gainHelps(prize));
       setWon(prize);
     } else setWon([]);
+    // L'impuls del proper intent: com de lluny ha quedat de ★★★ (amb ★★★, s'oblida).
+    recordAttempt(c.level, won ? starsOf(c) : 0, c.score, starThresholds(c.target)[2]);
     const before = readProgress();
     // La ratxa només compta els nivells nous (repetir-ne un de fet no la toca).
     if (c.level >= before.level) setMarks(recordStreak(won));
@@ -1786,6 +1808,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   hintsLeft: preview.hintsLeft,
                   done: preview.level < progress.level,
                   bestStars: levelStars[preview.level] ?? 0,
+                  impuls: preview.impuls,
                 }}
                 helps={helps}
                 onClose={closePreview}
@@ -2139,6 +2162,11 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   <p className={`rc-ritme rc-ritme-${s.rhythm}`}>
                     {s.rhythm === 'dificil' ? <FlameIcon /> : <LeafIcon />}
                     {s.rhythm === 'dificil' ? 'Nivell difícil' : 'Nivell de descans'}
+                  </p>
+                )}
+                {s.impuls && (
+                  <p className="rc-impuls">
+                    <strong>Impuls per a les ★★★:</strong> {impulsText(s.impuls)}
                   </p>
                 )}
                 {!s.layout.elements.length && <Capitol level={s.level} />}

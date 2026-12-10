@@ -5253,3 +5253,22 @@ Nadal amb la nadala al camí, «festes: el dia de Sant Antoni…»); captures de
 - [2026-12-10] Amb la densitat d'objectes de sempre, les escenes quedaven tapades a la franja del mòbil: les escenes
   en demanen pocs (`props`).
 - [2026-12-10] Al Pirineu, els cims blancs sobre la neu no es veien: contorn i obaga més marcats.
+
+### RemiCrack: la corba del sol sense pestanya i l'impuls per a les ★★★ ✅ Feta (2026-12-10)
+
+- [x] **Corba del sol i la lluna** (`styles.css`, `.rc-sol`): sense fons ni vores, directament sobre el paisatge, amb
+      una ombra suau; queda per sota (`z-index`) dels botons i l'inventari de la capçalera.
+- [x] **Impuls d'un nou intent** (`remicrack/impuls.ts`): sense ★★★, el proper intent del nivell porta cadenes que
+      valen més (+10–30 % segons la distància a ★★★) i, des del 2n, comodins de regal (1–3). Motor: `Spawn.chainBoost`
+      (només els passos de cadena) i `giftJokers`. Pantalla: finestra del nivell, entrada, partida desada
+      (`chainBoost`), historial (`impuls`); `resetAll` l'esborra.
+- [x] Mesurat amb els robots (`gameReport(..., boost)`): cadenes +20 % ≈ +8–12 % de punts, 2 comodins ≈ +7–14 %, tots
+      dos ≈ +20–22 %. Taula a `docs/REMICRACK.md` (Dificultat adaptativa).
+- [x] Proves: `impuls.test.ts` i `remicrack.test.ts` (l'impuls de cadenes només toca els passos de cadena).
+
+**Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`; captures de la corba
+(mòbil, tauleta, ordinador; de dia i de nit) i de la finestra del nivell amb impuls.
+
+**Problemes trobats**
+- [2026-12-10] Amb la pestanya fora i el marge de sempre, al mòbil la corba tocava l'inventari: marge més petit.
+- [2026-12-10] Des del mapa, la finestra del nivell salta la targeta d'entrada: l'impuls es mostra a totes dues.

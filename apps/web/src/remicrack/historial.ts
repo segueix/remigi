@@ -99,6 +99,8 @@ export interface GameRecord {
   objectiu?: { tipus: string; quantitat: number; color?: string };
   /** Les fitxes del faristol en començar (si en té). `baixades`: el límit de baixades del nivell, que hi havia abans. */
   faristol?: { fitxes: { color: string; valor: number }[]; baixades?: number };
+  /** L'impuls d'un nou intent sense ★★★ (`impuls.ts`): cadenes que valen més i comodins de regal. */
+  impuls?: { cadenes: number; comodins: number };
   /** La pista automàtica estava activada en començar. */
   assistencia: boolean;
   /** Es va activar o desactivar a mitja partida. */
