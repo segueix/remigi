@@ -5359,3 +5359,19 @@ captures del camí, del requadre de l'ajuda (mòbil, tauleta, ordinador) i de la
 
 **Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`; captures del peu (mòbil i
 ordinador) i de la finestra del tauler a l'atzar.
+
+### RemiCrack: la tasca mensual, un sistema orgànic que millora a cada execució ✅ Feta (2026-12-10)
+
+- [x] `docs/REMICRACK-MES.md`, secció nova «Un sistema orgànic: cada execució, una mica millor»: millors opcions que el
+      mes passat, mapa amb menys elements però més detall, una app que sembli viva i que vagi millorant, i arreglar el
+      que sigui petit i segur o apuntar-ho.
+- [x] «Registre de millores» al final de la guia (Millorat, Après, Pendent; la més nova a dalt), amb l'entrada de
+      partida del 2026-12-10. Els passos de l'agent programat comencen pel registre i acaben afegint-hi una entrada.
+- [x] La tasca programada del dia 9 diu el mateix: començar fent les tasques pendents del registre, i acabar documentant
+      les millores i els aprenentatges perquè les aprofiti l'execució següent.
+
+- [x] Efectes visuals i sonors: a cada execució, millorar i modernitzar almenys un efecte visual i un de sonor (més
+      polits, més fluids, coherents i lleugers), amb captures d'abans i després i l'entrada al registre. Ho diuen la guia
+      («Un sistema orgànic») i la tasca programada (pas 5); el registre de partida en porta una tasca pendent.
+
+**Criteris d'acceptació**: la guia i la tasca programada ho diuen; el registre té l'entrada de partida.

@@ -48,6 +48,46 @@ peces:
   comencen ha de ser a prop d'on va acabar el mes anterior, i on acaben ha de
   preparar el mes següent i les seves festes.
 
+## Un sistema orgànic: cada execució, una mica millor
+
+Aquesta tasca no és una plantilla que es repeteix: és un sistema **orgànic**
+que ha de **millorar a cada execució**. Cada mes, el RemiCrack ha de quedar
+millor que el mes anterior, i aquesta guia també.
+
+- **Millors opcions.** Abans de fer el que va fer el mes passat, pregunta't si
+  hi ha una manera millor: una mecànica més clara, un element més divertit, una
+  prova més útil, un pas del procés més segur. Si la trobes, fes-la servir i
+  explica-la.
+- **Un mapa millor, amb menys elements però més detall.** Menys objectes
+  repartits i més cura en els que hi ha: siluetes més riques, llum, ombres,
+  textures, petites animacions i detalls que expliquin el conte. Una escena
+  amb tres coses ben dibuixades és millor que una amb vint de genèriques. Si
+  una escena d'un mes anterior es pot millorar sense canviar-ne el sentit,
+  millora-la.
+- **Que l'app sembli viva.** Coses que es mouen, que reaccionen al jugador,
+  a l'hora i a la data: animacions suaus, sorpreses petites, sons, canvis de
+  llum. Sempre lleugeres (mode lleuger, moviment reduït) i sense fer el joc més
+  lent.
+- **Efectes visuals i sonors, cada cop més moderns.** A cada execució, revisa
+  i millora almenys un efecte visual (esclats, raigs, partícules, transicions,
+  rètols, la celebració de les estrelles) i un de sonor (`so.ts`: el timbre,
+  les capes, la reverberació, que els sons d'una mateixa família lliguin i que
+  no cansin a la desena vegada). L'objectiu és que el joc es vagi
+  modernitzant: més polit, més fluid i amb més sensació de qualitat, però
+  coherent amb l'estil del joc. Sempre lleuger: respecta el mode lleuger, el
+  moviment reduït i el volum, i no allarguis les animacions que fan esperar
+  el jugador. Fes captures (i, si cal, un vídeo curt) d'abans i després, i
+  apunta al registre què has canviat.
+- **Que vagi millorant.** Si mentre treballes veus alguna cosa del joc que
+  podria anar millor (un error, una pantalla confusa, una prova fràgil, un pas
+  lent), arregla-la si és petita i segura. Si no, deixa-la apuntada.
+- **Tota millora queda documentada aquí.** Al final de cada execució, afegeix
+  al «Registre de millores» (al final d'aquesta guia) què s'ha millorat, què
+  s'ha après i què queda per a la propera vegada. Si una millora canvia el
+  procés, actualitza també la secció que toqui d'aquesta guia (no només el
+  registre). L'execució següent ha de començar llegint el registre i
+  aprofitant-ne els aprenentatges i les tasques pendents.
+
 ## Llista de comprovació (el que s'ha de crear cada mes)
 
 | # | Què | Quants | On |
@@ -303,12 +343,16 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
    `MONTHLY_ELEMENTS` (elements del mes), `STORY.length` (ha de passar de
    10·k a 10·(k+1)), `STORY_TUNES`, `SEASON_CALENDAR`, `WEATHER_CALENDAR` i
    `FESTES`. No dupliquis el que ja existeixi: completa el que falti.
-3. Fes-ho tot seguint aquesta guia i els «Criteris de disseny». Treballa en
-   català (codi, comentaris, textos, commits i PR).
-4. Proves (`tsc`, `vitest`, `e2e/remicrack.spec.ts`), captures, documentació
+3. Llegeix el «Registre de millores» (al final): fes primer les tasques
+   pendents que hi hagi i aplica'n els aprenentatges.
+4. Fes-ho tot seguint aquesta guia, «Un sistema orgànic» i els «Criteris de
+   disseny». Treballa en català (codi, comentaris, textos, commits i PR).
+5. Proves (`tsc`, `vitest`, `e2e/remicrack.spec.ts`), captures, documentació
    (`docs/REMICRACK.md`, `AGENT.md` i aquesta guia), commit i push a una
    branca nova.
-5. PR i fusió (secció següent), i la publicació a `eltauler.cat`. Si alguna
+6. Afegeix una entrada al «Registre de millores»: què has millorat respecte del
+   mes anterior, què has après i què queda pendent per a la propera execució.
+7. PR i fusió (secció següent), i la publicació a `eltauler.cat`. Si alguna
    prova falla i no la pots arreglar, no fusionis: deixa el PR obert amb
    l'explicació del que falla.
 
@@ -350,3 +394,27 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
   (`pirineu`, `volca`, `mar`, `delta`) i sis decoracions noves (`trineus`,
   `patins`, `lava`, `fars`, `flamencs`, `carnaval`).
 - Melodies: 20 a mà (capítols 1–20).
+
+## Registre de millores
+
+Cada execució hi afegeix una entrada (la més nova, a dalt) amb tres apartats:
+**Millorat** (què és millor que abans), **Après** (què ha funcionat, què no, i
+per què) i **Pendent** (què ha de fer o provar la propera execució). Les tasques
+pendents d'una entrada es fan a l'execució següent, i allà es marquen [x].
+
+### 2026-12-10 · Punt de partida (abans de la primera execució programada)
+
+- **Millorat**: escenes fetes a mà per als capítols 11–20; nivells Supercrack
+  (un de cada cinc, fitxes fins al 6 segons la mida); taulers a l'atzar amb els
+  dos daus quan s'acaben els nivells; ajudes del mapa que s'expliquen en
+  tocar-les.
+- **Après**: les escenes a l'atzar es noten repetides; les fetes a mà, amb una
+  idea central a la franja del mòbil, es llegeixen molt millor. Els Supercrack
+  i els taulers a l'atzar són automàtics: no cal planificar-los cada mes.
+- **Pendent**:
+  - [ ] Revisar les escenes dels capítols 11–20 amb criteri de «menys
+        elements, més detall» i millorar-ne la que quedi més plena.
+  - [ ] Buscar una animació petita per capítol (aigua, fum, fulles, estels)
+        que faci el mapa més viu sense afectar el mode lleuger.
+  - [ ] Modernitzar un efecte visual i un de sonor (per exemple, l'esclat
+        d'una línia i el so de la cadena), amb captures d'abans i després.
