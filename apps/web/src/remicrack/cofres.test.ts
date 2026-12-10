@@ -141,6 +141,6 @@ describe('cofres oberts i ajudes desades', () => {
     expect(readHelps().noves).toBe(START_HELPS);
     localStorage.setItem('remigi:remicrack:ajudes', JSON.stringify({ martell: 1, canvi: 0, moviments: 4 }));
     // Les pistes guardades comencen a zero.
-    expect(readHelps()).toEqual({ martell: 1, canvi: 0, moviments: 4, noves: START_HELPS, pista: 0 });
+    expect(readHelps()).toEqual({ martell: 1, canvi: 0, moviments: 4, noves: START_HELPS, cadenes: START_HELPS, pista: 0 });
   });
 });

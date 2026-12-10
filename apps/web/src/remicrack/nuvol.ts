@@ -6,7 +6,7 @@
  * la pujada són a `cloud/remicrackSync.ts`.
  */
 import type { Progress } from './dificultat';
-import { HELP_IDS, LEVELS_PER_DAY, MAX_HELPS, PRIZE_IDS, daysBetween, type Helps, type Marks } from './desat';
+import { HELP_IDS, LEVELS_PER_DAY, MAX_HELPS, PRIZE_IDS, START_HELPS, daysBetween, type Helps, type Marks } from './desat';
 
 export interface CrackSave {
   progress: Progress;
@@ -40,7 +40,8 @@ export function parseCrackSave(raw: unknown): CrackSave | null {
   const h = d.helps as Record<string, unknown> | undefined;
   if (!p || typeof p !== 'object' || !h || typeof h !== 'object') return null;
   if (!int(p.level, 1) || typeof p.step !== 'number' || !Number.isFinite(p.step) || !int(p.fails, 0) || !int(p.best, 0)) return null;
-  if (!HELP_IDS.every((id) => int(h[id], 0, MAX_HELPS))) return null;
+  // «Cadenes potenciades» és més nova: els desats d'abans no en tenen.
+  if (!HELP_IDS.every((id) => id === 'cadenes' || int(h[id], 0, MAX_HELPS))) return null;
   if (!int(d.open, 1) || !isDay(d.day) || !int(d.changed, 0) || !int(d.reset, 0)) return null;
   const stars: Record<number, number> = {};
   if (d.stars && typeof d.stars === 'object')
@@ -54,6 +55,7 @@ export function parseCrackSave(raw: unknown): CrackSave | null {
     canvi: h.canvi as number,
     moviments: h.moviments as number,
     noves: h.noves as number,
+    cadenes: int(h.cadenes, 0, MAX_HELPS) ? h.cadenes : START_HELPS,
     // Els desats d'abans de les pistes guardades no en tenen.
     pista: int(h.pista, 0, MAX_HELPS) ? h.pista : 0,
   };

@@ -677,6 +677,31 @@ test('presentació: al gener, la llufa dels Innocents i el tortell de Reis subst
   await expect(page.getByRole('button', { name: 'Música', exact: true })).toHaveAttribute('title', /^Música: la melodia de «/);
 });
 
+test('ajudes: «Cadenes potenciades» queda activa 4 jugades, es desa amb la partida i el 1r intent nou sense ★★★ en regala una', async ({ page }) => {
+  await page.goto('./');
+  // El nivell 1 ja s'ha jugat un cop sense ★★★: el proper intent porta una «Cadenes potenciades» de regal.
+  await page.evaluate(() => localStorage.setItem('remigi:remicrack:impuls', JSON.stringify({ 1: { tries: 1, best: 0.7, at: 1 } })));
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await page.getByRole('button', { name: /^Juga el nivell \d+$/ }).click();
+  await expect(page.locator('.rcn-impuls')).toContainText('Cadenes potenciades de regal');
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  // 2 de sortida + 1 de regal.
+  const cadenes = page.locator('.rc-ajudes [data-ajuda="cadenes"]');
+  await expect(cadenes).toHaveAttribute('aria-label', 'Cadenes potenciades (en queden 3)');
+  await cadenes.click();
+  await expect(cadenes).toHaveAttribute('aria-label', 'Cadenes potenciades: activa, queden 4 jugades');
+  await expect(cadenes).toHaveAttribute('aria-pressed', 'true');
+  await expect(cadenes).toContainText('×2 · 4');
+  // Mentre és activa, no se'n gasta una altra.
+  await cadenes.click();
+  await expect(cadenes).toHaveAttribute('aria-label', 'Cadenes potenciades: activa, queden 4 jugades');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:ajudes') ?? '{}').cadenes)).toBe(2);
+  // Es desa amb la partida: en reprendre-la, continua activa.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:partida') ?? '{}').chainCharge)).toBe(4);
+  // El regal no torna en tornar a començar el mateix intent.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:impuls') ?? '{}')['1'].gifted)).toBe(true);
+});
+
 test('ajudes: +3 moviments, el martell i l’intercanvi lliure no gasten moviments', async ({ page }) => {
   await page.goto('./');
   await obre(page);

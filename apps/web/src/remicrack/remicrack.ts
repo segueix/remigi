@@ -1103,10 +1103,7 @@ export interface Spawn {
    * doble (`improveFresh`). Per defecte, sí; el cofre del camí, no.
    */
   rich?: boolean;
-  /**
-   * L'impuls d'un nou intent (`impuls.ts`): quant més valen els passos de la
-   * reacció en cadena (0,1: un 10 % més). La jugada del jugador no canvia.
-   */
+  /** «Cadenes potenciades» (`CHAIN_HELP_BOOST`): quant més valen els passos de la reacció en cadena (1: el doble). La jugada del jugador no canvia. */
   chainBoost?: number;
 }
 

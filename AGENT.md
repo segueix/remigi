@@ -5282,3 +5282,19 @@ Nadal amb la nadala al camí, «festes: el dia de Sant Antoni…»); captures de
       franja buida gran a sota.
 
 **Criteris d'acceptació**: `e2e/tretigis.spec.ts`; captures a l'iPad (vertical i horitzontal) i l'iPad Pro 11.
+
+### RemiCrack: l'ajuda «Cadenes potenciades» (i el regal del 1r intent sense ★★★) ✅ Feta (2026-12-10)
+
+- [x] **Ajuda nova** `cadenes` (`HELP_IDS`, `desat.ts`): durant 4 jugades (`CHAIN_HELP_MOVES`) els passos de cadena valen
+      el doble (`CHAIN_HELP_BOOST` → `Spawn.chainBoost`). Botó taronja a la barra (ara sis en una fila), «×2 · N» mentre és
+      activa, partida desada (`chainCharge`), historial (`tipus: 'cadenes'`), regles, finestra del nivell, inventari del
+      mapa, premis i cofres. Al compte, els desats d'abans en tenen les 2 de sortida.
+- [x] **Impuls**: el 1r intent nou sense ★★★ ja no fa valer més les cadenes de manera automàtica: regala una
+      «Cadenes potenciades» (un sol cop per nivell, en començar la partida: `takeChainGift`). Des del 2n, els comodins.
+- [x] Mesurat amb els robots (`gameReport(..., { chainBoost: 1, boostMoves: 4 })`): +12 % (atzar) / +7 % (hàbil) amb el
+      moment a l'atzar. Taula a `docs/REMICRACK.md`.
+- [x] Proves: `impuls.test.ts`, `remicrack.test.ts` (×2 només als passos de cadena), `nuvol.test.ts` (desat d'abans),
+      `premis.test.ts`, `cofres.test.ts`.
+
+**Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`; captures de la barra a
+360, 390, 820 i 1280 px, de la finestra del nivell i de l'ajuda activa.

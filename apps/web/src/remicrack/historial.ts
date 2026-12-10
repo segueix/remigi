@@ -44,7 +44,7 @@ export interface Available {
 export interface ActionRecord {
   /** Ordre dins de la partida (0, 1, 2…). */
   n: number;
-  tipus: 'jugada' | 'invalida' | 'martell' | 'canvi' | 'noves' | 'moviments' | 'pista' | 'pista-auto' | 'faristol';
+  tipus: 'jugada' | 'invalida' | 'martell' | 'canvi' | 'noves' | 'moviments' | 'cadenes' | 'pista' | 'pista-auto' | 'faristol';
   a?: Cell2;
   b?: Cell2;
   /** Temps actiu de decisió des de la jugada anterior (ms): sense animacions, menús, explicacions ni l'app en segon pla. */
@@ -99,7 +99,7 @@ export interface GameRecord {
   objectiu?: { tipus: string; quantitat: number; color?: string };
   /** Les fitxes del faristol en començar (si en té). `baixades`: el límit de baixades del nivell, que hi havia abans. */
   faristol?: { fitxes: { color: string; valor: number }[]; baixades?: number };
-  /** L'impuls d'un nou intent sense ★★★ (`impuls.ts`): cadenes que valen més i comodins de regal. */
+  /** L'impuls d'un nou intent sense ★★★ (`impuls.ts`): «Cadenes potenciades» de regal (0 o 1) i comodins de regal. */
   impuls?: { cadenes: number; comodins: number };
   /** La pista automàtica estava activada en començar. */
   assistencia: boolean;

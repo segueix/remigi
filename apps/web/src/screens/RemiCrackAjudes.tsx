@@ -1,5 +1,5 @@
 import { HintIcon } from '../components/icons';
-import { EXTRA_MOVES, type PrizeId } from '../remicrack/desat';
+import { CHAIN_HELP_MOVES, EXTRA_MOVES, type PrizeId } from '../remicrack/desat';
 
 /** Identitat compartida entre el tauler, el mapa, el regal i les regles.
  * La clau històrica martell es conserva per no perdre cap ajuda desada.
@@ -9,6 +9,7 @@ export const HELP_INFO = {
   canvi: { name: 'Intercanvi lliure', short: 'Intercanvi', text: 'Toca una peça i després una de les marcades en blanc: es canvien encara que no combinin' },
   moviments: { name: `+${EXTRA_MOVES} moviments`, short: 'Moviments', text: '' },
   noves: { name: 'Fitxes noves', short: 'Noves', text: '' },
+  cadenes: { name: 'Cadenes potenciades', short: 'Cadenes', text: `Les cadenes de les ${CHAIN_HELP_MOVES} jugades següents valen el doble` },
   pista: { name: 'Pista', short: 'Pista', text: '' },
 } satisfies Record<PrizeId, { name: string; short: string; text: string }>;
 
@@ -31,6 +32,14 @@ export function RemiCrackHelpIcon({ id }: { id: PrizeId }) {
           <text x="8" y="17" textAnchor="middle" fill="#b91c1c" fontSize="11" fontWeight="900">3</text>
           <text x="24" y="21" textAnchor="middle" fill="#1d4ed8" fontSize="11" fontWeight="900">4</text>
           <path d="M16 4h11l-3-3m-8 27H5l3 3" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : id === 'cadenes' ? (
+        <>
+          {/* Cadenes potenciades: dues baules d'or i un ×2 que brilla. */}
+          <rect x="2" y="9" width="15" height="9" rx="4.5" fill="none" stroke="#f59e0b" strokeWidth="3" transform="rotate(-20 9.5 13.5)" />
+          <rect x="10" y="13" width="15" height="9" rx="4.5" fill="none" stroke="#fde68a" strokeWidth="3" transform="rotate(-20 17.5 17.5)" />
+          <circle cx="24" cy="23" r="7" fill="#7c2d12" stroke="#fff5df" strokeWidth="1.5" />
+          <text x="24" y="26.5" textAnchor="middle" fill="#fff" fontSize="9" fontWeight="900">×2</text>
         </>
       ) : id === 'noves' ? (
         <>

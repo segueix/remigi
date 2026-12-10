@@ -61,6 +61,8 @@ import { ObjectiveBar, ObjectiveCard } from './RemiCrackObjectiu';
 import { dealRack, hasRack, placeFromRack, placementOk, rackPlacement, rackTargets, toRack, type Placement, type Rack } from '../remicrack/faristol';
 import { Faristol } from './RemiCrackFaristol';
 import {
+  CHAIN_HELP_BOOST,
+  CHAIN_HELP_MOVES,
   EXTRA_MOVES,
   HELP_IDS,
   NO_STATS,
@@ -94,7 +96,7 @@ import {
   type PrizeId,
   type SavedGame,
 } from '../remicrack/desat';
-import { impulsText, readImpuls, recordAttempt, type Impuls } from '../remicrack/impuls';
+import { impulsText, readImpuls, recordAttempt, takeChainGift, type Impuls } from '../remicrack/impuls';
 import { RemiCrackMapa } from './RemiCrackMapa';
 import { applyTier, isLight, probeFrames, useLight } from '../remicrack/rendiment';
 import { RemiCrackCofre } from './RemiCrackCofre';
@@ -189,8 +191,10 @@ interface Ray {
 
 interface State {
   phase: Phase;
-  /** L'impuls d'aquest intent (`impuls.ts`): cadenes que valen més i comodins de regal. */
+  /** L'impuls d'aquest intent (`impuls.ts`): una «Cadenes potenciades» de regal o comodins de regal. */
   impuls?: Impuls;
+  /** Jugades que queden amb «Cadenes potenciades» (les cadenes valen el doble); 0 si no n'hi ha cap d'activa. */
+  chainCharge: number;
   /** El nivell que es juga (pot ser un de ja superat, si es repeteix). */
   level: number;
   /** La forma del tauler, el nom i el rang de números. */
@@ -339,7 +343,7 @@ function newGame(progress: Progress, level = progress.level, festaToo = true): S
   const gen = { taulers: generatorStats.boards - before.boards, taulersCurts: generatorStats.boardsShort - before.boardsShort };
   const fails = replay ? 0 : progress.fails;
   const params = levelParams(progress.step, fails, layout.family, level, layout.elements);
-  // L'impuls d'un nou intent sense ★★★: cadenes que valen més i, des del 2n, comodins de regal (abans de comptar l'objectiu).
+  // L'impuls d'un nou intent sense ★★★: una «Cadenes potenciades» de regal i, des del 2n, comodins (abans de comptar l'objectiu).
   const impuls = (readStars()[level] ?? 0) >= 3 ? null : readImpuls(level, fails >= 3);
   if (impuls?.jokers) giftJokers(grid, rng, layout.mask, impuls.jokers);
   // L'objectiu del Remigi del nivell: es compta sobre el tauler d'inici (els comodins, els gerros i les rajoles que hi ha).
@@ -355,6 +359,7 @@ function newGame(progress: Progress, level = progress.level, festaToo = true): S
   return {
     phase: 'ready',
     ...(impuls ? { impuls } : {}),
+    chainCharge: 0,
     level,
     layout,
     grid,
@@ -411,13 +416,13 @@ function initialState(progress: Progress): State {
   const saved = loadGame();
   if (!saved) return newGame(progress);
   const level = saved.level ?? progress.level;
-  const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, cells: _cells, objective, objectiveDone, rack, chainBoost, ...rest } = saved;
+  const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, cells: _cells, objective, objectiveDone, rack, chainCharge, ...rest } = saved;
   const { objective: _new, rack: _newRack, impuls: _impuls, ...fresh } = newGame(progress, level, false);
   return {
     ...fresh,
     ...rest,
-    // L'impuls amb què es va començar la partida (els comodins de regal ja són al tauler desat).
-    ...(chainBoost ? { impuls: { chainBoost, jokers: 0 } } : {}),
+    // Les jugades que quedaven amb «Cadenes potenciades» (els comodins de regal ja són al tauler desat).
+    chainCharge: chainCharge ?? 0,
     // Una partida desada d'abans dels objectius es continua sense.
     ...(objective ? { objective } : {}),
     objectiveDone: objectiveDone ?? 0,
@@ -664,7 +669,7 @@ function spawnOf(c: State) {
     cells: c.cells,
     extras: spawnExtras(c.layout.elements),
     bulbs: dicedAsBulbs(c.layout.elements),
-    ...(c.impuls ? { chainBoost: c.impuls.chainBoost } : {}),
+    ...(c.chainCharge > 0 ? { chainBoost: CHAIN_HELP_BOOST } : {}),
   };
 }
 
@@ -845,7 +850,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       ...(c.historyId ? { historyId: c.historyId } : {}),
       ...(c.objective ? { objective: c.objective, objectiveDone: end?.objectiveDone ?? c.objectiveDone } : {}),
       ...(c.rack ? { rack: c.rack } : {}),
-      ...(c.impuls ? { chainBoost: c.impuls.chainBoost } : {}),
+      ...(c.chainCharge > 0 ? { chainCharge: c.chainCharge } : {}),
     });
   }, []);
 
@@ -873,7 +878,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       estrelles: starInfo(starThresholds(c.target)),
       ...(c.objective ? { objectiu: { tipus: c.objective.kind, quantitat: c.objective.amount, ...(c.objective.color ? { color: c.objective.color } : {}) } } : {}),
       ...(c.rack ? { faristol: { fitxes: c.rack.tiles.map((t) => ({ color: t.color, valor: t.value })) } } : {}),
-      ...(c.impuls ? { impuls: { cadenes: c.impuls.chainBoost, comodins: c.impuls.jokers } } : {}),
+      ...(c.impuls ? { impuls: { cadenes: c.impuls.chains, comodins: c.impuls.jokers } } : {}),
       assistencia: false,
       tauler: {
         grid: packGrid(c.grid),
@@ -1186,6 +1191,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       const disponibles = available(c);
       const result = playMove(c.grid, a, b, c.rng, spawnOf(c));
       c.movesLeft -= 1;
+      if (c.chainCharge > 0) c.chainCharge -= 1;
       c.rackPick = null;
       recordAction(c.historyId ?? null, {
         tipus: 'jugada',
@@ -1287,13 +1293,22 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     c.phase = 'playing';
     c.activeMs = 0;
     if (c.rack) setRackGames(countRackGame());
+    // El 1r intent nou sense ★★★: una «Cadenes potenciades» de regal (un sol cop per nivell).
+    if (c.impuls?.chains && takeChainGift(c.level)) {
+      setHelps(gainHelps(['cadenes']));
+      c.banner = 'Regal: Cadenes potenciades';
+      later(() => {
+        if (c.banner === 'Regal: Cadenes potenciades') c.banner = null;
+        render();
+      }, 1800);
+    }
     startHistory(c);
     sfx.start();
     if (c.layout.intro) sfxMore.novetat();
     else if (c.layout.slot === 0 && c.layout.level > 1) sfxMore.tema();
     persist();
     render();
-  }, [render, persist, startHistory]);
+  }, [render, persist, startHistory, later]);
 
   const resume = useCallback(() => {
     const c = state.current;
@@ -1368,6 +1383,26 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     }
     if (helps[id] <= 0) {
       sfx.refuse();
+      return;
+    }
+    if (id === 'cadenes') {
+      // Ja n'hi ha una d'activa: no se'n gasta una altra.
+      if (c.chainCharge > 0) {
+        sfx.refuse();
+        return;
+      }
+      setHelps(spendHelp(id));
+      c.chainCharge = CHAIN_HELP_MOVES;
+      recordAction(c.historyId ?? null, { tipus: 'cadenes', ...decision(c) });
+      const text = `Cadenes ×2 · ${CHAIN_HELP_MOVES} jugades`;
+      c.banner = text;
+      sfxMore.ajuda();
+      persist();
+      render();
+      later(() => {
+        if (c.banner === text) c.banner = null;
+        render();
+      }, 1400);
       return;
     }
     if (id === 'moviments') {
@@ -1529,6 +1564,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       opened: true,
     };
     c.movesLeft -= 1;
+    if (c.chainCharge > 0) c.chainCharge -= 1;
     recordAction(c.historyId ?? null, {
       tipus: 'faristol',
       a: cell2(pos),
@@ -2339,6 +2375,14 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                     </span>
                   </li>
                   <li>
+                    <RemiCrackHelpIcon id="cadenes" />
+                    <span>
+                      <strong>Cadenes potenciades</strong>: a les {CHAIN_HELP_MOVES} jugades següents, cada pas de la reacció en cadena
+                      val el doble (la jugada que fas, no). Fes-la servir quan el tauler estigui a punt per encadenar. Si acabes un
+                      nivell sense ★★★, el primer intent nou te’n regala una.
+                    </span>
+                  </li>
+                  <li>
                     <RemiCrackHelpIcon id="pista" />
                     <span>
                       <strong>Pista</strong> marca una jugada que fa punts. Cada nivell en porta algunes (menys com més difícil); quan
@@ -2461,15 +2505,19 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             <button
               key={id}
               type="button"
-              className={s.tool === id ? 'rc-ajuda-boto activa' : 'rc-ajuda-boto'}
+              className={s.tool === id || (id === 'cadenes' && s.chainCharge > 0) ? 'rc-ajuda-boto activa' : 'rc-ajuda-boto'}
               data-ajuda={id}
-              aria-label={`${HELP_INFO[id].name} (${helps[id] === 1 ? 'en queda 1' : `en queden ${helps[id]}`})`}
-              aria-pressed={id === 'moviments' || id === 'noves' ? undefined : s.tool === id}
-              disabled={s.phase !== 'playing' || (helps[id] <= 0 && s.tool !== id)}
+              aria-label={
+                id === 'cadenes' && s.chainCharge > 0
+                  ? `${HELP_INFO[id].name}: activa, ${s.chainCharge === 1 ? 'queda 1 jugada' : `queden ${s.chainCharge} jugades`}`
+                  : `${HELP_INFO[id].name} (${helps[id] === 1 ? 'en queda 1' : `en queden ${helps[id]}`})`
+              }
+              aria-pressed={id === 'moviments' || id === 'noves' ? undefined : id === 'cadenes' ? s.chainCharge > 0 : s.tool === id}
+              disabled={s.phase !== 'playing' || (helps[id] <= 0 && s.tool !== id && !(id === 'cadenes' && s.chainCharge > 0))}
               onClick={() => pickHelp(id)}
             >
               <span className="rc-ajuda-emblema"><RemiCrackHelpIcon id={id} /></span>
-              <span className="rc-ajuda-nom">{HELP_INFO[id].short}</span>
+              <span className="rc-ajuda-nom">{id === 'cadenes' && s.chainCharge > 0 ? `×2 · ${s.chainCharge}` : HELP_INFO[id].short}</span>
               <span className="rc-ajuda-quantes">{helps[id]}</span>
             </button>
           ))}

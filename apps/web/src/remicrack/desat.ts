@@ -92,9 +92,9 @@ export function openLevels(level: number, now: Date): number {
 
 /* ---------- Ajudes ---------- */
 
-/** Les ajudes: fitxa fora, intercanvi lliure, +3 moviments i fitxes noves (dels cofres del camí). */
-export type HelpId = 'martell' | 'canvi' | 'moviments' | 'noves';
-export const HELP_IDS: readonly HelpId[] = ['martell', 'canvi', 'moviments', 'noves'];
+/** Les ajudes: fitxa fora, intercanvi lliure, +3 moviments, fitxes noves i cadenes potenciades (dels cofres del camí). */
+export type HelpId = 'martell' | 'canvi' | 'moviments' | 'noves' | 'cadenes';
+export const HELP_IDS: readonly HelpId[] = ['martell', 'canvi', 'moviments', 'noves', 'cadenes'];
 /**
  * El que es pot guanyar (als nivells superats i als cofres): les quatre ajudes
  * i pistes. Les pistes guardades es gasten quan s'acaben les del nivell.
@@ -106,13 +106,20 @@ export type Helps = Record<PrizeId, number>;
 export const START_HELPS = 2;
 export const MAX_HELPS = 9;
 export const EXTRA_MOVES = 3;
+/**
+ * «Cadenes potenciades»: durant les jugades següents (`CHAIN_HELP_MOVES`), cada pas de la reacció en cadena val el
+ * doble (`CHAIN_HELP_BOOST`: +100 %; la jugada del jugador, no). Mesurat amb els robots: ×2 durant 4 jugades, fet
+ * servir en un moment qualsevol, puja els punts d'un nivell un 7–12 %; ben triat, més.
+ */
+export const CHAIN_HELP_MOVES = 4;
+export const CHAIN_HELP_BOOST = 1;
 
 export function readHelps(): Helps & { gift?: string } {
   const raw = readJson(HELPS_KEY) as Record<string, unknown> | null;
   const n = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(MAX_HELPS, v as number) : START_HELPS);
   // Les pistes guardades comencen a zero (cada nivell ja en porta de seves).
   const pista = Number.isInteger(raw?.pista) && (raw!.pista as number) >= 0 ? Math.min(MAX_HELPS, raw!.pista as number) : 0;
-  const out: Helps & { gift?: string } = { martell: n(raw?.martell), canvi: n(raw?.canvi), moviments: n(raw?.moviments), noves: n(raw?.noves), pista };
+  const out: Helps & { gift?: string } = { martell: n(raw?.martell), canvi: n(raw?.canvi), moviments: n(raw?.moviments), noves: n(raw?.noves), cadenes: n(raw?.cadenes), pista };
   if (typeof raw?.gift === 'string') out.gift = raw.gift;
   return out;
 }
@@ -339,8 +346,8 @@ export interface SavedGame {
   objectiveDone?: number;
   /** El faristol (fitxes, si ja s'ha sortit i les baixades que queden). Les partides d'abans del faristol no en tenen. */
   rack?: Rack;
-  /** L'impuls d'un nou intent (`impuls.ts`): quant més valen les cadenes. Les partides d'abans no en tenen. */
-  chainBoost?: number;
+  /** Jugades que queden amb «Cadenes potenciades» (0 o res: cap). */
+  chainCharge?: number;
 }
 
 /** Les dades de la partida que es mostren al voltant del tauler. */
@@ -466,7 +473,7 @@ export function parseGame(raw: unknown): SavedGame | null {
     ...(g.cells !== undefined ? { cells } : {}),
     ...(typeof g.historyId === 'string' && g.historyId.length <= 40 ? { historyId: g.historyId } : {}),
     ...(parseRack(g.rack, numbers as number) ? { rack: parseRack(g.rack, numbers as number)! } : {}),
-    ...(typeof g.chainBoost === 'number' && g.chainBoost > 0 && g.chainBoost <= 0.5 ? { chainBoost: g.chainBoost } : {}),
+    ...(Number.isInteger(g.chainCharge) && (g.chainCharge as number) > 0 && (g.chainCharge as number) <= CHAIN_HELP_MOVES ? { chainCharge: g.chainCharge as number } : {}),
     ...(parseObjective(g.objective) ? { objective: parseObjective(g.objective)!, objectiveDone: isCount(g.objectiveDone) ? g.objectiveDone : 0 } : {}),
   };
 }

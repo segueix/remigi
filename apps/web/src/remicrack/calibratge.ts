@@ -135,6 +135,8 @@ export interface GameReport {
 /** L'impuls d'un nou intent (`impuls.ts`): cadenes que valen més i comodins de regal al tauler d'inici. */
 export interface Boost {
   chainBoost?: number;
+  /** Només les primeres jugades porten `chainBoost` (com l'ajuda «Cadenes potenciades»); sense, totes. */
+  boostMoves?: number;
   jokers?: number;
 }
 
@@ -151,6 +153,7 @@ export function gameReport(shape: Shape, player: Player, target: number, help: n
     const extras = shape.elements ? spawnExtras(shape.elements) : undefined;
     let score = 0;
     let left = moves;
+    let played = 0;
     while (left > 0) {
       left--;
       const move = chooseMove(grid, player, pick, shape.mask, cells);
@@ -158,11 +161,12 @@ export function gameReport(shape: Shape, player: Player, target: number, help: n
         blocked++;
         break;
       }
-      const r = playMove(grid, move[0], move[1], rng, { help, mask: shape.mask, numbers: shape.numbers, cells, extras, bulbs: dicedAsBulbs(shape.elements ?? []), chainBoost: boost.chainBoost });
+      const r = playMove(grid, move[0], move[1], rng, { help, mask: shape.mask, numbers: shape.numbers, cells, extras, bulbs: dicedAsBulbs(shape.elements ?? []), chainBoost: boost.boostMoves === undefined || played < boost.boostMoves ? boost.chainBoost : 0 });
       grid = r.grid;
       cells = r.cells ?? cells;
       score += r.points;
       left += r.moves;
+      played++;
     }
     scores.push(score);
     if (score >= target) wins++;

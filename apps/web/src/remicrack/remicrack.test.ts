@@ -144,19 +144,19 @@ describe('cadenes', () => {
   });
 });
 
-describe('impuls de les cadenes', () => {
+describe('cadenes potenciades', () => {
   it('chainBoost fa valer més els passos de cadena, i la jugada del jugador no canvia', () => {
     let found = 0;
     for (let seed = 1; seed < 60 && found < 5; seed++) {
       const g = createBoard(createRng(seed));
       const [a, b] = scoringMoves(g)[0]!;
       const plain = playMove(g, a, b, createRng(seed * 13), { help: 0.3 });
-      const boosted = playMove(g, a, b, createRng(seed * 13), { help: 0.3, chainBoost: 0.2 });
+      const boosted = playMove(g, a, b, createRng(seed * 13), { help: 0.3, chainBoost: 1 });
       expect(boosted.steps.length).toBe(plain.steps.length);
       plain.steps.forEach((step, i) => {
         const other = boosted.steps[i]!;
         if (step.chain > 1) {
-          expect(other.multiplier).toBeCloseTo(step.multiplier * 1.2, 6);
+          expect(other.multiplier).toBeCloseTo(step.multiplier * 2, 6);
           found++;
         } else expect(other.multiplier).toBe(step.multiplier);
       });

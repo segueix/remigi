@@ -418,38 +418,39 @@ al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
 - Repetir un nivell ja superat no canvia res, només el rècord.
 - **Impuls per a les ★★★** (`remicrack/impuls.ts`, desembre del 2026): un
   nivell acabat sense ★★★ (perdut, o guanyat amb ★ o ★★) dona un impuls al
-  proper intent d'aquell nivell, mesurat per la distància a ★★★ (el millor
-  intent, en fracció dels punts de ★★★):
-  - **1r intent nou**: les cadenes valen més (`Spawn.chainBoost`: només els
-    passos de la reacció en cadena, no la jugada del jugador), el doble de la
-    distància, entre +10 % i +30 %.
-  - **Des del 2n**: a més, comodins de regal al tauler d'inici
-    (`giftJokers`): 1 si s'hi ha quedat a prop (menys del 10 %), 2 a mitja
-    distància, 3 si queda lluny, i un més per cada intent de més, fins a 3
-    (2 si l'objectiu ja és un 20 % més baix pels intents fallats).
+  proper intent d'aquell nivell:
+  - **1r intent nou**: una **Cadenes potenciades** de regal (l'ajuda de la
+    barra, «Regal: Cadenes potenciades» en començar), que el jugador fa
+    servir quan vol. Només un cop per nivell (`gifted`), i només quan es
+    torna a jugar de debò (en començar la partida, `takeChainGift`).
+  - **Des del 2n**: comodins de regal al tauler d'inici (`giftJokers`),
+    segons la distància a ★★★ (el millor intent, en fracció dels punts de
+    ★★★): 1 si s'hi ha quedat a prop (menys del 10 %), 2 a mitja distància,
+    3 si queda lluny, i un més per cada intent de més, fins a 3 (2 si
+    l'objectiu ja és un 20 % més baix pels intents fallats).
   - Es veu a la finestra del nivell i a l'entrada («Impuls per a les ★★★:
-    cadenes +20 % · 2 comodins de regal»), es desa amb la partida i a
-    l'historial (`impuls`). S'oblida amb ★★★; es recorden els 12 darrers
-    nivells provats (`remigi:remicrack:impuls`).
+    Cadenes potenciades de regal» o «2 comodins de regal») i a l'historial
+    (`impuls`). S'oblida amb ★★★; es recorden els 12 darrers nivells provats
+    (`remigi:remicrack:impuls`).
+  - Abans (primera versió, el mateix dia) el 1r intent nou feia valer les
+    cadenes un 10–30 % més tot el nivell, de manera automàtica: el jugador
+    gairebé no ho notava. Ara és una ajuda que decideix ell.
   - Mesurat amb els robots (`gameReport(..., boost)`, 3 formes, 24 partides
     per variant; augment de la mitjana de punts, atzar / hàbil):
 
     | Impuls | Atzar | Hàbil |
     |---|---|---|
-    | cadenes +10 % | +6 % | +4 % |
-    | cadenes +20 % | +12 % | +8 % |
-    | cadenes +30 % | +18 % | +11 % |
-    | 1 comodí | ±0 % | +11 % |
+    | cadenes ×2 durant 3 jugades | +10 % | +6 % |
+    | cadenes ×2 durant 4 jugades | +12 % | +7 % |
+    | cadenes ×2 durant 5 jugades | +15 % | +9 % |
     | 2 comodins | +7 % | +14 % |
     | 3 comodins | +16 % | +18 % |
-    | cadenes +20 % i 2 comodins | +20 % | +22 % |
+    | cadenes ×2 durant 4 jugades i 2 comodins | +24 % | +24 % |
 
-    Per què en dos passos: les cadenes premien el que ja fa el jugador i no
-    canvien el tauler (un empenta suau, proporcional a la distància); els
-    comodins canvien el tauler i ajuden més qui els sap fer servir, i arriben
-    quan un intent amb cadenes no ha estat prou. Cap impuls sol tanca els
-    37,5 % que van de ★ a ★★★: les ★★★ s'han de guanyar, però cada intent
-    queda més a prop.
+    El moment de les jugades potenciades és a l'atzar: una persona que la fa
+    servir quan el tauler està a punt d'encadenar en treu més. Cap impuls sol
+    tanca els 37,5 % que van de ★ a ★★★: les ★★★ s'han de guanyar, però cada
+    intent queda més a prop.
 
 ### Calibratge de les formes de 9×9 (generador v1, històric)
 
@@ -1044,9 +1045,9 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 
 ## Ajudes
 
-Quatre ajudes (`remigi:remicrack:ajudes`), a sota del tauler al costat de la
-pista, amb les que queden en un globus. Com a premi hi ha una cinquena, la
-**pista guardada** (`PRIZE_IDS`: les quatre i `pista`; groc ambre), que es
+Cinc ajudes (`remigi:remicrack:ajudes`), a sota del tauler al costat de la
+pista, amb les que queden en un globus; les sis, en una sola fila. Com a premi
+hi ha també la **pista guardada** (`PRIZE_IDS`: les cinc i `pista`; groc ambre), que es
 gasta amb el botó «Pista» quan el nivell ja no en té:
 
 El martell i l'intercanvi s'apliquen **directament al tauler**: en triar-los,
@@ -1068,6 +1069,16 @@ al damunt (l'explicació, només per als lectors de pantalla).
   queden on són les que no es poden moure, el gel, la cadena, la tapada, la
   neu i el glaç, les fitxes especials, els daus i els obstacles. Icona: dues
   fitxes (1 i 3) i una fletxa rodona lila.
+- **Cadenes potenciades** (desembre del 2026; taronja, dues baules i un ×2):
+  durant les **4 jugades següents** (`CHAIN_HELP_MOVES`), cada pas de la
+  reacció en cadena val el doble (`Spawn.chainBoost` = `CHAIN_HELP_BOOST`, 1);
+  la jugada del jugador, no. Mentre és activa, el botó queda marcat i diu
+  «×2 · N» (les jugades que queden); no se'n pot gastar una altra fins que
+  s'acaba. Es desa amb la partida (`chainCharge`). La decisió és el moment:
+  fer-la servir quan el tauler està a punt d'encadenar. Mesurat amb els
+  robots en un moment qualsevol: +12 % de punts (atzar) i +7 % (hàbil) en
+  un nivell; ben triat, més. Els desats d'abans (també al compte) en tenen
+  les 2 de sortida.
 
 Cap ajuda gasta moviment ni fa córrer el que passa en acabar un moviment
 (compte enrere, camaleó, cinta…). Se'n tenen **2 de cada** en començar, se'n
