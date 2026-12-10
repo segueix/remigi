@@ -209,8 +209,8 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   // El dau roda (un cub en 3D) fins a la casella veïna (o, si la veïna també és un dau, xoquen).
   await expect.poll(() => page.evaluate(() => (window as unknown as { rodat?: boolean }).rodat)).toBe(true);
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', String(abans - 1));
-  // Les quatre ajudes i la pista es mantenen accessibles a la safata, sense desplegable de dades.
-  await expect(page.getByRole('group', { name: 'Ajudes', exact: true }).getByRole('button')).toHaveCount(5);
+  // Les cinc ajudes i la pista es mantenen accessibles a la safata, sense desplegable de dades.
+  await expect(page.getByRole('group', { name: 'Ajudes', exact: true }).getByRole('button')).toHaveCount(6);
   await expect(page.locator('[data-moviments]')).toBeVisible();
 
   // L'app es tanca i es torna a obrir: la partida es reprèn.
@@ -828,7 +828,7 @@ test('columnes del camí: a la tauleta i l’ordinador, les ajudes en cercles i 
   await expect(ajudes).toBeVisible();
   await expect(cami).toBeVisible();
   await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeHidden();
-  await expect(ajudes.locator('.rc-torre-cercle')).toHaveCount(5);
+  await expect(ajudes.locator('.rc-torre-cercle')).toHaveCount(6);
   // Cada cercle porta el nombre (el regal del dia en pot haver sumat una).
   await expect(ajudes.locator('[data-ajuda="moviments"] b')).toHaveText(/^[45]$/);
   await expect(ajudes.locator('[data-ajuda="martell"] b')).toHaveText(/^[34]$/);
@@ -1023,7 +1023,7 @@ test('cofres: un al camí cada 5 nivells; s’obre una vegada, el tauler de 5×5
 
   // Les ajudes guanyades es desen (de sortida, dues de cada i cap pista guardada).
   const desades = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:ajudes') ?? 'null'));
-  const esperades: Record<string, number> = { martell: 2, canvi: 2, moviments: 2, noves: 2, pista: 0 };
+  const esperades: Record<string, number> = { martell: 2, canvi: 2, moviments: 2, noves: 2, cadenes: 2, pista: 0 };
   for (const id of premis) esperades[id]! += 1;
   expect(desades).toMatchObject(esperades);
 
