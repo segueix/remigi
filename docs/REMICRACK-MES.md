@@ -68,6 +68,16 @@ millor que el mes anterior, i aquesta guia també.
   a l'hora i a la data: animacions suaus, sorpreses petites, sons, canvis de
   llum. Sempre lleugeres (mode lleuger, moviment reduït) i sense fer el joc més
   lent.
+- **Efectes visuals i sonors, cada cop més moderns.** A cada execució, revisa
+  i millora almenys un efecte visual (esclats, raigs, partícules, transicions,
+  rètols, la celebració de les estrelles) i un de sonor (`so.ts`: el timbre,
+  les capes, la reverberació, que els sons d'una mateixa família lliguin i que
+  no cansin a la desena vegada). L'objectiu és que el joc es vagi
+  modernitzant: més polit, més fluid i amb més sensació de qualitat, però
+  coherent amb l'estil del joc. Sempre lleuger: respecta el mode lleuger, el
+  moviment reduït i el volum, i no allarguis les animacions que fan esperar
+  el jugador. Fes captures (i, si cal, un vídeo curt) d'abans i després, i
+  apunta al registre què has canviat.
 - **Que vagi millorant.** Si mentre treballes veus alguna cosa del joc que
   podria anar millor (un error, una pantalla confusa, una prova fràgil, un pas
   lent), arregla-la si és petita i segura. Si no, deixa-la apuntada.
@@ -406,3 +416,5 @@ pendents d'una entrada es fan a l'execució següent, i allà es marquen [x].
         elements, més detall» i millorar-ne la que quedi més plena.
   - [ ] Buscar una animació petita per capítol (aigua, fum, fulles, estels)
         que faci el mapa més viu sense afectar el mode lleuger.
+  - [ ] Modernitzar un efecte visual i un de sonor (per exemple, l'esclat
+        d'una línia i el so de la cadena), amb captures d'abans i després.

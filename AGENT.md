@@ -5370,4 +5370,8 @@ ordinador) i de la finestra del tauler a l'atzar.
 - [x] La tasca programada del dia 9 diu el mateix: començar fent les tasques pendents del registre, i acabar documentant
       les millores i els aprenentatges perquè les aprofiti l'execució següent.
 
+- [x] Efectes visuals i sonors: a cada execució, millorar i modernitzar almenys un efecte visual i un de sonor (més
+      polits, més fluids, coherents i lleugers), amb captures d'abans i després i l'entrada al registre. Ho diuen la guia
+      («Un sistema orgànic») i la tasca programada (pas 5); el registre de partida en porta una tasca pendent.
+
 **Criteris d'acceptació**: la guia i la tasca programada ho diuen; el registre té l'entrada de partida.
