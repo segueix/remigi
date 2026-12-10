@@ -394,8 +394,11 @@ al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
   servir una forma ampla (rombe, cercle, octàgon o quadrat) que no tinguin els
   nivells del costat. L'entrada i la finestra del nivell ho diuen amb dues
   flames vermelles: «Nivell molt difícil · fitxes de l’1 al 5». Les ajudes i
-  l'impuls per a les ★★★ hi funcionen igual. Mesurat (bots, mitjana de punts
-  respecte de l'1–3; cap partida encallada):
+  l'impuls per a les ★★★ hi funcionen igual. El primer recalibratge va
+  donar `numbersFactor` 0,80 (1–4), 0,70 (1–5) i 0,70 (1–6) (vegeu
+  `docs/REMICRACK-CALIBRATGE.md`); l'objectiu del Remigi (fitxes a baixar,
+  trios…) es multiplica pel mateix factor. Mesura prèvia (bots, mitjana de
+  punts respecte de l'1–3; cap partida encallada):
 
   | Números | Atzar | Hàbil |
   |---|---|---|

@@ -266,7 +266,11 @@ describe('nivells molt difícils (més números)', () => {
     }
     const easy = levelParams(12, 0, 'rombe', 29, [], 3).target;
     expect(levelParams(12, 0, 'rombe', 29, [], 4).target).toBeLessThan(easy);
-    expect(levelParams(12, 0, 'rombe', 29, [], 6).target).toBeLessThan(levelParams(12, 0, 'rombe', 29, [], 5).target);
+    // El factor el mesura el recalibratge: amb més números, l'objectiu no puja mai (l'1–5 i l'1–6 poden quedar iguals).
+    const t = (n: number) => levelParams(12, 0, 'rombe', 29, [], n).target;
+    expect(t(5)).toBeLessThanOrEqual(t(4));
+    expect(t(6)).toBeLessThanOrEqual(t(5));
+    expect(t(6)).toBeLessThan(easy);
   });
 
   it('el tauler de l’1 al 6 es pot jugar: fitxes i daus dins del rang, i jugades', () => {

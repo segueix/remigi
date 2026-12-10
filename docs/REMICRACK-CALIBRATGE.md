@@ -86,3 +86,11 @@ Els valors són a `apps/web/src/remicrack/calibrat.ts`; el mètode, a `docs/REMI
 | ninot | 27.691 | 0,90 | 0,90 |
 | pala | 34.866 | 1,13 | 1,05 |
 | tortell | 40.686 | 1,32 | 1,15 |
+
+## Més números (nivells molt difícils; rombe, cercle, octagon, quadrat; ajuda del 10 %, 30 partides per jugador)
+
+| Fitxes | Punts, en vegades l’1–3 | `numbersFactor` |
+|---|---|---|
+| 1–4 | 0,79 | 0,80 |
+| 1–5 | 0,71 | 0,70 |
+| 1–6 | 0,68 | 0,70 |

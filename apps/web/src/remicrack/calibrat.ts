@@ -91,8 +91,8 @@ export const CALIBRAT: {
     tortell: 1.15,
   },
   numbersFactor: {
-    4: 0.85,
-    5: 0.8,
+    4: 0.8,
+    5: 0.7,
     6: 0.7,
   },
 };
