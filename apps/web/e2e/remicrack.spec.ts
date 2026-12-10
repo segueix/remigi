@@ -597,7 +597,7 @@ test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el 
   // Al mòbil, el quadre petit de dalt; a l'ordinador, les columnes dels costats.
   const mobil = (page.viewportSize()?.width ?? 0) < 768;
   if (mobil) {
-    await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Progrés acumulat' })).toBeVisible();
     await expect(page.locator('[aria-label="4 estrelles acumulades"]')).toBeVisible();
   } else await expect(page.getByRole('complementary', { name: 'El teu camí' }).locator('[data-color="or"]')).toContainText('★ 4');
   await page.getByRole('button', { name: 'Juga des del personatge: nivell 5' }).click();
@@ -820,14 +820,14 @@ test('columnes del camí: a la tauleta i l’ordinador, les ajudes en cercles i 
   const ajudes = page.getByRole('complementary', { name: 'Les teves ajudes' });
   const cami = page.getByRole('complementary', { name: 'El teu camí' });
   // Al mòbil, només el quadre petit de dalt.
-  await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Progrés acumulat' })).toBeVisible();
   await expect(ajudes).toBeHidden();
   await expect(cami).toBeHidden();
   // A l'ordinador, les dues columnes (i el quadre petit desapareix).
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(ajudes).toBeVisible();
   await expect(cami).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeHidden();
+  await expect(page.getByRole('group', { name: 'Progrés acumulat' })).toBeHidden();
   await expect(ajudes.locator('.rc-torre-cercle')).toHaveCount(6);
   // Cada cercle porta el nombre (el regal del dia en pot haver sumat una).
   await expect(ajudes.locator('[data-ajuda="moviments"] b')).toHaveText(/^[45]$/);
@@ -845,7 +845,7 @@ test('columnes del camí: a la tauleta i l’ordinador, les ajudes en cercles i 
   await page.setViewportSize({ width: 600, height: 960 });
   await expect(ajudes).toBeVisible();
   await expect(cami).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Progrés i ajudes acumulades' })).toBeHidden();
+  await expect(page.getByRole('group', { name: 'Progrés acumulat' })).toBeHidden();
   // Al mòbil horitzontal, les ajudes a l'esquerra: no hi caben senceres i es fan córrer.
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(ajudes).toBeVisible();
