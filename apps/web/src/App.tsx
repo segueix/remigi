@@ -1,6 +1,6 @@
 import type { ModeChoice } from './components/ModeSwitch';
 import { finalScores, rackPoints, randomSeed, type GameState } from '@remigi/core';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameMode, GameSetup } from './game/useGame';
 import { readElTaulerHome } from './lliga/elTaulerHome';
 import {
@@ -69,7 +69,6 @@ import { TretigisScreen } from './screens/TretigisScreen';
 import { modeFromSharePath, type SharedMode } from './ui/shareUrl';
 import type { RankingTab } from './screens/DiaRanking';
 import { readRecord as readTretigisRecord } from './tretigis/record';
-import { RemiCrackScreen } from './screens/RemiCrackScreen';
 import { isInstalledRemiCrack } from './pwa/install';
 import { MusicScreen } from './screens/MusicScreen';
 import { RepteScreen } from './screens/RepteScreen';
@@ -95,6 +94,20 @@ import { useProfile } from './state/useProfile';
 import { useSavedGames } from './state/useSavedGame';
 import { useTileStyle } from './state/useTileStyle';
 import { leaguePoints, ordinal, signed } from './ui/format';
+
+/**
+ * El RemiCrack és el joc més gros (codi i estils): va en un tros a part que
+ * només es baixa quan s'obre, perquè l'inici del Remigi carregui de pressa.
+ * `prefetchRemiCrack` el demana quan el navegador està lliure, i així el
+ * service worker el desa i també funciona sense connexió.
+ */
+const loadRemiCrack = () => import('./screens/RemiCrackScreen');
+const RemiCrackScreen = lazy(() => loadRemiCrack().then((m) => ({ default: m.RemiCrackScreen })));
+function prefetchRemiCrack() {
+  const go = () => void loadRemiCrack().catch(() => undefined);
+  if ('requestIdleCallback' in window) window.requestIdleCallback(go, { timeout: 5000 });
+  else setTimeout(go, 2500);
+}
 
 /** Pantalles: l'inici amb les tres maneres de jugar, la partida i les del repte, la lliga i la partida del dia. */
 export type View = 'home' | 'game' | 'repte' | 'lliga' | 'dia' | 'musica' | 'tv' | 'tretigis' | 'remicrack';
@@ -233,6 +246,10 @@ export function App() {
   // (Safari a l'iPhone només obre la finestra de Google dins del mateix toc).
   const cloud = useCloud(view === 'home' || view === 'dia' || play?.mode === 'dia');
   const [rankingVersion, setRankingVersion] = useState(0);
+  /* El RemiCrack es baixa en segon pla un cop l'inici ja és a la pantalla (vegeu `prefetchRemiCrack`). */
+  useEffect(() => {
+    if (import.meta.env.PROD) prefetchRemiCrack();
+  }, []);
 
   /*
    * Reinici de la competició diària per a tothom (un sol cop per aparell,
@@ -929,10 +946,12 @@ export function App() {
 
       {/* A l'app RemiCrack instal·lada, el joc és tota l'app: no hi ha tornada a l'inici del Remigi. */}
       {!statsOpen && view === 'remicrack' && (
-        <RemiCrackScreen
-          onHome={isInstalledRemiCrack() ? undefined : () => goTo('home')}
-          playerName={profile.profile?.name ?? ''}
-        />
+        <Suspense fallback={<div className="rc-carrega" role="status" aria-label="Carregant el RemiCrack" />}>
+          <RemiCrackScreen
+            onHome={isInstalledRemiCrack() ? undefined : () => goTo('home')}
+            playerName={profile.profile?.name ?? ''}
+          />
+        </Suspense>
       )}
 
       {!statsOpen && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}

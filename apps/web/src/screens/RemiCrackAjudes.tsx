@@ -130,7 +130,6 @@ export function RemiCrackAjudaInfo({ id, count, onClose }: { id: PrizeId; count:
   );
 }
 
-/** La marca dels nivells Supercrack: una fitxa esquerdada per un llamp. */
 /** Dos daus: el tauler a l'atzar del camí (quan ja no queden nivells oberts). */
 export function DausIcon() {
   return (
@@ -152,6 +151,7 @@ export function DausIcon() {
   );
 }
 
+/** La marca dels nivells Supercrack: una fitxa esquerdada per un llamp. */
 export function SupercrackIcon() {
   return (
     <svg className="rc-super-icona" viewBox="0 0 24 24" aria-hidden="true">

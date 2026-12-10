@@ -5375,3 +5375,23 @@ ordinador) i de la finestra del tauler a l'atzar.
       («Un sistema orgànic») i la tasca programada (pas 5); el registre de partida en porta una tasca pendent.
 
 **Criteris d'acceptació**: la guia i la tasca programada ho diuen; el registre té l'entrada de partida.
+
+### RemiCrack: premi dels taulers a l'atzar, àlbum de postals, càrrega ràpida i pantalla partida ✅ Feta (2026-12-10)
+
+- [x] **Premi dels taulers a l'atzar**: una ajuda cada 3 guanyats el mateix dia, com a molt 2 al dia
+      (`RANDOM_REWARD_EVERY`, `RANDOM_REWARDS_PER_DAY`, `readRandomDay`, `recordRandomWin` a `desat.ts`; clau
+      `remigi:remicrack:atzar`, que també esborra `resetAll`). El final diu quants en falten; la finestra ho explica.
+- [x] **Àlbum de postals** (`screens/RemiCrackAlbum.tsx`): una postal per capítol acabat amb el seu paisatge, el nom i
+      les estrelles; la postal del capítol en curs, per fer; la postal gran amb el conte. Icona a la capçalera (mòbil) i
+      botó a «El teu camí» (tauleta i ordinador); avís «Postal nova!» en acabar un capítol.
+- [x] **Càrrega ràpida**: `RemiCrackScreen` amb `React.lazy` i `Suspense` a `App.tsx`, i `prefetchRemiCrack` quan el
+      navegador està lliure (perquè el service worker el desi). Els estils del joc passen a `screens/RemiCrack.css`
+      (al tros a part); a `styles.css` queden el bàner, el logotip i els colors de les fitxes. JS inicial 1.029 → 839 kB,
+      CSS 248 → 141 kB. Comprovat amb els estils calculats de totes les pantalles, abans i després: cap diferència.
+- [x] **Pantalla partida**: `RemiCrackScreen.tsx` (2.633 → ~2.000 línies) es divideix en `remicrack/partida.ts` (lògica
+      sense dibuix), `RemiCrackPanells.tsx` (panells petits) i `RemiCrackFinal.tsx` (el final).
+- [x] Proves: `atzar.test.ts`; `e2e/remicrack.spec.ts` (l'àlbum, i el text nou de la finestra del tauler a l'atzar).
+
+**Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`,
+`e2e/remicrack-app.spec.ts`, `npx vite build`; captures de l'àlbum (mòbil i ordinador).
+
