@@ -400,6 +400,9 @@ al final, els moviments. L'objectiu és que el jugador guanyi al voltant del
     fitxa esquerdada per un llamp i els números («1–5»). A la finestra del
     nivell i a l'entrada: «Nivell Supercrack · fitxes de l’1 al 5».
   - Les ajudes i l'impuls per a les ★★★ hi funcionen igual.
+  - Primer recalibratge per mida (`docs/REMICRACK-CALIBRATGE.md`): petit
+    1–4 ×0,90; mitjà 1–4 ×0,80, 1–5 ×0,75; gran 1–4 ×0,80, 1–5 ×0,70, 1–6
+    ×0,70. Als taulers petits, l'1–4 fa perdre pocs punts als robots (0,92).
   - Abans (la primera versió, el mateix dia) era un cada 30 nivells (29:
     1–4, 59: 1–5, 89: 1–6) i mai en una forma estreta.
   - Mesura prèvia a les formes amples (bots, mitjana de punts respecte de

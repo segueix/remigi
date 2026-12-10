@@ -87,10 +87,13 @@ Els valors són a `apps/web/src/remicrack/calibrat.ts`; el mètode, a `docs/REMI
 | pala | 34.866 | 1,13 | 1,05 |
 | tortell | 40.686 | 1,32 | 1,15 |
 
-## Més números (nivells molt difícils; rombe, cercle, octagon, quadrat; ajuda del 10 %, 30 partides per jugador)
+## Més números (nivells Supercrack, per mida de tauler; ajuda del 10 %, 30 partides per jugador)
 
-| Fitxes | Punts, en vegades l’1–3 | `numbersFactor` |
-|---|---|---|
-| 1–4 | 0,79 | 0,80 |
-| 1–5 | 0,71 | 0,70 |
-| 1–6 | 0,68 | 0,70 |
+| Mida | Fitxes | Punts, en vegades l’1–3 | `numbersFactor` |
+|---|---|---|---|
+| petit (rombe, ziga, escala) | 1–4 | 0,92 | 0,90 |
+| mitja (cercle, piramide) | 1–4 | 0,79 | 0,80 |
+| mitja (cercle, piramide) | 1–5 | 0,77 | 0,75 |
+| gran (quadrat, octagon) | 1–4 | 0,78 | 0,80 |
+| gran (quadrat, octagon) | 1–5 | 0,71 | 0,70 |
+| gran (quadrat, octagon) | 1–6 | 0,69 | 0,70 |

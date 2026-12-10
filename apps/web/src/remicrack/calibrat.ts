@@ -91,9 +91,9 @@ export const CALIBRAT: {
     tortell: 1.15,
   },
   numbersFactor: {
-    petit4: 0.75,
+    petit4: 0.9,
     mitja4: 0.8,
-    mitja5: 0.7,
+    mitja5: 0.75,
     gran4: 0.8,
     gran5: 0.7,
     gran6: 0.7,
