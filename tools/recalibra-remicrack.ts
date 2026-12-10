@@ -17,7 +17,10 @@
  * - `targetEffect`: cada element sol (també els de Nadal, la neu i el glaç),
  *   al quadrat i al grau 12: la mediana en vegades la del nivell sense
  *   elements, esmorteïda (relació^0,85 si fa baixar els punts i ^0,5 si els
- *   fa pujar, arrodonida a 0,05; entre 0,96 i 1,06, 1).
+ *   fa pujar, arrodonida a 0,05; entre 0,96 i 1,06, 1);
+ * - `numbersFactor`: les formes amples dels nivells molt difícils amb fitxes
+ *   de l'1 a N (4, 5 i 6): la mitjana en vegades la de l'1 al 3, arrodonida a
+ *   0,05.
  * Les llavors són fixes: amb el mateix codi, surt el mateix. Si els números no
  * canvien, el fitxer no es toca.
  */
@@ -42,6 +45,9 @@ const PLAYERS: Player[] = ['atzar', 'linies'];
 const GAMES = 60;
 const ELEMENT_GAMES = 30;
 const ELEMENT_STEP = 12;
+/** Els rangs dels nivells molt difícils i les formes amples on es mesuren. */
+const NUMBERS = [3, 4, 5, 6] as const;
+const NUMBER_SHAPES = ['rombe', 'cercle', 'octagon', 'quadrat'] as const;
 
 interface Job {
   id: string;
@@ -68,6 +74,16 @@ function jobs(): Job[] {
         run: () => gameReport({ mask: l.mask, numbers: l.numbers }, player, 1e9, 0, 20, GAMES, i + 1),
       });
   });
+  for (const n of NUMBERS)
+    NUMBER_SHAPES.forEach((family, i) => {
+      const l = familyLayout(family, i + 1);
+      for (const player of PLAYERS)
+        list.push({
+          id: `nombres|${n}|${family}|${player}`,
+          games: ELEMENT_GAMES,
+          run: () => gameReport({ mask: l.mask, numbers: n }, player, 1e9, 0.1, 20, ELEMENT_GAMES, i + 1),
+        });
+    });
   const square = levelLayout(1);
   const p = levelParams(ELEMENT_STEP, 0, square.family);
   const ids: (ElementId | '')[] = ['', ...(Object.keys(ELEMENTS) as ElementId[])];
@@ -117,6 +133,7 @@ export interface Calibrat {
   botMean: [number, number][];
   familyFactor: Record<string, number>;
   targetEffect: Record<string, number>;
+  numbersFactor: Record<string, number>;
 }
 
 function compute(r: Record<string, { median: number; mean: number }>) {
@@ -151,6 +168,15 @@ function compute(r: Record<string, { median: number; mean: number }>) {
     targetEffect[id] = rel >= 0.96 && rel <= 1.06 ? 1 : Math.max(0.05, round05(rel ** (rel > 1 ? 0.5 : 0.85)));
     elementRows.push(`| ${id} | ${fmt(med)} | ${dec(rel)} | ${dec(targetEffect[id]!)} |`);
   }
+  const numbersSum = (n: number) =>
+    NUMBER_SHAPES.reduce((sum, f) => sum + get(`nombres|${n}|${f}|atzar`).mean + get(`nombres|${n}|${f}|linies`).mean, 0);
+  const numbersFactor: Record<string, number> = {};
+  const numberRows: string[] = [];
+  for (const n of NUMBERS.slice(1)) {
+    const rel = numbersSum(n) / numbersSum(3);
+    numbersFactor[n] = Math.max(0.05, round05(rel));
+    numberRows.push(`| 1–${n} | ${dec(rel)} | ${dec(numbersFactor[n]!)} |`);
+  }
   const report = [
     '# RemiCrack: calibratge automàtic',
     '',
@@ -179,8 +205,14 @@ function compute(r: Record<string, { median: number; mean: number }>) {
     '|---|---|---|---|',
     ...elementRows,
     '',
+    `## Més números (nivells molt difícils; ${NUMBER_SHAPES.join(', ')}; ajuda del 10 %, ${ELEMENT_GAMES} partides per jugador)`,
+    '',
+    '| Fitxes | Punts, en vegades l’1–3 | `numbersFactor` |',
+    '|---|---|---|',
+    ...numberRows,
+    '',
   ].join('\n');
-  return { data: { botMean, familyFactor, targetEffect } satisfies Calibrat, report };
+  return { data: { botMean, familyFactor, targetEffect, numbersFactor } satisfies Calibrat, report };
 }
 
 function source(data: Calibrat, date: string): string {
@@ -199,6 +231,8 @@ export const CALIBRAT: {
   familyFactor: Readonly<Record<string, number>>;
   /** El factor de l'objectiu de cada element (\`TARGET_EFFECT\`). */
   targetEffect: Readonly<Record<string, number>>;
+  /** El factor de l'objectiu amb fitxes de l'1 a N, en vegades l'1–3 (\`numbersFactor\`). */
+  numbersFactor: Readonly<Record<string, number>>;
 } = ${format(data)};
 `;
 }
@@ -215,6 +249,7 @@ ${data.botMean.map(([h, p]) => `    [${h}, ${p}],`).join('\n')}
   ],
   familyFactor: ${record(data.familyFactor)},
   targetEffect: ${record(data.targetEffect)},
+  numbersFactor: ${record(data.numbersFactor)},
 }`;
 }
 

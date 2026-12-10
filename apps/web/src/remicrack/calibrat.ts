@@ -13,6 +13,8 @@ export const CALIBRAT: {
   familyFactor: Readonly<Record<string, number>>;
   /** El factor de l'objectiu de cada element (`TARGET_EFFECT`). */
   targetEffect: Readonly<Record<string, number>>;
+  /** El factor de l'objectiu amb fitxes de l'1 a N, en vegades l'1–3 (`numbersFactor`). */
+  numbersFactor: Readonly<Record<string, number>>;
 } = {
   botMean: [
     [0, 20100],
@@ -87,5 +89,10 @@ export const CALIBRAT: {
     ninot: 0.9,
     pala: 1.05,
     tortell: 1.15,
+  },
+  numbersFactor: {
+    4: 0.85,
+    5: 0.8,
+    6: 0.7,
   },
 };

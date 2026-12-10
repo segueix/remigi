@@ -285,18 +285,51 @@ function rawLayout(level: number, version: number, salt = 0): Layout {
 }
 
 /**
+ * Els nivells molt difícils: un de cada cinc nivells difícils (el 5è de cada sis, `rhythmOf`), és a dir, un cada
+ * 30 nivells a partir del 29, porta més números: l'1–4, després l'1–5, després l'1–6, i torna a començar. Mesurat
+ * amb els robots: un 15 %, un 22 % i un 28 % menys de punts que amb l'1–3, i cap partida sense jugades.
+ */
+export const VERY_HARD_FIRST = 29;
+export const VERY_HARD_EVERY = 30;
+export const VERY_HARD_NUMBERS = [4, 5, 6] as const;
+/** Les formes estretes no fan de nivell molt difícil: n'hi entra una d'ampla. */
+export const NARROW_FAMILIES: readonly Family[] = ['marc', 'escala', 'ziga', 'escaire'];
+const WIDE_FAMILIES: readonly Family[] = ['rombe', 'cercle', 'octagon', 'quadrat'];
+
+/** Quants números té un nivell molt difícil (4, 5 o 6), o null si no ho és. */
+export function veryHardNumbers(level: number): number | null {
+  const lv = Math.floor(level);
+  if (lv < VERY_HARD_FIRST || (lv - VERY_HARD_FIRST) % VERY_HARD_EVERY !== 0) return null;
+  return VERY_HARD_NUMBERS[((lv - VERY_HARD_FIRST) / VERY_HARD_EVERY) % VERY_HARD_NUMBERS.length]!;
+}
+
+/**
  * La forma d'un nivell: reproduïble a partir del número de nivell i de la
  * versió del generador. Mai no és la mateixa silueta que la del nivell
  * anterior; si la triada no fos vàlida, la forma de reserva (el quadrat).
+ * Els nivells molt difícils (`veryHardNumbers`) porten més números i una
+ * forma ampla.
  */
 export function levelLayout(level: number, version = GENERATOR_VERSION): Layout {
   const lv = Math.max(1, Math.floor(level));
   const previous = lv > 1 ? rawLayout(lv - 1, version).mask : null;
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const layout = rawLayout(lv, version, attempt);
-    if (validMask(layout.mask) && !(previous && sameMask(layout.mask, previous))) return layout;
+  const extra = veryHardNumbers(lv);
+  let layout: Layout | null = null;
+  for (let attempt = 0; attempt < 6 && !layout; attempt++) {
+    const l = rawLayout(lv, version, attempt);
+    if (validMask(l.mask) && !(previous && sameMask(l.mask, previous))) layout = l;
   }
-  return reserveLayout(lv, version);
+  layout ??= reserveLayout(lv, version);
+  if (!extra) return layout;
+  if (NARROW_FAMILIES.includes(layout.family)) {
+    // Una d'ampla que no repeteixi la forma (ni la silueta) del nivell d'abans ni la del de després.
+    const around = [lv > 1 ? familyOf(lv - 1, version) : null, familyOf(lv + 1, version)];
+    const wide = WIDE_FAMILIES.map((_, i) => WIDE_FAMILIES[(lv + i) % WIDE_FAMILIES.length]!).find(
+      (f) => !around.includes(f) && !(previous && sameMask(buildMask(f, false, false), previous)),
+    );
+    layout = buildLayout(lv, version, wide ?? 'quadrat');
+  }
+  return { ...layout, numbers: extra };
 }
 
 /** Una forma tal com és (sense variant), per mesurar-la (`tools/recalibra-remicrack.ts`). */

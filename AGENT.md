@@ -5298,3 +5298,18 @@ Nadal amb la nadala al camí, «festes: el dia de Sant Antoni…»); captures de
 
 **Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`; captures de la barra a
 360, 390, 820 i 1280 px, de la finestra del nivell i de l'ajuda activa.
+
+### RemiCrack: nivells molt difícils amb més números ✅ Feta (2026-12-10)
+
+- [x] **Un cada 30 nivells a partir del 29** (un de cada cinc nivells difícils): `veryHardNumbers(level)` a `nivells.ts`
+      dona 4, 5 o 6 per torns (29: 1–4, 59: 1–5, 89: 1–6, 119: 1–4…) i `levelLayout` posa aquests `numbers`. Si tocava
+      una forma estreta (`NARROW_FAMILIES`), en fa servir una d'ampla que no tinguin els nivells del costat.
+- [x] **Objectiu**: `levelParams(..., numbers)` multiplica per `numbersFactor(numbers)` (`calibrat.ts`, mesurat pel
+      recalibratge: mesures `nombres|n|forma|jugador`), a més del ×1,1 del nivell difícil.
+- [x] **Rètol** «Nivell molt difícil · fitxes de l’1 al N» amb dues flames, vermell fosc i batec suau (sense animació
+      amb moviment reduït), a l'entrada i a la finestra del nivell.
+- [x] Proves (`nivells.test.ts`): quins nivells són molt difícils, cap forma estreta ni repetida amb els veïns,
+      objectiu més baix com més números, fitxes i daus de l'1 al 6 i jugades al tauler.
+
+**Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`, `npm run recalibra`;
+captures de l'entrada i de la finestra dels nivells 29, 59 i 89.
