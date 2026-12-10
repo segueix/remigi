@@ -51,5 +51,6 @@ describe('els capítols', () => {
       expect(chapterMap(chapter, false).land.name).toBe(titleOf(chapter).name);
       expect(titleOf(chapter).themes).toContain(chapterTheme(chapter));
     }
-  });
+    // Dibuixa 47 mapes sencers: a la integració contínua pot passar dels 5 s.
+  }, 30_000);
 });
