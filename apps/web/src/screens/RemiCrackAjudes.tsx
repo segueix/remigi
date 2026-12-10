@@ -131,6 +131,27 @@ export function RemiCrackAjudaInfo({ id, count, onClose }: { id: PrizeId; count:
 }
 
 /** La marca dels nivells Supercrack: una fitxa esquerdada per un llamp. */
+/** Dos daus: el tauler a l'atzar del camí (quan ja no queden nivells oberts). */
+export function DausIcon() {
+  return (
+    <svg className="rc-daus-icona" viewBox="0 0 32 32" aria-hidden="true">
+      <g transform="rotate(-12 11 18)">
+        <rect x="2.5" y="9.5" width="15" height="15" rx="3.6" fill="#fff" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="6.6" cy="13.6" r="1.5" fill="currentColor" />
+        <circle cx="10" cy="17" r="1.5" fill="currentColor" />
+        <circle cx="13.4" cy="20.4" r="1.5" fill="currentColor" />
+      </g>
+      <g transform="rotate(14 22 13)">
+        <rect x="14.5" y="5.5" width="15" height="15" rx="3.6" fill="#fff" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="18.6" cy="9.6" r="1.5" fill="currentColor" />
+        <circle cx="25.4" cy="9.6" r="1.5" fill="currentColor" />
+        <circle cx="18.6" cy="16.4" r="1.5" fill="currentColor" />
+        <circle cx="25.4" cy="16.4" r="1.5" fill="currentColor" />
+      </g>
+    </svg>
+  );
+}
+
 export function SupercrackIcon() {
   return (
     <svg className="rc-super-icona" viewBox="0 0 24 24" aria-hidden="true">

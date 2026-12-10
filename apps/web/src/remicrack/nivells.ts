@@ -303,6 +303,23 @@ export const maxNumbersFor = (cells: number): number => SIZE_MAX_NUMBERS[boardSi
 /** Quantes caselles té una forma (sense variant: el mirall i el capgirat no ho canvien). */
 export const familyCells = (family: Family): number => SHAPES[family].rows.join('').split('#').length - 1;
 
+/** El nom dels taulers a l'atzar (els dos daus del camí). */
+export const RANDOM_BOARD = 'Tauler a l’atzar';
+
+/** Els taulers a l'atzar surten dels últims nivells superats (com a molt, tres capítols enrere). */
+export const RANDOM_BOARD_SPAN = 45;
+
+/**
+ * El nivell d'un tauler a l'atzar (els daus del camí, quan ja no queden
+ * nivells oberts): un dels últims superats, perquè la forma, els elements i
+ * la dificultat siguin els d'on és el jugador. `current` és el nivell que toca.
+ */
+export function randomBoardLevel(current: number, random: () => number = Math.random): number {
+  const last = Math.max(1, Math.floor(current) - 1);
+  const first = Math.max(1, last - RANDOM_BOARD_SPAN + 1);
+  return first + Math.min(last - first, Math.floor(random() * (last - first + 1)));
+}
+
 /** Si un nivell és Supercrack (un de cada cinc, a partir del 15). */
 export function isSupercrack(level: number): boolean {
   const lv = Math.floor(level);

@@ -62,6 +62,37 @@ peces:
 | 8 | Melodies de piano | 10 (una per capítol nou) | `remicrack/melodies.ts` (`STORY_TUNES`) |
 | 9 | Proves, documentació, captures, PR i fusió | — | vegeu «Proves» i «Fusió» |
 
+## Nivells difícils, Supercrack i taulers a l'atzar
+
+Són **independents de la planificació mensual**: no cal crear-los ni
+programar-los cada mes, perquè surten sols del número del nivell i de la
+forma.
+
+- **Ritme** (`rhythmOf`, `dificultat.ts`): els nivells difícils i de descans
+  es reparteixen sols per número.
+- **Supercrack** (`isSupercrack`, `nivells.ts`): un de cada cinc a partir del
+  15. Porten fitxes de l'1 al 4, 5 o 6, a l'atzar (llavor fixa per nivell) fins
+  al màxim de la mida del tauler. El camí ho marca amb la pastilla i la
+  finestra del nivell ho diu.
+- **Taulers a l'atzar** (els dos daus del camí, `randomBoardLevel`): quan el
+  jugador ha fet tots els nivells oberts, en pot jugar d'un dels últims 45
+  superats. No compten per al camí.
+
+El que sí que ha de vigilar l'agent del mes:
+
+- Una **forma nova** entra als Supercrack amb el màxim de la seva mida: compta
+  les caselles. La prova «tots els taulers Supercrack es poden jugar» de
+  `nivells.test.ts` (nivells 15–315, amb la versió nova del generador) ha de
+  passar: fitxes dins del rang i alguna jugada. El factor de punts per mida
+  (`numbersFactor`) ja el mesura el recalibratge amb formes de referència de
+  cada mida; no cal tocar-lo.
+- Un **element nou** que depengui del valor de les fitxes (sumes, escales,
+  números concrets) ha de funcionar amb fitxes de fins al 6, no només de l'1 al
+  3. Prova'l en un nivell Supercrack (per exemple, el 20 o el 25) a més d'un de
+  normal.
+- Una **festa** o un **element de temporada** que caigui en un Supercrack
+  conviu amb el rang ampli: no ha de suposar fitxes de l'1 al 3.
+
 ## 1. Dues formes noves
 
 - Afegeix-les a `SHAPES` (al final, després de les del mes anterior) amb
@@ -71,7 +102,10 @@ peces:
   `generatorVersionAt(data)` tria la versió per data: abans de l'1 del mes, la
   d'abans.
 - Format: 8 files de 8 caràcters, `#` casella activa, `.` buida; `numbers: 3`
-  (fitxes de l'1 al 3) si és petita o estreta, `4` si és gran.
+  (fitxes de l'1 al 3), com totes. Als nivells Supercrack en porta més segons
+  el nombre de caselles (`boardSizeOf`): menys de 46, fins a l'1–4; de 46 a 55,
+  fins a l'1–5; 56 o més, fins a l'1–6. Compta-les i mira que la mida tingui
+  sentit (vegeu «Nivells difícils, Supercrack i taulers a l'atzar»).
 - Ha de ser **vàlida** (`validMask`): connectada, prou gran, cada casella
   dins d'un tram de 3 o més en files i en columnes. Ha de ser una silueta que
   no existeixi encara (tampoc en mirall ni capgirada) i que es reconegui: el

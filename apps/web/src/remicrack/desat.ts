@@ -348,6 +348,8 @@ export interface SavedGame {
   rack?: Rack;
   /** Jugades que queden amb «Cadenes potenciades» (0 o res: cap). */
   chainCharge?: number;
+  /** Un tauler a l'atzar (els daus del camí): no compta per al camí ni dona ajudes. */
+  free?: boolean;
 }
 
 /** Les dades de la partida que es mostren al voltant del tauler. */

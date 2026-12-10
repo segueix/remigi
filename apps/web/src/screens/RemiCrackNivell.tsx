@@ -1,8 +1,8 @@
 import { FlameIcon, LeafIcon } from '../components/icons';
 import { PRIZE_IDS, type Helps } from '../remicrack/desat';
 import type { ElementId } from '../remicrack/elements';
-import { SUPERCRACK, chapterName, isSupercrack, type Layout } from '../remicrack/nivells';
-import { SupercrackIcon } from './RemiCrackAjudes';
+import { RANDOM_BOARD, SUPERCRACK, chapterName, isSupercrack, type Layout } from '../remicrack/nivells';
+import { DausIcon, SupercrackIcon } from './RemiCrackAjudes';
 import type { Rhythm } from '../remicrack/dificultat';
 import { starThresholds } from '../remicrack/remicrack';
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
@@ -42,6 +42,8 @@ export interface NivellInfo {
   bestStars: number;
   /** L'impuls d'aquest intent (`impuls.ts`), si en porta. */
   impuls?: Impuls;
+  /** Un tauler a l'atzar (els daus del camí): no compta per al camí ni dona ajudes. */
+  free?: boolean;
 }
 
 interface Props {
@@ -98,7 +100,13 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
         Capítol {layout.chapter} · {chapterName(layout.chapter)}
       </p>
       {layout.festa && <FestaBanner id={layout.festa} compact />}
-      <h3 className="rcn-titol" aria-label={`Nivell ${info.level} · ${layout.name}`}>
+      <h3 className="rcn-titol" aria-label={`${info.free ? RANDOM_BOARD : `Nivell ${info.level}`} · ${layout.name}`}>
+        {info.free ? (
+          <span className="rcn-numero rcn-atzar" aria-hidden="true">
+            <DausIcon />
+            <strong>{RANDOM_BOARD}</strong>
+          </span>
+        ) : (
         <span className="rcn-numero" aria-hidden="true">
           <small>Nivell</small>
           <strong className="rc-logo">
@@ -109,6 +117,7 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
             ))}
           </strong>
         </span>
+        )}
         <span className="rcn-nom" aria-hidden="true">
           {layout.name}
         </span>
@@ -174,7 +183,7 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
       </ol>
       <p className="rcn-detall">
         Fitxes de l’1 al {layout.numbers} · {hints}
-        {info.done ? ' · nivell ja superat' : ''}
+        {info.free ? ' · no compta per al camí ni dona ajudes' : info.done ? ' · nivell ja superat' : ''}
       </p>
       {info.impuls && (
         <p className="rc-impuls rcn-impuls">

@@ -1237,3 +1237,43 @@ test('Supercrack i ajudes: el camí marca els nivells amb més números i les aj
   await expect(page.getByText(/Nivell Supercrack/)).toBeVisible();
   await expect(page.getByText(/· fitxes de l’1 al [456]/)).toBeVisible();
 });
+
+test('els dos daus: en gris mentre queden nivells i, fets tots els oberts, un tauler a l’atzar que no compta per al camí', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T19:00:00') });
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 6, fails: 0, level: 15, best: 0, recent: [] }));
+    localStorage.setItem('remigi:remicrack:dies', JSON.stringify({ start: '2026-12-07', base: 10, perDay: 5 }));
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  // Encara queda el nivell 15 (s'obren fins al 15 el segon dia): els daus, en gris.
+  await expect(page.getByRole('button', { name: 'Tauler a l’atzar: quan hagis fet tots els nivells oberts' })).toBeDisabled();
+  // Fets tots els oberts: els daus s'encenen.
+  await page.evaluate(() => localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 6, fails: 0, level: 16, best: 0, recent: [] })));
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Torna demà: 5 nivells nous' })).toBeDisabled();
+  const daus = page.getByRole('button', { name: 'Tauler a l’atzar', exact: true });
+  await expect(daus).toBeEnabled();
+  await daus.click();
+  const finestra = page.getByRole('dialog', { name: /^Tauler a l’atzar · / });
+  await expect(finestra).toBeVisible();
+  await expect(finestra).toContainText('no compta per al camí ni dona ajudes');
+  await finestra.getByRole('button', { name: 'Juga' }).click();
+  // Si hi ha elements nous, se'n passen les presentacions.
+  for (let i = 0; i < 6; i++) {
+    const seguent = page.locator('.rc-capa-presentacio button').first();
+    if (!(await seguent.isVisible().catch(() => false))) break;
+    await seguent.click();
+  }
+  await expect(page.locator('.rc-titol h2')).toHaveText(/^Tauler a l’atzar · /);
+  // De tornada al camí, el progrés no ha canviat.
+  await page.getByRole('button', { name: 'Camí' }).first().click();
+  const progres = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack') ?? 'null'));
+  expect(progres.level).toBe(16);
+  // La partida a mitges es reprèn amb els daus.
+  await page.getByRole('button', { name: 'Tauler a l’atzar', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: /^Tauler a l’atzar · / }).getByRole('button', { name: 'Continua' })).toBeVisible();
+});
