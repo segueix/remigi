@@ -5233,3 +5233,23 @@ Nadal amb la nadala al camí, «festes: el dia de Sant Antoni…»); captures de
   Joan el 2038): passa la fixa i la prova ho té en compte.
 - [2026-12-10] Canviar l'ordre del mode automàtic (terres veïnes) canvia els títols dels capítols 21 i següents; encara
   no hi ha arribat ningú i la història s'allarga cada mes.
+
+### RemiCrack: escenes dels capítols fetes a mà i publicació a eltauler.cat ✅ Feta (2026-12-10)
+
+- [x] **Escenes fetes a mà** (`remicrack/escenes.ts`, `SCENES`): els capítols 11–20 tenen una composició pròpia
+      (relleu que travessa el capítol, una idea central gran a la franja del mòbil, detalls del conte i llums de nit),
+      pintada damunt del terra de la seva terra. Els objectes a l'atzar baixen al 12–25 % i no entren als llocs
+      dibuixats. `chapterMap` les integra (`pathXAt`, `SceneKit`).
+- [x] `escenes.test.ts`: cada capítol de la història des de l'11 té escena i cap lloc dibuixat tapa cap nivell.
+- [x] **Publicació a eltauler.cat**: el domini es publica des de `segueix/eltauler` (`desplega-web.yml`); s'ha activat
+      després de la fusió del PR #179 (ara hi ha Remigi 58cd76f) i la tasca programada del dia 9 també l'activa.
+- [x] Guia del dia 9 (`docs/REMICRACK-MES.md`): «Escenes fetes a mà» (dibuix autèntic per capítol, no plantilles) i
+      el pas de publicar a eltauler.cat. Documentat a `docs/REMICRACK.md`.
+
+**Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`; captures dels mapes
+11–20 sencers, de la franja del mòbil i de nit.
+
+**Problemes trobats**
+- [2026-12-10] Amb la densitat d'objectes de sempre, les escenes quedaven tapades a la franja del mòbil: les escenes
+  en demanen pocs (`props`).
+- [2026-12-10] Al Pirineu, els cims blancs sobre la neu no es veien: contorn i obaga més marcats.
