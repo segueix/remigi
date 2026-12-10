@@ -5340,3 +5340,22 @@ captures del camí, del requadre de l'ajuda (mòbil, tauleta, ordinador) i de la
       (hi ha la columna de l'esquerra).
 
 **Criteris d'acceptació**: `npx tsc --noEmit -p .`, `e2e/remicrack.spec.ts`; captures a 360, 390 i 430 px.
+
+### RemiCrack: els dos daus, un tauler a l'atzar quan s'acaben els nivells ✅ Feta (2026-12-10)
+
+- [x] **Botó dels dos daus** al peu del camí, al costat del botó de jugar (`.rc-mapa-daus`, `DausIcon`): gris i
+      desactivat mentre queden nivells oberts; lila i amb batec quan s'han fet tots («Torna demà»).
+- [x] **Tauler a l'atzar** (`randomBoardLevel`, `RANDOM_BOARD_SPAN` = 45, `RANDOM_BOARD`): un dels últims nivells
+      superats amb un tauler nou. `State.free` / `SavedGame.free`: no compta per al camí, ni estrelles, ni ajudes, ni
+      ratxa, ni impuls, ni festa. Finestra i títol «Tauler a l’atzar · forma». En acabar, «Camí» i «Un altre tauler».
+      A l'historial, `atzar: true`. Es reprèn amb els daus si es deixa a mitges.
+- [x] **Tasca mensual**: els nivells difícils, els Supercrack i els taulers a l'atzar són automàtics i independents
+      de la planificació. La guia (`docs/REMICRACK-MES.md`, «Nivells difícils, Supercrack i taulers a l'atzar») i la
+      tasca programada del dia 9 diuen què ha de vigilar l'agent: la mida de les formes noves (fins a quin número
+      porten als Supercrack), elements i festes que funcionin amb fitxes fins al 6, i la prova dels taulers Supercrack.
+      S'ha corregit la guia: totes les formes són `numbers: 3`.
+- [x] Proves: `nivells.test.ts` (`randomBoardLevel`), `e2e/remicrack.spec.ts` (daus en gris i actius, finestra, títol,
+      el camí no canvia, es reprèn).
+
+**Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`; captures del peu (mòbil i
+ordinador) i de la finestra del tauler a l'atzar.

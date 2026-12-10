@@ -85,6 +85,8 @@ export interface GameRecord {
   estat: GameStatus;
   /** La partida es va reprendre d'una de desada (abans que hi hagués historial): l'inici és el del moment de reprendre. */
   represa?: boolean;
+  /** Un tauler a l'atzar (els daus del camí): la forma i la dificultat d'aquest nivell, però no compta per al camí. */
+  atzar?: boolean;
   nivell: number;
   forma: Family | 'antiga';
   nom: string;

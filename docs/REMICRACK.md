@@ -1162,6 +1162,19 @@ se n'obrien 10 cada dia: en canviar, es conserven els que ja eren oberts i els
 amb el temps que falta fins a mitjanit) separa els oberts dels de demà, que
 queden enfosquits; si ja s'han superat tots, el botó diu «Torna demà».
 
+**Taulers a l'atzar (els dos daus).** Al peu del camí, al costat del botó de
+jugar, hi ha un botó rodó amb dos daus (`.rc-mapa-daus`). Mentre queden
+nivells oberts per fer és gris i no es pot tocar. Quan s'han superat tots
+(«Torna demà»), s'encén en lila i batega. En tocar-lo, s'obre la finestra d'un
+**tauler a l'atzar** (`randomBoardLevel`, `RANDOM_BOARD` a `nivells.ts`): la
+forma, els elements, l'objectiu i la dificultat d'un dels últims 45 nivells
+superats (`RANDOM_BOARD_SPAN`), triat a l'atzar, amb un tauler nou. És per
+jugar: no compta per al camí, no dona estrelles ni ajudes, i no toca la ratxa
+ni l'impuls (`State.free`). Les ajudes que es gasten sí que es gasten. Es desa
+com qualsevol partida (`SavedGame.free`): si es deixa a mitges, els daus la
+reprenen. A l'historial porta `atzar: true`. En acabar, el final ofereix
+«Camí» i «Un altre tauler».
+
 ## Capítols i història del Remi
 
 Cada **15 nivells** (tres dies, a 5 per dia) comença un capítol amb el seu

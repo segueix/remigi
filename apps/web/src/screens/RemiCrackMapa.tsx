@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { TileColor } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
 import { BackIcon, GiftIcon, MusicIcon, SpeakerIcon } from '../components/icons';
-import { HELP_INFO, RemiCrackAjudaInfo, RemiCrackHelpIcon, SupercrackIcon } from './RemiCrackAjudes';
+import { DausIcon, HELP_INFO, RemiCrackAjudaInfo, RemiCrackHelpIcon, SupercrackIcon } from './RemiCrackAjudes';
 import { ELEMENTS, debutsAt, seasonInfo, seasonOf, type ElementId } from '../remicrack/elements';
 import { festaOf } from '../remicrack/festes';
 import { ElementSample } from './RemiCrackPeces';
@@ -293,6 +293,8 @@ interface Props {
   /** Toca un element del camí: se n'explica el funcionament. */
   onElement?(id: ElementId): void;
   onPlay(level: number): void;
+  /** Els dos daus: un tauler a l'atzar (només quan ja no queden nivells oberts al camí). */
+  onRandom?(): void;
   /** Tornar a l'inici del Remigi. Sense: a l'app RemiCrack instal·lada no hi ha cap inici on tornar. */
   onHome?(): void;
   onLocked?(): void;
@@ -311,7 +313,7 @@ interface Props {
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
-export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, marks, celebrate, sound, onToggleSound, music = null, musicTitle, onToggleMusic, onElement, onPlay, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
+export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, marks, celebrate, sound, onToggleSound, music = null, musicTitle, onToggleMusic, onElement, onPlay, onRandom, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
@@ -752,15 +754,31 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
           {seasonOf(clock) ? ` · ${seasonInfo(seasonOf(clock)!).tagline}` : ''}
           {festaOf(clock) ? ` · Avui, ${festaOf(clock)!.name}` : ''}
         </p>
-        {waiting ? (
-          <button type="button" className="rc-boto-gran rc-mapa-juga rc-mapa-espera" disabled>
-            Torna demà: {LEVELS_PER_DAY} nivells nous
-          </button>
-        ) : (
-          <button type="button" className="rc-boto-gran rc-mapa-juga" onClick={() => onPlay(current)}>
-            Juga el nivell {current}
-          </button>
-        )}
+        <div className="rc-mapa-accions">
+          {waiting ? (
+            <button type="button" className="rc-boto-gran rc-mapa-juga rc-mapa-espera" disabled>
+              Torna demà: {LEVELS_PER_DAY} nivells nous
+            </button>
+          ) : (
+            <button type="button" className="rc-boto-gran rc-mapa-juga" onClick={() => onPlay(current)}>
+              Juga el nivell {current}
+            </button>
+          )}
+          {/* Els dos daus: en gris mentre queden nivells al camí; actius quan s'han fet tots els oberts. */}
+          {onRandom && (
+            <button
+              type="button"
+              className="rc-boto-rodo rc-mapa-daus"
+              data-actiu={waiting ? '' : undefined}
+              disabled={!waiting}
+              aria-label={waiting ? 'Tauler a l’atzar' : 'Tauler a l’atzar: quan hagis fet tots els nivells oberts'}
+              title={waiting ? 'Juga un tauler a l’atzar' : 'Quan hagis fet tots els nivells oberts, podràs jugar taulers a l’atzar'}
+              onClick={onRandom}
+            >
+              <DausIcon />
+            </button>
+          )}
+        </div>
       </footer>
     </div>
   );

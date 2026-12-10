@@ -114,6 +114,8 @@ import {
   levelLayout,
   isSupercrack,
   SUPERCRACK,
+  RANDOM_BOARD,
+  randomBoardLevel,
   maskSize,
   type Layout,
 } from '../remicrack/nivells';
@@ -121,7 +123,7 @@ import { sceneFor, THEMES, themeOf } from '../remicrack/fons';
 import { RemiCrackFons } from './RemiCrackFons';
 import { ELEMENT_SFX, playElements, setSoundOn, sfx, sfxMore, soundOn, stopAll } from '../remicrack/so';
 
-import { HELP_INFO, RemiCrackHelpIcon, SupercrackIcon } from './RemiCrackAjudes';
+import { DausIcon, HELP_INFO, RemiCrackHelpIcon, SupercrackIcon } from './RemiCrackAjudes';
 import { useCloudContext, type CloudHandle } from '../cloud/useCloud';
 import { useRemiCrackSync } from '../cloud/useRemiCrackSync';
 import { useGridSwipe } from '../ui/useGridSwipe';
@@ -199,6 +201,12 @@ interface State {
   chainCharge: number;
   /** El nivell que es juga (pot ser un de ja superat, si es repeteix). */
   level: number;
+  /**
+   * Un tauler a l'atzar (els daus del camí, quan ja no queden nivells oberts):
+   * la forma i la dificultat d'un dels últims nivells superats, però no compta
+   * per al camí, no dona estrelles ni ajudes i no toca la ratxa ni l'impuls.
+   */
+  free?: boolean;
   /** La forma del tauler, el nom i el rang de números. */
   layout: Layout;
   grid: Grid;
@@ -330,11 +338,11 @@ function seasonalLayout(level: number, version?: number): Layout {
   return { ...base, elements: withSeason(withMonthly(withCover(base.elements, level, now), level, now), now) };
 }
 
-/** Una partida nova d'un nivell: la seva forma i una distribució nova de peces. */
-function newGame(progress: Progress, level = progress.level, festaToo = true): State {
+/** Una partida nova d'un nivell: la seva forma i una distribució nova de peces (`free`: un tauler a l'atzar). */
+function newGame(progress: Progress, level = progress.level, festaToo = true, free = false): State {
   const replay = level < progress.level;
   // La festa del dia: el primer nivell nou que es comença aquell dia la porta (i si es torna a provar el mateix dia).
-  const today = festaToo ? festaForLevel(level, !replay, new Date(), readFestaMark()) : { festa: null, mark: null };
+  const today = festaToo && !free ? festaForLevel(level, !replay, new Date(), readFestaMark()) : { festa: null, mark: null };
   if (today.mark) writeFestaMark(today.mark);
   // Repetir un nivell ja superat es fa amb la dificultat d'ara, sense els moviments de més dels intents fallats.
   const shape = { ...seasonalLayout(level), ...(today.festa ? { festa: today.festa.id } : {}) };
@@ -346,7 +354,7 @@ function newGame(progress: Progress, level = progress.level, festaToo = true): S
   const fails = replay ? 0 : progress.fails;
   const params = levelParams(progress.step, fails, layout.family, level, layout.elements, layout.numbers);
   // L'impuls d'un nou intent sense ★★★: una «Cadenes potenciades» de regal i, des del 2n, comodins (abans de comptar l'objectiu).
-  const impuls = (readStars()[level] ?? 0) >= 3 ? null : readImpuls(level, fails >= 3);
+  const impuls = free || (readStars()[level] ?? 0) >= 3 ? null : readImpuls(level, fails >= 3);
   if (impuls?.jokers) giftJokers(grid, rng, layout.mask, impuls.jokers);
   // L'objectiu del Remigi del nivell: es compta sobre el tauler d'inici (els comodins, els gerros i les rajoles que hi ha).
   const objective = levelObjective({
@@ -363,6 +371,7 @@ function newGame(progress: Progress, level = progress.level, festaToo = true): S
     ...(impuls ? { impuls } : {}),
     chainCharge: 0,
     level,
+    ...(free ? { free: true } : {}),
     layout,
     grid,
     cells,
@@ -853,6 +862,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       ...(c.objective ? { objective: c.objective, objectiveDone: end?.objectiveDone ?? c.objectiveDone } : {}),
       ...(c.rack ? { rack: c.rack } : {}),
       ...(c.chainCharge > 0 ? { chainCharge: c.chainCharge } : {}),
+      ...(c.free ? { free: true } : {}),
     });
   }, []);
 
@@ -869,6 +879,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       id,
       inici: localStamp(now),
       ...(represa ? { represa: true } : {}),
+      ...(c.free ? { atzar: true } : {}),
       nivell: c.level,
       forma: c.layout.family ?? 'antiga',
       nom: c.layout.name,
@@ -932,6 +943,11 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       sfx.win(starsOf(c));
     } else sfx.lose();
     clearGame();
+    // Un tauler a l'atzar és per jugar: no dona estrelles ni ajudes, ni toca el camí, la ratxa o l'impuls.
+    if (c.free) {
+      setWon([]);
+      return;
+    }
     // Cada nivell superat dona tantes ajudes com estrelles (repetint-lo, només per les estrelles noves).
     if (won) {
       const earned = starsOf(c);
@@ -1214,7 +1230,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
 
   /** Prepara un nivell (per defecte, el que toca): la seva forma, amb una distribució nova de peces. */
   const prepare = useCallback(
-    (level?: number) => {
+    (level?: number, free = false) => {
       clearTimers();
       pending.current = null;
       cancelSwipe();
@@ -1223,7 +1239,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       // La que es deixa a mitges queda abandonada a l'historial (una d'acabada no canvia).
       abandonRecord(state.current.historyId ?? null);
       const p = readProgress();
-      state.current = newGame(p, level ?? p.level);
+      // Un tauler a l'atzar: el mateix nivell (torna a començar) o un d'escollit a l'atzar.
+      state.current = free ? newGame(p, level ?? randomBoardLevel(p.level), false, true) : newGame(p, level ?? p.level);
       render();
     },
     [render, clearTimers, state],
@@ -1257,7 +1274,21 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     }
     const c = state.current;
     setCard(null);
-    setPreview(c.level === level && (c.phase === 'paused' || c.phase === 'ready') ? c : newGame(p, level));
+    setPreview(!c.free && c.level === level && (c.phase === 'paused' || c.phase === 'ready') ? c : newGame(p, level));
+    sfx.select();
+  };
+
+  /** Els dos daus del camí: un tauler a l'atzar, només quan ja s'han fet tots els nivells oberts. */
+  const openRandom = () => {
+    const p = readProgress();
+    if (p.level <= openLevels(p.level, new Date())) {
+      sfx.refuse();
+      return;
+    }
+    const c = state.current;
+    setCard(null);
+    // Un tauler a l'atzar a mitges es reprèn; si no, se'n fa un de nou.
+    setPreview(c.free && (c.phase === 'paused' || c.phase === 'ready') ? c : newGame(p, randomBoardLevel(p.level), false, true));
     sfx.select();
   };
 
@@ -1750,7 +1781,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
   const stars = starsOf(s);
   const pointsStars = starsFor(s.score, s.target);
-  const title = `Nivell ${s.level} · ${s.layout.name}`;
+  const title = `${s.free ? RANDOM_BOARD : `Nivell ${s.level}`} · ${s.layout.name}`;
   const ended = s.phase === 'won' || s.phase === 'lost';
   /* El nivell que ve després d'una victòria (el que toca jugar ara) i la seva forma. */
   const nextLevel = progress.level;
@@ -1797,6 +1828,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             sfx.select();
           }}
           onPlay={openLevel}
+          onRandom={openRandom}
           onHome={onHome}
           onLocked={() => sfx.refuse()}
           openedChests={openedChests}
@@ -1821,7 +1853,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           <dialog ref={previewDialog} className="rc-dialog-nivell rcn-dialog"
             data-nivell-tema={themeOf(preview.layout.chapter)}
             style={{ '--rc-nivell-accent': THEMES[themeOf(preview.layout.chapter)].accent } as React.CSSProperties}
-            aria-label={card ? ELEMENTS[card].name : `Nivell ${preview.level} · ${preview.layout.name}`}
+            aria-label={card ? ELEMENTS[card].name : `${preview.free ? RANDOM_BOARD : `Nivell ${preview.level}`} · ${preview.layout.name}`}
             onCancel={e => { e.preventDefault(); if (card) setCard(null); else closePreview(); }}>
             {card ? (
               <div className="rc-nivell-interior rc-nivell-element">
@@ -1845,13 +1877,17 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   showRhythm: preview.level >= progress.level,
                   hintsLeft: preview.hintsLeft,
                   done: preview.level < progress.level,
-                  bestStars: levelStars[preview.level] ?? 0,
+                  bestStars: preview.free ? 0 : (levelStars[preview.level] ?? 0),
                   impuls: preview.impuls,
+                  free: preview.free,
                 }}
                 helps={helps}
                 onClose={closePreview}
                 onPlay={playPreview}
-                onRestart={() => setPreview(newGame(readProgress(), preview.level))}
+                onRestart={() => {
+                  const p = readProgress();
+                  setPreview(preview.free ? newGame(p, randomBoardLevel(p.level), false, true) : newGame(p, preview.level));
+                }}
                 onElement={setCard}
               />
             )}
@@ -2261,7 +2297,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   <button type="button" className="rc-boto-gran" onClick={resume}>
                     Continua
                   </button>
-                  <button type="button" className="secondary" onClick={() => prepare(s.level)}>
+                  <button type="button" className="secondary" onClick={() => prepare(s.level, s.free)}>
                     Torna a començar
                   </button>
                 </div>
@@ -2269,7 +2305,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             </div>
           )}
           {ended && !help && (
-            <div className="remicrack-capa rc-capa-final" role="dialog" aria-label={s.phase === 'won' ? 'Nivell superat' : 'Nivell no superat'}>
+            <div className="remicrack-capa rc-capa-final" role="dialog" aria-label={s.free ? (s.phase === 'won' ? 'Tauler superat' : 'Tauler no superat') : s.phase === 'won' ? 'Nivell superat' : 'Nivell no superat'}>
               <div className="rc-final">
                 <EstrellesFinal stars={s.phase === 'won' ? stars : 0} />
                 {s.phase === 'lost' && (
@@ -2279,7 +2315,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                       : `T’han faltat ${fmt(Math.max(0, s.target - s.score))} punts`}
                   </p>
                 )}
-                {s.phase === 'won' && (
+                {s.free && <p className="rc-final-atzar">{RANDOM_BOARD}: no compta per al camí ni dona ajudes</p>}
+                {s.phase === 'won' && !s.free && (
                   <div className="rc-final-premi" role="group" aria-label="Ajudes guanyades">
                     <p>
                       {won.length === 0
@@ -2304,27 +2341,41 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   </div>
                 )}
                 <div className="rc-final-botons">
-                  {s.phase === 'won' && nextLayout && (
+                  {s.free && (
+                    <>
+                      <button type="button" className="rc-boto-gran rc-boto-blanc" onClick={toMap}>
+                        <BackIcon />
+                        Camí
+                      </button>
+                      <button type="button" className="rc-boto-gran rc-repeteix rc-atzar" onClick={() => prepare(undefined, true)}>
+                        <DausIcon />
+                        Un altre tauler
+                      </button>
+                    </>
+                  )}
+                  {!s.free && s.phase === 'won' && nextLayout && (
                     <button type="button" className="rc-boto-gran rc-seguent" onClick={continueOnMap}>
                       <Silueta mask={nextLayout.mask} className="rc-silueta-boto" />
                       <span>Camí: nivell {nextLevel}</span>
                       <NextIcon />
                     </button>
                   )}
-                  {s.phase === 'lost' && (
+                  {!s.free && s.phase === 'lost' && (
                     <button type="button" className="rc-boto-gran rc-boto-blanc" onClick={toMap}>
                       <BackIcon />
                       Camí
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className={s.phase === 'won' ? 'rc-boto-gran rc-repeteix rc-boto-blanc' : 'rc-boto-gran rc-repeteix'}
-                    onClick={() => prepare(s.level)}
-                  >
-                    <ReplayIcon />
-                    Torna a jugar
-                  </button>
+                  {!s.free && (
+                    <button
+                      type="button"
+                      className={s.phase === 'won' ? 'rc-boto-gran rc-repeteix rc-boto-blanc' : 'rc-boto-gran rc-repeteix'}
+                      onClick={() => prepare(s.level)}
+                    >
+                      <ReplayIcon />
+                      Torna a jugar
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

@@ -42,6 +42,8 @@ import {
   isSupercrack,
   familyCells,
   maxNumbersFor,
+  randomBoardLevel,
+  RANDOM_BOARD_SPAN,
 } from './nivells';
 import { parseGame } from './desat';
 import { START_PROGRESS, afterLevel, levelParams, rhythmOf } from './dificultat';
@@ -477,4 +479,20 @@ describe('recorregut dels nivells 1–120', () => {
     // Les 18 formes i, a partir de la segona volta, les variants de les que no són simètriques (mirall, capgirada).
     expect(distinct.size).toBeGreaterThan(18);
   }, 120_000);
+});
+
+describe("taulers a l'atzar (els dos daus del camí)", () => {
+  it('surten dels últims nivells superats', () => {
+    expect(randomBoardLevel(1, () => 0.5)).toBe(1);
+    expect(randomBoardLevel(2, () => 0.99)).toBe(1);
+    expect(randomBoardLevel(11, () => 0)).toBe(1);
+    expect(randomBoardLevel(11, () => 0.9999)).toBe(10);
+    expect(randomBoardLevel(101, () => 0)).toBe(101 - RANDOM_BOARD_SPAN);
+    expect(randomBoardLevel(101, () => 0.9999)).toBe(100);
+    for (let i = 0; i < 200; i++) {
+      const l = randomBoardLevel(60);
+      expect(l).toBeGreaterThanOrEqual(60 - RANDOM_BOARD_SPAN);
+      expect(l).toBeLessThanOrEqual(59);
+    }
+  });
 });
