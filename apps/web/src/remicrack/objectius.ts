@@ -322,7 +322,7 @@ export function levelObjective(o: LevelObjectiveOptions): Objective | null {
     present = 0;
   }
   // Les bombetes de Nadal i les llufes de gener fan el mateix.
-  const christmas = o.elements.includes('bombeta') || o.elements.includes('llufa');
+  const christmas = o.elements.includes('bombeta') || o.elements.includes('llufa') || o.elements.includes('confeti');
   const share = o.share * (kind in OBJECTIVE_SHARE ? OBJECTIVE_SHARE[kind as RummyKind] : 1);
   const amount = objectiveAmount({ kind, family: o.family, moves: o.moves, share, present, christmas });
   return { kind, amount, ...(kind === 'color' && pick.color ? { color: pick.color } : {}) };

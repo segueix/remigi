@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { POINTS, SIZE, clearSet, createRng, emptyGrid, findMatches, playMove, type Grid, type Piece } from './remicrack';
-import { ELEMENTS, MONTHLY_ELEMENTS, monthlyAt, weatherOf, withCover, withMonthly } from './elements';
+import { COVER_HP, POINTS, SIZE, clearSet, createRng, emptyGrid, findMatches, playMove, type Grid, type Piece } from './remicrack';
+import { ELEMENTS, MONTHLY_ELEMENTS, debutsAt, monthlyAt, weatherOf, withCover, withMonthly } from './elements';
 import { FESTA, FESTES, dayKey, easter, festaForLevel, festaOf } from './festes';
 import { createLevelBoard, levelLayout } from './nivells';
 import { parseGame } from './desat';
@@ -37,13 +37,34 @@ describe('les festes del calendari', () => {
       expect(festaOf(new Date(year, 0, 17))?.id).toBe('antoni');
     }
     expect(festaOf(new Date(2026, 11, 10))).toBeNull();
-    // Del 10 de desembre al 10 de febrer, totes les festes surten algun dia.
+    // Cada any (de 2027 a 2040, amb Pasques de març i d'abril), totes les festes surten algun dia,
+    // cadascuna el seu dia (i les de diversos dies, tants dies com en té).
+    // Si una mòbil cau el dia d'una de data fixa, passa la de data fixa (2029: Cendra per Sant Valentí).
+    const fixedDays = new Set(FESTES.flatMap((f) => ('md' in f.date ? [f.date.md] : [])));
     const seen = new Set<string>();
-    for (let d = new Date(2026, 11, 10); d <= new Date(2027, 1, 10); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
-      const f = festaOf(d);
-      if (f) seen.add(f.id);
+    for (let year = 2027; year <= 2040; year++) {
+      const days = new Map<string, number>();
+      const hidden = new Set<string>();
+      for (let d = new Date(year, 0, 1); d.getFullYear() === year; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+        const f = festaOf(d);
+        if (f) days.set(f.id, (days.get(f.id) ?? 0) + 1);
+        if (f && fixedDays.has(dayKey(d).slice(5))) {
+          const offset = Math.round((d.getTime() - easter(year).getTime()) / 86_400_000);
+          for (const m of FESTES) if ('pasqua' in m.date && offset >= m.date.pasqua && offset < m.date.pasqua + (m.date.days ?? 1)) hidden.add(m.id);
+        }
+      }
+      for (const f of FESTES) {
+        if ('md' in f.date) expect(days.get(f.id), `${f.id} ${year}`).toBe(1);
+        else if (!hidden.has(f.id) || (f.date.days ?? 1) > 1) expect(days.get(f.id), `${f.id} ${year}`).toBeGreaterThan(0);
+        if (days.has(f.id)) seen.add(f.id);
+      }
     }
     expect([...seen].sort()).toEqual(FESTES.map((f) => f.id).sort());
+    expect(festaOf(new Date(2029, 1, 14))?.id).toBe('valenti');
+    expect(festaOf(new Date(2027, 3, 23))?.name).toBe('Sant Jordi');
+    expect(festaOf(new Date(2027, 2, 29))?.id).toBe('mona'); // Pasqua 2027: 28 de març.
+    expect(festaOf(new Date(2027, 4, 27))?.id).toBe('corpus');
+    expect(festaOf(new Date(2027, 8, 11))?.id).toBe('diada');
   });
 
   it('només el primer nivell nou que es comença el dia de la festa la porta (i si es torna a provar aquell dia)', () => {
@@ -141,6 +162,41 @@ describe('els elements nous del mes (gener del 2027: el ninot de neu i la pala)'
     expect(withCover([], 2, new Date(2027, 0, 5))).toEqual(['neu']);
     expect(withCover([], 5, new Date(2027, 0, 5))).toEqual(['glac']);
     expect(withCover([], 3, new Date(2027, 0, 5))).toEqual([]);
+  });
+
+  it('el clima de tot l’any: cada mes, dues capes que tornen cada any (bassals i boira a la primavera, sorra a l’estiu, fulles a la tardor)', () => {
+    expect(weatherOf(new Date(2027, 3, 10))).toEqual(['bassal', 'boira']);
+    expect(weatherOf(new Date(2027, 6, 10))).toEqual(['sorra', 'bassal']);
+    expect(weatherOf(new Date(2027, 9, 10))).toEqual(['fulles', 'boira']);
+    expect(withCover(['neu'], 7, new Date(2027, 6, 10))).toEqual(['sorra']);
+    expect(withCover([], 10, new Date(2027, 6, 10))).toEqual(['bassal']);
+    for (let m = 0; m < 12; m++) for (const id of weatherOf(new Date(2027, m, 1))) expect(ELEMENTS[id].group).toBe('obstacle');
+    // Al camí, el nivell 2 i el 5 estrenen les capes del mes.
+    expect(debutsAt(2, new Date(2027, 9, 3))).toContain('fulles');
+    expect(debutsAt(5, new Date(2027, 9, 3))).toContain('boira');
+  });
+
+  it('les capes noves es posen al tauler, es trenquen amb els cops que toca i es desen', () => {
+    for (const id of ['bassal', 'boira', 'sorra', 'fulles'] as const) {
+      const layout = { ...levelLayout(12), elements: [id], intro: id };
+      const { grid, cells } = createLevelBoard(layout, createRng(5));
+      const covers = grid.flat().filter((p) => p?.kind === id);
+      expect(covers.length, id).toBeGreaterThanOrEqual(5);
+      expect(covers[0]).toMatchObject({ hp: COVER_HP[id] });
+      const back = parseGame(JSON.parse(JSON.stringify({ grid, cells, rng: createRng(1), score: 0, movesLeft: 20, target: 5000, moves: 20, help: 0.1, hintsLeft: 1, stats: {}, mask: layout.mask.map((row) => row.map((on) => (on ? '1' : '0')).join('')), numbers: layout.numbers, level: 12, family: layout.family, version: 4 })))!;
+      expect(back.grid).toEqual(grid);
+    }
+    // Un trio al costat: el bassal (un cop) s'eixuga i la sorra (dos cops) només s'escampa.
+    const g = quietGrid();
+    g[4]![0] = t('red', 3);
+    g[4]![1] = t('blue', 3);
+    g[5]![2] = t('black', 3);
+    g[5]![1] = { id: 'b', kind: 'bassal', hp: 1, under: t('orange', 2) as never };
+    g[3]![1] = { id: 's', kind: 'sorra', hp: 2, under: t('orange', 2) as never };
+    const step = playMove(g, { row: 4, col: 2 }, { row: 5, col: 2 }, createRng(1), { help: 0 }).steps[0]!;
+    expect(step.events).toEqual(expect.arrayContaining(['bassal', 'sorra']));
+    expect(step.grid[3]![1]).toMatchObject({ kind: 'sorra', hp: 1 });
+    expect(step.grid[5]![1]).toMatchObject({ kind: 'tile', color: 'orange', value: 2 });
   });
 
   it('el ninot i la pala es posen al tauler', () => {

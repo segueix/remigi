@@ -281,7 +281,8 @@ describe('Nadal als nivells', () => {
     expect(withSeason(['bloc'], new Date(2026, 11, 31))).toEqual(['bloc', ...CHRISTMAS_ELEMENTS]);
     // Al gener, els de gener; el desembre de l'any següent, tornen els de Nadal.
     expect(withSeason(['bloc'], new Date(2027, 0, 1))).toEqual(['bloc', 'llufa', 'tortell']);
-    expect(withSeason(['bloc'], new Date(2027, 1, 1))).toEqual(['bloc']);
+    expect(withSeason(['bloc'], new Date(2027, 1, 1))).toEqual(['bloc', 'confeti', 'cor']);
+    expect(withSeason(['bloc'], new Date(2027, 2, 1))).toEqual(['bloc']);
     expect(withSeason(['bloc'], new Date(2027, 11, 1))).toEqual(['bloc', ...CHRISTMAS_ELEMENTS]);
     expect(withSeason(['bloc'], new Date(2026, 10, 30))).toEqual(['bloc']);
     expect(ELEMENTS.bombeta.group).toBe('nadal');

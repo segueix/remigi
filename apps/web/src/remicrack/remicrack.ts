@@ -43,13 +43,14 @@ export type Special =
   | 'compte'
   | 'bombeta'
   | 'llufa'
+  | 'confeti'
   | 'pala'
   | 'festa';
 
-/** Les peces de temporada que fan de qualsevol número del seu color i esclaten: la bombeta (desembre) i la llufa (gener). */
-export type BulbKind = 'bombeta' | 'llufa';
-/** Les peces de temporada que, si les toca un raig, fan esclatar tot el tauler: l'estrella (desembre) i el tortell (gener). */
-export type StarKind = 'estrella' | 'tortell';
+/** Les peces de temporada que fan de qualsevol número del seu color i esclaten: la bombeta (desembre), la llufa (gener) i el confeti (febrer). */
+export type BulbKind = 'bombeta' | 'llufa' | 'confeti';
+/** Les peces de temporada que, si les toca un raig, fan esclatar tot el tauler: l'estrella (desembre), el tortell (gener) i el cor (febrer). */
+export type StarKind = 'estrella' | 'tortell' | 'cor';
 
 export interface TilePiece {
   id: string;
@@ -89,7 +90,7 @@ export interface DiePiece {
  * una fitxa (`under`): no es mouen ni cauen i, quan es trenquen (un cop la
  * neu, dos el glaç), la fitxa de sota queda al seu lloc.
  */
-export type ObstacleKind = 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat' | 'estrella' | 'tortell' | 'neu' | 'glac' | 'ninot';
+export type ObstacleKind = 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat' | 'estrella' | 'tortell' | 'cor' | CoverKind | 'ninot';
 
 export interface ObstaclePiece {
   id: string;
@@ -106,11 +107,19 @@ export interface ObstaclePiece {
 export const SNOWMAN_HP = 2;
 export const SNOWMAN_EVERY = 3;
 
-/** Els cops que calen per trencar la neu i el glaç. */
-export const COVER_HP = { neu: 1, glac: 2 } as const;
+/**
+ * Les capes del clima de cada mes, que tapen una fitxa (`under`) i fan de
+ * terra: la neu i el glaç (hivern), el bassal (pluja), la boira, la sorra
+ * (estiu) i les fulles (tardor). Els cops que calen per trencar-les.
+ */
+export const COVER_HP = { neu: 1, glac: 2, bassal: 1, boira: 1, sorra: 2, fulles: 1 } as const;
+export type CoverKind = keyof typeof COVER_HP;
+export const COVER_KINDS = Object.keys(COVER_HP) as CoverKind[];
+/** És una capa del clima (neu, glaç, bassal, boira, sorra o fulles)? */
+export const isCover = (kind: string | undefined): kind is CoverKind => kind !== undefined && kind in COVER_HP;
 
-/** Una capa de neu o de glaç sobre una fitxa. */
-export function coverPiece(kind: 'neu' | 'glac', under: TilePiece, id: string): ObstaclePiece {
+/** Una capa del clima sobre una fitxa. */
+export function coverPiece(kind: CoverKind, under: TilePiece, id: string): ObstaclePiece {
   return { id, kind, hp: COVER_HP[kind], under };
 }
 
@@ -252,7 +261,7 @@ export const isMatchable = (p: Piece | null | undefined): p is TilePiece | DiePi
 /** La peça no cau ni es mou: bloc, molsa, cadenat, fitxa encadenada o peça enganxada a una teranyina. */
 export function isFixed(p: Piece | null | undefined, cell?: Cell | null): boolean {
   if (!p) return false;
-  if (p.kind === 'bloc' || p.kind === 'molsa' || p.kind === 'cadenat' || p.kind === 'neu' || p.kind === 'glac' || p.kind === 'ninot') return true;
+  if (p.kind === 'bloc' || p.kind === 'molsa' || p.kind === 'cadenat' || isCover(p.kind) || p.kind === 'ninot') return true;
   if (p.kind === 'tile' && p.guard === 'cadena') return true;
   return cell?.kind === 'teranyina';
 }
@@ -284,9 +293,9 @@ export function countElements(grid: Grid): number {
 
 const isWild = (p: Piece) => p.kind === 'tile' && p.special === 'comodi';
 /** La bombeta de l'arbre (o la llufa dels Innocents, al gener): fa de qualsevol número, però només del seu color. */
-export const isBulb = (p: Piece | null | undefined): boolean => p?.kind === 'tile' && (p.special === 'bombeta' || p.special === 'llufa');
+export const isBulb = (p: Piece | null | undefined): boolean => p?.kind === 'tile' && (p.special === 'bombeta' || p.special === 'llufa' || p.special === 'confeti');
 /** L'estrella de Nadal o el tortell de Reis: si la toca un raig, esclata tot el tauler. */
-export const isStar = (p: Piece | null | undefined): boolean => p?.kind === 'estrella' || p?.kind === 'tortell';
+export const isStar = (p: Piece | null | undefined): boolean => p?.kind === 'estrella' || p?.kind === 'tortell' || p?.kind === 'cor';
 /** Fa de qualsevol número (comodí o bombeta): no té un número propi que compti. */
 const anyNumber = (p: Piece) => isWild(p) || isBulb(p);
 
@@ -417,6 +426,8 @@ export const POINTS = {
   pala: 40,
   /** Cada fitxa que penja una llufa dels Innocents (les del seu color de la seva fila i la seva columna). */
   llufa: 75,
+  /** Les fitxes ×2 que deixa el cor de Sant Valentí, després d'esclatar. */
+  cors: 2,
   /** Els comodins (els tres Reis) que deixa el tortell de Reis al tauler, després d'esclatar. */
   reis: 3,
   /** Cada moviment que sobra en passar el nivell. */
@@ -521,9 +532,10 @@ export type ElementEvent =
   | 'estrella'
   | 'llufa'
   | 'tortell'
+  | 'confeti'
+  | 'cor'
   | 'martell'
-  | 'neu'
-  | 'glac'
+  | CoverKind
   | 'ninot'
   | 'ninot-fos'
   | 'ninot-tira'
@@ -574,6 +586,8 @@ export interface ClearStep {
   bulbs?: Burst[];
   /** On han quedat els comodins (els tres Reis) que deixa el tortell. */
   reis?: Pos[];
+  /** On han quedat les fitxes ×2 que deixa el cor de Sant Valentí. */
+  cors?: Pos[];
   /** La fitxa de festa que ha fet el seu efecte en aquest pas. */
   festa?: FestaId;
   /** El tauler després de treure les peces, fer-les caure i omplir els forats. */
@@ -586,7 +600,7 @@ export interface ClearStep {
 export interface Burst {
   pos: Pos;
   color: TileColor;
-  kind?: 'llufa';
+  kind?: 'llufa' | 'confeti';
   hooks?: Pos[];
 }
 
@@ -617,6 +631,7 @@ const SPECIAL_EVENT: Partial<Record<Special, ElementEvent>> = {
   doble: 'doble',
   bombeta: 'bombeta',
   llufa: 'llufa',
+  confeti: 'confeti',
   pala: 'pala',
   festa: 'festa',
 };
@@ -827,17 +842,24 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
         for (const [dr, dc] of AROUND) hit({ row: row + dr, col: col + dc });
         continue;
       }
+      // La llufa, a la fila i la columna; el confeti de Carnestoltes, a les dues diagonals.
+      const lines: Pos[] = [];
+      for (let k = -SIZE; k <= SIZE; k++) {
+        if (kind === 'llufa') {
+          if (k >= 0 && k < SIZE) lines.push({ row, col: k }, { row: k, col });
+        } else lines.push({ row: row + k, col: col + k }, { row: row + k, col: col - k });
+      }
       const hooks: Pos[] = [];
-      for (let k = 0; k < SIZE; k++)
-        for (const q of [{ row, col: k }, { row: k, col }]) {
-          if (q.row === row && q.col === col) continue;
+      for (const q of lines) {
+          if (!inside(q) || (q.row === row && q.col === col)) continue;
+          if (hooks.some((h) => h.row === q.row && h.col === q.col)) continue;
           const other = grid[q.row]![q.col];
           if (other?.kind !== 'tile' || other.color !== piece.color || isWild(other) || other.hidden) continue;
           if (remove.has(`${q.row},${q.col}`)) continue;
           hooks.push(q);
           hit(q);
         }
-      bulbs.push({ pos: { row, col }, color: piece.color, kind, hooks });
+      bulbs.push({ pos: { row, col }, color: piece.color, kind: kind as 'llufa' | 'confeti', hooks });
     }
   }
 
@@ -928,9 +950,9 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     }
   };
   const opened: Pos[] = [];
-  /** La neu i el glaç perden un cop; quan no en queden, la fitxa de sota queda destapada. */
+  /** Les capes del clima (neu, glaç, bassal…) perden un cop; quan no en queden, la fitxa de sota queda destapada. */
   const crack = (p: Pos, piece: ObstaclePiece) => {
-    events.add(piece.kind as 'neu' | 'glac');
+    events.add(piece.kind as CoverKind);
     const hp = (piece.hp ?? 1) - 1;
     if (hp > 0) next[p.row]![p.col] = { ...piece, hp };
     else next[p.row]![p.col] = piece.under ?? randomTile(rng, numbers);
@@ -960,8 +982,8 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     const piece = next[p.row]![p.col];
     if (!piece) continue;
     if (isStar(piece)) removeAt(p);
-    else if (smash && (piece.kind === 'tile' || piece.kind === 'caixa' || piece.kind === 'neu' || piece.kind === 'glac' || piece.kind === 'ninot')) removeAt(p);
-    else if (piece.kind === 'neu' || piece.kind === 'glac') crack(p, piece);
+    else if (smash && (piece.kind === 'tile' || piece.kind === 'caixa' || isCover(piece.kind) || piece.kind === 'ninot')) removeAt(p);
+    else if (isCover(piece.kind)) crack(p, piece as ObstaclePiece);
     else if (piece.kind === 'tile' && piece.guard) {
       events.add(piece.guard);
       const { guard: _guard, ...rest } = piece;
@@ -981,7 +1003,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
         next[p.row]![p.col] = copy;
       }
     } else if (piece.kind === 'molsa') removeAt(p);
-    else if (piece.kind === 'neu' || piece.kind === 'glac') crack(p, piece);
+    else if (isCover(piece.kind)) crack(p, piece as ObstaclePiece);
     else if (piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'cofre' || piece.kind === 'ninot') damage(p, piece);
   }
   for (const p of opened) {
@@ -1106,7 +1128,7 @@ export function elementPiece(kind: SpawnKind, rng: Rng, numbers: number): Piece 
   if (kind === 'tapada') return { ...tile, hidden: true };
   if (kind === 'gel') return { ...tile, guard: 'gel' };
   if (kind === 'compte') return { ...tile, special: 'compte', count: COUNTDOWN_START };
-  if (kind === 'bombeta' || kind === 'llufa') return { ...tile, value: BULB_VALUE, special: kind };
+  if (kind === 'bombeta' || kind === 'llufa' || kind === 'confeti') return { ...tile, value: BULB_VALUE, special: kind };
   return { ...tile, special: kind };
 }
 
@@ -1521,7 +1543,7 @@ interface Ctx {
  * El tortell de Reis, en acabar d'esclatar, hi deixa els tres Reis: tres
  * fitxes normals (sense protecció ni amagades) a l'atzar es tornen comodins.
  */
-function crownKings(grid: Grid, rng: Rng, mask?: Mask): Pos[] {
+function crownKings(grid: Grid, rng: Rng, mask?: Mask, special: Special = 'comodi', count: number = POINTS.reis): Pos[] {
   const plain: Pos[] = [];
   for (let row = 0; row < SIZE; row++)
     for (let col = 0; col < SIZE; col++) {
@@ -1529,10 +1551,10 @@ function crownKings(grid: Grid, rng: Rng, mask?: Mask): Pos[] {
       if (p?.kind === 'tile' && !p.special && !p.guard && !p.hidden && isActive(mask, { row, col })) plain.push({ row, col });
     }
   const kings: Pos[] = [];
-  for (let k = 0; k < POINTS.reis && plain.length; k++) {
+  for (let k = 0; k < count && plain.length; k++) {
     const [pos] = plain.splice(pickInt(rng, plain.length), 1);
     const tile = grid[pos!.row]![pos!.col] as Piece & { kind: 'tile' };
-    grid[pos!.row]![pos!.col] = { ...tile, special: 'comodi' };
+    grid[pos!.row]![pos!.col] = { ...tile, special };
     kings.push(pos!);
   }
   return kings;
@@ -1823,6 +1845,9 @@ export function resolve(
     const festa = set.festes[0];
     // El tortell de Reis: en acabar d'esclatar, hi deixa tres comodins (els tres Reis).
     const reis = set.starKind === 'tortell' ? crownKings(fallen, rng, spawn.mask) : [];
+    // El cor de Sant Valentí: en acabar d'esclatar, hi deixa dues fitxes ×2 (dos cors enamorats).
+    const cors = set.starKind === 'cor' ? crownKings(fallen, rng, spawn.mask, 'doble', POINTS.cors) : [];
+    const confeti = set.bulbs.some((b) => b.kind === 'confeti');
     steps.push({
       kind: 'match',
       removed: hits.removed,
@@ -1843,15 +1868,22 @@ export function resolve(
             label:
               set.starKind === 'tortell'
                 ? `Tortell de Reis: tot el tauler, valor ×${POINTS.starValue} (+${starBonus})${reis.length ? `, i els tres Reis hi deixen ${reis.length} comodins` : ''}`
-                : `Estrella de Nadal: tot el tauler, valor ×${POINTS.starValue} (+${starBonus})`,
+                : set.starKind === 'cor'
+                  ? `Cor de Sant Valentí: tot el tauler, valor ×${POINTS.starValue} (+${starBonus})${cors.length ? `, i hi deixa ${cors.length} fitxes ×2` : ''}`
+                  : `Estrella de Nadal: tot el tauler, valor ×${POINTS.starValue} (+${starBonus})`,
             star: set.star,
-            ...(set.starKind === 'tortell' ? { starKind: 'tortell' as const } : {}),
+            ...(set.starKind && set.starKind !== 'estrella' ? { starKind: set.starKind } : {}),
+            ...(cors.length ? { cors } : {}),
             ...(reis.length ? { reis } : {}),
           }
         : festa
           ? { label: `${FESTA[festa].name}: ${FESTA[festa].piece.toLowerCase()} (+${POINTS.festa})`, festa }
           : set.hooks
-            ? { label: `${set.hooks === 1 ? 'Una fitxa penjada' : `${set.hooks} fitxes penjades`} per les llufes (+${set.hooks * POINTS.llufa})` }
+            ? {
+                label: confeti
+                  ? `${set.hooks === 1 ? 'Una fitxa enconfetiada' : `${set.hooks} fitxes enconfetiades`} (+${set.hooks * POINTS.llufa})`
+                  : `${set.hooks === 1 ? 'Una fitxa penjada' : `${set.hooks} fitxes penjades`} per les llufes (+${set.hooks * POINTS.llufa})`,
+              }
             : set.shoveled
               ? { label: `La pala de neu treu ${set.shoveled === 1 ? 'un obstacle' : `${set.shoveled} obstacles`} (+${set.shoveled * POINTS.pala})` }
               : {}),
@@ -2219,7 +2251,7 @@ export function removedValue(grid: Grid, removed: readonly Pos[]): number {
   let sum = 0;
   for (const p of removed) {
     const piece = grid[p.row]?.[p.col];
-    const tile = piece?.kind === 'neu' || piece?.kind === 'glac' ? piece.under : piece;
+    const tile = piece && isCover(piece.kind) ? (piece as ObstaclePiece).under : piece;
     if (tile?.kind === 'tile' && !isBulb(tile)) sum += tile.value;
     else if (tile?.kind === 'tile') sum += BULB_VALUE;
     else if (tile?.kind === 'die') sum += tile.face;

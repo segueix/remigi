@@ -7,7 +7,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 const TOTS = [
   'bloc', 'caixa', 'caixa2', 'gel', 'cadena', 'molsa', 'teranyina', 'compte', 'tapada', 'camaleo', 'comodi', 'bomba', 'fletxa', 'llamp',
   'numero', 'pinzell', 'remoli', 'doble', 'trucat', 'ou', 'daurada', 'bruta', 'mirall', 'portal', 'cinta', 'font', 'clepsidra', 'gerro',
-  'clau', 'cofre', 'bombeta', 'estrella', 'llufa', 'tortell', 'neu', 'glac', 'ninot', 'pala',
+  'clau', 'cofre', 'bombeta', 'estrella', 'llufa', 'tortell', 'neu', 'glac', 'ninot', 'pala', 'bassal', 'boira', 'sorra', 'fulles', 'confeti', 'cor',
 ];
 
 /** Les proves que posen la seva data (les de Nadal i les dels dies). */

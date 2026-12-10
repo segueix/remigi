@@ -16,10 +16,18 @@
  * illetes, el delta de l'Ebre i el Carnestoltes, amb terres pròpies
  * (`pirineu`, `volca`, `mar`, `delta`).
  *
+ * **Progressió de terres**: d'un capítol al següent, el camí passa a una terra
+ * veïna (`LAND_NEIGHBOURS`: del prat al bosc, del bosc als cims, dels cims al
+ * Pirineu, del mar a les illes…), o es queda a la mateixa. Un salt entre
+ * terres que no són veïnes només es fa a la història quan el conte l'explica
+ * (`STORY_JUMPS`: l'estel que guia el Remi fins a la taula, la ventada que
+ * l'endú al Pirineu…).
+ *
  * **Mode automàtic** (després de la història, sense fi): títols del catàleg
  * de llocs (`TITLES`, 100), remenats a cada volta, sense repetir el terra de
- * dos capítols seguits, i amb una decoració de la història a l'atzar en
- * alguns. Tot és reproduïble a partir del número de capítol.
+ * dos capítols seguits, passant sempre que es pot a una terra veïna, i amb
+ * una decoració de la història a l'atzar en alguns. Tot és reproduïble a
+ * partir del número de capítol.
  *
  * El mateix títol surt al camí, a la finestra del nivell i a la partida.
  */
@@ -52,6 +60,44 @@ export interface ChapterTitle {
 }
 
 const t = (name: string, ground: LandId, props: LandId[], themes: ThemeId[]): ChapterTitle => ({ name, ground, props, themes });
+
+/**
+ * Les terres veïnes: per on pot seguir el camí d'un capítol al següent sense
+ * saltar (a més de quedar-se a la mateixa terra). Van en els dos sentits.
+ */
+const LAND_EDGES: readonly [LandId, LandId][] = [
+  ['prat', 'bosc'], ['prat', 'poble'], ['prat', 'vinya'], ['prat', 'delta'], ['prat', 'illes'],
+  ['bosc', 'cims'], ['bosc', 'pirineu'], ['bosc', 'volca'], ['bosc', 'poble'],
+  ['poble', 'taula'], ['poble', 'vinya'], ['poble', 'mar'], ['poble', 'desert'], ['poble', 'delta'], ['poble', 'cims'],
+  ['desert', 'illes'], ['desert', 'vinya'], ['desert', 'cims'], ['desert', 'mar'],
+  ['illes', 'mar'], ['illes', 'delta'], ['illes', 'cims'],
+  ['cims', 'pirineu'], ['cims', 'vinya'],
+  // Les illes volcàniques (les Columbretes): la lava arriba al mar.
+  ['volca', 'mar'],
+  ['mar', 'delta'],
+];
+
+export const LAND_NEIGHBOURS: Readonly<Record<LandId, readonly LandId[]>> = (() => {
+  const all: Record<string, LandId[]> = {};
+  for (const [a, b] of LAND_EDGES) {
+    (all[a] ??= []).push(b);
+    (all[b] ??= []).push(a);
+  }
+  return all as Record<LandId, LandId[]>;
+})();
+
+/** Es pot passar de la terra `a` a la `b` sense saltar? (la mateixa terra, o una de veïna) */
+export const nextLand = (a: LandId, b: LandId) => a === b || LAND_NEIGHBOURS[a].includes(b);
+
+/**
+ * Els salts de la història entre terres que no són veïnes: el número del
+ * capítol on s'arriba i què ho explica al conte. Cada salt nou s'hi ha
+ * d'afegir (i el conte del capítol l'ha d'explicar).
+ */
+export const STORY_JUMPS: Readonly<Record<number, string>> = {
+  10: 'L’estel guia el Remi fins a la taula de la gran partida.',
+  11: 'Una ventada s’endú les fitxes de la taula cap al Pirineu.',
+};
 
 /** La història del Remi: els 20 primers capítols (nivells 1–300; dos mesos). Cada mes, l'agent mensual n'hi afegeix 10 (`docs/REMICRACK-MES.md`). */
 export const STORY: readonly ChapterTitle[] = [
@@ -212,7 +258,19 @@ function roundOrder(round: number): number[] {
     const forced: LandId | null = big !== last && most > left.length - most ? big : null;
     let options: number[] = left.filter((i) => (forced ? TITLES[i]!.ground === forced : TITLES[i]!.ground !== last));
     if (!options.length) options = left;
-    const pick: number = options[Math.floor(R() * options.length)]!;
+    // Sempre que es pot, a una terra veïna (i, entre les veïnes, més sovint les que en queden més, perquè no en sobrin al final).
+    const from = last;
+    const near = from ? options.filter((i) => LAND_NEIGHBOURS[from].includes(TITLES[i]!.ground)) : [];
+    const pool = near.length ? near : options;
+    let ticket = R() * pool.reduce((sum, i) => sum + counts.get(TITLES[i]!.ground)!, 0);
+    let pick: number = pool[pool.length - 1]!;
+    for (const i of pool) {
+      ticket -= counts.get(TITLES[i]!.ground)!;
+      if (ticket < 0) {
+        pick = i;
+        break;
+      }
+    }
     left.splice(left.indexOf(pick), 1);
     order.push(pick);
     last = TITLES[pick]!.ground;

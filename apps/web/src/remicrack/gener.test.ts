@@ -33,11 +33,12 @@ const row4 = (g: Grid) => findMatches(g).filter((m) => m.dir === 'row' && m.cell
 const has = (set: { removed: { row: number; col: number }[] }, row: number, col: number) => set.removed.some((p) => p.row === row && p.col === col);
 
 describe('les temporades', () => {
-  it('desembre, Nadal; gener, Reis i llufes; la resta, res; i cada any torna', () => {
+  it('desembre, Nadal; gener, Reis i llufes; febrer, Carnestoltes i Sant Valentí; la resta, res; i cada any torna', () => {
     expect(seasonOf(new Date(2026, 11, 9))).toBe('nadal');
     expect(seasonOf(new Date(2027, 0, 1))).toBe('gener');
     expect(seasonOf(new Date(2027, 0, 31))).toBe('gener');
-    expect(seasonOf(new Date(2027, 1, 1))).toBeNull();
+    expect(seasonOf(new Date(2027, 1, 1))).toBe('febrer');
+    expect(seasonOf(new Date(2027, 2, 1))).toBeNull();
     expect(seasonOf(new Date(2027, 11, 1))).toBe('nadal');
     expect(seasonOf(new Date(2028, 0, 6))).toBe('gener');
     expect(isChristmasDate(new Date(2027, 0, 1))).toBe(false);

@@ -47,9 +47,10 @@ import {
   type Piece,
   type Pos,
   type Rng,
+  type StarKind,
 } from '../remicrack/remicrack';
 import { ELEMENTS, ELEMENT_ORDER, SEASON_ELEMENTS, dicedAsBulbs, isChristmasDate, isSeasonElement, seasonOf, seasonOfPieces, spawnExtras, withCover, withMonthly, withSeason, type ElementId, type SeasonId } from '../remicrack/elements';
-import { CAROL, musicOn, setMusicOn, startSong, stopSong } from '../remicrack/nadala';
+import { CAROL, musicOn, musicVolume, setMusicOn, setMusicVolume, startSong, stopSong } from '../remicrack/nadala';
 import { chapterSong } from '../remicrack/melodies';
 import { chapterOfLevel } from '../remicrack/capitols';
 import { FESTA, festaForLevel, festaOf, readFestaMark, writeFestaMark } from '../remicrack/festes';
@@ -98,7 +99,7 @@ import { RemiCrackCofre } from './RemiCrackCofre';
 import type { Chest } from '../remicrack/cofres';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
 import { RemiCrackNivell } from './RemiCrackNivell';
-import { ElementCard, ElementList, ElementSample, PieceView, RollingDie, TortellArt, LlufaArt, FestaBanner, label } from './RemiCrackPeces';
+import { ElementCard, ElementList, ElementSample, PieceView, RollingDie, TortellArt, CorArt, LlufaArt, FestaBanner, label } from './RemiCrackPeces';
 import {
   CHAPTER_LENGTH,
   GENERATOR_VERSION,
@@ -239,7 +240,7 @@ interface State {
   burstPos?: Pos;
   burstMs?: number;
   /** Quina peça esclata: l'estrella de Nadal o el tortell de Reis. */
-  burstKind?: 'estrella' | 'tortell';
+  burstKind?: StarKind;
   /** La partida a l'historial local (`remicrack/historial.ts`). */
   historyId?: string;
   /** La llavor de l'atzar amb què es va generar el tauler. */
@@ -691,6 +692,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [rackGames, setRackGames] = useState(readRackGames);
   /** La nadala de fons (tot el desembre). */
   const [music, setMusic] = useState(musicOn);
+  const [volume, setVolume] = useState(musicVolume);
   const christmas = isChristmasDate(new Date());
   const season = seasonOf(new Date());
   const [help, setHelp] = useState(false);
@@ -1052,7 +1054,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             step.label,
           ].filter(Boolean);
           c.banner = step.star
-            ? `★ +${fmt(step.points)} · ${step.starKind === 'tortell' ? 'Tortell de Reis' : 'Estrella de Nadal'}`
+            ? `★ +${fmt(step.points)} · ${step.starKind === 'tortell' ? 'Tortell de Reis' : step.starKind === 'cor' ? 'Cor de Sant Valentí' : 'Estrella de Nadal'}`
             : step.points > 0
               ? `+${fmt(step.points)}${step.multiplier > 1 ? ` · ×${fmtMult(step.multiplier)}` : ''}${
                   step.dice > 0 ? ` · ${step.dice === 1 ? '1 dau' : `${step.dice} daus`}` : ''
@@ -2036,7 +2038,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             {/* L'estrella de Nadal (o el tortell de Reis): surt de la seva casella, creix fins als costats del tauler i s'encongeix mentre es dissol. */}
             {s.burst && s.burstPos && (
               <span
-                className={s.burstKind === 'tortell' ? 'rc-estrella-gran rc-tortell-gran' : 'rc-estrella-gran'}
+                className={s.burstKind === 'tortell' ? 'rc-estrella-gran rc-tortell-gran' : s.burstKind === 'cor' ? 'rc-estrella-gran rc-cor-gran' : 'rc-estrella-gran'}
                 style={
                   {
                     '--dx': s.burstPos.col + 0.5 - size / 2,
@@ -2049,6 +2051,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   <svg viewBox="0 0 24 24">
                     <TortellArt />
                   </svg>
+                ) : s.burstKind === 'cor' ? (
+                  <CorArt />
                 ) : (
                   <svg viewBox="-50 -50 100 100">
                     <polygon points={STAR_POINTS} />
@@ -2256,6 +2260,28 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             <div className="remicrack-capa rc-capa-ajuda" role="dialog" aria-label="Com es juga">
               <div className="rc-targeta rc-ajuda">
                 <h3>Com es juga</h3>
+                <label className="rc-volum">
+                  <MusicIcon off={!music || volume === 0} />
+                  <span>Volum de la música</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={volume}
+                    aria-label="Volum de la música"
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setVolume(v);
+                      setMusicVolume(v);
+                      if (v > 0 && !music) {
+                        setMusicOn(true);
+                        setMusic(true);
+                      }
+                    }}
+                  />
+                  <output>{volume}</output>
+                </label>
                 <Regles target={s.target} moves={s.moves} numbers={s.layout.numbers} objective={s.objective} />
                 <h4>Ajudes</h4>
                 <ul className="rc-ajudes-llista">

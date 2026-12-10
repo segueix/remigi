@@ -9,7 +9,8 @@
  * - Les melodies dels capítols (`melodies.ts`): una per títol de capítol, a
  *   les partides (i al camí fora de Nadal).
  *
- * Es pot silenciar (es recorda a `remigi:remicrack:musica`).
+ * Es pot silenciar (es recorda a `remigi:remicrack:musica`) i se'n pot triar
+ * el volum, de 0 a 100 (es recorda a `remigi:remicrack:volum`; per defecte 60).
  */
 
 export const MUSIC_KEY = 'remigi:remicrack:musica';
@@ -25,6 +26,42 @@ export function musicOn(): boolean {
 export function setMusicOn(on: boolean): void {
   try {
     localStorage.setItem(MUSIC_KEY, on ? 'si' : 'no');
+  } catch {
+    // Res.
+  }
+}
+
+export const VOLUME_KEY = 'remigi:remicrack:volum';
+export const DEFAULT_VOLUME = 60;
+/** El guany de sortida al volum 100 (al 60 per defecte, ≈ 0,5, com abans). */
+const MAX_GAIN = 0.8;
+
+/** El volum de la música (0–100). */
+export function musicVolume(): number {
+  try {
+    const raw = localStorage.getItem(VOLUME_KEY);
+    const v = raw === null ? NaN : Number(raw);
+    return Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : DEFAULT_VOLUME;
+  } catch {
+    return DEFAULT_VOLUME;
+  }
+}
+
+/** El guany de sortida d'un volum (0–100). */
+export const volumeGain = (volume: number) => Math.max(0.0001, (MAX_GAIN * Math.max(0, Math.min(100, volume))) / 100);
+
+/** Tria el volum de la música (0–100): es recorda i, si sona, canvia de seguida. */
+export function setMusicVolume(volume: number): void {
+  const v = Math.max(0, Math.min(100, Math.round(volume)));
+  try {
+    localStorage.setItem(VOLUME_KEY, String(v));
+  } catch {
+    // Res.
+  }
+  if (!ctx || !out) return;
+  try {
+    out.gain.cancelScheduledValues(ctx.currentTime);
+    out.gain.setTargetAtTime(volumeGain(v), ctx.currentTime, 0.05);
   } catch {
     // Res.
   }
@@ -181,7 +218,7 @@ export function startSong(tune: Song): void {
   const c = ctx;
   out = c.createGain();
   out.gain.setValueAtTime(0.0001, c.currentTime);
-  out.gain.exponentialRampToValueAtTime(0.5, c.currentTime + 1.5);
+  out.gain.exponentialRampToValueAtTime(volumeGain(musicVolume()), c.currentTime + 1.5);
   // Un filtre suau i un eco curt, perquè soni com un piano en una sala.
   const tone = c.createBiquadFilter();
   tone.type = 'lowpass';

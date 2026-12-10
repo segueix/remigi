@@ -12828,6 +12828,56 @@ button.amb-icona {
   height: 100%;
 }
 
+/* Les capes del clima de la resta de l'any: bassal (pluja), boira, sorra (estiu) i fulles (tardor). */
+.rc-bassal,
+.rc-boira,
+.rc-sorra,
+.rc-fulles {
+  width: calc(var(--rc-cel) - 1px);
+  height: calc(var(--rc-cel) - 1px);
+  border-radius: 0.35rem;
+}
+
+.rc-bassal svg,
+.rc-boira svg,
+.rc-sorra svg,
+.rc-fulles svg {
+  width: 100%;
+  height: 100%;
+}
+
+.rc-bassal {
+  background:
+    radial-gradient(ellipse at 50% 68%, rgb(255 255 255 / 0.35) 0 20%, transparent 21%),
+    linear-gradient(170deg, #7dd3fc, #0ea5e9 55%, #0369a1);
+  box-shadow: inset 0 -3px 0 rgb(12 74 110 / 0.45), inset 0 2px 0 rgb(255 255 255 / 0.6), 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.rc-boira {
+  background:
+    radial-gradient(circle at 30% 35%, rgb(255 255 255 / 0.9) 0 25%, transparent 50%),
+    radial-gradient(circle at 75% 70%, rgb(255 255 255 / 0.8) 0 20%, transparent 50%),
+    linear-gradient(170deg, #e2e8f0, #cbd5e1 60%, #94a3b8);
+  box-shadow: inset 0 -3px 0 rgb(100 116 139 / 0.4), 0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+.rc-sorra {
+  background: linear-gradient(170deg, #fde68a, #fbbf24 60%, #d97706);
+  box-shadow: inset 0 -4px 0 rgb(146 64 14 / 0.4), inset 0 2px 0 #fef3c7, 0 2px 3px rgb(0 0 0 / 0.25);
+}
+
+.rc-sorra[data-cops='1'] {
+  background: linear-gradient(170deg, #fef3c7, #fde68a 60%, #f59e0b);
+}
+
+.rc-fulles {
+  background:
+    radial-gradient(circle at 25% 75%, #fb923c 0 16%, transparent 17%),
+    radial-gradient(circle at 80% 30%, #ef4444 0 12%, transparent 13%),
+    linear-gradient(170deg, #a16207, #78350f);
+  box-shadow: inset 0 -3px 0 rgb(69 26 3 / 0.5), 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
 .rc-cadenat {
   background: linear-gradient(145deg, #4b5563, #1f2937);
   color: #facc15;
@@ -16401,3 +16451,96 @@ h4.rcn-desada { margin: 0; }
     animation: none;
   }
 }
+
+/* Febrer: el confeti de Carnestoltes (en lloc dels daus) i el cor de Sant Valentí (com l'estrella). */
+.rc-fitxa.rc-esp-confeti {
+  background:
+    radial-gradient(circle at 18% 22%, #f472b6 0 6%, transparent 7%),
+    radial-gradient(circle at 82% 78%, #38bdf8 0 6%, transparent 7%),
+    radial-gradient(circle at 80% 20%, #fde047 0 5%, transparent 6%),
+    linear-gradient(160deg, #fdf4ff, #fae8ff);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.16), inset 0 2px 0 rgb(255 255 255 / 0.7), 0 0 0 2px var(--rc-llum), 0 2px 3px rgb(0 0 0 / 0.35);
+}
+
+.rc-esp-confeti.rc-red {
+  --rc-llum: #fb7185;
+  color: #e11d48;
+}
+
+.rc-esp-confeti.rc-blue {
+  --rc-llum: #60a5fa;
+  color: #2563eb;
+}
+
+.rc-esp-confeti.rc-orange {
+  --rc-llum: #fcd34d;
+  color: #f59e0b;
+}
+
+.rc-esp-confeti.rc-black {
+  --rc-llum: #a1a1aa;
+  color: #27272a;
+}
+
+.rc-esp-confeti .tile-forma {
+  fill: currentColor;
+}
+
+.rc-confeti-svg {
+  width: 84%;
+  height: 84%;
+  overflow: visible;
+  animation: rc-confeti-salta 1.8s ease-in-out infinite alternate;
+}
+
+.rc-confeti-grapat {
+  fill: currentColor;
+}
+
+@keyframes rc-confeti-salta {
+  from {
+    transform: translateY(0) rotate(-4deg);
+  }
+  to {
+    transform: translateY(-6%) rotate(4deg);
+  }
+}
+
+.rc-cor {
+  background: radial-gradient(circle at 50% 45%, #fce7f3, #f9a8d4 70%, #db2777);
+  box-shadow: inset 0 0 0 2px #fff1f2, 0 0 12px rgb(244 114 182 / 0.85), 0 2px 3px rgb(0 0 0 / 0.4);
+  animation: rc-estrella 1.4s ease-in-out infinite;
+}
+
+.rc-cor svg {
+  width: 92%;
+  height: 92%;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
+
+.rc-cor-gran svg {
+  filter: drop-shadow(0 0 calc(var(--rc-cel) * 0.35) rgb(251 113 133 / 0.95)) drop-shadow(0 0 calc(var(--rc-cel) * 0.6) rgb(244 114 182 / 0.6));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-confeti-svg,
+  .rc-cor {
+    animation: none;
+  }
+}
+
+/* RemiCrack: el volum de la música, a «Com es juga». */
+.rc-volum {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  font-size: 0.9rem;
+}
+.rc-volum svg { width: 1.2rem; height: 1.2rem; flex: none; }
+.rc-volum span { white-space: nowrap; }
+.rc-volum input { flex: 1; min-width: 4rem; accent-color: #e11d48; }
+.rc-volum output { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }

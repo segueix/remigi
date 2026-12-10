@@ -3,7 +3,7 @@
  * millor puntuació) i la partida a mitges, per reprendre-la si l'app es tanca.
  */
 import { COLORS } from '@remigi/core';
-import { MAX_NUMBER, SIZE, emptyCells, fullMask, type Cell, type Cells, type Grid, type Mask, type Piece, type Rng } from './remicrack';
+import { MAX_NUMBER, SIZE, emptyCells, fullMask, isCover, type Cell, type Cells, type Grid, type Mask, type Piece, type Rng } from './remicrack';
 import { START_PROGRESS, type Progress } from './dificultat';
 import { FAMILY_NUMBERS, maskToRows, rowsToMask, type Family } from './nivells';
 import type { CrackSave } from './nuvol';
@@ -362,8 +362,8 @@ function parseStats(raw: unknown): GameStats {
   return { lines: n(s.lines), dice: n(s.dice), maxChain: n(s.maxChain), bestMove: n(s.bestMove), pieces: n(s.pieces) };
 }
 
-const SPECIALS = ['comodi', 'bomba', 'fletxaH', 'fletxaV', 'llamp', 'numero', 'pinzell', 'remoli', 'doble', 'clepsidra', 'camaleo', 'compte', 'bombeta', 'llufa', 'pala', 'festa'];
-const OBSTACLES = ['bloc', 'caixa', 'molsa', 'ou', 'cofre', 'gerro', 'clau', 'cadenat', 'estrella', 'tortell', 'neu', 'glac', 'ninot'];
+const SPECIALS = ['confeti', 'comodi', 'bomba', 'fletxaH', 'fletxaV', 'llamp', 'numero', 'pinzell', 'remoli', 'doble', 'clepsidra', 'camaleo', 'compte', 'bombeta', 'llufa', 'pala', 'festa'];
+const OBSTACLES = ['bloc', 'caixa', 'molsa', 'ou', 'cofre', 'gerro', 'clau', 'cadenat', 'estrella', 'tortell', 'cor', 'neu', 'glac', 'bassal', 'boira', 'sorra', 'fulles', 'ninot'];
 const CELL_KINDS = ['daurada', 'bruta', 'mirall', 'portal', 'cinta', 'font', 'teranyina'];
 
 function isPiece(value: unknown, numbers = MAX_NUMBER): value is Piece {
@@ -385,7 +385,7 @@ function isPiece(value: unknown, numbers = MAX_NUMBER): value is Piece {
       optional(p.n, (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 3) &&
       // La neu i el glaç guarden la fitxa que tapen.
       optional(p.under, (v) => isPiece(v, numbers) && (v as Piece).kind === 'tile') &&
-      (p.under === undefined || p.kind === 'neu' || p.kind === 'glac')
+      (p.under === undefined || isCover(p.kind as string))
     );
   return (
     p.kind === 'tile' &&

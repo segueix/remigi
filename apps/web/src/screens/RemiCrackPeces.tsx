@@ -239,6 +239,200 @@ const FESTA_ART: Record<FestaId, React.ReactNode> = {
       <path d="M10 9.6c.8 1.4.8 3.4 0 4.8M12.6 9.4c.8 1.5.8 3.7 0 5.2" stroke="#475569" strokeWidth="0.8" fill="none" />
     </>
   ),
+  eulalia: (
+    <>
+      {/* La creu en aspa de Santa Eulàlia, amb la flor del 12 de febrer. */}
+      <path d="M5 5l14 14M19 5 5 19" stroke="#7c2d12" strokeWidth="4" />
+      <path d="M5 5l14 14M19 5 5 19" stroke="#f59e0b" strokeWidth="2" />
+      <circle cx="12" cy="12" r="2.6" fill="#fef3c7" stroke="#b45309" strokeWidth="0.9" />
+    </>
+  ),
+  valenti: (
+    <>
+      {/* La carta d'amor, tancada amb un cor. */}
+      <rect x="3" y="6" width="18" height="13" rx="1.5" fill="#fff1f2" stroke="#9f1239" strokeWidth="1" />
+      <path d="M3.5 6.8 12 13l8.5-6.2" fill="none" stroke="#9f1239" strokeWidth="1" />
+      <path d="M12 17.4c-2.6-1.8-3.8-3-3.8-4.4 0-1.1.9-1.9 1.9-1.9.8 0 1.5.5 1.9 1.1.4-.6 1.1-1.1 1.9-1.1 1 0 1.9.8 1.9 1.9 0 1.4-1.2 2.6-3.8 4.4Z" fill="#e11d48" stroke="#881337" strokeWidth="0.7" />
+    </>
+  ),
+  josep: (
+    <>
+      {/* La cassoleta de crema catalana amb el sucre cremat. */}
+      <ellipse cx="12" cy="12" rx="9" ry="4" fill="#fbbf24" stroke="#92400e" strokeWidth="1" />
+      <ellipse cx="12" cy="11.6" rx="7" ry="2.8" fill="#b45309" stroke="none" />
+      <path d="M8 11.2c1.4-.6 2.6.4 4 0s2.6-.8 4 0" stroke="#fde68a" strokeWidth="0.8" fill="none" />
+      <path d="M3 12v2.4c0 2.4 4 4.4 9 4.4s9-2 9-4.4V12" fill="#e7e5e4" stroke="#57534e" strokeWidth="1" />
+    </>
+  ),
+  rams: (
+    <>
+      {/* El palmó trenat, amb el llaç. */}
+      <path d="M12 2.5c1.6 2 1.8 6 1.4 10.5L12 22l-1.4-9C10.2 8.5 10.4 4.5 12 2.5Z" fill="#fde68a" stroke="#a16207" strokeWidth="0.9" />
+      <path d="M11 6.5l2 1.2M10.8 9.5l2.4 1.2M10.8 12.5l2.4 1.2M11 15.5l2 1.2" stroke="#ca8a04" strokeWidth="0.8" />
+      <path d="M12 14.5c-2-1-3.6-.6-4 1 1.6.6 3 .4 4-1Zm0 0c2-1 3.6-.6 4 1-1.6.6-3 .4-4-1Z" fill="#dc2626" stroke="#991b1b" strokeWidth="0.6" />
+    </>
+  ),
+  pasqua: (
+    <>
+      {/* L'ou de Pasqua pintat. */}
+      <path d="M12 2.5c4 0 7 6 7 10.5a7 7 0 0 1-14 0C5 8.5 8 2.5 12 2.5Z" fill="#a5f3fc" stroke="#0e7490" strokeWidth="1" />
+      <path d="M5.4 10.5c2.2 1.4 4.4-1 6.6 0s4.4 1.4 6.6 0" stroke="#f43f5e" strokeWidth="1.4" fill="none" />
+      <path d="M5.2 15c2.2 1.4 4.6-1 6.8 0s4.6 1.4 6.8 0" stroke="#facc15" strokeWidth="1.4" fill="none" />
+      <circle cx="9" cy="7" r="0.9" fill="#8b5cf6" stroke="none" />
+      <circle cx="15" cy="7" r="0.9" fill="#8b5cf6" stroke="none" />
+    </>
+  ),
+  mona: (
+    <>
+      {/* La mona: el pastís amb ous de xocolata i plomes. */}
+      <rect x="3.5" y="12" width="17" height="7.5" rx="1.6" fill="#fcd34d" stroke="#92400e" strokeWidth="1" />
+      <path d="M3.5 14.5h17" stroke="#fef3c7" strokeWidth="1.4" />
+      <ellipse cx="9" cy="10" rx="2" ry="2.5" fill="#78350f" stroke="#451a03" strokeWidth="0.7" />
+      <ellipse cx="15" cy="10" rx="2" ry="2.5" fill="#78350f" stroke="#451a03" strokeWidth="0.7" />
+      <path d="M12 11.5c-.8-2.6-.4-5 1.4-7.4M6 12c-1.6-1.6-2.2-3.4-1.6-5.4M18 12c1.6-1.6 2.2-3.4 1.6-5.4" stroke="#f472b6" strokeWidth="1.3" fill="none" />
+    </>
+  ),
+  jordi: (
+    <>
+      {/* La rosa i el llibre de Sant Jordi. */}
+      <path d="M3 16.5 11.5 14l9 2.5V21l-9-2.5L3 21Z" fill="#dbeafe" stroke="#1e3a8a" strokeWidth="1" />
+      <path d="M11.5 14v4.5" stroke="#1e3a8a" strokeWidth="0.8" />
+      <path d="M12 12.5V7" stroke="#15803d" strokeWidth="1.3" />
+      <path d="M12 9.5c1.4-.4 2.4 0 3 1-1.4.6-2.4.2-3-1Z" fill="#22c55e" stroke="none" />
+      <circle cx="12" cy="5.5" r="3.2" fill="#e11d48" stroke="#9f1239" strokeWidth="0.9" />
+      <path d="M10.6 5.2c.8-1 2-1 2.8 0M11.2 6.6c.6.4 1.2.4 1.8 0" stroke="#fecdd3" strokeWidth="0.7" fill="none" />
+    </>
+  ),
+  corpus: (
+    <>
+      {/* L'ou com balla damunt el brollador, entre flors. */}
+      <ellipse cx="12" cy="5.5" rx="2.2" ry="2.8" fill="#fff7ed" stroke="#9a3412" strokeWidth="0.9" />
+      <path d="M12 9v5M9.5 10c1 1.4 1.6 2.6 1.8 4M14.5 10c-1 1.4-1.6 2.6-1.8 4" stroke="#38bdf8" strokeWidth="1.1" fill="none" />
+      <path d="M4 15h16l-2 5H6Z" fill="#cbd5e1" stroke="#475569" strokeWidth="1" />
+      <circle cx="6" cy="14.5" r="1.4" fill="#f472b6" stroke="none" />
+      <circle cx="18" cy="14.5" r="1.4" fill="#facc15" stroke="none" />
+      <circle cx="9" cy="14.6" r="1.1" fill="#a78bfa" stroke="none" />
+      <circle cx="15" cy="14.6" r="1.1" fill="#fb7185" stroke="none" />
+    </>
+  ),
+  revetlla: (
+    <>
+      {/* El petard que esclata a la nit de Sant Joan. */}
+      <rect x="9.5" y="11" width="5" height="10.5" rx="1" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1" />
+      <path d="M9.5 14h5M9.5 18h5" stroke="#fde68a" strokeWidth="0.9" />
+      <path d="M12 11c0-2 1-3 2-4" stroke="#57534e" strokeWidth="0.9" fill="none" />
+      <path d="M14.5 6.5 16 2.5M14.5 6.5l4-1M14.5 6.5l3.5 2.6M14.5 6.5l-1-4M14.5 6.5 11 4" stroke="#f59e0b" strokeWidth="1.2" />
+      <circle cx="14.5" cy="6.5" r="1.3" fill="#fde047" stroke="none" />
+    </>
+  ),
+  joan: (
+    <>
+      {/* La coca de Sant Joan, amb fruita confitada i pinyons. */}
+      <path d="M2.5 13c0-2.6 4.2-4.5 9.5-4.5s9.5 1.9 9.5 4.5-4.2 4.5-9.5 4.5S2.5 15.6 2.5 13Z" fill="#fcd34d" stroke="#92400e" strokeWidth="1" />
+      <path d="M5 13.5c4.4 1.6 9.6 1.6 14 0" stroke="#fef3c7" strokeWidth="0.9" fill="none" />
+      <rect x="6.5" y="11" width="2" height="1.4" rx="0.4" fill="#ef4444" stroke="none" />
+      <rect x="15" y="11" width="2" height="1.4" rx="0.4" fill="#22c55e" stroke="none" />
+      <rect x="11" y="10" width="2" height="1.4" rx="0.4" fill="#f97316" stroke="none" />
+      {[[9.5, 13.4], [13, 13.8], [16.5, 13.2], [7.5, 14.2]].map(([x, y], i) => (
+        <ellipse key={i} cx={x} cy={y} rx="0.9" ry="0.45" fill="#fffbeb" stroke="none" />
+      ))}
+    </>
+  ),
+  pere: (
+    <>
+      {/* La clau de Sant Pere. */}
+      <circle cx="7" cy="7" r="4.2" fill="none" stroke="#a16207" strokeWidth="2.4" />
+      <circle cx="7" cy="7" r="4.2" fill="none" stroke="#facc15" strokeWidth="1" />
+      <path d="M10 10l10 10M15.5 15.5l2-2M18 18l2-2" stroke="#a16207" strokeWidth="2.2" />
+      <path d="M10 10l10 10" stroke="#facc15" strokeWidth="0.9" />
+    </>
+  ),
+  agost: (
+    <>
+      {/* El cap del drac de foc del correfoc. */}
+      <path d="M3 15c1-5 5-9 10-9 4 0 7 2.4 8 5l-3 1 2 2-4 .4-1 2.6c-2 1.4-5 2-8 1.4-2-.4-3.6-1.6-4-3.4Z" fill="#16a34a" stroke="#14532d" strokeWidth="1" />
+      <circle cx="15" cy="9.5" r="1.1" fill="#fde047" stroke="#713f12" strokeWidth="0.5" />
+      <path d="M7 7l-1-3 3 2M11 6l.4-3 2 2.6" fill="#15803d" stroke="#14532d" strokeWidth="0.7" />
+      <path d="M20.5 13.5c1 1 1.6 2.4 1 4M19 17c.8 1.2.8 2.6 0 4" stroke="#f97316" strokeWidth="1.3" fill="none" />
+    </>
+  ),
+  diada: (
+    <>
+      {/* La senyera que oneja. */}
+      <path d="M4 3v19" stroke="#57534e" strokeWidth="1.4" />
+      <path d="M4.6 4c4-1.4 8 1.4 15 0v10c-7 1.4-11-1.4-15 0Z" fill="#facc15" stroke="#a16207" strokeWidth="0.9" />
+      <path d="M4.6 6.2c4-1.4 8 1.4 15 0M4.6 8.4c4-1.4 8 1.4 15 0M4.6 10.6c4-1.4 8 1.4 15 0M4.6 12.8c4-1.4 8 1.4 15 0" stroke="#dc2626" strokeWidth="1.1" fill="none" />
+    </>
+  ),
+  merce: (
+    <>
+      {/* Un castell de tres pisos amb l'enxaneta. */}
+      {[[6, 19], [10, 19], [14, 19], [18, 19], [8, 14], [12, 14], [16, 14], [10, 9], [14, 9]].map(([x, y], i) => (
+        <g key={i}>
+          <circle cx={x} cy={y - 2.4} r="1.1" fill="#fcd34d" stroke="none" />
+          <rect x={x - 1.3} y={y - 1.3} width="2.6" height="3.4" rx="0.6" fill={y === 19 ? '#dc2626' : y === 14 ? '#2563eb' : '#16a34a'} stroke="none" />
+        </g>
+      ))}
+      <circle cx="12" cy="2.6" r="1" fill="#fcd34d" stroke="none" />
+      <path d="M12 3.6v2.6M10.6 4.2 12 5l1.4-.8" stroke="#f8fafc" strokeWidth="0.9" />
+    </>
+  ),
+  castanyada: (
+    <>
+      {/* La paperina de castanyes torrades. */}
+      <path d="M5 8h14l-7 14Z" fill="#fef3c7" stroke="#92400e" strokeWidth="1" />
+      <path d="M8 8l4 8M16 8l-4 8" stroke="#d6d3d1" strokeWidth="0.8" />
+      {[[8, 6.5], [12, 5.5], [16, 6.5], [10, 3.8], [14, 3.8]].map(([x, y], i) => (
+        <g key={i}>
+          <path d={`M${x} ${y - 2}c1.6 0 2.4 1.2 2.4 2.2 0 .8-1 1.4-2.4 1.4s-2.4-.6-2.4-1.4c0-1 .8-2.2 2.4-2.2Z`} fill="#78350f" stroke="#451a03" strokeWidth="0.6" />
+          <path d={`M${x - 1.4} ${y + .6}h2.8`} stroke="#fde68a" strokeWidth="0.6" />
+        </g>
+      ))}
+    </>
+  ),
+  totsants: (
+    <>
+      {/* Quatre panellets de pinyons. */}
+      {[[7.5, 9.5], [16.5, 9.5], [7.5, 17], [16.5, 17]].map(([x, y], i) => (
+        <g key={i}>
+          <circle cx={x} cy={y} r="3.6" fill="#fde68a" stroke="#a16207" strokeWidth="0.9" />
+          {[[-1.4, -1], [0, -1.8], [1.4, -1], [-1.2, 0.6], [0.2, 0], [1.4, 0.8], [-0.2, 1.6]].map(([dx, dy], j) => (
+            <ellipse key={j} cx={x + dx!} cy={y + dy!} rx="0.7" ry="0.35" fill="#fffbeb" stroke="#ca8a04" strokeWidth="0.3" />
+          ))}
+        </g>
+      ))}
+    </>
+  ),
+  marti: (
+    <>
+      {/* La bóta de vi nou. */}
+      <ellipse cx="12" cy="13" rx="8.5" ry="7" fill="#b45309" stroke="#78350f" strokeWidth="1" />
+      <path d="M6 7.5v11M12 6v14M18 7.5v11" stroke="#92400e" strokeWidth="0.8" />
+      <path d="M4.6 9.5c4.6 1.6 10.2 1.6 14.8 0M4.6 16.5c4.6-1.6 10.2-1.6 14.8 0" stroke="#57534e" strokeWidth="1.3" fill="none" />
+      <circle cx="12" cy="13" r="1.5" fill="#7f1d1d" stroke="#450a0a" strokeWidth="0.6" />
+      <path d="M12 14.5c.4 1.6.2 3-.6 4.6" stroke="#9f1239" strokeWidth="1.1" fill="none" />
+    </>
+  ),
+  cecilia: (
+    <>
+      {/* Dues corxeres, la nota de Santa Cecília. */}
+      <ellipse cx="7" cy="18" rx="3" ry="2.2" fill="#1e293b" stroke="none" transform="rotate(-20 7 18)" />
+      <ellipse cx="17" cy="16" rx="3" ry="2.2" fill="#1e293b" stroke="none" transform="rotate(-20 17 16)" />
+      <path d="M9.6 17.4V5l10-2.2v12.6" stroke="#1e293b" strokeWidth="1.5" fill="none" />
+      <path d="M9.6 5l10-2.2v3L9.6 8Z" fill="#1e293b" stroke="none" />
+    </>
+  ),
+  andreu: (
+    <>
+      {/* El primer torró de la temporada, amb ametlles. */}
+      <path d="M3 10.5 15 6.5l6 3-12 4Z" fill="#fef9c3" stroke="#a16207" strokeWidth="0.9" />
+      <path d="M3 10.5l6 3v6l-6-3Z" fill="#fde68a" stroke="#a16207" strokeWidth="0.9" />
+      <path d="M9 13.5l12-4v6l-12 4Z" fill="#fcd34d" stroke="#a16207" strokeWidth="0.9" />
+      {[[12, 15], [15.5, 13.8], [18.5, 12.8], [5, 13.5]].map(([x, y], i) => (
+        <ellipse key={i} cx={x} cy={y} rx="1.1" ry="0.7" fill="#b45309" stroke="none" />
+      ))}
+    </>
+  ),
 };
 
 /** El dibuix d'una festa (a la targeta de la festa i al rètol). */
@@ -337,6 +531,44 @@ export function LlufaArt({ className = 'rc-llufa-svg' }: { className?: string })
       {/* Els botons del vestit. */}
       <circle cx="12" cy="11.6" r="0.5" fill="#fff" opacity="0.85" />
       <circle cx="12" cy="13.6" r="0.5" fill="#fff" opacity="0.85" />
+    </svg>
+  );
+}
+
+/** El confeti de Carnestoltes: papers de colors que salten, amb una serpentina; el color de la fitxa, el del grapat. */
+export function ConfetiArt({ className = 'rc-confeti-svg' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <g className="rc-confeti-grapat">
+        <rect x="4" y="5" width="3.4" height="2.2" rx="0.4" transform="rotate(-25 5.7 6.1)" />
+        <rect x="15.5" y="3.5" width="3.4" height="2.2" rx="0.4" transform="rotate(30 17.2 4.6)" />
+        <rect x="9.5" y="15.5" width="3.4" height="2.2" rx="0.4" transform="rotate(15 11.2 16.6)" />
+        <circle cx="18" cy="15" r="1.6" />
+        <circle cx="6" cy="17.5" r="1.4" />
+        <path d="M11 4.5 12.6 7 14.6 5.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      <path d="M3.5 12c2-2 3.5 1.8 5.5 0s3.5 1.8 5.5 0 3.5 1.8 5.5 0" fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" />
+      <circle cx="12" cy="11.5" r="0.9" fill="#fde047" />
+      <circle cx="20.5" cy="8.5" r="0.8" fill="#f472b6" />
+      <circle cx="3" cy="8" r="0.8" fill="#38bdf8" />
+    </svg>
+  );
+}
+
+/** El cor de Sant Valentí: vermell, amb brillantor i un cor petit al costat. */
+export function CorArt() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <radialGradient id="rc-cor-vermell" cx="0.35" cy="0.3" r="0.8">
+          <stop offset="0" stopColor="#fda4af" />
+          <stop offset="0.45" stopColor="#ef4444" />
+          <stop offset="1" stopColor="#991b1b" />
+        </radialGradient>
+      </defs>
+      <path d="M12 21.2 3.6 12.9A5.1 5.1 0 0 1 12 6.2a5.1 5.1 0 0 1 8.4 6.7Z" fill="url(#rc-cor-vermell)" stroke="#7f1d1d" strokeWidth="0.8" />
+      <path d="M7 9.2c.8-1.2 2.2-1.6 3.4-1" stroke="#fff" strokeOpacity="0.85" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+      <path d="M19.6 3.2l-1 1-1-1a.8.8 0 0 0-1.1 1.1l2.1 2.1 2.1-2.1a.8.8 0 0 0-1.1-1.1Z" fill="#f9a8d4" stroke="#be185d" strokeWidth="0.4" />
     </svg>
   );
 }
@@ -458,6 +690,39 @@ function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { ki
         {hp < 2 && <path d="M12 12 8 7.5M12 12l5-3M12 12l-1.5 6M12 12l6.5 3.5M12 12 5 14.5" stroke="#1e3a8a" strokeOpacity="0.55" strokeWidth="1" />}
       </>
     ),
+    bassal: (
+      <>
+        {/* Un bassal de pluja: gotes que hi cauen i les rodones a l'aigua. */}
+        <ellipse cx="12" cy="16" rx="8" ry="3.2" stroke="#e0f2fe" strokeWidth="1" />
+        <ellipse cx="12" cy="16" rx="4.2" ry="1.6" stroke="#e0f2fe" strokeOpacity="0.8" strokeWidth="0.9" />
+        <path d="M7 3.5c-1 1.6-1.4 2.6-1.4 3.2a1.4 1.4 0 0 0 2.8 0c0-.6-.4-1.6-1.4-3.2ZM16.5 5c-1 1.6-1.4 2.6-1.4 3.2a1.4 1.4 0 0 0 2.8 0c0-.6-.4-1.6-1.4-3.2Z" fill="#f0f9ff" stroke="#bae6fd" strokeWidth="0.6" />
+      </>
+    ),
+    boira: (
+      <>
+        {/* La boira: tres franges blanques que s'esfilagarsen. */}
+        <path d="M3 8.5c3-1.4 5.5-1.4 8.5 0s6 1.4 9.5 0M2.5 13c3.4-1.4 6.2-1.4 9.2 0s5.8 1.4 9.8 0M4 17.5c2.8-1.2 5.2-1.2 8 0s5.2 1.2 8 0" stroke="#fff" strokeOpacity="0.9" strokeWidth="1.8" />
+      </>
+    ),
+    sorra: (
+      <>
+        {/* Una duna de sorra calenta, amb el sol a sobre; amb un cop, s'escola. */}
+        <circle cx="17" cy="6" r="2.6" fill="#fde047" stroke="#f59e0b" strokeWidth="0.8" />
+        <path d="M1.5 17c3.5-4 7-5 10.5-3s6.5 1.6 10.5-1v9H1.5Z" fill="#fcd34d" stroke="#d97706" strokeWidth="0.8" />
+        <path d="M5 18.5h1M9 19.5h1M14 18h1M18 19.2h1" stroke="#b45309" strokeWidth="1" />
+        {hp < 2 && <path d="M3 12l2 2M20 10l-2 2.5" stroke="#b45309" strokeWidth="1" />}
+      </>
+    ),
+    fulles: (
+      <>
+        {/* Fulles de tardor: un roure taronja i un plàtan vermell. */}
+        <path d="M6 18c-1.5-4 0-9 6-11-1 5-2.5 9-6 11Z" fill="#f97316" stroke="#9a3412" strokeWidth="0.8" />
+        <path d="M6 18 10 9" stroke="#9a3412" strokeWidth="0.7" />
+        <path d="M18.5 19.5c-4 .5-7-2-7.5-6.5 4.5 0 7.5 2.5 7.5 6.5Z" fill="#dc2626" stroke="#7f1d1d" strokeWidth="0.8" />
+        <path d="M18.5 19.5 13 14" stroke="#7f1d1d" strokeWidth="0.7" />
+        <path d="M15 4.5c2.5-.2 4 1.2 4.2 3.6-2.4.2-4-1.2-4.2-3.6Z" fill="#facc15" stroke="#a16207" strokeWidth="0.7" />
+      </>
+    ),
     ninot: (
       <>
         {/* El ninot de neu: dues boles, barret, bufanda vermella i nas de pastanaga. */}
@@ -474,6 +739,7 @@ function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { ki
       </>
     ),
     tortell: <TortellArt />,
+    cor: <CorArt />,
     estrella: (
       <>
         <path
@@ -489,7 +755,7 @@ function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { ki
   return (
     <span
       className={`rc-obstacle rc-${piece.kind}`}
-      data-cops={piece.kind === 'cofre' || piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'glac' || piece.kind === 'ninot' ? hp : undefined}
+      data-cops={piece.kind === 'cofre' || piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'glac' || piece.kind === 'sorra' || piece.kind === 'ninot' ? hp : undefined}
     >
       {draw[piece.kind] && (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -537,7 +803,8 @@ export const PieceView = memo(function PieceView({ piece }: { piece: Piece }) {
   const wild = piece.special === 'comodi';
   const bulb = piece.special === 'bombeta';
   const llufa = piece.special === 'llufa';
-  const helper = piece.special && !['comodi', 'camaleo', 'compte', 'bombeta', 'llufa', 'festa'].includes(piece.special);
+  const confeti = piece.special === 'confeti';
+  const helper = piece.special && !['comodi', 'camaleo', 'compte', 'bombeta', 'llufa', 'confeti', 'festa'].includes(piece.special);
   const cls = [
     'rc-fitxa',
     wild ? 'rc-comodi' : `rc-${piece.color}`,
@@ -549,7 +816,7 @@ export const PieceView = memo(function PieceView({ piece }: { piece: Piece }) {
     .join(' ');
   return (
     <span className={cls}>
-      {bulb ? <Bulb /> : llufa ? <LlufaArt /> : <span className="rc-num">{wild ? '✦' : piece.value}</span>}
+      {bulb ? <Bulb /> : llufa ? <LlufaArt /> : confeti ? <ConfetiArt /> : <span className="rc-num">{wild ? '✦' : piece.value}</span>}
       {!wild && <ColorShape color={piece.color} />}
       {piece.special === 'festa' ? <FestaMark id={piece.festa} /> : piece.special && <SpecialMark special={piece.special} />}
       {piece.special === 'compte' && <span className="rc-compte">{piece.count}</span>}
@@ -583,8 +850,13 @@ const OBSTACLE_NAMES = {
   cadenat: 'Cadenat',
   estrella: 'Estrella de Nadal',
   tortell: 'Tortell de Reis',
+  cor: 'Cor de Sant Valentí',
   neu: 'Neu',
   glac: 'Glaç',
+  bassal: 'Bassal',
+  boira: 'Boira',
+  sorra: 'Sorra',
+  fulles: 'Fulles',
   ninot: 'Ninot de neu',
 } as const;
 const SPECIAL_NAMES: Record<Special, string> = {
@@ -602,6 +874,7 @@ const SPECIAL_NAMES: Record<Special, string> = {
   compte: 'compte enrere',
   bombeta: 'bombeta',
   llufa: 'llufa',
+  confeti: 'confeti de Carnestoltes',
   pala: 'pala de neu',
   festa: 'festa',
 };
@@ -627,6 +900,7 @@ export function label(piece: Piece | null, cell?: Cell | null): string {
   if (piece.special === 'bombeta') return `Bombeta ${COLOR_NAMES[piece.color]}${piece.guard ? `, ${piece.guard}` : ''}${where}`;
   if (piece.special === 'festa' && piece.festa) return `${piece.value} ${COLOR_NAMES[piece.color]}, ${FESTA[piece.festa].piece}${where}`;
   if (piece.special === 'llufa') return `Llufa ${COLOR_NAMES[piece.color]}${piece.guard ? `, ${piece.guard}` : ''}${where}`;
+  if (piece.special === 'confeti') return `Confeti ${COLOR_NAMES[piece.color]}${piece.guard ? `, ${piece.guard}` : ''}${where}`;
   const extra = [piece.special && SPECIAL_NAMES[piece.special], piece.special === 'compte' && `${piece.count}`, piece.guard].filter(Boolean);
   return `${piece.value} ${COLOR_NAMES[piece.color]}${extra.length ? `, ${extra.join(', ')}` : ''}${where}`;
 }
@@ -665,10 +939,16 @@ const SAMPLE: Record<ElementId, { piece?: Piece; cell?: Cell['kind'] }> = {
   cofre: { piece: { id: 's', kind: 'cofre', hp: 3 } },
   neu: { piece: { id: 's', kind: 'neu', hp: 1 } },
   glac: { piece: { id: 's', kind: 'glac', hp: 2 } },
+  bassal: { piece: { id: 's', kind: 'bassal', hp: 1 } },
+  boira: { piece: { id: 's', kind: 'boira', hp: 1 } },
+  sorra: { piece: { id: 's', kind: 'sorra', hp: 2 } },
+  fulles: { piece: { id: 's', kind: 'fulles', hp: 1 } },
   bombeta: { piece: { id: 's', kind: 'tile', color: 'red', value: 1, special: 'bombeta' } },
   estrella: { piece: { id: 's', kind: 'estrella' } },
   llufa: { piece: { id: 's', kind: 'tile', color: 'red', value: 1, special: 'llufa' } },
   tortell: { piece: { id: 's', kind: 'tortell' } },
+  confeti: { piece: { id: 's', kind: 'tile', color: 'blue', value: 1, special: 'confeti' } },
+  cor: { piece: { id: 's', kind: 'cor' } },
   ninot: { piece: { id: 's', kind: 'ninot', hp: 2 } },
   pala: { piece: { id: 's', kind: 'tile', color: 'blue', value: 2, special: 'pala' } },
 };
@@ -684,7 +964,7 @@ export function ElementSample({ id, big }: { id: ElementId; big?: boolean }) {
 }
 
 /** Les quatre bombetes (o les quatre llufes), una de cada color (a la presentació). */
-function Bulbs({ special = 'bombeta' }: { special?: 'bombeta' | 'llufa' }) {
+function Bulbs({ special = 'bombeta' }: { special?: 'bombeta' | 'llufa' | 'confeti' }) {
   return (
     <span className="rc-mostra-fila" aria-hidden="true">
       {(['red', 'blue', 'orange', 'black'] as const).map((color) => (
@@ -740,7 +1020,7 @@ export function ElementCard({ id, isNew }: { id: ElementId; isNew?: boolean }) {
   return (
     <article className={`rc-presentacio rc-grup-${info.group}`} aria-label={info.name}>
       <div className="rc-presentacio-cap">
-        {id === 'bombeta' || id === 'llufa' ? <Bulbs special={id} /> : <ElementSample id={id} big />}
+        {id === 'bombeta' || id === 'llufa' || id === 'confeti' ? <Bulbs special={id} /> : <ElementSample id={id} big />}
         <div>
           <span className="rc-grup">{isNew ? `${GROUP_NAMES[info.group]} · Nou!` : GROUP_NAMES[info.group]}</span>
           <h3>{info.name}</h3>

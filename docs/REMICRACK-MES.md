@@ -10,6 +10,44 @@ noves peces entren **per data**: el mes nou no ha de canviar res abans del dia 1
 ni en cap partida ja començada (les partides desades es queden amb el que
 tenien).
 
+## Criteris de disseny: creatiu, coherent i addictiu
+
+Cada mes ha de fer ganes de tornar-hi l'endemà. Abans d'escriure codi, pensa
+el mes com un tot (una idea, uns colors, una història) i després fes-ne les
+peces:
+
+- **Sigues creatiu.** No copiïs el mes anterior canviant-hi els noms: cada
+  element nou ha de tenir una mecànica pròpia que es reconegui al primer cop
+  d'ull i que canviï com es juga (no només un dibuix nou per a un efecte que
+  ja existeix). Busca sorpreses petites: un efecte que encadena, un premi
+  inesperat, un obstacle amb personalitat (el ninot que tira boles de neu).
+- **Visualment coherent.** Tot el mes comparteix una paleta i un to: el clima,
+  els elements de temporada, les festes, les terres i les decoracions han
+  d'encaixar entre ells i amb l'estètica del joc (SVG nets, contorns suaus,
+  colors saturats però no estridents, llegibles a la mida d'una casella i de
+  nit). Els dibuixos d'una mateixa família (festes, obstacles, ajudes) segueixen
+  el mateix estil i la mateixa mida dins de la casella (viewBox de 24).
+- **Addictiu.** Recompensa sovint i de manera visible: rètols amb punts,
+  esclats, sons curts, la peça gran del mes que fa esclatar el tauler. Dosifica
+  les novetats (no tot el primer dia: `MONTHLY_FROM_LEVEL`, el clima al nivell
+  2 i al 5, les festes un sol nivell al dia) perquè cada dia hi hagi alguna
+  cosa per descobrir. Els reptes nous han de ser assolibles: si un obstacle
+  fa més difícil el nivell, que el recalibratge ho pugui compensar (factor
+  del bessó a `TWIN`).
+- **Una progressió lògica entre terrenys.** D'un capítol al següent, el camí
+  passa a una terra **veïna** (`LAND_NEIGHBOURS` a `capitols.ts`: del prat al
+  bosc, del bosc als cims, dels cims al Pirineu, del Pirineu… cap avall al
+  bosc; del poble al mar, del mar a les illes i al delta) o es queda a la
+  mateixa. Si la història ha de fer un salt (de la taula al Pirineu), el
+  conte del capítol l'explica (una ventada, un estel, un vaixell) i el salt
+  s'afegeix a `STORY_JUMPS` amb la frase que el justifica. Una terra nova s'ha
+  d'afegir a `LAND_EDGES` amb les veïnes que tingui sentit (on toca al mapa
+  real). El mode automàtic ja tria terres veïnes sempre que pot.
+  `progressio.test.ts` ho comprova.
+- **El fil de la història.** Els 10 capítols del mes són un viatge: on
+  comencen ha de ser a prop d'on va acabar el mes anterior, i on acaben ha de
+  preparar el mes següent i les seves festes.
+
 ## Llista de comprovació (el que s'ha de crear cada mes)
 
 | # | Què | Quants | On |
@@ -49,24 +87,26 @@ tenien).
 
 ## 2. El clima del mes
 
-- `WEATHER_CALENDAR` (`elements.ts`): mes (0–11) → la llista d'elements de
-  clima que tapen part del tauler (`withCover`: el primer de la llista al
-  nivell 2 i cada 5, el segon al 5 i cada 5). Al desembre i al gener: neu i
-  glaç.
-- Si el clima del mes és nou (vegeu la llista), cal un element nou com la neu
-  (`kind` propi a `ObstacleKind`, `coverPiece`, cops a `applyHits`, dibuix a
-  `ObstacleView`, so a `so.ts`, desat a `desat.ts`, presentació a `ELEMENTS`).
-- Propostes per mes (es poden reutilitzar d'un any per l'altre): febrer,
-  **vent** (la fila de dalt es desplaça una casella cada 3 moviments) i glaç;
-  març, **pluja** (bassals: la fitxa de sota no combina fins que s'asseca amb
-  un cop) i vent; abril, pluja i **arc de Sant Martí** (ajuda: canvia de color
-  les fitxes veïnes); maig, **pol·len** (s'escampa com la molsa, però floreix:
-  +punts); juny, **sol** (casella calenta: +50 punts per peça esborrada) i
-  calamarsa; juliol–agost, **calor** (fitxes que es fonen si no es mouen en
-  5 moviments) i **tempesta** (llamp que cau cada 4 moviments); setembre,
-  **boira** (fitxes tapades) i fulles; octubre, **fulles** (tapen i se les
-  emporta el vent) i boira; novembre, **pluja** i **gebre** (com el glaç, d'un
-  cop).
+- `WEATHER_CALENDAR` (`elements.ts`) ja té **tot l'any**: mes (0–11) → dos
+  elements de clima que tapen part del tauler (`withCover`: el primer al
+  nivell 2 i cada 5, el segon al 5 i cada 5). Desembre i gener, neu i glaç;
+  febrer, glaç i boira; març i abril, bassals i boira; maig a agost, sorra i
+  bassals; setembre a novembre, fulles i boira/bassals. Les cobertes són a
+  `COVER_HP` (`remicrack.ts`): `neu`, `bassal`, `boira`, `fulles` (1 cop) i
+  `glac`, `sorra` (2 cops).
+- Revisa el mes que crees: si hi escau un clima **nou** (vent, pluja,
+  calamarsa, sol, tempesta, gebre…), crea'l i posa'l a la línia del mes. Una
+  coberta nova: `COVER_HP` (cops), dibuix a `ObstacleView`
+  (`RemiCrackPeces.tsx`), so a `so.ts`, desat (`OBSTACLES` a `desat.ts`),
+  `ELEMENTS` i `TWIN`. Un clima amb mecànica pròpia (no una coberta):
+  `ObstacleKind`, `applyHits`/`endOfMove` i proves.
+- Propostes de mecànica: **vent** (la fila de dalt es desplaça una casella
+  cada 3 moviments); **pluja** (cada 4 moviments cau un bassal); **arc de
+  Sant Martí** (ajuda: canvia de color les fitxes veïnes); **pol·len**
+  (s'escampa com la molsa, però floreix: +punts); **sol** (casella calenta:
+  +50 punts per peça esborrada); **calamarsa**; **calor** (fitxes que es fonen
+  si no es mouen en 5 moviments); **tempesta** (llamp cada 4 moviments);
+  **gebre** (com el glaç, d'un cop).
 
 ## 3. Els elements de temporada (gran i comú)
 
@@ -76,6 +116,18 @@ gran: un per partida, un raig el desperta i esclata tot el tauler) i `bulb`
 un efecte en esborrar-se). Vegeu «Calendari de temporades» a
 `docs/REMICRACK.md` («Per afegir un mes»). Fins que es recalibri, el factor de
 l'objectiu és el del bessó (`TWIN`).
+
+Ja hi ha desembre (bombeta i estrella), gener (llufa i tortell) i febrer
+(confeti de Carnestoltes, que s'emporta les fitxes del seu color de les dues
+diagonals, i el cor de Sant Valentí, que fa esclatar el tauler i hi deixa dues
+fitxes ×2). Per a un mes nou: un `bulb` (`BulbKind`, efecte al bucle de
+bombetes de `clearSet`) i un `star` (`StarKind`, efecte a `resolve`), amb
+dibuix, so, desat, `TWIN` i proves (com `febrer.test.ts`). Idees: març, la
+**papallona** (comú) i el **sol de primavera** (gran); abril, la **rosa de
+Sant Jordi** i el **drac**; maig, la **flor**; juny, la **foguera de Sant
+Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
+**raïm** (verema); octubre, la **castanya** i la **carbassa**; novembre, el
+**panellet** i el **bolet**.
 
 ## 4. Dos elements nous del mes
 
@@ -114,12 +166,13 @@ l'objectiu és el del bessó (`TWIN`).
   `remigi:remicrack:festa`). Si aquell dia no es juga, no es guarda per a
   després. Si es torna a provar el mateix nivell el mateix dia, la torna a
   portar.
-- Festes que falten a partir del 10 de febrer del 2027: Santa Eulàlia (12-02),
-  Sant Valentí (14-02), Sant Josep (19-03), Diumenge de Rams (pasqua −7),
-  Pasqua (0) i Dilluns de Pasqua (+1), Sant Jordi (23-04), la Mona, Sant Joan
-  (24-06, revetlla el 23), Sant Pere (29-06), la Mare de Déu d'Agost (15-08),
-  la Diada (11-09), la Mercè (24-09), Tots Sants i la castanyada (01-11), Sant
-  Martí (11-11), Santa Cecília (22-11), Sant Andreu (30-11).
+- Ja hi ha **les festes de tot l'any** (34: de Santa Llúcia a Sant Andreu,
+  amb les mòbils de Pasqua: Dijous Gras, Carnestoltes, Cendra, Rams, Pasqua,
+  Dilluns de Pasqua i Corpus). Cada mes, revisa les del mes nou: que el
+  dibuix i el text encaixin amb la temporada, i afegeix-ne si en falta alguna
+  de rellevant (p. ex. una festa major, Sant Medir, la Patum de Corpus, Sant
+  Ponç, Sant Roc, les Santes de Mataró…). Si una mòbil cau el mateix dia que
+  una de data fixa, passa la fixa (`mes.test.ts` ho té en compte).
 
 ## 6–8. Capítols, paisatges i melodies
 
@@ -130,6 +183,10 @@ l'objectiu és el del bessó (`TWIN`).
   festes del mes). El mode automàtic comença després del darrer capítol de la
   història (no cal tocar-lo). Si un títol del catàleg `TITLES` encaixa millor
   amb una terra nova, se'l pot canviar de terra.
+- **Progressió**: el primer capítol del mes ha de ser veí de l'últim del mes
+  anterior (o un salt explicat a `STORY_JUMPS`), i cada capítol, veí de
+  l'anterior (vegeu «Criteris de disseny»). Comprova-ho amb
+  `npx vitest run src/remicrack/progressio.test.ts`.
 - **Paisatges**: almenys una o dues **terres noves** per mes a `cami.ts`
   (`LandId`, `LAND_ORDER`, `ART`: colors de base, `ground` i `props`; `under`
   si els nivells van sobre alguna cosa; `pave` si el camí és empedrat) i
@@ -176,7 +233,24 @@ l'objectiu és el del bessó (`TWIN`).
   «Nivells i formes».
 - `AGENT.md`: una secció per lliurament amb la llista de tasques ([x]), els
   criteris d'acceptació i els problemes trobats.
-- Aquest fitxer: si canvia el procés, actualitza'l.
+- Aquest fitxer: si canvia el procés, actualitza'l (i l'exemple del mes, al
+  final, si el mes ha aportat alguna cosa nova al procés).
+
+## Si ets l'agent programat (cada dia 9)
+
+1. Clona o obre `segueix/remigi` i parteix de `main` actualitzat.
+2. El mes a crear és el **següent al de la data d'avui** (el dia 9 de gener,
+   el febrer). Comprova què ja hi ha: `SHAPE_RELEASES` (formes del mes),
+   `MONTHLY_ELEMENTS` (elements del mes), `STORY.length` (ha de passar de
+   10·k a 10·(k+1)), `STORY_TUNES`, `SEASON_CALENDAR`, `WEATHER_CALENDAR` i
+   `FESTES`. No dupliquis el que ja existeixi: completa el que falti.
+3. Fes-ho tot seguint aquesta guia i els «Criteris de disseny». Treballa en
+   català (codi, comentaris, textos, commits i PR).
+4. Proves (`tsc`, `vitest`, `e2e/remicrack.spec.ts`), captures, documentació
+   (`docs/REMICRACK.md`, `AGENT.md` i aquesta guia), commit i push a una
+   branca nova.
+5. PR i fusió (secció següent). Si alguna prova falla i no la pots arreglar,
+   no fusionis: deixa el PR obert amb l'explicació del que falla.
 
 ## Fusió
 

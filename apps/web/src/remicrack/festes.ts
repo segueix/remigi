@@ -27,7 +27,26 @@ export type FestaId =
   | 'candelera'
   | 'dijousgras'
   | 'carnestoltes'
-  | 'cendra';
+  | 'cendra'
+  | 'eulalia'
+  | 'valenti'
+  | 'josep'
+  | 'rams'
+  | 'pasqua'
+  | 'mona'
+  | 'jordi'
+  | 'corpus'
+  | 'revetlla'
+  | 'joan'
+  | 'pere'
+  | 'agost'
+  | 'diada'
+  | 'merce'
+  | 'castanyada'
+  | 'totsants'
+  | 'marti'
+  | 'cecilia'
+  | 'andreu';
 
 /**
  * Què fa la fitxa de festa en un trio o una escala:
@@ -179,6 +198,177 @@ export const FESTES: readonly Festa[] = [
     text: 'S’acaba el Carnestoltes: l’enterrament de la sardina.',
     how: 'En un trio o una escala, la sardina neda per la seva fila i la seva columna i les esborra.',
     effect: { kind: 'creu' },
+  },
+  {
+    id: 'eulalia',
+    name: 'Santa Eulàlia',
+    date: { md: '02-12' },
+    piece: 'La creu de Santa Eulàlia',
+    text: 'La copatrona de Barcelona: gegants, castells i la festa d’hivern.',
+    how: 'En un trio o una escala, la creu en aspa esborra la seva fila i la seva columna.',
+    effect: { kind: 'creu' },
+  },
+  {
+    id: 'valenti',
+    name: 'Sant Valentí',
+    date: { md: '02-14' },
+    piece: 'La carta d’amor',
+    text: 'El dia dels enamorats: cartes, cors i bombons.',
+    how: 'En un trio o una escala, l’amor es reparteix: esborra totes les fitxes del seu color.',
+    effect: { kind: 'color' },
+  },
+  {
+    id: 'josep',
+    name: 'Sant Josep',
+    date: { md: '03-19' },
+    piece: 'La crema catalana',
+    text: 'Per Sant Josep, crema catalana amb el sucre cremat.',
+    how: 'En un trio o una escala, el ferro roent crema el quadrat de 5×5 del voltant.',
+    effect: { kind: 'esclat', r: 2 },
+  },
+  {
+    id: 'rams',
+    name: 'Diumenge de Rams',
+    date: { pasqua: -7 },
+    piece: 'El palmó',
+    text: 'El diumenge abans de Pasqua es beneeixen palmes i palmons.',
+    how: 'En un trio o una escala, el palmó escombra la seva fila i la seva columna.',
+    effect: { kind: 'creu' },
+  },
+  {
+    id: 'pasqua',
+    name: 'Pasqua',
+    date: { pasqua: 0 },
+    piece: 'L’ou de Pasqua',
+    text: 'El diumenge de Pasqua, ous pintats i xocolata.',
+    how: 'En un trio o una escala, l’ou es trenca: esborra 10 fitxes a l’atzar.',
+    effect: { kind: 'campanades', n: 10 },
+  },
+  {
+    id: 'mona',
+    name: 'Dilluns de Pasqua',
+    date: { pasqua: 1 },
+    piece: 'La mona de Pasqua',
+    text: 'El padrí regala la mona al fillol: pastís, ous i plomes.',
+    how: 'En un trio o una escala, la mona es reparteix: esborra el quadrat de 5×5 del voltant.',
+    effect: { kind: 'esclat', r: 2 },
+  },
+  {
+    id: 'jordi',
+    name: 'Sant Jordi',
+    date: { md: '04-23' },
+    piece: 'La rosa i el llibre',
+    text: 'Roses i llibres pels carrers: la diada del drac i de la princesa.',
+    how: 'En un trio o una escala, l’espasa de Sant Jordi talla la seva fila i la seva columna.',
+    effect: { kind: 'creu' },
+  },
+  {
+    id: 'corpus',
+    name: 'Corpus',
+    date: { pasqua: 60 },
+    piece: 'L’ou com balla',
+    text: 'Per Corpus, l’ou balla damunt el brollador i els carrers fan catifes de flors.',
+    how: 'En un trio o una escala, l’ou salta: esborra 8 fitxes a l’atzar.',
+    effect: { kind: 'campanades', n: 8 },
+  },
+  {
+    id: 'revetlla',
+    name: 'Revetlla de Sant Joan',
+    date: { md: '06-23' },
+    piece: 'El petard',
+    text: 'La nit més curta: fogueres, petards i coca de llardons.',
+    how: 'En un trio o una escala, el petard esclata: esborra el quadrat de 5×5 del voltant.',
+    effect: { kind: 'esclat', r: 2 },
+  },
+  {
+    id: 'joan',
+    name: 'Sant Joan',
+    date: { md: '06-24' },
+    piece: 'La coca de Sant Joan',
+    text: 'L’endemà de la revetlla, coca amb fruita confitada i pinyons.',
+    how: 'En un trio o una escala, la coca es talla: esborra la seva fila i la seva columna.',
+    effect: { kind: 'creu' },
+  },
+  {
+    id: 'pere',
+    name: 'Sant Pere',
+    date: { md: '06-29' },
+    piece: 'La clau de Sant Pere',
+    text: 'Sant Pere, patró dels pescadors: barques guarnides i revetlla.',
+    how: 'En un trio o una escala, la clau ho obre tot: esborra totes les fitxes del seu color.',
+    effect: { kind: 'color' },
+  },
+  {
+    id: 'agost',
+    name: 'Festa Major d’Agost',
+    date: { md: '08-15' },
+    piece: 'El drac de foc',
+    text: 'A mitjan agost, festes majors: correfocs, gegants i envelats.',
+    how: 'En un trio o una escala, el correfoc passa: esborra 12 fitxes a l’atzar.',
+    effect: { kind: 'campanades', n: 12 },
+  },
+  {
+    id: 'diada',
+    name: 'Diada Nacional de Catalunya',
+    date: { md: '09-11' },
+    piece: 'La senyera',
+    text: 'L’Onze de Setembre, la Diada: senyeres als balcons.',
+    how: 'En un trio o una escala, les quatre barres onegen: esborra la seva fila i la seva columna.',
+    effect: { kind: 'creu' },
+  },
+  {
+    id: 'merce',
+    name: 'La Mercè',
+    date: { md: '09-24' },
+    piece: 'El castell',
+    text: 'La festa major de Barcelona: castells, gegants i focs.',
+    how: 'En un trio o una escala, el castell es carrega: esborra el quadrat de 5×5 del voltant.',
+    effect: { kind: 'esclat', r: 2 },
+  },
+  {
+    id: 'castanyada',
+    name: 'La Castanyada',
+    date: { md: '10-31' },
+    piece: 'La paperina de castanyes',
+    text: 'Castanyes, moniatos i panellets: la castanyera ven a la cantonada.',
+    how: 'En un trio o una escala, les castanyes esclaten al foc: esborra 10 fitxes a l’atzar.',
+    effect: { kind: 'campanades', n: 10 },
+  },
+  {
+    id: 'totsants',
+    name: 'Tots Sants',
+    date: { md: '11-01' },
+    piece: 'El panellet',
+    text: 'Per Tots Sants, panellets de pinyons i flors per recordar.',
+    how: 'En un trio o una escala, el record ho omple tot: esborra totes les fitxes del seu color.',
+    effect: { kind: 'color' },
+  },
+  {
+    id: 'marti',
+    name: 'Sant Martí',
+    date: { md: '11-11' },
+    piece: 'El vi nou',
+    text: '«Per Sant Martí, mata el porc i enceta el vi»: l’estiuet de Sant Martí.',
+    how: 'En un trio o una escala, la bóta vessa: esborra la seva fila i la seva columna.',
+    effect: { kind: 'creu' },
+  },
+  {
+    id: 'cecilia',
+    name: 'Santa Cecília',
+    date: { md: '11-22' },
+    piece: 'La nota musical',
+    text: 'La patrona dels músics: concerts, cobles i corals.',
+    how: 'En un trio o una escala, la música sona: esborra 8 fitxes a l’atzar.',
+    effect: { kind: 'campanades', n: 8 },
+  },
+  {
+    id: 'andreu',
+    name: 'Sant Andreu',
+    date: { md: '11-30' },
+    piece: 'El primer torró',
+    text: '«Per Sant Andreu, pren la capa i vés on deus»: arriba el fred i els primers torrons.',
+    how: 'En un trio o una escala, el torró es trenca: esborra el quadrat de 5×5 del voltant.',
+    effect: { kind: 'esclat', r: 2 },
   },
 ];
 
