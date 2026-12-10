@@ -3,10 +3,11 @@
  * millor puntuació) i la partida a mitges, per reprendre-la si l'app es tanca.
  */
 import { COLORS } from '@remigi/core';
-import { MAX_NUMBER, SIZE, emptyCells, fullMask, type Cell, type Cells, type Grid, type Mask, type Piece, type Rng } from './remicrack';
+import { MAX_NUMBER, SIZE, emptyCells, fullMask, isCover, type Cell, type Cells, type Grid, type Mask, type Piece, type Rng } from './remicrack';
 import { START_PROGRESS, type Progress } from './dificultat';
 import { FAMILY_NUMBERS, maskToRows, rowsToMask, type Family } from './nivells';
 import type { CrackSave } from './nuvol';
+import { isFestaId, type FestaId } from './festes';
 import { parseObjective, type Objective } from './objectius';
 import { parseRack, type Rack } from './faristol';
 
@@ -326,6 +327,8 @@ export interface SavedGame {
   family?: Family;
   name?: string;
   version?: number;
+  /** La festa del dia que porta el nivell (`festes.ts`), si en porta. */
+  festa?: FestaId;
   /** Les caselles especials (daurades, brutes, miralls…). Les partides d'abans dels elements no en tenen. */
   cells?: Cells;
   /** La partida a l'historial local (`historial.ts`), per continuar-la en reprendre. */
@@ -359,8 +362,8 @@ function parseStats(raw: unknown): GameStats {
   return { lines: n(s.lines), dice: n(s.dice), maxChain: n(s.maxChain), bestMove: n(s.bestMove), pieces: n(s.pieces) };
 }
 
-const SPECIALS = ['comodi', 'bomba', 'fletxaH', 'fletxaV', 'llamp', 'numero', 'pinzell', 'remoli', 'doble', 'clepsidra', 'camaleo', 'compte', 'bombeta', 'llufa'];
-const OBSTACLES = ['bloc', 'caixa', 'molsa', 'ou', 'cofre', 'gerro', 'clau', 'cadenat', 'estrella', 'tortell', 'neu', 'glac'];
+const SPECIALS = ['confeti', 'comodi', 'bomba', 'fletxaH', 'fletxaV', 'llamp', 'numero', 'pinzell', 'remoli', 'doble', 'clepsidra', 'camaleo', 'compte', 'bombeta', 'llufa', 'pala', 'festa'];
+const OBSTACLES = ['bloc', 'caixa', 'molsa', 'ou', 'cofre', 'gerro', 'clau', 'cadenat', 'estrella', 'tortell', 'cor', 'neu', 'glac', 'bassal', 'boira', 'sorra', 'fulles', 'ninot'];
 const CELL_KINDS = ['daurada', 'bruta', 'mirall', 'portal', 'cinta', 'font', 'teranyina'];
 
 function isPiece(value: unknown, numbers = MAX_NUMBER): value is Piece {
@@ -379,9 +382,10 @@ function isPiece(value: unknown, numbers = MAX_NUMBER): value is Piece {
   if (OBSTACLES.includes(p.kind as string))
     return (
       optional(p.hp, (v) => inRange(v, 3)) &&
+      optional(p.n, (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 3) &&
       // La neu i el glaç guarden la fitxa que tapen.
       optional(p.under, (v) => isPiece(v, numbers) && (v as Piece).kind === 'tile') &&
-      (p.under === undefined || p.kind === 'neu' || p.kind === 'glac')
+      (p.under === undefined || isCover(p.kind as string))
     );
   return (
     p.kind === 'tile' &&
@@ -390,7 +394,8 @@ function isPiece(value: unknown, numbers = MAX_NUMBER): value is Piece {
     optional(p.special, (v) => SPECIALS.includes(v as string)) &&
     optional(p.count, (v) => inRange(v, 20)) &&
     optional(p.guard, (v) => v === 'gel' || v === 'cadena') &&
-    optional(p.hidden, (v) => typeof v === 'boolean')
+    optional(p.hidden, (v) => typeof v === 'boolean') &&
+    optional(p.festa, isFestaId)
   );
 }
 
@@ -454,6 +459,7 @@ export function parseGame(raw: unknown): SavedGame | null {
     ...(typeof g.family === 'string' && g.family in FAMILY_NUMBERS ? { family: g.family as Family } : {}),
     ...(typeof g.name === 'string' && g.name.length <= 40 ? { name: g.name } : {}),
     ...(isCount(g.version) ? { version: g.version } : {}),
+    ...(isFestaId(g.festa) ? { festa: g.festa } : {}),
     ...(g.cells !== undefined ? { cells } : {}),
     ...(typeof g.historyId === 'string' && g.historyId.length <= 40 ? { historyId: g.historyId } : {}),
     ...(parseRack(g.rack, numbers as number) ? { rack: parseRack(g.rack, numbers as number)! } : {}),

@@ -9,12 +9,17 @@ describe('els capítols', () => {
     expect([1, 15, 16, 30, 31, 150, 151].map(chapterOfLevel)).toEqual([1, 1, 2, 2, 3, 10, 11]);
   });
 
-  it('la història del Remi: 10 capítols amb títol, frase i decoració pròpia, tots diferents', () => {
-    expect(STORY).toHaveLength(10);
+  it('la història del Remi: 20 capítols (dos mesos) amb títol, frase i decoració pròpia', () => {
+    expect(STORY).toHaveLength(20);
     expect(titleOf(1).name).toBe('La capsa del Remi');
     expect(titleOf(2).name).toBe('La riera dels comodins');
     expect(titleOf(10).name).toBe('La gran partida del Remigi');
-    expect(new Set(STORY.map((t) => t.kit)).size).toBe(10);
+    expect(titleOf(11).name).toBe('L’hivern del Pirineu');
+    expect(titleOf(20).name).toBe('El Carnestoltes de les fitxes');
+    // Cada mes, 10 capítols amb decoracions diferents; el segon mes estrena terres (Pirineu, volcans, mar i delta).
+    expect(new Set(STORY.slice(0, 10).map((t) => t.kit)).size).toBe(10);
+    expect(new Set(STORY.slice(10, 20).map((t) => t.kit)).size).toBe(10);
+    expect(new Set(STORY.slice(10, 20).map((t) => t.ground))).toEqual(new Set(['pirineu', 'bosc', 'volca', 'mar', 'delta', 'poble']));
     for (const t of STORY) {
       expect(t.tale).toBeTruthy();
       expect(KIT_IDS).toContain(t.kit);
@@ -24,14 +29,14 @@ describe('els capítols', () => {
   it('després, mode automàtic sense fi: el catàleg remenat, sense repetir el terra de dos capítols seguits', () => {
     expect(TITLES).toHaveLength(100);
     expect(new Set(TITLES.map((t) => t.name)).size).toBe(100);
-    for (let chapter = 11; chapter < 1500; chapter++) expect(titleOf(chapter).ground, `capítol ${chapter}`).not.toBe(titleOf(chapter - 1).ground);
+    for (let chapter = 21; chapter < 1500; chapter++) expect(titleOf(chapter).ground, `capítol ${chapter}`).not.toBe(titleOf(chapter - 1).ground);
     for (let round = 0; round < 5; round++) {
-      const names = new Set(Array.from({ length: 100 }, (_, k) => titleOf(11 + round * 100 + k).name));
+      const names = new Set(Array.from({ length: 100 }, (_, k) => titleOf(21 + round * 100 + k).name));
       expect(names.size).toBe(100);
     }
-    expect(titleOf(11).name).not.toBe(titleOf(111).name);
+    expect(titleOf(21).name).not.toBe(titleOf(121).name);
     // Alguns porten una decoració de la història, a l'atzar.
-    const kits = Array.from({ length: 200 }, (_, k) => titleOf(11 + k).kit).filter(Boolean).length;
+    const kits = Array.from({ length: 200 }, (_, k) => titleOf(21 + k).kit).filter(Boolean).length;
     expect(kits).toBeGreaterThan(40);
     expect(kits).toBeLessThan(140);
     expect(titleOf(5000)).toEqual(titleOf(5000));
@@ -46,5 +51,6 @@ describe('els capítols', () => {
       expect(chapterMap(chapter, false).land.name).toBe(titleOf(chapter).name);
       expect(titleOf(chapter).themes).toContain(chapterTheme(chapter));
     }
-  });
+    // Dibuixa 47 mapes sencers: a la integració contínua pot passar dels 5 s.
+  }, 30_000);
 });

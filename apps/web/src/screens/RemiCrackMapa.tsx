@@ -4,6 +4,7 @@ import { ColorShape } from '../components/TileView';
 import { BackIcon, GiftIcon, MusicIcon, SpeakerIcon } from '../components/icons';
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { ELEMENTS, debutsAt, seasonInfo, seasonOf, type ElementId } from '../remicrack/elements';
+import { festaOf } from '../remicrack/festes';
 import { ElementSample } from './RemiCrackPeces';
 import { RemiCrackInstal } from './RemiCrackInstal';
 import { RemiCrackSol } from './RemiCrackSol';
@@ -286,6 +287,8 @@ interface Props {
   onToggleSound(): void;
   /** La nadala de fons: si sona (per Nadal) o `null` fora de Nadal (no hi ha botó). */
   music?: boolean | null;
+  /** Què sona (per al rètol del botó). */
+  musicTitle?: string;
   onToggleMusic?(): void;
   /** Toca un element del camí: se n'explica el funcionament. */
   onElement?(id: ElementId): void;
@@ -308,7 +311,7 @@ interface Props {
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
-export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, marks, celebrate, sound, onToggleSound, music = null, onToggleMusic, onElement, onPlay, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
+export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, marks, celebrate, sound, onToggleSound, music = null, musicTitle, onToggleMusic, onElement, onPlay, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
@@ -656,7 +659,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
               <SpeakerIcon off={!sound} />
             </button>
             {music !== null && (
-              <button type="button" className="rc-boto-rodo rc-so" aria-label="Música de Nadal" aria-pressed={music} onClick={onToggleMusic}>
+              <button type="button" className="rc-boto-rodo rc-so" aria-label="Música" title={musicTitle ? `Música: ${musicTitle}` : undefined} aria-pressed={music} onClick={onToggleMusic}>
                 <MusicIcon off={!music} />
               </button>
             )}
@@ -717,6 +720,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
         <p className="rc-mapa-on">
           Capítol {here} · {chapterMap(here, christmas).land.name}
           {seasonOf(clock) ? ` · ${seasonInfo(seasonOf(clock)!).tagline}` : ''}
+          {festaOf(clock) ? ` · Avui, ${festaOf(clock)!.name}` : ''}
         </p>
         {waiting ? (
           <button type="button" className="rc-boto-gran rc-mapa-juga rc-mapa-espera" disabled>

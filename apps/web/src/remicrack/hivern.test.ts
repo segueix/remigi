@@ -141,14 +141,17 @@ describe('Nadal, tot el desembre', () => {
     expect(elementsFactor(many)).toBeCloseTo(Math.min(2.5, Math.max(0.75, TARGET_EFFECT.mirall ** 30)), 10);
   });
 
-  it('al camí: les de Nadal al nivell 1, la neu al 2, el glaç al 5 i cada element al seu nivell', () => {
+  it('al camí: les de Nadal al nivell 1, el primer temps del mes al 2, el segon al 5 i cada element al seu nivell', () => {
     const dec = new Date(2026, 11, 7);
     const may = new Date(2027, 4, 7);
     expect(debutsAt(1, dec)).toEqual([...CHRISTMAS_ELEMENTS]);
     expect(debutsAt(1, may)).toEqual([]);
-    expect(debutsAt(2, may)).toEqual(['neu']);
+    expect(debutsAt(2, dec)).toEqual(['neu']);
+    expect(debutsAt(5, dec)).toEqual(['glac']);
+    // Al maig, el temps del maig: bassals i sorra.
+    expect(debutsAt(2, may)).toEqual(['bassal']);
     expect(debutsAt(4, may)).toEqual(['comodi']);
-    expect(debutsAt(5, may)).toEqual(['glac']);
+    expect(debutsAt(5, may)).toEqual(['sorra']);
     expect(debutsAt(7, may)).toEqual(['bloc']);
     expect(debutsAt(6, may)).toEqual([]);
   });

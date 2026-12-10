@@ -37,15 +37,34 @@ import {
   type Rng,
 } from './remicrack';
 import { dicedAsBulbs, introducedAt, levelElements, placeElements, type ElementId } from './elements';
+import type { FestaId } from './festes';
 
 /**
  * La versió del generador. Si canvien les formes o la selecció, puja (les
  * partides desades conserven la seva forma). La 3 afegeix els elements
- * (`elements.ts`); les formes són les mateixes que a la 2.
+ * (`elements.ts`); les formes són les mateixes que a la 2. A partir de la 4,
+ * cada versió afegeix les formes noves d'un mes (`SHAPE_RELEASES`): entren a
+ * la baralla de l'aleatori el dia que diu el calendari.
  */
-export const GENERATOR_VERSION = 3;
-/** La versió de la tria de formes: la 3 fa servir les mateixes formes que la 2. */
+export const GENERATOR_VERSION = 4;
+/** La llavor de la tria de formes: la de la 2 (les formes noves només s'afegeixen a la baralla). */
 const shapeVersion = (version: number) => Math.min(version, 2);
+/** La versió dels elements: la 3 (les formes noves no els canvien). */
+const elementsVersion = (version: number) => Math.min(version, 3);
+
+/**
+ * Quan entren les formes de cada versió (el primer dia del seu mes, a les 0 h).
+ * Les partides que es comencen abans fan servir la versió anterior.
+ */
+export const SHAPE_RELEASES: readonly { version: number; from: string; month: string }[] = [
+  { version: 4, from: '2027-01-01', month: 'gener del 2027' },
+];
+
+/** La versió del generador d'una data: la darrera que ja ha entrat. */
+export function generatorVersionAt(date: Date): number {
+  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return SHAPE_RELEASES.reduce((v, r) => (r.from <= day ? Math.max(v, r.version) : v), 3);
+}
 
 /** La mida de les formes: 8×8. */
 export const BOARD = 8;
@@ -54,7 +73,7 @@ export const BOARD = 8;
 export { CHAPTER_LENGTH } from './capitols';
 import { CHAPTER_LENGTH } from './capitols';
 
-/** Les 18 formes, en l'ordre dels nivells 1–18 (`#`, casella activa). */
+/** Les formes: les 18 dels nivells 1–18, en ordre, i les noves de cada mes (`since`: la versió). `#`, casella activa. */
 const SHAPES = {
   quadrat: { name: 'El quadrat', numbers: 3, rows: ['########', '########', '########', '########', '########', '########', '########', '########'] },
   octagon: { name: "L'octàgon", numbers: 3, rows: ['.######.', '########', '########', '########', '########', '########', '########', '.######.'] },
@@ -74,12 +93,22 @@ const SHAPES = {
   ziga: { name: 'La ziga-zaga', numbers: 3, rows: ['....####', '....####', '....####', '########', '########', '####....', '####....', '####....'] },
   escaire: { name: "L'escaire", numbers: 3, rows: ['###.....', '###.....', '###.....', '###.....', '###.....', '########', '########', '########'] },
   escala: { name: "L'escala", numbers: 3, rows: ['###.....', '####....', '#####...', '.#####..', '..#####.', '...#####', '....####', '.....###'] },
-} as const;
+  // Gener del 2027 (versió 4): la corona dels Reis i la campana de Cap d'Any.
+  corona: { name: 'La corona', numbers: 3, since: 4, rows: ['#..##..#', '#..##..#', '########', '########', '########', '########', '.######.', '.######.'] },
+  campana: { name: 'La campana', numbers: 3, since: 4, rows: ['...##...', '..####..', '..####..', '..####..', '.######.', '.######.', '########', '..####..'] },
+} as const satisfies Record<string, { name: string; numbers: number; since?: number; rows: readonly string[] }>;
 
 export type Family = keyof typeof SHAPES;
 
-/** L'ordre dels nivells 1–18. */
+/** Totes les formes: les 18 dels nivells 1–18, en ordre, i les dels mesos (`since`). */
 export const SHAPE_ORDER = Object.keys(SHAPES) as Family[];
+/** Els nivells del principi, sempre amb les 18 formes en ordre. */
+const INTRO = 18;
+
+/** Les formes de la baralla d'una versió: les 18 i les que ja han entrat. */
+export function shapesFor(version: number): Family[] {
+  return SHAPE_ORDER.filter((f) => ((SHAPES[f] as { since?: number }).since ?? 0) <= version);
+}
 
 /**
  * Quants números diferents tenen les fitxes de cada color en cada forma (de
@@ -110,6 +139,8 @@ export interface Layout {
   elements: ElementId[];
   /** L'element que s'estrena en aquest nivell, si n'hi ha. */
   intro: ElementId | null;
+  /** La festa del dia que porta el nivell (una fitxa de festa i el nom), si en porta (`festes.ts`). */
+  festa?: FestaId;
 }
 
 /* ---------- Atzar del nivell ---------- */
@@ -197,12 +228,10 @@ export const sameMask = (a: Mask, b: Mask) => a.every((row, r) => row.every((on,
 
 /* ---------- Selecció per nivell ---------- */
 
-const N = SHAPE_ORDER.length;
-
-/** La baralla d'una volta (a partir de la segona): les 18 formes remenades. */
+/** La baralla d'una volta (a partir de la segona): les formes de la versió, remenades. */
 function deck(round: number, version: number): Family[] {
-  const rng = seededRng(version, round);
-  const cards = [...SHAPE_ORDER];
+  const rng = seededRng(shapeVersion(version), round);
+  const cards = shapesFor(version);
   for (let i = cards.length - 1; i > 0; i--) {
     const j = Math.floor(nextRandom(rng) * (i + 1));
     [cards[i], cards[j]] = [cards[j]!, cards[i]!];
@@ -212,11 +241,13 @@ function deck(round: number, version: number): Family[] {
 
 /** La forma (sense variant) d'un nivell. La primera de cada volta mai no és la darrera de l'anterior. */
 function familyOf(level: number, version: number): Family {
-  if (level <= N) return SHAPE_ORDER[level - 1]!;
-  const round = Math.floor((level - 1) / N);
-  const index = (level - 1) % N;
-  const cards = deck(round, shapeVersion(version));
-  const last = round === 1 ? SHAPE_ORDER[N - 1]! : deck(round - 1, shapeVersion(version))[N - 1]!;
+  if (level <= INTRO) return SHAPE_ORDER[level - 1]!;
+  const n = shapesFor(version).length;
+  const k = level - 1 - INTRO;
+  const round = 1 + Math.floor(k / n);
+  const index = k % n;
+  const cards = deck(round, version);
+  const last = round === 1 ? SHAPE_ORDER[INTRO - 1]! : deck(round - 1, version)[n - 1]!;
   // Si la primera coincidiria amb la darrera de la volta anterior, s'intercanvia amb la segona.
   if (cards[0] === last) [cards[0], cards[1]] = [cards[1]!, cards[0]!];
   return cards[index]!;
@@ -224,7 +255,7 @@ function familyOf(level: number, version: number): Family {
 
 /** La variant d'un nivell: a partir de la segona volta, a vegades com en un mirall o capgirada. */
 function variantOf(level: number, version: number, salt = 0): { mirror: boolean; flip: boolean } {
-  if (level <= N) return { mirror: false, flip: false };
+  if (level <= INTRO) return { mirror: false, flip: false };
   const rng = seededRng(shapeVersion(version), level, 100 + salt);
   return { mirror: nextRandom(rng) < 0.5, flip: nextRandom(rng) < 0.25 };
 }
@@ -241,8 +272,8 @@ function buildLayout(level: number, version: number, family: Family, mirror = fa
     mask: buildMask(family, mirror, flip),
     numbers: SHAPES[family].numbers,
     ...(reserve ? { reserve } : {}),
-    elements: levelElements(level, version),
-    intro: introducedAt(level, version),
+    elements: levelElements(level, elementsVersion(version)),
+    intro: introducedAt(level, elementsVersion(version)),
   };
 }
 
@@ -268,6 +299,11 @@ export function levelLayout(level: number, version = GENERATOR_VERSION): Layout 
   return reserveLayout(lv, version);
 }
 
+/** Una forma tal com és (sense variant), per mesurar-la (`tools/recalibra-remicrack.ts`). */
+export function familyLayout(family: Family, level = 1, version = GENERATOR_VERSION): Layout {
+  return buildLayout(level, version, family);
+}
+
 /** La forma de reserva d'un nivell: el quadrat de 8×8. */
 export function reserveLayout(level: number, version = GENERATOR_VERSION): Layout {
   return buildLayout(Math.max(1, Math.floor(level)), version, 'quadrat', false, false, true);
@@ -286,7 +322,13 @@ export function legacyLayout(level: number): Layout {
  */
 export function createLevelBoard(layout: Layout, rng: Rng): { grid: Grid; cells: Cells; layout: Layout } {
   // Com a mínim 8 jugades i 2 de dobles (`enrichBoard`): sempre n'hi ha unes quantes per triar.
-  const rich = (grid: Grid, cells: Cells) => enrichBoard(grid, rng, { mask: layout.mask, cells, numbers: layout.numbers });
+  const enriched = (grid: Grid, cells: Cells) => enrichBoard(grid, rng, { mask: layout.mask, cells, numbers: layout.numbers });
+  // La fitxa de festa, després d'enriquir el tauler (sobre una fitxa normal, on no faci cap combinació).
+  const rich = (grid: Grid, cells: Cells) => {
+    const out = enriched(grid, cells);
+    if (layout.festa) placeFesta(out, cells, layout.mask, layout.festa, rng);
+    return out;
+  };
   try {
     for (let attempt = 0; attempt < 60; attempt++) {
       const grid = createBoard(rng, { mask: layout.mask, numbers: layout.numbers, minMoves: 3, attempts: 300, bulbs: dicedAsBulbs(layout.elements) });
@@ -296,11 +338,33 @@ export function createLevelBoard(layout: Layout, rng: Rng): { grid: Grid; cells:
         return { grid: rich(grid, cells), cells, layout };
     }
     // Si els elements no hi caben, el nivell es juga sense.
-    return { grid: createBoard(rng, { mask: layout.mask, numbers: layout.numbers, minMoves: 3, attempts: 300 }), cells: emptyCells(), layout: { ...layout, elements: [], intro: null } };
+    const grid = createBoard(rng, { mask: layout.mask, numbers: layout.numbers, minMoves: 3, attempts: 300 });
+    const cells = emptyCells();
+    if (layout.festa) placeFesta(grid, cells, layout.mask, layout.festa, rng);
+    return { grid, cells, layout: { ...layout, elements: [], intro: null } };
   } catch {
     const reserve = reserveLayout(layout.level, layout.version);
     return { grid: createBoard(rng, { mask: reserve.mask, numbers: reserve.numbers, minMoves: 3 }), cells: emptyCells(), layout: { ...reserve, elements: [], intro: null } };
   }
+}
+
+/** Posa la fitxa de festa en una fitxa normal del tauler (on no faci cap combinació). */
+export function placeFesta(grid: Grid, cells: Cells, mask: Mask, festa: FestaId, rng: Rng): boolean {
+  const spots: { row: number; col: number }[] = [];
+  for (let row = 0; row < SIZE; row++)
+    for (let col = 0; col < SIZE; col++) {
+      const p = grid[row]![col];
+      if (mask[row]![col] && p?.kind === 'tile' && !p.special && !p.guard && !p.hidden && !cells[row]![col]) spots.push({ row, col });
+    }
+  while (spots.length) {
+    const [q] = spots.splice(Math.floor(nextRandom(rng) * spots.length), 1);
+    const before = grid[q!.row]![q!.col]!;
+    if (before.kind !== 'tile') continue;
+    grid[q!.row]![q!.col] = { ...before, special: 'festa', festa };
+    // La festa combina com la fitxa de sota: no pot fer cap combinació d'entrada (no n'hi ha, perquè no canvia res).
+    return true;
+  }
+  return false;
 }
 
 /* ---------- Capítols ---------- */

@@ -109,7 +109,7 @@ El tauler és de **8×8** (el motor treballa en una graella de 9×9 amb la
 darrera fila i la darrera columna sempre buides; la pantalla només en mostra
 8×8). Una **màscara** de caselles actives, independent de les peces
 (`remicrack/nivells.ts`), dona la forma de cada nivell. Del número de nivell i
-de la versió del generador (`GENERATOR_VERSION = 2`) surten, de manera
+de la versió del generador (`GENERATOR_VERSION`, ara 4) surten, de manera
 reproduïble, la forma, la variant i el rang de números. Les fitxes tenen la
 mateixa mida en totes les formes.
 
@@ -122,6 +122,12 @@ mateixa mida en totes les formes.
   l'anterior, de manera que **la forma canvia a cada nivell**. Algunes surten
   en mirall (50 %) o capgirades (25 %); en les formes simètriques no canvia
   res. En 120 nivells surten 22 siluetes diferents.
+- **Formes noves de cada mes** (`SHAPE_RELEASES`, `since` a `SHAPES`): cada mes
+  n'entren dues a la baralla de l'aleatori el dia 1, amb una versió nova del
+  generador (`generatorVersionAt(data)`). Gener del 2027 (versió 4): **la
+  corona** i **la campana**; des de llavors, cada volta és de 20 formes. Els
+  nivells 1–18 i les partides desades no canvien. Com es fa cada mes:
+  `docs/REMICRACK-MES.md`.
 - **Capítols de quinze nivells** (tres dies de joc, a 5 nivells per dia;
   `CHAPTER_LENGTH = 15`, `remicrack/capitols.ts`), cadascun amb el seu títol,
   la seva terra al camí, les seves decoracions i el seu tema de fons. Vegeu
@@ -557,6 +563,13 @@ una combinació al costat).
 | Nadal | Estrella de Nadal | No combina ni té cap altra utilitat; si un raig de fila o columna hi passa, esclata tot el tauler. Una per partida. |
 | Gener | Llufa dels Innocents | Vermella, blava, groga o negra: fa de qualsevol fitxa del seu color. Quan s'esborra, penja totes les fitxes del seu color de la seva fila i la seva columna (+75 cada una), en cadena. |
 | Gener | Tortell de Reis | Com l'estrella: un raig el desperta i esclata tot el tauler (valor ×50); després hi deixa tres comodins (els tres Reis). Un per partida. |
+| Febrer | Confeti de Carnestoltes | Vermella, blava, groga o negra: fa de qualsevol fitxa del seu color. Quan s'esborra, el confeti s'escampa per les dues diagonals i s'emporta les fitxes del seu color (+75 cada una), en cadena. |
+| Febrer | Cor de Sant Valentí | Com l'estrella: un raig el desperta i esclata tot el tauler (valor ×50); després hi deixa dues fitxes ×2. Un per partida. |
+| Clima (març–novembre) | Bassal, boira, fulles | Tapen la fitxa de sota (no combina) fins que un cop els treu (combinació al costat o raig). |
+| Clima (maig–agost) | Sorra | Com el glaç: dos cops (al primer s'esquerda). |
+| Gener 2027 (després, a l'aleatori) | Ninot de neu | Obstacle fix (1–2 a les files de dalt). Cada 3 moviments tira una bola de neu a una fitxa de prop, que queda tapada de neu. Es fon amb dos cops (combinació al costat o raig). |
+| Gener 2027 (després, a l'aleatori) | Pala de neu | En una combinació, treu un cop a tots els obstacles de la seva fila i la seva columna (+40 cada un; destapa les tapades; no toca estrelles, gerros, claus ni cadenats). |
+| Festa del dia | Fitxa de festa | Una sola, el dia de la festa, al primer nivell nou que es juga. En una combinació fa l'efecte de la festa i suma +300 (vegeu «Festes del dia»). |
 
 Simplificacions respecte de la proposta: els portals no teletransporten
 peces, només fan veïnes les dues caselles; la clau i el cofre donen punts en
@@ -573,6 +586,7 @@ tocar res.
 |---|---|---|---|---|
 | Desembre | `nadal` | Estrella de Nadal | Bombeta de l'arbre | «Nadal» |
 | Gener | `gener` | Tortell de Reis | Llufa dels Innocents | «Reis i llufes» |
+| Febrer | `febrer` | Cor de Sant Valentí | Confeti de Carnestoltes | «Carnestoltes i Sant Valentí» |
 
 - **L'element gran**: un de sol per partida, a les tres primeres files; no
   combina; un raig de fila o columna el desperta i fa esclatar tot el
@@ -613,8 +627,117 @@ Tot el gener (`seasonOf` = `gener`), en lloc dels de Nadal:
   creix i es dissol), però en acabar **hi deixa tres comodins** (els tres
   Reis, `POINTS.reis`) en fitxes normals a l'atzar del tauler nou
   (`ClearStep.reis`); el rètol ho diu. Sona una fanfàrria en sol major.
-- Sense música de Nadal. Factors de l'objectiu: els del bessó (bombeta i
+- Sense nadala: sona la melodia del capítol. Factors de l'objectiu: els del bessó (bombeta i
   estrella) fins al proper recalibratge automàtic, que ja els inclou.
+
+### Febrer: el confeti de Carnestoltes i el cor de Sant Valentí
+
+Tot el febrer (`seasonOf` = `febrer`):
+
+- **Confeti de Carnestoltes** (`special: 'confeti'`): una fitxa del seu color
+  amb serpentines i paperets que volen. Surt com la llufa (3–4 en començar,
+  les que serien daus i un 2 % de les noves) i fa de qualsevol número del seu
+  color. Quan s'esborra, el confeti s'escampa per les **dues diagonals** i
+  s'emporta totes les fitxes del seu color que hi troba (no comodins ni
+  tapades; si n'hi ha una altra de confeti, en cadena). Cada fitxa
+  enconfetiada suma `POINTS.llufa` = 75, amb el rètol «N fitxes
+  enconfetiades (+…)».
+- **Cor de Sant Valentí** (peça `cor`): com l'estrella (un per partida, el
+  desperta un raig, esclata tot el tauler amb el valor ×50, i el cor gran
+  batega i es dissol), però en acabar **hi deixa dues fitxes ×2**
+  (`POINTS.cors`, `ClearStep.cors`, `special: 'doble'`).
+- Factors de l'objectiu: els del bessó (bombeta i estrella) fins al
+  recalibratge. Proves: `febrer.test.ts`.
+
+### El clima del mes
+
+`WEATHER_CALENDAR` (`elements.ts`) diu quins elements de clima tapen part del
+tauler cada mes (`withCover`: el primer al nivell 2 i cada 5, el segon al 5 i
+cada 5). Les cobertes (`COVER_HP` a `remicrack.ts`) tapen la fitxa de sota,
+que no combina fins que s'esborra la coberta amb els cops que calguin (una
+combinació al costat o un raig):
+
+| Mes | Clima | | Mes | Clima |
+|---|---|---|---|---|
+| Gener | neu, glaç | | Juliol | sorra, bassal |
+| Febrer | glaç, boira | | Agost | sorra, bassal |
+| Març | bassal, boira | | Setembre | fulles, bassal |
+| Abril | bassal, boira | | Octubre | fulles, boira |
+| Maig | bassal, sorra | | Novembre | fulles, boira |
+| Juny | sorra, bassal | | Desembre | neu, glaç |
+
+- **Bassal** (1 cop): aigua de pluja amb gotes que fan rodones.
+- **Boira** (1 cop): un vel gris que difumina la fitxa.
+- **Sorra** (2 cops): una duna; al primer cop s'esquerda.
+- **Fulles** (1 cop): un pilot de fulles de tardor.
+- **Neu** (1 cop) i **glaç** (2 cops): vegeu «Neu i glaç».
+
+Les partides desades es queden amb el seu clima. Les propostes de clima amb
+mecànica pròpia (vent, sol, tempesta…) són a `docs/REMICRACK-MES.md`.
+
+### Elements nous de cada mes
+
+Cada mes n'estrena dos (`MONTHLY_ELEMENTS`, `withMonthly`): **durant el seu
+mes**, cada nivell des del 4 (`MONTHLY_FROM_LEVEL`) en porta un, alternant; **a
+partir del mes següent**, entren a l'aleatori: un de cada tres nivells, més o
+menys, en porta un de tots els dels mesos anteriors. Gener del 2027: el
+**ninot de neu** i la **pala de neu** (taula d'elements). El factor de
+l'objectiu és 1 fins que el recalibratge automàtic els mesuri.
+
+### Festes del dia
+
+`remicrack/festes.ts`: el calendari de festes (`FESTES`), que torna cada any.
+Les de data fixa (`md`) i les mòbils, comptades des de Pasqua (`easter`,
+algorisme de Meeus). Tot l'any (si una mòbil cau el dia d'una de data fixa,
+passa la fixa):
+
+| Festa | Data | Peça | Efecte |
+|---|---|---|---|
+| Santa Llúcia | 13-12 | Espelma de Santa Llúcia | color |
+| Nit de Nadal | 24-12 | El tió | 8 campanades |
+| Nadal | 25-12 | L'escudella | esclat (5×5) |
+| Sant Esteve | 26-12 | Els canelons | creu (fila i columna) |
+| Sants Innocents | 28-12 | La innocentada | 6 campanades |
+| Cap d'Any | 31-12 | Els dotze grans de raïm | 12 campanades |
+| Any Nou | 01-01 | El cava | esclat (5×5) |
+| Cavalcada de Reis | 05-01 | El fanalet | creu |
+| Reis | 06-01 | La corona dels Reis | color |
+| Sant Antoni | 17-01 | La ferradura dels Tres Tombs | creu |
+| La Candelera | 02-02 | L'espelma de la Candelera | color |
+| Dijous Gras | Pasqua −52 | La botifarra d'ou | esclat (5×5) |
+| Carnestoltes | Pasqua −50 (4 dies) | La màscara de Carnestoltes | 10 campanades |
+| Dimecres de Cendra | Pasqua −46 | La sardina | creu |
+| Santa Eulàlia | 12-02 | La creu de Santa Eulàlia | creu |
+| Sant Valentí | 14-02 | La carta d'amor | color |
+| Sant Josep | 19-03 | La crema catalana | esclat (5×5) |
+| Diumenge de Rams | Pasqua −7 | El palmó | creu |
+| Pasqua | Pasqua | L'ou de Pasqua | 10 campanades |
+| Dilluns de Pasqua | Pasqua +1 | La mona de Pasqua | esclat (5×5) |
+| Sant Jordi | 23-04 | La rosa i el llibre | creu |
+| Corpus | Pasqua +60 | L'ou com balla | 8 campanades |
+| Revetlla de Sant Joan | 23-06 | El petard | esclat (5×5) |
+| Sant Joan | 24-06 | La coca de Sant Joan | creu |
+| Sant Pere | 29-06 | La clau de Sant Pere | color |
+| Festa Major d'Agost | 15-08 | El drac de foc | 12 campanades |
+| Diada Nacional de Catalunya | 11-09 | La senyera | creu |
+| La Mercè | 24-09 | El castell | esclat (5×5) |
+| La Castanyada | 31-10 | La paperina de castanyes | 10 campanades |
+| Tots Sants | 01-11 | El panellet | color |
+| Sant Martí | 11-11 | El vi nou | creu |
+| Santa Cecília | 22-11 | La nota musical | 8 campanades |
+| Sant Andreu | 30-11 | El primer torró | esclat (5×5) |
+
+- **Un nivell per dia**: el primer nivell **nou** que es comença el dia de la
+  festa porta una fitxa de festa (`special: 'festa'`, amb un medalló daurat i
+  el dibuix de la festa) i, a la finestra del nivell i a la partida, el nom de
+  la festa («Avui és Sant Antoni!»). Si es torna a provar el mateix nivell
+  aquell dia, la torna a portar; els altres nivells del dia, no. Si aquell dia
+  no es juga, no es guarda (`festaForLevel`, marca a
+  `remigi:remicrack:festa`). La partida desada la conserva (`SavedGame.festa`).
+- En una combinació, la fitxa fa l'efecte de la festa (`campanades`: N fitxes
+  a l'atzar reproduïble; `creu`: fila i columna; `esclat`: un quadrat;
+  `color`: totes les del seu color), +300 punts, amb rètol i so de campanes.
+- Al peu del camí, «Avui, …» el dia de la festa.
 
 ### Nadal (tot el desembre)
 
@@ -971,8 +1094,10 @@ títol (`remicrack/capitols.ts`, `titleOf`). Al camí, un rètol al primer
 nivell del capítol en diu el nom i la història; a la partida i a la finestra
 del nivell, el nom.
 
-Els 10 primers capítols (150 nivells, 30 dies) fan la **història del Remi**
-(`STORY`), amb la seva terra, el tema de fons i les decoracions:
+Els 20 primers capítols (300 nivells, 60 dies; 10 per mes, i l'agent del dia
+9 n'hi afegeix 10 cada mes, `docs/REMICRACK-MES.md`) fan la **història del
+Remi** (`STORY`), amb la seva terra, el tema de fons, les decoracions i la
+seva melodia:
 
 | Capítol | Nivells | Títol | La història |
 |---|---|---|---|
@@ -986,12 +1111,57 @@ Els 10 primers capítols (150 nivells, 30 dies) fan la **història del Remi**
 | 8 | 106–120 | La fira de les llufes | La fira dels Innocents: al Remi li han penjat una llufa! |
 | 9 | 121–135 | La nit dels estels | Un estel ensenya el camí. |
 | 10 | 136–150 | La gran partida del Remigi | Totes les fitxes tornen a ser a taula: la partida de Reis. |
+| 11 | 151–165 | L'hivern del Pirineu | Una ventada s'endú les fitxes al Pirineu: el Remi hi puja en trineu. |
+| 12 | 166–180 | Els estanys glaçats | Patinant, el Remi desencalla les fitxes glaçades. |
+| 13 | 181–195 | La fageda nevada | La neu tapa els camins: el Remi s'enfila a les escales. |
+| 14 | 196–210 | La terra dels volcans | Les fitxes fan de pedres per passar per damunt de la lava. |
+| 15 | 211–225 | El cràter de les brases | Dins del cràter, les brases brillen com estels. |
+| 16 | 226–240 | Les illetes de la costa | D'illeta en illeta, amb els rais. |
+| 17 | 241–255 | El far del cap | El far guia els velers carregats de fitxes. |
+| 18 | 256–270 | Els arrossars del delta | Els flamencs guarden fitxes entre l'arròs. |
+| 19 | 271–285 | La barraca del comodí | El comodí més vell del joc, entre el canyís. |
+| 20 | 286–300 | El Carnestoltes de les fitxes | Les fitxes es disfressen: el Remi és el rei de la festa. |
 
-**Mode automàtic** (del capítol 11 en endavant, sense fi): els títols surten
+**Progressió de terres**: d'un capítol al següent, el camí passa a una terra
+veïna (`LAND_NEIGHBOURS`, `nextLand`: prat ↔ bosc, poble, vinya, delta, illes;
+bosc ↔ cims, Pirineu, volcans, poble; mar ↔ illes, delta, poble, desert,
+volcans…) o es queda a la mateixa. Els salts de la història entre terres no
+veïnes els explica el conte (`STORY_JUMPS`: capítol 10, l'estel guia el Remi
+fins a la taula; capítol 11, la ventada se l'endú al Pirineu). Proves:
+`progressio.test.ts`.
+
+Terres del segon mes (`cami.ts`): **Pirineu** (neu amb carenes blaves,
+avets nevats, refugis amb fum, estanys glaçats, traces d'esquí i trineus),
+**volcans** (basalt fosc, una colada de lava que brilla de nit, cràters verds
+o encesos, fumaroles i columnes de basalt), **mar amb illetes** (mar obert,
+illetes de roca amb escuma —els nivells hi són a sobre—, velers, dofins,
+gavines i fars) i **delta** (arrossars en feixes d'aigua i d'arròs, un canal,
+flamencs, martinets, canyís i barraques). Decoracions noves: trineus, patins,
+lava, fars, flamencs i carnaval.
+
+**Mode automàtic** (després de la història: del capítol 21 en endavant, sense fi): els títols surten
 d'un catàleg de 100 llocs (`TITLES`), cadascun amb la seva terra i el seu
 tema, en voltes remenades amb una llavor fixa, sense repetir mai la terra de
-dos capítols seguits; un 40 % porta també un joc de decoracions a l'atzar.
+dos capítols seguits i passant a una terra veïna sempre que es pot (més del
+90 % de les vegades; entre les veïnes, més sovint les que tenen més títols
+pendents a la volta); un 40 % porta també un joc de decoracions a l'atzar.
 El mateix capítol fa sempre el mateix títol i el mateix mapa.
+
+### Melodies dels capítols
+
+Cada títol de capítol té la seva melodia de piano (`remicrack/melodies.ts`),
+que toca el piano de `nadala.ts` (Web Audio, sense fitxers): als capítols de
+la història, escrites a mà (`STORY_TUNES`, 8 compassos, cadascuna amb el seu
+to, mode, compàs, tempo i acompanyament: vals, passeig o arpegi); al mode
+automàtic, generades a partir del nom del títol (`generatedTune`: el mode
+segons el paisatge, notes de l'acord als temps forts i graus als febles,
+acabant a la tònica), sempre la mateixa per al mateix títol. Sona a les
+partides i al camí tot l'any; al camí, al desembre, la nadala. El botó
+«Música» (a dalt) la silencia i ho recorda (`remigi:remicrack:musica`); el
+rètol del botó diu què sona. El **volum** es tria a «Com es juga» (una barra
+de 0 a 100, per defecte 60; `musicVolume`, `setMusicVolume`, es recorda a
+`remigi:remicrack:volum` i canvia de seguida si sona); pujar-lo amb la música
+apagada l'encén.
 
 ## El camí dels nivells
 
@@ -1326,6 +1496,12 @@ la de l'iPhone) i un text amb el logo abans que carregui l'app. Surt al
   llum de l'hora), amb proves a `cami.test.ts`; `screens/RemiCrackMapa.tsx` el
   dibuixa i fa els números amb fitxes.
 - `apps/web/src/remicrack/so.ts`: els efectes sonors i el so de cada element.
+- `apps/web/src/remicrack/nadala.ts`: el piano (cançons en bucle, la nadala);
+  `melodies.ts`, les melodies dels capítols, amb proves a `melodies.test.ts`.
+- `apps/web/src/remicrack/festes.ts`: el calendari de festes i la fitxa de
+  festa d'un nivell per dia; proves (amb el ninot, la pala, els elements del
+  mes i el clima) a `mes.test.ts`.
+- `docs/REMICRACK-MES.md`: què ha de crear cada mes l'agent del dia 9.
 - `apps/web/src/remicrack/nuvol.ts`: el desat al compte (llegir i ajuntar),
   amb proves a `nuvol.test.ts`; `cloud/remicrackSync.ts` i
   `cloud/useRemiCrackSync.ts` el llegeixen i el pugen.

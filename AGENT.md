@@ -5167,3 +5167,69 @@ la llufa dels Innocents i el tortell de Reis…», el camí, el mode lleuger fin
   `wrap`): ara és una graella de dues columnes amb la corba a sota.
 - [2026-12-09] Els factors de l'objectiu de la llufa i el tortell encara no estan mesurats: fan servir els del bessó
   (bombeta i estrella) fins que el recalibratge automàtic els inclogui (ja els recorre tots).
+
+### RemiCrack: el mes de gener (formes, clima, elements del mes, festes, capítols 11–20, melodies) i l'agent del dia 9 ✅ Feta (2026-12-10)
+
+- [x] **Dues formes noves** a l'aleatori des del 2027-01-01: la corona i la campana (`SHAPE_RELEASES`,
+      `generatorVersionAt`, `GENERATOR_VERSION = 4`). Els nivells 1–18, la v3 i les partides desades no canvien.
+- [x] **Clima del mes** (`WEATHER_CALENDAR`, `weatherOf`): desembre i gener, neu i glaç.
+- [x] **Dos elements nous del mes** (`MONTHLY_ELEMENTS`, `withMonthly`): el **ninot de neu** (obstacle que cada 3
+      moviments tapa de neu una fitxa de prop; es fon amb dos cops) i la **pala de neu** (ajuda: un cop a tots els
+      obstacles de la fila i la columna, +40). Al gener, un a cada nivell des del 4; després, a l'aleatori (≈ 1 de
+      cada 3 nivells). Dibuix, so, desat, presentació i proves.
+- [x] **Festes del dia** (`remicrack/festes.ts`, fins al 10 de febrer i cada any; les mòbils des de Pasqua): el primer
+      nivell nou que es juga aquell dia porta una fitxa de festa (medalló daurat amb el dibuix de la festa, efecte propi,
+      +300) i el nom de la festa a la finestra del nivell i a la partida; si aquell dia no es juga, no es guarda.
+- [x] **Capítols 11–20** (el viatge d'hivern del Remi) amb quatre terres noves al camí (Pirineu nevat, volcans amb
+      lava que brilla de nit, mar amb illetes i fars, delta amb arrossars i flamencs) i sis decoracions noves. Alguns
+      títols del mode automàtic (que ara comença al 21) passen a les terres noves.
+- [x] **Melodies de piano per a cada títol de capítol** (`remicrack/melodies.ts`): 20 escrites a mà per a la història
+      i una generada (reproduïble) per a cada títol del mode automàtic. El piano de `nadala.ts` ara toca qualsevol
+      cançó (vals, passeig o arpegi). Sona tot l'any (botó «Música»); al camí, al desembre, la nadala.
+- [x] **Guia de l'agent del dia 9** (`docs/REMICRACK-MES.md`): què ha de crear cada mes (formes, clima, temporada,
+      elements del mes, festes, 10 capítols amb terres, decoracions i melodies), on, amb quins paràmetres, les proves,
+      les captures i la fusió.
+- [x] Documentat a `docs/REMICRACK.md` («Nivells i formes», elements, «El clima del mes», «Elements nous de cada mes»,
+      «Festes del dia», capítols 11–20, «Melodies dels capítols», codi).
+
+**Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run` (`mes.test.ts`, `melodies.test.ts`,
+`nivells.test.ts`, `capitols.test.ts`, `cami.test.ts`) i `e2e/remicrack.spec.ts` (gener amb la melodia del capítol,
+Nadal amb la nadala al camí, «festes: el dia de Sant Antoni…»); captures dels mapes 11–20 i d'un nivell de festa.
+
+**Problemes trobats**
+- [2026-12-10] Al gener, el nivell 1 (el tutorial) rebia la pala de neu: els elements del mes surten des del nivell 4
+  (`MONTHLY_FROM_LEVEL`).
+- [2026-12-10] Al mar, les decoracions de muntanya (tendes, estanys) quedaven damunt de l'aigua: els capítols de mar
+  porten objectes de mar i d'illes.
+- [2026-12-10] El ninot i la pala encara no tenen factor de l'objectiu mesurat (fan servir 1) fins al proper
+  recalibratge automàtic; les formes noves, `NEW_FAMILY_FACTOR`.
+
+### RemiCrack: el que faltava (clima de tot l'any, febrer, festes de tot l'any, volum, progressió de terres) i l'agent autònom ✅ Feta (2026-12-10)
+
+- [x] **Clima de tot l'any** (`WEATHER_CALENDAR`, 12 mesos): quatre cobertes noves (`COVER_HP`): **bassal**, **boira**,
+      **fulles** (1 cop) i **sorra** (2 cops, s'esquerda), amb dibuix, so, desat i proves. `withCover` fa servir el
+      clima del mes (el primer al nivell 2 i cada 5; el segon al 5 i cada 5).
+- [x] **Temporada del febrer**: el **confeti de Carnestoltes** (comú: fa de qualsevol número del seu color i, en
+      esborrar-se, s'emporta les del seu color de les dues diagonals, +75 cada una) i el **cor de Sant Valentí** (gran:
+      esclata el tauler i hi deixa dues fitxes ×2). `febrer.test.ts`.
+- [x] **Festes de tot l'any** (34): de Santa Eulàlia a Sant Andreu, amb Rams, Pasqua, Dilluns de Pasqua i Corpus
+      (mòbils). Dibuix propi per a cada una. Si una mòbil cau el dia d'una fixa, passa la fixa.
+- [x] **Volum de la música** a «Com es juga» (0–100, per defecte 60, `remigi:remicrack:volum`). `volum.test.ts`.
+- [x] **Progressió lògica de terres** (`LAND_NEIGHBOURS`, `nextLand`, `STORY_JUMPS`): la història passa sempre a
+      una terra veïna o fa un salt explicat al conte; el mode automàtic tria una terra veïna sempre que pot (94 %).
+      `progressio.test.ts`.
+- [x] **Guia del dia 9** (`docs/REMICRACK-MES.md`): «Criteris de disseny» (creatiu, visualment coherent i addictiu;
+      progressió lògica entre terrenys; el fil de la història) i «Si ets l'agent programat».
+- [x] **Tasca programada** cada dia 9 (10:38, hora de Barcelona): un agent nou crea el mes següent seguint la guia,
+      fa les proves, el PR i la fusió.
+- [x] Documentat a `docs/REMICRACK.md` (elements, febrer, clima, festes, progressió, volum).
+
+**Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run` i `e2e/remicrack.spec.ts`.
+
+**Problemes trobats**
+- [2026-12-10] Les proves que donaven per fet que el febrer no tenia temporada i que el maig feia neu han canviat
+  (`gener.test.ts`, `nadal.test.ts`, `hivern.test.ts`).
+- [2026-12-10] Les festes mòbils poden caure el dia d'una de data fixa (Cendra i Sant Valentí el 2029; Corpus i Sant
+  Joan el 2038): passa la fixa i la prova ho té en compte.
+- [2026-12-10] Canviar l'ordre del mode automàtic (terres veïnes) canvia els títols dels capítols 21 i següents; encara
+  no hi ha arribat ningú i la història s'allarga cada mes.

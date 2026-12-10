@@ -33,9 +33,13 @@ import {
   type Pos,
   type Rng,
   type BulbKind,
+  type StarKind,
   type SpawnKind,
   type TilePiece,
   coverPiece,
+  COVER_HP,
+  COVER_KINDS,
+  type CoverKind,
 } from './remicrack';
 
 export type ElementId =
@@ -73,10 +77,18 @@ export type ElementId =
   | 'estrella'
   | 'llufa'
   | 'tortell'
+  | 'confeti'
+  | 'cor'
   | 'neu'
-  | 'glac';
+  | 'glac'
+  | 'bassal'
+  | 'boira'
+  | 'sorra'
+  | 'fulles'
+  | 'ninot'
+  | 'pala';
 
-export type ElementGroup = 'obstacle' | 'ajuda' | 'casella' | 'objectiu' | 'nadal' | 'gener';
+export type ElementGroup = 'obstacle' | 'ajuda' | 'casella' | 'objectiu' | 'nadal' | 'gener' | 'febrer';
 
 export const GROUP_NAMES: Record<ElementGroup, string> = {
   obstacle: 'Obstacle',
@@ -85,6 +97,7 @@ export const GROUP_NAMES: Record<ElementGroup, string> = {
   objectiu: 'Objectiu',
   nadal: 'Nadal',
   gener: 'Gener',
+  febrer: 'Febrer',
 };
 
 export interface ElementInfo {
@@ -114,6 +127,30 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
     text: 'Una placa de glaç gruixut tapa unes quantes caselles.',
     how: 'Li calen dos cops: el primer l’esquerda i el segon la trenca i destapa la fitxa de sota.',
     tip: 'Els rajos de fila o columna piquen totes les caselles glaçades de la línia alhora.',
+  },
+  bassal: {
+    name: 'Bassal', group: 'obstacle', start: [10, 13],
+    text: 'Ha plogut: uns quants bassals tapen un tros del tauler i no es veu què hi ha a sota.',
+    how: 'Una combinació just al costat o un raig de fila o columna eixuga el bassal d’una casella i hi deixa la fitxa que tapava.',
+    tip: 'Com la neu: comença per les vores, que cada fitxa destapada ja pot combinar.',
+  },
+  boira: {
+    name: 'Boira', group: 'obstacle', start: [10, 13],
+    text: 'Un banc de boira s’ha posat damunt del tauler: no deixa veure les fitxes de sota.',
+    how: 'Una combinació just al costat o un raig de fila o columna l’esvaeix i hi deixa la fitxa que tapava.',
+    tip: 'Els rajos de fila o columna s’emporten tota la boira de la línia d’una vegada.',
+  },
+  sorra: {
+    name: 'Sorra', group: 'obstacle', start: [7, 9],
+    text: 'Una duna de sorra calenta, de l’estiu, colga unes quantes caselles.',
+    how: 'Li calen dos cops: el primer l’escampa i el segon la treu i destapa la fitxa de sota.',
+    tip: 'Fes rajos que hi passin: piquen totes les caselles de sorra de la línia alhora.',
+  },
+  fulles: {
+    name: 'Fulles', group: 'obstacle', start: [10, 13],
+    text: 'Ha arribat la tardor: un munt de fulles seques tapa un tros del tauler.',
+    how: 'Una combinació just al costat o un raig de fila o columna les escombra i hi deixa la fitxa que tapaven.',
+    tip: 'Escombra des de les vores: cada fitxa destapada ja pot combinar.',
   },
   bloc: {
     name: 'Bloc gris', group: 'obstacle', start: [3, 5],
@@ -307,11 +344,35 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
     how: 'Si un raig de fila o columna hi passa per sobre, esclata tot el tauler i cada fitxa suma 50 vegades el seu número: uns 8.000 punts. No combina.',
     tip: 'Prepara un trio o una escala a la seva fila o columna: és la jugada més gran del nivell.',
   },
+  confeti: {
+    name: 'Confeti de Carnestoltes', group: 'febrer', start: [3, 4], spawn: { confeti: 0.02 },
+    text: 'Un grapat de confeti de Carnestoltes, vermell, blau, groc o negre. Al febrer, surt en lloc dels daus.',
+    how: 'Fa de qualsevol fitxa del seu color. Quan s’esborra, el confeti s’escampa per les dues diagonals i s’emporta totes les fitxes del seu color (+75 cada una), en cadena.',
+    tip: 'Mira les diagonals: com més fitxes del seu color hi hagi, més confeti.',
+  },
+  cor: {
+    name: 'Cor de Sant Valentí', group: 'febrer', start: [1, 1],
+    text: 'Un cor vermell, per Sant Valentí. Només n’hi ha un a tota la partida.',
+    how: 'Si un raig de fila o columna hi passa per sobre, esclata tot el tauler (cada fitxa suma 50 vegades el seu número) i hi deixa dues fitxes ×2. No combina.',
+    tip: 'Prepara un trio o una escala a la seva fila o columna, i després aprofita les dues fitxes ×2.',
+  },
   llufa: {
     name: 'Llufa dels Innocents', group: 'gener', start: [3, 4], spawn: { llufa: 0.02 },
     text: 'Una llufa de paper retallat, com les que es pengen d’amagat a l’esquena pels Innocents: vermella, blava, groga o negra. Al gener, surten en lloc dels daus.',
     how: 'Fa de qualsevol fitxa del seu color: de qualsevol número, però només d’aquell color. Quan s’esborra, s’enganxa a totes les fitxes del seu color de la seva fila i la seva columna, que se’n van amb ella: 75 punts més per cada una. Les llufes penjades fan el mateix, en cadena.',
     tip: 'Esborra-la en una fila o una columna plena del seu color: com més fitxes penja, més punts.',
+  },
+  ninot: {
+    name: 'Ninot de neu', group: 'obstacle', start: [1, 2],
+    text: 'Un ninot de neu plantat al tauler, amb barret, bufanda i nas de pastanaga. No es mou.',
+    how: `Cada ${3} moviments tira una bola de neu a una fitxa a prop, que queda colgada. Es fon amb dos cops: combinacions al costat o rajos.`,
+    tip: 'Fon-lo aviat: com més dura, més neu hi ha al tauler.',
+  },
+  pala: {
+    name: 'Pala de neu', group: 'ajuda', start: [2, 2], spawn: { pala: 0.008 },
+    text: 'Una fitxa amb una pala de treure neu.',
+    how: 'En un trio o una escala, neteja la seva fila i la seva columna: treu un cop a la neu, el glaç, les caixes, la molsa, el gel, les cadenes i el ninot, i destapa les fitxes tapades (+40 per obstacle).',
+    tip: 'Fes-la servir en una fila o una columna plena de neu o de glaç.',
   },
   tortell: {
     name: 'Tortell de Reis', group: 'gener', start: [1, 1],
@@ -438,7 +499,7 @@ export function spawnExtras(ids: readonly ElementId[]): Partial<Record<SpawnKind
  * Els de gener fan el mateix que els de Nadal: fins que el recalibratge
  * automàtic els mesuri (`calibrat.ts`), prenen el factor del seu bessó.
  */
-const TWIN: Partial<Record<ElementId, ElementId>> = { llufa: 'bombeta', tortell: 'estrella' };
+const TWIN: Partial<Record<ElementId, ElementId>> = { llufa: 'bombeta', tortell: 'estrella', confeti: 'bombeta', cor: 'estrella', bassal: 'neu', boira: 'neu', fulles: 'neu', sorra: 'glac' };
 
 /**
  * L'objectiu de punts, en vegades el del nivell sense elements: els obstacles
@@ -470,7 +531,7 @@ export function elementsFactor(ids: readonly ElementId[]): number {
  * el nom de la temporada), el dibuix, el so, i una entrada aquí. Els mesos sense
  * entrada no en porten cap.
  */
-export type SeasonId = 'nadal' | 'gener';
+export type SeasonId = 'nadal' | 'gener' | 'febrer';
 
 export interface Season {
   id: SeasonId;
@@ -479,13 +540,14 @@ export interface Season {
   /** El que es llegeix al peu del mapa. */
   tagline: string;
   /** L'element gran: un per partida, que fa esclatar tot el tauler. */
-  star: ElementId & ('estrella' | 'tortell');
+  star: ElementId & StarKind;
   /** L'element comú: surt en lloc dels daus. */
   bulb: ElementId & BulbKind;
 }
 
 export const SEASON_CALENDAR: readonly Season[] = [
   { id: 'gener', month: 0, tagline: 'Reis i llufes', star: 'tortell', bulb: 'llufa' },
+  { id: 'febrer', month: 1, tagline: 'Carnestoltes i Sant Valentí', star: 'cor', bulb: 'confeti' },
   { id: 'nadal', month: 11, tagline: 'Nadal', star: 'estrella', bulb: 'bombeta' },
 ];
 
@@ -530,17 +592,90 @@ export const SNOW_FROM = 2;
 export const ICE_FROM = 5;
 const COVER_EVERY = 5;
 
-/** La capa que tapa una part del tauler en aquest nivell: neu, glaç o res. */
+/** La capa que tapa una part del tauler en aquest nivell: la primera del clima del mes (`neu`), la segona (`glac`) o res. */
 export function levelCover(level: number): 'neu' | 'glac' | null {
   if (level >= SNOW_FROM && (level - SNOW_FROM) % COVER_EVERY === 0) return 'neu';
   if (level >= ICE_FROM && (level - ICE_FROM) % COVER_EVERY === 0) return 'glac';
   return null;
 }
 
-/** Els elements d'un nivell amb la seva capa de neu o de glaç. */
-export function withCover(ids: readonly ElementId[], level: number): ElementId[] {
-  const cover = levelCover(level);
-  return cover && !ids.includes(cover) ? [...ids, cover] : [...ids];
+/**
+ * El clima de cada mes: les dues capes que tapen una part del tauler en alguns
+ * nivells (`levelCover`: la primera al nivell 2 i cada 5, la segona al 5 i
+ * cada 5). Tornen cada any. Neu i glaç a l'hivern, bassals i boira a la
+ * primavera, sorra a l'estiu, fulles a la tardor.
+ */
+export type WeatherId = CoverKind;
+export const DEFAULT_WEATHER: readonly WeatherId[] = ['neu', 'glac'];
+export const WEATHER_CALENDAR: Readonly<Record<number, readonly [WeatherId, WeatherId]>> = {
+  0: ['neu', 'glac'],
+  1: ['glac', 'boira'],
+  2: ['bassal', 'boira'],
+  3: ['bassal', 'boira'],
+  4: ['bassal', 'sorra'],
+  5: ['sorra', 'bassal'],
+  6: ['sorra', 'bassal'],
+  7: ['sorra', 'bassal'],
+  8: ['fulles', 'bassal'],
+  9: ['fulles', 'boira'],
+  10: ['fulles', 'boira'],
+  11: ['neu', 'glac'],
+};
+export const weatherOf = (date: Date): readonly WeatherId[] => WEATHER_CALENDAR[date.getMonth()] ?? DEFAULT_WEATHER;
+const isWeather = (id: ElementId) => (COVER_KINDS as readonly string[]).includes(id);
+
+/** Els elements d'un nivell amb la seva capa (la del clima del mes: al gener, neu o glaç; a l'abril, bassals o boira…). */
+export function withCover(ids: readonly ElementId[], level: number, date = new Date()): ElementId[] {
+  const slot = levelCover(level);
+  if (!slot) return [...ids];
+  const weather = weatherOf(date);
+  const cover = slot === 'neu' ? weather[0]! : (weather[1] ?? weather[0]!);
+  const out = ids.filter((id) => !isWeather(id));
+  return [...out, cover];
+}
+
+/* ---------- Els elements nous de cada mes ---------- */
+
+/**
+ * Cada mes entren dos elements nous (a més dels de la temporada i del clima).
+ * El seu mes, cada nivell en porta un (alternant-los); a partir del mes
+ * següent, entren a l'aleatori: un de cada tres nivells, més o menys, en porta
+ * un dels dels mesos d'abans. `month`: `AAAA-MM`.
+ */
+export const MONTHLY_ELEMENTS: readonly { id: ElementId; month: string }[] = [
+  { id: 'ninot', month: '2027-01' },
+  { id: 'pala', month: '2027-01' },
+];
+const isMonthly = (id: ElementId) => MONTHLY_ELEMENTS.some((m) => m.id === id);
+
+const monthKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+/** Els elements nous del mes d'una data, i els dels mesos d'abans (els de l'aleatori). */
+export function monthlyAt(date: Date): { debut: ElementId[]; pool: ElementId[] } {
+  const month = monthKey(date);
+  return {
+    debut: MONTHLY_ELEMENTS.filter((m) => m.month === month).map((m) => m.id),
+    pool: MONTHLY_ELEMENTS.filter((m) => m.month < month).map((m) => m.id),
+  };
+}
+
+/** Els elements d'un nivell amb els nous del mes (o, passat el seu mes, un dels d'abans a l'atzar). */
+/** Des de quin nivell surten els elements del mes. */
+export const MONTHLY_FROM_LEVEL = 4;
+
+export function withMonthly(ids: readonly ElementId[], level: number, date: Date): ElementId[] {
+  const { debut, pool } = monthlyAt(date);
+  const out = ids.filter((id) => !isMonthly(id));
+  // Els primers nivells (on s'aprèn a jugar), sense.
+  if (level < MONTHLY_FROM_LEVEL) return out;
+  if (debut.length) return [...out, debut[level % debut.length]!];
+  if (!pool.length) return out;
+  // Un número reproduïble per nivell: decideix si en porta un i quin.
+  let h = Math.imul(level ^ 0x2c1b3c6d, 0x297a2d39);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  if (h % 3 !== 0) return out;
+  return [...out, pool[(h >>> 8) % pool.length]!];
 }
 
 /**
@@ -552,8 +687,9 @@ export function debutsAt(level: number, date: Date): ElementId[] {
   const out: ElementId[] = [];
   const season = seasonOf(date);
   if (level === 1 && season) out.push(...SEASON_ELEMENTS[season]);
-  if (level === SNOW_FROM) out.push('neu');
-  if (level === ICE_FROM) out.push('glac');
+  const weather = weatherOf(date);
+  if (level === SNOW_FROM) out.push(weather[0]!);
+  if (level === ICE_FROM) out.push(weather[1] ?? weather[0]!);
   const intro = introducedAt(level);
   if (intro) out.push(intro);
   return out;
@@ -679,8 +815,16 @@ export function placeElements(grid: Grid, cells: Cells, mask: Mask, ids: readonl
         cells[b.row]![b.col] = { kind: 'portal' };
         break;
       }
+      case 'pala':
+        for (const p of many(count)) grid[p.row]![p.col] = { ...tileAt(p), special: 'pala' };
+        break;
+      case 'ninot':
+        // El ninot de neu, fix, a la meitat de dalt (la neu que tira cau a prop).
+        for (const p of many(count, (q) => q.row >= 1 && q.row <= 5)) grid[p.row]![p.col] = { id: `ninot-${p.row}-${p.col}-${rng.n++}`, kind: 'ninot', hp: 2, n: 0 };
+        break;
       case 'bombeta':
-      case 'llufa': {
+      case 'llufa':
+      case 'confeti': {
         // Cada bombeta (o llufa), on no faci ja una combinació (fa de qualsevol número del seu color).
         const list = free();
         let placed = 0;
@@ -695,11 +839,15 @@ export function placeElements(grid: Grid, cells: Cells, mask: Mask, ids: readonl
         break;
       }
       case 'neu':
-      case 'glac': {
+      case 'glac':
+      case 'bassal':
+      case 'boira':
+      case 'sorra':
+      case 'fulles': {
         // Una placa seguida de caselles tapades (dues o tres files), a la meitat de baix.
         let best: Pos[] = [];
         for (let tries = 0; tries < 40 && best.length < count; tries++) {
-          const height = id === 'neu' ? 2 + pickInt(2) : 2;
+          const height = COVER_HP[id] === 1 ? 2 + pickInt(2) : 2;
           const width = Math.ceil(count / height) + 1;
           const top = 3 + pickInt(Math.max(1, SIZE - 3 - height));
           const left = pickInt(Math.max(1, SIZE - width + 1));
@@ -713,7 +861,8 @@ export function placeElements(grid: Grid, cells: Cells, mask: Mask, ids: readonl
         break;
       }
       case 'estrella':
-      case 'tortell': {
+      case 'tortell':
+      case 'cor': {
         // Una sola estrella (o un tortell), a dalt, perquè vagi baixant.
         const [p] = many(1, (q) => q.row <= 2 && !runBottom(q));
         if (!p) return false;

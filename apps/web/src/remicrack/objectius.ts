@@ -244,7 +244,7 @@ const opensWell = (kind: RummyKind, family: Family) => kind !== 'sortida' || rat
  * a cada forma, amb l'ajuda del grau 12 (simulació: `docs/REMICRACK.md`). El
  * color és per a un sol color.
  */
-export const OBJECTIVE_RATE: Record<RummyKind, Record<Family, number>> = {
+export const OBJECTIVE_RATE: Record<RummyKind, Partial<Record<Family, number>>> = {
   trios: { arc: 1.74, cercle: 1.66, copa: 1.52, creu: 1.76, embut: 1.69, escaire: 1.32, escala: 1.28, finestres: 1.39, marc: 1.3, octagon: 1.8, piramide: 1.45, pont: 1.62, quadrat: 1.72, rectangle: 1.54, rellotge: 1.64, rombe: 1.52, te: 1.6, ziga: 1.28 },
   escales: { arc: 0.35, cercle: 0.36, copa: 0.31, creu: 0.35, embut: 0.33, escaire: 0.28, escala: 0.26, finestres: 0.34, marc: 0.28, octagon: 0.39, piramide: 0.28, pont: 0.3, quadrat: 0.33, rectangle: 0.32, rellotge: 0.33, rombe: 0.33, te: 0.33, ziga: 0.26 },
   color: { arc: 4.99, cercle: 4.47, copa: 4.39, creu: 4.58, embut: 4.26, escaire: 3.14, escala: 2.07, finestres: 4.18, marc: 3.8, octagon: 5.36, piramide: 3.53, pont: 4.55, quadrat: 5.52, rectangle: 3.95, rellotge: 4.51, rombe: 3.57, te: 4.06, ziga: 2.51 },
@@ -322,7 +322,7 @@ export function levelObjective(o: LevelObjectiveOptions): Objective | null {
     present = 0;
   }
   // Les bombetes de Nadal i les llufes de gener fan el mateix.
-  const christmas = o.elements.includes('bombeta') || o.elements.includes('llufa');
+  const christmas = o.elements.includes('bombeta') || o.elements.includes('llufa') || o.elements.includes('confeti');
   const share = o.share * (kind in OBJECTIVE_SHARE ? OBJECTIVE_SHARE[kind as RummyKind] : 1);
   const amount = objectiveAmount({ kind, family: o.family, moves: o.moves, share, present, christmas });
   return { kind, amount, ...(kind === 'color' && pick.color ? { color: pick.color } : {}) };

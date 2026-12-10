@@ -26,6 +26,9 @@ import {
   CHAPTER_LENGTH,
   FAMILY_NUMBERS,
   GENERATOR_VERSION,
+  familyLayout,
+  generatorVersionAt,
+  shapesFor,
   SHAPE_ORDER,
   createLevelBoard,
   levelLayout,
@@ -76,7 +79,7 @@ describe('generació de nivells', () => {
     expect(maskSize(first.mask)).toBe(BOARD);
     expect(countActive(first.mask)).toBe(64);
     expect(first.numbers).toBe(3);
-    expect(Array.from({ length: 18 }, (_, i) => levelLayout(i + 1).family)).toEqual(SHAPE_ORDER);
+    expect(Array.from({ length: 18 }, (_, i) => levelLayout(i + 1).family)).toEqual(SHAPE_ORDER.slice(0, 18));
     // La fila i la columna de més de la graella del motor no s'usen mai.
     for (let level = 1; level <= 60; level++) expect(maskSize(levelLayout(level).mask), `nivell ${level}`).toBe(BOARD);
   });
@@ -98,14 +101,32 @@ describe('generació de nivells', () => {
     ]);
   });
 
-  it('a partir del nivell 19, cada volta de 18 nivells remena les formes: totes surten un cop', () => {
+  it('a partir del nivell 19, cada volta de 18 nivells remena les formes: totes surten un cop (versió 3)', () => {
     for (let round = 1; round <= 5; round++) {
-      const families = Array.from({ length: 18 }, (_, i) => levelLayout(round * 18 + i + 1).family);
+      const families = Array.from({ length: 18 }, (_, i) => levelLayout(round * 18 + i + 1, 3).family);
       expect(new Set(families).size).toBe(18);
     }
     // Les voltes no són totes iguals.
-    const order = (round: number) => Array.from({ length: 18 }, (_, i) => levelLayout(round * 18 + i + 1).family).join();
+    const order = (round: number) => Array.from({ length: 18 }, (_, i) => levelLayout(round * 18 + i + 1, 3).family).join();
     expect(order(1)).not.toBe(order(2));
+  });
+
+  it('les formes noves del mes entren a la baralla el dia del calendari, i les d’abans no canvien', () => {
+    expect(generatorVersionAt(new Date(2026, 11, 31, 23, 59))).toBe(3);
+    expect(generatorVersionAt(new Date(2027, 0, 1, 0, 1))).toBe(4);
+    expect(shapesFor(3)).toHaveLength(18);
+    expect(shapesFor(4)).toEqual([...SHAPE_ORDER.slice(0, 18), 'corona', 'campana']);
+    for (const f of ['corona', 'campana'] as const) expect(validMask(familyLayout(f).mask), f).toBe(true);
+    // Amb la versió 4, voltes de 20 a partir del 19: totes les formes, un cop cada una.
+    for (let round = 0; round < 4; round++) {
+      const families = Array.from({ length: 20 }, (_, i) => levelLayout(19 + round * 20 + i, 4).family);
+      expect(new Set(families).size).toBe(20);
+    }
+    // Els nivells 1–18 i els elements de cada nivell no canvien amb la versió 4.
+    for (let level = 1; level <= 120; level++) {
+      if (level <= 18) expect(levelLayout(level, 4).family).toBe(levelLayout(level, 3).family);
+      expect(levelLayout(level, 4).elements).toEqual(levelLayout(level, 3).elements);
+    }
   });
 
   it('la forma de reserva és vàlida', () => {

@@ -47,9 +47,13 @@ import {
   type Piece,
   type Pos,
   type Rng,
+  type StarKind,
 } from '../remicrack/remicrack';
-import { ELEMENTS, ELEMENT_ORDER, SEASON_ELEMENTS, dicedAsBulbs, isChristmasDate, isSeasonElement, seasonOf, seasonOfPieces, spawnExtras, withCover, withSeason, type ElementId, type SeasonId } from '../remicrack/elements';
-import { musicOn, setMusicOn, startCarol, stopCarol } from '../remicrack/nadala';
+import { ELEMENTS, ELEMENT_ORDER, SEASON_ELEMENTS, dicedAsBulbs, isChristmasDate, isSeasonElement, seasonOf, seasonOfPieces, spawnExtras, withCover, withMonthly, withSeason, type ElementId, type SeasonId } from '../remicrack/elements';
+import { CAROL, musicOn, musicVolume, setMusicOn, setMusicVolume, startSong, stopSong } from '../remicrack/nadala';
+import { chapterSong } from '../remicrack/melodies';
+import { chapterOfLevel } from '../remicrack/capitols';
+import { FESTA, festaForLevel, festaOf, readFestaMark, writeFestaMark } from '../remicrack/festes';
 import { afterLevel, levelParams, objectiveShare, type Progress, type Rhythm } from '../remicrack/dificultat';
 import { OBJECTIVE_INFO, OBJECTIVE_POINTS, OPENING_VALUE, levelObjective, missingText, moveProgress, objectiveText, starsWithObjective, type Objective } from '../remicrack/objectius';
 import { ObjectiveBar, ObjectiveCard } from './RemiCrackObjectiu';
@@ -95,13 +99,14 @@ import { RemiCrackCofre } from './RemiCrackCofre';
 import type { Chest } from '../remicrack/cofres';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
 import { RemiCrackNivell } from './RemiCrackNivell';
-import { ElementCard, ElementList, ElementSample, PieceView, RollingDie, TortellArt, LlufaArt, label } from './RemiCrackPeces';
+import { ElementCard, ElementList, ElementSample, PieceView, RollingDie, TortellArt, CorArt, LlufaArt, FestaBanner, label } from './RemiCrackPeces';
 import {
   CHAPTER_LENGTH,
   GENERATOR_VERSION,
   chapterName,
   createLevelBoard,
   legacyLayout,
+  generatorVersionAt,
   levelLayout,
   maskSize,
   type Layout,
@@ -235,7 +240,7 @@ interface State {
   burstPos?: Pos;
   burstMs?: number;
   /** Quina peça esclata: l'estrella de Nadal o el tortell de Reis. */
-  burstKind?: 'estrella' | 'tortell';
+  burstKind?: StarKind;
   /** La partida a l'historial local (`remicrack/historial.ts`). */
   historyId?: string;
   /** La llavor de l'atzar amb què es va generar el tauler. */
@@ -308,15 +313,21 @@ const fmtMult = (n: number) => n.toLocaleString('ca', { maximumFractionDigits: 1
  * els elements de la temporada (per Nadal, les bombetes i l'estrella; al gener, les llufes i el tortell).
  */
 function seasonalLayout(level: number, version?: number): Layout {
-  const base = version === undefined ? levelLayout(level) : levelLayout(level, version);
-  return { ...base, elements: withSeason(withCover(base.elements, level), new Date()) };
+  // Les formes noves de cada mes entren el dia que diu el calendari (`generatorVersionAt`).
+  const now = new Date();
+  const base = levelLayout(level, version ?? generatorVersionAt(now));
+  // El clima del mes (la capa), els dos elements nous del mes (o, passat el seu mes, a l'atzar) i els de la temporada.
+  return { ...base, elements: withSeason(withMonthly(withCover(base.elements, level, now), level, now), now) };
 }
 
 /** Una partida nova d'un nivell: la seva forma i una distribució nova de peces. */
-function newGame(progress: Progress, level = progress.level): State {
+function newGame(progress: Progress, level = progress.level, festaToo = true): State {
   const replay = level < progress.level;
+  // La festa del dia: el primer nivell nou que es comença aquell dia la porta (i si es torna a provar el mateix dia).
+  const today = festaToo ? festaForLevel(level, !replay, new Date(), readFestaMark()) : { festa: null, mark: null };
+  if (today.mark) writeFestaMark(today.mark);
   // Repetir un nivell ja superat es fa amb la dificultat d'ara, sense els moviments de més dels intents fallats.
-  const shape = seasonalLayout(level);
+  const shape = { ...seasonalLayout(level), ...(today.festa ? { festa: today.festa.id } : {}) };
   const seed = Math.floor(Math.random() * 2 ** 31);
   const rng = createRng(seed);
   const before = { ...generatorStats };
@@ -384,7 +395,8 @@ function savedLayout(saved: SavedGame, level: number): Layout {
   // Els elements de temporada es queden amb la partida, encara que s'acabi el mes: les bombetes i l'estrella, o les llufes i el tortell.
   const kept: SeasonId | null = seasonOfPieces(saved.grid.flat());
   const elements = kept ? [...base.elements.filter((id) => !isSeasonElement(id)), ...SEASON_ELEMENTS[kept]] : base.elements;
-  return { ...base, elements, family: saved.family, name: saved.name ?? base.name, mask: saved.mask, numbers: saved.numbers };
+  const { festa: _festa, ...plain } = base;
+  return { ...plain, elements, family: saved.family, name: saved.name ?? base.name, mask: saved.mask, numbers: saved.numbers, ...(saved.festa ? { festa: saved.festa } : {}) };
 }
 
 function initialState(progress: Progress): State {
@@ -392,7 +404,7 @@ function initialState(progress: Progress): State {
   if (!saved) return newGame(progress);
   const level = saved.level ?? progress.level;
   const { mask: _mask, numbers: _numbers, family: _family, name: _name, version: _version, level: _level, cells: _cells, objective, objectiveDone, rack, ...rest } = saved;
-  const { objective: _new, rack: _newRack, ...fresh } = newGame(progress, level);
+  const { objective: _new, rack: _newRack, ...fresh } = newGame(progress, level, false);
   return {
     ...fresh,
     ...rest,
@@ -680,6 +692,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [rackGames, setRackGames] = useState(readRackGames);
   /** La nadala de fons (tot el desembre). */
   const [music, setMusic] = useState(musicOn);
+  const [volume, setVolume] = useState(musicVolume);
   const christmas = isChristmasDate(new Date());
   const season = seasonOf(new Date());
   const [help, setHelp] = useState(false);
@@ -810,6 +823,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       family: c.layout.family,
       name: c.layout.name,
       version: c.layout.version,
+      ...(c.layout.festa ? { festa: c.layout.festa } : {}),
       ...(c.historyId ? { historyId: c.historyId } : {}),
       ...(c.objective ? { objective: c.objective, objectiveDone: end?.objectiveDone ?? c.objectiveDone } : {}),
       ...(c.rack ? { rack: c.rack } : {}),
@@ -1040,7 +1054,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             step.label,
           ].filter(Boolean);
           c.banner = step.star
-            ? `★ +${fmt(step.points)} · ${step.starKind === 'tortell' ? 'Tortell de Reis' : 'Estrella de Nadal'}`
+            ? `★ +${fmt(step.points)} · ${step.starKind === 'tortell' ? 'Tortell de Reis' : step.starKind === 'cor' ? 'Cor de Sant Valentí' : 'Estrella de Nadal'}`
             : step.points > 0
               ? `+${fmt(step.points)}${step.multiplier > 1 ? ` · ×${fmtMult(step.multiplier)}` : ''}${
                   step.dice > 0 ? ` · ${step.dice === 1 ? '1 dau' : `${step.dice} daus`}` : ''
@@ -1512,12 +1526,16 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     animate(result, null, { grid: result.placed, opening });
   };
 
-  // La nadala sona al camí i a les partides mentre és Nadal (es pot silenciar).
+  // La música (es pot silenciar): per Nadal, la nadala al camí; a les partides (i al camí la resta de l'any), la melodia del títol del capítol.
+  const tune = view === 'mapa' && christmas ? CAROL : chapterSong(chapterOfLevel(view === 'mapa' ? progress.level : state.current.level));
   useEffect(() => {
-    if (!christmas || !music) return;
-    startCarol();
-    return () => stopCarol();
-  }, [christmas, music]);
+    if (!music) return;
+    startSong(tune);
+  }, [music, tune]);
+  useEffect(() => () => stopSong(), []);
+  useEffect(() => {
+    if (!music) stopSong();
+  }, [music]);
   const toggleMusic = () => {
     setMusicOn(!music);
     setMusic(!music);
@@ -1676,7 +1694,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const ended = s.phase === 'won' || s.phase === 'lost';
   /* El nivell que ve després d'una victòria (el que toca jugar ara) i la seva forma. */
   const nextLevel = progress.level;
-  const nextLayout = s.phase === 'won' ? levelLayout(nextLevel) : null;
+  const nextLayout = s.phase === 'won' ? levelLayout(nextLevel, generatorVersionAt(new Date())) : null;
   const scene = sceneFor(s.layout.level);
   /** La presentació que toca: el primer element del nivell que encara no s'ha presentat. */
   const introId = s.phase === 'ready' ? (s.layout.elements.find((id) => !seen.has(id)) ?? null) : null;
@@ -1711,7 +1729,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           onGiftSeen={() => setGift(null)}
           sound={sound}
           onToggleSound={toggleSound}
-          music={christmas ? music : null}
+          music={music}
+          musicTitle={tune === CAROL ? 'la nadala' : `la melodia de «${chapterName(chapterOfLevel(progress.level))}»`}
           onToggleMusic={toggleMusic}
           onElement={(id) => {
             setCard(id);
@@ -1811,7 +1830,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             <h2>{title}</h2>
             <span className="rc-subtitol">
               <Capitol level={s.level} />
-              <span>{chapterName(s.layout.chapter)}</span>
+              <span>{s.layout.festa ? FESTA[s.layout.festa].name : chapterName(s.layout.chapter)}</span>
             </span>
           </div>
           <button
@@ -1823,11 +1842,9 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           >
             <HelpIcon />
           </button>
-          {christmas && (
-            <button type="button" className="rc-boto-rodo rc-so" aria-label="Música de Nadal" aria-pressed={music} onClick={toggleMusic}>
-              <MusicIcon off={!music} />
-            </button>
-          )}
+          <button type="button" className="rc-boto-rodo rc-so" aria-label="Música" title={`Música: la melodia de «${chapterName(s.layout.chapter)}»`} aria-pressed={music} onClick={toggleMusic}>
+            <MusicIcon off={!music} />
+          </button>
           <button type="button" className="rc-boto-rodo rc-so" aria-label="Efectes sonors" aria-pressed={sound} onClick={toggleSound}>
             <SpeakerIcon off={!sound} />
           </button>
@@ -2021,7 +2038,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             {/* L'estrella de Nadal (o el tortell de Reis): surt de la seva casella, creix fins als costats del tauler i s'encongeix mentre es dissol. */}
             {s.burst && s.burstPos && (
               <span
-                className={s.burstKind === 'tortell' ? 'rc-estrella-gran rc-tortell-gran' : 'rc-estrella-gran'}
+                className={s.burstKind === 'tortell' ? 'rc-estrella-gran rc-tortell-gran' : s.burstKind === 'cor' ? 'rc-estrella-gran rc-cor-gran' : 'rc-estrella-gran'}
                 style={
                   {
                     '--dx': s.burstPos.col + 0.5 - size / 2,
@@ -2034,6 +2051,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   <svg viewBox="0 0 24 24">
                     <TortellArt />
                   </svg>
+                ) : s.burstKind === 'cor' ? (
+                  <CorArt />
                 ) : (
                   <svg viewBox="-50 -50 100 100">
                     <polygon points={STAR_POINTS} />
@@ -2115,6 +2134,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   Capítol {s.layout.chapter} · {chapterName(s.layout.chapter)}
                 </p>
                 <h3>{title}</h3>
+                {s.layout.festa && <FestaBanner id={s.layout.festa} />}
                 {s.rhythm !== 'normal' && s.level >= progress.level && (
                   <p className={`rc-ritme rc-ritme-${s.rhythm}`}>
                     {s.rhythm === 'dificil' ? <FlameIcon /> : <LeafIcon />}
@@ -2240,6 +2260,28 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             <div className="remicrack-capa rc-capa-ajuda" role="dialog" aria-label="Com es juga">
               <div className="rc-targeta rc-ajuda">
                 <h3>Com es juga</h3>
+                <label className="rc-volum">
+                  <MusicIcon off={!music || volume === 0} />
+                  <span>Volum de la música</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={volume}
+                    aria-label="Volum de la música"
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setVolume(v);
+                      setMusicVolume(v);
+                      if (v > 0 && !music) {
+                        setMusicOn(true);
+                        setMusic(true);
+                      }
+                    }}
+                  />
+                  <output>{volume}</output>
+                </label>
                 <Regles target={s.target} moves={s.moves} numbers={s.layout.numbers} objective={s.objective} />
                 <h4>Ajudes</h4>
                 <ul className="rc-ajudes-llista">

@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { gameReport, type Player } from '../apps/web/src/remicrack/calibratge';
 import { levelParams } from '../apps/web/src/remicrack/dificultat';
 import { ELEMENTS, type ElementId } from '../apps/web/src/remicrack/elements';
-import { SHAPE_ORDER, legacyLayout, levelLayout } from '../apps/web/src/remicrack/nivells';
+import { SHAPE_ORDER, familyLayout, legacyLayout, levelLayout } from '../apps/web/src/remicrack/nivells';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -60,7 +60,7 @@ function jobs(): Job[] {
         run: () => gameReport({ mask: legacy.mask, numbers: legacy.numbers }, player, 1e9, help, 20, GAMES, 1),
       });
   SHAPE_ORDER.forEach((family, i) => {
-    const l = levelLayout(i + 1);
+    const l = familyLayout(family, i + 1);
     for (const player of PLAYERS)
       list.push({
         id: `forma|${family}|${player}`,
