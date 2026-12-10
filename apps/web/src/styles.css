@@ -9106,7 +9106,8 @@ button.amb-icona {
 
 /*
  * A la tauleta (tàctil i més ampla que un mòbil): la graella al centre de la pantalla, amb el marcador a la dreta
- * (la columna de l'esquerra, buida, fa de contrapès), i els botons fixos exactament al centre de la part de baix.
+ * (la columna de l'esquerra, buida, fa de contrapès), i els botons just a sota de la graella. La graella i els
+ * botons, junts, centrats a l'alçada que queda sota la capçalera: cap franja buida entre el tauler i els botons.
  */
 @media (pointer: coarse) and (min-width: 40.0625rem) {
   .tretigis {
@@ -9116,20 +9117,30 @@ button.amb-icona {
      */
     --cel: min(6.5rem, calc((100vw - 19rem - 14px) / 6), calc((100dvh - 11rem - 14px) / 10));
   }
+  .tretigis {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 2rem - env(safe-area-inset-bottom, 0px));
+  }
+  .tretigis .tretigis-cap {
+    width: 100%;
+  }
   .tretigis-joc {
+    flex: 1;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-template-areas: '. tauler marcador';
+    grid-template-areas:
+      '. tauler marcador'
+      '. controls .';
     justify-content: stretch;
+    align-content: center;
+    row-gap: 1rem;
   }
   .tretigis-marcador {
     justify-self: start;
   }
   .tretigis-controls {
-    position: fixed;
-    z-index: 5;
-    left: 50%;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
-    transform: translateX(-50%);
+    justify-self: center;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
 

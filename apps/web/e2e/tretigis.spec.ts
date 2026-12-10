@@ -248,3 +248,20 @@ test('el gest d’intercanvi apareix tres cops abans de la primera fitxa i no to
     }
   }
 });
+
+test.describe('a la tauleta', () => {
+  test.use({ viewport: { width: 810, height: 1080 }, hasTouch: true, isMobile: true });
+
+  test('els botons queden just a sota del tauler, centrats, i el bloc al mig de la pantalla', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
+    const tauler = (await page.locator('.tretigis-tauler').boundingBox())!;
+    const botons = (await page.locator('.tretigis-controls').boundingBox())!;
+    // Just a sota del tauler (no al peu de la pantalla) i centrats amb ell.
+    expect(botons.y - (tauler.y + tauler.height)).toBeGreaterThanOrEqual(0);
+    expect(botons.y - (tauler.y + tauler.height)).toBeLessThan(40);
+    expect(Math.abs(botons.x + botons.width / 2 - (tauler.x + tauler.width / 2))).toBeLessThan(2);
+    // Sense una franja buida gran a sota dels botons.
+    expect(1080 - (botons.y + botons.height)).toBeLessThan(120);
+  });
+});

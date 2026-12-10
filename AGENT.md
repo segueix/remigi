@@ -5272,3 +5272,13 @@ Nadal amb la nadala al camí, «festes: el dia de Sant Antoni…»); captures de
 **Problemes trobats**
 - [2026-12-10] Amb la pestanya fora i el marge de sempre, al mòbil la corba tocava l'inventari: marge més petit.
 - [2026-12-10] Des del mapa, la finestra del nivell salta la targeta d'entrada: l'impuls es mostra a totes dues.
+
+### Tretigis: botons just a sota del tauler a la tauleta ✅ Feta (2026-12-10)
+
+- [x] A la tauleta, els botons ◀ ▼ ▶ deixen de ser fixos a la part de baix: van just a sota de la graella (centrats amb
+      ella) i el bloc graella + botons es centra a l'alçada sota la capçalera (`.tretigis` en columna, `.tretigis-joc`
+      amb `align-content: center`). Substitueix «controls al centre de la part de baix» del 2026-12-09.
+- [x] `e2e/tretigis.spec.ts`: a 810×1080 tàctil, els botons són a menys de 40 px del tauler, centrats amb ell, i sense
+      franja buida gran a sota.
+
+**Criteris d'acceptació**: `e2e/tretigis.spec.ts`; captures a l'iPad (vertical i horitzontal) i l'iPad Pro 11.

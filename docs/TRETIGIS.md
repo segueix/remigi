@@ -153,7 +153,10 @@ sempre.
 
 A la tauleta (pantalla tàctil més ampla de 40rem), la graella queda
 exactament al centre de la pantalla, amb el marcador a la dreta. Els botons
-◀ ▼ ▶ són fixos al centre de la part de baix, a 1rem de la vora. Cada
+◀ ▼ ▶ van just a sota de la graella, centrats amb ella, i la graella i els
+botons, junts, es centren a l'alçada que queda sota la capçalera (desembre
+del 2026; abans els botons eren fixos a la part de baix i a l'iPad quedava
+una franja buida de més de 100 px entre el tauler i els botons). Cada
 casella fa `min(6,5rem, (ample − 19rem − 14px) / 6, (alt − 11rem − 14px) / 10)`,
 perquè hi càpiga un marcador a cada costat: sense aquest lloc, la pàgina
 sobresortia i el centre quedava desplaçat.
