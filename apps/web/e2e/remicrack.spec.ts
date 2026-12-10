@@ -7,11 +7,11 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 const TOTS = [
   'bloc', 'caixa', 'caixa2', 'gel', 'cadena', 'molsa', 'teranyina', 'compte', 'tapada', 'camaleo', 'comodi', 'bomba', 'fletxa', 'llamp',
   'numero', 'pinzell', 'remoli', 'doble', 'trucat', 'ou', 'daurada', 'bruta', 'mirall', 'portal', 'cinta', 'font', 'clepsidra', 'gerro',
-  'clau', 'cofre', 'bombeta', 'estrella', 'llufa', 'tortell', 'neu', 'glac',
+  'clau', 'cofre', 'bombeta', 'estrella', 'llufa', 'tortell', 'neu', 'glac', 'ninot', 'pala',
 ];
 
 /** Les proves que posen la seva data (les de Nadal i les dels dies). */
-const AMB_DATA = (title: string) => title.startsWith('presentació') || title.startsWith('Nadal') || title.startsWith('nivells per dia');
+const AMB_DATA = (title: string) => title.startsWith('presentació') || title.startsWith('Nadal') || title.startsWith('festes') || title.startsWith('nivells per dia');
 
 test.beforeEach(async ({ page }, info) => {
   // Fora de Nadal (hi ha daus i no sona la nadala), tret de les proves que porten la seva data.
@@ -673,7 +673,8 @@ test('presentació: al gener, la llufa dels Innocents i el tortell de Reis subst
   await expect(page.locator('.remicrack-cel[aria-label^="Llufa"]').first()).toBeVisible();
   await expect(page.locator('.remicrack-cel[aria-label^="Estrella de Nadal"], .remicrack-cel[aria-label^="Bombeta"], .remicrack-cel[aria-label^="Dau"]')).toHaveCount(0);
   await expect(page.locator('.rc-especials-boto')).toHaveCount(2);
-  await expect(page.getByRole('button', { name: 'Música de Nadal' })).toHaveCount(0);
+  // Fora de Nadal, a la partida sona la melodia del títol del capítol (també es pot silenciar).
+  await expect(page.getByRole('button', { name: 'Música', exact: true })).toHaveAttribute('title', /^Música: la melodia de «/);
 });
 
 test('ajudes: +3 moviments, el martell i l’intercanvi lliure no gasten moviments', async ({ page }) => {
@@ -1035,6 +1036,25 @@ test('nivells per dia: de sortida, 10; el nivell 11 s’obre l’endemà, i cada
   await expect(preview).toHaveAttribute('data-nivell-tema', 'paisatge');
 });
 
+test('festes: el dia de Sant Antoni, el primer nivell nou que es juga porta la ferradura i el nom de la festa', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-17T18:00:00') });
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 1, fails: 0, level: 6, best: 0, recent: [] }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await expect(page.locator('.rc-mapa-on')).toContainText('Avui, Sant Antoni');
+  await page.getByRole('button', { name: /^Juga el nivell 6/ }).click();
+  await expect(page.locator('.rc-capa-entrada').getByRole('note', { name: 'Avui és Sant Antoni' })).toContainText('La ferradura dels Tres Tombs');
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  await expect(page.locator('.remicrack-cel[aria-label*="La ferradura dels Tres Tombs"]')).toHaveCount(1);
+  // A dalt de la partida, el nom de la festa en lloc del del capítol.
+  await expect(page.locator('.rc-subtitol')).toContainText('Sant Antoni');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack:festa') ?? 'null'))).toEqual({ day: '2027-01-17', level: 6 });
+});
+
 test('Nadal: la nadala es pot silenciar, el camí explica els elements nous i hi ha nivells amb neu', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-07T17:00:00') });
   await page.goto('./');
@@ -1044,8 +1064,9 @@ test('Nadal: la nadala es pot silenciar, el camí explica els elements nous i hi
   });
   await page.reload();
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
-  // La nadala sona (fins a l'1 de gener) i es pot silenciar; es recorda.
-  const musica = page.getByRole('button', { name: 'Música de Nadal' });
+  // Al camí sona la nadala (tot el desembre) i es pot silenciar; es recorda.
+  const musica = page.getByRole('button', { name: 'Música', exact: true });
+  await expect(musica).toHaveAttribute('title', 'Música: la nadala');
   await expect(musica).toHaveAttribute('aria-pressed', 'true');
   await musica.click();
   await expect(musica).toHaveAttribute('aria-pressed', 'false');
@@ -1066,8 +1087,10 @@ test('Nadal: la nadala es pot silenciar, el camí explica els elements nous i hi
   await expect(page.locator('.remicrack-cel[aria-label^="Dau"]')).toHaveCount(0);
   await expect(page.locator('.remicrack-cel[aria-label^="Bombeta"]').first()).toBeVisible();
   // També a la partida es pot tornar a fer sonar.
-  await page.getByRole('button', { name: 'Música de Nadal' }).click();
-  await expect(page.getByRole('button', { name: 'Música de Nadal' })).toHaveAttribute('aria-pressed', 'true');
+  // A la partida, la melodia del capítol.
+  await page.getByRole('button', { name: 'Música', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Música', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Música', exact: true })).toHaveAttribute('title', 'Música: la melodia de «La capsa del Remi»');
 });
 
 test('rendiment: triar i gastar intercanvis no reinicialitza la partida', async ({ page }) => {

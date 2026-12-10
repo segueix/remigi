@@ -5,8 +5,9 @@
  * capítol).
  *
  * - **Capítols**: un cada 15 nivells, amb el seu títol (`capitols.ts`): el
- *   terra (prat, taula de joc, arxipèlag, bosc, poble, desert, cims o
- *   vinyes), els objectes d'una o dues terres i, als de la història del Remi,
+ *   terra (prat, taula de joc, arxipèlag, bosc, poble, desert, cims,
+ *   vinyes, Pirineu nevat, volcans, mar amb illetes o delta), els objectes
+ *   d'una o dues terres i, als de la història del Remi,
  *   la seva decoració (`KITS`: la capsa, els comodins, les escales…). Quan
  *   canvia el terra, el capítol comença amb una franja del d'abans: el canvi és
  *   progressiu.
@@ -95,9 +96,9 @@ function centerline(from: number, to: number, per = 14): { x: number; y: number;
 
 /* ---------- Les terres ---------- */
 
-export type LandId = 'prat' | 'taula' | 'illes' | 'bosc' | 'poble' | 'desert' | 'cims' | 'vinya';
+export type LandId = 'prat' | 'taula' | 'illes' | 'bosc' | 'poble' | 'desert' | 'cims' | 'vinya' | 'pirineu' | 'volca' | 'mar' | 'delta';
 /** Totes les terres (els terres del camí). */
-export const LAND_ORDER: readonly LandId[] = ['prat', 'taula', 'illes', 'bosc', 'poble', 'desert', 'cims', 'vinya'];
+export const LAND_ORDER: readonly LandId[] = ['prat', 'taula', 'illes', 'bosc', 'poble', 'desert', 'cims', 'vinya', 'pirineu', 'volca', 'mar', 'delta'];
 
 export interface Land {
   /** La terra del terra. */
@@ -448,6 +449,150 @@ const D = {
   },
 };
 
+/* ---------- Les terres del segon mes (capítols 11–20): Pirineu, volcans, mar amb illetes i delta ---------- */
+
+const E = {
+  /** Un avet nevat: el de sempre amb les puntes blanques. */
+  snowPine(x: number, y: number, s: number) {
+    let o = D.pine(x, y, s, '#2b5a46');
+    for (let i = 0; i < 8; i += 2) {
+      const a = (i / 8) * Math.PI * 2 + 0.3;
+      o += `<circle cx="${r1(x + Math.cos(a) * 9 * s)}" cy="${r1(y + Math.sin(a) * 9 * s)}" r="${r1(2.6 * s)}" fill="#fff" opacity=".95"/>`;
+    }
+    return `${o}<circle cx="${x}" cy="${y}" r="${r1(3.4 * s)}" fill="#fff"/>`;
+  },
+  /** Un refugi de muntanya: teulada nevada, fum a la xemeneia i la finestra encesa. */
+  refuge(x: number, y: number, rot: number) {
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><rect x="-13" y="-9" width="30" height="24" fill="rgba(40,60,100,.25)"/><rect x="-16" y="-12" width="30" height="24" rx="1.5" fill="#f7fbff" stroke="#c9d8ea"/><path d="M-16 0 h30" stroke="#9fb3cc" stroke-width="1.6"/><rect x="6" y="-10" width="5" height="6" fill="#6b4a32"/><circle cx="9" cy="-15" r="3" fill="#e9eef5" opacity=".8"/><circle cx="12" cy="-20" r="4" fill="#e9eef5" opacity=".55"/></g>${glow(x - 18, y + 6, 12)}`;
+  },
+  /** Un trineu de fusta amb una bufanda de colors. */
+  sled(x: number, y: number, rot: number, c: string) {
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><rect x="-9" y="-5" width="20" height="12" rx="2" fill="rgba(40,60,100,.22)"/><path d="M-12 -6 h22 q4 0 4 4 M-12 6 h22 q4 0 4 -4" stroke="#7a4a2a" stroke-width="1.8" fill="none"/><rect x="-10" y="-4.5" width="18" height="9" rx="1.5" fill="#c98a45"/><path d="M-6 -4.5 v9 M-1 -4.5 v9 M4 -4.5 v9" stroke="#8a5a32" stroke-width="1"/><path d="M-10 0 q-6 2 -9 7" stroke="${c}" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`;
+  },
+  /** Unes traces d'esquí que baixen fent esses, amb els esquís al final. */
+  skiTracks(x: number, y: number, R: Rand) {
+    const w = 18 + R() * 10;
+    const d = `M${r1(x - w)} ${y - 26} q${r1(w)} 8 0 18 t0 18 t${r1(w)} 16`;
+    return `<path d="${d}" stroke="#b9cbe2" stroke-width="1.4" fill="none"/><path d="${d}" stroke="#b9cbe2" stroke-width="1.4" fill="none" transform="translate(4 0)"/><g transform="translate(${r1(x)} ${y + 30}) rotate(-20)"><rect x="-1" y="-11" width="2.4" height="22" rx="1" fill="#e63946"/><rect x="4" y="-11" width="2.4" height="22" rx="1" fill="#e63946"/><path d="M-3 -6 l12 12 M9 -6 l-12 12" stroke="#4a4a4a" stroke-width=".9"/></g>`;
+  },
+  /** Un estany glaçat: blau clar, amb esquerdes i els dibuixos dels patins. */
+  frozenPond(x: number, y: number, R: Rand, skates = false) {
+    const rx = 28 + R() * 14;
+    const ry = 15 + R() * 6;
+    let o = `<ellipse cx="${x}" cy="${y}" rx="${r1(rx + 4)}" ry="${r1(ry + 3)}" fill="#ffffff"/><ellipse cx="${x}" cy="${y}" rx="${r1(rx)}" ry="${r1(ry)}" fill="#bfe3f7"/><ellipse cx="${r1(x - rx * 0.3)}" cy="${r1(y - ry * 0.3)}" rx="${r1(rx * 0.45)}" ry="${r1(ry * 0.3)}" fill="#e3f4fd" opacity=".8"/>`;
+    o += `<path d="M${r1(x - rx * 0.6)} ${r1(y + 2)} l7 -3 l5 4 l8 -5" stroke="#8cc4e3" stroke-width=".9" fill="none"/>`;
+    if (skates) o += `<path d="M${r1(x - rx * 0.7)} ${y} c${r1(rx * 0.4)} -${r1(ry)} ${r1(rx * 0.8)} ${r1(ry)} ${r1(rx * 1.3)} 0 c${r1(-rx * 0.3)} -${r1(ry * 0.8)} ${r1(-rx * 0.7)} ${r1(ry * 0.6)} ${r1(-rx * 0.9)} -${r1(ry * 0.3)}" stroke="#ffffff" stroke-width="1.2" fill="none" opacity=".9"/>`;
+    return o;
+  },
+  /** Un patí de gel, vist des de dalt. */
+  skate(x: number, y: number, rot: number, c: string) {
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><path d="M-9 3 h18" stroke="#9aa6b2" stroke-width="1.4" stroke-linecap="round"/><path d="M-7 1 q0 -9 6 -9 h3 q2 0 2 3 v4 q3 0 4 2z" fill="${c}"/><path d="M-3 -6 l3 1 M-3 -3 l3 1" stroke="#fff" stroke-width=".8"/></g>`;
+  },
+  /** Un ninot de neu amb botons de fitxes. */
+  tileSnowman(x: number, y: number, R: Rand) {
+    return `${D.snowman(x, y)}<circle cx="${x - 3}" cy="${y + 4}" r="1.4" fill="${TILE_COLORS[Math.floor(R() * 4)]}"/><circle cx="${x + 3}" cy="${y + 5}" r="1.4" fill="${TILE_COLORS[Math.floor(R() * 4)]}"/>`;
+  },
+  /** Un volcà vist des de dalt: el con verd o de cendra, el cràter i, de vegades, el fum. */
+  crater(x: number, y: number, s: number, green: boolean, smoke: boolean) {
+    const c = green ? '#5f8f3a' : '#6b4a3a';
+    let o = `<ellipse cx="${r1(x + 6 * s)}" cy="${r1(y + 8 * s)}" rx="${r1(34 * s)}" ry="${r1(26 * s)}" fill="rgba(0,0,0,.25)"/>`;
+    o += `<ellipse cx="${x}" cy="${y}" rx="${r1(34 * s)}" ry="${r1(27 * s)}" fill="${c}"/><ellipse cx="${r1(x - 3 * s)}" cy="${r1(y - 3 * s)}" rx="${r1(26 * s)}" ry="${r1(20 * s)}" fill="${light(c, 0.15)}"/>`;
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      o += `<path d="M${r1(x + Math.cos(a) * 13 * s)} ${r1(y + Math.sin(a) * 10 * s)} L${r1(x + Math.cos(a) * 30 * s)} ${r1(y + Math.sin(a) * 23 * s)}" stroke="${dark(c, 0.2)}" stroke-width="${r1(1.4 * s)}" opacity=".5"/>`;
+    }
+    o += `<ellipse cx="${x}" cy="${y}" rx="${r1(13 * s)}" ry="${r1(10 * s)}" fill="${dark(c, 0.55)}"/>`;
+    if (!green) o += `<ellipse cx="${x}" cy="${r1(y + 1 * s)}" rx="${r1(8 * s)}" ry="${r1(5.5 * s)}" fill="#ff6a1a"/><ellipse cx="${x}" cy="${r1(y + 1 * s)}" rx="${r1(4 * s)}" ry="${r1(2.6 * s)}" fill="#ffd166"/>${glow(x, y, 26 * s)}`;
+    if (smoke) for (let i = 0; i < 3; i++) o += `<circle cx="${r1(x + (6 + i * 8) * s)}" cy="${r1(y - (8 + i * 10) * s)}" r="${r1((5 + i * 2.5) * s)}" fill="#d7d2cc" opacity="${r1(0.75 - i * 0.18)}"/>`;
+    return o;
+  },
+  /** Pedres de basalt (les columnes vistes des de dalt: hexàgons). */
+  basalt(x: number, y: number, R: Rand) {
+    let o = '';
+    for (let i = 0; i < 6; i++) {
+      const cx = x + (i % 3) * 11 + (i > 2 ? 5.5 : 0);
+      const cy = y + (i > 2 ? 9.5 : 0);
+      const pts = [0, 1, 2, 3, 4, 5].map((k) => `${r1(cx + Math.cos((k * Math.PI) / 3) * 6)},${r1(cy + Math.sin((k * Math.PI) / 3) * 6)}`).join(' ');
+      o += `<polygon points="${pts}" fill="${['#4a4a52', '#55555e', '#3f3f47'][Math.floor(R() * 3)]}" stroke="#2a2a30" stroke-width=".8"/>`;
+    }
+    return o;
+  },
+  /** Una fumarola: fum blanc que surt d'una esquerda. */
+  fumarole(x: number, y: number) {
+    return `<path d="M${x - 8} ${y + 4} l5 -2 l4 3 l6 -2" stroke="#ff7a2a" stroke-width="2" fill="none"/>${glow(x, y + 3, 9)}<circle cx="${x + 2}" cy="${y - 6}" r="5" fill="#e8e4df" opacity=".7"/><circle cx="${x + 6}" cy="${y - 14}" r="7" fill="#e8e4df" opacity=".5"/><circle cx="${x + 12}" cy="${y - 24}" r="9" fill="#e8e4df" opacity=".3"/>`;
+  },
+  /** Fitxes que fan de pas per sobre de la lava. */
+  lavaStones(x: number, y: number, R: Rand) {
+    let o = `<path d="M${x - 36} ${y + 2} q18 -10 36 0 t36 0" stroke="#ff5a1a" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M${x - 36} ${y + 2} q18 -10 36 0 t36 0" stroke="#ffc24a" stroke-width="3" fill="none" stroke-linecap="round"/>${glow(x, y, 22)}`;
+    for (let i = 0; i < 3; i++) o += D.tile(x - 22 + i * 22, y + (i === 1 ? -3 : 1), R() * 30 - 15, TILE_COLORS[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4));
+    return o;
+  },
+  /** Una illeta de roca: escuma, roca grisa i una mica de verd. */
+  islet(x: number, y: number, R: Rand, s = 1) {
+    const pts = (k: number, rr: number) =>
+      Array.from({ length: 9 }, (_, i) => {
+        const a = (i / 9) * Math.PI * 2;
+        const v = rr * (0.75 + ((i * 37 + k) % 7) / 20);
+        return `${r1(x + Math.cos(a) * v * 1.3 * s)},${r1(y + Math.sin(a) * v * s)}`;
+      }).join(' ');
+    const k = Math.floor(R() * 7);
+    return `<polygon points="${pts(k, 22)}" fill="rgba(255,255,255,.55)"/><polygon points="${pts(k, 18)}" fill="#a49a8c"/><polygon points="${pts(k + 3, 13)}" fill="#bdb3a3"/><polygon points="${pts(k + 5, 8)}" fill="#6f9a4a"/>`;
+  },
+  /** Un far a la punta d'una illeta: torre blanca amb anells vermells i la llum. */
+  lighthouse(x: number, y: number, R: Rand) {
+    return `${E.islet(x, y + 4, R, 1.1)}<circle cx="${x + 3}" cy="${y + 3}" r="9" fill="rgba(0,0,0,.25)"/><circle cx="${x}" cy="${y}" r="9" fill="#ffffff" stroke="#d9d9d9"/><circle cx="${x}" cy="${y}" r="6.5" fill="none" stroke="#e63946" stroke-width="2.4"/><circle cx="${x}" cy="${y}" r="3" fill="#ffd23f"/><path d="M${x} ${y} L${x + 70} ${y - 26} L${x + 70} ${y - 6}z" fill="#fff6c2" opacity=".18"/>${glow(x, y, 24)}`;
+  },
+  /** Un veler, vist des de dalt: el buc, la vela i l'estela. */
+  sailboat(x: number, y: number, rot: number, c: string) {
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><path d="M-30 0 q8 -2 16 0 M-30 4 q8 2 16 0" stroke="rgba(255,255,255,.6)" stroke-width="1.2" fill="none"/><path d="M-14 0 q14 -9 28 0 q-14 9 -28 0z" fill="rgba(0,0,0,.2)" transform="translate(2 3)"/><path d="M-14 0 q14 -9 28 0 q-14 9 -28 0z" fill="#ffffff" stroke="#9aa6b2"/><path d="M-4 0 Q4 -14 10 -1z" fill="${c}"/><path d="M-4 0 h14" stroke="#5a5a5a" stroke-width="1"/></g>`;
+  },
+  /** Gavines (dues uves). */
+  gulls(x: number, y: number) {
+    return `<path d="M${x - 6} ${y} q3 -3 6 0 q3 -3 6 0 M${x + 8} ${y - 8} q2.5 -2.5 5 0 q2.5 -2.5 5 0" stroke="#ffffff" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  },
+  /** Un dofí que salta (l'arc i les esquitxades). */
+  dolphin(x: number, y: number, rot: number) {
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><ellipse cx="0" cy="3" rx="14" ry="3" fill="rgba(255,255,255,.4)"/><path d="M-12 2 q12 -14 24 0 q-12 -7 -24 0z" fill="#5f7f99"/><path d="M-1 -5 l3 -4 l2 4z" fill="#4a6a84"/><path d="M12 2 l4 -3 v6z" fill="#5f7f99"/></g>`;
+  },
+  /** Un flamenc del Delta: cos rosa, coll en essa i el bec negre. */
+  flamingo(x: number, y: number, flip: boolean) {
+    const f = flip ? -1 : 1;
+    return `<g transform="translate(${x} ${y}) scale(${f} 1)"><ellipse cx="2" cy="4" rx="9" ry="4" fill="rgba(0,0,0,.15)"/><ellipse cx="0" cy="0" rx="8" ry="5" fill="#f497b0"/><path d="M-2 -2 q-2 -5 3 -2" fill="#e5708f"/><path d="M6 -1 q6 -2 4 -8 q-2 -5 4 -6" stroke="#f497b0" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M14 -15 l3 2" stroke="#2a2a2a" stroke-width="2" stroke-linecap="round"/></g>`;
+  },
+  /** Una barraca del Delta: parets blanques, teulada de canyís i la creu a dalt. */
+  barraca(x: number, y: number, rot: number) {
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><rect x="-11" y="-8" width="26" height="22" fill="rgba(0,0,0,.25)"/><rect x="-14" y="-11" width="26" height="22" rx="2" fill="#f5f0e1"/><path d="M-14 -11 L-1 0 L-14 11z" fill="#c9a45c"/><path d="M12 -11 L-1 0 L12 11z" fill="#b8913f"/><path d="M-14 -11 L12 -11 L-1 0z" fill="#d8b46a"/><path d="M-14 11 L12 11 L-1 0z" fill="#a98035"/><path d="M-1 -4 v8 M-4 -1 h6" stroke="#fff" stroke-width="1.2"/></g>${glow(x + 14, y + 6, 10)}`;
+  },
+  /** Canyís i boga a la vora de l'aigua. */
+  reeds(x: number, y: number, R: Rand) {
+    let o = '';
+    for (let i = 0; i < 7; i++) {
+      const rx = x + (R() - 0.5) * 22;
+      const ry = y + (R() - 0.5) * 10;
+      o += `<path d="M${r1(rx)} ${r1(ry)} l${r1(R() * 4 - 2)} -12" stroke="#6b8f3a" stroke-width="1.3"/><ellipse cx="${r1(rx)}" cy="${r1(ry - 11)}" rx="1.4" ry="3" fill="#7a4a2a"/>`;
+    }
+    return o;
+  },
+  /** Un martinet blanc, a l'aigua de l'arrossar. */
+  heron(x: number, y: number) {
+    return `<ellipse cx="${x}" cy="${y + 4}" rx="8" ry="2.4" fill="rgba(255,255,255,.4)"/><ellipse cx="${x}" cy="${y}" rx="6" ry="3.6" fill="#ffffff"/><path d="M${x + 4} ${y - 1} q5 -6 3 -10" stroke="#ffffff" stroke-width="2" fill="none"/><path d="M${x + 7} ${y - 11} l5 1" stroke="#e9a800" stroke-width="1.4"/>`;
+  },
+  /** Una màscara de Carnestoltes amb plomes. */
+  mask(x: number, y: number, rot: number, c: string) {
+    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})"><path d="M-12 -2 q12 -8 24 0 q-2 8 -8 8 q-4 0 -4 -4 q0 4 -4 4 q-6 0 -8 -8z" fill="rgba(0,0,0,.2)" transform="translate(2 2)"/><path d="M-12 -2 q12 -8 24 0 q-2 8 -8 8 q-4 0 -4 -4 q0 4 -4 4 q-6 0 -8 -8z" fill="${c}" stroke="#ffd23f" stroke-width="1.2"/><ellipse cx="-5" cy="0" rx="3" ry="2" fill="#1a1a2a"/><ellipse cx="5" cy="0" rx="3" ry="2" fill="#1a1a2a"/><path d="M10 -4 q6 -10 2 -16 M12 -4 q9 -7 8 -14" stroke="#9b3fd1" stroke-width="2" fill="none" stroke-linecap="round"/></g>`;
+  },
+  /** Serpentines de colors. */
+  streamers(x: number, y: number, R: Rand) {
+    let o = '';
+    for (let i = 0; i < 4; i++) {
+      const sx = x + (R() - 0.5) * 30;
+      const sy = y + (R() - 0.5) * 20;
+      o += `<path d="M${r1(sx)} ${r1(sy)} q4 -6 8 0 t8 0 t8 0" stroke="${['#e63946', '#ffd23f', '#1fb6e8', '#2a9d4f', '#ff5c8a'][i % 5]}" stroke-width="1.8" fill="none" stroke-linecap="round" transform="rotate(${r1(R() * 360)} ${r1(sx)} ${r1(sy)})"/>`;
+    }
+    return o;
+  },
+};
+
 type Prop = (x: number, y: number, R: Rand, variant: number) => string;
 
 interface LandArt {
@@ -638,6 +783,121 @@ const ART: Record<LandId, LandArt> = {
       (x, y, R) => D.tree(x, y, 0.8, '#7d8f4a') + (R() < 0.5 ? D.rock(x + 16, y + 6, 0.6) : ''),
     ],
   },
+  pirineu: {
+    bases: ['#eef3f9', '#e9f0f8', '#f3f6fb'],
+    patches: ['#dfe8f3', '#ffffff'],
+    ground(R, box, base) {
+      let o = fill(box, base) + patches(R, box, this.patches, Math.round(40 * area(box)), 60);
+      // Les carenes: ombres blaves, com les corbes de nivell d'un mapa de muntanya.
+      for (let i = 0; i < 9 * area(box); i++) {
+        const x = R() * WORLD_W;
+        const y = box.top + R() * (box.bottom - box.top);
+        const w = 80 + R() * 160;
+        o += `<path d="M${r1(x - w / 2)} ${r1(y)} q${r1(w / 4)} -${r1(18 + R() * 20)} ${r1(w / 2)} 0 t${r1(w / 2)} 0" stroke="#c3d3e8" stroke-width="${r1(5 + R() * 6)}" fill="none" stroke-linecap="round" opacity=".8"/><path d="M${r1(x - w / 2)} ${r1(y + 6)} q${r1(w / 4)} -${r1(12 + R() * 14)} ${r1(w / 2)} 0 t${r1(w / 2)} 0" stroke="#d7e3f2" stroke-width="2" fill="none" opacity=".9"/>`;
+      }
+      // Roques que treuen el cap de la neu.
+      for (let i = 0; i < 18 * area(box); i++) o += D.rock(r1(R() * WORLD_W), r1(box.top + R() * (box.bottom - box.top)), 0.6 + R() * 0.6, '#8f9aa8') + `<circle cx="${r1(R() * WORLD_W)}" cy="${r1(box.top + R() * (box.bottom - box.top))}" r="1.2" fill="#ffffff"/>`;
+      return o;
+    },
+    pave: '#dfe7f2',
+    props: [
+      (x, y, R) => E.snowPine(x, y, 1 + R() * 0.4),
+      (x, y, R) => E.snowPine(x, y, 0.9) + E.snowPine(x + 18, y + 10, 0.7 + R() * 0.2),
+      (x, y, R) => E.refuge(x, y, R() * 20 - 10),
+      (x, y, R) => E.frozenPond(x, y, R),
+      (x, y, R) => E.skiTracks(x, y, R),
+      (x, y, R) => E.sled(x, y, R() * 60 - 30, TILE_COLORS[Math.floor(R() * 4)]!),
+    ],
+  },
+  volca: {
+    bases: ['#3b302c', '#433530', '#4a3f36'],
+    patches: ['#5a4236', '#2e2522'],
+    ground(R, box, base, v) {
+      let o = fill(box, base) + patches(R, box, this.patches, Math.round(40 * area(box)), 50);
+      // Al costat dels volcans de la Garrotxa, la fageda: taques de verd.
+      if (v !== 1) o += patches(R, box, ['#4f6b33', '#5e7a3a'], Math.round(22 * area(box)), 70);
+      // Una colada de lava que travessa el tros de mapa: vora fosca, cor encès i llums que brillen de nit.
+      const y = box.top + (0.25 + R() * 0.5) * (box.bottom - box.top);
+      const d = `M-20 ${r1(y)} C180 ${r1(y + 70)} 330 ${r1(y - 80)} 520 ${r1(y + 10)} S820 ${r1(y + 70)} 1020 ${r1(y - 20)}`;
+      o += `<path d="${d}" stroke="#241a17" stroke-width="44" fill="none"/><path d="${d}" stroke="#c2410c" stroke-width="26" fill="none"/><path d="${d}" stroke="#ff7a1a" stroke-width="14" fill="none"/><path d="${d}" stroke="#ffd166" stroke-width="4" fill="none" stroke-dasharray="18 22" opacity=".9"/>`;
+      for (let x = 30; x < WORLD_W; x += 90) {
+        const t = x / WORLD_W;
+        o += glow(x, y + Math.sin(t * Math.PI * 3) * 40, 30);
+      }
+      // Esquerdes de lava refredada.
+      for (let i = 0; i < 40 * area(box); i++) {
+        const x = R() * WORLD_W;
+        const yy = box.top + R() * (box.bottom - box.top);
+        o += `<path d="M${r1(x)} ${r1(yy)} l${r1(6 + R() * 8)} ${r1(R() * 8 - 4)} l${r1(5 + R() * 6)} ${r1(R() * 8 - 4)}" stroke="${R() < 0.2 ? '#e8590c' : '#221a17'}" stroke-width="1.4" fill="none" opacity=".8"/>`;
+      }
+      return o;
+    },
+    props: [
+      (x, y, R, v) => E.crater(x, y, 0.8 + R() * 0.5, v !== 1 && R() < 0.6, R() < 0.5),
+      (x, y, R) => E.basalt(x, y, R),
+      (x, y) => E.fumarole(x, y),
+      (x, y, R) => D.tree(x, y, 1 + R() * 0.4, '#4f7a2f') + D.tree(x + 20, y + 8, 0.9, '#6b8f3a'),
+      (x, y) => D.rock(x, y, 1.1, '#2e2a2a') + D.rock(x + 16, y + 6, 0.7, '#3a3434'),
+    ],
+  },
+  mar: {
+    bases: ['#0f6fa8', '#0e78b0', '#126a9c'],
+    patches: ['#1580ba', '#0b5f8f'],
+    ground(R, box, base) {
+      let o = fill(box, base) + patches(R, box, this.patches, Math.round(18 * area(box)), 90);
+      // Les ones, més llargues que les de l'arxipèlag: mar obert.
+      for (let i = 0; i < 90 * area(box); i++) o += `<path d="M${r1(R() * WORLD_W)} ${r1(box.top + R() * (box.bottom - box.top))} q8 -4 16 0 t16 0" stroke="rgba(255,255,255,.3)" stroke-width="1.6" fill="none"/>`;
+      // Illetes de roca escampades.
+      for (let i = 0; i < 7 * area(box); i++) o += E.islet(r1(R() * WORLD_W), r1(box.top + R() * (box.bottom - box.top)), R, 0.6 + R() * 0.9);
+      return o;
+    },
+    under(x, y, R, level) {
+      // Cada nivell, damunt d'una roca envoltada d'escuma (els escollits de la costa).
+      const s = 1.35 + ((level * 5) % 4) * 0.08;
+      return E.islet(x, y + 4, R, s);
+    },
+    props: [
+      (x, y, R) => E.sailboat(x, y, R() * 80 - 40, ['#e63946', '#ffd23f', '#ffffff', '#2f6fe4'][Math.floor(R() * 4)]!),
+      (x, y, R) => E.islet(x, y, R, 1 + R() * 0.4) + E.gulls(x + 10, y - 22),
+      (x, y, R) => E.dolphin(x, y, R() * 60 - 30) + E.dolphin(x + 22, y + 10, R() * 60 - 30),
+      (x, y, R) => E.lighthouse(x, y, R),
+      (x, y, R) => D.buoy(x, y) + D.fish(x + 14, y + 8, R() * 360) + D.fish(x - 10, y + 12, R() * 360),
+    ],
+  },
+  delta: {
+    bases: ['#7fbf5a', '#8cc65e', '#6fb2a8'],
+    patches: ['#76b84e', '#9bd06a'],
+    ground(R, box, base, v) {
+      let o = fill(box, base);
+      // Els arrossars: feixes rectangulars d'aigua i d'arròs, amb els marges de terra.
+      const rows = Math.ceil((box.bottom - box.top) / 64);
+      for (let j = 0; j < rows; j++) {
+        let x = -20 + R() * 20;
+        const y = box.top + j * 64;
+        while (x < WORLD_W) {
+          const w = 90 + R() * 110;
+          const water = v === 2 ? R() < 0.7 : R() < 0.4;
+          const c = water ? ['#7cc4d8', '#8fd0e0', '#6ab6cf'][Math.floor(R() * 3)]! : ['#8cc65e', '#9cd36a', '#7cb84e', '#b9cf5a'][Math.floor(R() * 4)]!;
+          o += `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="64" fill="${c}" stroke="#c9b07a" stroke-width="5"/>`;
+          if (water) o += `<path d="M${r1(x + 12)} ${r1(y + 20)} h${r1(w * 0.3)} M${r1(x + w * 0.4)} ${r1(y + 42)} h${r1(w * 0.35)}" stroke="#ffffff" stroke-width="1.4" opacity=".55"/>`;
+          else for (let k = 0; k < w / 10; k++) o += `<path d="M${r1(x + 5 + k * 10)} ${r1(y + 10)} v44" stroke="${dark(c, 0.12)}" stroke-width="1.6" stroke-dasharray="3 5" opacity=".7"/>`;
+          x += w;
+        }
+      }
+      // Un canal que travessa els arrossars.
+      const cx = 140 + R() * 720;
+      o += `<path d="M${r1(cx)} ${r1(box.top)} C${r1(cx + 60)} ${r1(box.top + 300)} ${r1(cx - 60)} ${r1(box.bottom - 300)} ${r1(cx + 20)} ${r1(box.bottom)}" stroke="#4aa3c8" stroke-width="18" fill="none"/>`;
+      return o;
+    },
+    pave: '#e2cf9e',
+    props: [
+      (x, y, R) => E.flamingo(x, y, R() < 0.5) + E.flamingo(x + 18, y + 8, R() < 0.5),
+      (x, y, R) => E.barraca(x, y, R() * 20 - 10),
+      (x, y, R) => E.reeds(x, y, R),
+      (x, y) => E.heron(x, y),
+      (x, y, R) => D.boat(x, y, R() * 80 - 40) + E.reeds(x + 20, y + 6, R),
+    ],
+  },
 };
 
 /** Les decoracions de la història del Remi (`capitols.ts`), una per capítol. */
@@ -695,6 +955,37 @@ const KITS: Record<KitId, Prop[]> = {
     (x, y, R) => D.confetti(x, y, R),
     (x, y, R) => D.trio(x, y, R),
     (x, y, R) => D.gift(x, y, R() * 40 - 20, TILE_COLORS[Math.floor(R() * 4)]!),
+  ],
+  trineus: [
+    (x, y, R) => E.sled(x, y, R() * 60 - 30, TILE_COLORS[Math.floor(R() * 4)]!) + D.tile(x + 2, y - 1, R() * 20 - 10, TILE_COLORS[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4)),
+    (x, y, R) => E.skiTracks(x, y, R),
+    (x, y, R) => E.tileSnowman(x, y, R),
+  ],
+  patins: [
+    (x, y, R) => E.frozenPond(x, y, R, true) + E.skate(x + 6, y - 2, R() * 60 - 30, TILE_COLORS[Math.floor(R() * 4)]!),
+    (x, y, R) => E.frozenPond(x, y, R, true) + D.tile(x - 8, y, R() * 60 - 30, TILE_COLORS[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4)) + D.tile(x + 10, y + 3, R() * 60 - 30, TILE_COLORS[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4)),
+    (x, y, R) => E.skate(x, y, R() * 360, '#e63946') + E.skate(x + 10, y + 4, R() * 360, '#2f6fe4'),
+  ],
+  lava: [
+    (x, y, R) => E.lavaStones(x, y, R),
+    (x, y) => E.fumarole(x, y),
+    (x, y, R) => E.basalt(x, y, R) + D.tile(x + 10, y - 10, R() * 40 - 20, TILE_COLORS[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4)),
+  ],
+  fars: [
+    (x, y, R) => E.lighthouse(x, y, R),
+    (x, y, R) => E.sailboat(x, y, R() * 80 - 40, TILE_COLORS[Math.floor(R() * 4)]!),
+    (x, y, R) => D.raft(x, y, R),
+  ],
+  flamencs: [
+    (x, y, R) => E.flamingo(x, y, false) + E.flamingo(x + 16, y + 6, true) + E.flamingo(x + 6, y + 16, R() < 0.5),
+    (x, y, R) => E.barraca(x, y, R() * 20 - 10) + D.tile(x + 22, y + 12, R() * 40 - 20, TILE_COLORS[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4)),
+    (x, y) => E.heron(x, y) + E.heron(x + 14, y + 8),
+  ],
+  carnaval: [
+    (x, y, R) => E.mask(x, y, R() * 40 - 20, TILE_COLORS[Math.floor(R() * 4)]!),
+    (x, y, R) => E.streamers(x, y, R) + D.confetti(x + 10, y + 6, R),
+    (x, y, R) => D.llufa(x, y, R() * 40 - 20, TILE_COLORS[Math.floor(R() * 4)]!) + E.mask(x + 22, y + 6, 15, '#9b3fd1'),
+    (x, y) => D.bunting(x, y),
   ],
 };
 
@@ -839,7 +1130,7 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
 
   // Nadal: neu per tot (l'aigua es glaça a trossos).
   if (christmas) {
-    if (land.ground === 'illes') {
+    if (land.ground === 'illes' || land.ground === 'mar') {
       for (let i = 0; i < 26 * area(box); i++) {
         const x = R() * WORLD_W;
         const y = top + R() * (bottom - top);

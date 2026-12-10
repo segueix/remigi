@@ -8,12 +8,15 @@
  *   escales…; `cami.ts`, `KITS`);
  * - `themes`: el fons de la partida (`fons.ts`).
  *
- * **La història** (`STORY`, capítols 1–10, els 30 primers dies): el Remi es
+ * **La història** (`STORY`, 10 capítols per mes, 30 dies cadascun): el Remi es
  * desperta a la capsa del joc, escampada al prat, i va trobant els companys
  * (el comodí, les escales, els trios, els daus, el faristol…) fins a la gran
- * partida del Remigi, la nit de Reis.
+ * partida del Remigi, la nit de Reis (capítols 1–10). Després, el viatge
+ * d'hivern (11–20): el Pirineu nevat, els volcans de la Garrotxa, el mar amb
+ * illetes, el delta de l'Ebre i el Carnestoltes, amb terres pròpies
+ * (`pirineu`, `volca`, `mar`, `delta`).
  *
- * **Mode automàtic** (a partir del capítol 11, sense fi): títols del catàleg
+ * **Mode automàtic** (després de la història, sense fi): títols del catàleg
  * de llocs (`TITLES`, 100), remenats a cada volta, sense repetir el terra de
  * dos capítols seguits, i amb una decoració de la història a l'atzar en
  * alguns. Tot és reproduïble a partir del número de capítol.
@@ -30,8 +33,13 @@ export const CHAPTER_LENGTH = 15;
 export const chapterOfLevel = (level: number) => Math.max(1, Math.ceil(level / CHAPTER_LENGTH));
 
 /** Les decoracions pròpies de la història (es dibuixen a `cami.ts`). */
-export type KitId = 'capsa' | 'comodins' | 'escales' | 'trios' | 'daus' | 'fitxes' | 'faristols' | 'llufes' | 'estels' | 'festa';
-export const KIT_IDS: readonly KitId[] = ['capsa', 'comodins', 'escales', 'trios', 'daus', 'fitxes', 'faristols', 'llufes', 'estels', 'festa'];
+export type KitId =
+  | 'capsa' | 'comodins' | 'escales' | 'trios' | 'daus' | 'fitxes' | 'faristols' | 'llufes' | 'estels' | 'festa'
+  | 'trineus' | 'patins' | 'lava' | 'fars' | 'flamencs' | 'carnaval';
+export const KIT_IDS: readonly KitId[] = [
+  'capsa', 'comodins', 'escales', 'trios', 'daus', 'fitxes', 'faristols', 'llufes', 'estels', 'festa',
+  'trineus', 'patins', 'lava', 'fars', 'flamencs', 'carnaval',
+];
 
 export interface ChapterTitle {
   name: string;
@@ -45,7 +53,7 @@ export interface ChapterTitle {
 
 const t = (name: string, ground: LandId, props: LandId[], themes: ThemeId[]): ChapterTitle => ({ name, ground, props, themes });
 
-/** La història del Remi: els 10 primers capítols (nivells 1–150). */
+/** La història del Remi: els 20 primers capítols (nivells 1–300; dos mesos). Cada mes, l'agent mensual n'hi afegeix 10 (`docs/REMICRACK-MES.md`). */
 export const STORY: readonly ChapterTitle[] = [
   { name: 'La capsa del Remi', ground: 'prat', props: ['prat'], themes: ['paisatge'], kit: 'capsa', tale: 'La capsa del joc ha bolcat al prat i les fitxes s’han escampat. El Remi surt a buscar-les.' },
   { name: 'La riera dels comodins', ground: 'prat', props: ['prat', 'illes'], themes: ['paisatge'], kit: 'comodins', tale: 'Per creuar la riera, el Remi salta de comodí en comodí. Un d’ells s’hi apunta!' },
@@ -57,9 +65,20 @@ export const STORY: readonly ChapterTitle[] = [
   { name: 'La fira de les llufes', ground: 'poble', props: ['poble', 'taula'], themes: ['ciutat'], kit: 'llufes', tale: 'És la fira dels Innocents: compte, que al Remi li han penjat una llufa!' },
   { name: 'La nit dels estels', ground: 'bosc', props: ['bosc', 'cims'], themes: ['espai', 'aurora'], kit: 'estels', tale: 'Un estel ensenya el camí: la gran partida és a prop.' },
   { name: 'La gran partida del Remigi', ground: 'taula', props: ['taula'], themes: ['ciutat'], kit: 'festa', tale: 'Totes les fitxes tornen a ser a taula. Que comenci la partida de Reis!' },
+  // El segon mes (gener): el viatge d'hivern del Remi, del Pirineu al Carnestoltes.
+  { name: 'L’hivern del Pirineu', ground: 'pirineu', props: ['pirineu'], themes: ['neu'], kit: 'trineus', tale: 'Després de la nit de Reis, una ventada s’endú les fitxes cap al Pirineu. El Remi s’abriga i hi puja en trineu.' },
+  { name: 'Els estanys glaçats', ground: 'pirineu', props: ['pirineu', 'cims'], themes: ['neu', 'aurora'], kit: 'patins', tale: 'Els estanys s’han glaçat amb fitxes a dins. Patinant, el Remi les va desencallant.' },
+  { name: 'La fageda nevada', ground: 'bosc', props: ['bosc', 'pirineu'], themes: ['bosc', 'neu'], kit: 'escales', tale: 'La neu tapa els camins de la fageda: el Remi s’enfila a les escales per veure-hi de lluny.' },
+  { name: 'La terra dels volcans', ground: 'volca', props: ['volca', 'bosc'], themes: ['volcans'], kit: 'lava', tale: 'A la Garrotxa, la terra fa fum. Les fitxes fan de pedres per passar per damunt de la lava.' },
+  { name: 'El cràter de les brases', ground: 'volca', props: ['volca'], themes: ['volcans', 'espai'], kit: 'estels', tale: 'De nit, dins del cràter, les brases brillen com estels. El Remi hi troba una fitxa daurada.' },
+  { name: 'Les illetes de la costa', ground: 'mar', props: ['mar', 'illes'], themes: ['mar', 'submari'], kit: 'fitxes', tale: 'Les fitxes han baixat fins al mar. El Remi salta d’illeta en illeta amb els rais.' },
+  { name: 'El far del cap', ground: 'mar', props: ['mar', 'illes'], themes: ['mar'], kit: 'fars', tale: 'El far del cap guia els velers carregats de fitxes. Quina llum que fa!' },
+  { name: 'Els arrossars del delta', ground: 'delta', props: ['delta'], themes: ['paisatge', 'mar'], kit: 'flamencs', tale: 'Al delta, els flamencs guarden fitxes entre l’arròs. Cal anar a poc a poc per no espantar-los.' },
+  { name: 'La barraca del comodí', ground: 'delta', props: ['delta', 'illes'], themes: ['paisatge'], kit: 'comodins', tale: 'Una barraca entre el canyís amaga el comodí més vell del joc. El Remi el troba!' },
+  { name: 'El Carnestoltes de les fitxes', ground: 'poble', props: ['poble', 'taula'], themes: ['ciutat'], kit: 'carnaval', tale: 'Arriba el Carnestoltes: les fitxes es disfressen i el Remi és el rei de la festa!' },
 ];
 
-/** El catàleg del mode automàtic (a partir del capítol 11): llocs i paisatges de les terres de parla catalana. */
+/** El catàleg del mode automàtic (després de la història): llocs i paisatges de les terres de parla catalana. */
 export const TITLES: readonly ChapterTitle[] = [
   t('El prat de la riera', 'prat', ['prat'], ['paisatge']),
   t('La taula de joc', 'taula', ['taula'], ['ciutat']),
@@ -69,14 +88,14 @@ export const TITLES: readonly ChapterTitle[] = [
   t('L’oasi', 'desert', ['desert'], ['desert']),
   t('Els cims', 'cims', ['cims'], ['neu']),
   t('Les vinyes del Penedès', 'vinya', ['vinya', 'poble'], ['paisatge']),
-  t('El delta de l’Ebre', 'illes', ['illes', 'prat'], ['mar']),
+  t('El delta de l’Ebre', 'delta', ['delta', 'illes'], ['mar', 'paisatge']),
   t('La fageda d’en Jordà', 'bosc', ['bosc'], ['bosc']),
-  t('Els volcans de la Garrotxa', 'cims', ['cims', 'bosc'], ['volcans']),
-  t('El cap de Creus', 'illes', ['illes', 'cims'], ['mar']),
+  t('Els volcans de la Garrotxa', 'volca', ['volca', 'bosc'], ['volcans']),
+  t('El cap de Creus', 'mar', ['mar', 'illes'], ['mar']),
   t('Montserrat', 'cims', ['cims', 'poble'], ['paisatge']),
   t('El Priorat', 'vinya', ['vinya', 'cims'], ['paisatge', 'desert']),
-  t('La Vall d’Aran', 'cims', ['cims', 'poble'], ['neu']),
-  t('Les illes Medes', 'illes', ['illes'], ['submari', 'mar']),
+  t('La Vall d’Aran', 'pirineu', ['pirineu', 'poble'], ['neu']),
+  t('Les illes Medes', 'mar', ['mar'], ['submari', 'mar']),
   t('El Montseny', 'bosc', ['bosc', 'cims'], ['bosc', 'neu']),
   t('El desert de les Palmes', 'desert', ['desert', 'cims'], ['desert']),
   t('L’observatori del Montsec', 'cims', ['cims'], ['espai']),
@@ -90,18 +109,18 @@ export const TITLES: readonly ChapterTitle[] = [
   t('El parc de la Ciutadella', 'poble', ['poble', 'prat'], ['ciutat']),
   t('Sant Llorenç del Munt', 'cims', ['cims', 'bosc'], ['paisatge']),
   t('Els boscos del Lluçanès', 'bosc', ['bosc', 'prat'], ['bosc']),
-  t('El Canigó', 'cims', ['cims'], ['neu', 'aurora']),
+  t('El Canigó', 'pirineu', ['pirineu', 'cims'], ['neu', 'aurora']),
   t('La Ribera d’Ebre', 'prat', ['prat', 'vinya'], ['paisatge']),
   t('Les coves del Drac', 'illes', ['illes'], ['submari']),
   t('La serra de Tramuntana', 'cims', ['cims', 'illes'], ['paisatge', 'mar']),
   t('Cadaqués', 'poble', ['poble', 'illes'], ['mar']),
-  t('Els llacs del Pallars', 'cims', ['cims', 'bosc'], ['neu', 'paisatge']),
+  t('Els llacs del Pallars', 'pirineu', ['pirineu', 'bosc'], ['neu', 'paisatge']),
   t('Menorca', 'illes', ['illes', 'prat'], ['mar']),
   t('La Plana de Vic', 'prat', ['prat', 'poble'], ['paisatge']),
   t('La muntanya de sal de Cardona', 'desert', ['desert', 'cims'], ['desert']),
   t('El cafè de les partides', 'taula', ['taula'], ['ciutat']),
-  t('La Vall de Núria', 'cims', ['cims', 'prat'], ['neu']),
-  t('L’Albufera', 'illes', ['illes', 'prat'], ['mar']),
+  t('La Vall de Núria', 'pirineu', ['pirineu', 'prat'], ['neu']),
+  t('L’Albufera', 'delta', ['delta', 'illes'], ['mar']),
   t('El Montsant', 'cims', ['cims', 'vinya'], ['paisatge']),
   t('La fira de Santa Llúcia', 'poble', ['poble', 'taula'], ['ciutat']),
   t('Les Gavarres', 'bosc', ['bosc'], ['bosc']),
@@ -117,34 +136,34 @@ export const TITLES: readonly ChapterTitle[] = [
   t('Les estrelles del Pirineu', 'cims', ['cims'], ['espai', 'aurora']),
   t('Tarragona romana', 'poble', ['poble', 'desert'], ['ciutat']),
   t('El Ripollès', 'bosc', ['bosc', 'poble'], ['bosc', 'neu']),
-  t('Les illes Columbretes', 'illes', ['illes'], ['submari']),
+  t('Les illes Columbretes', 'mar', ['mar'], ['submari']),
   t('El Moianès', 'prat', ['prat', 'bosc'], ['paisatge']),
   t('La sala dels escacs', 'taula', ['taula'], ['ciutat']),
-  t('La Ribagorça', 'cims', ['cims', 'prat'], ['neu']),
-  t('El delta del Llobregat', 'illes', ['illes', 'prat'], ['mar']),
+  t('La Ribagorça', 'pirineu', ['pirineu', 'cims'], ['neu']),
+  t('El delta del Llobregat', 'delta', ['delta', 'prat'], ['mar']),
   t('El Berguedà', 'cims', ['cims', 'bosc'], ['paisatge']),
   t('La Conca de Barberà', 'vinya', ['vinya', 'poble'], ['paisatge']),
-  t('Les cales de l’Ametlla', 'illes', ['illes', 'poble'], ['mar']),
+  t('Les cales de l’Ametlla', 'mar', ['mar', 'illes'], ['mar']),
   t('El Bages', 'prat', ['prat', 'vinya'], ['paisatge']),
   t('La Noguera', 'desert', ['desert', 'prat'], ['desert']),
   t('L’Anoia', 'prat', ['prat', 'poble'], ['paisatge']),
   t('Formentera', 'illes', ['illes', 'desert'], ['mar', 'submari']),
   t('El Tibidabo', 'poble', ['poble', 'cims'], ['ciutat']),
   t('Les dunes del Montgrí', 'desert', ['desert', 'cims'], ['desert']),
-  t('La Vall de Boí', 'cims', ['cims', 'poble'], ['neu']),
+  t('La Vall de Boí', 'pirineu', ['pirineu', 'poble'], ['neu']),
   t('La Terra Alta', 'vinya', ['vinya', 'desert'], ['paisatge']),
   t('Les Guilleries', 'bosc', ['bosc'], ['bosc']),
   t('L’Alguer', 'illes', ['illes', 'poble'], ['mar']),
   t('La Rambla', 'poble', ['poble', 'taula'], ['ciutat']),
   t('El Vallès', 'prat', ['prat', 'poble'], ['paisatge']),
-  t('El Port del Comte', 'cims', ['cims'], ['neu']),
+  t('El Port del Comte', 'pirineu', ['pirineu'], ['neu']),
   t('Les coves de Sant Josep', 'illes', ['illes', 'cims'], ['submari']),
   t('L’Alt Urgell', 'cims', ['cims', 'prat'], ['paisatge']),
   t('El Camp de Tarragona', 'vinya', ['vinya', 'illes'], ['paisatge']),
   t('La Selva', 'bosc', ['bosc', 'poble'], ['bosc']),
   t('L’estany de Banyoles', 'prat', ['prat', 'illes'], ['paisatge']),
   t('L’Empordanet', 'poble', ['poble', 'vinya'], ['paisatge']),
-  t('El volcà del Croscat', 'cims', ['cims', 'bosc'], ['volcans']),
+  t('El volcà del Croscat', 'volca', ['volca', 'bosc'], ['volcans']),
   t('Sitges', 'poble', ['poble', 'illes'], ['mar']),
   t('Les nits del Pirineu', 'cims', ['cims'], ['aurora', 'espai']),
   t('El Matarranya', 'prat', ['prat', 'desert'], ['paisatge']),
@@ -154,13 +173,13 @@ export const TITLES: readonly ChapterTitle[] = [
   t('Mallorca', 'illes', ['illes', 'cims'], ['mar']),
   t('La Marina', 'poble', ['poble', 'illes'], ['mar']),
   t('El Montnegre', 'bosc', ['bosc'], ['bosc']),
-  t('La Vall de Ribes', 'cims', ['cims', 'poble'], ['neu']),
+  t('La Vall de Ribes', 'pirineu', ['pirineu', 'poble'], ['neu']),
   t('Els Tres Tombs', 'poble', ['poble', 'prat'], ['ciutat']),
-  t('El Taga', 'cims', ['cims'], ['neu', 'paisatge']),
+  t('El Taga', 'pirineu', ['pirineu', 'cims'], ['neu', 'paisatge']),
   t('Les platges del Baix Empordà', 'illes', ['illes', 'bosc'], ['mar']),
   t('El Lluçanès', 'prat', ['prat', 'bosc'], ['paisatge']),
-  t('Els volcans d’Olot', 'cims', ['cims', 'poble'], ['volcans']),
-  t('Les illes Formigues', 'illes', ['illes'], ['submari', 'mar']),
+  t('Els volcans d’Olot', 'volca', ['volca', 'poble'], ['volcans']),
+  t('Les illes Formigues', 'mar', ['mar'], ['submari', 'mar']),
 ];
 
 function rand(seed: number): () => number {

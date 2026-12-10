@@ -453,6 +453,32 @@ export const ELEMENT_SFX: Record<ElementEvent, (at: number) => void> = {
     for (let i = 0; i < 8; i++) hiss({ dur: 0.04, from: 6500 + (i % 3) * 1000, filter: 'highpass', gain: 0.08, at: at + 0.5 + i * 0.06 });
     chord([392, 493.88, 587.33, 783.99], { dur: 1.4, gain: 0.05, at: at + 0.7 });
   },
+  ninot: (at) => {
+    // El ninot rep un cop: un cruixit tou de neu.
+    hiss({ dur: 0.18, from: 2600, to: 700, filter: 'lowpass', gain: 0.24, at });
+    tone({ freq: 330, to: 220, dur: 0.14, gain: 0.06, type: 'triangle', at });
+  },
+  'ninot-fos': (at) => {
+    // El ninot es fon: una caiguda de neu i un acord que baixa.
+    hiss({ dur: 0.5, from: 3000, to: 300, filter: 'lowpass', gain: 0.3, at });
+    arp([783.99, 659.25, 523.25, 392], { step: 0.08, dur: 0.25, gain: 0.07, type: 'triangle', at: at + 0.05 });
+  },
+  'ninot-tira': (at) => {
+    // La bola de neu que vola i esclata.
+    tone({ freq: 900, to: 300, dur: 0.25, gain: 0.05, type: 'sine', at });
+    hiss({ dur: 0.2, from: 4000, to: 1200, filter: 'lowpass', gain: 0.25, at: at + 0.22 });
+  },
+  pala: (at) => {
+    // La pala que rasca la neu: dos fregadissos.
+    hiss({ dur: 0.22, from: 1200, to: 3200, filter: 'bandpass', gain: 0.22, at });
+    hiss({ dur: 0.22, from: 1400, to: 3600, filter: 'bandpass', gain: 0.18, at: at + 0.24 });
+  },
+  festa: (at) => {
+    // La festa: campanetes i un acord major que s'obre.
+    arp([1046.5, 1318.51, 1567.98, 2093], { step: 0.07, dur: 0.35, gain: 0.07, type: 'triangle', at });
+    chord([523.25, 659.25, 783.99], { dur: 0.9, gain: 0.05, at: at + 0.25 });
+    for (let i = 0; i < 6; i++) hiss({ dur: 0.03, from: 6500, filter: 'highpass', gain: 0.06, at: at + 0.1 + i * 0.07 });
+  },
   neu: (at) => {
     // Neu que s'esmicola: un fregadís suau i tou.
     hiss({ dur: 0.28, from: 3500, to: 900, filter: 'lowpass', gain: 0.22, at });

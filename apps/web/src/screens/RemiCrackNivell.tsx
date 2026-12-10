@@ -5,7 +5,7 @@ import { chapterName, type Layout } from '../remicrack/nivells';
 import type { Rhythm } from '../remicrack/dificultat';
 import { starThresholds } from '../remicrack/remicrack';
 import { HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
-import { ElementList } from './RemiCrackPeces';
+import { ElementList, FestaBanner } from './RemiCrackPeces';
 import { ObjectiveIcon } from './RemiCrackObjectiu';
 import { OBJECTIVE_INFO, OPENING_VALUE, objectiveText, type Objective } from '../remicrack/objectius';
 import type { Rack } from '../remicrack/faristol';
@@ -91,6 +91,7 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
       <p className="rcn-capitol">
         Capítol {layout.chapter} · {chapterName(layout.chapter)}
       </p>
+      {layout.festa && <FestaBanner id={layout.festa} compact />}
       <h3 className="rcn-titol" aria-label={`Nivell ${info.level} · ${layout.name}`}>
         <span className="rcn-numero" aria-hidden="true">
           <small>Nivell</small>

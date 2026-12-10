@@ -74,7 +74,9 @@ export type ElementId =
   | 'llufa'
   | 'tortell'
   | 'neu'
-  | 'glac';
+  | 'glac'
+  | 'ninot'
+  | 'pala';
 
 export type ElementGroup = 'obstacle' | 'ajuda' | 'casella' | 'objectiu' | 'nadal' | 'gener';
 
@@ -313,6 +315,18 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
     how: 'Fa de qualsevol fitxa del seu color: de qualsevol número, però només d’aquell color. Quan s’esborra, s’enganxa a totes les fitxes del seu color de la seva fila i la seva columna, que se’n van amb ella: 75 punts més per cada una. Les llufes penjades fan el mateix, en cadena.',
     tip: 'Esborra-la en una fila o una columna plena del seu color: com més fitxes penja, més punts.',
   },
+  ninot: {
+    name: 'Ninot de neu', group: 'obstacle', start: [1, 2],
+    text: 'Un ninot de neu plantat al tauler, amb barret, bufanda i nas de pastanaga. No es mou.',
+    how: `Cada ${3} moviments tira una bola de neu a una fitxa a prop, que queda colgada. Es fon amb dos cops: combinacions al costat o rajos.`,
+    tip: 'Fon-lo aviat: com més dura, més neu hi ha al tauler.',
+  },
+  pala: {
+    name: 'Pala de neu', group: 'ajuda', start: [2, 2], spawn: { pala: 0.008 },
+    text: 'Una fitxa amb una pala de treure neu.',
+    how: 'En un trio o una escala, neteja la seva fila i la seva columna: treu un cop a la neu, el glaç, les caixes, la molsa, el gel, les cadenes i el ninot, i destapa les fitxes tapades (+40 per obstacle).',
+    tip: 'Fes-la servir en una fila o una columna plena de neu o de glaç.',
+  },
   tortell: {
     name: 'Tortell de Reis', group: 'gener', start: [1, 1],
     text: 'El tortell dels Reis d’Orient, amb fruita confitada i la corona. Només n’hi ha un a tota la partida.',
@@ -537,10 +551,71 @@ export function levelCover(level: number): 'neu' | 'glac' | null {
   return null;
 }
 
-/** Els elements d'un nivell amb la seva capa de neu o de glaç. */
-export function withCover(ids: readonly ElementId[], level: number): ElementId[] {
-  const cover = levelCover(level);
-  return cover && !ids.includes(cover) ? [...ids, cover] : [...ids];
+/**
+ * El clima de cada mes: la capa que tapa una part del tauler en alguns nivells
+ * (`levelCover`). Ara només n'hi ha de dues (la neu i el glaç); un mes sense
+ * entrada fa servir `DEFAULT_WEATHER`. Quan n'hi hagi més (pluja, vent…),
+ * cada mes en tindrà la seva (`docs/REMICRACK-MES.md`).
+ */
+export type WeatherId = 'neu' | 'glac';
+export const DEFAULT_WEATHER: readonly WeatherId[] = ['neu', 'glac'];
+export const WEATHER_CALENDAR: Readonly<Partial<Record<number, readonly WeatherId[]>>> = {
+  11: ['neu', 'glac'],
+  0: ['neu', 'glac'],
+};
+export const weatherOf = (date: Date): readonly WeatherId[] => WEATHER_CALENDAR[date.getMonth()] ?? DEFAULT_WEATHER;
+
+/** Els elements d'un nivell amb la seva capa (la del clima del mes: al gener, neu o glaç). */
+export function withCover(ids: readonly ElementId[], level: number, date = new Date()): ElementId[] {
+  const kind = levelCover(level);
+  if (!kind) return [...ids];
+  const weather = weatherOf(date);
+  const cover = weather.includes(kind) ? kind : weather[0]!;
+  return ids.includes(cover) ? [...ids] : [...ids, cover];
+}
+
+/* ---------- Els elements nous de cada mes ---------- */
+
+/**
+ * Cada mes entren dos elements nous (a més dels de la temporada i del clima).
+ * El seu mes, cada nivell en porta un (alternant-los); a partir del mes
+ * següent, entren a l'aleatori: un de cada tres nivells, més o menys, en porta
+ * un dels dels mesos d'abans. `month`: `AAAA-MM`.
+ */
+export const MONTHLY_ELEMENTS: readonly { id: ElementId; month: string }[] = [
+  { id: 'ninot', month: '2027-01' },
+  { id: 'pala', month: '2027-01' },
+];
+const isMonthly = (id: ElementId) => MONTHLY_ELEMENTS.some((m) => m.id === id);
+
+const monthKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+/** Els elements nous del mes d'una data, i els dels mesos d'abans (els de l'aleatori). */
+export function monthlyAt(date: Date): { debut: ElementId[]; pool: ElementId[] } {
+  const month = monthKey(date);
+  return {
+    debut: MONTHLY_ELEMENTS.filter((m) => m.month === month).map((m) => m.id),
+    pool: MONTHLY_ELEMENTS.filter((m) => m.month < month).map((m) => m.id),
+  };
+}
+
+/** Els elements d'un nivell amb els nous del mes (o, passat el seu mes, un dels d'abans a l'atzar). */
+/** Des de quin nivell surten els elements del mes. */
+export const MONTHLY_FROM_LEVEL = 4;
+
+export function withMonthly(ids: readonly ElementId[], level: number, date: Date): ElementId[] {
+  const { debut, pool } = monthlyAt(date);
+  const out = ids.filter((id) => !isMonthly(id));
+  // Els primers nivells (on s'aprèn a jugar), sense.
+  if (level < MONTHLY_FROM_LEVEL) return out;
+  if (debut.length) return [...out, debut[level % debut.length]!];
+  if (!pool.length) return out;
+  // Un número reproduïble per nivell: decideix si en porta un i quin.
+  let h = Math.imul(level ^ 0x2c1b3c6d, 0x297a2d39);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  if (h % 3 !== 0) return out;
+  return [...out, pool[(h >>> 8) % pool.length]!];
 }
 
 /**
@@ -679,6 +754,13 @@ export function placeElements(grid: Grid, cells: Cells, mask: Mask, ids: readonl
         cells[b.row]![b.col] = { kind: 'portal' };
         break;
       }
+      case 'pala':
+        for (const p of many(count)) grid[p.row]![p.col] = { ...tileAt(p), special: 'pala' };
+        break;
+      case 'ninot':
+        // El ninot de neu, fix, a la meitat de dalt (la neu que tira cau a prop).
+        for (const p of many(count, (q) => q.row >= 1 && q.row <= 5)) grid[p.row]![p.col] = { id: `ninot-${p.row}-${p.col}-${rng.n++}`, kind: 'ninot', hp: 2, n: 0 };
+        break;
       case 'bombeta':
       case 'llufa': {
         // Cada bombeta (o llufa), on no faci ja una combinació (fa de qualsevol número del seu color).

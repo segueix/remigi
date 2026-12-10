@@ -12,6 +12,7 @@
  * que es desa amb la partida i es pot copiar per simular jugades.
  */
 import { COLORS, type TileColor } from '@remigi/core';
+import { FESTA, type FestaId } from './festes';
 
 export const SIZE = 9;
 export const MAX_NUMBER = 6;
@@ -41,7 +42,9 @@ export type Special =
   | 'camaleo'
   | 'compte'
   | 'bombeta'
-  | 'llufa';
+  | 'llufa'
+  | 'pala'
+  | 'festa';
 
 /** Les peces de temporada que fan de qualsevol número del seu color i esclaten: la bombeta (desembre) i la llufa (gener). */
 export type BulbKind = 'bombeta' | 'llufa';
@@ -60,6 +63,8 @@ export interface TilePiece {
   guard?: 'gel' | 'cadena';
   /** Tapada: no es veu el color ni el número fins que hi ha una combinació al costat. */
   hidden?: boolean;
+  /** La fitxa de festa (`special: 'festa'`): quina festa és (`festes.ts`). */
+  festa?: FestaId;
 }
 
 export interface DiePiece {
@@ -84,7 +89,7 @@ export interface DiePiece {
  * una fitxa (`under`): no es mouen ni cauen i, quan es trenquen (un cop la
  * neu, dos el glaç), la fitxa de sota queda al seu lloc.
  */
-export type ObstacleKind = 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat' | 'estrella' | 'tortell' | 'neu' | 'glac';
+export type ObstacleKind = 'bloc' | 'caixa' | 'molsa' | 'ou' | 'cofre' | 'gerro' | 'clau' | 'cadenat' | 'estrella' | 'tortell' | 'neu' | 'glac' | 'ninot';
 
 export interface ObstaclePiece {
   id: string;
@@ -93,7 +98,13 @@ export interface ObstaclePiece {
   hp?: number;
   /** La fitxa tapada per la neu o el glaç. */
   under?: TilePiece;
+  /** El ninot de neu: els moviments que han passat des de la darrera bola de neu (0–2). */
+  n?: number;
 }
+
+/** Els cops que calen per fondre el ninot de neu, i cada quants moviments tira una bola de neu. */
+export const SNOWMAN_HP = 2;
+export const SNOWMAN_EVERY = 3;
 
 /** Els cops que calen per trencar la neu i el glaç. */
 export const COVER_HP = { neu: 1, glac: 2 } as const;
@@ -241,7 +252,7 @@ export const isMatchable = (p: Piece | null | undefined): p is TilePiece | DiePi
 /** La peça no cau ni es mou: bloc, molsa, cadenat, fitxa encadenada o peça enganxada a una teranyina. */
 export function isFixed(p: Piece | null | undefined, cell?: Cell | null): boolean {
   if (!p) return false;
-  if (p.kind === 'bloc' || p.kind === 'molsa' || p.kind === 'cadenat' || p.kind === 'neu' || p.kind === 'glac') return true;
+  if (p.kind === 'bloc' || p.kind === 'molsa' || p.kind === 'cadenat' || p.kind === 'neu' || p.kind === 'glac' || p.kind === 'ninot') return true;
   if (p.kind === 'tile' && p.guard === 'cadena') return true;
   return cell?.kind === 'teranyina';
 }
@@ -400,6 +411,10 @@ export const POINTS = {
    * amb el tauler ple, de l'1 al 4: es nota. Abans, ×5: uns 900, gairebé res al costat de l'objectiu).
    */
   starValue: 50,
+  /** La fitxa de festa, quan fa el seu efecte. */
+  festa: 300,
+  /** Cada obstacle que treu la pala de neu. */
+  pala: 40,
   /** Cada fitxa que penja una llufa dels Innocents (les del seu color de la seva fila i la seva columna). */
   llufa: 75,
   /** Els comodins (els tres Reis) que deixa el tortell de Reis al tauler, després d'esclatar. */
@@ -508,7 +523,12 @@ export type ElementEvent =
   | 'tortell'
   | 'martell'
   | 'neu'
-  | 'glac';
+  | 'glac'
+  | 'ninot'
+  | 'ninot-fos'
+  | 'ninot-tira'
+  | 'pala'
+  | 'festa';
 
 export interface ClearStep {
   kind?: StepKind;
@@ -554,6 +574,8 @@ export interface ClearStep {
   bulbs?: Burst[];
   /** On han quedat els comodins (els tres Reis) que deixa el tortell. */
   reis?: Pos[];
+  /** La fitxa de festa que ha fet el seu efecte en aquest pas. */
+  festa?: FestaId;
   /** El tauler després de treure les peces, fer-les caure i omplir els forats. */
   grid: Grid;
   /** Les caselles especials després del pas. */
@@ -595,6 +617,8 @@ const SPECIAL_EVENT: Partial<Record<Special, ElementEvent>> = {
   doble: 'doble',
   bombeta: 'bombeta',
   llufa: 'llufa',
+  pala: 'pala',
+  festa: 'festa',
 };
 
 /**
@@ -711,12 +735,60 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
   for (const p of ring) hit(p);
 
   // Els efectes de les fitxes especials del motiu.
+  const shovelWeak: Pos[] = [];
+  let shoveled = 0;
+  const festes: FestaId[] = [];
   for (const { pos, piece } of specials) {
     if (piece.special === 'comodi') {
       for (const [dr, dc] of DIAGONALS)
         for (let k = 1; k < SIZE; k++) hit({ row: pos.row + dr * k, col: pos.col + dc * k });
     } else if (piece.special === 'bomba') {
       for (const [dr, dc] of AROUND) hit({ row: pos.row + dr, col: pos.col + dc });
+    } else if (piece.special === 'pala') {
+      // La pala de neu: a la seva fila i la seva columna, treu la neu, el glaç, les caixes, la molsa, el gel, les
+      // cadenes i el ninot (un cop a cadascun; les fitxes normals no es toquen) i destapa les fitxes tapades.
+      for (let k = 0; k < SIZE; k++)
+        for (const q of [{ row: pos.row, col: k }, { row: k, col: pos.col }]) {
+          const p = grid[q.row]![q.col];
+          if (!p || (q.row === pos.row && q.col === pos.col)) continue;
+          if (p.kind === 'tile' && p.hidden) shovelWeak.push(q);
+          else if ((p.kind === 'tile' && p.guard) || (p.kind !== 'tile' && p.kind !== 'die' && !isStar(p) && p.kind !== 'gerro' && p.kind !== 'clau' && p.kind !== 'cadenat')) {
+            if (!remove.has(`${q.row},${q.col}`)) shoveled++;
+            hit(q);
+          }
+        }
+    } else if (piece.special === 'festa' && piece.festa) {
+      const effect = FESTA[piece.festa].effect;
+      festes.push(piece.festa);
+      if (effect.kind === 'creu')
+        for (let k = 0; k < SIZE; k++) {
+          hit({ row: pos.row, col: k });
+          hit({ row: k, col: pos.col });
+        }
+      else if (effect.kind === 'esclat')
+        for (let dr = -effect.r; dr <= effect.r; dr++) for (let dc = -effect.r; dc <= effect.r; dc++) hit({ row: pos.row + dr, col: pos.col + dc });
+      else if (effect.kind === 'color')
+        for (let row = 0; row < SIZE; row++)
+          for (let col = 0; col < SIZE; col++) {
+            const q = grid[row]![col];
+            if (q?.kind === 'tile' && !isWild(q) && q.color === piece.color) hit({ row, col });
+          }
+      else {
+        // Les campanades: `n` fitxes a l'atzar (reproduïble: a partir de l'identificador de la fitxa).
+        const tiles: Pos[] = [];
+        for (let row = 0; row < SIZE; row++)
+          for (let col = 0; col < SIZE; col++) {
+            const q = grid[row]![col];
+            if (q?.kind === 'tile' && !remove.has(`${row},${col}`)) tiles.push({ row, col });
+          }
+        let h = 2166136261;
+        for (const ch of piece.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+        for (let k = 0; k < effect.n && tiles.length; k++) {
+          h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0;
+          const [q] = tiles.splice(h % tiles.length, 1);
+          hit(q!);
+        }
+      }
     } else if (piece.special === 'llamp' || piece.special === 'numero') {
       for (let row = 0; row < SIZE; row++)
         for (let col = 0; col < SIZE; col++) {
@@ -769,7 +841,7 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
     }
   }
 
-  const weak = new Set<string>();
+  const weak = new Set<string>(shovelWeak.map((p) => `${p.row},${p.col}`));
   for (const p of matched.values())
     for (const [dr, dc] of NEXT_TO) {
       const q = { row: p.row + dr, col: p.col + dc };
@@ -795,6 +867,8 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
     starKind: starKind as StarKind | null,
     bulbs,
     hooks: bulbs.reduce((n, b) => n + (b.hooks?.length ?? 0), 0),
+    shoveled,
+    festes,
     events: [...events],
   };
 }
@@ -866,7 +940,12 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     const hp = (piece.hp ?? 1) - 1;
     if (hp > 0) {
       next[p.row]![p.col] = { ...piece, hp };
-      events.add(piece.kind === 'caixa' ? 'caixa2' : piece.kind === 'ou' ? 'ou' : 'cofre');
+      events.add(piece.kind === 'caixa' ? 'caixa2' : piece.kind === 'ou' ? 'ou' : piece.kind === 'ninot' ? 'ninot' : 'cofre');
+      return;
+    }
+    if (piece.kind === 'ninot') {
+      events.add('ninot-fos');
+      removeAt(p);
       return;
     }
     if (piece.kind === 'ou' || piece.kind === 'cofre') events.add(`${piece.kind}-obert`);
@@ -881,14 +960,14 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     const piece = next[p.row]![p.col];
     if (!piece) continue;
     if (isStar(piece)) removeAt(p);
-    else if (smash && (piece.kind === 'tile' || piece.kind === 'caixa' || piece.kind === 'neu' || piece.kind === 'glac')) removeAt(p);
+    else if (smash && (piece.kind === 'tile' || piece.kind === 'caixa' || piece.kind === 'neu' || piece.kind === 'glac' || piece.kind === 'ninot')) removeAt(p);
     else if (piece.kind === 'neu' || piece.kind === 'glac') crack(p, piece);
     else if (piece.kind === 'tile' && piece.guard) {
       events.add(piece.guard);
       const { guard: _guard, ...rest } = piece;
       next[p.row]![p.col] = rest;
     } else if (piece.kind === 'tile' || piece.kind === 'die' || piece.kind === 'bloc' || piece.kind === 'molsa') removeAt(p);
-    else if (piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'cofre') damage(p, piece);
+    else if (piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'cofre' || piece.kind === 'ninot') damage(p, piece);
   }
   for (const p of weak) {
     const piece = next[p.row]![p.col];
@@ -903,7 +982,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
       }
     } else if (piece.kind === 'molsa') removeAt(p);
     else if (piece.kind === 'neu' || piece.kind === 'glac') crack(p, piece);
-    else if (piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'cofre') damage(p, piece);
+    else if (piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'cofre' || piece.kind === 'ninot') damage(p, piece);
   }
   for (const p of opened) {
     const tiles: Pos[] = [];
@@ -1481,10 +1560,12 @@ function endOfMove(grid: Grid, rng: Rng, ctx: Ctx): { step: ClearStep; added: Po
   let moves = 0;
   let changed = false;
   const mosses: Pos[] = [];
+  const snowmen: Pos[] = [];
   for (let row = 0; row < SIZE; row++)
     for (let col = 0; col < SIZE; col++) {
       const p = next[row]![col];
       if (p?.kind === 'molsa') mosses.push({ row, col });
+      if (p?.kind === 'ninot') snowmen.push({ row, col });
       if (p?.kind !== 'tile') continue;
       if (p.special === 'compte') {
         const count = (p.count ?? COUNTDOWN_START) - 1;
@@ -1532,6 +1613,31 @@ function endOfMove(grid: Grid, rng: Rng, ctx: Ctx): { step: ClearStep; added: Po
           events.add('font');
         }
       }
+  }
+  // El ninot de neu: cada `SNOWMAN_EVERY` moviments tira una bola de neu a una fitxa a prop (a dues caselles, com a molt), que queda colgada.
+  if (snowmen.length) {
+    let snow = 0;
+    for (const row of next) for (const p of row) if (p?.kind === 'neu') snow++;
+    for (const at of snowmen) {
+      const man = next[at.row]![at.col] as ObstaclePiece;
+      const n = ((man.n ?? 0) + 1) % SNOWMAN_EVERY;
+      next[at.row]![at.col] = { ...man, n };
+      changed = true;
+      if (n !== 0 || snow >= 14) continue;
+      const options: Pos[] = [];
+      for (let dr = -2; dr <= 2; dr++)
+        for (let dc = -2; dc <= 2; dc++) {
+          const q = { row: at.row + dr, col: at.col + dc };
+          const p = inside(q) ? next[q.row]![q.col] : null;
+          if (p?.kind === 'tile' && !p.special && !p.guard && !p.hidden) options.push(q);
+        }
+      if (!options.length) continue;
+      const q = options[pickInt(rng, options.length)]!;
+      next[q.row]![q.col] = coverPiece('neu', next[q.row]![q.col] as TilePiece, newId(rng));
+      snow++;
+      labels.push('El ninot de neu tira una bola de neu');
+      events.add('ninot-tira');
+    }
   }
   if (mosses.length && !ctx.moss && mosses.length < 12) {
     const from = mosses[pickInt(rng, mosses.length)]!;
@@ -1712,8 +1818,9 @@ export function resolve(
     const multiplier = stepMultiplier(chain, set.lines.length) * factor;
     // L'estrella de Nadal (o el tortell de Reis): a més, el valor de cada fitxa que esborra, per `starValue`, tot sumat.
     const starBonus = set.star ? POINTS.starValue * removedValue(current, hits.removed) : 0;
-    // Les llufes: cada fitxa penjada, `llufa` punts més.
-    const llufaBonus = set.hooks * POINTS.llufa;
+    // Les llufes: cada fitxa penjada, `llufa` punts més; la pala, per cada obstacle; la festa, una vegada.
+    const llufaBonus = set.hooks * POINTS.llufa + set.shoveled * POINTS.pala + set.festes.length * POINTS.festa;
+    const festa = set.festes[0];
     // El tortell de Reis: en acabar d'esclatar, hi deixa tres comodins (els tres Reis).
     const reis = set.starKind === 'tortell' ? crownKings(fallen, rng, spawn.mask) : [];
     steps.push({
@@ -1741,9 +1848,13 @@ export function resolve(
             ...(set.starKind === 'tortell' ? { starKind: 'tortell' as const } : {}),
             ...(reis.length ? { reis } : {}),
           }
-        : set.hooks
-          ? { label: `${set.hooks === 1 ? 'Una fitxa penjada' : `${set.hooks} fitxes penjades`} per les llufes (+${llufaBonus})` }
-          : {}),
+        : festa
+          ? { label: `${FESTA[festa].name}: ${FESTA[festa].piece.toLowerCase()} (+${POINTS.festa})`, festa }
+          : set.hooks
+            ? { label: `${set.hooks === 1 ? 'Una fitxa penjada' : `${set.hooks} fitxes penjades`} per les llufes (+${set.hooks * POINTS.llufa})` }
+            : set.shoveled
+              ? { label: `La pala de neu treu ${set.shoveled === 1 ? 'un obstacle' : `${set.shoveled} obstacles`} (+${set.shoveled * POINTS.pala})` }
+              : {}),
       ...(events.size ? { events: [...events] } : {}),
       grid: cloneGrid(fallen),
       ...(ctx.cells ? { cells: cloneCells(ctx.cells) } : {}),
