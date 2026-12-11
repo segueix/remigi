@@ -9,6 +9,11 @@
  * - `facetat`: cares planes de tres tons (low-poly).
  * - `joguina`: dibuix animat amb contorn, ombra i una lluentor.
  *
+ * També hi ha la decoració de la capsa del Remi en 3D (`CAPSA_3D`): les fitxes
+ * amb el canto d'un sol color i el número només a dalt, els daus amb les tres
+ * cares que es veuen i la capsa oberta amb la tapa. Les altres decoracions de
+ * la història, de moment, no hi surten.
+ *
  * Tots tenen la llum a dalt a l'esquerra (com les ombres del mapa de sempre) i
  * es veuen una mica de cara, perquè es vegi el volum: `(x, y)` és on toquen a
  * terra i creixen cap amunt.
@@ -133,7 +138,8 @@ const DEFS_SUAU =
   esfera('cap', '#5a4e48') +
   esfera('roca', C.roca) +
   `<linearGradient id="G3D-tronc" x1="0" x2="1"><stop offset="0" stop-color="${clar(C.tronc, 0.2)}"/><stop offset="1" stop-color="${fosc(C.tronc, 0.45)}"/></linearGradient>` +
-  `<radialGradient id="G3D-ombra"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset=".6" stop-color="#000" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;
+  `<radialGradient id="G3D-ombra"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset=".6" stop-color="#000" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>` +
+  `<linearGradient id="G3D-brill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
 
 const ombraSuau = (x: number, y: number, rx: number, ry: number) =>
   `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="url(#G3D-ombra)"/>`;
@@ -349,6 +355,202 @@ const JOGUINA: Prop[] = [
   (x, y, R) => rocaJoguina(x, y, R),
   (x, y, R, v) => (v === 2 ? arbreJoguina(x, y, 1 + R() * 0.2, C.tardor) : parasolJoguina(x, y)),
 ];
+
+/* ---------- Les peces de joc en 3D (la capsa del Remi) ---------- */
+
+/** Com d'aixafat es veu el terra (la mateixa vista una mica de cara que els arbres). */
+const K = 0.62;
+/** I com d'escurçades es veuen les alçades, amb la mateixa inclinació. */
+const KZ = Math.sqrt(1 - K * K);
+const r3 = (n: number) => Math.round(n * 1000) / 1000;
+/** Els quatre colors de les fitxes (el negre, una mica més clar a dalt perquè es vegi el canto). */
+const FITXES = ['#e11d48', '#2563eb', '#f59e0b', '#3f3f46'] as const;
+const PUNTS = '#2a1d4a';
+
+/** La matriu que posa el pla de terra local (u, v), girat `rot`, a l'alçada `z`. */
+function pla(x: number, y: number, rot: number, z: number): string {
+  const c = Math.cos(rot);
+  const s = Math.sin(rot);
+  return `matrix(${r3(c)} ${r3(K * s)} ${r3(-s)} ${r3(K * c)} ${r1(x)} ${r1(y - z * KZ)})`;
+}
+/** Un punt del pla de terra local a la pantalla. */
+function aPantalla(x: number, y: number, rot: number, u: number, v: number, z: number): [number, number] {
+  const c = Math.cos(rot);
+  const s = Math.sin(rot);
+  return [x + c * u - s * v, y + K * (s * u + c * v) - z * KZ];
+}
+
+/** L'ombra a terra de cada estil. */
+function ombra(estil: Estil3D, x: number, y: number, rx: number, ry: number): string {
+  if (estil === 'suau') return ombraSuau(x, y, rx * 1.15, ry * 1.2);
+  if (estil === 'facetat') return ombraFacetada(x, y, rx, ry);
+  return ombraPla(x, y, rx, ry);
+}
+
+/**
+ * Una llosa (fitxa, tapa): la cara de dalt amb el que hi ha marcat i, per sota,
+ * el canto d'un sol color, fet de capes. `damunt` va dibuixat damunt de la cara
+ * de dalt, en coordenades de la peça (el centre és 0, 0).
+ */
+function llosa(estil: Estil3D, x: number, y: number, rot: number, w: number, d: number, h: number, dalt: string, canto: string, damunt = ''): string {
+  const rx = estil === 'facetat' ? 1.2 : Math.min(w, d) * 0.16;
+  const rect = `<rect x="${r1(-w / 2)}" y="${r1(-d / 2)}" width="${w}" height="${d}" rx="${r1(rx)}"`;
+  const capes: number[] = [];
+  for (let z = 0; z < h; z += 1.1) capes.push(z);
+  let o = `<g transform="${pla(x + h * 0.7, y + 2, rot, 0)}">${rect} fill="rgba(0,0,0,${estil === 'suau' ? 0.16 : 0.24})"/></g>`;
+  if (estil === 'joguina') o += [...capes, h].map((z) => `<g transform="${pla(x, y, rot, z)}">${rect} fill="${CONTORN}" stroke="${CONTORN}" stroke-width="4"/></g>`).join('');
+  o += capes.map((z, i) => `<g transform="${pla(x, y, rot, z)}">${rect} fill="${i === 0 ? fosc(canto, 0.18) : canto}"/></g>`).join('');
+  const vora = estil === 'joguina' ? ` stroke="${CONTORN}" stroke-width="1.4"` : estil === 'facetat' ? ` stroke="${clar(dalt, 0.25)}" stroke-width=".8"` : '';
+  o += `<g transform="${pla(x, y, rot, h)}">${rect} fill="${dalt}"${vora}/>${estil === 'suau' ? `${rect} fill="url(#G3D-brill)"/>` : ''}${damunt}</g>`;
+  return o;
+}
+
+/** Una fitxa de color amb el número a dalt (i la ratlla de sota, com les del joc). */
+function fitxa3D(estil: Estil3D, x: number, y: number, rot: number, c: string, n: number): string {
+  const w = 24;
+  const d = 31;
+  const num = `<text x="0" y="${r1(d * 0.17)}" text-anchor="middle" font-size="19" font-weight="900" font-family="system-ui,sans-serif" fill="#fff"${estil === 'joguina' ? ` stroke="${CONTORN}" stroke-width="1" paint-order="stroke"` : ''}>${n}</text><path d="M-6 ${r1(d * 0.33)} h12" stroke="${fosc(c, 0.35)}" stroke-width="2.2" stroke-linecap="round"/>`;
+  return llosa(estil, x, y, rot, w, d, 6, c, fosc(c, 0.32), num);
+}
+
+/** Una fitxa de cara avall: el revers de color crema, amb el dibuix del joc. */
+function revers3D(estil: Estil3D, x: number, y: number, rot: number): string {
+  const dib = `<rect x="-7" y="-10" width="14" height="20" rx="2.5" fill="none" stroke="#d9c7a3" stroke-width="1.4"/><circle cx="0" cy="0" r="2.6" fill="#d9c7a3"/>`;
+  return llosa(estil, x, y, rot, 24, 31, 6, '#f2e8cf', '#c9b383', dib);
+}
+
+/** Els punts d'una cara de dau, en una cara de mida `m` amb el centre a (cx, cy). */
+function punts(valor: number, cx: number, cy: number, m: number): string {
+  const P: Record<number, number[][]> = {
+    1: [[0, 0]],
+    2: [[-1, -1], [1, 1]],
+    3: [[-1, -1], [0, 0], [1, 1]],
+    4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+    5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
+    6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
+  };
+  return P[valor]!.map(([a, b]) => `<circle cx="${r1(cx + a! * m * 0.27)}" cy="${r1(cy + b! * m * 0.27)}" r="${r1(m * 0.095)}" fill="${PUNTS}"/>`).join('');
+}
+
+/**
+ * Un bloc (dau, capsa): les cares dels costats que miren cap a nosaltres, cada
+ * una amb la seva llum, i la de dalt. `costat(i)` i `dalt` es dibuixen damunt
+ * de cada cara: la d'un costat en coordenades (s, t) amb s al llarg del canto
+ * i t cap amunt; la de dalt, en coordenades de la peça.
+ */
+function bloc(
+  estil: Estil3D,
+  x: number,
+  y: number,
+  rot: number,
+  w: number,
+  d: number,
+  h: number,
+  c: string,
+  fosca: string,
+  dalt: string,
+  costat: (i: number, ample: number) => string = () => '',
+  cDalt = c,
+): string {
+  const a = w / 2;
+  const b = d / 2;
+  const cant: [number, number][] = [
+    [-a, -b],
+    [a, -b],
+    [a, b],
+    [-a, b],
+  ];
+  const normals: [number, number][] = [
+    [0, -1],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+  ];
+  const cs = Math.cos(rot);
+  const sn = Math.sin(rot);
+  const cares: { pts: [number, number][]; col: string; m: string; i: number; ample: number }[] = [];
+  for (let i = 0; i < 4; i++) {
+    const [nu, nv] = normals[i]!;
+    const gx = cs * nu - sn * nv;
+    const gv = sn * nu + cs * nv;
+    if (gv <= 0.02) continue;
+    const p = cant[i]!;
+    const q = cant[(i + 1) % 4]!;
+    const A = aPantalla(x, y, rot, p[0], p[1], 0);
+    const B = aPantalla(x, y, rot, q[0], q[1], 0);
+    const ample = i % 2 ? d : w;
+    // La llum ve de dalt a l'esquerra (nord-oest del terra).
+    const t = (-gx - gv) / Math.SQRT2;
+    const col = mix(c, fosca, Math.min(0.85, Math.max(0.15, 0.5 - 0.45 * t)));
+    cares.push({
+      pts: [A, B, [B[0], B[1] - h * KZ], [A[0], A[1] - h * KZ]],
+      col,
+      m: `matrix(${r3((B[0] - A[0]) / ample)} ${r3((B[1] - A[1]) / ample)} 0 ${r3(-KZ)} ${r1(A[0])} ${r1(A[1])})`,
+      i,
+      ample,
+    });
+  }
+  const poli = (pts: [number, number][]) => pts.map((p) => `${r1(p[0])},${r1(p[1])}`).join(' ');
+  const topPts = cant.map((p) => aPantalla(x, y, rot, p[0], p[1], h));
+  let o = '';
+  if (estil === 'joguina')
+    o += `<g fill="${CONTORN}" stroke="${CONTORN}" stroke-width="5" stroke-linejoin="round">${cares.map((f) => `<polygon points="${poli(f.pts)}"/>`).join('')}<polygon points="${poli(topPts)}"/></g>`;
+  const traç = (col: string) =>
+    estil === 'joguina' ? ` stroke="${CONTORN}" stroke-width="1.2" stroke-linejoin="round"` : estil === 'suau' ? ` stroke="${col}" stroke-width="2.4" stroke-linejoin="round"` : ` stroke="${col}" stroke-width=".6"`;
+  for (const f of cares) o += `<polygon points="${poli(f.pts)}" fill="${f.col}"${traç(f.col)}/><g transform="${f.m}">${costat(f.i, f.ample)}</g>`;
+  o += `<polygon points="${poli(topPts)}" fill="${cDalt}"${traç(cDalt)}/>`;
+  if (estil === 'suau') o += `<g transform="${pla(x, y, rot, h)}"><rect x="${-a}" y="${-b}" width="${w}" height="${d}" fill="url(#G3D-brill)"/></g>`;
+  if (estil === 'facetat') o += `<polyline points="${poli([topPts[3]!, topPts[0]!, topPts[1]!])}" fill="none" stroke="${clar(cDalt, 0.5)}" stroke-width="1"/>`;
+  return o + `<g transform="${pla(x, y, rot, h)}">${dalt}</g>`;
+}
+
+/** Un dau: un cub amb els punts a les tres cares que es veuen (les oposades sumen 7). */
+function dau3D(estil: Estil3D, x: number, y: number, rot: number, valor: number): string {
+  const m = 24;
+  const altres = [1, 2, 3, 4, 5, 6].filter((v) => v !== valor && v !== 7 - valor);
+  const nord = altres[0]!;
+  const est = altres.find((v) => v !== nord && v !== 7 - nord)!;
+  const cares = [nord, est, 7 - nord, 7 - est];
+  return (
+    ombra(estil, x + 10, y + 6, 22, 9) +
+    bloc(estil, x, y, rot, m, m, m, '#ffffff', '#8f86b0', punts(valor, 0, 0, m), (i, ample) => punts(cares[i]!, ample / 2, m / 2, m))
+  );
+}
+
+/** La capsa del joc, oberta i plena de fitxes, amb la tapa (la R del Remi) al costat. */
+function capsa3D(estil: Estil3D, x: number, y: number, rot: number): string {
+  const w = 58;
+  const d = 40;
+  const h = 15;
+  let dins = `<rect x="${-w / 2 + 4}" y="${-d / 2 + 4}" width="${w - 8}" height="${d - 8}" rx="2" fill="#2e1065"/>`;
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 2; j++)
+      dins += `<rect x="${-w / 2 + 7 + i * 9.6}" y="${-d / 2 + 7 + j * 13.5}" width="7.4" height="11.5" rx="1.6" fill="${FITXES[(i + j * 2) % 4]}"/><rect x="${-w / 2 + 7 + i * 9.6}" y="${-d / 2 + 16 + j * 13.5}" width="7.4" height="2.5" fill="rgba(0,0,0,.3)"/>`;
+  // La tapa, darrere de la capsa i una mica girada (així ocupa poc d'ample).
+  const [tx, ty] = aPantalla(x, y, rot, w / 2 - 6, -d / 2 - 26, 0);
+  const tapa = llosa(estil, tx, ty, rot + 0.3, 30, 40, 5, '#8b5cf6', '#5b21b6', `<text x="0" y="6" text-anchor="middle" font-size="18" font-weight="900" font-family="system-ui,sans-serif" fill="#fde68a">R</text>`);
+  const caixa = ombra(estil, x + 14, y + 8, 42, 14) + bloc(estil, x, y, rot, w, d, h, '#7c3aed', '#3b0f80', dins, () => '', '#8b5cf6');
+  return tapa + caixa;
+}
+
+const capsaEstil = (estil: Estil3D): Prop[] => [
+  (x, y, R) => capsa3D(estil, x, y, R() * 0.7 - 0.35),
+  (x, y, R) => {
+    const a = fitxa3D(estil, x, y, R() * 1.4 - 0.7, FITXES[Math.floor(R() * 4)]!, 1 + Math.floor(R() * 4));
+    const b = revers3D(estil, x + 26, y + 14, R() * 1.2);
+    return a + b;
+  },
+  (x, y, R) => {
+    // Dues fitxes, una mig damunt de l'altra.
+    const c1 = FITXES[Math.floor(R() * 4)]!;
+    const c2 = FITXES[Math.floor(R() * 4)]!;
+    return fitxa3D(estil, x - 12, y - 8, R() * 6.28, c1, 1 + Math.floor(R() * 4)) + fitxa3D(estil, x + 10, y + 6, R() * 6.28, c2, 1 + Math.floor(R() * 4));
+  },
+  (x, y, R) => dau3D(estil, x, y, R() * 1.5, 1 + Math.floor(R() * 6)),
+];
+
+/** La decoració de la capsa del Remi en 3D, per estil (el mateix ordre que la de sempre). */
+export const CAPSA_3D: Record<Estil3D, Prop[]> = { suau: capsaEstil('suau'), facetat: capsaEstil('facetat'), joguina: capsaEstil('joguina') };
 
 /** Els objectes del prat en 3D, per estil (el mateix ordre que els de sempre: arbre, ovella, matoll, roca amb flors, para-sol). */
 export const PRAT_3D: Record<Estil3D, Prop[]> = { suau: SUAU, facetat: FACETAT, joguina: JOGUINA };

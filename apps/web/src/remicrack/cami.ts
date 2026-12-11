@@ -26,7 +26,7 @@ import { CHAPTER_LENGTH } from './nivells';
 import { isLight } from './rendiment';
 import { titleOf, type KitId } from './capitols';
 import { SCENES } from './escenes';
-import { DENSITAT_3D, DIST_CAMI_3D, PRAT_3D, SEPARACIO_3D, defs3D, estil3D, type Estil3D } from './objectes3d';
+import { CAPSA_3D, DENSITAT_3D, DIST_CAMI_3D, PRAT_3D, SEPARACIO_3D, defs3D, estil3D, type Estil3D } from './objectes3d';
 
 export const SPACING = 96;
 export const WORLD_W = 1000;
@@ -1219,7 +1219,7 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
     const xmas = christmas && R() < 0.42;
     // La decoració de la història, gairebé la meitat dels objectes.
     const kit = !xmas && land.kit && R() < 0.45;
-    const list = estil ? PRAT_3D[estil] : xmas ? XMAS_PROPS : kit ? KITS[land.kit!] : sources[Math.floor(R() * sources.length)]!;
+    const list = estil ? (kit && land.kit === 'capsa' ? CAPSA_3D[estil] : PRAT_3D[estil]) : xmas ? XMAS_PROPS : kit ? KITS[land.kit!] : sources[Math.floor(R() * sources.length)]!;
     const draw = list[Math.floor(R() * list.length)]!(r1(x), r1(y), R, variant);
     props.push({ x, y, draw });
   }
