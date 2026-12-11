@@ -419,8 +419,10 @@ describe('dificultat adaptativa', () => {
     expect(levelParams(0).hints).toBe(2);
   });
 
-  it('l’objectiu no baixa mai en pujar de grau', () => {
-    for (let step = 1; step < 80; step++) {
+  it('ajusta els punts als moviments de base i exclou els de regal', () => {
+    expect(levelParams(42).target).toBe(Math.round(botMean(0) * MAX_SHARE * 0.8 / 10) * 10);
+    expect(levelParams(42, 2).target).toBe(levelParams(42).target);
+    for (let step = 1; step < 24; step++) {
       expect(levelParams(step).target).toBeGreaterThanOrEqual(levelParams(step - 1).target);
     }
   });

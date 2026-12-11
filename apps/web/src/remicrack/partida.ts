@@ -1,6 +1,7 @@
 import type { TileColor } from '@remigi/core';
 import {
   SIZE,
+  cascadeShare,
   createRng,
   giftJokers,
   isActive,
@@ -18,7 +19,7 @@ import {
 } from './remicrack';
 import { ELEMENTS, ELEMENT_ORDER, SEASON_ELEMENTS, dicedAsBulbs, isSeasonElement, seasonOfPieces, spawnExtras, withCover, withMonthly, withSeason, type ElementId, type SeasonId } from './elements';
 import { festaForLevel, readFestaMark, writeFestaMark } from './festes';
-import { levelParams, objectiveShare, type Progress, type Rhythm } from './dificultat';
+import { movesFor, levelParams, objectiveShare, type Progress, type Rhythm } from './dificultat';
 import { OBJECTIVE_POINTS, levelObjective, moveProgress, starsWithObjective, type Objective } from './objectius';
 import { dealRack, hasRack, type Rack } from './faristol';
 import {
@@ -26,6 +27,7 @@ import {
   NO_STATS,
   loadGame,
   readStars,
+  replayOf,
   type GameStats,
   type SavedGame,
 } from './desat';
@@ -89,6 +91,7 @@ export interface Ray {
 
 export interface State {
   phase: Phase;
+  difficultyStep?: number;
   /** L'impuls d'aquest intent (`impuls.ts`): una «Cadenes potenciades» de regal o comodins de regal. */
   impuls?: Impuls;
   /** Jugades que queden amb «Cadenes potenciades» (les cadenes valen el doble); 0 si no n'hi ha cap d'activa. */
@@ -233,23 +236,25 @@ export function seasonalLayout(level: number, version?: number): Layout {
 }
 
 /** Una partida nova d'un nivell: la seva forma i una distribució nova de peces (`free`: un tauler a l'atzar). */
-export function newGame(progress: Progress, level = progress.level, festaToo = true, free = false): State {
+export function newGame(progress: Progress, level = progress.level, festaToo = true, free = false, seed = Math.floor(Math.random() * 2 ** 31)): State {
   const replay = level < progress.level;
   // La festa del dia: el primer nivell nou que es comença aquell dia la porta (i si es torna a provar el mateix dia).
   const today = festaToo && !free ? festaForLevel(level, !replay, new Date(), readFestaMark()) : { festa: null, mark: null };
   if (today.mark) writeFestaMark(today.mark);
-  // Repetir un nivell ja superat es fa amb la dificultat d'ara, sense els moviments de més dels intents fallats.
+  // Per als nivells antics sense registre, limitem el grau segons el tram del camí.
+  const saved = replay && !free ? replayOf(level) : undefined;
+  const step = saved?.step ?? (replay && !free ? Math.min(progress.step, level - 1) : progress.step);
   const shape = { ...seasonalLayout(level), ...(today.festa ? { festa: today.festa.id } : {}) };
-  const seed = Math.floor(Math.random() * 2 ** 31);
   const rng = createRng(seed);
   const before = { ...generatorStats };
   const { grid, cells, layout } = createLevelBoard(shape, rng);
   const gen = { taulers: generatorStats.boards - before.boards, taulersCurts: generatorStats.boardsShort - before.boardsShort };
   const fails = replay ? 0 : progress.fails;
-  const params = levelParams(progress.step, fails, layout.family, level, layout.elements, layout.numbers);
-  // L'impuls d'un nou intent sense ★★★: una «Cadenes potenciades» de regal i, des del 2n, comodins (abans de comptar l'objectiu).
+  const params = levelParams(step, fails, layout.family, level, layout.elements, layout.numbers);
+  // L'impuls d'un nou intent sense ★★★: una «Cadenes potenciades» de regal i, des del 2n, comodins (després de comptar l'objectiu).
   const impuls = free || (readStars()[level] ?? 0) >= 3 ? null : readImpuls(level, fails >= 3);
-  if (impuls?.jokers) giftJokers(grid, rng, layout.mask, impuls.jokers);
+  // Els regals no augmenten ni el nombre de comodins exigits ni la missió.
+  const moves = Math.max(params.moves, movesFor(step) + (impuls?.extraMoves ?? 0));
   // L'objectiu del Remigi del nivell: es compta sobre el tauler d'inici (els comodins, els gerros i les rajoles que hi ha).
   const objective = levelObjective({
     level,
@@ -257,11 +262,13 @@ export function newGame(progress: Progress, level = progress.level, festaToo = t
     elements: layout.elements,
     grid,
     cells,
-    moves: params.moves,
-    share: objectiveShare(progress.step, fails, level, layout.numbers, layout.family),
+    moves: movesFor(step),
+    share: objectiveShare(step, fails, level, layout.numbers, layout.family),
   });
+  if (impuls?.jokers) giftJokers(grid, rng, layout.mask, impuls.jokers);
   return {
     phase: 'ready',
+    difficultyStep: step,
     ...(impuls ? { impuls } : {}),
     chainCharge: 0,
     level,
@@ -271,16 +278,16 @@ export function newGame(progress: Progress, level = progress.level, festaToo = t
     cells,
     rng,
     score: 0,
-    movesLeft: params.moves,
-    moves: params.moves,
+    movesLeft: moves,
+    moves,
     // Amb objectiu, els punts només donen ★★ i ★★★: el llindar és més baix.
-    target: objective ? Math.round((params.target * OBJECTIVE_POINTS) / 10) * 10 : params.target,
+    target: saved?.target ?? (objective ? Math.round((params.target * OBJECTIVE_POINTS) / 10) * 10 : params.target),
     ...(objective ? { objective } : {}),
     objectiveDone: 0,
     // El faristol, amb un atzar propi a partir de la llavor (el tauler és el mateix amb faristol o sense).
     ...(hasRack(level) ? { rack: dealRack(seed, layout.numbers) } : {}),
     rackPick: null,
-    help: params.help,
+    help: params.help + (impuls?.extraMoves === 3 ? 0.1 : 0),
     hintsLeft: params.hints,
     levelHints: params.hints,
     rhythm: params.rhythm,
@@ -437,6 +444,7 @@ export function clearTimeline(step: ClearStep, mask: Mask) {
 export function spawnOf(c: State) {
   return {
     help: c.help,
+    keepCascade: cascadeShare(c.layout.numbers),
     mask: c.layout.mask,
     numbers: c.layout.numbers,
     cells: c.cells,

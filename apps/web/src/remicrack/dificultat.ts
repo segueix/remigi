@@ -6,7 +6,7 @@
  *   jugador automàtic que cal fer (l'objectiu) i, al final, els moviments.
  * - L'objectiu és una fracció (del 50 % al 90 %) del que fa de mitjana un
  *   jugador automàtic senzill amb aquella ajuda (`BOT_MEAN`): és assolible
- *   jugant bé, sense haver de ser perfecte, i no baixa mai en pujar de grau.
+ *   jugant bé, sense haver de ser perfecte, i s’ajusta als moviments de base disponibles.
  *
  * - Cada família de formes (`nivells.ts`) multiplica l'objectiu per un factor
  *   (`FAMILY_FACTOR`): les formes que donen menys punts el tenen més baix. I
@@ -187,13 +187,15 @@ export function levelParams(
   const help = helpFor(step);
   const moves = movesFor(step) + (fails >= 2 ? EXTRA_MOVES : 0);
   const rhythm = level ? rhythmOf(level, numbers) : 'normal';
+  // Les cadenes addicionals dels Supercrack ja recuperen part dels punts.
+  const moveShare = 1 - (1 - movesFor(step) / BASE_MOVES) * (numbers > 3 ? 0.5 : 1);
   const factor =
     (family ? (FAMILY_FACTOR[family] ?? NEW_FAMILY_FACTOR) : 1) *
     RHYTHM_FACTOR[rhythm] *
     elementsFactor(elements) *
     numbersFactor(numbers, family) *
     (fails >= 3 ? 0.8 : 1);
-  return { target: round10(baseTarget(step) * factor), moves, help, hints: hintsFor(step), rhythm };
+  return { target: round10(baseTarget(step) * factor * moveShare), moves, help, hints: hintsFor(step), rhythm };
 }
 
 /** El progrés del jugador a RemiCrack (es desa a l'aparell). */

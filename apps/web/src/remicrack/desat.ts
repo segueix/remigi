@@ -14,6 +14,23 @@ import { IMPULS_KEY } from './impuls';
 
 export const PROGRESS_KEY = 'remigi:remicrack';
 export const GAME_KEY = 'remigi:remicrack:partida';
+const REPLAY_KEY = 'remigi:remicrack:repeticions';
+type Replay = { target: number; step: number };
+
+function replayBook(): Record<number, Replay> {
+  const raw = readJson(REPLAY_KEY);
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<number, Replay> : {};
+}
+
+export function replayOf(level: number): Replay | undefined {
+  const r = replayBook()[level];
+  return r && Number.isSafeInteger(r.target) && r.target > 0 && Number.isFinite(r.step) && r.step >= 0 ? r : undefined;
+}
+
+export function rememberWin(level: number, target: number, step: number): void {
+  if (!replayOf(level)) writeJson(REPLAY_KEY, { ...replayBook(), [level]: { target, step } });
+}
+
 export const STARS_KEY = 'remigi:remicrack:estrelles';
 /** Quan es va començar a jugar i quants nivells hi havia oberts (n'entren 5 de nous cada dia). */
 export const DAYS_KEY = 'remigi:remicrack:dies';
@@ -601,7 +618,7 @@ export function recordRandomWin(now: Date): RandomDay & { prize: HelpId | null }
 
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY, IMPULS_KEY, RANDOM_KEY]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, REPLAY_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY, IMPULS_KEY, RANDOM_KEY]) localStorage.removeItem(key);
   } catch {
     // Res.
   }
@@ -641,6 +658,7 @@ export function readCrackSave(now: Date): CrackSave {
 
 /** Desa a l'aparell el progrés ajuntat amb el del compte (sense marcar-lo com a canvi nou). */
 export function writeCrackSave(save: CrackSave): void {
+  if (save.reset > readCloudMeta().reset) writeJson(REPLAY_KEY, {});
   writeJson(PROGRESS_KEY, save.progress);
   writeJson(HELPS_KEY, save.helps);
   writeJson(STARS_KEY, save.stars);
