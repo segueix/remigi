@@ -595,7 +595,9 @@ const COVER_EVERY = 5;
 /** La capa que tapa una part del tauler en aquest nivell: la primera del clima del mes (`neu`), la segona (`glac`) o res. */
 export function levelCover(level: number): 'neu' | 'glac' | null {
   if (level >= SNOW_FROM && (level - SNOW_FROM) % COVER_EVERY === 0) return 'neu';
-  if (level >= ICE_FROM && (level - ICE_FROM) % COVER_EVERY === 0) return 'glac';
+  // Des del primer Supercrack, traslladem el glaç al nivell següent.
+  const iceSlot = level >= 15 ? level - 1 : level;
+  if (iceSlot >= ICE_FROM && (iceSlot - ICE_FROM) % COVER_EVERY === 0) return 'glac';
   return null;
 }
 

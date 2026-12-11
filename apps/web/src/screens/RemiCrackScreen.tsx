@@ -69,6 +69,7 @@ import {
   readSeen,
   readStars,
   recordStars,
+  rememberWin,
   resetAll,
   countRackGame,
   readRackGames,
@@ -341,7 +342,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       forma: c.layout.family ?? 'antiga',
       nom: c.layout.name,
       elements: [...c.layout.elements],
-      grau: p.step,
+      grau: c.difficultyStep ?? p.step,
       fallades: c.level < p.level ? 0 : p.fails,
       ritme: c.rhythm,
       parametres: { objectiu: c.target, moviments: c.moves, ajuda: c.help, pistes: c.levelHints },
@@ -413,6 +414,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     if (won) {
       const earned = starsOf(c);
       const prize = levelPrize(c.level, earned, readStars()[c.level] ?? 0, readHelps());
+      rememberWin(c.level, c.target, c.difficultyStep ?? readProgress().step);
       setLevelStars(recordStars(c.level, earned));
       if (prize.length) setHelps(gainHelps(prize));
       setWon(prize);
@@ -1242,6 +1244,13 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const progressPct = Math.min(100, (s.score / Math.max(1, maxScore)) * 100);
   const stars = starsOf(s);
   const pointsStars = starsFor(s.score, s.target);
+  const milestones = STAR_FACTORS.map((factor, i) => {
+    const goal = i === 0 && s.objective;
+    const label = goal ? `${Math.min(s.objectiveDone, goal.amount)}/${goal.amount}` : fmt(starThresholds(s.target)[i]!);
+    const left = goal ? '28%' : `${(factor / STAR_FACTORS[2]) * 100}%`;
+    const title = `${'★'.repeat(i + 1)} ${goal ? objectiveText(goal) + ' · ' : ''}${label}`;
+    return { label, left, title, earned: stars > i };
+  });
   const title = `${s.free ? RANDOM_BOARD : `Nivell ${s.level}`} · ${s.layout.name}`;
   const ended = s.phase === 'won' || s.phase === 'lost';
   /* El nivell que ve després d'una victòria (el que toca jugar ara) i la seva forma. */
@@ -1420,7 +1429,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 {s.objective ? (
                   // Amb objectiu del Remigi, els punts només porten a ★★ i ★★★.
                   pointsStars >= 3 ? (
-                    <>★★★ pels punts</>
+                    <>{stars === 3 ? '★★★' : 'Falta completar la missió'}</>
                   ) : (
                     <>
                       {pointsStars >= 2 ? '★★★' : '★★'} a <b>{fmt(starThresholds(s.target)[pointsStars >= 2 ? 2 : 1]!)}</b>
@@ -1445,33 +1454,17 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
               aria-valuenow={Math.min(s.score, maxScore)}
             >
               <span className="rc-barra-ple" style={{ width: `${progressPct}%` }} />
-              {STAR_FACTORS.map((f, i) => {
-                const value = starThresholds(s.target)[i]!;
-                // Amb objectiu, la primera estrella és l'objectiu, no un llindar de punts.
-                if (s.objective && i === 0) return null;
-                return (
-                  <span
-                    key={f}
-                    className={s.score >= value ? 'rc-fita assolit' : 'rc-fita'}
-                    style={{ left: `${(f / STAR_FACTORS[2]) * 100}%` }}
-                    title={`${'★'.repeat(i + 1)} ${fmt(value)}`}
-                  >
-                    ★
-                  </span>
-                );
-              })}
+              {milestones.map(({ left, title, earned }, i) => (
+                <span key={i} className={earned ? 'rc-fita assolit' : 'rc-fita'} style={{ left }} title={title}>★</span>
+              ))}
             </div>
             <span className="rc-llindars">
-              {STAR_FACTORS.map((f, i) => {
-                const value = starThresholds(s.target)[i]!;
-                if (s.objective && i === 0) return null;
-                return (
-                  <span key={f} className={s.score >= value ? 'assolit' : undefined} style={{ left: `${(f / STAR_FACTORS[2]) * 100}%` }}>
-                    <span className="rc-amagat">{'★'.repeat(i + 1)} </span>
-                    {fmt(value)}
-                  </span>
-                );
-              })}
+              {milestones.map(({ left, label, title, earned }, i) => (
+                <span key={i} className={earned ? 'assolit' : undefined} style={{ left }}>
+                  <span className="rc-amagat">{title}</span>
+                  <span aria-hidden="true">{label}</span>
+                </span>
+              ))}
             </span>
           </div>
         </div>

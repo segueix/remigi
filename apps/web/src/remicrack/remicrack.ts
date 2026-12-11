@@ -402,7 +402,7 @@ export function countMelds(matches: readonly Match[]): { trio: number; escala: n
  * jugar cada partida. Canvia-la quan canviïn els punts, els multiplicadors,
  * les estrelles o com entren les peces.
  */
-export const RULES_VERSION = '2026-12-13';
+export const RULES_VERSION = '2026-12-13.1';
 
 export const POINTS = {
   /** Cada peça que desapareix. */
@@ -1088,6 +1088,8 @@ export interface Spawn {
   help: number;
   /** Probabilitat que surti un dau (per defecte, `DIE_CHANCE`; més alta després d'una cadena). */
   dieChance?: number;
+  /** Fracció de combinacions espontànies que es conserven abans del segon sorteig. */
+  keepCascade?: number;
   /** Les fitxes van de l'1 a aquest número (per defecte, 6). Els daus tenen tantes cares com números. */
   numbers?: number;
   /** Les caselles actives (per defecte, totes). */
@@ -1191,6 +1193,10 @@ export function spawnPiece(grid: Grid, pos: Pos, rng: Rng, spawn: Spawn, out?: {
  */
 export const CALM_TRIES = 1;
 
+// Només als nivells jugables. El calibratge base continua mesurant sense
+// aquest ajut perquè no el compensi automàticament apujant els llindars.
+export const cascadeShare = (numbers: number) => numbers >= 6 ? 0.5 : numbers === 5 ? 0.35 : numbers === 4 ? 0.2 : 0;
+
 /** La peça `piece`, posada a `pos`, faria un trio o una escala (en fila o en columna)? */
 function makesLineAt(grid: Grid, pos: Pos, piece: Piece): boolean {
   const old = grid[pos.row]![pos.col];
@@ -1225,8 +1231,10 @@ export function refill(grid: Grid, rng: Rng, spawn: Spawn): Pos[] {
       let piece = spawnPiece(grid, pos, rng, spawn, drawn);
       // Les fitxes noves, si poden, no fan combinació en entrar: amb l'1–3, les cascades de peces noves
       // no s'acabaven i la sort pesava més que la jugada triada. Les de l'ajuda es queden com són.
-      for (let t = 0; t < CALM_TRIES && !drawn.helped && isPlainPiece(piece) && makesLineAt(grid, pos, piece); t++)
+      for (let t = 0; t < CALM_TRIES && !drawn.helped && isPlainPiece(piece) && makesLineAt(grid, pos, piece); t++) {
+        if (spawn.keepCascade && nextRandom(rng) < spawn.keepCascade) break;
         piece = spawnPiece(grid, pos, rng, { ...spawn, extras: undefined, dieChance: 0 });
+      }
       grid[row]![col] = piece;
       added.push(pos);
     }

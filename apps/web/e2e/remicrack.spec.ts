@@ -393,11 +393,13 @@ test('objectius del Remigi: el nivell 3 demana trios, ★ és complir-lo i la pa
   await expect(entrada.locator('.rcn-repte .rc-mostra')).toHaveCount(3);
   await expect(entrada.locator('.rcn-llindars li').first()).toContainText('objectiu');
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
-  // Al joc: la franja de l'objectiu amb el compte, i la barra només porta les estrelles dels punts.
+  // Al joc: la franja de l'objectiu amb el compte, i la primera estrella mostra el progrés de la missió.
   const repte = page.locator('.rc-repte');
   await expect(repte).toContainText(/Fes \d+ trios/);
   await expect(repte.locator('.rc-repte-compte')).toHaveText(/^0\/\d+$/);
-  await expect(page.locator('.rc-fita')).toHaveCount(2);
+  await expect(page.locator('.rc-fita')).toHaveCount(3);
+  await expect(page.locator('.rc-fita').first()).not.toHaveClass(/assolit/);
+  await expect(page.locator('.rc-llindars > span').first()).toContainText(/0\/\d+/);
   await expect(page.locator('.rc-objectiu')).toContainText(/★★ a [\d.]+/);
   // Es juga la pista: el compte de la franja és el que es desa.
   await page.getByRole('button', { name: /^Pista \(/ }).click();

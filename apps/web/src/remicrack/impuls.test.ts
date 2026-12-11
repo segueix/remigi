@@ -18,11 +18,11 @@ describe('impuls d’un nou intent', () => {
     const again = noteAttempt(first.book, 9, 1, 700, 1000, 2);
     expect(again['9']!.gifted).toBe(true);
     expect(claimChainGift(again, 9).given).toBe(false);
-    expect(impulsFor(again['9'])).toEqual({ chains: 0, jokers: 2 });
+    expect(impulsFor(again['9'])).toEqual({ chains: 0, jokers: 2, extraMoves: 1 });
   });
 
   it('2n intent i després: comodins de regal, més com més lluny i com més intents, fins a 3', () => {
-    expect(impulsFor({ tries: 2, best: 0.95, at: 0 })).toEqual({ chains: 0, jokers: 1 });
+    expect(impulsFor({ tries: 2, best: 0.95, at: 0 })).toEqual({ chains: 0, jokers: 1, extraMoves: 1 });
     expect(impulsFor({ tries: 2, best: 0.8, at: 0 })!.jokers).toBe(2);
     expect(impulsFor({ tries: 2, best: 0.5, at: 0 })!.jokers).toBe(3);
     expect(impulsFor({ tries: 3, best: 0.95, at: 0 })!.jokers).toBe(2);
@@ -58,7 +58,7 @@ describe('impuls d’un nou intent', () => {
     expect(takeChainGift(4)).toBe(false);
     expect(readImpuls(4)).toBeNull();
     recordAttempt(4, 2, 1200, 1600);
-    expect(readImpuls(4)).toEqual({ chains: 0, jokers: 3 });
+    expect(readImpuls(4)).toEqual({ chains: 0, jokers: 3, extraMoves: 1 });
     recordAttempt(4, 3, 1700, 1600);
     expect(readImpuls(4)).toBeNull();
     expect(data.has(IMPULS_KEY)).toBe(true);

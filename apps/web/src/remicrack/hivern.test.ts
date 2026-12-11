@@ -39,6 +39,10 @@ describe('neu i glaç', () => {
     expect(levelCover(7)).toBe('neu');
     expect(levelCover(10)).toBe('glac');
     expect(levelCover(8)).toBeNull();
+    for (let level = 15; level <= 300; level += 5) {
+      expect(levelCover(level)).toBeNull();
+      expect(levelCover(level + 1)).toBe('glac');
+    }
     expect(withCover(['bloc'], 7)).toEqual(['bloc', 'neu']);
   });
 
@@ -73,7 +77,7 @@ describe('neu i glaç', () => {
   });
 
   it('es col·loquen en una placa a la meitat de baix, tapant fitxes', () => {
-    for (const level of [2, 5, 7, 10, 12, 15]) {
+    for (const level of [2, 5, 7, 10, 12, 16]) {
       const base = levelLayout(level);
       const { grid, layout } = createLevelBoard({ ...base, elements: withCover(base.elements, level) }, createRng(level * 7));
       const cover = levelCover(level)!;

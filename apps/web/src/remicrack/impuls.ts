@@ -39,6 +39,7 @@ export interface Impuls {
   chains: number;
   /** Fitxes normals del tauler d'inici que passen a ser comodins. */
   jokers: number;
+  extraMoves?: number;
 }
 
 function read(): ImpulsBook {
@@ -107,7 +108,7 @@ export function impulsFor(entry: ImpulsEntry | undefined, assisted = false): Imp
   // Comodins: 1 si s'hi ha quedat a prop, 2 a mitja distància i 3 si queda lluny; un més per cada intent de més.
   const base = gap < 0.1 ? 1 : gap < 0.25 ? 2 : 3;
   const jokers = Math.min(assisted ? 2 : MAX_GIFT_JOKERS, base + (entry.tries - 2));
-  return { chains: 0, jokers };
+  return { chains: 0, jokers, extraMoves: Math.min(3, entry.tries - 1) };
 }
 
 /** Marca que s'ha donat la «Cadenes potenciades» del 1r intent nou; torna si tocava (només un cop per nivell). */
@@ -137,5 +138,7 @@ export function impulsText(impuls: Impuls): string {
   const parts: string[] = [];
   if (impuls.chains) parts.push('Cadenes potenciades de regal');
   if (impuls.jokers) parts.push(impuls.jokers === 1 ? '1 comodí de regal' : `${impuls.jokers} comodins de regal`);
+  if (impuls.extraMoves) parts.push(impuls.extraMoves === 1 ? '+1 moviment' : '+' + impuls.extraMoves + ' moviments');
+  if (impuls.extraMoves === 3) parts.push('Més opcions de cadena');
   return parts.join(' · ');
 }
