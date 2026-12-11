@@ -1,7 +1,7 @@
 /**
  * El camí dels nivells de RemiCrack: un mapa vist des de dalt, infinit, que
  * puja nivell a nivell. Tot és pur i reproduïble (el mateix nivell fa sempre
- * el mateix tros de mapa) i es dibuixa en SVG, per trams de 10 nivells (un
+ * el mateix tros de mapa) i es dibuixa en SVG, per trams de 15 nivells (un
  * capítol).
  *
  * - **Capítols**: un cada 15 nivells, amb el seu títol (`capitols.ts`): el
@@ -18,7 +18,7 @@
  * - **Nadal**: tot el desembre, el mapa és nevat i hi surten avets guarnits,
  *   regals, bastons de caramel i ninots de neu, sense deixar de canviar de
  *   terra.
- * - **La trena**: el camí és una trena de dos fils de colors que canvien a
+ * - **El camí de fitxes**: el camí té fitxes amb el cantell dels colors de
  *   cada capítol. Els trams que encara no s'han jugat, apagats.
  * - **La llum**: segons l'hora del rellotge del jugador (`lightAt`). De nit
  *   s'encenen fanals, finestres, fogueres i llums de Nadal.
@@ -39,7 +39,7 @@ export const WORLD_W = 1000;
 export const MID = WORLD_W / 2;
 /** Sota el nivell 1 hi ha la sortida. */
 export const START_PAD = SPACING * 2.9;
-/** On neix la trena: la línia de sortida, a la base de l'arc de triomf. */
+/** On neix el camí de fitxes: la línia de sortida, a la base de l'arc de triomf. */
 export const START_Y = SPACING * 0.6;
 
 type Rand = () => number;
@@ -69,7 +69,7 @@ const light = (c: string, t: number) => mix(c, '#ffffff', t);
 
 /** La posició d'un nivell al món (el 0 és la sortida). */
 export function nodePos(level: number): { x: number; y: number } {
-  // La sortida: la trena neix a la línia de sortida, a dins de l'arc de triomf.
+  // La sortida: el camí de fitxes neix a la línia de sortida, a dins de l'arc de triomf.
   if (level <= 0) return { x: MID, y: START_Y };
   const jitter = (rand(level * 7919 + 3)() - 0.5) * 22;
   return { x: r1(MID + 118 * Math.sin(level * 0.95 + 0.3) + jitter), y: -level * SPACING };
@@ -150,7 +150,7 @@ interface LandArt {
   bases: [string, string, string];
   patches: [string, string];
   /** El terra (sense objectes). */
-  ground(R: Rand, box: Box, base: string, variant: number): string;
+  ground(R: Rand, box: Box, base: string, variant: number, ownRiver?: boolean): string;
   props: Prop[];
   /** Sota cada nivell (les illes de l'arxipèlag). */
   under?(x: number, y: number, R: Rand, level: number): string;
@@ -166,7 +166,7 @@ interface Box {
 const patches = (R: Rand, box: Box, colors: readonly string[], n: number, size = 40) => {
   let o = '';
   for (let i = 0; i < n; i++)
-    o += `<ellipse cx="${r1(R() * WORLD_W)}" cy="${r1(box.top + R() * (box.bottom - box.top))}" rx="${r1(size * 0.5 + R() * size)}" ry="${r1(size * 0.25 + R() * size * 0.5)}" fill="${colors[Math.floor(R() * colors.length)]}" opacity=".7"/>`;
+    o += `<ellipse cx="${r1(R() * WORLD_W)}" cy="${r1(box.top + R() * (box.bottom - box.top))}" rx="${r1(size * 0.5 + R() * size)}" ry="${r1(size * 0.25 + R() * size * 0.5)}" fill="${colors[Math.floor(R() * colors.length)]}" opacity=".32"/>`;
   return o;
 };
 const fill = (box: Box, c: string) => `<rect x="0" y="${r1(box.top)}" width="${WORLD_W}" height="${r1(box.bottom - box.top)}" fill="${c}"/>`;
@@ -177,12 +177,12 @@ const ART: Record<LandId, LandArt> = {
   prat: {
     bases: ['#7cc95a', '#86c95a', '#9cc46a'],
     patches: ['#6bbb4c', '#8fd66a'],
-    ground(R, box, base) {
+    ground(R, box, base, _variant, ownRiver) {
       let o = fill(box, base) + patches(R, box, this.patches, Math.round(45 * area(box)));
       // La riera, de banda a banda.
       const y = box.top + (0.3 + R() * 0.4) * (box.bottom - box.top);
       const d = `M-20 ${r1(y)} C250 ${r1(y - 60)} 400 ${r1(y + 60)} 600 ${r1(y)} S850 ${r1(y - 40)} 1020 ${r1(y + 10)}`;
-      o += `<path d="${d}" stroke="#4aa3d8" stroke-width="34" fill="none"/><path d="${d}" stroke="#7cc8f0" stroke-width="20" fill="none"/><path d="${d}" stroke="#fff" stroke-width="2" fill="none" opacity=".55" stroke-dasharray="10 16"/>`;
+      if (!ownRiver) o += `<path d="${d}" stroke="#4aa3d8" stroke-width="34" fill="none"/><path d="${d}" stroke="#7cc8f0" stroke-width="20" fill="none"/><path d="${d}" stroke="#fff" stroke-width="2" fill="none" opacity=".55" stroke-dasharray="10 16"/>`;
       for (let i = 0; i < 160 * area(box); i++) o += `<path d="M${r1(R() * WORLD_W)} ${r1(box.top + R() * (box.bottom - box.top))} l2 -5 l2 5" stroke="#4f9a3a" stroke-width="1.2" fill="none"/>`;
       return o;
     },
@@ -262,7 +262,7 @@ const ART: Record<LandId, LandArt> = {
       for (let i = 0; i < 22 * area(box); i++) {
         const x = R() * WORLD_W;
         const y = box.top + R() * (box.bottom - box.top);
-        o += `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(30 + R() * 40)}" height="${r1(24 + R() * 30)}" fill="${['#8fb85c', '#a9cf78', '#b58a5a'][Math.floor(R() * 3)]}" transform="rotate(${r1(R() * 20 - 10)} ${r1(x)} ${r1(y)})" opacity=".8"/>`;
+        o += `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(30 + R() * 40)}" height="${r1(24 + R() * 30)}" fill="${['#8fb85c', '#a9cf78', '#b58a5a'][Math.floor(R() * 3)]}" transform="rotate(${r1(R() * 20 - 10)} ${r1(x)} ${r1(y)})" opacity=".48"/>`;
       }
       return o;
     },
@@ -378,7 +378,7 @@ const ART: Record<LandId, LandArt> = {
       for (let i = 0; i < 40 * area(box); i++) {
         const x = R() * WORLD_W;
         const yy = box.top + R() * (box.bottom - box.top);
-        o += `<path d="M${r1(x)} ${r1(yy)} l${r1(6 + R() * 8)} ${r1(R() * 8 - 4)} l${r1(5 + R() * 6)} ${r1(R() * 8 - 4)}" stroke="${R() < 0.2 ? '#e8590c' : '#221a17'}" stroke-width="1.4" fill="none" opacity=".8"/>`;
+        o += `<path d="M${r1(x)} ${r1(yy)} l${r1(6 + R() * 8)} ${r1(R() * 8 - 4)} l${r1(5 + R() * 6)} ${r1(R() * 8 - 4)}" stroke="${R() < 0.2 ? '#e8590c' : '#221a17'}" stroke-width="1.4" fill="none" opacity=".48"/>`;
       }
       return o;
     },
@@ -463,7 +463,7 @@ const KITS: Record<KitId, Prop[]> = {
   ],
   comodins: [
     (x, y) => D.jokerStone(x, y),
-    (x, y, R) => D.lilyPad(x, y, R) + D.lilyPad(x + 16, y + 9, R),
+    (x, y, R) => E.reeds(x, y, R) + D.rock(x + 13, y + 9, 0.8),
     (x, y, R) => D.tile(x, y, R() * 40 - 20, '#7c3aed', '✦'),
   ],
   escales: [
@@ -550,7 +550,7 @@ const XMAS_PROPS: Prop[] = [
   (x, y, R) => D.xmasLights(x, y, R),
 ];
 
-/* ---------- La trena ---------- */
+/* ---------- El camí de fitxes ---------- */
 
 const ROPE_PAIRS: readonly [string, string][] = [
   ['#e63946', '#ffd23f'],
@@ -574,54 +574,38 @@ export function ropeColors(chapter: number, christmas: boolean): [string, string
   return list[(chapter - 1) % list.length]!;
 }
 
-/**
- * La trena entre dos nivells: dues cordes que s'entrellacen (una per sobre i
- * l'altra per sota, alternant). La fase depèn del nivell i no del tros de
- * mapa: es pot dibuixar per trams i encaixa.
- */
-function braid(from: number, to: number, current: number, christmas: boolean): string {
-  const line = centerline(from, to);
-  const width = 6;
-  const twists = 3.2;
-  const under: [string, string][] = [];
-  const over: [string, string][] = [];
-  const colorAt = (at: number): [string, string] => {
-    const l = Math.floor(at);
-    const ch = chapterOf(l + 1);
-    let pair = ropeColors(ch, christmas);
-    // Entre el darrer nivell d'un capítol i el primer del següent, els colors es fonen.
-    if ((l % CHAPTER_LENGTH) === 0 && l > 0) {
-      const prev = ropeColors(chapterOf(l), christmas);
-      const t = at - l;
-      pair = [mix(prev[0], pair[0], t), mix(prev[1], pair[1], t)];
+/** Les fitxes intermèdies tenen punts, els nivells jugables tenen números.
+ * Cada interval es dibuixa complet als dos costats d'un tall de capítol. */
+function dominoPath(from: number, to: number, current: number, christmas: boolean): string {
+  const line = centerline(from, to, 12);
+  const d = line.map((p, i) => `${i ? 'L' : 'M'}${r1(p.x)} ${r1(p.y)}`).join('');
+  let out = `<path d="${d}" fill="none" stroke="#382441" opacity=".22" stroke-width="23" transform="translate(2 4)"/>`;
+  for (let l = from; l < to; l++) {
+    const done = l < current;
+    const pair = ropeColors(chapterOf(l + 1), christmas);
+    const start = (l - from) * 12;
+    const a = line[start]!;
+    const b = line[start + 12]!;
+    const count = Math.hypot(b.x - a.x, b.y - a.y) > 123 ? 4 : 3;
+    for (let i = 0; i < count; i++) {
+      const j = start + i * (12 / count);
+      const u = line[j]!;
+      const v = line[j + 12 / count]!;
+      const x = r1((u.x + v.x) / 2);
+      const y = r1((u.y + v.y) / 2);
+      const angle = r1(Math.atan2(v.x - u.x, u.y - v.y) * 180 / Math.PI);
+      const h = Math.round(Math.hypot(v.x - u.x, v.y - u.y)) - 4;
+      const ink = done ? TILE_COLORS[(l + i) % 4]! : '#84889d';
+      const edge = done ? dark(pair[i % 2]!, 0.3) : '#9296a7';
+      const rect = `x="-10" y="${-h / 2}" width="20" height="${h}" rx="4"`;
+      out += `<g data-pas="${l}" transform="translate(${x} ${y})"><g transform="translate(1 3) rotate(${angle})"><rect ${rect} fill="${edge}" stroke="#44384d" stroke-width="1.5"/></g>
+        <g transform="rotate(${angle})"><rect ${rect} fill="${done ? '#fff2cc' : '#e1e4ee'}" stroke="${done ? '#674433' : '#747689'}" stroke-width="1.4"/>
+        <path d="M-7 ${3 - h / 2}h14" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        <path d="M-7 0H7" stroke="${edge}" stroke-width="1.2"/>
+        <g fill="${ink}"><circle cy="-6" r="2.45"/><circle cx="-4" cy="5" r="2"/><circle cx="4" cy="9" r="2"/></g></g></g>`;
     }
-    // Encara no jugat: apagat.
-    if (at >= current) pair = [mix(pair[0], '#a7a9b4', 0.7), mix(pair[1], '#c9cad2', 0.7)];
-    return pair;
-  };
-  for (let i = 1; i < line.length; i++) {
-    const a = line[i - 1]!;
-    const b = line[i]!;
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const L = Math.hypot(dx, dy) || 1;
-    const nx = -dy / L;
-    const ny = dx / L;
-    const ph = (p: { at: number }) => p.at * twists * Math.PI * 2;
-    const off = (p: { at: number }, sign: number) => sign * width * Math.sin(ph(p));
-    const seg = (sign: number) =>
-      `M${r1(a.x + nx * off(a, sign))} ${r1(a.y + ny * off(a, sign))}L${r1(b.x + nx * off(b, sign))} ${r1(b.y + ny * off(b, sign))}`;
-    const [c1, c2] = colorAt(b.at);
-    const aOver = Math.cos(ph(b)) > 0;
-    (aOver ? over : under).push([seg(1), c1]);
-    (aOver ? under : over).push([seg(-1), c2]);
   }
-  const draw = (list: [string, string][]) =>
-    list.map(([d, c]) => `<path d="${d}" stroke="${dark(c, 0.45)}" stroke-width="8"/>`).join('') +
-    list.map(([d, c]) => `<path d="${d}" stroke="${c}" stroke-width="5.4"/>`).join('') +
-    list.map(([d]) => `<path d="${d}" stroke="rgba(255,255,255,.35)" stroke-width="1.4"/>`).join('');
-  const shadow = line.map((p, i) => `${i ? 'L' : 'M'}${r1(p.x)} ${r1(p.y)}`).join('');
-  return `<path d="${shadow}" stroke="rgba(0,0,0,.2)" stroke-width="24" fill="none" transform="translate(0 3)"/><g fill="none" stroke-linecap="round">${draw(under)}${draw(over)}</g>`;
+  return out;
 }
 
 /* ---------- Un tros de mapa (un capítol) ---------- */
@@ -711,7 +695,7 @@ const moveBox = (b: Caixa, dx: number, dy: number): Caixa => ({ x0: b.x0 + dx, y
 
 const cache = new Map<string, ChapterMap>();
 
-/** El tros de mapa d'un capítol: terra, objectes i llums (sense la trena, que depèn del progrés). */
+/** El tros de mapa d'un capítol: terra, objectes i llums (sense el camí de fitxes, que depèn del progrés). */
 export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   const key = `${chapter}:${christmas ? 'n' : ''}${isLight() ? ':l' : ''}`;
   const known = cache.get(key);
@@ -725,7 +709,8 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   const R = rand(chapter * 2654435761 + (christmas ? 17 : 0));
   const art = ART[land.ground];
   const box = { top, bottom };
-  let o = art.ground(R, box, art.bases[variant]!, variant);
+  // El capítol dels comodins dibuixa la seva pròpia riera.
+  let o = art.ground(R, box, art.bases[variant]!, variant, chapter === 2);
 
   // El canvi de terra és progressiu: a baix del primer capítol, encara la terra d'abans, amb una vora ondulada.
   const before = chapter > 1 ? landOf(chapter - 1).ground : null;
@@ -785,7 +770,7 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
         maybe,
       })
     : null;
-  if (scene) o += scene.ground;
+
 
   // Nadal: neu per tot (l'aigua es glaça a trossos).
   if (christmas) {
@@ -796,10 +781,20 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
         o += `<path d="M${r1(x - 14)} ${r1(y)} l6 -9 l14 -2 l9 7 l-4 9 l-17 2z" fill="#f4fbff" stroke="#bfe3f5" stroke-width="1.5"/>`;
       }
     } else {
-      o += `<rect x="0" y="${r1(top)}" width="${WORLD_W}" height="${r1(bottom - top)}" fill="#f4f8ff" opacity=".45"/>`;
+      o += `<rect x="0" y="${r1(top)}" width="${WORLD_W}" height="${r1(bottom - top)}" fill="#f4f8ff" opacity=".67"/>`;
       o += patches(R, box, ['#ffffff', '#eef4fb'], Math.round(60 * area(box)), 50);
     }
   }
+
+  // Un gra fi, independent de l'atzar del decorat i de la posició dels nivells.
+  if (!isLight()) {
+    const id = 'gra-' + chapter;
+    o += `<defs><pattern id="${id}" width="67" height="53" patternUnits="userSpaceOnUse">
+      <path d="M3 8l6 -2m23 24l4 1m19 15l6 -2M46 9l2 -1" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".29"/>
+      <path d="M14 37l4 1M51 18l3 -1M28 12h1" stroke="#362443" stroke-width="2" stroke-linecap="round" opacity=".12"/>
+      </pattern></defs><rect y="${top}" width="1000" height="${bottom - top}" fill="url(#${id})"/>`;
+  }
+  if (scene) o += scene.ground;
 
   // Sota els nivells (illes) i sota el camí (empedrat).
   if (art.pave) {
@@ -830,7 +825,9 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   // Les peces, en bosses (cap no es repeteix fins que han sortit totes): les de les terres del capítol i
   // les del rebost (`rebost.ts`, que creix cada mes), les de la història i les de Nadal.
   const pieces: string[] = [];
-  const landList = [...land.props.flatMap((id) => fonts(id, ART[id].props)), ...pecesDelCapitol(chapter, land.props).map((p) => ({ id: `rebost:${p.id}`, draw: p.draw }))];
+  // Els peixos i les barques de la riera només van dins dels gorgs de l’escena.
+  const soils = chapter === 2 ? land.props.filter(id => id !== 'illes') : land.props;
+  const landList = [...soils.flatMap((id) => fonts(id, ART[id].props)), ...pecesDelCapitol(chapter, soils).map((p) => ({ id: `rebost:${p.id}`, draw: p.draw }))];
   const landBag = bossa(R, landList);
   const pairBag = bossa(R, landList);
   const kitBag = land.kit ? bossa(R, fonts(`kit:${land.kit}`, KITS[land.kit])) : null;
@@ -910,10 +907,10 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   return result;
 }
 
-/** La trena d'un capítol, segons fins on s'ha arribat (`current`, el nivell que toca). */
+/** El camí de fitxes d'un capítol, segons fins on s'ha arribat (`current`, el nivell que toca). */
 export function chapterRope(chapter: number, current: number, christmas: boolean): string {
   const first = Math.max(0, (chapter - 1) * CHAPTER_LENGTH);
-  return braid(first, chapter * CHAPTER_LENGTH + 1, current, christmas);
+  return dominoPath(first, chapter * CHAPTER_LENGTH + 1, current, christmas);
 }
 
 /** El degradat dels llums (cada tros de mapa té el seu, amb un id propi). */

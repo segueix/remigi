@@ -51,7 +51,7 @@ export function levelTiles(level: number): number[] {
   return best[s.length] ?? [level];
 }
 
-/** L'arc de la sortida: l'amplada (en unitats del món) i on toca a terra (sota l'inici de la trena). */
+/** L'arc de la sortida: l'amplada (en unitats del món) i on toca a terra (sota l'inici del camí de fitxes). */
 const ARC_W = 190;
 const ARC_BASE = SPACING * 0.75;
 
@@ -117,7 +117,7 @@ const espurna = (x: number, y: number, r: number) =>
  * L'arc de la sortida, fantàstic com el bàner del RemiCrack: un sol de raigs
  * lila que gira al darrere, dues torres de fitxes de colors apilades (1, 2 i
  * 3), l'arc fet de fitxes amb el comodí a la clau, daus a dalt de les torres,
- * un portal de llum lila on neix la trena del camí, espurnes que parpellegen
+ * un portal de llum lila on neix el camí de fitxes, espurnes que parpellegen
  * i la línia de sortida a quadres. Per Nadal, una garlanda amb llums.
  */
 function ArcSortida({ christmas }: { christmas: boolean }) {
@@ -182,7 +182,7 @@ function ArcSortida({ christmas }: { christmas: boolean }) {
           <path key={i} d="M100 100L93 -12L107 -12Z" fill="#f5d0fe" opacity="0.22" transform={`rotate(${i * 22.5} 100 100)`} />
         ))}
       </g>
-      {/* El portal: la trena del camí hi neix. */}
+      {/* El portal: el camí de fitxes hi neix. */}
       <path d="M58 180v-58a42 42 0 0 1 84 0v58Z" fill="url(#rc-arc-portal)" />
       <g className="rc-arc-remoli">
         <ellipse cx="100" cy="140" rx="30" ry="34" fill="none" stroke="#fdf4ff" strokeWidth="1.4" strokeDasharray="6 9" opacity="0.7" />
@@ -310,7 +310,7 @@ interface Props {
 
 /**
  * El camí dels nivells (`remicrack/cami.ts`): un mapa infinit que puja, amb
- * un terra nou cada 30 nivells, la trena que uneix els nivells, objectes al
+ * un capítol cada 15 nivells, el camí de fitxes que uneix els nivells, objectes al
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
@@ -497,7 +497,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
           </div>
           {/* La llum de l'hora. */}
           <div className="rc-mapa-llum" style={{ background: light.tint, opacity: light.amount }} aria-hidden="true" />
-          {/* La trena i els llums (a sobre de la llum, perquè es vegin sempre). */}
+          {/* El camí de fitxes i els llums (a sobre de la llum, perquè es vegin sempre). */}
           {chapters.map((m, i) => (
             <svg
               key={`r${m.chapter}`}
@@ -534,7 +534,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
           {/* La sortida. */}
           {first === 1 && (
             <>
-              {/* L'arc de triomf: la trena neix a dins i en surt per dalt. */}
+              {/* L'arc de triomf: el camí de fitxes neix a dins i en surt per dalt. */}
               <div className="rc-mapa-arc" style={{ left: px(MID), top: py(ARC_BASE), width: ARC_W * scale, height: ARC_W * 0.95 * scale }}>
                 <ArcSortida christmas={christmas} />
               </div>

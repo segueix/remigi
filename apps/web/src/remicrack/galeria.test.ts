@@ -12,14 +12,14 @@ import { REBOST, mesDelCapitol, mesosDeLaHistoria } from './rebost';
  *
  *     GALERIA=/tmp/galeria npx vitest run src/remicrack/galeria.test.ts
  *
- * Escriu `mapes.html` (els capítols de referència, 13 i 17, al costat dels del
+ * Escriu `mapes.html` (els capítols de referència, 1, 2, 4, 6, 9, 13 i 17, al costat dels del
  * mes nou, de dia i per Nadal) i `rebost.html` (cada peça del rebost en sis
  * variants, les del mes nou primer). `GALERIA_CAPITOLS=21-30` tria uns altres
  * capítols.
  */
 const dir = process.env.GALERIA;
 /** Els capítols de referència: el llistó de qualitat dels mapes nous. */
-const REFERENCIA = [13, 17] as const;
+const REFERENCIA = [1, 2, 4, 6, 9, 13, 17] as const;
 
 const seeded = (seed: number) => {
   let s = seed;

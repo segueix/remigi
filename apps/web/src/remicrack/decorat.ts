@@ -933,6 +933,25 @@ export const D = {
 /* ---------- Les terres del segon mes (capítols 11–20): Pirineu, volcans, mar amb illetes i delta ---------- */
 
 export const E = {
+  /** Tres complements modulars per a les escenes del camí. */
+  planter(x: number, y: number, R: Rand) {
+    const color = ['#d76539', '#227673', '#9273cc'][Math.floor(R() * 3)]!;
+    return om(x + 4, y, 15, 5) + bloc(x, y, -0.1, 26, 13, 9, color, dark(color, .35), '', () => '', '#603e2d')
+      + D.flowers(x, y - 10, R);
+  },
+  mooring(x: number, y: number, R: Rand) {
+    const color = ['#ff7055', '#ffcc41', '#29b0b3'][Math.floor(R() * 3)]!;
+    let o = om(x + 4, y + 3, 21, 7);
+    for (let j = -1; j <= 1; j++) o += bloc(x, y + j * 5, 0, 40, 8, 3, '#d69352', '#7b472d');
+    for (const dx of [-17, 17]) o += cil(x + dx, y + 7, 3.8, 13, color);
+    return o;
+  },
+  pennant(x: number, y: number, R: Rand) {
+    const color = ['#e34352', '#296dc3', '#f59a28'][Math.floor(R() * 3)]!;
+    return om(x + 5, y, 10, 4) + cil(x, y, 6, 5, '#817068') + cil(x, y - 4, 1.8, 30, '#bf8843')
+      + `<path d="M${x} ${y - 34}q8 -5 19 1l-6 5 5 5q-9 -4 -18 0z" fill="${color}" stroke="${O}" stroke-width="1.8"/>`
+      + `<path d="M${x + 3} ${y - 32}q5 -2 9 -1" fill="none" stroke="#fff" stroke-width="2"/>`;
+  },
   /** Un avet nevat: el de sempre amb les puntes blanques. */
   snowPine(x: number, y: number, s: number) {
     const by = y + 8 * s;

@@ -5395,3 +5395,10 @@ ordinador) i de la finestra del tauler a l'atzar.
 **Criteris d'acceptació**: `npx tsc --noEmit -p .`, `npx vitest run`, `e2e/remicrack.spec.ts`,
 `e2e/remicrack-app.spec.ts`, `npx vite build`; captures de l'àlbum (mòbil i ordinador).
 
+
+## 2026-12-11 · Mapes de RemiCrack
+
+- [x] Camí de fitxes i escenes dels capítols 1–10.
+- [x] Guia visual a docs/mapes/README.md, referències i instruccions mensuals a CLAUDE.md i docs/REMICRACK-MES.md.
+- [x] Comprovats els tipus del mapa, la galeria i les proves de continuïtat, espai i varietat. Els renders SVG fan servir marcadors simplificats.
+- [ ] Comprovar la interfície completa al navegador.

@@ -10,6 +10,10 @@ noves peces entren **per data**: el mes nou no ha de canviar res abans del dia 1
 ni en cap partida ja començada (les partides desades es queden amb el que
 tenien).
 
+## Direcció artística dels mapes
+
+Abans de dissenyar el mes nou, obre [la guia visual i les làmines de referència](mapes/README.md). Completa la seva llista mensual. Inclou una millora gràfica compartida, una animació ambiental accessible, la revisió d’un capítol antic i una comparació abans i després. Mantén el mínim de nou peces del rebost i tres variants per peça.
+
 ## Criteris de disseny: creatiu, coherent i addictiu
 
 Cada mes ha de fer ganes de tornar-hi l'endemà. Abans d'escriure codi, pensa
@@ -463,7 +467,7 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
   PR.
 - **La galeria**: `GALERIA=/tmp/galeria npx vitest run
   src/remicrack/galeria.test.ts` (a `apps/web`) escriu `mapes.html` (els
-  capítols de referència, 13 i 17, al costat dels del mes nou, de dia i per
+  capítols de referència, 1, 2, 4, 6, 9, 13 i 17, al costat dels del mes nou, de dia i per
   Nadal) i `rebost.html` (cada peça del rebost en sis variants, les del mes
   nou primer). Fes-ne captures amb Playwright (de prop i de lluny) i compara
   els capítols nous amb els de referència.
@@ -490,7 +494,7 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
 3. Llegeix «El que diu l'usuari» i el «Registre de millores» (al final): fes
    primer les tasques pendents que hi hagi i aplica'n els aprenentatges i les
    opinions de l'usuari.
-4. Fes-ho tot seguint aquesta guia, «Un sistema orgànic» i els «Criteris de
+4. Consulta [les referències visuals](mapes/README.md) i completa la llista mensual. Fes-ho tot seguint aquesta guia, «Un sistema orgànic» i els «Criteris de
    disseny». Treballa en català (codi, comentaris, textos, commits i PR).
 5. Proves (`tsc`, `vitest`, `e2e/remicrack.spec.ts`), captures, documentació
    (`docs/REMICRACK.md`, `AGENT.md` i aquesta guia), commit i push a una
@@ -567,6 +571,10 @@ tasca al registre.
   variant B). Aplicat.
 
 ## Registre de millores
+
+### 2026-12-11 · El camí de fitxes
+
+Els primers deu capítols tenen tres escenes principals cadascun. El camí té fitxes amb punts i cantell de color. La riera enllaça els tres gorgs i els estels i l’aigua tenen moviment opcional. A la propera iteració, compara les escenes de muntanya amb el capítol 7 i revisa la transició del 10 a l’11.
 
 Cada execució hi afegeix una entrada (la més nova, a dalt) amb tres apartats:
 **Millorat** (què és millor que abans), **Après** (què ha funcionat, què no, i
