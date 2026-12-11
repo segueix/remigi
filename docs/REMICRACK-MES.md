@@ -112,6 +112,53 @@ Les regles:
   l'atzar). Es comprova a les captures, de prop (la franja del mòbil) i de
   lluny, de dia, de nit i amb Nadal.
 
+## El rebost de peces: cada mes, més varietat (obligatori)
+
+Els mapes no poden ser monòtons: no es poden fer sempre amb les mateixes
+peces. Per això hi ha **el rebost** (`remicrack/rebost.ts`, `REBOST`): un
+catàleg de peces 3D que **creix cada mes** i que fan servir tots els mapes
+dels mesos que vénen. Cada peça nova multiplica les combinacions possibles,
+de manera que la capacitat de fer mapes diferents creix molt més de pressa
+que el nombre de peces:
+
+- **Peces noves cada mes**: com a mínim `PECES_PER_MES` (9) peces noves amb
+  `des` = el mes nou, i **mai menys que el mes anterior** (si un mes en fa 12,
+  el següent n'ha de fer 12 o més). Una peça que ja existia i que només
+  s'afegeix a una altra terra va amb `reus: true` i no compta com a nova.
+- **Cada peça, almenys tres variants ben diferents** (colors, mides,
+  quantitats, càrregues, detalls), que tria `R`. Les variants multipliquen les
+  peces: 10 peces amb 4 variants són 40 dibuixos diferents.
+- **Les parelles**: `cami.ts` ajunta de tant en tant (`GROUP_P`) dues peces de
+  la terra, una de gran i una de petita al costat, sense tocar-se. Amb N peces
+  hi ha N × N parelles possibles (amb les variants, encara més): cada peça
+  nova en fa créixer el nombre per a totes les altres.
+- **On encaixen** (`terres`): una peça surt als capítols que treuen objectes
+  d'alguna d'aquestes terres. Ha de tenir sentit on surt (res de bancs
+  damunt del mar ni de crancs sense platja). Les peces noves d'un mes han
+  d'encaixar en alguna terra dels capítols d'aquell mes, i en altres terres
+  si hi lliguen.
+- **Sense repeticions**: les peces surten d'una «bossa» (`bossa` a
+  `cami.ts`): cap no es repeteix fins que han sortit totes. La decoració de
+  la història pesa menys si té poques peces (`KIT_SHARE_PER_PIECE`): un kit
+  nou n'ha de tenir 6 o més.
+- **Per data**: un capítol només fa servir les peces del seu mes de la
+  història i dels anteriors (`mesDelCapitol`): les peces noves no canvien els
+  mapes dels mesos ja jugats.
+- **Es comprova** amb `mapa-varietat.test.ts`: les peces noves de cada mes,
+  el mínim i el «mai menys» de cada mes, les tres variants, el contorn de
+  joguina i la mida; que surten als mapes del seu mes; que cap peça no passa
+  del 12 % dels objectes d'un capítol i que n'hi ha 10 o més de diferents;
+  i que les decoracions de les escenes hi caben (vegeu la secció de sota).
+  La galeria (`galeria.test.ts`, vegeu «Captures») mostra cada peça del
+  rebost en sis variants: mira-les de prop abans de fer el PR.
+
+**Les decoracions de les escenes no es perden.** Si una decoració (`c.maybe`)
+toca alguna cosa, `chapterMap` la prova de moure una mica (`NUDGES`) abans de
+deixar-la. Si tot i així no hi cap, es compta (`sceneLost`), i
+`mapa-varietat.test.ts` falla si un capítol en perd més de 2 (o més del 5 %).
+Llavors no s'abaixa el límit: es recol·loca la decoració a l'escena (com els
+rais del capítol 16 o els flamencs del 18, el desembre del 2026).
+
 ## Un sistema orgànic: cada execució, una mica millor
 
 Aquesta tasca no és una plantilla que es repeteix: és un sistema **orgànic**
@@ -128,6 +175,19 @@ millor que el mes anterior, i aquesta guia també.
   amb tres coses ben dibuixades és millor que una amb vint de genèriques. Si
   una escena d'un mes anterior es pot millorar sense canviar-ne el sentit,
   millora-la.
+- **El disseny del mapa millora a cada execució (obligatori).** Cada mes:
+  - **el paisatge**: millora el disseny d'almenys una terra o una escena (el
+    terra, el relleu, els rius, les costes, com es lliguen els capítols) i,
+    si cal, les **textures** (herba, sorra, neu, aigua, pedra, fusta): més
+    riques, amb més matís i més llum, però lleugeres;
+  - **una peça 3D**: millora una peça existent (`decorat.ts` o el rebost) o
+    fes-ne una de més elaborada que la substitueixi;
+  - **el llistó**: compara les captures dels capítols nous amb les dels
+    **capítols de referència, el 13 i el 17** (els més treballats, a
+    `galeria.test.ts`). Un capítol nou no pot quedar per sota: si queda més
+    pla, més buit o més repetitiu, es millora abans del PR;
+  - **abans i després**: captures del que s'ha millorat, i una línia al
+    registre.
 - **Que l'app sembli viva.** Coses que es mouen, que reaccionen al jugador,
   a l'hora i a la data: animacions suaus, sorpreses petites, sons, canvis de
   llum. Sempre lleugeres (mode lleuger, moviment reduït) i sense fer el joc més
@@ -162,7 +222,8 @@ millor que el mes anterior, i aquesta guia també.
 | 4 | Elements nous del mes (després, a l'aleatori) | 2 | `elements.ts` (`ELEMENTS`, `MONTHLY_ELEMENTS`), motor a `remicrack.ts` |
 | 5 | Festes del mes (fins al dia 10 del mes següent) | totes les del calendari | `remicrack/festes.ts` (`FESTES`) i `FESTA_ART` a `screens/RemiCrackPeces.tsx` |
 | 6 | Capítols de la història | 10 (un mes = 30 dies × 5 nivells = 150 nivells) | `remicrack/capitols.ts` (`STORY`) |
-| 7 | Paisatges dels capítols | una escena feta a mà per capítol, i terres i decoracions noves, en 3D de joguina | `remicrack/escenes.ts` (`SCENES`), `remicrack/cami.ts` (`ART`, `KITS`), `remicrack/decorat.ts` (peces 3D) i, si cal, `fons.ts` |
+| 7 | Paisatges dels capítols | una escena feta a mà per capítol, i terres i decoracions noves, en 3D de joguina; una millora del paisatge (i de les textures, si cal) i d'una peça 3D existent | `remicrack/escenes.ts` (`SCENES`), `remicrack/cami.ts` (`ART`, `KITS`), `remicrack/decorat.ts` (peces 3D) i, si cal, `fons.ts` |
+| 7b | Peces noves del rebost | 9 o més, i mai menys que el mes anterior, cadascuna amb 3 variants o més | `remicrack/rebost.ts` (`REBOST`, `des` = el mes nou) |
 | 8 | Melodies de piano | 10 (una per capítol nou) | `remicrack/melodies.ts` (`STORY_TUNES`) |
 | 9 | Proves, documentació, captures, PR i fusió | — | vegeu «Proves» i «Fusió» |
 
@@ -389,13 +450,22 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
   melodies (`melodies.test.ts`: ja comprova la llargada i els compassos).
   `mapa-espai.test.ts` comprova que cap element del mapa no en trepitja cap
   altre i que els llacs són irregulars, a tots els capítols de `STORY` (els
-  nous hi entren sols).
+  nous hi entren sols). `mapa-varietat.test.ts` comprova el rebost (les
+  peces noves del mes, les variants) i que els mapes no es repeteixen ni
+  perden les decoracions de les escenes. Si una d'aquestes proves falla, es
+  canvia el mapa o les peces, mai la prova.
 - `e2e/remicrack.spec.ts` (amb el servidor de Vite): `npx playwright test
   e2e/remicrack.spec.ts --trace off`. Afegeix els elements nous a `TOTS`.
 - **Captures** (amb `page.clock.install` a una data del mes nou): el camí de
   cada capítol nou (de dia i de nit), la finestra del nivell amb una festa, el
   tauler amb els elements nous i les formes noves. Mira-les abans de fer el
   PR.
+- **La galeria**: `GALERIA=/tmp/galeria npx vitest run
+  src/remicrack/galeria.test.ts` (a `apps/web`) escriu `mapes.html` (els
+  capítols de referència, 13 i 17, al costat dels del mes nou, de dia i per
+  Nadal) i `rebost.html` (cada peça del rebost en sis variants, les del mes
+  nou primer). Fes-ne captures amb Playwright (de prop i de lluny) i compara
+  els capítols nous amb els de referència.
 
 ## Documentació
 
@@ -416,8 +486,9 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
    `MONTHLY_ELEMENTS` (elements del mes), `STORY.length` (ha de passar de
    10·k a 10·(k+1)), `STORY_TUNES`, `SEASON_CALENDAR`, `WEATHER_CALENDAR` i
    `FESTES`. No dupliquis el que ja existeixi: completa el que falti.
-3. Llegeix el «Registre de millores» (al final): fes primer les tasques
-   pendents que hi hagi i aplica'n els aprenentatges.
+3. Llegeix «El que diu l'usuari» i el «Registre de millores» (al final): fes
+   primer les tasques pendents que hi hagi i aplica'n els aprenentatges i les
+   opinions de l'usuari.
 4. Fes-ho tot seguint aquesta guia, «Un sistema orgànic» i els «Criteris de
    disseny». Treballa en català (codi, comentaris, textos, commits i PR).
 5. Proves (`tsc`, `vitest`, `e2e/remicrack.spec.ts`), captures, documentació
@@ -468,12 +539,57 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
   `patins`, `lava`, `fars`, `flamencs`, `carnaval`).
 - Melodies: 20 a mà (capítols 1–20).
 
+## El que diu l'usuari
+
+Les opinions de l'usuari sobre el joc i els mapes, amb la data i com s'han
+aplicat. Són la brúixola del disseny: **cada execució les llegeix abans de
+començar** i, quan l'usuari en dona una de nova, s'hi afegeix (la més nova,
+a dalt). Si una opinió encara no s'ha pogut aplicar del tot, queda com a
+tasca al registre.
+
+- **2026-12-11** · «Que els mapes no siguin repetitius: cada mes s'han de
+  generar peces noves i la capacitat de crear peces diferents ha d'anar
+  creixent.» Aplicat: el rebost (`rebost.ts`), les bosses sense repetició, les
+  parelles i `mapa-varietat.test.ts`.
+- **2026-12-11** · «A cada iteració ha de millorar el disseny del paisatge i,
+  si és necessari, de les textures.» Aplicat: és obligatori a «Un sistema
+  orgànic» i a la llista de comprovació (fila 7).
+- **2026-12-11** · «Que mai es trepitgin uns elements amb els altres; els
+  llacs, mai rodons ni rectangulars exactes, i sempre separats.» Aplicat:
+  `silueta.ts`, `c.put`/`c.maybe` i `mapa-espai.test.ts`.
+- **2026-12-11** · Objectes 3D de joguina, més grans i repartits pel mapa, i
+  respectant els objectes de cada mes. Aplicat al desembre del 2026.
+- **2026-12-11** · Les fitxes 1, 2 i 3, en tres tons del seu color (la
+  variant B). Aplicat.
+
 ## Registre de millores
 
 Cada execució hi afegeix una entrada (la més nova, a dalt) amb tres apartats:
 **Millorat** (què és millor que abans), **Après** (què ha funcionat, què no, i
 per què) i **Pendent** (què ha de fer o provar la propera execució). Les tasques
 pendents d'una entrada es fan a l'execució següent, i allà es marquen [x].
+
+### 2026-12-11 · El rebost de peces i la varietat dels mapes
+
+- **Millorat**: el rebost (`rebost.ts`), amb 18 peces noves en 3D (pou,
+  paller, carro, rusc, molí, llenya, font, banc, rocam; iglú, esquís, cranc,
+  nansa, estrella de mar, brases, ànecs, fita, trineu) i 22 de reaprofitades
+  en altres terres; les peces surten d'una bossa sense repeticions; parelles
+  de peces; la decoració de la història pesa segons quantes peces té; les
+  decoracions de les escenes es recol·loquen si toquen alguna cosa (i les que
+  es perdien als capítols 16 i 18 s'han tornat a posar); la galeria; i
+  `mapa-varietat.test.ts`.
+- **Après**: la peça més repetida d'un capítol passava del 15 % (la illa, la
+  taula i els volcans tenien poques peces); amb el rebost i la bossa, cap no
+  passa del 12 %. Les terres amb menys peces són les que més es noten
+  repetides: el mes vinent, prioritza-les.
+- **Pendent**:
+  - [ ] El mes vinent: 9 peces noves o més (prioritza illes, mar, taula i
+        volcans) i una millora del paisatge o de les textures, amb captures.
+  - [ ] Els kits amb 3 o 4 peces (tots menys `capsa` i `festa`): ampliar-los
+        a 6, començant pels dels capítols que es veuen més repetits.
+  - [ ] Rendiment: amb el rebost i les parelles, uns 70 ms per capítol a
+        l'ordinador (abans, uns 55). Mirar-ho en mòbils lents.
 
 ### 2026-12-11 · El mapa en 3D
 

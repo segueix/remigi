@@ -12,7 +12,9 @@
  *   canvia el terra, el capítol comença amb una franja del d'abans: el canvi és
  *   progressiu.
  * - **Els objectes**, en 3D d'estil joguina (`decorat.ts`): menys, més grans i
- *   més separats.
+ *   més separats. Surten de les peces de les terres i del rebost
+ *   (`rebost.ts`, que creix cada mes), en bosses sense repeticions i, de tant
+ *   en tant, en parelles; cap no en trepitja cap altre (`silueta.ts`).
  * - **Nadal**: tot el desembre, el mapa és nevat i hi surten avets guarnits,
  *   regals, bastons de caramel i ninots de neu, sense deixar de canviar de
  *   terra.
@@ -28,7 +30,8 @@ import { CHAPTER_LENGTH } from './nivells';
 import { isLight } from './rendiment';
 import { titleOf, type KitId } from './capitols';
 import { SCENES } from './escenes';
-import { D, E, bigger, glow, TILE_COLORS } from './decorat';
+import { D, E, bigger, glow, moure, TILE_COLORS } from './decorat';
+import { pecesDelCapitol } from './rebost';
 import { bands, boxDist, boxesTouch, nearBox, svgBox, type Box as Caixa } from './silueta';
 
 export const SPACING = 96;
@@ -637,6 +640,11 @@ export interface ChapterMap {
   newLand: boolean;
   /** La caixa de cada objecte (els de l'escena, els de l'atzar i la sortida): cap no en toca cap altre. */
   boxes: readonly Caixa[];
+  /** Quines peces s'han posat a l'atzar (`terra:i`, `kit:…`, `nadal:i`, `rebost:id`), per mirar que no es repeteixin. */
+  pieces: readonly string[];
+  /** Les decoracions de l'escena (`c.maybe`) que s'han provat i les que no hi han cabut enlloc. */
+  sceneTried: number;
+  sceneLost: number;
 }
 
 /** La sortida: als costats de l'arc de triomf, un pícnic o, per Nadal, l'avet gros amb regals. */
@@ -658,6 +666,48 @@ const PROP_PATH_GAP = 60;
 const PROP_CLEAR = 6;
 /** Ni el camí ni els nivells: la distància mínima de la caixa d'un objecte a la línia del camí. */
 const PATH_CLEAR = 32;
+/** De tant en tant, dues peces juntes (una de gran i una de petita al costat): més combinacions. */
+const GROUP_P = 0.3;
+const GROUP_SCALE = 0.72;
+/** Quina part dels objectes surt de la decoració de la història, per cada peça que té (fins al 45 %). */
+const KIT_SHARE_PER_PIECE = 0.07;
+/** Si una decoració de l'escena (`c.maybe`) toca alguna cosa, es prova de moure-la una mica abans de deixar-la. */
+const NUDGES: readonly [number, number][] = [
+  [0, 0], [14, 0], [-14, 0], [0, 10], [0, -10], [14, 10], [-14, 10], [14, -10], [-14, -10], [26, 0], [-26, 0], [0, 20], [0, -20],
+];
+
+/** Una peça amb el seu nom (per comptar les repeticions). */
+interface Font {
+  id: string;
+  draw: Prop;
+}
+const fonts = (pre: string, list: readonly Prop[]): Font[] => list.map((draw, i) => ({ id: `${pre}:${i}`, draw }));
+
+/**
+ * Una bossa de peces: surten barrejades i cap no es repeteix fins que han
+ * sortit totes (una que no cap es torna a provar més tard, fins a tres cops).
+ */
+function bossa(R: Rand, list: readonly Font[]) {
+  let b: { f: Font; fails: number }[] = [];
+  const omple = () => {
+    b = list.map((f) => ({ f, fails: 0 }));
+    for (let i = b.length - 1; i > 0; i--) {
+      const j = Math.floor(R() * (i + 1));
+      [b[i], b[j]] = [b[j]!, b[i]!];
+    }
+  };
+  return {
+    seguent(): Font {
+      if (!b.length) omple();
+      return b[0]!.f;
+    },
+    fet(ok: boolean) {
+      const e = b.shift();
+      if (e && !ok && ++e.fails < 3) b.push(e);
+    },
+  };
+}
+const moveBox = (b: Caixa, dx: number, dy: number): Caixa => ({ x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy });
 
 const cache = new Map<string, ChapterMap>();
 
@@ -701,11 +751,21 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
     if (b) boxes.push(b);
     return svg;
   };
+  let sceneTried = 0;
+  let sceneLost = 0;
   const maybe = (svg: string) => {
+    sceneTried++;
     const b = svgBox(svg);
-    if (!b || boxes.some((q) => boxesTouch(q, b, PROP_CLEAR)) || nearBox(b, line, PATH_CLEAR)) return '';
-    boxes.push(b);
-    return svg;
+    // Si toca alguna cosa, es prova de moure una mica; només es deixa si no cap enlloc (i es compta).
+    if (b)
+      for (const [dx, dy] of NUDGES) {
+        const q = moveBox(b, dx, dy);
+        if (boxes.some((p) => boxesTouch(p, q, PROP_CLEAR)) || nearBox(q, line, PATH_CLEAR)) continue;
+        boxes.push(q);
+        return moure(svg, dx, dy);
+      }
+    sceneLost++;
+    return '';
   };
   const sceneFn = SCENES[chapter];
   const scene = sceneFn
@@ -767,6 +827,15 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   // Ni damunt dels rius, les rieres, les colades o els canals del terra (i de l'escena).
   const river = bands(o);
   if (startBox) boxes.push(startBox);
+  // Les peces, en bosses (cap no es repeteix fins que han sortit totes): les de les terres del capítol i
+  // les del rebost (`rebost.ts`, que creix cada mes), les de la història i les de Nadal.
+  const pieces: string[] = [];
+  const landList = [...land.props.flatMap((id) => fonts(id, ART[id].props)), ...pecesDelCapitol(chapter, land.props).map((p) => ({ id: `rebost:${p.id}`, draw: p.draw }))];
+  const landBag = bossa(R, landList);
+  const pairBag = bossa(R, landList);
+  const kitBag = land.kit ? bossa(R, fonts(`kit:${land.kit}`, KITS[land.kit])) : null;
+  const xmasBag = bossa(R, fonts('nadal', XMAS_PROPS));
+  const kitShare = land.kit ? Math.min(0.45, KIT_SHARE_PER_PIECE * KITS[land.kit].length) : 0;
   for (let tries = 0; props.length < target && tries < target * 8; tries++) {
     // La meitat, a la franja del mig (la que es veu al mòbil).
     const x = tries % 2 ? MID - 190 + R() * 380 : 20 + R() * (WORLD_W - 40);
@@ -779,20 +848,42 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
     // Abans de dibuixar-lo, una caixa mínima (la que ocupa qualsevol objecte): si ja toca alguna cosa, ni el dibuixa.
     const min = { x0: x - 16, y0: y - 22, x1: x + 16, y1: y + 8 };
     if (boxes.some((q) => boxesTouch(q, min, PROP_CLEAR)) || nearBox(min, river) || nearBox(min, line, PATH_CLEAR)) continue;
-    const sources = land.props.map((id) => ART[id].props);
     const xmas = christmas && R() < 0.42;
-    // La decoració de la història, gairebé la meitat dels objectes.
-    const kit = !xmas && land.kit && R() < 0.45;
-    const list = xmas ? XMAS_PROPS : kit ? KITS[land.kit!] : sources[Math.floor(R() * sources.length)]!;
-    const draw = bigger(list[Math.floor(R() * list.length)]!(r1(x), r1(y), R, variant), r1(x), r1(y), PROP_SCALE);
+    // La decoració de la història, fins a gairebé la meitat dels objectes (menys si té poques peces, perquè no es repeteixin).
+    const bag = xmas ? xmasBag : kitBag && R() < kitShare ? kitBag : landBag;
+    const f = bag.seguent();
+    const ids = [f.id];
+    const X = r1(x);
+    const Y = r1(y);
+    let one = f.draw(X, Y, R, variant);
+    // De tant en tant, una parella: una altra peça de la terra, més petita, al costat (sense tocar-se).
+    if (bag === landBag && R() < GROUP_P) {
+      const g = pairBag.seguent();
+      const mb = g.id !== f.id ? svgBox(one) : null;
+      const comp = mb ? bigger(g.draw(X, Y, R, variant), X, Y, GROUP_SCALE) : '';
+      const cb = comp ? svgBox(comp) : null;
+      if (mb && cb) {
+        const dx = R() < 0.5 ? mb.x1 - cb.x0 + 4 : mb.x0 - cb.x1 - 4;
+        one += moure(comp, dx, mb.y1 - cb.y1 + 3);
+        ids.push(g.id);
+      }
+      pairBag.fet(ids.length > 1);
+    }
+    const draw = bigger(one, X, Y, PROP_SCALE);
     const b = svgBox(draw);
-    if (!b || b.y0 < top + 4 || b.y1 > bottom - 4) continue;
-    if (boxes.some((q) => boxesTouch(q, b, PROP_CLEAR))) continue;
-    if (nearBox(b, line, PATH_CLEAR)) continue;
-    if (scene && nearBox(b, scene.keep)) continue;
-    if (nearBox(b, river)) continue;
+    const ok =
+      !!b &&
+      b.y0 >= top + 4 &&
+      b.y1 <= bottom - 4 &&
+      !boxes.some((q) => boxesTouch(q, b, PROP_CLEAR)) &&
+      !nearBox(b, line, PATH_CLEAR) &&
+      !(scene && nearBox(b, scene.keep)) &&
+      !nearBox(b, river);
+    bag.fet(ok);
+    if (!ok) continue;
     props.push({ x, y, draw });
-    boxes.push(b);
+    pieces.push(...ids);
+    boxes.push(b!);
   }
   for (const p of props.sort((a, b) => a.y - b.y)) o += p.draw;
   o += start;
@@ -811,6 +902,9 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
     variant,
     newLand,
     boxes,
+    pieces,
+    sceneTried,
+    sceneLost,
   };
   cache.set(key, result);
   return result;
