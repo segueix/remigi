@@ -27,7 +27,8 @@ peces:
   però no estridents, llegibles a la mida d'una casella i de nit; al mapa,
   l'estil 3D de joguina: vegeu «L'estil 3D del mapa»). Les fitxes de l'1 al
   3 porten tres tons del seu color (1 molt clar, 2 clar, 3 el color ple; el
-  negre fa gris clar, gris i negre, d'un to càlid que no s'assembla al bloc),
+  negre fa gris clar, gris i negre, d'un to càlid que no s'assembla al bloc;
+  l'1 i el 2 porten un marc a dins del color ple, perquè no quedin pàl·lids),
   perquè les escales i els trios es vegin d'un cop d'ull: una fitxa o un
   color nou ha de seguir aquests tons (`styles.css`, `[data-n]`). Els dibuixos
   d'una mateixa família (festes, obstacles, ajudes) segueixen el mateix estil
@@ -559,6 +560,9 @@ tasca al registre.
   `silueta.ts`, `c.put`/`c.maybe` i `mapa-espai.test.ts`.
 - **2026-12-11** · Objectes 3D de joguina, més grans i repartits pel mapa, i
   respectant els objectes de cada mes. Aplicat al desembre del 2026.
+- **2026-12-11** · L'1 i el 2 quedaven pàl·lids: un marc a dins de la
+  fitxa, del color ple que li pertoca (la variant A de la mostra). Aplicat
+  (`styles.css`, `--rc-ple`).
 - **2026-12-11** · Les fitxes 1, 2 i 3, en tres tons del seu color (la
   variant B). Aplicat.
 
