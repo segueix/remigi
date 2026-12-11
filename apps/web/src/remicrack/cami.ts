@@ -26,6 +26,7 @@ import { CHAPTER_LENGTH } from './nivells';
 import { isLight } from './rendiment';
 import { titleOf, type KitId } from './capitols';
 import { SCENES } from './escenes';
+import { DENSITAT_3D, DIST_CAMI_3D, PRAT_3D, SEPARACIO_3D, defs3D, estil3D, type Estil3D } from './objectes3d';
 
 export const SPACING = 96;
 export const WORLD_W = 1000;
@@ -1101,21 +1102,28 @@ export interface ChapterMap {
 }
 
 /** La sortida: als costats de l'arc de triomf, un pícnic o, per Nadal, l'avet gros amb regals. */
-function startArt(christmas: boolean): string {
+function startArt(christmas: boolean, estil: Estil3D | null = null): string {
   const { x, y } = { x: MID, y: SPACING * 0.62 };
   if (christmas) {
     return `${D.xmasTree(x - 135, y + 6, 2.3)}${D.gift(x - 104, y + 30, -10, '#e63946')}${D.gift(x - 165, y + 34, 12, '#2f6fe4')}${D.gift(x - 140, y + 42, 4, '#2a9d4f')}${D.snowman(x + 135, y + 18)}${D.candyCane(x + 110, y + 34, 18)}`;
   }
   let o = `<g transform="translate(${x - 180} ${y - 2}) rotate(-6)"><rect width="56" height="38" rx="3" fill="rgba(0,0,0,.2)" transform="translate(3 4)"/>`;
   for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) o += `<rect x="${i * 8}" y="${r1(j * 7.6)}" width="8" height="7.6" fill="${(i + j) % 2 ? '#e63946' : '#fff'}"/>`;
-  return `${o}</g><circle cx="${x - 110}" cy="${y + 34}" r="9" fill="#c98a45" stroke="#7a4a2a" stroke-width="2"/>${D.tree(x + 140, y + 12, 1.3)}${D.sheep(x + 115, y + 44)}`;
+  const basket = `<circle cx="${x - 110}" cy="${y + 34}" r="9" fill="#c98a45" stroke="#7a4a2a" stroke-width="2"/>`;
+  if (estil) {
+    const R = rand(7);
+    return `${o}</g>${basket}${PRAT_3D[estil][0]!(x + 150, y + 30, R, 0)}${PRAT_3D[estil][1]!(x + 112, y + 58, R, 0)}`;
+  }
+  return `${o}</g>${basket}${D.tree(x + 140, y + 12, 1.3)}${D.sheep(x + 115, y + 44)}`;
 }
 
 const cache = new Map<string, ChapterMap>();
 
 /** El tros de mapa d'un capítol: terra, objectes i llums (sense la trena, que depèn del progrés). */
 export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
-  const key = `${chapter}:${christmas ? 'n' : ''}${isLight() ? ':l' : ''}`;
+  // Prova: els objectes del prat en 3D (`objectes3d.ts`), només si s'han triat a mà.
+  const estil = landOf(chapter).ground === 'prat' ? estil3D() : null;
+  const key = `${chapter}:${christmas ? 'n' : ''}${isLight() ? ':l' : ''}${estil ? `:${estil}` : ''}`;
   const known = cache.get(key);
   if (known) return known;
   // En mode lleuger (mòbils de gama baixa), se'n guarden menys: cada capítol és un SVG gran.
@@ -1128,6 +1136,7 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   const art = ART[land.ground];
   const box = { top, bottom };
   let o = art.ground(R, box, art.bases[variant]!, variant);
+  if (estil) o += `<defs>${defs3D(estil)}</defs>`;
 
   // El canvi de terra és progressiu: a baix del primer capítol, encara la terra d'abans, amb una vora ondulada.
   const before = chapter > 1 ? landOf(chapter - 1).ground : null;
@@ -1192,26 +1201,30 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   };
   if (scene) o += scene.landmarks;
   const props: { x: number; y: number; draw: string }[] = [];
-  const target = Math.round(70 * area(box) * (scene ? scene.props : 1));
+  const target = Math.round(70 * area(box) * (scene ? scene.props : 1) * (estil ? DENSITAT_3D : 1));
+  // En 3D, més grans: més lluny del camí (també a mitja alçada, que creixen cap amunt) i més separats.
+  const minPath = estil ? DIST_CAMI_3D : 48;
+  const gap = estil ? SEPARACIO_3D : 34;
   for (let tries = 0; props.length < target && tries < target * 6; tries++) {
     // La meitat, a la franja del mig (la que es veu al mòbil).
     const x = tries % 2 ? MID - 190 + R() * 380 : 20 + R() * (WORLD_W - 40);
     const y = top + 20 + R() * (bottom - top - 40);
     const dist = near(x, y);
-    if (dist < 48 || dist > 420) continue;
+    if (dist < minPath || dist > 420) continue;
+    if (estil && near(x, y - 32) < minPath) continue;
     if (chapter === 1 && y > -SPACING * 0.4) continue;
-    if (props.some((p) => Math.hypot(p.x - x, p.y - y) < 34)) continue;
+    if (props.some((p) => Math.hypot(p.x - x, p.y - y) < gap)) continue;
     if (scene?.keep.some((q) => Math.hypot(q.x - x, q.y - y) < q.r)) continue;
     const sources = land.props.map((id) => ART[id].props);
     const xmas = christmas && R() < 0.42;
     // La decoració de la història, gairebé la meitat dels objectes.
     const kit = !xmas && land.kit && R() < 0.45;
-    const list = xmas ? XMAS_PROPS : kit ? KITS[land.kit!] : sources[Math.floor(R() * sources.length)]!;
+    const list = estil ? PRAT_3D[estil] : xmas ? XMAS_PROPS : kit ? KITS[land.kit!] : sources[Math.floor(R() * sources.length)]!;
     const draw = list[Math.floor(R() * list.length)]!(r1(x), r1(y), R, variant);
     props.push({ x, y, draw });
   }
   for (const p of props.sort((a, b) => a.y - b.y)) o += p.draw;
-  if (chapter === 1) o += startArt(christmas);
+  if (chapter === 1) o += startArt(christmas, estil);
 
   // Els llums, a part.
   const lights = (o.match(/<circle class="llum"[^>]*\/>/g) ?? []).join('');
@@ -1221,7 +1234,7 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
     chapter,
     top,
     bottom,
-    ground: o.replace(/CLIP/g, `${id}-clip`),
+    ground: o.replace(/CLIP/g, `${id}-clip`).replace(/G3D-/g, `${id}-3d-`),
     lights: lights.replace(/GLOW/g, `${id}-glow`),
     land,
     variant,
