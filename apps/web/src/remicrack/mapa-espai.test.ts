@@ -13,26 +13,21 @@ describe("l'espai dels mapes", () => {
   // Tots els capítols de la història (`STORY`) i uns quants del mode automàtic.
   const chapters = [...Array.from({ length: STORY.length }, (_, i) => i + 1), STORY.length + 5, STORY.length + 13, STORY.length + 21];
 
-  it('cap objecte no en toca cap altre', () => {
+  it('cap objecte no en toca cap altre ni tapa cap nivell', () => {
+    const errors: string[] = [];
     for (const christmas of [false, true])
       for (const c of chapters) {
         const b = chapterMap(c, christmas).boxes;
-        expect(b.length, `capítol ${c}`).toBeGreaterThan(5);
-        for (let i = 0; i < b.length; i++)
-          for (let j = i + 1; j < b.length; j++) expect(boxesTouch(b[i]!, b[j]!), `capítol ${c}${christmas ? ' (Nadal)' : ''}: objectes ${i} i ${j}`).toBe(false);
-      }
-  });
-
-  it('cap objecte no tapa cap nivell', () => {
-    for (const christmas of [false, true])
-      for (const c of chapters) {
-        const b = chapterMap(c, christmas).boxes;
+        const where = `capítol ${c}${christmas ? ' (Nadal)' : ''}`;
+        if (b.length <= 5) errors.push(`${where}: només ${b.length} objectes`);
+        for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) if (boxesTouch(b[i]!, b[j]!)) errors.push(`${where}: els objectes ${i} i ${j} es toquen`);
         for (let l = (c - 1) * 15 + 1; l <= c * 15; l++) {
           const p = nodePos(l);
-          for (const q of b) expect(boxDist(q, p.x, p.y), `capítol ${c}, nivell ${l}`).toBeGreaterThanOrEqual(26);
+          for (const q of b) if (boxDist(q, p.x, p.y) < 26) errors.push(`${where}: un objecte tapa el nivell ${l}`);
         }
       }
-  });
+    expect(errors).toEqual([]);
+  }, 60_000);
 
   it('els llacs, els estanys i les basses mai no són rodons ni rectangles exactes', () => {
     let s = 3;
