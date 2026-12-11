@@ -3,59 +3,136 @@ name: Desplega a GitHub Pages
 on:
   push:
     branches: [main]
-  # Permet publicar a mà des de la pestanya Actions.
   workflow_dispatch:
+    inputs:
+      recalibra:
+        description: Força el recalibratge del RemiCrack abans de publicar
+        type: boolean
+        default: false
 
-# Permisos que demana el desplegament oficial de Pages.
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-# Un desplegament a la vegada; no es cancel·la el que ja s'està publicant.
+# Només una publicació activa. GitHub conserva el darrer canvi pendent.
 concurrency:
   group: pages
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    name: Construeix el lloc
+    if: github.ref == 'refs/heads/main'
+    name: Prepara la publicació
     runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: write
+      actions: read
+      pages: write
+    outputs:
+      publica: ${{ steps.final.outputs.publica }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Agrupa les fusions properes
+        id: grup
+        env:
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          cap() { git ls-remote --exit-code origin refs/heads/main | cut -f1; }
+          actual=$(cap)
+          if [[ "$actual" == "$GITHUB_SHA" && "$MANUAL" != true ]]; then
+            sleep 60
+            actual=$(cap)
+          fi
+          if [[ "$actual" == "$GITHUB_SHA" ]]; then
+            echo "vigent=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Una fusió més recent inclourà aquests canvis."
+          fi
+
+      - name: Detecta canvis del motor des de la darrera publicació
+        id: pla
+        if: steps.grup.outputs.vigent == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.recalibra && 'forca' || 'auto' }}
+        run: bash tools/pla-publicacio.sh "$MODE"
 
       - uses: actions/setup-node@v4
+        if: steps.grup.outputs.vigent == 'true'
         with:
           node-version: 22
           cache: npm
 
       - name: Instal·la dependències
+        if: steps.grup.outputs.vigent == 'true'
         run: npm ci
 
-      - name: Build de producció
-        # La ruta base ha de coincidir amb el nom del repositori, perquè el joc
-        # penja de https://<usuari>.github.io/<repositori>/.
+      - name: Recalibra el RemiCrack
+        if: steps.pla.outputs.recalibra == 'true'
+        run: npm run recalibra
+
+      - name: Valida els valors nous
+        if: steps.pla.outputs.recalibra == 'true'
+        run: |
+          if ! git diff --quiet -- apps/web/src/remicrack/calibrat.ts docs/REMICRACK-CALIBRATGE.md; then
+            npm run typecheck
+            npm test
+          fi
+
+      - name: Comprova que el codi encara és vigent
+        id: vigent
+        if: steps.grup.outputs.vigent == 'true'
+        run: |
+          set -euo pipefail
+          actual=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$actual" == "$GITHUB_SHA" ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compila una sola vegada amb els valors finals
+        if: steps.vigent.outputs.build == 'true'
         run: npm run build -w @remigi/web
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
 
-      # `enablement` demana que la font de Pages sigui aquest flux. Cal perquè,
-      # mentre la font sigui «Deploy from a branch», cada canvi a main llança
-      # TAMBÉ el generador antic de Jekyll: els dos publiquen al mateix lloc i
-      # guanya el que acaba l'últim, que sol ser el Jekyll. Si això no basta,
-      # s'ha de canviar a mà a Settings → Pages.
+      - name: Desa els valors verificats sense iniciar un altre desplegament
+        id: final
+        if: steps.vigent.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          actual=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$actual" != "$GITHUB_SHA" ]]; then exit 0; fi
+          git add -- apps/web/src/remicrack/calibrat.ts docs/REMICRACK-CALIBRATGE.md
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "RemiCrack: recalibrat automàtic (${GITHUB_SHA::7})"
+            git push origin HEAD:main
+          fi
+          echo "publica=true" >> "$GITHUB_OUTPUT"
+
       - uses: actions/configure-pages@v5
+        if: steps.final.outputs.publica == 'true'
         with:
           enablement: true
 
       - uses: actions/upload-pages-artifact@v3
+        if: steps.final.outputs.publica == 'true'
         with:
           path: apps/web/dist
 
   deploy:
     name: Publica
     needs: build
+    if: needs.build.outputs.publica == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.desplegament.outputs.page_url }}
