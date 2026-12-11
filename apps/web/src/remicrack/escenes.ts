@@ -24,6 +24,7 @@
  * capítol, amb la paleta de la seva terra (vegeu `docs/REMICRACK-MES.md`).
  */
 import type { SceneKit } from './cami';
+import { PYLON_H } from './decorat';
 
 export interface SceneCtx {
   top: number;
@@ -115,18 +116,6 @@ function massif(cx: number, cy: number, w: number, h: number, seed: number): str
   return o;
 }
 
-/** Un faig d'hivern: el tronc gris i les fulles seques de color de coure, amb neu a sobre. */
-function beech(x: number, y: number, s: number, seed: number, snow: boolean): string {
-  const tones = ['#b5651d', '#c27a36', '#a4561c', '#cf8a45'];
-  let o = `<ellipse cx="${r1(x + 5 * s)}" cy="${r1(y + 8 * s)}" rx="${r1(16 * s)}" ry="${r1(11 * s)}" fill="rgba(0,0,0,.22)"/><path d="M${r1(x)} ${r1(y + 10 * s)} v${r1(-8 * s)}" stroke="#8d8f93" stroke-width="${r1(3 * s)}"/>`;
-  for (let i = 0; i < 5; i++) {
-    const a = seed + i * 1.25;
-    o += `<circle cx="${r1(x + Math.cos(a) * 7 * s)}" cy="${r1(y - 2 * s + Math.sin(a) * 5 * s)}" r="${r1((7 + (i % 2) * 2) * s)}" fill="${tones[Math.abs(i + Math.floor(seed)) % 4]}"/>`;
-  }
-  if (snow) o += `<path d="M${r1(x - 9 * s)} ${r1(y - 8 * s)} q${r1(9 * s)} ${r1(-6 * s)} ${r1(18 * s)} 0" stroke="#ffffff" stroke-width="${r1(3.2 * s)}" fill="none" stroke-linecap="round" opacity=".95"/>`;
-  return o;
-}
-
 /** Brases i estels: un punt encès amb la seva llum. */
 const ember = (k: SceneKit, x: number, y: number, s: number) =>
   `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(3.2 * s)}" fill="#ff7a1a"/><circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(1.5 * s)}" fill="#ffe08a"/>${k.glow(x, y, r1(12 * s))}`;
@@ -158,12 +147,13 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
     let landmarks = '';
     for (const t of [0.08, best, 0.92]) {
       const [x, y] = at(t);
-      landmarks += `<rect x="${r1(x - 6)}" y="${r1(y - 6)}" width="12" height="12" fill="rgba(40,50,70,.25)" transform="translate(5 7)"/><rect x="${r1(x - 6)}" y="${r1(y - 6)}" width="12" height="12" fill="#5b6576" stroke="#2f3540"/><path d="M${r1(x - 6)} ${r1(y - 6)} l12 12 M${r1(x + 6)} ${r1(y - 6)} l-12 12" stroke="#2f3540" stroke-width="1"/>`;
-      keep.push({ x, y, r: 22, solid: true });
+      const by = y + PYLON_H * 1.9;
+      landmarks += k.big(k.E.pylon(x, by), x, by, 1.9);
+      keep.push({ x, y: by - 10, r: 26, solid: true });
     }
     [0.22, 0.4, 0.7, 0.84].forEach((t, i) => {
       const [x, y] = at(t);
-      landmarks += `<rect x="${r1(x - 7)}" y="${r1(y - 5)}" width="14" height="11" rx="2.5" fill="rgba(40,50,70,.25)" transform="translate(5 9)"/><rect x="${r1(x - 7)}" y="${r1(y - 5)}" width="14" height="11" rx="2.5" fill="${k.TILE_COLORS[i]}" stroke="${k.dark(k.TILE_COLORS[i]!, 0.35)}"/><rect x="${r1(x - 4.5)}" y="${r1(y - 3)}" width="9" height="4" rx="1" fill="#dbeafe"/>${k.glow(x, y, 9)}`;
+      landmarks += k.big(k.E.cabin(x, y + PYLON_H * 1.6, k.TILE_COLORS[i]!), x, y + PYLON_H * 1.6, 1.6);
     });
     // La pista de trineus: baixa fent esses pel costat lliure.
     const run = [0.98, 0.88, 0.78, 0.68].map((f, i) => [c.beside(c.y(f), 150 + (i % 2) * 60), c.y(f)] as const);
@@ -200,7 +190,7 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
     // La caseta dels patins, a la riba de l'estany gran, amb els patins penjats i un fanal.
     const hy = c.y(0.34);
     const hx = c.beside(hy, 165);
-    let landmarks = `<g transform="translate(${r1(hx)} ${r1(hy)})"><rect x="-22" y="-14" width="46" height="32" fill="rgba(40,60,100,.25)" transform="translate(5 6)"/><rect x="-24" y="-16" width="46" height="32" rx="2" fill="#a0522d" stroke="#6b3a1f"/><path d="M-24 0 h46" stroke="#f7fbff" stroke-width="7"/><path d="M-24 -16 h46" stroke="#f7fbff" stroke-width="4"/><rect x="-6" y="4" width="10" height="12" fill="#ffd38a"/></g>${k.glow(hx - 1, hy + 10, 16)}`;
+    let landmarks = k.big(k.E.refuge(r1(hx), r1(hy), 3), hx, hy, 2.2);
     landmarks += k.E.skate(r1(hx - 36), r1(hy + 6), 20, '#e11d48') + k.E.skate(r1(hx - 30), r1(hy + 18), -10, '#2563eb') + k.D.lantern(r1(hx + 34), r1(hy + 14));
     // El pantalà de fusta de l'estany petit i el ninot de neu amb botons de fitxa.
     const l0 = lakes[0]!;
@@ -228,11 +218,11 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
       trees.push([40 + ((j * 53) % 90), y, 1.2], [140 + ((j * 71) % 110), y + 30, 1.1], [960 - ((j * 61) % 90), y + 12, 1.2], [860 - ((j * 37) % 110), y - 26, 1.05]);
       trees.push([c.beside(y, 130 + (j % 2) * 50), y, 1.1], [c.beside(y + 40, 200), y + 40, 0.95]);
     }
-    for (const [x, y, s] of trees.sort((p, q) => p[1] - q[1])) landmarks += beech(x, y, s, x * 0.01 + y * 0.001, true);
+    for (const [x, y, s] of trees.sort((p, q) => p[1] - q[1])) landmarks += k.E.beech(x, y, s, x * 0.01 + y * 0.001, true);
     // La talaia: una torre de fusta amb les escales, per veure el camí de lluny.
     const ty = c.y(0.6);
     const tx = c.beside(ty, 170);
-    landmarks += `<g transform="translate(${r1(tx)} ${r1(ty)})"><rect x="-16" y="-16" width="34" height="34" fill="rgba(0,0,0,.25)" transform="translate(6 8)"/><rect x="-18" y="-18" width="36" height="36" fill="#9a6a3a" stroke="#5e3b1c" stroke-width="2"/><path d="M-18 -18 L18 18 M18 -18 L-18 18" stroke="#5e3b1c" stroke-width="2"/><rect x="-12" y="-12" width="24" height="24" fill="#f4f8ff" stroke="#c9d8ea"/><path d="M-12 -12 L0 0 L12 -12" fill="none" stroke="#c9d8ea"/></g>${k.D.ladder(r1(tx + 30), r1(ty + 8), 28)}${k.glow(tx, ty, 18)}`;
+    landmarks += k.big(k.E.watchtower(tx, ty), tx, ty, 1.3) + k.D.ladder(r1(tx + 30), r1(ty + 8), 28);
     keep.push({ x: tx, y: ty, r: 60, solid: true });
     return { ground, landmarks, keep, props: 0.15 };
   },
@@ -351,8 +341,7 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
     ground += `<path d="${coast}" fill="rgba(255,255,255,.6)" transform="translate(8 0)"/><path d="${coast}" fill="#f1dca7"/><path d="${blob(40, c.y(0.2), 70, 110, 9, 0.2)}" fill="#7f9a4a"/>`;
     // El far: una torre blanca amb franges vermelles, la casa del faroner i el raig de llum cap al mar.
     let landmarks = `<path d="M${r1(tx + 20)} ${r1(ty)} L${r1(tx - 330)} ${r1(ty - 120)} L${r1(tx - 330)} ${r1(ty + 40)} Z" fill="#fff6c2" opacity=".16"/>`;
-    landmarks += `<rect x="${r1(tx + 34)}" y="${r1(ty - 16)}" width="34" height="30" rx="2" fill="rgba(0,0,0,.2)" transform="translate(4 5)"/><rect x="${r1(tx + 34)}" y="${r1(ty - 16)}" width="34" height="30" rx="2" fill="#f5f0e1"/><path d="M${r1(tx + 34)} ${r1(ty - 1)} h34" stroke="#c2410c" stroke-width="15" opacity=".85"/>`;
-    landmarks += `<circle cx="${r1(tx + 24)}" cy="${r1(ty + 5)}" r="16" fill="rgba(0,0,0,.25)"/><circle cx="${r1(tx + 20)}" cy="${r1(ty)}" r="16" fill="#ffffff" stroke="#d9d9d9" stroke-width="1.5"/><circle cx="${r1(tx + 20)}" cy="${r1(ty)}" r="11.5" fill="none" stroke="#e63946" stroke-width="4"/><circle cx="${r1(tx + 20)}" cy="${r1(ty)}" r="5" fill="#ffd23f"/>${k.glow(tx + 20, ty, 60)}${k.glow(tx - 120, ty - 40, 40)}`;
+    landmarks += k.big(k.D.house(r1(tx + 52), r1(ty + 4), -6, '#c2410c'), tx + 52, ty + 4, 1.2) + k.big(k.E.lighthouse(tx + 20, ty + 10, c.R, false), tx + 20, ty + 10, 2) + `${k.glow(tx + 20, ty - 60, 60)}${k.glow(tx - 120, ty - 40, 40)}`;
     landmarks += `<path d="M30 ${r1(c.y(0.05))} h70" stroke="#8a5a2b" stroke-width="10"/>${k.D.boat(110, r1(c.y(0.05) + 14), 10)}${k.D.house(60, r1(c.y(0.14)), 0, '#e8e2d0')}${k.D.house(30, r1(c.y(0.24)), 8, '#c2410c')}`;
     landmarks += k.E.sailboat(r1(c.beside(c.y(0.2), 170)), r1(c.y(0.2)), 25, '#2563eb') + k.E.sailboat(r1(c.beside(c.y(0.85), 160)), r1(c.y(0.85)), -15, '#f59e0b') + k.E.gulls(r1(tx - 40), r1(ty - 70));
     return { ground, landmarks, keep: [{ x: tx + 30, y: ty, r: 40, solid: true }, { x: 870, y: ty, r: 200 }, { x: 60, y: c.y(0.18), r: 140 }], props: 0.2 };
@@ -378,7 +367,8 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
     // La casa de bombes, al costat del canal, i martinets als arrossars.
     const hy = c.y(0.32);
     const hx = c.beside(hy, 170);
-    landmarks += `<g transform="translate(${r1(hx)} ${r1(hy)})"><rect x="-16" y="-12" width="32" height="26" fill="rgba(0,0,0,.25)" transform="translate(4 5)"/><rect x="-16" y="-12" width="32" height="26" fill="#d9c7a0" stroke="#8a7350"/><rect x="-6" y="-26" width="10" height="18" fill="#b5651d" stroke="#7a4420"/><path d="M-16 1 h32" stroke="#8a7350" stroke-width="1.4"/></g><path d="M${r1(hx + 16)} ${r1(hy + 4)} h60" stroke="#4aa3c8" stroke-width="10"/>${k.glow(hx - 18, hy + 4, 12)}`;
+    ground += `<path d="M${r1(hx + 16)} ${r1(hy + 10)} h70" stroke="#4aa3c8" stroke-width="10"/>`;
+    landmarks += k.big(k.E.pumpHouse(hx, hy), hx, hy + 8, 1.6);
     for (const f of [0.12, 0.48, 0.78]) landmarks += k.E.heron(r1(c.beside(c.y(f), 150)), r1(c.y(f)));
     return { ground, landmarks, keep: [{ x: bx, y: by, r: 180 }, { x: hx, y: hy, r: 50, solid: true }, { x: 500, y: ry, r: 120 }], props: 0.25 };
   },
@@ -454,7 +444,7 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
     // La carrossa: una fitxa gegant amb la cara del comodí, sobre rodes, i el Rei Carnestoltes.
     const cy = py - 40;
     const cx = c.beside(cy, 160);
-    landmarks += `<g transform="translate(${r1(cx)} ${r1(cy)})"><rect x="-38" y="-26" width="80" height="56" rx="8" fill="rgba(0,0,0,.25)" transform="translate(5 6)"/>${[-28, 28].map((dx) => `<circle cx="${dx}" cy="30" r="8" fill="#3a3a3a"/><circle cx="${dx}" cy="-26" r="8" fill="#3a3a3a"/>`).join('')}<rect x="-40" y="-28" width="80" height="56" rx="8" fill="#7c3aed" stroke="#ffd23f" stroke-width="3"/><rect x="-22" y="-20" width="44" height="40" rx="5" fill="#fff"/><text x="0" y="9" text-anchor="middle" font-size="26" font-weight="900" font-family="system-ui,sans-serif" fill="#e11d48">R</text></g>`;
+    landmarks += k.E.float(cx, cy);
     landmarks += k.E.mask(r1(cx + 50), r1(cy - 40), -12, '#e11d48') + k.E.streamers(r1(cx), r1(cy + 60), c.R) + k.glow(cx, cy, 40);
     keep.push({ x: cx, y: cy, r: 60, solid: true });
     // Confeti per la plaça.
