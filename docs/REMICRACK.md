@@ -1319,10 +1319,12 @@ mai el cel) cap amunt.
   l'arxipèlag, el bosc, el poble, el desert, els cims i la vinya). Quan el
   terra canvia, el primer capítol comença amb una franja de l'anterior.
 - Al costat del camí hi surten objectes de la terra (arbres, cartes, daus,
-  barques, cases…). La trena que uneix els nivells té dos fils de colors que
-  canvien a cada capítol; la part per jugar és grisa.
+  barques, cases…). El [camí de fitxes](mapes/README.md) uneix els nivells amb
+  peces de dòmino. El tram per jugar és gris. Els primers deu capítols
+  tenen escenes pròpies i el corrent i els estels es mouen en mode complet
+  quan no s’ha demanat moviment reduït.
 - Nadal: tot el desembre, neu (i gel a l'aigua), un 42 % d'objectes nadalencs
-  (avets, regals, bastons, ninots de neu, garlandes), trena vermella i verda,
+  (avets, regals, bastons, ninots de neu, garlandes), cantells de colors nadalencs,
   barret al personatge i neu que cau.
 - **La corba del sol** (`RemiCrackSol.tsx`, `remicrack/sol.ts`): a dalt (al
   mòbil, sota els botons i el logo; a l'ordinador, entre tots dos), un arc
@@ -1383,7 +1385,7 @@ En tocar un nivell s'obre la finestra «neó» (`screens/RemiCrackNivell.tsx`), 
   del RemiCrack. Un sol de raigs lila que gira al darrere, dues torres de
   fitxes de colors apilades (de l'1 al 3), l'arc fet de fitxes amb el comodí
   a la clau, daus a dalt de les torres, un portal de llum lila amb un remolí
-  on neix la trena del camí, espurnes que parpellegen i la línia de sortida a
+  on neix el camí de fitxes, espurnes que parpellegen i la línia de sortida a
   quadres. Per Nadal, garlanda amb llums. El rètol «Sortida» va a dalt de tot.
   Amb menys moviment i en mode lleuger, quiet.
 
@@ -1647,7 +1649,7 @@ cap diferència.
   daus, cadena, peces noves, tauler nou), amb proves a `remicrack.test.ts`.
 - `apps/web/src/remicrack/fons.ts`: el generador de fons, amb proves a
   `fons.test.ts`; `screens/RemiCrackFons.tsx` el dibuixa.
-- `apps/web/src/remicrack/cami.ts`: el camí (terres, objectes, trena, Nadal i
+- `apps/web/src/remicrack/cami.ts`: el camí (terres, objectes, fitxes, Nadal i
   llum de l'hora), amb proves a `cami.test.ts`; `screens/RemiCrackMapa.tsx` el
   dibuixa i fa els números amb fitxes.
 - `apps/web/src/remicrack/so.ts`: els efectes sonors i el so de cada element.

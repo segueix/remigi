@@ -110,9 +110,139 @@ function massif(cx: number, cy: number, w: number, h: number, seed: number): str
 const ember = (k: SceneKit, x: number, y: number, s: number) =>
   `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(3.2 * s)}" fill="#ff7a1a"/><circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(1.5 * s)}" fill="#ffe08a"/>${k.glow(x, y, r1(12 * s))}`;
 
-/* ---------- Els capítols 11–20: el viatge d'hivern del Remi ---------- */
+/** Illots amb cantell de roca, llum a ponent i vegetació agrupada. */
+function terrace(x: number, y: number, rx: number, ry: number, seed: number, face: string, side: string) {
+  const d = blob(x, y, rx, ry, seed, 0.13, 16);
+  return `<path d="${d}" fill="#372543" opacity=".19" transform="translate(7 15)"/>
+    <path d="${d}" fill="${side}" stroke="#493044" stroke-opacity=".44" stroke-width="2" transform="translate(0 10)"/>
+    <path d="${d}" fill="${face}" stroke="${side}" stroke-width="2"/>
+    <path d="${d}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" transform="translate(0 2)"/>`;
+}
+
+function opening(c: SceneCtx, chapter: number): Scene {
+  const { D, E, big, glow } = c.k;
+  const snow = c.christmas;
+  const keep: Keep[] = [];
+  let ground = '';
+  let landmarks = '';
+  const grove = (x: number, y: number) => {
+    const pine = snow ? E.snowPine : D.pine;
+    return pine(x - 25, y, 1.5) + pine(x + 10, y - 10, 2.1) + pine(x + 30, y + 13, 1.25) + D.bush(x - 9, y + 18, 1.3);
+  };
+  // Tres punts de lectura en corbes successives. Busquem espai a la banda interior.
+  const pools: [number, number][] = [];
+  const stops = [chapter === 1 ? 0.29 : 0.2, 0.5, 0.8];
+  stops.forEach((f, i) => {
+    let y = c.y(f);
+    for (let k = -6; k <= 6; k++) {
+      const t = c.y(f) + k * 12;
+      if (Math.abs(c.pathX(t) - 500) > Math.abs(c.pathX(y) - 500)) y = t;
+    }
+    const x = r1(c.beside(y, 173));
+    const dx = x < 500 ? -1 : 1;
+    const seed = chapter * 5 + i;
+    const bank = (color: string, edge: string, w = 102, h = 74) => {
+      ground += terrace(x, y, w, h, seed, snow && chapter !== 6 ? '#f5fbff' : color, snow && chapter !== 6 ? '#95b8cf' : edge);
+    };
+    const hero = (svg: string, size = 1) => {
+      landmarks += c.put(big(svg, x, y, size));
+      keep.push({ x, y, r: 86, solid: true });
+    };
+    const water = (w: number, h: number) => {
+      ground += terrace(x, y, w, h, seed + 3, snow ? '#9cdef4' : '#32b5c7', '#267d97');
+      ground += `<path class="rc-ones" d="M${x - 37} ${y + 22}q8 -4 16 0t16 0m18 -5q8 -4 16 0" fill="none" stroke="#eeffff" stroke-width="3" stroke-linecap="round"/>`;
+    };
+    const festoon = () => E.garland(x - 69, x + 69, y - 58, 18, ['#eb5260', '#ffc64a', '#2c89c6']);
+    switch (chapter) {
+      case 1:
+        bank('#ade174', '#558847');
+        if (i === 0) hero(D.box(x, y, -13) + D.tile(x - 13, y + 23, 12, '#d83941', 1) + D.tile(x + 10, y + 26, -8, '#225ace', 2), 1.85);
+        if (i === 1) hero(grove(x, y - 14) + D.run(x, y + 30, c.R), 1.4);
+        if (i === 2) hero(D.masia(x, y, 8) + E.planter(x - 25, y + 22, c.R) + D.tile(x + 27, y + 20, 12, '#df4744', 3), 1.6);
+        break;
+      case 2:
+        pools.push([x, y]);
+        water(92, 54);
+        if (i === 1) hero(D.jokerStone(x - 43, y + 8) + D.jokerStone(x, y - 3) + D.jokerStone(x + 43, y - 13), 1.22);
+        else hero((i ? D.boat(x, y, -22) : D.lilyPad(x, y, c.R) + D.fish(x + 25, y, 22)) + E.reeds(x - 44, y + 10, c.R), 1.55);
+        break;
+      case 3:
+        bank('#719f43', '#355b3e');
+        hero(grove(x, y - 10) + D.ladder(x - 15, y + 8, 24) + D.tile(x + 17, y + 30, -10, '#cf382c', i + 1), 1.45);
+        break;
+      case 4:
+        bank('#f1c992', '#a16d52');
+        hero(D.house(x, y - 24, 0, '#d74d36') + D.house(x - 37, y + 10, -9, '#2566ac') + D.house(x + 35, y + 12, 9, '#e99f21') + D.trio(x, y + 40, c.R) + E.planter(x + 48, y + 39, c.R), 1.23);
+        break;
+      case 5:
+        bank('#ffdb8d', '#c18342', 121, 72);
+        if (i === 1) {
+          water(78, 46);
+          hero(D.palm(x - 35, y, 1.25) + D.palm(x + 24, y - 9, 1.55) + D.die(x + 37, y + 21, 15, 5), 1.5);
+        } else hero(i ? D.diceTower(x, y, c.R) : D.diceCaravan(x, y, c.R), 1.7);
+        break;
+      case 6:
+        bank('#f9dc95', '#188ba4', 86, 62);
+        hero(i === 1 ? E.lighthouse(x, y, c.R, false) + E.mooring(x + 8, y + 31, c.R) : D.palm(x - 22, y, 1.25) + D.raft(x + 24, y + 26, c.R), 1.54);
+        break;
+      case 7:
+        ground += massif(x, y, 248, 200, seed);
+        hero(E.refuge(x, y - 12, i * 7) + D.rack(x, y + 26, c.R) + E.pennant(x + 32, y - 3, c.R), 1.56);
+        break;
+      case 8:
+        bank('#f2cfa0', '#b7764f');
+        hero(festoon() + D.stall(x - 23, y, ['#c72f53','#267ab0','#198463'][i]!) + D.llufa(x + 30, y, 14, '#fff0ca') + D.lantern(x + 45, y + 18), 1.25);
+        break;
+      case 9:
+        bank('#486681', '#30364f');
+        hero((i === 1 ? D.telescope(x, y) : D.shootingStar(x, y)) + D.lantern(x + 30, y + 20), 1.7);
+        for (let j = 0; j < 5; j++) {
+          const sx = x - 65 + j * 31, sy = y - 51 - 15 * Math.sin(seed + j * 2);
+          landmarks += `<path class="rc-estel" d="M${sx} ${sy - 8}l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" fill="#ffef9c"/>` + glow(sx, sy, 19);
+        }
+        break;
+      case 10:
+        bank('#247962', '#77472e', 110, 82);
+        hero((i === 2 ? D.crown(x, y, -12) : i ? D.tortell(x, y) : D.rack(x, y, c.R)) + D.confetti(x, y, c.R), 1.85);
+        break;
+    }
+    // Als laterals, el paisatge continua fins a la vora de l'escriptori.
+    const side = 500 - dx * 331;
+    if ([1, 3, 7, 9].includes(chapter)) landmarks += c.put(grove(side, y + 42));
+    if (chapter === 6) landmarks += c.put(E.sailboat(side, y, 12, '#fff6db'));
+    if (chapter === 5) ground += terrace(side, y - 84, 121, 55, seed, snow ? '#f0f8ff' : '#f8cb7c', '#d9974a');
+    if (chapter === 7) ground += massif(side, y - 84, 220, 135, seed);
+  });
+  if (pools.length) {
+    // Els tres gorgs formen una sola riera. Els marges queden lliures de decorat.
+    const [a, b, d] = [pools[0]!, pools[1]!, pools[2]!];
+    const bend = ([x, y]: [number, number], [u, v]: [number, number]) =>
+      ` C${x} ${y - 175} ${u} ${v + 175} ${u} ${v}`;
+    const river = `M-20 ${a[1] + 85} Q${a[0]} ${a[1] + 140} ${a[0]} ${a[1]}` +
+      bend(a, b) + bend(b, d) + ` Q${d[0]} ${d[1] - 156} 1020 ${d[1] - 95}`;
+    ground = `<path d="${river}" fill="none" stroke="#518679" stroke-width="58"/>
+      <path d="${river}" fill="none" stroke="#f6edc2" stroke-width="52"/>
+      <path d="${river}" fill="none" stroke="#267d97" stroke-width="44"/>
+      <path d="${river}" fill="none" stroke="${snow ? '#9cdef4' : '#32b5c7'}" stroke-width="38"/>
+      <path class="rc-corrent" d="${river}" fill="none" stroke="#fff" opacity=".65" stroke-width="2.5" stroke-dasharray="3 9 12 16" stroke-linecap="round"/>` + ground;
+  }
+  return { ground, landmarks, keep, props: 0.33 };
+}
+
+
 
 export const SCENES: Readonly<Record<number, SceneFn>> = {
+  1: c => opening(c, 1),
+  2: c => opening(c, 2),
+  3: c => opening(c, 3),
+  4: c => opening(c, 4),
+  5: c => opening(c, 5),
+  6: c => opening(c, 6),
+  7: c => opening(c, 7),
+  8: c => opening(c, 8),
+  9: c => opening(c, 9),
+  10: c => opening(c, 10),
+
   /** 11. L'hivern del Pirineu: la ventada ha dut les fitxes a dalt; el Remi hi puja amb el telefèric i en baixa en trineu. */
   11(c) {
     const { k } = c;

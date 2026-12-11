@@ -6542,3 +6542,28 @@ h4.rcn-desada { margin: 0; }
     transform: translateY(-6%) rotate(4deg);
   }
 }
+
+/* El moviment ambiental només afecta detalls del decorat. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-rc-lleuger]) .rc-mapa-terra .rc-ones {
+    animation: rc-reflex 4.8s ease-in-out infinite alternate;
+  }
+  :root:not([data-rc-lleuger]) .rc-mapa-terra .rc-estel {
+    animation: rc-centelleig 3.6s ease-in-out infinite alternate;
+  }
+  .rc-mapa-terra .rc-estel:nth-of-type(even) { animation-delay: -2s; }
+}
+@keyframes rc-reflex {
+  from { transform: translateX(-6px); opacity: .4; }
+  to { transform: translateX(6px); opacity: .95; }
+}
+@keyframes rc-centelleig {
+  from { opacity: .48; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-rc-lleuger]) .rc-mapa-terra .rc-corrent {
+    animation: rc-corrent 6s linear infinite;
+  }
+}
+@keyframes rc-corrent { to { stroke-dashoffset: 40; } }
