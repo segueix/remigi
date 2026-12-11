@@ -10400,6 +10400,57 @@ button.amb-icona {
   background: var(--rc-fons);
 }
 
+/*
+ * Els tons de les fitxes de l'1 al 3: el mateix color, de clar a ple (1 molt
+ * clar, 2 clar, 3 el color de sempre), perquè les escales es vegin com un
+ * degradat i els trios com tres fitxes de la mateixa claror. El negre fa gris
+ * clar, gris i negre, d'un to càlid perquè no s'assembli al bloc (gris fred,
+ * fosc i amb esquerdes). De l'1 al 2 de gris, el número porta un vorell fosc
+ * del seu color (com el groc) perquè es llegeixi sobre el color clar. Del 4 al
+ * 6 (Supercrack), el color de sempre. Només canvia `--rc-fons`: les fitxes
+ * especials que es pinten amb un fons propi el mantenen.
+ */
+.rc-red[data-n='1'] {
+  --rc-fons: radial-gradient(circle at 35% 28%, #ffe0e5, #fbb0bc 60%, #e47a8b);
+  --rc-vora: #9f1239;
+}
+.rc-red[data-n='2'] {
+  --rc-fons: radial-gradient(circle at 35% 28%, #ffa0b0, #f06a82 60%, #cc3657);
+}
+.rc-blue[data-n='1'] {
+  --rc-fons: radial-gradient(circle at 35% 28%, #e4eeff, #b5d0ff 60%, #7ea3ee);
+  --rc-vora: #1e3a8a;
+}
+.rc-blue[data-n='2'] {
+  --rc-fons: radial-gradient(circle at 35% 28%, #a8c9ff, #6b97f6 60%, #3a5fcc);
+}
+.rc-orange[data-n='1'] {
+  --rc-fons: radial-gradient(circle at 35% 28%, #fffdf0, #fff3c2 60%, #f0d488);
+  --rc-vora: #5b3a00;
+}
+.rc-orange[data-n='2'] {
+  --rc-fons: radial-gradient(circle at 35% 28%, #fff0b0, #fbd65e 60%, #dfa61c);
+}
+.rc-black[data-n='1'] {
+  --rc-fons: radial-gradient(circle at 35% 28%, #f7f4f1, #ddd6cf 60%, #b3aaa2);
+  --rc-vora: #3a3430;
+}
+.rc-black[data-n='2'] {
+  --rc-fons: radial-gradient(circle at 35% 28%, #cfc6be, #a1968d 60%, #72685f);
+  --rc-vora: #3a3430;
+}
+:is(.rc-fitxa, .rcb-fitxa)[data-n='1'] :is(.rc-num, .rcb-num),
+:is(.rc-fitxa, .rcb-fitxa).rc-black[data-n='2'] :is(.rc-num, .rcb-num) {
+  -webkit-text-stroke: 1.6px var(--rc-vora);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--rc-vora);
+}
+:is(.rc-fitxa, .rcb-fitxa)[data-n='1'] .tile-forma {
+  fill: var(--rc-vora);
+  opacity: 0.85;
+  filter: none;
+}
+
 /* «RemiCrack»: lletres blanques, rodones i gruixudes, que ballen. */
 .rc-logo {
   display: flex;

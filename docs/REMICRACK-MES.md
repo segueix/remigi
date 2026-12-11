@@ -23,10 +23,15 @@ peces:
   inesperat, un obstacle amb personalitat (el ninot que tira boles de neu).
 - **Visualment coherent.** Tot el mes comparteix una paleta i un to: el clima,
   els elements de temporada, les festes, les terres i les decoracions han
-  d'encaixar entre ells i amb l'estètica del joc (SVG nets, contorns suaus,
-  colors saturats però no estridents, llegibles a la mida d'una casella i de
-  nit). Els dibuixos d'una mateixa família (festes, obstacles, ajudes) segueixen
-  el mateix estil i la mateixa mida dins de la casella (viewBox de 24).
+  d'encaixar entre ells i amb l'estètica del joc (SVG nets, colors saturats
+  però no estridents, llegibles a la mida d'una casella i de nit; al mapa,
+  l'estil 3D de joguina: vegeu «L'estil 3D del mapa»). Les fitxes de l'1 al
+  3 porten tres tons del seu color (1 molt clar, 2 clar, 3 el color ple; el
+  negre fa gris clar, gris i negre, d'un to càlid que no s'assembla al bloc),
+  perquè les escales i els trios es vegin d'un cop d'ull: una fitxa o un
+  color nou ha de seguir aquests tons (`styles.css`, `[data-n]`). Els dibuixos
+  d'una mateixa família (festes, obstacles, ajudes) segueixen el mateix estil
+  i la mateixa mida dins de la casella (viewBox de 24).
 - **Addictiu.** Recompensa sovint i de manera visible: rètols amb punts,
   esclats, sons curts, la peça gran del mes que fa esclatar el tauler. Dosifica
   les novetats (no tot el primer dia: `MONTHLY_FROM_LEVEL`, el clima al nivell
@@ -47,6 +52,65 @@ peces:
 - **El fil de la història.** Els 10 capítols del mes són un viatge: on
   comencen ha de ser a prop d'on va acabar el mes anterior, i on acaben ha de
   preparar el mes següent i les seves festes.
+
+## L'estil 3D del mapa (obligatori des del desembre del 2026)
+
+Tots els objectes del mapa (els de les terres, els kits, els de Nadal i les
+escenes fetes a mà) es dibuixen en **3D d'estil joguina**. Les peces són a
+`remicrack/decorat.ts` (`D` i `E`), i `cami.ts` i `escenes.ts` les fan servir.
+Les regles:
+
+- **Respecta els objectes que ja hi ha.** Cada terra, kit i escena conserva
+  els seus objectes (arbres, roques, cases, barques, flamencs, fars…): no se
+  substitueixen per fitxes i arbustos. El que canvia és com es dibuixen, en
+  3D. Si un mes porta una terra o una escena nova, té els seus objectes
+  propis (variats, que expliquin el lloc), dibuixats en 3D; no s'omple amb
+  fitxes i arbustos per defecte. Les fitxes i els daus, on toquen (el kit
+  `capsa`, la taula, les escenes del joc), van **intercalats amb arbustos**
+  perquè no quedin com un tauler buit.
+- **L'aspecte de joguina**: un contorn gruixut fosc (`O`, `#2b2340`) que
+  envolta tota la peça (primer totes les formes amb el traç gruixut, després
+  els colors), formes arrodonides i colors saturats amb **llum de dalt a
+  l'esquerra**: la cara il·luminada, més clara; la de l'ombra, més fosca;
+  una lluentor blanca a les boles. A sota, una ombra suau desplaçada avall a
+  la dreta.
+- **La perspectiva**: la mateixa per a tot (`K` per al terra i `KZ` per a les
+  alçades). Fes servir els ajudants: `bloc` (capses, parets, daus), `extr` i
+  `llosa` (peces amb gruix), `cil`, `con`, `cupula`, `casa` (parets i
+  teulada, i torna on és la finestra per encendre-la de nit), `parasol`,
+  `dau`, `fitxa`, `fitxaDreta`, `boles`, `traç`, `illeta`. No dibuixis
+  objectes plans vistos des de dalt.
+- **Les fitxes**: el cantó d'un sol color (el del color de la fitxa) i el
+  número només a la cara de dalt. **Els daus**: cubs amb tres cares
+  visibles, els punts a cada cara i les cares oposades que sumen 7.
+- **Menys objectes, més grans i separats.** Els objectes a l'atzar es fan més
+  grans (`PROP_SCALE`) i se'n posen menys (`PROP_DENSITY`), més separats entre
+  ells (`PROP_GAP`) i del camí (`PROP_PATH_GAP`). A les escenes, els llocs
+  importants es fan grans amb `k.big(dibuix, x, y, escala)`.
+- **De nit**: els llums (`glow`) a les finestres, fanals i fars; `bigger` i
+  `k.big` també mouen i fan més grans els llums.
+- **Cap element no en trepitja cap altre (molt important).** Ni dos objectes
+  entre ells (tampoc dos llacs), ni un objecte amb el camí o un nivell, ni un
+  objecte damunt d'un riu, una riera, una colada o un canal, ni amb les peces
+  de l'escena. `chapterMap` mesura cada dibuix (la caixa que ocupa, amb
+  `silueta.ts`) i només el posa si no toca res; els rius i les bandes amples
+  del terra (camins amb traç de 20 o més i sense farcit) es guarden sols. A
+  les escenes, cada peça va amb `c.put(…)` (les principals: es posen sempre i
+  la resta les evita; primer aquestes) o amb `c.maybe(…)` (les de decoració:
+  arbres, flamencs, canyís, trineus… només hi van si no toquen res). Les
+  peces que van a sobre d'una altra a propòsit (un pi a dalt d'una illeta) es
+  mesuren juntes en un sol `put`. Els llums (`class="llum"`) i els raigs de
+  llum (`data-llum`) no compten. `mapa-espai.test.ts` ho comprova a tots els
+  capítols, de Nadal i sense: si falla, es mou o s'aparta la peça, no es
+  treu la prova.
+- **Els llacs, els estanys i les basses mai no són rodons, quadrats ni
+  rectangles exactes**: sempre una forma una mica irregular (`blob` i la
+  conca de `decorat.ts`: la riba, la paret de dins i l'aigua amb la mateixa
+  forma irregular). I sempre separats entre ells i de la resta.
+- **Una peça nova** es fa a `decorat.ts` amb els mateixos ajudants i la
+  mateixa signatura que les altres (`(x, y, R, variant)` per als objectes a
+  l'atzar). Es comprova a les captures, de prop (la franja del mòbil) i de
+  lluny, de dia, de nit i amb Nadal.
 
 ## Un sistema orgànic: cada execució, una mica millor
 
@@ -98,7 +162,7 @@ millor que el mes anterior, i aquesta guia també.
 | 4 | Elements nous del mes (després, a l'aleatori) | 2 | `elements.ts` (`ELEMENTS`, `MONTHLY_ELEMENTS`), motor a `remicrack.ts` |
 | 5 | Festes del mes (fins al dia 10 del mes següent) | totes les del calendari | `remicrack/festes.ts` (`FESTES`) i `FESTA_ART` a `screens/RemiCrackPeces.tsx` |
 | 6 | Capítols de la història | 10 (un mes = 30 dies × 5 nivells = 150 nivells) | `remicrack/capitols.ts` (`STORY`) |
-| 7 | Paisatges dels capítols | una escena feta a mà per capítol, i terres i decoracions noves | `remicrack/escenes.ts` (`SCENES`), `remicrack/cami.ts` (`ART`, `KITS`, primitives) i, si cal, `fons.ts` |
+| 7 | Paisatges dels capítols | una escena feta a mà per capítol, i terres i decoracions noves, en 3D de joguina | `remicrack/escenes.ts` (`SCENES`), `remicrack/cami.ts` (`ART`, `KITS`), `remicrack/decorat.ts` (peces 3D) i, si cal, `fons.ts` |
 | 8 | Melodies de piano | 10 (una per capítol nou) | `remicrack/melodies.ts` (`STORY_TUNES`) |
 | 9 | Proves, documentació, captures, PR i fusió | — | vegeu «Proves» i «Fusió» |
 
@@ -267,7 +331,7 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
   per Claude** per a aquell capítol i el seu conte. No és una plantilla ni un
   repartiment a l'atzar: és una composició autèntica, pensada com un
   il·lustrador pensaria una pàgina d'un llibre de mapes. Es poden fer servir de
-  referència les terres (`ART`), les primitives (`D`, `E`) i les escenes dels
+  referència les terres (`ART`), les peces 3D (`D`, `E` a `decorat.ts`) i les escenes dels
   capítols 11–20, però cada escena nova ha de ser un dibuix nou i coherent:
   - **Una idea central** que es reconegui d'un cop d'ull i expliqui el títol
     (el far a la punta del cap, el cràter amb les brases, la bassa dels
@@ -279,11 +343,16 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
     terrenys també es veu al mapa: on acaba un capítol comença l'altre).
   - **Detalls que expliquen el conte** (el pantalà, la passera, la carrossa)
     i **llums** (`k.glow`) que de nit facin el capítol màgic.
-  - **Coherència**: la paleta de la terra, les mateixes ombres (`rgba(…,.2–.3)`
-    desplaçades avall a la dreta), la mateixa mena de contorns, la mateixa
-    escala que la resta del camí; res que sembli enganxat.
+  - **Coherència**: la paleta de la terra, l'estil 3D de joguina (vegeu
+    «L'estil 3D del mapa»: les peces de `decorat.ts`, el mateix contorn i la
+    mateixa llum), la mateixa escala que la resta del camí; res que sembli
+    enganxat. Els llocs de l'escena (torres, cases, carrosses) es fan amb
+    peces 3D, mai amb rectangles plans.
   - **Pocs objectes a l'atzar** (`props` ≤ 0,25): omplen, no manen; `keep`
     els aparta dels llocs dibuixats.
+  - **Cap peça no en trepitja cap altra**: cada peça amb `c.put` o
+    `c.maybe` (vegeu «L'estil 3D del mapa»), i els llacs, irregulars i
+    separats.
   - Es comprova amb `escenes.test.ts` (cada capítol de la història en té;
     cap lloc `solid` no tapa cap nivell) i **mirant les captures**: el mapa
     sencer, la franja del mòbil i de nit. Si no queda bé, es redibuixa.
@@ -291,7 +360,7 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
   (`LandId`, `LAND_ORDER`, `ART`: colors de base, `ground` i `props`; `under`
   si els nivells van sobre alguna cosa; `pave` si el camí és empedrat) i
   **decoracions** (`KITS`, amb `KitId` i `KIT_IDS` a `capitols.ts`). Les
-  primitives de dibuix, a `D` o `E`. Ha de ser atractiu: colors propis,
+  peces de dibuix, a `D` o `E` de `decorat.ts`, en 3D de joguina. Ha de ser atractiu: colors propis,
   textura de terra (corbes, feixes, ones…), objectes que es reconeguin des de
   dalt, llums (`glow`) que s'encenen de nit, i provar-ho als mapes (vegeu
   «Captures»). Al desembre tot surt nevat; l'aigua (`illes`, `mar`) es glaça.
@@ -318,6 +387,9 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
   l'estrena i després), clima (`weatherOf`), formes noves (`nivells.test.ts`),
   capítols (`capitols.test.ts`: la llargada de `STORY`, títols, kits i terres),
   melodies (`melodies.test.ts`: ja comprova la llargada i els compassos).
+  `mapa-espai.test.ts` comprova que cap element del mapa no en trepitja cap
+  altre i que els llacs són irregulars, a tots els capítols de `STORY` (els
+  nous hi entren sols).
 - `e2e/remicrack.spec.ts` (amb el servidor de Vite): `npx playwright test
   e2e/remicrack.spec.ts --trace off`. Afegeix els elements nous a `TOTS`.
 - **Captures** (amb `page.clock.install` a una data del mes nou): el camí de
@@ -402,6 +474,34 @@ Cada execució hi afegeix una entrada (la més nova, a dalt) amb tres apartats:
 **Millorat** (què és millor que abans), **Après** (què ha funcionat, què no, i
 per què) i **Pendent** (què ha de fer o provar la propera execució). Les tasques
 pendents d'una entrada es fan a l'execució següent, i allà es marquen [x].
+
+### 2026-12-11 · El mapa en 3D
+
+- **Millorat**: tots els objectes dels mapes (capítols 1–20, de les terres,
+  els kits, Nadal i les escenes) són en 3D d'estil joguina, a `decorat.ts`.
+  Les fitxes tenen el cantó d'un color i el número a dalt; els daus són cubs.
+  Hi ha menys objectes a l'atzar, més grans i més separats, i el kit `capsa`
+  intercala arbustos amb les fitxes. Les escenes conserven els seus objectes
+  (telefèric, faigs, talaia, far, casa de bombes, carrossa) redibuixats en 3D.
+- **Après**: canviar les peces (`D`, `E`) amb la mateixa signatura en comptes
+  de redibuixar cada terra converteix tots els mapes de cop i manté les
+  composicions. De les tres proves d'estil (suau, facetat, joguina), la de
+  joguina és la que es llegeix millor a la mida del mòbil.
+- **Pendent**:
+  - [x] Passar a 3D els detalls petits que encara són plans: el pantalà de
+        l'estany (capítol 12), les fustes de la passera (19), els peixos i
+        els llacs. Fet el mateix dia: pantalans i passeres amb pals i
+        taulons (`E.pier`), peixos que salten, llacs i estanys enfonsats
+        (riba, paret i aigua), nenúfars amb gruix, canyís en 3D (19),
+        garlandes amb contorn (`E.garland`) i les estovalles de l'inici.
+  - [ ] Mirar el rendiment dels mapes en mòbils lents (més nodes SVG per
+        objecte, i ara també la mesura de cada objecte: uns 55 ms per
+        capítol a l'ordinador) i, si cal, simplificar les peces al mode lleuger.
+  - [x] Que cap element no en trepitgi cap altre (també els llacs entre
+        ells) i que els llacs siguin sempre irregulars: fet el mateix dia
+        (`silueta.ts`, `c.put`/`c.maybe`, `mapa-espai.test.ts`).
+  - [x] Fitxes de l'1 al 3 en tres tons del seu color (la variant B de la
+        prova): fet el mateix dia.
 
 ### 2026-12-10 · Punt de partida (abans de la primera execució programada)
 

@@ -18,6 +18,8 @@ function ctx(chapter: number): SceneCtx {
     pathX: pathXAt,
     beside: (y, d) => (pathXAt(y) > MID ? pathXAt(y) - d : pathXAt(y) + d),
     k: kit as SceneCtx['k'],
+    put: (svg) => svg,
+    maybe: (svg) => svg,
   };
 }
 
