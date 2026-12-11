@@ -178,7 +178,8 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
     ];
     let ground = `<path d="${smooth([[120, c.y(-0.02)], [lakes[0]!.x, lakes[0]!.y], [380, c.y(0.36)], [lakes[1]!.x, lakes[1]!.y], [680, c.y(0.72)], [lakes[2]!.x, lakes[2]!.y], [900, c.y(1.02)]])}" stroke="#ffffff" stroke-width="30" fill="none" stroke-linecap="round"/><path d="${smooth([[120, c.y(-0.02)], [lakes[0]!.x, lakes[0]!.y], [380, c.y(0.36)], [lakes[1]!.x, lakes[1]!.y], [680, c.y(0.72)], [lakes[2]!.x, lakes[2]!.y], [900, c.y(1.02)]])}" stroke="#bfe3f7" stroke-width="18" fill="none" stroke-linecap="round"/>`;
     for (const l of lakes) {
-      ground += `<path d="${blob(l.x, l.y, l.rx + 14, l.ry + 12, l.s, 0.14)}" fill="#ffffff"/><path d="${blob(l.x, l.y, l.rx, l.ry, l.s, 0.14)}" fill="#bfe3f7"/><path d="${blob(l.x - l.rx * 0.2, l.y - l.ry * 0.25, l.rx * 0.5, l.ry * 0.3, l.s + 5, 0.2)}" fill="#e3f4fd" opacity=".85"/>`;
+      // L'estany, enfonsat: la riba, la paret de gel que es veu a dalt i el gel, més avall.
+      ground += `<path d="${blob(l.x, l.y, l.rx + 14, l.ry + 12, l.s, 0.14)}" fill="#ffffff" stroke="#2b2340" stroke-width="2.4"/><path d="${blob(l.x, l.y, l.rx, l.ry, l.s, 0.14)}" fill="#8fb6cf" stroke="#2b2340" stroke-width="1"/><path d="${blob(l.x, l.y, l.rx, l.ry, l.s, 0.14)}" fill="#bfe3f7" transform="translate(${r1(l.x * 0.04)} ${r1(l.y * 0.06 + l.ry * 0.06)}) scale(.96 .94)"/><path d="${blob(l.x - l.rx * 0.2, l.y - l.ry * 0.1, l.rx * 0.5, l.ry * 0.3, l.s + 5, 0.2)}" fill="#e3f4fd" opacity=".85"/>`;
       // Les esquerdes del gel i els dibuixos dels patins (vuits i espirals).
       ground += `<path d="M${r1(l.x - l.rx * 0.6)} ${r1(l.y + 10)} l18 -8 l12 10 l20 -12 l16 6" stroke="#8cc4e3" stroke-width="1.2" fill="none"/>`;
       for (let i = 0; i < 3; i++) {
@@ -194,8 +195,7 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
     landmarks += k.E.skate(r1(hx - 36), r1(hy + 6), 20, '#e11d48') + k.E.skate(r1(hx - 30), r1(hy + 18), -10, '#2563eb') + k.D.lantern(r1(hx + 34), r1(hy + 14));
     // El pantalà de fusta de l'estany petit i el ninot de neu amb botons de fitxa.
     const l0 = lakes[0]!;
-    landmarks += `<path d="M${r1(l0.x + l0.rx - 10)} ${r1(l0.y - 10)} h-70" stroke="#8a5a2b" stroke-width="12"/>`;
-    for (let i = 0; i < 7; i++) landmarks += `<path d="M${r1(l0.x + l0.rx - 14 - i * 10)} ${r1(l0.y - 16)} v12" stroke="#6b4423" stroke-width="1.2"/>`;
+    landmarks += k.E.pier(l0.x + l0.rx - 80, l0.x + l0.rx + 4, l0.y - 6, 20);
     landmarks += k.E.tileSnowman(r1(lakes[2]!.x - 150), r1(lakes[2]!.y + 70), c.R);
     return { ground, landmarks, keep: [{ x: hx, y: hy, r: 55, solid: true }, { x: l0.x, y: l0.y, r: 150 }, { x: lakes[2]!.x, y: lakes[2]!.y, r: 150 }, { x: lakes[1]!.x, y: lakes[1]!.y, r: 200 }], props: 0.2 };
   },
@@ -342,7 +342,7 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
     // El far: una torre blanca amb franges vermelles, la casa del faroner i el raig de llum cap al mar.
     let landmarks = `<path d="M${r1(tx + 20)} ${r1(ty)} L${r1(tx - 330)} ${r1(ty - 120)} L${r1(tx - 330)} ${r1(ty + 40)} Z" fill="#fff6c2" opacity=".16"/>`;
     landmarks += k.big(k.D.house(r1(tx + 52), r1(ty + 4), -6, '#c2410c'), tx + 52, ty + 4, 1.2) + k.big(k.E.lighthouse(tx + 20, ty + 10, c.R, false), tx + 20, ty + 10, 2) + `${k.glow(tx + 20, ty - 60, 60)}${k.glow(tx - 120, ty - 40, 40)}`;
-    landmarks += `<path d="M30 ${r1(c.y(0.05))} h70" stroke="#8a5a2b" stroke-width="10"/>${k.D.boat(110, r1(c.y(0.05) + 14), 10)}${k.D.house(60, r1(c.y(0.14)), 0, '#e8e2d0')}${k.D.house(30, r1(c.y(0.24)), 8, '#c2410c')}`;
+    landmarks += `${k.E.pier(26, 104, c.y(0.05), 16)}${k.D.boat(110, r1(c.y(0.05) + 14), 10)}${k.D.house(60, r1(c.y(0.14)), 0, '#e8e2d0')}${k.D.house(30, r1(c.y(0.24)), 8, '#c2410c')}`;
     landmarks += k.E.sailboat(r1(c.beside(c.y(0.2), 170)), r1(c.y(0.2)), 25, '#2563eb') + k.E.sailboat(r1(c.beside(c.y(0.85), 160)), r1(c.y(0.85)), -15, '#f59e0b') + k.E.gulls(r1(tx - 40), r1(ty - 70));
     return { ground, landmarks, keep: [{ x: tx + 30, y: ty, r: 40, solid: true }, { x: 870, y: ty, r: 200 }, { x: 60, y: c.y(0.18), r: 140 }], props: 0.2 };
   },
@@ -382,31 +382,33 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
       const ch = [-0.04, 0.2, 0.42, 0.64, 0.86, 1.04].map((f, i) => [x0 + s * (i % 2 ? 60 : -30), c.y(f)] as const);
       ground += `<path d="${smooth(ch)}" stroke="#5aa7c4" stroke-width="40" fill="none" stroke-linecap="round"/><path d="${smooth(ch)}" stroke="#7cc4d8" stroke-width="24" fill="none" stroke-linecap="round"/>`;
     }
-    // Els canyissars: taques de canyís amb les tiges.
+    // Els canyissars: taques de canyís amb les tiges (en 3D, a la capa dels objectes).
+    const reeds: [number, number][] = [];
     for (let i = 0; i < 18; i++) {
       const x = i % 2 ? 60 + ((i * 83) % 220) : 720 + ((i * 59) % 240);
       const y = c.y((i * 0.071) % 1);
       ground += `<path d="${blob(x, y, 60, 40, i, 0.25, 10)}" fill="#8aa05a"/>`;
-      for (let j = 0; j < 8; j++) ground += `<path d="M${r1(x - 40 + j * 11)} ${r1(y + 18)} l3 -26" stroke="#6b7f3a" stroke-width="1.4"/>`;
+      reeds.push([x - 20, y + 4], [x + 18, y + 12]);
     }
     // Canyissars també al costat del camí, a la franja del mig.
     for (let i = 0; i < 10; i++) {
       const y = c.y(i / 9);
       const x = c.beside(y, 150 + (i % 2) * 50);
       ground += `<path d="${blob(x, y, 48, 30, i + 20, 0.25, 10)}" fill="#8aa05a"/>`;
-      for (let j = 0; j < 6; j++) ground += `<path d="M${r1(x - 30 + j * 11)} ${r1(y + 14)} l3 -22" stroke="#6b7f3a" stroke-width="1.4"/><ellipse cx="${r1(x - 28 + j * 11)}" cy="${r1(y - 8)}" rx="1.4" ry="3" fill="#7a4a2a"/>`;
+      reeds.push([x - 12, y + 2], [x + 14, y + 10]);
     }
     // La barraca, gran, amb la bandera del comodí, i la passera que hi porta des del camí.
     const by = c.y(0.55);
     const bx = c.beside(by, 185);
     const from = c.pathX(by) + (bx > c.pathX(by) ? 55 : -55);
     let landmarks = '';
+    for (const [x, y] of reeds.sort((p, q) => p[1] - q[1])) landmarks += k.E.reeds(r1(x), r1(y), c.R);
     const step = bx > from ? 1 : -1;
-    for (let x = from; step > 0 ? x < bx - 40 : x > bx + 40; x += step * 12) landmarks += `<rect x="${r1(x - 5)}" y="${r1(by - 9)}" width="10" height="18" fill="#a0703a" stroke="#6b4423" stroke-width="1"/>`;
+    landmarks += k.E.pier(from, bx - step * 40, by, 28);
     landmarks += `<g transform="translate(${r1(bx)} ${r1(by)}) scale(2.3) translate(${r1(-bx)} ${r1(-by)})">${k.E.barraca(r1(bx), r1(by), -6)}</g>`;
     landmarks += `<path d="M${r1(bx + 10)} ${r1(by - 30)} v-46" stroke="#5a3a1a" stroke-width="3"/>${k.D.jokerStone(r1(bx + 26), r1(by - 70))}${k.glow(bx + 26, by - 70, 26)}`;
     landmarks += k.D.boat(r1(bx - step * 10), r1(by + 70), 30) + k.E.heron(r1(bx + 70 * step), r1(by + 60));
-    return { ground, landmarks, keep: [{ x: bx, y: by, r: 75, solid: true }], props: 0.15 };
+    return { ground, landmarks, keep: [{ x: bx, y: by, r: 75, solid: true }, { x: (from + bx) / 2, y: by, r: 45 }], props: 0.15 };
   },
 
   /** 20. El Carnestoltes de les fitxes: el carrer de la rua, amb garlandes de banda a banda, la plaça i la carrossa del Remi. */
@@ -431,14 +433,7 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
         keep.push({ x: hx, y, r: 38, solid: true });
       }
       if (j % 2 === 0) {
-        const d = `M${r1(x - 100)} ${r1(y - 8)} Q${r1(x)} ${r1(y + 26)} ${r1(x + 100)} ${r1(y - 8)}`;
-        landmarks += `<path d="${d}" stroke="#5a3a1a" stroke-width="1.2" fill="none"/>`;
-        for (let i = 0; i < 9; i++) {
-          const t = (i + 0.5) / 9;
-          const bx = x - 100 + 200 * t;
-          const by = y - 8 + 34 * 2 * t * (1 - t);
-          landmarks += `<path d="M${r1(bx - 4)} ${r1(by)} h8 l-4 8z" fill="${k.TILE_COLORS[i % 4]}"/>`;
-        }
+        landmarks += k.E.garland(x - 100, x + 100, y - 8, 17, k.TILE_COLORS);
       }
     }
     // La carrossa: una fitxa gegant amb la cara del comodí, sobre rodes, i el Rei Carnestoltes.

@@ -459,9 +459,12 @@ pendents d'una entrada es fan a l'execució següent, i allà es marquen [x].
   composicions. De les tres proves d'estil (suau, facetat, joguina), la de
   joguina és la que es llegeix millor a la mida del mòbil.
 - **Pendent**:
-  - [ ] Passar a 3D els detalls petits que encara són plans: el pantalà de
+  - [x] Passar a 3D els detalls petits que encara són plans: el pantalà de
         l'estany (capítol 12), les fustes de la passera (19), els peixos i
-        els llacs.
+        els llacs. Fet el mateix dia: pantalans i passeres amb pals i
+        taulons (`E.pier`), peixos que salten, llacs i estanys enfonsats
+        (riba, paret i aigua), nenúfars amb gruix, canyís en 3D (19),
+        garlandes amb contorn (`E.garland`) i les estovalles de l'inici.
   - [ ] Mirar el rendiment dels mapes en mòbils lents (més nodes SVG per
         objecte) i, si cal, simplificar les peces al mode lleuger.
 

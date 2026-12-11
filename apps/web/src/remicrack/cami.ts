@@ -642,9 +642,8 @@ function startArt(christmas: boolean): string {
   if (christmas) {
     return `${D.xmasTree(x - 135, y + 6, 2.3)}${D.gift(x - 104, y + 30, -10, '#e63946')}${D.gift(x - 165, y + 34, 12, '#2f6fe4')}${D.gift(x - 140, y + 42, 4, '#2a9d4f')}${D.snowman(x + 135, y + 18)}${D.candyCane(x + 110, y + 34, 18)}`;
   }
-  let o = `<g transform="translate(${x - 180} ${y - 2}) rotate(-6)"><rect width="56" height="38" rx="3" fill="rgba(0,0,0,.2)" transform="translate(3 4)"/>`;
-  for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) o += `<rect x="${i * 8}" y="${r1(j * 7.6)}" width="8" height="7.6" fill="${(i + j) % 2 ? '#e63946' : '#fff'}"/>`;
-  return `${o}</g>${D.basket(x - 110, y + 30)}${D.tree(x + 140, y + 12, 1.3)}${D.sheep(x + 115, y + 44)}`;
+  const o = E.picnicCloth(x - 152, y + 17, -6);
+  return `${o}${D.basket(x - 110, y + 30)}${D.tree(x + 140, y + 12, 1.3)}${D.sheep(x + 115, y + 44)}`;
 }
 
 /** Els objectes a l'atzar, en 3D: més grans que les peces de les escenes, menys i més separats. */

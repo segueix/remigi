@@ -380,6 +380,37 @@ function illeta(x: number, y: number, R: Rand, s: number): string {
 
 /* ---------- El decorat de sempre (capítols 1–10 i el mode automàtic) ---------- */
 
+/**
+ * Una conca d'aigua (o de gel) enfonsada al terra: la riba amb el contorn, la
+ * paret de dins que es veu a la banda de dalt i l'aigua, més avall.
+ */
+function conca(x: number, y: number, rx: number, ry: number, riba: string, paret: string, aigua: string, lluu: string): string {
+  return (
+    `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx + 5)}" ry="${r1(ry + 4)}" fill="${riba}" stroke="${O}" stroke-width="2.2"/>` +
+    `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="${paret}" stroke="${O}" stroke-width="1"/>` +
+    `<ellipse cx="${r1(x)}" cy="${r1(y + ry * 0.2)}" rx="${r1(rx * 0.96)}" ry="${r1(ry * 0.8)}" fill="${aigua}"/>` +
+    `<ellipse cx="${r1(x - rx * 0.25)}" cy="${r1(y + ry * 0.35)}" rx="${r1(rx * 0.4)}" ry="${r1(ry * 0.18)}" fill="${lluu}" opacity=".7"/>`
+  );
+}
+
+/**
+ * Un pantalà o una passera de fusta, de `xa` a `xb` (en horitzontal), amb els
+ * pals a sota i els taulons amb gruix. `d`: l'amplada (en unitats del terra).
+ */
+function pantala(xa: number, xb: number, y: number, d = 18, z = 8): string {
+  const [a, b] = xa < xb ? [xa, xb] : [xb, xa];
+  const n = Math.max(2, Math.round((b - a) / 10));
+  const pas = (b - a) / n;
+  let o = `<rect x="${r1(a + 4)}" y="${r1(y - d * K * 0.5 + 3)}" width="${r1(b - a)}" height="${r1(d * K)}" rx="3" fill="rgba(0,0,0,.2)"/>`;
+  for (const v of [-d / 2 + 2, d / 2 - 2])
+    for (let px = a + 3; px <= b - 2; px += 22) {
+      const [cx, cy] = aP(px, y, 0, 0, v, 0);
+      o += cil(cx, cy, 2.3, z * KZ + 1, '#6b4423');
+    }
+  for (let i = 0; i < n; i++) o += llosa(a + pas * (i + 0.5), y, 0, pas - 1.2, d, 1.6, i % 2 ? '#c98a45' : '#b77d3e', '#7a4a2a', '', z, 0.8);
+  return o;
+}
+
 export const D = {
   tree(x: number, y: number, s: number, c = '#3f8f3a') {
     const by = y + 9 * s;
@@ -564,8 +595,16 @@ export const D = {
       glow(x, y - 10, 10)
     );
   },
+  /** Un peix que salta: l'arc del cos fora de l'aigua, la cua i el cercle d'aigua a sota. */
   fish(x: number, y: number, rot: number) {
-    return `<g transform="translate(${x} ${y}) rotate(${r1(rot)})" opacity=".35"><ellipse cx="0" cy="0" rx="6" ry="2.6" fill="#08324a"/><path d="M5 0 l5 -3 v6z" fill="#08324a"/></g>`;
+    const f = Math.cos(rot * RAD) >= 0 ? 1 : -1;
+    const c = ['#f97316', '#1fb6e8', '#ffd23f'][Math.floor(Math.abs(rot)) % 3]!;
+    const forma = `<ellipse cx="0" cy="0" rx="7" ry="3.4"/><path d="M5.5 0 l5.5 -4.2 v8.4z"/><path d="M-1 -3 l3 -3 l2.4 3z"/>`;
+    const colors = `<path d="M5.5 0 l5.5 -4.2 v8.4z" fill="${dark(c, 0.2)}"/><path d="M-1 -3 l3 -3 l2.4 3z" fill="${dark(c, 0.2)}"/><ellipse cx="0" cy="0" rx="7" ry="3.4" fill="${c}"/><ellipse cx="-1" cy="-1.2" rx="4.2" ry="1.4" fill="${light(c, 0.4)}"/><circle cx="-4.2" cy="-.6" r="1" fill="${O}"/>`;
+    return (
+      `<ellipse cx="${r1(x)}" cy="${r1(y + 3)}" rx="10" ry="3.4" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.4"/><circle cx="${r1(x - 7 * f)}" cy="${r1(y)}" r="1.2" fill="#fff"/><circle cx="${r1(x + 8 * f)}" cy="${r1(y + 1)}" r="1" fill="#fff"/>` +
+      `<g transform="translate(${r1(x)} ${r1(y - 7)}) scale(${f} 1) rotate(-28)">${toy(forma, colors, OW - 0.5)}</g>`
+    );
   },
   cactus(x: number, y: number, s: number) {
     const by = y + 7 * s;
@@ -627,7 +666,7 @@ export const D = {
   },
   lake(x: number, y: number, R: Rand) {
     const w = 30 + R() * 26;
-    return `<ellipse cx="${x}" cy="${y}" rx="${r1(w + 4)}" ry="${r1(w * 0.5 + 4)}" fill="#c9d6e2"/><ellipse cx="${x}" cy="${y}" rx="${r1(w)}" ry="${r1(w * 0.5)}" fill="#5ab0d8" stroke="#3a8ab0" stroke-width="1.2"/><path d="M${r1(x - w * 0.5)} ${y} q${r1(w * 0.3)} -3 ${r1(w * 0.6)} 0" stroke="#fff" stroke-width="1.5" fill="none" opacity=".6"/>`;
+    return conca(x, y, w, w * 0.5, '#c9d6e2', '#6f8a9e', '#5ab0d8', '#bfe6f7') + `<path d="M${r1(x - w * 0.5)} ${r1(y + w * 0.14)} q${r1(w * 0.3)} -3 ${r1(w * 0.6)} 0" stroke="#fff" stroke-width="1.5" fill="none" opacity=".6"/>`;
   },
   /* La història del Remi. */
   /** Una fitxa del Remigi de cara: el color i el número (o el ✦ del comodí), amb el canto d'un sol color. */
@@ -655,7 +694,9 @@ export const D = {
     return om(x + 6, y + 6, 14, 5) + bloc(x, y + 4, Math.PI / 4, 18, 18, 6, '#9ca3af', '#4b5160', dalt, () => '', '#9ca3af');
   },
   lilyPad(x: number, y: number, R: Rand) {
-    return `<path d="M${x} ${y} L${x + 9} ${y - 4} A10 10 0 1 0 ${x + 9} ${y + 4}Z" fill="#4f9a3a" stroke="${O}" stroke-width="1"/>${R() < 0.4 ? `<circle cx="${x - 3}" cy="${y - 1}" r="2.6" fill="#ff8fb3" stroke="${O}" stroke-width=".7"/>` : ''}`;
+    const rot = R() * Math.PI * 2;
+    const flor = R() < 0.4;
+    return extr(x, y, rot, 1.6, `<path d="M0 0 L9 -4 A10 10 0 1 0 9 4Z"`, '#5aa844', '#2f6a25', '<path d="M0 0 L-6 -3 M0 0 L-7 2 M0 0 L-2 7" stroke="#3f8530" stroke-width=".8"/>') + (flor ? boles([[x - 2, y - 3, 2.8]], '#ff8fb3') + `<circle cx="${r1(x - 2)}" cy="${r1(y - 3)}" r=".9" fill="#ffd23f"/>` : '');
   },
   /** Una escala de fusta dreta, recolzada. */
   ladder(x: number, y: number, rot: number) {
@@ -924,7 +965,7 @@ export const E = {
   frozenPond(x: number, y: number, R: Rand, skates = false) {
     const rx = 28 + R() * 14;
     const ry = 15 + R() * 6;
-    let o = `<ellipse cx="${x}" cy="${y}" rx="${r1(rx + 4)}" ry="${r1(ry + 3)}" fill="#ffffff"/><ellipse cx="${x}" cy="${y}" rx="${r1(rx)}" ry="${r1(ry)}" fill="#bfe3f7" stroke="#8cc4e3" stroke-width="1.2"/><ellipse cx="${r1(x - rx * 0.3)}" cy="${r1(y - ry * 0.3)}" rx="${r1(rx * 0.45)}" ry="${r1(ry * 0.3)}" fill="#e3f4fd" opacity=".8"/>`;
+    let o = conca(x, y, rx, ry, '#ffffff', '#8fb6cf', '#bfe3f7', '#eef9ff');
     o += `<path d="M${r1(x - rx * 0.6)} ${r1(y + 2)} l7 -3 l5 4 l8 -5" stroke="#8cc4e3" stroke-width=".9" fill="none"/>`;
     if (skates) o += `<path d="M${r1(x - rx * 0.7)} ${y} c${r1(rx * 0.4)} -${r1(ry)} ${r1(rx * 0.8)} ${r1(ry)} ${r1(rx * 1.3)} 0 c${r1(-rx * 0.3)} -${r1(ry * 0.8)} ${r1(-rx * 0.7)} ${r1(ry * 0.6)} ${r1(-rx * 0.9)} -${r1(ry * 0.3)}" stroke="#ffffff" stroke-width="1.2" fill="none" opacity=".9"/>`;
     return o;
@@ -1126,6 +1167,29 @@ export const E = {
     const rodes = (i: number, a: number) =>
       i === 2 ? [12, a - 12].map((s) => `<circle cx="${r1(s)}" cy="14" r="7" fill="#3a3a3a" stroke="${O}" stroke-width="1"/><circle cx="${r1(s)}" cy="14" r="2.6" fill="#ffd23f"/>`).join('') + `<path d="M0 2 h${r1(a)}" stroke="#ffd23f" stroke-width="2"/>` : '';
     return om(x + 14, y + 12, 46, 12) + bloc(x, y + 8, 0, 76, 48, 16, '#7c3aed', '#3b0f80', dalt, rodes, '#8b5cf6');
+  },
+  /** Unes estovalles de pícnic de quadres, amb gruix i les puntes caigudes. */
+  picnicCloth(x: number, y: number, rot: number) {
+    let q = '';
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) if ((i + j) % 2) q += `<rect x="${r1(-28 + i * 8)}" y="${r1(-19 + j * 7.6)}" width="8" height="7.6" fill="#e63946"/>`;
+    return llosa(x, y, rot * RAD, 56, 38, 1.4, '#ffffff', '#c93a46', q, 0, 3);
+  },
+  /** Un pantalà o una passera de fusta, de `xa` a `xb`, amb els pals i els taulons. */
+  pier(xa: number, xb: number, y: number, d = 18) {
+    return pantala(xa, xb, y, d);
+  },
+  /** Una garlanda de banderetes penjada d'una banda a l'altra del carrer. */
+  garland(x0: number, x1: number, y: number, sag: number, colors: readonly string[]) {
+    const d = `M${r1(x0)} ${r1(y)} Q${r1((x0 + x1) / 2)} ${r1(y + sag * 2)} ${r1(x1)} ${r1(y)}`;
+    let o = `<path d="${d}" stroke="${O}" stroke-width="2.4" fill="none"/><path d="${d}" stroke="#f4e9d0" stroke-width="1" fill="none"/>`;
+    for (let i = 0; i < 9; i++) {
+      const t = (i + 0.5) / 9;
+      const bx = x0 + (x1 - x0) * t;
+      const by = y + sag * 2 * 2 * t * (1 - t);
+      const c = colors[i % colors.length]!;
+      o += `<path d="M${r1(bx - 4.5)} ${r1(by)} h9 l-4.5 9z" fill="${c}" stroke="${O}" stroke-width="1.3" stroke-linejoin="round"/><path d="M${r1(bx - 3)} ${r1(by + 1)} h3.5 l-1.7 3.4z" fill="${light(c, 0.35)}"/>`;
+    }
+    return o;
   },
   /** Serpentines de colors. */
   streamers(x: number, y: number, R: Rand) {
