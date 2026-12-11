@@ -545,9 +545,19 @@ pesen més.
 
 ### Recalibratge automàtic
 
-No cal demanar-ho: cada vegada que canvia el motor del joc a main (les
-regles, les formes, els elements o les caselles especials:
-`apps/web/src/remicrack/**`), el workflow `recalibra-remicrack.yml` fa jugar
+El flux `desplega.yml` agrupa les fusions a `main` durant 60 segons.
+Només continua la versió vigent. El pas `Publica` de la darrera execució
+reeixida de GitHub Pages marca el punt de comparació. Així, si arriba un
+mapa després d’un canvi de regles, el canvi de regles compta igualment.
+
+La llista de fitxers del motor és a `tools/pla-publicacio.sh`. Si s’extreu
+lògica de joc a un mòdul nou, cal afegir-lo a la llista i executar
+`bash tools/pla-publicacio.test.sh`. Els canvis exclusivament visuals,
+musicals i de proves s’estalvien la simulació. Sense una referència vàlida
+es recalibra per precaució. La drecera manual `recalibra-remicrack.yml`
+demana el mateix flux amb el recalibratge forçat.
+
+Quan correspon, abans de compilar el lloc, el flux fa jugar
 els dos jugadors automàtics (`tools/recalibra-remicrack.ts`, `npm run
 recalibra`, uns 12 minuts amb 4 nuclis) i torna a calcular:
 
@@ -562,7 +572,10 @@ recalibra`, uns 12 minuts amb 4 nuclis) i torna a calcular:
 Els valors van a `apps/web/src/remicrack/calibrat.ts` (generat: no s'edita a
 mà) i les taules, a `docs/REMICRACK-CALIBRATGE.md`. Les llavors són fixes:
 amb el mateix codi surt el mateix, i si els números no canvien no es desa
-res. Si canvien, el workflow ho desa a main i torna a publicar el joc. Un
+res. Si canvien, es comproven els tipus i les proves, es compila i es
+desen els valors a main amb el testimoni de GitHub Actions. Es publica una
+sola vegada. Si falla el recalibratge, la validació o el desat, es manté
+la versió publicada anterior. Un
 element o una forma nous fan servir 1 i 0,6 fins que es recalibren. La
 fracció de l'objectiu (50 %–90 %) i la corba no són automàtiques: es
 comproven amb `RC_PART=corba` (`calibratge.test.ts`). Les taules d'aquest
