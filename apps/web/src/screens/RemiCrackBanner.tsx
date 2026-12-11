@@ -109,7 +109,7 @@ export function RemiCrackBanner({ onPlay }: Props) {
                   </span>
                 );
               return (
-                <span key={`${r}-${c}`} className={`rcb-fitxa rc-${cell.color}${match}`} style={style}>
+                <span key={`${r}-${c}`} className={`rcb-fitxa rc-${cell.color}${match}`} style={style} data-n={cell.value <= 3 ? cell.value : undefined}>
                   <ColorShape color={cell.color} />
                   <span className="rcb-num">{cell.value}</span>
                 </span>

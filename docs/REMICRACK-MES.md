@@ -25,8 +25,13 @@ peces:
   els elements de temporada, les festes, les terres i les decoracions han
   d'encaixar entre ells i amb l'estètica del joc (SVG nets, colors saturats
   però no estridents, llegibles a la mida d'una casella i de nit; al mapa,
-  l'estil 3D de joguina: vegeu «L'estil 3D del mapa»). Els dibuixos d'una mateixa família (festes, obstacles, ajudes) segueixen
-  el mateix estil i la mateixa mida dins de la casella (viewBox de 24).
+  l'estil 3D de joguina: vegeu «L'estil 3D del mapa»). Les fitxes de l'1 al
+  3 porten tres tons del seu color (1 molt clar, 2 clar, 3 el color ple; el
+  negre fa gris clar, gris i negre, d'un to càlid que no s'assembla al bloc),
+  perquè les escales i els trios es vegin d'un cop d'ull: una fitxa o un
+  color nou ha de seguir aquests tons (`styles.css`, `[data-n]`). Els dibuixos
+  d'una mateixa família (festes, obstacles, ajudes) segueixen el mateix estil
+  i la mateixa mida dins de la casella (viewBox de 24).
 - **Addictiu.** Recompensa sovint i de manera visible: rètols amb punts,
   esclats, sons curts, la peça gran del mes que fa esclatar el tauler. Dosifica
   les novetats (no tot el primer dia: `MONTHLY_FROM_LEVEL`, el clima al nivell
@@ -84,6 +89,24 @@ Les regles:
   importants es fan grans amb `k.big(dibuix, x, y, escala)`.
 - **De nit**: els llums (`glow`) a les finestres, fanals i fars; `bigger` i
   `k.big` també mouen i fan més grans els llums.
+- **Cap element no en trepitja cap altre (molt important).** Ni dos objectes
+  entre ells (tampoc dos llacs), ni un objecte amb el camí o un nivell, ni un
+  objecte damunt d'un riu, una riera, una colada o un canal, ni amb les peces
+  de l'escena. `chapterMap` mesura cada dibuix (la caixa que ocupa, amb
+  `silueta.ts`) i només el posa si no toca res; els rius i les bandes amples
+  del terra (camins amb traç de 20 o més i sense farcit) es guarden sols. A
+  les escenes, cada peça va amb `c.put(…)` (les principals: es posen sempre i
+  la resta les evita; primer aquestes) o amb `c.maybe(…)` (les de decoració:
+  arbres, flamencs, canyís, trineus… només hi van si no toquen res). Les
+  peces que van a sobre d'una altra a propòsit (un pi a dalt d'una illeta) es
+  mesuren juntes en un sol `put`. Els llums (`class="llum"`) i els raigs de
+  llum (`data-llum`) no compten. `mapa-espai.test.ts` ho comprova a tots els
+  capítols, de Nadal i sense: si falla, es mou o s'aparta la peça, no es
+  treu la prova.
+- **Els llacs, els estanys i les basses mai no són rodons, quadrats ni
+  rectangles exactes**: sempre una forma una mica irregular (`blob` i la
+  conca de `decorat.ts`: la riba, la paret de dins i l'aigua amb la mateixa
+  forma irregular). I sempre separats entre ells i de la resta.
 - **Una peça nova** es fa a `decorat.ts` amb els mateixos ajudants i la
   mateixa signatura que les altres (`(x, y, R, variant)` per als objectes a
   l'atzar). Es comprova a les captures, de prop (la franja del mòbil) i de
@@ -327,6 +350,9 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
     peces 3D, mai amb rectangles plans.
   - **Pocs objectes a l'atzar** (`props` ≤ 0,25): omplen, no manen; `keep`
     els aparta dels llocs dibuixats.
+  - **Cap peça no en trepitja cap altra**: cada peça amb `c.put` o
+    `c.maybe` (vegeu «L'estil 3D del mapa»), i els llacs, irregulars i
+    separats.
   - Es comprova amb `escenes.test.ts` (cada capítol de la història en té;
     cap lloc `solid` no tapa cap nivell) i **mirant les captures**: el mapa
     sencer, la franja del mòbil i de nit. Si no queda bé, es redibuixa.
@@ -361,6 +387,9 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
   l'estrena i després), clima (`weatherOf`), formes noves (`nivells.test.ts`),
   capítols (`capitols.test.ts`: la llargada de `STORY`, títols, kits i terres),
   melodies (`melodies.test.ts`: ja comprova la llargada i els compassos).
+  `mapa-espai.test.ts` comprova que cap element del mapa no en trepitja cap
+  altre i que els llacs són irregulars, a tots els capítols de `STORY` (els
+  nous hi entren sols).
 - `e2e/remicrack.spec.ts` (amb el servidor de Vite): `npx playwright test
   e2e/remicrack.spec.ts --trace off`. Afegeix els elements nous a `TOTS`.
 - **Captures** (amb `page.clock.install` a una data del mes nou): el camí de
@@ -466,7 +495,13 @@ pendents d'una entrada es fan a l'execució següent, i allà es marquen [x].
         (riba, paret i aigua), nenúfars amb gruix, canyís en 3D (19),
         garlandes amb contorn (`E.garland`) i les estovalles de l'inici.
   - [ ] Mirar el rendiment dels mapes en mòbils lents (més nodes SVG per
-        objecte) i, si cal, simplificar les peces al mode lleuger.
+        objecte, i ara també la mesura de cada objecte: uns 55 ms per
+        capítol a l'ordinador) i, si cal, simplificar les peces al mode lleuger.
+  - [x] Que cap element no en trepitgi cap altre (també els llacs entre
+        ells) i que els llacs siguin sempre irregulars: fet el mateix dia
+        (`silueta.ts`, `c.put`/`c.maybe`, `mapa-espai.test.ts`).
+  - [x] Fitxes de l'1 al 3 en tres tons del seu color (la variant B de la
+        prova): fet el mateix dia.
 
 ### 2026-12-10 · Punt de partida (abans de la primera execució programada)
 

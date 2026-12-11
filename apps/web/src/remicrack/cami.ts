@@ -29,6 +29,7 @@ import { isLight } from './rendiment';
 import { titleOf, type KitId } from './capitols';
 import { SCENES } from './escenes';
 import { D, E, bigger, glow, TILE_COLORS } from './decorat';
+import { bands, boxDist, boxesTouch, nearBox, svgBox, type Box as Caixa } from './silueta';
 
 export const SPACING = 96;
 export const WORLD_W = 1000;
@@ -634,6 +635,8 @@ export interface ChapterMap {
   variant: number;
   /** És el primer capítol d'una terra nova. */
   newLand: boolean;
+  /** La caixa de cada objecte (els de l'escena, els de l'atzar i la sortida): cap no en toca cap altre. */
+  boxes: readonly Caixa[];
 }
 
 /** La sortida: als costats de l'arc de triomf, un pícnic o, per Nadal, l'avet gros amb regals. */
@@ -650,7 +653,11 @@ function startArt(christmas: boolean): string {
 const PROP_SCALE = 1.45;
 const PROP_DENSITY = 0.45;
 const PROP_GAP = 62;
-const PROP_PATH_GAP = 74;
+const PROP_PATH_GAP = 60;
+/** Cap objecte no en trepitja cap altre: el marge mínim entre les caixes de dos objectes. */
+const PROP_CLEAR = 6;
+/** Ni el camí ni els nivells: la distància mínima de la caixa d'un objecte a la línia del camí. */
+const PATH_CLEAR = 32;
 
 const cache = new Map<string, ChapterMap>();
 
@@ -683,6 +690,23 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   }
 
   // L'escena del capítol, feta a mà (`escenes.ts`): el relleu, per sota de tot; els llocs, abans dels objectes.
+  // Cada peça de l'escena es mesura: les principals (`put`) es posen sempre; les de decoració (`maybe`),
+  // només si no toquen cap altra peça ni el camí.
+  const first = Math.max(0, (chapter - 1) * CHAPTER_LENGTH);
+  const last = chapter * CHAPTER_LENGTH + 1;
+  const line = centerline(first, last);
+  const boxes: Caixa[] = [];
+  const put = (svg: string) => {
+    const b = svgBox(svg);
+    if (b) boxes.push(b);
+    return svg;
+  };
+  const maybe = (svg: string) => {
+    const b = svgBox(svg);
+    if (!b || boxes.some((q) => boxesTouch(q, b, PROP_CLEAR)) || nearBox(b, line, PATH_CLEAR)) return '';
+    boxes.push(b);
+    return svg;
+  };
   const sceneFn = SCENES[chapter];
   const scene = sceneFn
     ? sceneFn({
@@ -697,6 +721,8 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
           return px > MID ? px - d : px + d;
         },
         k: SCENE_KIT,
+        put,
+        maybe,
       })
     : null;
   if (scene) o += scene.ground;
@@ -716,9 +742,6 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   }
 
   // Sota els nivells (illes) i sota el camí (empedrat).
-  const first = Math.max(0, (chapter - 1) * CHAPTER_LENGTH);
-  const last = chapter * CHAPTER_LENGTH + 1;
-  const line = centerline(first, last);
   if (art.pave) {
     const d = line.map((p, i) => `${i ? 'L' : 'M'}${r1(p.x)} ${r1(p.y)}`).join('');
     o += `<path d="${d}" stroke="${christmas ? '#eef2f7' : art.pave}" stroke-width="46" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${dark(art.pave, 0.12)}" stroke-width="46" fill="none" stroke-dasharray="3 9" stroke-linecap="round" opacity=".7"/>`;
@@ -736,26 +759,43 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   // En 3D (`decorat.ts`): menys objectes, més grans (`PROP_SCALE`), més separats i més lluny del camí,
   // també a mitja alçada (creixen cap amunt).
   const target = Math.round(70 * area(box) * (scene ? scene.props : 1) * PROP_DENSITY);
-  for (let tries = 0; props.length < target && tries < target * 6; tries++) {
+  // Cap objecte no en trepitja cap altre: es mesura cada dibuix (la caixa que ocupa, `silueta.ts`) i
+  // només es posa si no toca cap altre objecte, ni el camí ni els nivells, ni els llocs de l'escena,
+  // i si cap sencer dins del capítol (així tampoc no toca els del capítol del costat).
+  const start = chapter === 1 ? startArt(christmas) : '';
+  const startBox = start ? svgBox(start) : null;
+  // Ni damunt dels rius, les rieres, les colades o els canals del terra (i de l'escena).
+  const river = bands(o);
+  if (startBox) boxes.push(startBox);
+  for (let tries = 0; props.length < target && tries < target * 8; tries++) {
     // La meitat, a la franja del mig (la que es veu al mòbil).
     const x = tries % 2 ? MID - 190 + R() * 380 : 20 + R() * (WORLD_W - 40);
     const y = top + 20 + R() * (bottom - top - 40);
     const dist = near(x, y);
     if (dist < PROP_PATH_GAP || dist > 420) continue;
-    if (near(x, y - 30) < PROP_PATH_GAP) continue;
     if (chapter === 1 && y > -SPACING * 0.4) continue;
     if (props.some((p) => Math.hypot(p.x - x, p.y - y) < PROP_GAP)) continue;
     if (scene?.keep.some((q) => Math.hypot(q.x - x, q.y - y) < q.r)) continue;
+    // Abans de dibuixar-lo, una caixa mínima (la que ocupa qualsevol objecte): si ja toca alguna cosa, ni el dibuixa.
+    const min = { x0: x - 16, y0: y - 22, x1: x + 16, y1: y + 8 };
+    if (boxes.some((q) => boxesTouch(q, min, PROP_CLEAR)) || nearBox(min, river) || nearBox(min, line, PATH_CLEAR)) continue;
     const sources = land.props.map((id) => ART[id].props);
     const xmas = christmas && R() < 0.42;
     // La decoració de la història, gairebé la meitat dels objectes.
     const kit = !xmas && land.kit && R() < 0.45;
     const list = xmas ? XMAS_PROPS : kit ? KITS[land.kit!] : sources[Math.floor(R() * sources.length)]!;
     const draw = bigger(list[Math.floor(R() * list.length)]!(r1(x), r1(y), R, variant), r1(x), r1(y), PROP_SCALE);
+    const b = svgBox(draw);
+    if (!b || b.y0 < top + 4 || b.y1 > bottom - 4) continue;
+    if (boxes.some((q) => boxesTouch(q, b, PROP_CLEAR))) continue;
+    if (nearBox(b, line, PATH_CLEAR)) continue;
+    if (scene && nearBox(b, scene.keep)) continue;
+    if (nearBox(b, river)) continue;
     props.push({ x, y, draw });
+    boxes.push(b);
   }
   for (const p of props.sort((a, b) => a.y - b.y)) o += p.draw;
-  if (chapter === 1) o += startArt(christmas);
+  o += start;
 
   // Els llums, a part.
   const lights = (o.match(/<circle class="llum"[^>]*\/>/g) ?? []).join('');
@@ -770,6 +810,7 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
     land,
     variant,
     newLand,
+    boxes,
   };
   cache.set(key, result);
   return result;

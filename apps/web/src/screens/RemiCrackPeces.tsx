@@ -814,8 +814,10 @@ export const PieceView = memo(function PieceView({ piece }: { piece: Piece }) {
   ]
     .filter(Boolean)
     .join(' ');
+  // El to de la fitxa (1 clar, 2 mig, 3 ple): vegeu `styles.css`.
+  const tone = !wild && piece.value >= 1 && piece.value <= 3 ? piece.value : undefined;
   return (
-    <span className={cls}>
+    <span className={cls} data-n={tone}>
       {bulb ? <Bulb /> : llufa ? <LlufaArt /> : confeti ? <ConfetiArt /> : <span className="rc-num">{wild ? '✦' : piece.value}</span>}
       {!wild && <ColorShape color={piece.color} />}
       {piece.special === 'festa' ? <FestaMark id={piece.festa} /> : piece.special && <SpecialMark special={piece.special} />}

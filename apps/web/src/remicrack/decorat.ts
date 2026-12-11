@@ -380,15 +380,34 @@ function illeta(x: number, y: number, R: Rand, s: number): string {
 
 /* ---------- El decorat de sempre (capítols 1–10 i el mode automàtic) ---------- */
 
+/** Una forma tancada i suau (estanys, illes, boscos): un cercle deformat de manera fixa. */
+export function blob(cx: number, cy: number, rx: number, ry: number, seed: number, wob = 0.16, n = 14): string {
+  const pts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * (Math.PI * 2);
+    const w = 1 + wob * Math.sin(seed * 3.1 + i * 2.3) + wob * 0.6 * Math.cos(seed * 1.7 + i * 4.1);
+    return [cx + Math.cos(a) * rx * w, cy + Math.sin(a) * ry * w] as const;
+  });
+  const mid = (a: readonly [number, number], b: readonly [number, number]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as const;
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const p = pts[i]!;
+    const m = mid(p, pts[(i + 1) % n]!);
+    if (i === 0) d += `M${r1(mid(pts[n - 1]!, p)[0])} ${r1(mid(pts[n - 1]!, p)[1])}`;
+    d += ` Q${r1(p[0])} ${r1(p[1])} ${r1(m[0])} ${r1(m[1])}`;
+  }
+  return `${d}Z`;
+}
+
 /**
  * Una conca d'aigua (o de gel) enfonsada al terra: la riba amb el contorn, la
  * paret de dins que es veu a la banda de dalt i l'aigua, més avall.
  */
-function conca(x: number, y: number, rx: number, ry: number, riba: string, paret: string, aigua: string, lluu: string): string {
+function conca(x: number, y: number, rx: number, ry: number, riba: string, paret: string, aigua: string, lluu: string, seed: number): string {
+  // Mai rodona: la mateixa forma irregular (amb la mateixa llavor) per a la riba, la paret i l'aigua.
   return (
-    `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx + 5)}" ry="${r1(ry + 4)}" fill="${riba}" stroke="${O}" stroke-width="2.2"/>` +
-    `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="${paret}" stroke="${O}" stroke-width="1"/>` +
-    `<ellipse cx="${r1(x)}" cy="${r1(y + ry * 0.2)}" rx="${r1(rx * 0.96)}" ry="${r1(ry * 0.8)}" fill="${aigua}"/>` +
+    `<path d="${blob(x, y, rx + 5, ry + 4, seed, 0.13, 11)}" fill="${riba}" stroke="${O}" stroke-width="2.2"/>` +
+    `<path d="${blob(x, y, rx, ry, seed, 0.13, 11)}" fill="${paret}" stroke="${O}" stroke-width="1"/>` +
+    `<path d="${blob(x, y + ry * 0.2, rx * 0.96, ry * 0.8, seed, 0.13, 11)}" fill="${aigua}"/>` +
     `<ellipse cx="${r1(x - rx * 0.25)}" cy="${r1(y + ry * 0.35)}" rx="${r1(rx * 0.4)}" ry="${r1(ry * 0.18)}" fill="${lluu}" opacity=".7"/>`
   );
 }
@@ -622,7 +641,7 @@ export const D = {
     return om(x + 7 * s, by, 11 * s, 3.5 * s) + `<g fill="none" stroke="${O}" stroke-linecap="round" stroke-linejoin="round">${outline}</g>${colors}`;
   },
   oasis(x: number, y: number) {
-    return `<ellipse cx="${x}" cy="${y}" rx="26" ry="15" fill="#6fbf4f" stroke="${dark('#6fbf4f', 0.3)}" stroke-width="1.2"/><ellipse cx="${x}" cy="${y}" rx="19" ry="10" fill="#2fb3d9" stroke="#1d7fa0" stroke-width="1.2"/><path d="M${x - 10} ${y - 2} q6 -3 12 0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".7"/>${D.palm(x + 20, y - 10, 0.7)}`;
+    return conca(x, y, 21, 11, '#6fbf4f', '#4f8a3a', '#2fb3d9', '#bfeaf7', x * 0.37 + y * 0.11) + `<path d="M${x - 10} ${y + 2} q6 -3 12 0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".7"/>${D.palm(x + 20, y - 10, 0.7)}`;
   },
   amphora(x: number, y: number) {
     const by = y + 6;
@@ -666,7 +685,7 @@ export const D = {
   },
   lake(x: number, y: number, R: Rand) {
     const w = 30 + R() * 26;
-    return conca(x, y, w, w * 0.5, '#c9d6e2', '#6f8a9e', '#5ab0d8', '#bfe6f7') + `<path d="M${r1(x - w * 0.5)} ${r1(y + w * 0.14)} q${r1(w * 0.3)} -3 ${r1(w * 0.6)} 0" stroke="#fff" stroke-width="1.5" fill="none" opacity=".6"/>`;
+    return conca(x, y, w, w * 0.5, '#c9d6e2', '#6f8a9e', '#5ab0d8', '#bfe6f7', R() * 50) + `<path d="M${r1(x - w * 0.5)} ${r1(y + w * 0.14)} q${r1(w * 0.3)} -3 ${r1(w * 0.6)} 0" stroke="#fff" stroke-width="1.5" fill="none" opacity=".6"/>`;
   },
   /* La història del Remi. */
   /** Una fitxa del Remigi de cara: el color i el número (o el ✦ del comodí), amb el canto d'un sol color. */
@@ -965,7 +984,7 @@ export const E = {
   frozenPond(x: number, y: number, R: Rand, skates = false) {
     const rx = 28 + R() * 14;
     const ry = 15 + R() * 6;
-    let o = conca(x, y, rx, ry, '#ffffff', '#8fb6cf', '#bfe3f7', '#eef9ff');
+    let o = conca(x, y, rx, ry, '#ffffff', '#8fb6cf', '#bfe3f7', '#eef9ff', R() * 50);
     o += `<path d="M${r1(x - rx * 0.6)} ${r1(y + 2)} l7 -3 l5 4 l8 -5" stroke="#8cc4e3" stroke-width=".9" fill="none"/>`;
     if (skates) o += `<path d="M${r1(x - rx * 0.7)} ${y} c${r1(rx * 0.4)} -${r1(ry)} ${r1(rx * 0.8)} ${r1(ry)} ${r1(rx * 1.3)} 0 c${r1(-rx * 0.3)} -${r1(ry * 0.8)} ${r1(-rx * 0.7)} ${r1(ry * 0.6)} ${r1(-rx * 0.9)} -${r1(ry * 0.3)}" stroke="#ffffff" stroke-width="1.2" fill="none" opacity=".9"/>`;
     return o;
@@ -1041,7 +1060,7 @@ export const E = {
       cil(x, lt, 4, 6, '#ffe9a0', '', 1.7) +
       `<path d="M${x - 1.5} ${lt} v-6 M${x + 2} ${lt} v-6" stroke="${O}" stroke-width=".7"/>` +
       cupula(x, lt - 6, 4.6, 4.4, '#e63946') +
-      `<path d="M${x} ${lt - 3} L${x + 70} ${lt - 29} L${x + 70} ${lt - 9}z" fill="#fff6c2" opacity=".18"/>` +
+      `<path d="M${x} ${lt - 3} L${x + 70} ${lt - 29} L${x + 70} ${lt - 9}z" fill="#fff6c2" opacity=".18" data-llum="1"/>` +
       glow(x, lt - 3, 24)
     );
   },
@@ -1179,13 +1198,14 @@ export const E = {
     return pantala(xa, xb, y, d);
   },
   /** Una garlanda de banderetes penjada d'una banda a l'altra del carrer. */
-  garland(x0: number, x1: number, y: number, sag: number, colors: readonly string[]) {
+  garland(x0: number, x1: number, y: number, sag: number, colors: readonly string[], gapMid = 0) {
     const d = `M${r1(x0)} ${r1(y)} Q${r1((x0 + x1) / 2)} ${r1(y + sag * 2)} ${r1(x1)} ${r1(y)}`;
     let o = `<path d="${d}" stroke="${O}" stroke-width="2.4" fill="none"/><path d="${d}" stroke="#f4e9d0" stroke-width="1" fill="none"/>`;
     for (let i = 0; i < 9; i++) {
       const t = (i + 0.5) / 9;
       const bx = x0 + (x1 - x0) * t;
       const by = y + sag * 2 * 2 * t * (1 - t);
+      if (Math.abs(bx - (x0 + x1) / 2) < gapMid) continue;
       const c = colors[i % colors.length]!;
       o += `<path d="M${r1(bx - 4.5)} ${r1(by)} h9 l-4.5 9z" fill="${c}" stroke="${O}" stroke-width="1.3" stroke-linejoin="round"/><path d="M${r1(bx - 3)} ${r1(by + 1)} h3.5 l-1.7 3.4z" fill="${light(c, 0.35)}"/>`;
     }
