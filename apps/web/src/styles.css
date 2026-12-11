@@ -10451,6 +10451,32 @@ button.amb-icona {
   filter: none;
 }
 
+/*
+ * L'1 i el 2 porten un marc a dins, del color ple de la seva fitxa: així no
+ * queden pàl·lids i l'escala es continua llegint pel to del centre. És una
+ * vora (no una ombra) perquè les fitxes especials conservin les seves ombres.
+ * La fitxa tapada no en porta: no ha de deixar veure de quin color és.
+ */
+.rc-red {
+  --rc-ple: #d0153b;
+}
+.rc-blue {
+  --rc-ple: #1d4ed8;
+}
+.rc-orange {
+  --rc-ple: #d38a00;
+}
+.rc-black {
+  --rc-ple: #27272a;
+}
+:is(.rc-fitxa, .rcb-fitxa):is([data-n='1'], [data-n='2']):not(.rc-tapada) {
+  box-sizing: border-box;
+  border: 3px solid var(--rc-ple);
+}
+.rcb-fitxa:is([data-n='1'], [data-n='2']) {
+  border-width: 2px;
+}
+
 /* «RemiCrack»: lletres blanques, rodones i gruixudes, que ballen. */
 .rc-logo {
   display: flex;
