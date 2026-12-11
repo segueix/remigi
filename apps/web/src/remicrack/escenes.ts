@@ -316,7 +316,9 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
     landmarks += c.put(k.E.islet(830, r1(c.y(0.76)), c.R, 3.2) + k.D.pine(820, r1(c.y(0.76) - 10), 1.1)) + c.maybe(k.E.gulls(860, r1(c.y(0.76) - 80)));
     const keep: Keep[] = [{ x: ix, y: iy, r: 160 }, { x: 830, y: c.y(0.76), r: 90 }];
     for (const [x, y] of route.slice(1, 5)) {
-      landmarks += c.put(k.E.islet(r1(x), r1(y), c.R, 1.4)) + c.maybe(k.D.raft(r1(x + 40), r1(y + 22), c.R)) + c.maybe(k.D.buoy(r1(x - 36), r1(y - 22)));
+      // El rai i la boia, a la banda de l'illeta que no dona al camí (perquè hi càpiguen).
+      const fora = x > c.pathX(y) ? 1 : -1;
+      landmarks += c.put(k.E.islet(r1(x), r1(y), c.R, 1.4)) + c.maybe(k.D.raft(r1(x + fora * 62), r1(y + 12), c.R)) + c.maybe(k.D.buoy(r1(x + fora * 26), r1(y - 44)));
       keep.push({ x, y, r: 48, solid: true });
     }
     landmarks += c.maybe(k.E.sailboat(640, r1(c.y(0.92)), -20, '#e11d48')) + c.maybe(k.E.dolphin(360, r1(c.y(0.08)), 10));
@@ -365,9 +367,11 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
     ground += `<path d="M${r1(hx + 16)} ${r1(hy + 10)} h70" stroke="#4aa3c8" stroke-width="10"/>`;
     landmarks += c.put(k.big(k.E.pumpHouse(hx, hy), hx, hy + 8, 1.6));
     // Els flamencs i el canyís de la bassa, i martinets als arrossars, sense trepitjar-se.
-    for (let i = 0; i < 11; i++) {
-      const a = i * 0.9;
-      landmarks += c.maybe(k.E.flamingo(r1(bx + Math.cos(a) * (40 + (i % 3) * 30)), r1(by + Math.sin(a) * (30 + (i % 2) * 30)), i % 2 === 0));
+    // Vuit flamencs repartits en dues rodones (la de dins i la de fora), perquè cap no en trepitgi cap altre.
+    for (let i = 0; i < 8; i++) {
+      const a = (i * TAU) / 8 + 0.3;
+      const f = i % 2 ? 1 : 0.5;
+      landmarks += c.maybe(k.E.flamingo(r1(bx + Math.cos(a) * 100 * f), r1(by + Math.sin(a) * 78 * f), i % 2 === 0));
     }
     for (let i = 0; i < 9; i++) landmarks += c.maybe(k.E.reeds(r1(bx + Math.cos(i * 0.7) * 168), r1(by + Math.sin(i * 0.7) * 132), c.R));
     for (const f of [0.12, 0.48, 0.78]) landmarks += c.maybe(k.E.heron(r1(c.beside(c.y(f), 150)), r1(c.y(f))));

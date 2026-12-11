@@ -1231,3 +1231,19 @@ export function bigger(draw: string, x: number, y: number, s: number): string {
   const rest = draw.replace(/<circle class="llum"[^>]*\/>/g, '');
   return `<g transform="translate(${r1(x)} ${r1(y)}) scale(${s}) translate(${r1(-x)} ${r1(-y)})">${rest}</g>${lights.join('')}`;
 }
+
+/** Mou un dibuix (`dx`, `dy`), amb els llums (que van a la capa de sobre i no poden anar dins d'un `<g>` mogut). */
+export function moure(draw: string, dx: number, dy: number): string {
+  if (!dx && !dy) return draw;
+  const lights = (draw.match(/<circle class="llum"[^>]*\/>/g) ?? []).map((l) =>
+    l.replace(/cx="([-\d.]+)" cy="([-\d.]+)"/, (_, cx: string, cy: string) => `cx="${r1(Number(cx) + dx)}" cy="${r1(Number(cy) + dy)}"`),
+  );
+  const rest = draw.replace(/<circle class="llum"[^>]*\/>/g, '');
+  return `<g transform="translate(${r1(dx)} ${r1(dy)})">${rest}</g>${lights.join('')}`;
+}
+
+/**
+ * Les eines del 3D de joguina, per dibuixar les peces noves del rebost
+ * (`rebost.ts`) amb el mateix estil que totes les altres.
+ */
+export const EINES = { toy, om, cir, ell, pts, bolaP, boles, ou, cil, con, cupula, pla, aP, extr, llosa, bloc, casa, parasol, dau, fitxa, traç, illeta, conca, blob, glow, mix, dark, light, r1, O, OW, K, KZ, TAU } as const;
