@@ -189,14 +189,14 @@ export const sfx = {
   /** El dau que roda: uns quants cops secs, com sobre la taula. */
   roll() {
     for (let i = 0; i < 4; i++) {
-      hiss({ dur: 0.04, from: 1800 + i * 300, filter: 'highpass', gain: 0.22 - i * 0.03, at: [0, 0.12, 0.21, 0.275][i]! });
-      tone({ freq: 340 + i * 35, to: 175, dur: 0.085, gain: 0.14, type: 'triangle', at: [0, 0.12, 0.21, 0.275][i]! });
+      hiss({ dur: 0.04, from: 1800 + i * 300, filter: 'highpass', gain: 0.22 - i * 0.03, at: [0, 0.065, 0.12, 0.16][i]! });
+      tone({ freq: 340 + i * 35, to: 175, dur: 0.085, gain: 0.14, type: 'triangle', at: [0, 0.065, 0.12, 0.16][i]! });
     }
   },
   /** Dos daus que xoquen. */
   clash() {
-    hiss({ dur: 0.12, from: 2500, filter: 'highpass', gain: 0.22, at: 0.16 });
-    tone({ freq: 390, to: 110, dur: 0.24, gain: 0.22, type: 'triangle', at: 0.16 });
+    hiss({ dur: 0.12, from: 2500, filter: 'highpass', gain: 0.22, at: 0.086 });
+    tone({ freq: 390, to: 110, dur: 0.24, gain: 0.22, type: 'triangle', at: 0.086 });
   },
   /** Una jugada que no val. */
   refuse() {

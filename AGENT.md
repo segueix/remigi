@@ -5468,3 +5468,7 @@ Problemes trobats
 - [x] Xifres un 8% més grans al tauler, més contrast, símbols més visibles i reflexos reduïts.
 - [x] Durant la pressió, destaquen els números iguals i els consecutius del mateix color. Sense descobrir fitxes tapades ni indicar moviments. Cap canvi al motor.
 - [x] Typecheck i compilació correctes, 972 proves superades i 7 omeses, 6 comprovacions de navegador en mòbil i escriptori.
+
+## 2026-12-12 · Resposta de l’intercanvi a RemiCrack ✅
+- [x] Inici del moviment abans de resoldre les cascades, llindar de 12 px i ressaltat només després de 140 ms. Intercanvi de 200 ms, parpelleig de 500 ms i 1 s en cadena. Sons de dau ajustats.
+- [x] Tipus i compilació correctes, 980 proves superades i 7 omeses, 10 comprovacions de navegador amb perfils mòbil i escriptori.
