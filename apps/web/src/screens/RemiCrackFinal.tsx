@@ -20,6 +20,8 @@ interface Props {
   won: readonly PrizeId[];
   /** Els taulers a l'atzar d'avui (només en un tauler a l'atzar). */
   random: RandomDay | null;
+  /** El capítol de la quinzena: el nom i quants taulers se n'han fet (de 15). */
+  quinzena?: { name: string; done: number } | null;
   /** El nivell que toca ara al camí i la seva forma (després d'una victòria). */
   next: { level: number; mask: Mask } | null;
   onContinue(): void;
@@ -40,7 +42,7 @@ function randomText(day: RandomDay): string {
  * i els botons per seguir. En un tauler a l'atzar, el compte per a la propera
  * ajuda (una cada 3 guanyats, fins a 2 al dia) i «Un altre tauler».
  */
-export function RemiCrackFinal({ phase, stars, free, objective, objectiveDone, score, target, won, random, next, onContinue, onMap, onReplay, onAnother }: Props) {
+export function RemiCrackFinal({ phase, stars, free, objective, objectiveDone, score, target, won, random, quinzena, next, onContinue, onMap, onReplay, onAnother }: Props) {
   const label = free ? (phase === 'won' ? 'Tauler superat' : 'Tauler no superat') : phase === 'won' ? 'Nivell superat' : 'Nivell no superat';
   const prize = phase === 'won' && (!free || won.length > 0);
   return (
@@ -56,7 +58,11 @@ export function RemiCrackFinal({ phase, stars, free, objective, objectiveDone, s
         )}
         {free && (
           <p className="rc-final-atzar">
-            {RANDOM_BOARD}: no compta per al camí.{random && won.length === 0 ? ` ${randomText(random)}` : ''}
+            {quinzena
+              ? quinzena.done >= 15
+                ? `Has acabat «${quinzena.name}», el capítol de la quinzena!`
+                : `«${quinzena.name}»: ${quinzena.done} de 15 taulers fets. No compta per al camí.`
+              : `${RANDOM_BOARD}: no compta per al camí.${random && won.length === 0 ? ` ${randomText(random)}` : ''}`}
           </p>
         )}
         {prize && (
@@ -92,10 +98,18 @@ export function RemiCrackFinal({ phase, stars, free, objective, objectiveDone, s
                 <BackIcon />
                 Camí
               </button>
-              <button type="button" className="rc-boto-gran rc-repeteix rc-atzar" onClick={onAnother}>
-                <DausIcon />
-                Un altre tauler
-              </button>
+              {quinzena ? (
+                quinzena.done < 15 && (
+                  <button type="button" className="rc-boto-gran rc-repeteix rc-atzar" onClick={onAnother}>
+                    {phase === 'won' ? 'Tauler següent' : 'Torna-hi'}
+                  </button>
+                )
+              ) : (
+                <button type="button" className="rc-boto-gran rc-repeteix rc-atzar" onClick={onAnother}>
+                  <DausIcon />
+                  Un altre tauler
+                </button>
+              )}
             </>
           )}
           {!free && phase === 'won' && next && (

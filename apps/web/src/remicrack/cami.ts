@@ -706,10 +706,17 @@ function bossa(R: Rand, list: readonly Font[]) {
 const moveBox = (b: Caixa, dx: number, dy: number): Caixa => ({ x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy });
 
 const cache = new Map<string, ChapterMap>();
+/** Quina part dels objectes de cada capítol són peces del rebost estrenades el mes d'avui. */
+export const NEW_SHARE = 0.25;
 
 /** El tros de mapa d'un capítol: terra, objectes i llums (sense el camí de fitxes, que depèn del progrés). */
-export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
-  const key = `${chapter}:${christmas ? 'n' : ''}${isLight() ? ':l' : ''}`;
+/**
+ * `mes` (`AAAA-MM`, el d'avui): el mapa del joc el passa perquè tots els
+ * capítols portin les peces del rebost fins al mes d'avui, i sobretot les
+ * novetats del mes (`NEW_SHARE`). Sense, les del mes del capítol.
+ */
+export function chapterMap(chapter: number, christmas: boolean, mes?: string): ChapterMap {
+  const key = `${chapter}:${christmas ? 'n' : ''}${isLight() ? ':l' : ''}${mes ? `:${mes}` : ''}`;
   const known = cache.get(key);
   if (known) return known;
   // En mode lleuger (mòbils de gama baixa), se'n guarden menys: cada capítol és un SVG gran.
@@ -839,8 +846,12 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
   const pieces: string[] = [];
   // Els peixos i les barques de la riera només van dins dels gorgs de l’escena.
   const soils = chapter === 2 ? land.props.filter(id => id !== 'illes') : land.props;
-  const landList = [...soils.flatMap((id) => fonts(id, ART[id].props)), ...pecesDelCapitol(chapter, soils).map((p) => ({ id: `rebost:${p.id}`, draw: p.draw }))];
+  const rebost = pecesDelCapitol(chapter, soils, mes);
+  const landList = [...soils.flatMap((id) => fonts(id, ART[id].props)), ...rebost.map((p) => ({ id: `rebost:${p.id}`, draw: p.draw }))];
   const landBag = bossa(R, landList);
+  // Les peces que estrena el mes d'avui surten més sovint: així es veu que el mapa està al dia.
+  const fresh = mes ? rebost.filter((p) => p.des === mes).map((p) => ({ id: `rebost:${p.id}`, draw: p.draw })) : [];
+  const freshBag = fresh.length ? bossa(R, fresh) : null;
   const pairBag = bossa(R, landList);
   const kitBag = land.kit ? bossa(R, fonts(`kit:${land.kit}`, KITS[land.kit])) : null;
   const xmasBag = bossa(R, fonts('nadal', XMAS_PROPS));
@@ -859,7 +870,7 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
     if (boxes.some((q) => boxesTouch(q, min, PROP_CLEAR)) || nearBox(min, river) || nearBox(min, line, PATH_CLEAR)) continue;
     const xmas = christmas && R() < 0.42;
     // La decoració de la història, fins a gairebé la meitat dels objectes (menys si té poques peces, perquè no es repeteixin).
-    const bag = xmas ? xmasBag : kitBag && R() < kitShare ? kitBag : landBag;
+    const bag = xmas ? xmasBag : kitBag && R() < kitShare ? kitBag : freshBag && R() < NEW_SHARE ? freshBag : landBag;
     const f = bag.seguent();
     const ids = [f.id];
     const X = r1(x);

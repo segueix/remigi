@@ -158,7 +158,18 @@ import {
   pointsOf,
 } from '../remicrack/partida';
 import { Silueta, Capitol, Safata, Regles, CompteNuvol, STAR_POINTS } from './RemiCrackPanells';
+import { CHAPTER_LENGTH } from '../remicrack/nivells';
+import { quinzenaFets, recordQuinzenaWin } from '../remicrack/quinzena';
 import './RemiCrack.css';
+
+/** Una partida del capítol de la quinzena: un tauler a l'atzar a la mida del jugador, amb el paisatge del capítol. */
+function quinzenaGame(p: ReturnType<typeof readProgress>, chapter: number): State {
+  const g = newGame(p, randomBoardLevel(p.level), false, true);
+  return { ...g, quinzena: chapter, layout: { ...g.layout, chapter } };
+}
+
+/** El nivell que es mostra (el fons i l'escena): al capítol de la quinzena, el del tauler que toca dins del capítol. */
+const shownLevel = (s: State) => (s.quinzena ? (s.quinzena - 1) * CHAPTER_LENGTH + 1 + Math.min(CHAPTER_LENGTH - 1, quinzenaFets(s.quinzena)) : s.layout.level);
 
 interface Props {
   /** Tornar a l'inici del Remigi (sense, a l'app RemiCrack instal·lada). */
@@ -328,6 +339,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       ...(c.rack ? { rack: c.rack } : {}),
       ...(c.chainCharge > 0 ? { chainCharge: c.chainCharge } : {}),
       ...(c.free ? { free: true } : {}),
+      ...(c.quinzena ? { quinzena: c.quinzena } : {}),
     });
   }, []);
 
@@ -410,6 +422,12 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     clearGame();
     // Un tauler a l'atzar no compta per al camí: no dona estrelles ni toca la ratxa o l'impuls.
     // Cada 3 de guanyats el mateix dia (fins a 2 al dia), una ajuda.
+    // El capítol de la quinzena: compta els taulers guanyats d'aquell capítol, sense premis del dia.
+    if (c.quinzena) {
+      if (won) recordQuinzenaWin(c.quinzena);
+      setWon([]);
+      return;
+    }
     if (c.free) {
       const day = won ? recordRandomWin(new Date()) : { ...readRandomDay(new Date()), prize: null };
       setRandomDay(day);
@@ -706,7 +724,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       abandonRecord(state.current.historyId ?? null);
       const p = readProgress();
       // Un tauler a l'atzar: el mateix nivell (torna a començar) o un d'escollit a l'atzar.
-      state.current = free ? newGame(p, level ?? randomBoardLevel(p.level), false, true) : newGame(p, level ?? p.level);
+      const q = free && level === undefined ? state.current.quinzena : undefined;
+      state.current = q ? quinzenaGame(p, q) : free ? newGame(p, level ?? randomBoardLevel(p.level), false, true) : newGame(p, level ?? p.level);
       render();
     },
     [render, clearTimers, state],
@@ -741,6 +760,14 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     const c = state.current;
     setCard(null);
     setPreview(!c.free && c.level === level && (c.phase === 'paused' || c.phase === 'ready') ? c : newGame(p, level));
+    sfx.select();
+  };
+
+  /** El capítol de la quinzena: el tauler següent, amb el paisatge del capítol i a la mida del jugador. */
+  const openQuinzena = (chapter: number) => {
+    const c = state.current;
+    setCard(null);
+    setPreview(c.quinzena === chapter && (c.phase === 'paused' || c.phase === 'ready') ? c : quinzenaGame(readProgress(), chapter));
     sfx.select();
   };
 
@@ -1259,12 +1286,12 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     const title = `${'★'.repeat(i + 1)} ${goal ? objectiveText(goal) + ' · ' : ''}${label}`;
     return { label, left, title, earned: stars > i };
   });
-  const title = `${s.free ? RANDOM_BOARD : `Nivell ${s.level}`} · ${s.layout.name}`;
+  const title = `${s.quinzena ? `Capítol de la quinzena · ${Math.min(CHAPTER_LENGTH, quinzenaFets(s.quinzena) + (s.phase === 'won' ? 0 : 1))}/${CHAPTER_LENGTH}` : s.free ? RANDOM_BOARD : `Nivell ${s.level}`} · ${s.layout.name}`;
   const ended = s.phase === 'won' || s.phase === 'lost';
   /* El nivell que ve després d'una victòria (el que toca jugar ara) i la seva forma. */
   const nextLevel = progress.level;
   const nextLayout = s.phase === 'won' ? levelLayout(nextLevel, generatorVersionAt(new Date())) : null;
-  const scene = sceneFor(s.layout.level);
+  const scene = sceneFor(shownLevel(s));
   /** La presentació que toca: el primer element del nivell que encara no s'ha presentat. */
   const introId = s.phase === 'ready' ? (s.layout.elements.find((id) => !seen.has(id)) ?? null) : null;
   const introLeft = s.phase === 'ready' ? s.layout.elements.filter((id) => !seen.has(id)).length : 0;
@@ -1307,6 +1334,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           }}
           onPlay={openLevel}
           onRandom={openRandom}
+          onQuinzena={openQuinzena}
           onHome={onHome}
           onLocked={() => sfx.refuse()}
           openedChests={openedChests}
@@ -1331,7 +1359,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           <dialog ref={previewDialog} className="rc-dialog-nivell rcn-dialog"
             data-nivell-tema={themeOf(preview.layout.chapter)}
             style={{ '--rc-nivell-accent': THEMES[themeOf(preview.layout.chapter)].accent } as React.CSSProperties}
-            aria-label={card ? ELEMENTS[card].name : `${preview.free ? RANDOM_BOARD : `Nivell ${preview.level}`} · ${preview.layout.name}`}
+            aria-label={card ? ELEMENTS[card].name : `${preview.quinzena ? 'Capítol de la quinzena' : preview.free ? RANDOM_BOARD : `Nivell ${preview.level}`} · ${preview.layout.name}`}
             onCancel={e => { e.preventDefault(); if (card) setCard(null); else closePreview(); }}>
             {card ? (
               <div className="rc-nivell-interior rc-nivell-element">
@@ -1358,13 +1386,14 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   bestStars: preview.free ? 0 : (levelStars[preview.level] ?? 0),
                   impuls: preview.impuls,
                   free: preview.free,
+                  ...(preview.quinzena ? { quinzena: { done: quinzenaFets(preview.quinzena) } } : {}),
                 }}
                 helps={helps}
                 onClose={closePreview}
                 onPlay={playPreview}
                 onRestart={() => {
                   const p = readProgress();
-                  setPreview(preview.free ? newGame(p, randomBoardLevel(p.level), false, true) : newGame(p, preview.level));
+                  setPreview(preview.quinzena ? quinzenaGame(p, preview.quinzena) : preview.free ? newGame(p, randomBoardLevel(p.level), false, true) : newGame(p, preview.level));
                 }}
                 onElement={setCard}
               />
@@ -1386,7 +1415,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       style={{ '--rc-n': size, ...scene.vars } as React.CSSProperties}
     >
       {/* El fons: un tema per capítol i una escena diferent a cada nivell. */}
-      <RemiCrackFons level={s.layout.level} light={light} />
+      <RemiCrackFons level={shownLevel(s)} light={light} />
 
       <div className="rc-columna">
         {/* A dalt de tot, tots els tipus de fitxes especials (per Nadal, la bombeta i l'estrella; al gener, la llufa i el tortell); en tocar-les, s'expliquen. */}
@@ -1777,7 +1806,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   <button type="button" className="rc-boto-gran" onClick={resume}>
                     Continua
                   </button>
-                  <button type="button" className="secondary" onClick={() => prepare(s.level, s.free)}>
+                  <button type="button" className="secondary" onClick={() => prepare(s.quinzena ? undefined : s.level, s.free)}>
                     Torna a començar
                   </button>
                 </div>
@@ -1795,6 +1824,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
               target={s.target}
               won={won}
               random={s.free ? randomDay : null}
+              quinzena={s.quinzena ? { name: chapterName(s.quinzena), done: quinzenaFets(s.quinzena) } : null}
               next={nextLayout ? { level: nextLevel, mask: nextLayout.mask } : null}
               onContinue={continueOnMap}
               onMap={toMap}

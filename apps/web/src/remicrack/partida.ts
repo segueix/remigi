@@ -104,6 +104,8 @@ export interface State {
    * per al camí, no dona estrelles ni ajudes i no toca la ratxa ni l'impuls.
    */
   free?: boolean;
+  /** El capítol de la quinzena (`quinzena.ts`): un tauler a l'atzar amb el paisatge d'aquest capítol. */
+  quinzena?: number;
   /** La forma del tauler, el nom i el rang de números. */
   layout: Layout;
   grid: Grid;
@@ -344,7 +346,7 @@ export function initialState(progress: Progress): State {
     // Una partida desada d'abans del faristol es continua sense.
     ...(rack ? { rack } : {}),
     level,
-    layout: savedLayout(saved, level),
+    layout: saved.quinzena ? { ...savedLayout(saved, level), chapter: saved.quinzena } : savedLayout(saved, level),
     cells: saved.cells ?? emptyCells(),
     levelHints: levelParams(progress.step, progress.fails).hints,
     rhythm: 'normal',

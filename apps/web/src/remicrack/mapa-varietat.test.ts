@@ -74,6 +74,28 @@ describe('el rebost de peces', () => {
   }, 60_000);
 });
 
+describe('el mapa del joc està al dia', () => {
+  const rebost = (c: number, mes: string) => chapterMap(c, false, mes).pieces.filter((q) => q.startsWith('rebost:')).map((id) => REBOST.find((q) => `rebost:${q.id}` === id)!);
+
+  it('els primers capítols porten les peces estrenades el mes d’avui', () => {
+    for (const mes of mesosDeLaHistoria()) {
+      const delMes = (c: number) => rebost(c, mes).filter((p) => p.des === mes).length;
+      // Qui comença a jugar (capítols 1–3) ja veu les novetats del mes.
+      expect([1, 2, 3].reduce((n, c) => n + delMes(c), 0), mes).toBeGreaterThanOrEqual(3);
+    }
+  }, 60_000);
+
+  it('cap capítol no porta peces d’un mes que encara no ha començat', () => {
+    const primer = MES_INICI;
+    for (const c of chapters) for (const p of rebost(c, primer)) expect(p.des <= primer, `capítol ${c}: ${p.id}`).toBe(true);
+  }, 60_000);
+
+  it('sense el mes d’avui (l’àlbum de postals), cada capítol conserva el seu mapa', () => {
+    expect(chapterMap(1, false)).toBe(chapterMap(1, false));
+    expect(chapterMap(1, false, '2027-01').ground).not.toBe(chapterMap(1, false).ground);
+  });
+});
+
 describe('la varietat dels mapes', () => {
   it('cap peça no es repeteix massa en un capítol, i n’hi ha moltes de diferents', () => {
     const errors: string[] = [];

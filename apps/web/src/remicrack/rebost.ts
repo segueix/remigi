@@ -438,8 +438,20 @@ export const REBOST: readonly Peca[] = [
   },
 ];
 
-/** Les peces del rebost que pot fer servir un capítol: les de les seves terres i del seu mes o d'abans. */
-export function pecesDelCapitol(chapter: number, terres: readonly LandId[]): Peca[] {
-  const mes = mesDelCapitol(chapter);
-  return REBOST.filter((p) => p.des <= mes && p.terres.some((t) => terres.includes(t)));
+/** El mes (`AAAA-MM`) d'una data, segons el rellotge del jugador. */
+export function mesDeLaData(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * Les peces del rebost que pot fer servir un capítol: les de les seves terres.
+ * Al mapa del joc, `mes` és el mes d'avui: tots els capítols, també els primers,
+ * fan servir les peces fins al mes d'avui (i cap de més endavant). Així qui
+ * comença a jugar veu les novetats de cada actualització, i ningú no veu les
+ * d'un mes que encara no ha començat. Sense `mes` (l'àlbum de postals i les
+ * proves), les del mes del capítol a la història i d'abans.
+ */
+export function pecesDelCapitol(chapter: number, terres: readonly LandId[], mes?: string): Peca[] {
+  const fins = mes ?? mesDelCapitol(chapter);
+  return REBOST.filter((p) => p.des <= fins && p.terres.some((t) => terres.includes(t)));
 }

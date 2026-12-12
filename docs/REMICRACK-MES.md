@@ -146,9 +146,12 @@ que el nombre de peces:
   `cami.ts`): cap no es repeteix fins que han sortit totes. La decoració de
   la història pesa menys si té poques peces (`KIT_SHARE_PER_PIECE`): un kit
   nou n'ha de tenir 6 o més.
-- **Per data**: un capítol només fa servir les peces del seu mes de la
-  història i dels anteriors (`mesDelCapitol`): les peces noves no canvien els
-  mapes dels mesos ja jugats.
+- **Per data, al dia**: al mapa del joc, tots els capítols (també els
+  primers) fan servir les peces fins al mes d'avui (`mesDeLaData`) i cap
+  d'un mes que encara no ha començat. Les estrenades aquell mes surten més
+  sovint (`NEW_SHARE`), perquè qui comença a jugar també vegi les novetats de
+  cada actualització. Les postals de l'àlbum conserven el mapa del mes del
+  capítol (`mesDelCapitol`).
 - **Es comprova** amb `mapa-varietat.test.ts`: les peces noves de cada mes,
   el mínim i el «mai menys» de cada mes, les tres variants, el contorn de
   joguina i la mida; que surten als mapes del seu mes; que cap peça no passa
@@ -483,7 +486,11 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
 - Aquest fitxer: si canvia el procés, actualitza'l (i l'exemple del mes, al
   final, si el mes ha aportat alguna cosa nova al procés).
 
-## Si ets l'agent programat (cada dia 9)
+## El calendari: cada 15 dies
+
+La tasca programada s’executa els dies 9 i 24 de cada mes a les 10:38 (hora de Barcelona). El dia 9 prepara tot el que el mes següent necessita l’1 del mes i els capítols de la primera quinzena (objectiu `10·k − 4`). El dia 24 prepara els capítols de la segona quinzena i les peces del rebost que faltin (objectiu `10·k + 1`). Les dates de tot l’any són a [CALENDARI-ACTUALITZACIONS.md](CALENDARI-ACTUALITZACIONS.md). Quan s’activi `QUINZENA_ACTIVA` (`quinzena.ts`), el primer capítol de cada quinzena (`10·(k−1)+1` i `10·(k−1)+6`) s’obre per a tothom des d’un portal al mapa: ha d’estar acabat i publicat abans de l’1 i del 16 de cada mes.
+
+## Si ets l'agent programat (dies 9 i 24)
 
 1. Clona o obre `segueix/remigi` i parteix de `main` actualitzat.
 2. El mes a crear és el **següent al de la data d'avui** (el dia 9 de gener,

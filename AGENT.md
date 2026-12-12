@@ -5447,6 +5447,20 @@ Problemes trobats
 
 - [2026-12-12] El confeti es representava com una bombeta. Ara segueix les diagonals del motor i sona en arribar el torn de l'esclat.
 
+## 2026-12-12 · Calendari de les actualitzacions
+
+- [x] `docs/CALENDARI-ACTUALITZACIONS.md`: les 25 execucions de la tasca programada entre el 24 de desembre de 2026 i el 24 de desembre de 2027 (dies 9 i 24, a les 10:38 hora de Barcelona), amb el mes i la quinzena que prepara cadascuna i l’objectiu de capítols.
+- [x] Afegida a `docs/REMICRACK-MES.md` la secció «El calendari: cada 15 dies», que la tasca programada cita i encara no existia. La secció de l’agent ara diu «dies 9 i 24».
+
+## 2026-12-12 · RemiCrack: el mapa al dia per a tothom
+
+- [x] Opció 2: al mapa del joc, tots els capítols porten les peces del rebost fins al mes d'avui (`chapterMap(c, christmas, mes)`, `pecesDelCapitol(…, mes)`, `mesDeLaData`), i les que estrena el mes surten més sovint (`NEW_SHARE` = 0,25). Cap capítol no en mostra d'un mes que no ha començat. L'àlbum de postals conserva el mapa del mes del capítol.
+- [x] Proves noves a `mapa-varietat.test.ts` (els capítols 1–3 porten novetats del mes; cap peça d'un mes futur; l'àlbum no canvia). `npm run typecheck` i `npm test` (799) en verd.
+- [x] Opció 1 (capítol de la quinzena obert per a tothom): maqueta amb tres propostes d'entrada (`docs/mapes/2026-12-12-capitol-del-mes-prova.png`).
+- [x] Opció 1, proposta B (triada per l'usuari): un corriol surt del camí cap a un portal amb el paisatge del capítol de la quinzena (`quinzena.ts`, `RemiCrackMapa.tsx`). Es juga com 15 taulers a l'atzar a la mida del jugador, amb el fons i l'escena del capítol, sense comptar per al camí; el progrés es desa (`remigi:remicrack:quinzena-fets`) i la partida a mitges es reprèn. El portal busca un lloc lliure de nivells i d'elements nous.
+- [x] **Desactivat** fins que s'activi: `QUINZENA_ACTIVA = false` a `quinzena.ts`. Per provar-lo en un navegador: `localStorage['remigi:remicrack:quinzena'] = 'on'`. Prova `quinzena.test.ts`; `npm test` (802) i e2e de RemiCrack (70) en verd. Captura: `docs/mapes/2026-12-12-portal-quinzena.png`.
+- [ ] Abans d'activar-lo: revisar el lloc del portal al mòbil els dies amb molts elements nous (al gener pot quedar a dalt, sota la fila d'ajudes) i decidir si dona premis.
+
 ## 2026-12-12 · Lectura de les fitxes de RemiCrack ✅
 - [x] Xifres un 8% més grans al tauler, més contrast, símbols més visibles i reflexos reduïts.
 - [x] Durant la pressió, destaquen els números iguals i els consecutius del mateix color. Sense descobrir fitxes tapades ni indicar moviments. Cap canvi al motor.
