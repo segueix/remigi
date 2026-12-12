@@ -5436,3 +5436,13 @@ ordinador) i de la finestra del tauler a l'atzar.
 
 - [x] Opció central de la comparativa. Dues diagonals ascendents al 4, tres horitzontals al 5 i quatre diagonals descendents al 6. Es conserva el gruix i només gira el grup de ratlles.
 - [x] Sis proves de RemiCrackRatlles superades, incloses les tres orientacions.
+
+## 2026-12-12 · Efectes de partida de RemiCrack ✅
+
+- [x] Raigs, fragments per material, impactes sense retirada, esclats de temporada, moviments i puntuació. Sense partícules en mode lleuger o amb moviment reduït.
+- [x] Mescla d'efectes, agrupació d'impactes i sincronització de l'estrella, sense canvis a la música.
+- [x] Typecheck i build correctes. 972 proves superades i 7 omeses. Proves de partida, mode lleuger i Nadal en Chromium amb perfils d'escriptori i mòbil. Verificat el dibuix de partícules en els dos perfils i la síntesi dels 52 sons d'elements.
+
+Problemes trobats
+
+- [2026-12-12] El confeti es representava com una bombeta. Ara segueix les diagonals del motor i sona en arribar el torn de l'esclat.

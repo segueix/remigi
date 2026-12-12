@@ -543,6 +543,8 @@ export type ElementEvent =
   | 'festa';
 
 export interface ClearStep {
+  /** Cops que canvien una protecció o un obstacle sense retirar la peça. Només per a l'animació. */
+  impacts?: Pos[];
   kind?: StepKind;
   /** Les caselles que desapareixen en aquest pas (per il·luminar-les). */
   removed: Pos[];
@@ -897,6 +899,7 @@ export function clearSet(grid: Grid, matches: readonly Match[], cells?: Cells) {
 
 /** El que fa un pas sobre el tauler: el que realment desapareix, els punts de més i els moviments. */
 interface HitResult {
+  impacts: Pos[];
   grid: Grid;
   removed: Pos[];
   bonus: number;
@@ -921,6 +924,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
   let moves = 0;
   let moss = false;
   const events = new Set<ElementEvent>();
+  const impacts: Pos[] = [];
   const gone = new Set<string>();
   const removeAt = (p: Pos) => {
     const piece = next[p.row]![p.col];
@@ -952,6 +956,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
   const opened: Pos[] = [];
   /** Les capes del clima (neu, glaç, bassal…) perden un cop; quan no en queden, la fitxa de sota queda destapada. */
   const crack = (p: Pos, piece: ObstaclePiece) => {
+    impacts.push(p);
     events.add(piece.kind as CoverKind);
     const hp = (piece.hp ?? 1) - 1;
     if (hp > 0) next[p.row]![p.col] = { ...piece, hp };
@@ -961,6 +966,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
   const damage = (p: Pos, piece: ObstaclePiece) => {
     const hp = (piece.hp ?? 1) - 1;
     if (hp > 0) {
+      impacts.push(p);
       next[p.row]![p.col] = { ...piece, hp };
       events.add(piece.kind === 'caixa' ? 'caixa2' : piece.kind === 'ou' ? 'ou' : piece.kind === 'ninot' ? 'ninot' : 'cofre');
       return;
@@ -973,6 +979,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     if (piece.kind === 'ou' || piece.kind === 'cofre') events.add(`${piece.kind}-obert`);
     if (piece.kind === 'caixa') removeAt(p);
     else if (piece.kind === 'ou' || piece.kind === 'cofre') {
+      impacts.push(p);
       // L'ou es trenca i en surt un comodí; el cofre, un comodí i dos daus.
       next[p.row]![p.col] = { ...randomTile(rng, numbers), special: 'comodi' };
       if (piece.kind === 'cofre') opened.push(p);
@@ -985,6 +992,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     else if (smash && (piece.kind === 'tile' || piece.kind === 'caixa' || isCover(piece.kind) || piece.kind === 'ninot')) removeAt(p);
     else if (isCover(piece.kind)) crack(p, piece as ObstaclePiece);
     else if (piece.kind === 'tile' && piece.guard) {
+      impacts.push(p);
       events.add(piece.guard);
       const { guard: _guard, ...rest } = piece;
       next[p.row]![p.col] = rest;
@@ -996,6 +1004,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
     if (!piece || gone.has(`${p.row},${p.col}`)) continue;
     if (piece.kind === 'tile') {
       if (piece.hidden || piece.guard === 'cadena') {
+        impacts.push(p);
         events.add(piece.hidden ? 'tapada' : 'cadena');
         const copy: TilePiece = { ...piece };
         delete copy.hidden;
@@ -1018,7 +1027,7 @@ function applyHits(grid: Grid, cells: Cells | undefined, strong: Pos[], weak: Po
       next[t!.row]![t!.col] = randomDie(rng, numbers);
     }
   }
-  return { grid: next, removed, bonus, moves, moss, events };
+  return { grid: next, removed, impacts, bonus, moves, moss, events };
 }
 
 /** Els efectes de després d'esborrar: el pinzell pinta les veïnes del seu color i el remolí barreja el 3×3 (les bombetes no canvien de color). */
@@ -1876,6 +1885,7 @@ export function resolve(
       melds,
       multiplier,
       points: Math.round(base * multiplier) + starBonus + llufaBonus,
+      ...(hits.impacts.length ? { impacts: hits.impacts } : {}),
       ...(hits.moves ? { moves: hits.moves } : {}),
       ...(set.bulbs.length ? { bulbs: set.bulbs } : {}),
       ...(set.star
@@ -1953,6 +1963,7 @@ export function playMove(grid: Grid, a: Pos, b: Pos, rng: Rng, spawn: Spawn): Mo
       chain: 1,
       multiplier: 1,
       points,
+      ...(hits.impacts.length ? { impacts: hits.impacts } : {}),
       ...(hits.moves ? { moves: hits.moves } : {}),
       ...(hits.events.size ? { events: [...hits.events] } : {}),
       grid: cloneGrid(fallen),

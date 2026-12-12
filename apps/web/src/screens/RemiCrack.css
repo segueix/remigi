@@ -511,16 +511,18 @@
 .remicrack-cel.triada > * {
   outline: 3px solid #fde047;
   outline-offset: 1px;
-  transform: scale(1.08);
+  box-shadow: 0 4px 8px #170e4580, 0 0 12px #ffe795;
+  transform: translateY(-4%) scale(1.06);
 }
 
 .remicrack-cel.pista > * {
-  animation: remicrack-pista 0.9s ease-in-out infinite;
+  outline: 2px solid #fff7b2;
+  animation: remicrack-pista 1.1s ease-in-out infinite;
 }
 
 /* Cada peça esclata quan hi passa el raig: primer s'il·lumina, després s'infla i desapareix. */
 .remicrack-cel.esclata > * {
-  animation: remicrack-esclata 0.68s ease-in var(--retard, 0ms) forwards;
+  animation: remicrack-esclata 0.68s ease-out var(--retard, 0ms) forwards;
 }
 
 /* I en esclatar, un anell d'espurnes que s'obre al voltant de la casella. */
@@ -534,16 +536,16 @@
   inset: 8%;
   z-index: 2;
   border-radius: 50%;
-  border: calc(var(--rc-cel) * 0.07) dotted #fff7c2;
+  border: calc(var(--rc-cel) * 0.035) solid #fff7c2;
   box-shadow: 0 0 calc(var(--rc-cel) * 0.2) rgb(253 224 71 / 0.8);
   pointer-events: none;
   opacity: 0;
-  animation: remicrack-espurnes 0.6s ease-out calc(var(--retard, 0ms) + 0.12s) forwards;
+  animation: remicrack-espurnes 0.42s ease-out calc(var(--retard, 0ms) + 0.12s) forwards;
 }
 
 /* Les peces noves cauen des de dalt. */
 .remicrack-cel.nova > * {
-  animation: remicrack-cau 0.52s cubic-bezier(0.3, 0.7, 0.4, 1.15) both;
+  animation: remicrack-cau 0.52s linear both;
 }
 
 /* L'intercanvi: la peça llisca fins a la casella veïna. */
@@ -659,7 +661,7 @@
   border-radius: 0.5rem;
   pointer-events: none;
   opacity: 0;
-  animation-duration: 0.95s;
+  animation-duration: 0.78s;
   animation-timing-function: ease-out;
   animation-delay: var(--retard, 0ms);
   animation-fill-mode: forwards;
@@ -682,6 +684,27 @@
   transform-origin: center var(--origen, 50%);
   animation-name: remicrack-raig-columna;
 }
+
+.rc-espurnes {
+  position: absolute;
+  top: var(--rc-marge);
+  left: var(--rc-marge);
+  width: calc(var(--rc-cel) * var(--rc-n));
+  height: calc(var(--rc-cel) * var(--rc-n));
+  z-index: 6;
+  pointer-events: none;
+}
+
+.rc-raig::before {
+  content: '';
+  position: absolute;
+  inset: 45% 0;
+  background: #fffef1;
+  border-radius: 100%;
+  box-shadow: 0 0 5px 2px #fff, 0 0 12px 4px #ffbd23;
+}
+.rc-raig-columna::before { inset: 0 45%; }
+.rc-raig-dau::before { box-shadow: 0 0 5px 2px #fff, 0 0 14px 5px #985aff; }
 
 /* El raig perpendicular d'un dau: lila, com els seus punts, perquè es distingeixi del de la combinació. */
 .rc-raig-dau.rc-raig-fila {
@@ -709,6 +732,15 @@
 }
 
 /* L'anell de l'ona, que s'obre una mica més enllà. */
+.rc-esclat-bombeta::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: inherit;
+  background: repeating-conic-gradient(#fff9 0deg, transparent 4deg 24deg);
+  mask-image: radial-gradient(transparent 18%, #000 40%, transparent 70%);
+}
+
 .rc-esclat-bombeta::after {
   content: '';
   position: absolute;
@@ -878,7 +910,7 @@
   position: absolute;
   top: 40%;
   left: 50%;
-  z-index: 3;
+  z-index: 8;
   padding: 0.3rem 0.9rem;
   border: 2px solid rgb(255 255 255 / 0.6);
   border-radius: 999px;
@@ -886,7 +918,13 @@
   color: #fde047;
   font-size: 1.3rem;
   font-weight: 900;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 94%;
+  box-sizing: border-box;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.15;
+  box-shadow: 0 4px 12px #19063355;
   text-shadow: 0 2px 0 rgb(0 0 0 / 0.4);
   pointer-events: none;
   transform: translate(-50%, -50%);
@@ -898,7 +936,7 @@
   top: 30%;
   background: linear-gradient(180deg, #a855f7, #6d28d9);
   color: #fff;
-  font-size: 1.45rem;
+  font-size: clamp(1rem, 4.7vw, 1.4rem);
   animation: remicrack-cadena 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
 
@@ -909,7 +947,7 @@
   border-color: #fff7c2;
   background: linear-gradient(180deg, #fde047, #f59e0b);
   color: #3b1d00;
-  font-size: 1.75rem;
+  font-size: clamp(1.05rem, 5vw, 1.6rem);
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
   box-shadow: 0 0 24px 6px rgb(253 224 71 / 0.65);
   animation: remicrack-cadena 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both;
@@ -1625,6 +1663,15 @@
   pointer-events: none;
   opacity: 0;
   animation: rc-estrella-gran var(--rc-estrella-dura, 1.55s) linear var(--rc-estrella-retard, 0ms) forwards;
+}
+
+.rc-estrella-gran::before {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  background: repeating-conic-gradient(#fff7bb99 0deg, transparent 8deg 20deg);
+  mask-image: radial-gradient(#000 12%, transparent 69%);
+  z-index: -1;
 }
 
 .rc-estrella-gran svg {
@@ -5929,19 +5976,15 @@ h4.rcn-desada { margin: 0; }
   }
 }
 @keyframes rc-pocs {
-  50% {
-    transform: scale(1.06);
-  }
+  10%, 28% { transform: scale(1.05); box-shadow: 0 0 10px #fb7185aa; }
+  19%, 42% { transform: scale(1); }
 }
 @keyframes rc-repte-fet {
-  40% {
-    transform: scale(1.05);
-  }
+  40% { transform: scale(1.035); box-shadow: 0 0 0 3px #bbf7d0, 0 2px 12px #16a34a80; }
 }
 @keyframes rc-fita {
-  from {
-    transform: translate(-50%, -54%) scale(0.4);
-  }
+  from { transform: translate(-50%, -54%) scale(.4) rotate(-30deg); }
+  55% { transform: translate(-50%, -54%) scale(1.3) rotate(8deg); text-shadow: 0 0 10px #ffae00; }
 }
 @keyframes remicrack-espurnes {
   0% {
@@ -5955,57 +5998,43 @@ h4.rcn-desada { margin: 0; }
 }
 @keyframes remicrack-pista {
   50% {
-    transform: scale(1.12);
+    transform: translateY(-4%) scale(1.07);
     box-shadow: 0 0 0 3px #fff, 0 0 14px 4px #fde047;
   }
 }
 @keyframes remicrack-esclata {
-  0% {
-    transform: scale(1);
-    filter: brightness(1);
-  }
-  25% {
-    transform: scale(1.1);
-    filter: brightness(2.2);
-    box-shadow: 0 0 0 3px #fff, 0 0 22px 8px #fde047;
-  }
-  60% {
-    transform: scale(1.3) rotate(8deg);
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(0.1) rotate(25deg);
-    opacity: 0;
-  }
+  0% { transform: scale(1); }
+  17% { transform: scale(1.09); filter: brightness(1.65); }
+  36% { transform: scale(.74) rotate(6deg); opacity: .8; }
+  68%, 100% { transform: scale(.08) rotate(22deg); opacity: 0; }
 }
 @keyframes remicrack-cau {
   from {
     transform: translateY(calc(var(--rc-cel) * -2));
     opacity: 0;
+    animation-timing-function: ease-in;
   }
-  40% {
-    opacity: 1;
-  }
+  38% { opacity: 1; }
+  79% { transform: translateY(3%) scale(1.06, .94); }
+  90% { transform: translateY(-6%) scale(.98, 1.02); }
+  to { transform: none; }
 }
 @keyframes remicrack-mou {
-  to {
-    transform: translate(calc(var(--dx) * var(--rc-cel)), calc(var(--dy) * var(--rc-cel)));
+  50% {
+    transform: translate(calc(var(--dx) * var(--rc-cel) * .5 - var(--dy) * var(--rc-cel) * .14),
+      calc(var(--dy) * var(--rc-cel) * .5 + var(--dx) * var(--rc-cel) * .14)) scale(.94);
   }
+  to { transform: translate(calc(var(--dx) * var(--rc-cel)), calc(var(--dy) * var(--rc-cel))); }
 }
 @keyframes remicrack-xoca {
-  50% {
-    transform: translate(calc(var(--dx) * var(--rc-cel) * 0.45), calc(var(--dy) * var(--rc-cel) * 0.45)) rotate(12deg);
-  }
+  43% { transform: translate(calc(var(--dx) * var(--rc-cel) * .46), calc(var(--dy) * var(--rc-cel) * .46)) rotate(10deg); filter: brightness(1.6); }
+  72% { transform: rotate(-6deg) scale(1.06); }
 }
 @keyframes remicrack-nega {
-  20%,
-  60% {
-    transform: translateX(-4px);
-  }
-  40%,
-  80% {
-    transform: translateX(4px);
-  }
+  18% { transform: translateX(-8%) rotate(-3deg); }
+  42% { transform: translateX(7%) rotate(2deg); }
+  65% { transform: translateX(-4%); }
+  84% { transform: translateX(2%); }
 }
 @keyframes remicrack-roda-dreta {
   from {
@@ -6162,10 +6191,11 @@ h4.rcn-desada { margin: 0; }
 @keyframes remicrack-puja {
   from {
     opacity: 0;
-    transform: translate(-50%, -20%);
+    transform: translate(-50%, -20%) scale(.85);
   }
-  20% {
+  10%, 58% {
     opacity: 1;
+    transform: translate(-50%, -55%);
   }
   to {
     opacity: 0;
@@ -6511,3 +6541,30 @@ h4.rcn-desada { margin: 0; }
   }
 }
 @keyframes rc-corrent { to { stroke-dashoffset: 40; } }
+
+/* Al final, perquè les regles de temporada també respectin el moviment reduït. */
+@media (prefers-reduced-motion: reduce) {
+  .rc-espurnes, .rc-estrella-gran::before, .rc-esclat-bombeta::before,
+  .remicrack-embolcall[data-estrella]::after { display: none; }
+  .remicrack-embolcall .rc-estrella-gran,
+  .remicrack-embolcall .rc-llufa-vol,
+  .remicrack-cel.xoca > *, .remicrack-cel.nega > *,
+  .remicrack-cel.motiu > *, .remicrack-cel.motiu .rc-num, .remicrack-cel.motiu .tile-forma,
+  .remicrack-punts.rc-cadena, .remicrack-punts.rc-estrella-punts { animation: none; }
+  .remicrack-cel.motiu > * { outline: 3px solid #fff3a3; }
+  .remicrack-cel.nega > * { outline: 3px solid #ff7364; }
+  .remicrack-embolcall .remicrack-cel.esclata > * { animation: rc-dissol 140ms ease-out var(--retard) forwards; }
+  .remicrack-cel.nova > * { animation: rc-dissol 140ms ease-out reverse; }
+}
+@keyframes rc-dissol { from { opacity: 1; } to { opacity: 0; } }
+
+.remicrack-cel.impacte > * {
+  animation: rc-impacte .38s ease-out var(--retard) both;
+}
+@keyframes rc-impacte {
+  28% { filter: brightness(1.65); transform: scale(.89); }
+  60% { transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .remicrack-cel.impacte > * { animation: none; outline: 2px solid #fff4bc; }
+}

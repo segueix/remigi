@@ -92,7 +92,7 @@ import { RemiCrackCofre } from './RemiCrackCofre';
 import type { Chest } from '../remicrack/cofres';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
 import { RemiCrackNivell } from './RemiCrackNivell';
-import { ElementCard, ElementList, ElementSample, PieceView, RollingDie, TortellArt, CorArt, LlufaArt, FestaBanner, label } from './RemiCrackPeces';
+import { ElementCard, ElementList, ElementSample, PieceView, RollingDie, TortellArt, CorArt, ConfetiArt, LlufaArt, FestaBanner, label } from './RemiCrackPeces';
 import {
   GENERATOR_VERSION,
   chapterName,
@@ -106,7 +106,8 @@ import {
 } from '../remicrack/nivells';
 import { sceneFor, THEMES, themeOf } from '../remicrack/fons';
 import { RemiCrackFons } from './RemiCrackFons';
-import { ELEMENT_SFX, playElements, setSoundOn, sfx, sfxMore, soundOn, stopAll } from '../remicrack/so';
+import { Espurnes } from './RemiCrackEspurnes';
+import { ELEMENT_SFX, playClear, setSoundOn, sfx, sfxMore, soundOn, stopAll } from '../remicrack/so';
 import { HELP_INFO, RemiCrackHelpIcon, SupercrackIcon } from './RemiCrackAjudes';
 import { useCloudContext } from '../cloud/useCloud';
 import { useRemiCrackSync } from '../cloud/useRemiCrackSync';
@@ -554,6 +555,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         later(() => {
           c.motiu = new Set();
           c.chain = step.chain;
+          c.impacts = new Map([...timeline.impacts].map(([k, d]) => [k, d * speed]));
           c.clearing = new Map([...timeline.clearing].map(([k, d]) => [k, d * speed]));
           c.lines = timeline.rays.map((l) => ({ ...l, delay: l.delay * speed }));
           c.blasts = timeline.blasts.map((b) => ({ ...b, delay: b.delay * speed }));
@@ -570,18 +572,12 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
               : extra.length
                 ? extra.join(' · ')
                 : null;
-          for (const l of c.lines) sfx.ray(l.delay / 1000);
-          const dice = new Set(step.diceAt.map(key));
-          for (const [k, d] of c.clearing) (dice.has(k) ? sfx.boom : sfx.pop)(d / 1000);
-          for (const b of c.blasts) (b.kind === 'llufa' ? sfx.llufa : sfx.bulb)(b.delay / 1000);
-          if (step.construction) sfx.cross(0);
-          // Cada element que s'activa en aquest pas sona a la seva manera.
-          playElements(step.events, 0.05);
           c.burst = Boolean(step.star);
           c.burstAt = (timeline.starAt ?? 0) * speed;
           c.burstPos = step.star ?? undefined;
           c.burstKind = step.star ? (step.starKind ?? 'estrella') : undefined;
           c.burstMs = (STAR_GROW_MS + STAR_SHRINK_MS) * speed;
+          playClear(c, step, STAR_GROW_MS * speed);
           render();
         }, at);
         at += timeline.total * speed + 60;
@@ -591,6 +587,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           const before = new Set(c.grid.flatMap((row) => row.flatMap((p) => (p ? [p.id] : []))));
           const starsBefore = starsOf(c);
           const objectiveBefore = c.objectiveDone;
+          c.impacts = new Map();
           c.clearing = new Map();
           c.lines = [];
           c.blasts = [];
@@ -1495,12 +1492,13 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 // Els buits permanents: no admeten peces ni tocs.
                 if (!mask[r]![c]) return <div key={`buit-${k}`} className="remicrack-buit" aria-hidden="true" />;
                 const sel = s.selected?.row === r && s.selected.col === c;
-                const delay = s.clearing.get(k);
+                const delay = s.clearing.get(k) ?? s.impacts.get(k);
                 const motion = s.moving.get(k);
                 const cls = [
                   'remicrack-cel',
                   sel && 'triada',
-                  delay !== undefined && 'esclata',
+                  s.clearing.has(k) && 'esclata',
+                  s.impacts.has(k) && 'impacte',
                   hintKeys.has(k) && 'pista',
                   swapKeys.has(k) && 'canviable',
                   rackAt.has(k) && (rackAt.get(k)! >= OPENING_VALUE ? 'faristol-lloc' : 'faristol-curt'),
@@ -1561,6 +1559,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   : [],
               ),
             )}
+            {!light && (s.impacts.size > 0 || s.clearing.size > 0 || s.burst || s.blasts.length > 0) && (
+              <Espurnes size={size} impacts={s.impacts} grid={s.grid} cells={s.cells} clearing={s.clearing} blasts={s.blasts}
+                burstAt={s.burstAt} burstKind={s.burstKind} burstMs={s.burstMs} />
+            )}
             {/* Els raigs, només damunt dels trams actius de cada línia (un buit no s'il·lumina). */}
             {s.lines.flatMap(({ id, delay, origin, byDie }) => {
               const index = Number(id.slice(1));
@@ -1606,7 +1608,16 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   <CorArt />
                 ) : (
                   <svg viewBox="-50 -50 100 100">
-                    <polygon points={STAR_POINTS} />
+                    <defs>
+                      <radialGradient id="rc-or" cx="44%" cy="35%" r="62%">
+                        <stop stopColor="#fffef0" />
+                        <stop offset=".42" stopColor="#ffe569" />
+                        <stop offset=".79" stopColor="#ffa219" />
+                        <stop offset="1" stopColor="#fa6516" />
+                      </radialGradient>
+                    </defs>
+                    <polygon points={STAR_POINTS} style={{ fill: 'url(#rc-or)' }} />
+                    <polygon points={STAR_POINTS} transform="scale(.68)" style={{ fill: 'none', strokeWidth: 1, opacity: .7 }} />
                   </svg>
                 )}
               </span>
@@ -1644,7 +1655,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   }
                   aria-hidden="true"
                 >
-                  <LlufaArt className="rc-llufa-vol-svg" />
+                  {b.kind === 'confeti' ? <ConfetiArt className="rc-llufa-vol-svg" /> : <LlufaArt className="rc-llufa-vol-svg" />}
                 </span>
               )),
             )}
