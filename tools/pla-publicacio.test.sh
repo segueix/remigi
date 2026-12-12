@@ -35,15 +35,18 @@ comprova "$base" auto true
 canvi apps/web/src/remicrack/cami.ts
 comprova "$base" auto true
 comprova "$motor" auto false
-# Una execució més recent sense desplegament no serveix de referència.
+comprova "$base" mai false
+comprova '' mai false
+# Només compta una execució que va recalibrar i publicar.
 GITHUB_REPOSITORY=prova/remigi
 gh() {
   case "$2" in
-    */workflows/*) printf '42\t%s\n41\t%s\n' "$motor" "$base" ;;
-    */42/jobs) echo skipped ;;
-    */41/jobs) echo success ;;
+    */workflows/*) printf '43\t%s\n42\t%s\n41\t%s\n' "$motor" "$motor" "$base" ;;
+    */43/jobs) echo 'success skipped' ;;
+    */42/jobs) echo 'skipped success' ;;
+    */41/jobs) echo 'success success' ;;
     *) return 1 ;;
   esac
 }
-[[ "$(ultima_publicacio)" == "$base" ]]
+[[ "$(ultima_calibracio)" == "$base" ]]
 echo 'Proves de selecció i agrupació correctes.'

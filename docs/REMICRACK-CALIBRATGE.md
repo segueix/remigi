@@ -1,7 +1,7 @@
 # RemiCrack: calibratge automàtic
 
 Fitxer generat per `tools/recalibra-remicrack.ts` (`npm run recalibra`), que el workflow
-`recalibra-remicrack.yml` executa sol cada vegada que canvia el motor del joc. No l’editis a mà.
+`desplega.yml` executa cada dia si el motor del joc ha canviat. No l’editis a mà.
 Els valors són a `apps/web/src/remicrack/calibrat.ts`; el mètode, a `docs/REMICRACK.md`.
 
 ## Objectiu de referència (quadrat de 9×9, 20 moviments, 60 partides)

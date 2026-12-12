@@ -2,8 +2,9 @@
  * Recalibra el RemiCrack amb els jugadors automàtics i escriu el resultat a
  * `apps/web/src/remicrack/calibrat.ts` (i l'informe a
  * `docs/REMICRACK-CALIBRATGE.md`). No cal demanar-ho: el workflow
- * `recalibra-remicrack.yml` ho fa sol cada vegada que canvia el motor del joc
- * (les regles, les formes, els elements o les caselles especials).
+ * `desplega.yml` ho fa sol un cop al dia si el motor del joc ha canviat (les
+ * regles, les formes, els elements o les caselles especials); les fusions
+ * publiquen de seguida amb els valors que hi ha.
  *
  *     npm run recalibra            (des de l'arrel; fa servir tots els nuclis)
  *     RC_PROCESSOS=2 npm run recalibra
@@ -186,7 +187,7 @@ function compute(r: Record<string, { median: number; mean: number }>) {
     '# RemiCrack: calibratge automàtic',
     '',
     'Fitxer generat per `tools/recalibra-remicrack.ts` (`npm run recalibra`), que el workflow',
-    '`recalibra-remicrack.yml` executa sol cada vegada que canvia el motor del joc. No l’editis a mà.',
+    '`desplega.yml` executa cada dia si el motor del joc ha canviat. No l’editis a mà.',
     'Els valors són a `apps/web/src/remicrack/calibrat.ts`; el mètode, a `docs/REMICRACK.md`.',
     '',
     `## Objectiu de referència (quadrat de 9×9, 20 moviments, ${GAMES} partides)`,
@@ -224,8 +225,8 @@ function source(data: Calibrat, date: string): string {
   return `/**
  * El calibratge del RemiCrack amb els jugadors automàtics. Fitxer generat per
  * \`tools/recalibra-remicrack.ts\` (\`npm run recalibra\`): el workflow
- * \`recalibra-remicrack.yml\` el torna a fer sol cada vegada que canvia el motor
- * del joc. No l'editis a mà. L'informe: \`docs/REMICRACK-CALIBRATGE.md\`.
+ * \`desplega.yml\` el torna a fer sol un cop al dia si el motor del joc ha
+ * canviat. No l'editis a mà. L'informe: \`docs/REMICRACK-CALIBRATGE.md\`.
  */
 export const CALIBRAT_DATA = '${date}';
 
