@@ -158,8 +158,8 @@ import {
   pointsOf,
 } from '../remicrack/partida';
 import { Silueta, Capitol, Safata, Regles, CompteNuvol, STAR_POINTS } from './RemiCrackPanells';
-import { CHAPTER_LENGTH } from '../remicrack/nivells';
-import { quinzenaFets, recordQuinzenaWin } from '../remicrack/quinzena';
+import { claimQuinzena, quinzenaFets, recordQuinzenaWin, type QuinzenaPremi } from '../remicrack/quinzena';
+import { CHAPTER_LENGTH, shapeName } from '../remicrack/nivells';
 import './RemiCrack.css';
 
 /** Una partida del capítol de la quinzena: un tauler a l'atzar a la mida del jugador, amb el paisatge del capítol. */
@@ -233,6 +233,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [card, setCard] = useState<ElementId | null>(null);
   /** Les ajudes guanyades en acabar el nivell (tantes com estrelles). */
   const [won, setWon] = useState<PrizeId[]>([]);
+  // El premi del capítol de la quinzena acabat (per a la pantalla final).
+  const [quinzenaPremi, setQuinzenaPremi] = useState<QuinzenaPremi | null>(null);
   // Els taulers a l'atzar d'avui (per al final d'un tauler a l'atzar).
   const [randomDay, setRandomDay] = useState<RandomDay | null>(null);
   const render = useCallback(() => setVersion((v) => v + 1), []);
@@ -423,9 +425,19 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     // Un tauler a l'atzar no compta per al camí: no dona estrelles ni toca la ratxa o l'impuls.
     // Cada 3 de guanyats el mateix dia (fins a 2 al dia), una ajuda.
     // El capítol de la quinzena: compta els taulers guanyats d'aquell capítol, sense premis del dia.
+    // En acabar els 15 taulers: una ajuda de cada i les formes i fitxes especials noves del mes, desbloquejades.
     if (c.quinzena) {
-      if (won) recordQuinzenaWin(c.quinzena);
-      setWon([]);
+      const before = quinzenaFets(c.quinzena);
+      const after = won ? recordQuinzenaWin(c.quinzena) : before;
+      if (won && after >= CHAPTER_LENGTH && before < CHAPTER_LENGTH) {
+        const premi = claimQuinzena(c.quinzena);
+        setHelps(gainHelps(premi.helps));
+        setWon(premi.helps);
+        setQuinzenaPremi(premi);
+      } else {
+        setWon([]);
+        setQuinzenaPremi(null);
+      }
       return;
     }
     if (c.free) {
@@ -1824,7 +1836,15 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
               target={s.target}
               won={won}
               random={s.free ? randomDay : null}
-              quinzena={s.quinzena ? { name: chapterName(s.quinzena), done: quinzenaFets(s.quinzena) } : null}
+              quinzena={
+                s.quinzena
+                  ? {
+                      name: chapterName(s.quinzena),
+                      done: quinzenaFets(s.quinzena),
+                      ...(quinzenaPremi ? { shapes: quinzenaPremi.shapes.map(shapeName), elements: quinzenaPremi.elements.map((id) => ELEMENTS[id].name) } : {}),
+                    }
+                  : null
+              }
               next={nextLayout ? { level: nextLevel, mask: nextLayout.mask } : null}
               onContinue={continueOnMap}
               onMap={toMap}

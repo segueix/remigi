@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { QUINZENA_ACTIVA, QUINZENA_PROVA_KEY, capitolDeLaQuinzena, quinzenaFets, quinzenaPortal, recordQuinzenaWin } from './quinzena';
+import { QUINZENA_ACTIVA, QUINZENA_PROVA_KEY, ambNovetats, capitolDeLaQuinzena, claimQuinzena, desbloquejats, premiDelCapitol, quinzenaFets, quinzenaPortal, recordQuinzenaWin } from './quinzena';
+import { levelLayout } from './nivells';
 import { STORY } from './capitols';
 
 const store = new Map<string, string>();
@@ -38,5 +39,34 @@ describe('el capítol de la quinzena', () => {
     for (let i = 0; i < 20; i++) recordQuinzenaWin(11);
     expect(quinzenaFets(11)).toBe(15);
     expect(quinzenaPortal(gener, 1)).toBeNull();
+  });
+});
+
+describe('el premi del capítol de la quinzena', () => {
+  it('regala una ajuda de cada i les formes i fitxes especials del mes del capítol', () => {
+    const p = premiDelCapitol(11);
+    expect(p.helps.length).toBe(5);
+    expect(p.shapes).toEqual(['corona', 'campana']);
+    expect(p.elements).toEqual(['ninot', 'pala']);
+  });
+
+  it('les novetats només surten als taulers a l’atzar després d’acabar el capítol', () => {
+    expect(desbloquejats()).toEqual({ shapes: [], elements: [] });
+    claimQuinzena(16);
+    expect(desbloquejats()).toEqual({ shapes: ['corona', 'campana'], elements: ['ninot', 'pala'] });
+    const base = levelLayout(30);
+    let forma = 0;
+    let fitxa = 0;
+    for (let i = 0; i < 200; i++) {
+      const R = (() => { let s = i * 7 + 1; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); })();
+      const l = ambNovetats(base, R);
+      if (l.family === 'corona' || l.family === 'campana') forma++;
+      if (l.elements.some((id) => id === 'ninot' || id === 'pala')) fitxa++;
+      expect(l.level).toBe(30);
+    }
+    expect(forma).toBeGreaterThan(50);
+    expect(fitxa).toBeGreaterThan(50);
+    // Sense res desbloquejat, el tauler no canvia.
+    expect(ambNovetats(base, () => 0, { shapes: [], elements: [] })).toBe(base);
   });
 });

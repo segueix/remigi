@@ -21,7 +21,7 @@ interface Props {
   /** Els taulers a l'atzar d'avui (només en un tauler a l'atzar). */
   random: RandomDay | null;
   /** El capítol de la quinzena: el nom i quants taulers se n'han fet (de 15). */
-  quinzena?: { name: string; done: number } | null;
+  quinzena?: { name: string; done: number; shapes?: string[]; elements?: string[] } | null;
   /** El nivell que toca ara al camí i la seva forma (després d'una victòria). */
   next: { level: number; mask: Mask } | null;
   onContinue(): void;
@@ -70,7 +70,9 @@ export function RemiCrackFinal({ phase, stars, free, objective, objectiveDone, s
             <p>
               {won.length === 0
                 ? 'Aquest cop no hi ha ajudes noves (ja tenies aquestes estrelles)'
-                : free
+                : quinzena
+                  ? `Capítol acabat: has guanyat ${won.length} ajudes`
+                  : free
                   ? `Has guanyat una ajuda per ${RANDOM_REWARD_EVERY} taulers a l’atzar`
                   : won.length === 1
                     ? 'Has guanyat una ajuda'
@@ -91,6 +93,25 @@ export function RemiCrackFinal({ phase, stars, free, objective, objectiveDone, s
             )}
           </div>
         )}
+        {quinzena && (quinzena.shapes?.length || quinzena.elements?.length) ? (
+          <div className="rc-final-novetats" role="group" aria-label="Novetats desbloquejades">
+            <p>Desbloquejat: des d’ara poden sortir als taulers a l’atzar</p>
+            <ul>
+              {quinzena.shapes?.map((n) => (
+                <li key={`f${n}`}>
+                  <small>Forma nova</small>
+                  {n}
+                </li>
+              ))}
+              {quinzena.elements?.map((n) => (
+                <li key={`e${n}`}>
+                  <small>Fitxa especial</small>
+                  {n}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <div className="rc-final-botons">
           {free && (
             <>

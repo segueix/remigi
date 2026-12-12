@@ -382,6 +382,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
   const here = chapterOf(current);
   // El capítol de la quinzena (desactivat fins que s'activi; vegeu `quinzena.ts`).
   const quinzena = onQuinzena ? quinzenaPortal(clock, current) : null;
+  const [openQ, setOpenQ] = useState(false);
   /*
    * El mapa arriba sempre fins a la sortida (es pot baixar fins al nivell 1)
    * i, per dalt, fins a un o dos capítols més enllà del que toca. Però només
@@ -655,7 +656,10 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
           {quinzena && (() => {
             const from = nodePos(Math.max(1, current));
             // Un lloc lliure al costat del camí, a prop del nivell d'ara: lluny dels nivells, dels cofres i dels elements nous.
-            const half = 59 / Math.min(scale, 1.25);
+            // Al mòbil, un portal petit (amb l'indicador a dins) que es desplega en tocar-lo.
+            const compact = vw < 480;
+            const half = (compact ? 31 : 59) / Math.min(scale, 1.25);
+            const tall = compact ? 34 : 75;
             const busy: { x0: number; x1: number; y0: number; y1: number }[] = [];
             for (const l of levels) {
               const p = nodePos(l);
@@ -669,14 +673,14 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
                 busy.push({ x0: Math.min(a, b), x1: Math.max(a, b), y0: p.y - 48 - up, y1: p.y + 48 - up });
               }
             }
-            const fits = (x: number, y: number) => busy.every((q) => x + half < q.x0 || x - half > q.x1 || y + 75 < q.y0 || y - 75 > q.y1);
+            const fits = (x: number, y: number) => busy.every((q) => x + half < q.x0 || x - half > q.x1 || y + tall < q.y0 || y - tall > q.y1);
             let to = { x: Math.min(x0 + vw - half, Math.max(x0 + half, from.x + (from.x > MID ? -1 : 1) * 150)), y: from.y - SPACING * 0.9 };
-            search: for (const dy of [-1.4, -1.8, -2.2, -0.6, -2.6, -1, -3, 0.4, -3.4]) {
+            search: for (const dy of compact ? [-0.6, -1, 0.4, -1.4, 0.8, -1.8, -2.2] : [-1.4, -1.8, -2.2, -0.6, -2.6, -1, -3, 0.4, -3.4]) {
               const y = from.y + dy * SPACING;
               const px0 = pathXAt(y);
               for (const side of px0 > MID ? [-1, 1] : [1, -1]) {
                 const x = Math.min(x0 + vw - half, Math.max(x0 + half, px0 + side * 150));
-                if (Math.abs(x - px0) > 90 && fits(x, y)) {
+                if (Math.abs(x - px0) > half + 30 && fits(x, y)) {
                   to = { x, y };
                   break search;
                 }
@@ -698,24 +702,76 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
                   <path d={d} stroke="#2b2340" strokeOpacity=".3" strokeWidth={13 * Math.min(scale, 1.25)} fill="none" strokeLinecap="round" />
                   <path d={d} stroke="#f6edc2" strokeWidth={9 * Math.min(scale, 1.25)} fill="none" strokeLinecap="round" strokeDasharray="2 9" />
                 </svg>
-                <button
-                  type="button"
-                  className="rc-quinzena"
-                  style={{ left: px(to.x), top: py(to.y), width: 118 * Math.min(scale, 1.25) }}
-                  aria-label={`Capítol de la quinzena: ${chapterName(quinzena)}, ${done} de 15 taulers fets`}
-                  onClick={() => onQuinzena?.(quinzena)}
-                >
-                  <span className="rc-quinzena-portal">
-                    {lite ? null : (
-                      <svg viewBox={`${MID - 190} ${cy - 190} 380 380`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: m.ground }} />
-                    )}
-                  </span>
-                  <span className="rc-quinzena-retol">
-                    <span className="rc-quinzena-nou">{done ? `${done}/15` : 'Nou'}</span>
-                    <strong>{chapterName(quinzena)}</strong>
-                    <small>capítol de la quinzena</small>
-                  </span>
-                </button>
+                {(() => {
+                  const ring = (
+                    <svg className="rc-quinzena-anell" viewBox="0 0 40 40" aria-hidden="true">
+                      <circle cx="20" cy="20" r="17" />
+                      <circle cx="20" cy="20" r="17" className="rc-quinzena-anell-fet" strokeDasharray={`${(done / 15) * 106.8} 106.8`} />
+                      <text x="20" y="23.6">{done ? `${done}/15` : 'Nou'}</text>
+                    </svg>
+                  );
+                  const portal = (
+                    <span className="rc-quinzena-portal">
+                      {lite ? null : <svg viewBox={`${MID - 190} ${cy - 190} 380 380`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: m.ground }} />}
+                      {ring}
+                    </span>
+                  );
+                  const sign = (
+                    <span className="rc-quinzena-retol">
+                      <span className="rc-quinzena-nou">{done ? `${done}/15` : 'Nou'}</span>
+                      <strong>{chapterName(quinzena)}</strong>
+                      <small>capítol de la quinzena</small>
+                    </span>
+                  );
+                  if (!compact)
+                    return (
+                      <button
+                        type="button"
+                        className="rc-quinzena"
+                        style={{ left: px(to.x), top: py(to.y), width: 118 * Math.min(scale, 1.25) }}
+                        aria-label={`Capítol de la quinzena: ${chapterName(quinzena)}, ${done} de 15 taulers fets`}
+                        onClick={() => onQuinzena?.(quinzena)}
+                      >
+                        {portal}
+                        {sign}
+                      </button>
+                    );
+                  // El panell desplegat no surt de la pantalla.
+                  const left = Math.min(cw - 96, Math.max(96, px(to.x)));
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        className={`rc-quinzena rc-quinzena-petit${openQ ? ' rc-obert' : ''}`}
+                        style={{ left: px(to.x), top: py(to.y), width: 62 }}
+                        aria-expanded={openQ}
+                        aria-label={`Capítol de la quinzena: ${chapterName(quinzena)}, ${done} de 15 taulers fets. ${openQ ? 'Plega' : 'Desplega'}`}
+                        onClick={() => setOpenQ((o) => !o)}
+                      >
+                        {portal}
+                      </button>
+                      {openQ && (
+                        <div className="rc-quinzena-panell" role="group" aria-label="Capítol de la quinzena" style={{ left, top: py(to.y) + 38 }}>
+                          <button type="button" className="rc-quinzena-tanca" aria-label="Plega" onClick={() => setOpenQ(false)}>
+                            ×
+                          </button>
+                          {sign}
+                          <span className="rc-quinzena-text">15 taulers a la teva mida. En acabar-los: ajudes, formes noves i fitxes especials.</span>
+                          <button
+                            type="button"
+                            className="rc-quinzena-juga"
+                            onClick={() => {
+                              setOpenQ(false);
+                              onQuinzena?.(quinzena);
+                            }}
+                          >
+                            {done ? 'Continua' : 'Juga'} ▸
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </>
             );
           })()}

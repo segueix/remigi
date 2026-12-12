@@ -3,6 +3,7 @@ import {
   SIZE,
   cascadeShare,
   createRng,
+  nextRandom,
   giftJokers,
   isActive,
   starsFor,
@@ -32,6 +33,7 @@ import {
   type SavedGame,
 } from './desat';
 import { readImpuls, type Impuls } from './impuls';
+import { ambNovetats } from './quinzena';
 import {
   GENERATOR_VERSION,
   createLevelBoard,
@@ -248,7 +250,10 @@ export function newGame(progress: Progress, level = progress.level, festaToo = t
   // Per als nivells antics sense registre, limitem el grau segons el tram del camí.
   const saved = replay && !free ? replayOf(level) : undefined;
   const step = saved?.step ?? (replay && !free ? Math.min(progress.step, level - 1) : progress.step);
-  const shape = { ...seasonalLayout(level), ...(today.festa ? { festa: today.festa.id } : {}) };
+  const base = { ...seasonalLayout(level), ...(today.festa ? { festa: today.festa.id } : {}) };
+  // Els taulers a l'atzar poden portar les novetats desbloquejades al capítol de la quinzena (`quinzena.ts`).
+  const extra = createRng(seed ^ 0x51ab);
+  const shape = free ? ambNovetats(base, () => nextRandom(extra)) : base;
   const rng = createRng(seed);
   const before = { ...generatorStats };
   const { grid, cells, layout } = createLevelBoard(shape, rng);
