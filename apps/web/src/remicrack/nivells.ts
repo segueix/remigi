@@ -359,6 +359,22 @@ export function familyLayout(family: Family, level = 1, version = GENERATOR_VERS
   return buildLayout(level, version, family);
 }
 
+/** Les formes noves que s'estrenen un mes (`AAAA-MM`), segons `SHAPE_RELEASES`. */
+export function shapesOfMonth(mes: string): Family[] {
+  const versions = SHAPE_RELEASES.filter((r) => r.from.slice(0, 7) === mes).map((r) => r.version);
+  return SHAPE_ORDER.filter((f) => versions.includes((SHAPES[f] as { since?: number }).since ?? -1));
+}
+
+/** El nom d'una forma («La corona»). */
+export const shapeName = (family: Family): string => SHAPES[family].name;
+
+/** Una forma concreta en lloc de la del nivell (els taulers a l'atzar amb una forma desbloquejada): conserva el nivell i els elements. */
+export function withFamily(layout: Layout, family: Family): Layout {
+  const l = buildLayout(layout.level, layout.version, family, layout.params.mirall === 1, layout.params.capgirat === 1);
+  if (!validMask(l.mask)) return layout;
+  return { ...l, elements: layout.elements, intro: layout.intro };
+}
+
 /** La forma de reserva d'un nivell: el quadrat de 8×8. */
 export function reserveLayout(level: number, version = GENERATOR_VERSION): Layout {
   return buildLayout(Math.max(1, Math.floor(level)), version, 'quadrat', false, false, true);

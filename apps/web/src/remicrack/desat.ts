@@ -622,7 +622,7 @@ export function recordRandomWin(now: Date): RandomDay & { prize: HelpId | null }
 
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, REPLAY_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY, IMPULS_KEY, RANDOM_KEY, 'remigi:remicrack:quinzena-fets']) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, REPLAY_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY, IMPULS_KEY, RANDOM_KEY, 'remigi:remicrack:quinzena-fets', 'remigi:remicrack:quinzena-premis']) localStorage.removeItem(key);
   } catch {
     // Res.
   }

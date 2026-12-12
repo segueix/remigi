@@ -488,7 +488,7 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
 
 ## El calendari: cada 15 dies
 
-La tasca programada s’executa els dies 9 i 24 de cada mes a les 10:38 (hora de Barcelona). El dia 9 prepara tot el que el mes següent necessita l’1 del mes i els capítols de la primera quinzena (objectiu `10·k − 4`). El dia 24 prepara els capítols de la segona quinzena i les peces del rebost que faltin (objectiu `10·k + 1`). Les dates de tot l’any són a [CALENDARI-ACTUALITZACIONS.md](CALENDARI-ACTUALITZACIONS.md). Quan s’activi `QUINZENA_ACTIVA` (`quinzena.ts`), el primer capítol de cada quinzena (`10·(k−1)+1` i `10·(k−1)+6`) s’obre per a tothom des d’un portal al mapa: ha d’estar acabat i publicat abans de l’1 i del 16 de cada mes.
+La tasca programada s’executa els dies 9 i 24 de cada mes a les 10:38 (hora de Barcelona). El dia 9 prepara tot el que el mes següent necessita l’1 del mes i els capítols de la primera quinzena (objectiu `10·k − 4`). El dia 24 prepara els capítols de la segona quinzena i les peces del rebost que faltin (objectiu `10·k + 1`). Les dates de tot l’any són a [CALENDARI-ACTUALITZACIONS.md](CALENDARI-ACTUALITZACIONS.md). Quan s’activi `QUINZENA_ACTIVA` (`quinzena.ts`), el primer capítol de cada quinzena (`10·(k−1)+1` i `10·(k−1)+6`) s’obre per a tothom des d’un portal al mapa: ha d’estar acabat i publicat abans de l’1 i del 16 de cada mes. Qui acaba els 15 taulers guanya ajudes i desbloqueja les formes de tauler (`SHAPE_RELEASES`) i les fitxes especials (`MONTHLY_ELEMENTS`) del mes del capítol, que després poden sortir a l’atzar a les partides lliures noves: cal que el mes tingui alguna forma o fitxa nova perquè el premi en porti.
 
 ## Si ets l'agent programat (dies 9 i 24)
 
