@@ -4,7 +4,6 @@
  * consell. Es fa servir al tauler, a l'entrada del nivell i a l'ajuda.
  */
 import { memo } from 'react';
-import { ColorShape } from '../components/TileView';
 import type { Cell, Piece, TilePiece } from '../remicrack/remicrack';
 import { ELEMENTS, GROUP_NAMES, type ElementId } from '../remicrack/elements';
 import { FESTA, type FestaId } from '../remicrack/festes';
@@ -653,7 +652,7 @@ function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { ki
   );
 }
 
-/** Una fitxa del Remigi amb el fons del seu color, el número gran en blanc i el símbol a la cantonada; i els daus i els elements. */
+/** Una fitxa del Remigi amb el fons del seu color, el número gran en blanc; i els daus i els elements. */
 export const PieceView = memo(function PieceView({ piece }: { piece: Piece }) {
   if (piece.kind === 'die') return <DieFace face={piece.face} className={piece.trucat ? 'rc-trucat' : undefined} />;
   if (piece.kind !== 'tile') return <ObstacleView piece={piece} />;
@@ -683,7 +682,6 @@ export const PieceView = memo(function PieceView({ piece }: { piece: Piece }) {
     <span className={cls} data-n={tone}>
       {!wild && !bulb && !llufa && !confeti && <Ratlles value={piece.value} />}
       {bulb ? <Bulb /> : llufa ? <LlufaArt /> : confeti ? <ConfetiArt /> : <span className="rc-num">{wild ? '✦' : piece.value}</span>}
-      {!wild && <ColorShape color={piece.color} />}
       {piece.special === 'festa' ? <FestaMark id={piece.festa} /> : piece.special && <SpecialMark special={piece.special} />}
       {piece.special === 'compte' && <span className="rc-compte">{piece.count}</span>}
       {piece.guard === 'cadena' && <span className="rc-cadena-acer" aria-hidden="true" />}
