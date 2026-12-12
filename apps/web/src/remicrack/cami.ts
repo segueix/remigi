@@ -18,8 +18,9 @@
  * - **Nadal**: tot el desembre, el mapa és nevat i hi surten avets guarnits,
  *   regals, bastons de caramel i ninots de neu, sense deixar de canviar de
  *   terra.
- * - **El camí de fitxes**: el camí té fitxes amb el cantell dels colors de
- *   cada capítol. Els trams que encara no s'han jugat, apagats.
+ * - **El camí de fitxes**: el camí és de fitxes del Remigi a l'atzar (fixat),
+ *   amb el fons del color de la fitxa i el número en blanc. Els trams que
+ *   encara no s'han jugat, en gris.
  * - **La llum**: segons l'hora del rellotge del jugador (`lightAt`). De nit
  *   s'encenen fanals, finestres, fogueres i llums de Nadal.
  *
@@ -574,12 +575,20 @@ export function ropeColors(chapter: number, christmas: boolean): [string, string
   return list[(chapter - 1) % list.length]!;
 }
 
-/** Les fitxes intermèdies tenen punts, els nivells jugables tenen números.
+/** Una fitxa del camí: el color i el número surten d'un atzar fix per pas i posició
+ * (la mateixa fitxa als dos costats d'un tall de capítol). */
+function pathTile(l: number, i: number): { color: string; n: number } {
+  const R = rand(l * 7919 + i * 104729 + 17);
+  return { color: TILE_COLORS[Math.floor(R() * 4)]!, n: 1 + Math.floor(R() * 13) };
+}
+
+/** El camí és de fitxes del Remigi: fons del color de la fitxa i el número en blanc.
+ * El tram que encara no s'ha jugat, amb les mateixes fitxes apagades.
  * Cada interval es dibuixa complet als dos costats d'un tall de capítol. */
-function dominoPath(from: number, to: number, current: number, christmas: boolean): string {
+function remigiPath(from: number, to: number, current: number, christmas: boolean): string {
   const line = centerline(from, to, 12);
   const d = line.map((p, i) => `${i ? 'L' : 'M'}${r1(p.x)} ${r1(p.y)}`).join('');
-  let out = `<path d="${d}" fill="none" stroke="#382441" opacity=".22" stroke-width="23" transform="translate(2 4)"/>`;
+  let out = `<path d="${d}" fill="none" stroke="#382441" opacity=".2" stroke-width="25" stroke-linecap="round" transform="translate(2 4)"/>`;
   for (let l = from; l < to; l++) {
     const done = l < current;
     const pair = ropeColors(chapterOf(l + 1), christmas);
@@ -595,14 +604,17 @@ function dominoPath(from: number, to: number, current: number, christmas: boolea
       const y = r1((u.y + v.y) / 2);
       const angle = r1(Math.atan2(v.x - u.x, u.y - v.y) * 180 / Math.PI);
       const h = Math.round(Math.hypot(v.x - u.x, v.y - u.y)) - 4;
-      const ink = done ? TILE_COLORS[(l + i) % 4]! : '#84889d';
-      const edge = done ? dark(pair[i % 2]!, 0.3) : '#9296a7';
-      const rect = `x="-10" y="${-h / 2}" width="20" height="${h}" rx="4"`;
-      out += `<g data-pas="${l}" transform="translate(${x} ${y})"><g transform="translate(1 3) rotate(${angle})"><rect ${rect} fill="${edge}" stroke="#44384d" stroke-width="1.5"/></g>
-        <g transform="rotate(${angle})"><rect ${rect} fill="${done ? '#fff2cc' : '#e1e4ee'}" stroke="${done ? '#674433' : '#747689'}" stroke-width="1.4"/>
-        <path d="M-7 ${3 - h / 2}h14" stroke="white" stroke-width="2" stroke-linecap="round"/>
-        <path d="M-7 0H7" stroke="${edge}" stroke-width="1.2"/>
-        <g fill="${ink}"><circle cy="-6" r="2.45"/><circle cx="-4" cy="5" r="2"/><circle cx="4" cy="9" r="2"/></g></g></g>`;
+      const t = pathTile(l, i);
+      // Les fitxes negres, una mica més clares perquè es llegeixin sobre la terra fosca.
+      const face = done ? (t.color === '#27272a' ? '#3f3f46' : t.color) : '#a3a8ba';
+      const edge = done ? dark(face, 0.38) : '#7d8195';
+      const line2 = done ? dark(pair[i % 2]!, 0.45) : '#666a7d';
+      const rect = `x="-10.5" y="${-h / 2}" width="21" height="${h}" rx="4.5"`;
+      const size = h > 26 ? 15 : 13;
+      out += `<g data-pas="${l}" transform="translate(${x} ${y})"><g transform="translate(1 3.4) rotate(${angle})"><rect ${rect} fill="${edge}" stroke="#2b2340" stroke-width="1.5"/></g>
+        <g transform="rotate(${angle})"><rect ${rect} fill="${face}" stroke="${line2}" stroke-width="1.5"/>
+        <rect x="-7.5" y="${3 - h / 2}" width="15" height="${h - 6}" rx="3" fill="none" stroke="#fff" stroke-opacity="${done ? 0.28 : 0.35}" stroke-width="1.2"/>
+        <text y="${r1(size * 0.36)}" text-anchor="middle" font-size="${size}" font-weight="900" font-family="system-ui,sans-serif" fill="#fff" stroke="${edge}" stroke-width="2.4" paint-order="stroke"${done ? '' : ' fill-opacity=".9"'}>${t.n}</text></g></g>`;
     }
   }
   return out;
@@ -910,7 +922,7 @@ export function chapterMap(chapter: number, christmas: boolean): ChapterMap {
 /** El camí de fitxes d'un capítol, segons fins on s'ha arribat (`current`, el nivell que toca). */
 export function chapterRope(chapter: number, current: number, christmas: boolean): string {
   const first = Math.max(0, (chapter - 1) * CHAPTER_LENGTH);
-  return dominoPath(first, chapter * CHAPTER_LENGTH + 1, current, christmas);
+  return remigiPath(first, chapter * CHAPTER_LENGTH + 1, current, christmas);
 }
 
 /** El degradat dels llums (cada tros de mapa té el seu, amb un id propi). */

@@ -572,6 +572,10 @@ tasca al registre.
 
 ## Registre de millores
 
+### 2026-12-12 · Fitxes del Remigi al camí i aigua integrada
+
+El camí ja no és de dòmino: cada fitxa és del Remigi, amb el color i el número (1–13) triats per un atzar fix per pas, i el número en blanc. El tram pendent repeteix les fitxes en gris. La riera del capítol 2 i el rierol del 12 es pinten capa a capa amb els seus gorgs i estanys (`waters`), sense tall a les unions. L’oasi del capítol 5 és una bassa enfonsada, els estanys i llacs de l’atzar tenen una aurèola humida i els illots dels capítols 1–10 porten un faldó que els fon amb el terra. Abans i després: `docs/mapes/2026-12-12-abans.jpg` i `docs/mapes/2026-12-12-nou.jpg`. Pendent: revisar-ho a l’aplicació en tauleta i escriptori, amb el mode lleuger.
+
 ### 2026-12-11 · El camí de fitxes
 
 Els primers deu capítols tenen tres escenes principals cadascun. El camí té fitxes amb punts i cantell de color. La riera enllaça els tres gorgs i els estels i l’aigua tenen moviment opcional. A la propera iteració, compara les escenes de muntanya amb el capítol 7 i revisa la transició del 10 a l’11.

@@ -5402,3 +5402,18 @@ ordinador) i de la finestra del tauler a l'atzar.
 - [x] Guia visual a docs/mapes/README.md, referències i instruccions mensuals a CLAUDE.md i docs/REMICRACK-MES.md.
 - [x] Comprovats els tipus del mapa, la galeria i les proves de continuïtat, espai i varietat. Els renders SVG fan servir marcadors simplificats.
 - [ ] Comprovar la interfície completa al navegador.
+
+## 2026-12-12 · RemiCrack: fitxes del Remigi al camí i aigua integrada
+
+- [x] El camí és de fitxes del Remigi a l'atzar reproduïble (`remigiPath`, `pathTile` a `cami.ts`): fons del color de la fitxa i número de l'1 al 13 en blanc; el tram pendent, les mateixes fitxes en gris.
+- [x] La riera i els gorgs del capítol 2 i el rierol i els estanys del 12 es pinten capa a capa (`waters` a `escenes.ts`): sense tall a les unions.
+- [x] L'oasi del capítol 5 és una bassa enfonsada (`basin`); els llacs i estanys de l'atzar (`conca`) tenen una aurèola humida, i els illots (`terrace`) un faldó que els fon amb el terra.
+- [x] `npm run typecheck`, `npm test` (785 proves) i les proves del mapa en verd. E2E de RemiCrack: 69 de 70 al primer intent; la del tauler 8×8 amb daus (escriptori) va fallar un cop i ha passat 6 de 6 en repetir-la (intermitent, no és del mapa). Cal apuntar el navegador a `/opt/pw-browsers/chromium` en aquest entorn.
+- [x] Revisat a l'app en 360, 768 i 1.200 px sense errors. Abans i després a `docs/mapes/2026-12-12-{abans,nou}.jpg`.
+- [ ] Pendent: revisar el mode lleuger i el moviment reduït a l'app, i el tram de dia amb progrés avançat a l'app (només s'ha vist a la galeria).
+
+## 2026-12-12 · RemiCrack: ratlles a les fitxes 4, 5 i 6
+
+- [x] Prova de 12 variants (4 tons × 3 gruixos); l'usuari tria la C3: ratlles gruixudes del mateix color, més clar.
+- [x] El 4 porta 2 ratlles, el 5 en porta 3 i el 6 en porta 4, en diagonal de dalt a la dreta cap a baix a l'esquerra, per sota del número (`RemiCrackRatlles.tsx`, `--rc-ratlla` a `styles.css`). Al tauler (`PieceView`) i al bàner de l'inici; el comodí, la tapada i les especials amb dibuix propi no en porten.
+- [x] Prova `RemiCrackRatlles.test.ts`; `npm run typecheck` i `npm test` en verd; revisat el bàner al navegador.

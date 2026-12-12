@@ -113,10 +113,42 @@ const ember = (k: SceneKit, x: number, y: number, s: number) =>
 /** Illots amb cantell de roca, llum a ponent i vegetació agrupada. */
 function terrace(x: number, y: number, rx: number, ry: number, seed: number, face: string, side: string) {
   const d = blob(x, y, rx, ry, seed, 0.13, 16);
-  return `<path d="${d}" fill="#372543" opacity=".19" transform="translate(7 15)"/>
+  // Un faldó del mateix color baixa fins al terra: l'illot neix del paisatge i no hi sura a sobre.
+  const skirt = blob(x, y + 6, rx + 18, ry + 14, seed, 0.13, 16);
+  return `<path d="${skirt}" fill="${side}" opacity=".2"/>
+    <path d="${d}" fill="#372543" opacity=".15" transform="translate(6 13)"/>
     <path d="${d}" fill="${side}" stroke="#493044" stroke-opacity=".44" stroke-width="2" transform="translate(0 10)"/>
     <path d="${d}" fill="${face}" stroke="${side}" stroke-width="2"/>
-    <path d="${d}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" transform="translate(0 2)"/>`;
+    <path d="${d}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3" transform="translate(0 2)"/>`;
+}
+
+/**
+ * Aigua que es fon amb aigua: rius (traços) i basses (formes) es pinten capa a
+ * capa, totes les peces de cada capa juntes, de manera que la riba, la sorra i
+ * l'aigua d'un riu continuen sense tall dins de la bassa on desemboca.
+ */
+interface Pool { x: number; y: number; rx: number; ry: number; seed: number }
+function waters(rivers: readonly string[], pools: readonly Pool[], layers: readonly { color: string; width: number; grow: number; dy?: number; opacity?: number }[]): string {
+  let o = '';
+  for (const l of layers) {
+    let g = '';
+    for (const r of rivers) if (l.width > 0) g += `<path d="${r}" fill="none" stroke="${l.color}" stroke-width="${l.width}" stroke-linecap="round"/>`;
+    for (const p of pools) g += `<path d="${blob(p.x, p.y + (l.dy ?? 0), p.rx + l.grow, p.ry + l.grow * 0.8, p.seed, 0.13, 16)}" fill="${l.color}"/>`;
+    // La transparència va al grup: on el riu entra a la bassa no es veu cap encavalcament.
+    o += l.opacity === undefined ? g : `<g opacity="${l.opacity}">${g}</g>`;
+  }
+  return o;
+}
+
+/** Una bassa enfonsada al terra (l'oasi): la riba, la paret de dins, l'aigua i la lluïssor. */
+function basin(x: number, y: number, rx: number, ry: number, seed: number, shore: string, water: string) {
+  const p = [{ x, y, rx, ry, seed }];
+  return waters([], p, [
+    { color: '#2b2340', width: 0, grow: 7, opacity: 0.55 },
+    { color: shore, width: 0, grow: 5.5 },
+    { color: '#267d97', width: 0, grow: 0 },
+    { color: water, width: 0, grow: -2, dy: ry * 0.16 },
+  ]) + `<path d="${blob(x - rx * 0.25, y + ry * 0.25, rx * 0.4, ry * 0.18, seed + 4, 0.2, 10)}" fill="#fff" opacity=".22"/>`;
 }
 
 function opening(c: SceneCtx, chapter: number): Scene {
@@ -131,6 +163,8 @@ function opening(c: SceneCtx, chapter: number): Scene {
   };
   // Tres punts de lectura en corbes successives. Busquem espai a la banda interior.
   const pools: [number, number][] = [];
+  const gorgs: Pool[] = [];
+  let ripples = '';
   const stops = [chapter === 1 ? 0.29 : 0.2, 0.5, 0.8];
   stops.forEach((f, i) => {
     let y = c.y(f);
@@ -148,9 +182,13 @@ function opening(c: SceneCtx, chapter: number): Scene {
       landmarks += c.put(big(svg, x, y, size));
       keep.push({ x, y, r: 86, solid: true });
     };
+    const ones = `<path class="rc-ones" d="M${x - 37} ${y + 22}q8 -4 16 0t16 0m18 -5q8 -4 16 0" fill="none" stroke="#eeffff" stroke-width="3" stroke-linecap="round"/>`;
     const water = (w: number, h: number) => {
-      ground += terrace(x, y, w, h, seed + 3, snow ? '#9cdef4' : '#32b5c7', '#267d97');
-      ground += `<path class="rc-ones" d="M${x - 37} ${y + 22}q8 -4 16 0t16 0m18 -5q8 -4 16 0" fill="none" stroke="#eeffff" stroke-width="3" stroke-linecap="round"/>`;
+      // Els gorgs de la riera es pinten amb el riu (al final); l'oasi és una bassa enfonsada a la sorra.
+      if (chapter === 2) {
+        gorgs.push({ x, y, rx: w, ry: h, seed: seed + 3 });
+        ripples += ones;
+      } else ground += basin(x, y, w, h, seed + 3, snow ? '#f5fbff' : '#f0c47c', snow ? '#9cdef4' : '#32b5c7') + ones;
     };
     const festoon = () => E.garland(x - 69, x + 69, y - 58, 18, ['#eb5260', '#ffc64a', '#2c89c6']);
     switch (chapter) {
@@ -220,11 +258,16 @@ function opening(c: SceneCtx, chapter: number): Scene {
       ` C${x} ${y - 175} ${u} ${v + 175} ${u} ${v}`;
     const river = `M-20 ${a[1] + 85} Q${a[0]} ${a[1] + 140} ${a[0]} ${a[1]}` +
       bend(a, b) + bend(b, d) + ` Q${d[0]} ${d[1] - 156} 1020 ${d[1] - 95}`;
-    ground = `<path d="${river}" fill="none" stroke="#518679" stroke-width="58"/>
-      <path d="${river}" fill="none" stroke="#f6edc2" stroke-width="52"/>
-      <path d="${river}" fill="none" stroke="#267d97" stroke-width="44"/>
-      <path d="${river}" fill="none" stroke="${snow ? '#9cdef4' : '#32b5c7'}" stroke-width="38"/>
-      <path class="rc-corrent" d="${river}" fill="none" stroke="#fff" opacity=".65" stroke-width="2.5" stroke-dasharray="3 9 12 16" stroke-linecap="round"/>` + ground;
+    // La riba, la sorra, el fons i l'aigua passen del riu als gorgs sense cap tall.
+    const wet = snow ? '#9cdef4' : '#32b5c7';
+    ground = waters([river], gorgs, [
+      { color: '#518679', width: 72, grow: 20, opacity: 0.18 },
+      { color: '#518679', width: 58, grow: 13 },
+      { color: '#f6edc2', width: 52, grow: 10 },
+      { color: '#267d97', width: 44, grow: 6 },
+      { color: wet, width: 38, grow: 3, dy: 3 },
+    ]) + gorgs.map(g => `<path d="${blob(g.x - g.rx * 0.2, g.y + g.ry * 0.22, g.rx * 0.45, g.ry * 0.22, g.seed + 4, 0.2, 10)}" fill="#fff" opacity=".2"/>`).join('') +
+      `<path class="rc-corrent" d="${river}" fill="none" stroke="#fff" opacity=".65" stroke-width="2.5" stroke-dasharray="3 9 12 16" stroke-linecap="round"/>` + ripples + ground;
   }
   return { ground, landmarks, keep, props: 0.33 };
 }
@@ -296,10 +339,18 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
       { x: 500, y: c.y(0.55), rx: 235, ry: 150, s: 2 },
       { x: 790, y: c.y(0.86), rx: 170, ry: 115, s: 3 },
     ];
-    let ground = `<path d="${smooth([[120, c.y(-0.02)], [lakes[0]!.x, lakes[0]!.y], [380, c.y(0.36)], [lakes[1]!.x, lakes[1]!.y], [680, c.y(0.72)], [lakes[2]!.x, lakes[2]!.y], [900, c.y(1.02)]])}" stroke="#ffffff" stroke-width="30" fill="none" stroke-linecap="round"/><path d="${smooth([[120, c.y(-0.02)], [lakes[0]!.x, lakes[0]!.y], [380, c.y(0.36)], [lakes[1]!.x, lakes[1]!.y], [680, c.y(0.72)], [lakes[2]!.x, lakes[2]!.y], [900, c.y(1.02)]])}" stroke="#bfe3f7" stroke-width="18" fill="none" stroke-linecap="round"/>`;
+    const stream = smooth([[120, c.y(-0.02)], [lakes[0]!.x, lakes[0]!.y], [380, c.y(0.36)], [lakes[1]!.x, lakes[1]!.y], [680, c.y(0.72)], [lakes[2]!.x, lakes[2]!.y], [900, c.y(1.02)]]);
+    // El rierol i els estanys, capa a capa: la riba blanca i el gel continuen sense tall d'un a l'altre.
+    const pools = lakes.map(l => ({ x: l.x, y: l.y, rx: l.rx, ry: l.ry, seed: l.s }));
+    let ground = waters([stream], pools, [
+      { color: '#9fb7cc', width: 52, grow: 30, opacity: 0.25 },
+      { color: '#2b2340', width: 35, grow: 16, opacity: 0.7 },
+      { color: '#ffffff', width: 30, grow: 14 },
+      { color: '#8fb6cf', width: 21, grow: 0 },
+      { color: '#bfe3f7', width: 18, grow: -6, dy: 8 },
+    ]);
     for (const l of lakes) {
-      // L'estany, enfonsat: la riba, la paret de gel que es veu a dalt i el gel, més avall.
-      ground += `<path d="${blob(l.x, l.y, l.rx + 14, l.ry + 12, l.s, 0.14)}" fill="#ffffff" stroke="#2b2340" stroke-width="2.4"/><path d="${blob(l.x, l.y, l.rx, l.ry, l.s, 0.14)}" fill="#8fb6cf" stroke="#2b2340" stroke-width="1"/><path d="${blob(l.x, l.y, l.rx, l.ry, l.s, 0.14)}" fill="#bfe3f7" transform="translate(${r1(l.x * 0.04)} ${r1(l.y * 0.06 + l.ry * 0.06)}) scale(.96 .94)"/><path d="${blob(l.x - l.rx * 0.2, l.y - l.ry * 0.1, l.rx * 0.5, l.ry * 0.3, l.s + 5, 0.2)}" fill="#e3f4fd" opacity=".85"/>`;
+      ground += `<path d="${blob(l.x - l.rx * 0.2, l.y - l.ry * 0.1, l.rx * 0.5, l.ry * 0.3, l.s + 5, 0.2)}" fill="#e3f4fd" opacity=".85"/>`;
       // Les esquerdes del gel i els dibuixos dels patins (vuits i espirals).
       ground += `<path d="M${r1(l.x - l.rx * 0.6)} ${r1(l.y + 10)} l18 -8 l12 10 l20 -12 l16 6" stroke="#8cc4e3" stroke-width="1.2" fill="none"/>`;
       for (let i = 0; i < 3; i++) {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import type { TileColor } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
+import { Ratlles } from './RemiCrackRatlles';
 import { ArrowIcon, BurstIcon, InstallIcon } from '../components/icons';
 import { isStandalone } from '../pwa/install';
 import { isChristmas } from '../remicrack/cami';
@@ -110,6 +111,7 @@ export function RemiCrackBanner({ onPlay }: Props) {
                 );
               return (
                 <span key={`${r}-${c}`} className={`rcb-fitxa rc-${cell.color}${match}`} style={style} data-n={cell.value <= 3 ? cell.value : undefined}>
+                  <Ratlles value={cell.value} />
                   <ColorShape color={cell.color} />
                   <span className="rcb-num">{cell.value}</span>
                 </span>
