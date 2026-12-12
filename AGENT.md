@@ -5446,3 +5446,8 @@ ordinador) i de la finestra del tauler a l'atzar.
 Problemes trobats
 
 - [2026-12-12] El confeti es representava com una bombeta. Ara segueix les diagonals del motor i sona en arribar el torn de l'esclat.
+
+## 2026-12-12 · Calendari de les actualitzacions
+
+- [x] `docs/CALENDARI-ACTUALITZACIONS.md`: les 25 execucions de la tasca programada entre el 24 de desembre de 2026 i el 24 de desembre de 2027 (dies 9 i 24, a les 10:38 hora de Barcelona), amb el mes i la quinzena que prepara cadascuna i l’objectiu de capítols.
+- [x] Afegida a `docs/REMICRACK-MES.md` la secció «El calendari: cada 15 dies», que la tasca programada cita i encara no existia. La secció de l’agent ara diu «dies 9 i 24».

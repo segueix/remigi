@@ -483,7 +483,11 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
 - Aquest fitxer: si canvia el procés, actualitza'l (i l'exemple del mes, al
   final, si el mes ha aportat alguna cosa nova al procés).
 
-## Si ets l'agent programat (cada dia 9)
+## El calendari: cada 15 dies
+
+La tasca programada s’executa els dies 9 i 24 de cada mes a les 10:38 (hora de Barcelona). El dia 9 prepara tot el que el mes següent necessita l’1 del mes i els capítols de la primera quinzena (objectiu `10·k − 4`). El dia 24 prepara els capítols de la segona quinzena i les peces del rebost que faltin (objectiu `10·k + 1`). Les dates de tot l’any són a [CALENDARI-ACTUALITZACIONS.md](CALENDARI-ACTUALITZACIONS.md).
+
+## Si ets l'agent programat (dies 9 i 24)
 
 1. Clona o obre `segueix/remigi` i parteix de `main` actualitzat.
 2. El mes a crear és el **següent al de la data d'avui** (el dia 9 de gener,
