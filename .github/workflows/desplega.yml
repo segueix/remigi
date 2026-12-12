@@ -1,8 +1,13 @@
 name: Desplega a GitHub Pages
 
+# Les fusions publiquen de seguida amb els valors calibrats que hi ha.
+# Un cop al dia (03:23 o 04:23 a Barcelona) es recalibra el RemiCrack si el
+# motor ha canviat des de la darrera calibració, i es torna a publicar.
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '23 2 * * *'
   workflow_dispatch:
     inputs:
       recalibra:
@@ -38,7 +43,7 @@ jobs:
       - name: Agrupa les fusions properes
         id: grup
         env:
-          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+          MANUAL: ${{ github.event_name != 'push' }}
         run: |
           set -euo pipefail
           cap() { git ls-remote --exit-code origin refs/heads/main | cut -f1; }
@@ -53,22 +58,31 @@ jobs:
             echo "Una fusió més recent inclourà aquests canvis."
           fi
 
-      - name: Detecta canvis del motor des de la darrera publicació
+      - name: Decideix si cal recalibrar
         id: pla
         if: steps.grup.outputs.vigent == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ inputs.recalibra && 'forca' || 'auto' }}
-        run: bash tools/pla-publicacio.sh "$MODE"
+          MODE: ${{ github.event_name == 'push' && 'mai' || (inputs.recalibra && 'forca' || 'auto') }}
+          DIARI: ${{ github.event_name == 'schedule' }}
+        run: |
+          set -euo pipefail
+          bash tools/pla-publicacio.sh "$MODE" | tee "$RUNNER_TEMP/pla.txt"
+          # L'execució diària només publica si hi ha res a recalibrar.
+          if [[ "$DIARI" != true ]] || grep -qx 'recalibra=true' "$RUNNER_TEMP/pla.txt"; then
+            echo "continua=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "El motor no ha canviat des de la darrera calibració."
+          fi
 
       - uses: actions/setup-node@v4
-        if: steps.grup.outputs.vigent == 'true'
+        if: steps.pla.outputs.continua == 'true'
         with:
           node-version: 22
           cache: npm
 
       - name: Instal·la dependències
-        if: steps.grup.outputs.vigent == 'true'
+        if: steps.pla.outputs.continua == 'true'
         run: npm ci
 
       - name: Recalibra el RemiCrack
@@ -85,7 +99,7 @@ jobs:
 
       - name: Comprova que el codi encara és vigent
         id: vigent
-        if: steps.grup.outputs.vigent == 'true'
+        if: steps.pla.outputs.continua == 'true'
         run: |
           set -euo pipefail
           actual=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)

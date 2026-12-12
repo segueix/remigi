@@ -5472,3 +5472,15 @@ Problemes trobats
 ## 2026-12-12 · Resposta de l’intercanvi a RemiCrack ✅
 - [x] Inici del moviment abans de resoldre les cascades, llindar de 12 px i ressaltat només després de 140 ms. Intercanvi de 200 ms, parpelleig de 500 ms i 1 s en cadena. Sons de dau ajustats.
 - [x] Tipus i compilació correctes, 980 proves superades i 7 omeses, 10 comprovacions de navegador amb perfils mòbil i escriptori.
+
+## 2026-12-12 · Publicació ràpida i recalibratge diari del RemiCrack
+
+- [x] Les fusions a `main` publiquen de seguida amb els valors calibrats que hi ha (`pla-publicacio.sh mai`): unes 2–3 min en lloc de ~18.
+- [x] `desplega.yml` s'executa també cada dia a les 02:23 UTC (03:23 a Barcelona a l'hivern, 04:23 a l'estiu). Recalibra només si el motor ha canviat des de la darrera calibració publicada (`ultima_calibracio`: execució amb el pas «Recalibra el RemiCrack» i el job «Publica» correctes), desa els valors a `main` i torna a publicar. Si no ha canviat, no instal·la ni publica res.
+- [x] A mà: `desplega.yml` amb `recalibra` marcat força el recalibratge; sense marcar, recalibra si cal. `recalibra-remicrack.yml` continua sent la drecera.
+- [x] `tools/pla-publicacio.test.sh` amb els casos nous (mode `mai`, només compta una calibració publicada) i `ultima_calibracio` comprovada amb l'API real (torna `50c9082`).
+- [ ] Comprovar la primera execució diària (13 de desembre de 2026, 02:23 UTC).
+
+Problemes trobats
+
+- [2026-12-12] Una execució que recalibra però queda superada per una fusió posterior no desa els valors ni publica (p. ex. la del #202): per això la referència és la darrera calibració publicada, no la darrera execució correcta.
