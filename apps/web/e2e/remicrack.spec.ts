@@ -1329,3 +1329,30 @@ test('lectura contextual: només durant la pressió i sense indicar cap jugada',
   await expect(page.locator('.rc-afi, .rc-atenuada')).toHaveCount(0);
   await expect(page.locator('.remicrack-cel.triada')).toHaveCount(1);
 });
+
+test('dos tocs ràpids inicien un sol intercanvi sense activar el ressaltat llarg', async ({ page }) => {
+  await page.goto('./');
+  await obre(page);
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  await page.getByRole('button', { name: /^Pista \(/ }).click();
+  const cells = page.locator('.remicrack-cel.pista');
+  await expect(cells).toHaveCount(2);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => {
+    const grid = document.querySelector<HTMLElement>('.remicrack-tauler')!;
+    const observer = new MutationObserver(() => {
+      if (grid.querySelector('.rc-afi, .rc-atenuada')) grid.dataset.highlighted = 'yes';
+      if (grid.querySelectorAll('.mou, .xoca').length === 2) {
+        grid.dataset.started = 'yes';
+        observer.disconnect();
+      }
+    });
+    observer.observe(grid, { attributes: true, attributeFilter: ['class'], subtree: true });
+  });
+  const targets = await cells.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
+  for (const t of targets) await page.mouse.click(t.x + t.width / 2, t.y + t.height / 2);
+  const grid = page.locator('.remicrack-tauler');
+  await expect(grid).toHaveAttribute('data-started', 'yes');
+  await expect(grid).not.toHaveAttribute('data-highlighted', 'yes');
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
+});

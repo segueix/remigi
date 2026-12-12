@@ -191,10 +191,10 @@ export function specialTiles(season: SeasonId | null): ElementId[] {
   return season ? [...SEASON_ELEMENTS[season]] : ELEMENT_ORDER.filter((id) => ELEMENTS[id].group === 'ajuda');
 }
 /** Quant dura l'intercanvi (i el dau que roda). */
-export const SWAP_MS = 380;
+export const SWAP_MS = 200;
 /** Quant parpelleja el motiu: el primer pas, i els de reacció en cadena. */
-export const MOTIU_MS = 1000;
-export const MOTIU_CHAIN_MS = 2000;
+export const MOTIU_MS = 500;
+export const MOTIU_CHAIN_MS = 1000;
 /** El ritme del parpelleig (igual que l'animació CSS `remicrack-motiu`). */
 export const BLINK_MS = 500;
 /** Retard entre peça i peça quan el raig recorre una línia. */

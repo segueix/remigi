@@ -259,12 +259,25 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
    * és un toc. Les funcions es criden després de pintar, quan ja existeixen.
    */
   const [pressed, setPressed] = useState<Pos | null>(null);
+  // Un toc ràpid no ha de repintar totes les fitxes ni activar els filtres.
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const releaseFocus = () => {
+    if (hold.current !== null) clearTimeout(hold.current);
+    hold.current = null;
+    setPressed(null);
+  };
   const { handlers: swipeHandlers, cancel: cancelSwipe, pressing } = useGridSwipe({
     canStart: () => state.current.phase === 'playing',
     canSwipe: () => !state.current.tool,
-    onPress: (down, pos) => setPressed(down ? pos : null),
+    threshold: 12,
+    onPress: (down, pos) => {
+      releaseFocus();
+      if (down && !state.current.tool && state.current.rackPick === null) {
+        hold.current = setTimeout(() => setPressed(pos), 140);
+      }
+    },
     onSwipe: (a, b) => {
-      setPressed(null);
+      releaseFocus();
       play(a, b);
     },
     onTap: (pos) => tapCell(pos),
@@ -477,10 +490,36 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       later(() => {
         c.refused = new Set();
         render();
-      }, 360);
+      }, 230);
     },
     [render, later, state],
   );
+
+  type Swap = { a: Pos; b: Pos; kind: string; pa: Piece; pb: Piece };
+  const startSwap = useCallback(({ a, b, kind, pa, pb }: Swap) => {
+    const c = state.current;
+    // 1. L'intercanvi: les fitxes llisquen; el dau roda i canvia de cara; dos daus xoquen.
+    const dx = b.col - a.col;
+    const dy = b.row - a.row;
+    // En l'intercanvi lliure el dau no roda: llisca.
+    const next = (p: Piece) => (p.kind === 'die' && kind !== 'lliure' ? { from: p.face, to: (p.face % facesOf(p)) + 1 } : undefined);
+    c.moving =
+      kind === 'dice'
+        ? new Map([
+            [key(a), { dx, dy, clash: true }],
+            [key(b), { dx: -dx, dy: -dy, clash: true }],
+          ])
+        : new Map([
+            [key(a), { dx, dy, roll: next(pa) }],
+            [key(b), { dx: -dx, dy: -dy, roll: next(pb) }],
+          ]);
+    if (kind === 'dice') sfx.clash();
+    else if (pa.kind === 'die' || pb.kind === 'die') sfx.roll();
+    else sfx.swap();
+    // Un intercanvi entre els dos portals (no són veïnes).
+    if (Math.abs(dx) + Math.abs(dy) !== 1) ELEMENT_SFX.portal(0);
+    render();
+  }, [render, state]);
 
   /**
    * Anima el resultat d'una jugada (o d'una ajuda) a poc a poc: l'intercanvi
@@ -491,7 +530,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const animate = useCallback(
     (
       result: MoveResult,
-      swap: { a: Pos; b: Pos; kind: string; pa: Piece; pb: Piece; grid: Grid } | null,
+      swap: (Swap & { grid: Grid; started?: number }) | null,
       /** Una baixada del faristol: el tauler amb la fitxa posada i, si és la sortida, el que suma. */
       place?: { grid: Grid; opening: number | null },
     ) => {
@@ -533,35 +572,16 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       let at = 0;
 
       if (swap) {
-        const { a, b, kind, pa, pb } = swap;
-        // 1. L'intercanvi: les fitxes llisquen; el dau roda i canvia de cara; dos daus xoquen.
-        const dx = b.col - a.col;
-        const dy = b.row - a.row;
-        // En l'intercanvi lliure el dau no roda: llisca.
-        const next = (p: Piece) => (p.kind === 'die' && kind !== 'lliure' ? { from: p.face, to: (p.face % facesOf(p)) + 1 } : undefined);
-        c.moving =
-          kind === 'dice'
-            ? new Map([
-                [key(a), { dx, dy, clash: true }],
-                [key(b), { dx: -dx, dy: -dy, clash: true }],
-              ])
-            : new Map([
-                [key(a), { dx, dy, roll: next(pa) }],
-                [key(b), { dx: -dx, dy: -dy, roll: next(pb) }],
-              ]);
-        if (kind === 'dice') sfx.clash();
-        else if (pa.kind === 'die' || pb.kind === 'die') sfx.roll();
-        else sfx.swap();
-        // Un intercanvi entre els dos portals (no són veïnes).
-        if (Math.abs(dx) + Math.abs(dy) !== 1) ELEMENT_SFX.portal(0);
-        render();
-        at = SWAP_MS * pace;
+        if (swap.started === undefined) startSwap(swap);
+        else render();
+        const elapsed = swap.started === undefined ? 0 : performance.now() - swap.started;
+        at = Math.max(0, SWAP_MS * pace - elapsed);
         later(() => {
           c.moving = new Map();
           c.grid = swap.grid;
           render();
         }, at);
-        at += 30;
+        at += 8;
       }
 
       for (const [stepIndex, step] of result.steps.entries()) {
@@ -675,7 +695,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         render();
       }, at);
     },
-    [render, finish, persist, later, state],
+    [render, finish, persist, later, state, startSwap],
   );
 
   /** Fa una jugada: l'intercanvi de dues peces veïnes i tot el que en surt. */
@@ -695,33 +715,43 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         }
         return;
       }
-      // Ajuda discreta: a mitja partida, si vas per sota del ritme, les peces noves encaixen una mica més.
-      const used = c.moves - c.movesLeft;
-      const helpBefore = c.help;
-      if (used >= c.moves / 2 && c.score < ((c.target * used) / c.moves) * 0.8) c.help = Math.min(0.45, c.help + 0.05);
-      const pa = c.grid[a.row]![a.col]!;
-      const pb = c.grid[b.row]![b.col]!;
       const seen = decision(c);
-      const disponibles = available(c);
-      const result = playMove(c.grid, a, b, c.rng, spawnOf(c));
-      c.movesLeft -= 1;
-      if (c.chainCharge > 0) c.chainCharge -= 1;
-      c.rackPick = null;
-      recordAction(c.historyId ?? null, {
-        tipus: 'jugada',
-        a: cell2(a),
-        b: cell2(b),
-        ...seen,
-        disponibles,
-        punts: pointsOf(result),
-        ...(result.moves ? { movimentsDelta: result.moves } : {}),
-        ...(c.help !== helpBefore ? { ajuda: { abans: helpBefore, despres: c.help } } : {}),
-        ...objectiveOf(c, result, true),
-        ...afterAction(c, result.grid, result.cells, c.score + result.points, Math.max(0, c.movesLeft + result.moves)),
-      });
-      animate(result, { a, b, kind, pa, pb, grid: kind === 'dice' ? c.grid : swapped(c.grid, a, b) });
+      const swap = { a, b, kind, pa: c.grid[a.row]![a.col]!, pb: c.grid[b.row]![b.col]! };
+      // Bloquem el segon gest i cedim el primer fotograma al moviment.
+      // Fins a resoldre la jugada, el desat conserva el tauler anterior intacte.
+      c.phase = 'animating';
+      c.selected = null;
+      c.hint = null;
+      c.refused = new Set();
+      startSwap(swap);
+      const started = performance.now();
+      later(() => {
+        if (state.current !== c || c.phase !== 'animating') return;
+        // Ajuda discreta: a mitja partida, si vas per sota del ritme, les peces noves encaixen una mica més.
+        const used = c.moves - c.movesLeft;
+        const helpBefore = c.help;
+        if (used >= c.moves / 2 && c.score < ((c.target * used) / c.moves) * 0.8) c.help = Math.min(0.45, c.help + 0.05);
+        const disponibles = available(c);
+        const result = playMove(c.grid, a, b, c.rng, spawnOf(c));
+        c.movesLeft -= 1;
+        if (c.chainCharge > 0) c.chainCharge -= 1;
+        c.rackPick = null;
+        recordAction(c.historyId ?? null, {
+          tipus: 'jugada',
+          a: cell2(a),
+          b: cell2(b),
+          ...seen,
+          disponibles,
+          punts: pointsOf(result),
+          ...(result.moves ? { movimentsDelta: result.moves } : {}),
+          ...(c.help !== helpBefore ? { ajuda: { abans: helpBefore, despres: c.help } } : {}),
+          ...objectiveOf(c, result, true),
+          ...afterAction(c, result.grid, result.cells, c.score + result.points, Math.max(0, c.movesLeft + result.moves)),
+        });
+        animate(result, { ...swap, started, grid: kind === 'dice' ? c.grid : swapped(c.grid, a, b) });
+      }, 24);
     },
-    [render, refuse, animate, decision, available],
+    [render, refuse, animate, decision, available, later, startSwap, state],
   );
 
   /** Prepara un nivell (per defecte, el que toca): la seva forma, amb una distribució nova de peces. */
@@ -808,6 +838,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     const c = state.current;
     if (c.phase === 'playing' || c.phase === 'animating') {
       persist();
+      if (!pending.current) c.moving = new Map();
       c.phase = 'paused';
       c.restored = true;
       c.selected = null;
@@ -1534,6 +1565,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           <div
             className="remicrack-tauler"
             role="grid"
+            style={{ '--rc-swap': SWAP_MS + 'ms' } as React.CSSProperties}
             aria-label={`Tauler: ${s.layout.name}`}
             aria-busy={s.phase === 'animating'}
             {...swipeHandlers}
