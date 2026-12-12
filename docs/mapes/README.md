@@ -13,6 +13,7 @@ Aquestes làmines són renders del generador SVG amb marcadors de nivell simplif
 | Mòbil de 320 px, nit, capítols 7–10 | [Original](abans-nit.jpg) | [Cims, fira, estels i partida](nou-nit.jpg) |
 | Tauleta de 768 px | [Original](abans-tauleta.jpg) | [Els gorgs](nou-tauleta.jpg) |
 | Escriptori de 1.200 px | [Original](abans-escriptori.jpg) | [Les clarianes](nou-escriptori.jpg) |
+| 2026-12-12 · capítols 1 (Nadal), 2 i 12 | [Fitxes de dòmino](2026-12-12-abans.jpg) | [Fitxes del Remigi i aigua unida](2026-12-12-nou.jpg) |
 
 ![Mapa amb neu, gorgs i escales](nou-inici.jpg)
 
@@ -22,11 +23,11 @@ Aquestes làmines són renders del generador SVG amb marcadors de nivell simplif
 
 ## Composició
 
-— Traça el recorregut amb les fitxes de `dominoPath` a `cami.ts`. Les unions porten punts i els botons porten números. El tram recorregut és de vori amb punts de color i el pendent és gris blavós. Calcula cada interval a partir dels mateixos dos nivells als dos costats del tall.
+— Traça el recorregut amb les fitxes de `remigiPath` a `cami.ts`. Les unions són fitxes del Remigi triades a l’atzar reproduïble (`pathTile`): fons vermell, blau, taronja o negre i el número de l’1 al 13 en blanc. Els botons porten els números dels nivells. El tram pendent fa servir les mateixes fitxes en gris. Calcula cada interval a partir dels mateixos dos nivells als dos costats del tall.
 
 — Situa un lloc recognoscible al principi, al mig i al final del capítol. Fes que l’acció evolucioni. Per exemple, al capítol 3 la fitxa de la clariana puja de l’1 al 3. Mantén els centres dels llocs principals a la franja central del món, entre x=340 i x=660. Afegeix profunditat als marges per a pantalles grans.
 
-— Dibuixa cada escena nova a `escenes.ts` segons el conte. Tria la silueta, la paleta i el relleu del lloc. Reserva espais tranquils. Agrupa les peces que tenen relació. L’aigua continua entre els gorgs, els peixos viuen a l’aigua i els edificis reposen sobre terra.
+— Dibuixa cada escena nova a `escenes.ts` segons el conte. Tria la silueta, la paleta i el relleu del lloc. Reserva espais tranquils. Agrupa les peces que tenen relació. L’aigua continua entre els gorgs, els peixos viuen a l’aigua i els edificis reposen sobre terra. Pinta els rius i les basses que s’hi uneixen amb `waters` (capa a capa: riba, sorra, fons i aigua), perquè no quedi cap tall on el riu entra a la bassa. Les basses soles van enfonsades (`basin`, `conca`) amb una aurèola humida, i els illots (`terrace`) porten un faldó que els fon amb el terra.
 
 — Reutilitza `D`, `E`, `EINES` i el catàleg de `rebost.ts`. Fes servir el contorn #2b2340, llum superior esquerra, ombres cap avall a la dreta i cares de color amb un reflex clar. Les formes irregulars utilitzen `blob`. Registra els conjunts amb `put`, les peces secundàries amb `maybe` i els espais lliures amb `keep`. Comprova les siluetes amb neu i sense.
 

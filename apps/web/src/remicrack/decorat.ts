@@ -404,8 +404,11 @@ export function blob(cx: number, cy: number, rx: number, ry: number, seed: numbe
  */
 function conca(x: number, y: number, rx: number, ry: number, riba: string, paret: string, aigua: string, lluu: string, seed: number): string {
   // Mai rodona: la mateixa forma irregular (amb la mateixa llavor) per a la riba, la paret i l'aigua.
+  // Una aurèola humida al voltant fon la riba amb el terra: l'estany no sembla enganxat a sobre.
   return (
-    `<path d="${blob(x, y, rx + 5, ry + 4, seed, 0.13, 11)}" fill="${riba}" stroke="${O}" stroke-width="2.2"/>` +
+    `<path d="${blob(x, y + 2, rx + 13, ry + 9, seed, 0.13, 11)}" fill="${paret}" opacity=".16"/>` +
+    `<path d="${blob(x, y + 1, rx + 8.5, ry + 6.5, seed, 0.13, 11)}" fill="${riba}" opacity=".55"/>` +
+    `<path d="${blob(x, y, rx + 5, ry + 4, seed, 0.13, 11)}" fill="${riba}" stroke="${O}" stroke-opacity=".7" stroke-width="1.8"/>` +
     `<path d="${blob(x, y, rx, ry, seed, 0.13, 11)}" fill="${paret}" stroke="${O}" stroke-width="1"/>` +
     `<path d="${blob(x, y + ry * 0.2, rx * 0.96, ry * 0.8, seed, 0.13, 11)}" fill="${aigua}"/>` +
     `<ellipse cx="${r1(x - rx * 0.25)}" cy="${r1(y + ry * 0.35)}" rx="${r1(rx * 0.4)}" ry="${r1(ry * 0.18)}" fill="${lluu}" opacity=".7"/>`
