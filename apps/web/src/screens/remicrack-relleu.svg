@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 400" width="640" height="640" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Quatre files de dibuixos. Cada casella té 100 unitats de costat. -->
+  <defs>
+    <radialGradient id="neu" cx=".32" cy=".2" r=".83">
+      <stop stop-color="#fff"/><stop offset=".43" stop-color="#f6fdff"/><stop offset=".75" stop-color="#c5e5ff"/><stop offset=".94" stop-color="#88b3eb"/><stop offset="1" stop-color="#6896d6"/>
+    </radialGradient>
+    <linearGradient id="gel" x2=".32" y2="1">
+      <stop stop-color="#f3ffff"/><stop offset=".3" stop-color="#93f4ff"/><stop offset=".7" stop-color="#20b9ed"/><stop offset="1" stop-color="#1770bf"/>
+    </linearGradient>
+    <radialGradient id="aigua" cx=".4" cy=".28" r=".72">
+      <stop stop-color="#86fdff"/><stop offset=".56" stop-color="#149de5"/><stop offset=".88" stop-color="#094899"/><stop offset="1" stop-color="#60f4ff"/>
+    </radialGradient>
+    <linearGradient id="boira" x2=".25" y2="1">
+      <stop stop-color="#f4f4ff"/><stop offset=".45" stop-color="#c2c3de"/><stop offset="1" stop-color="#686d9d"/>
+    </linearGradient>
+    <linearGradient id="sorra" x2=".25" y2="1">
+      <stop stop-color="#fff5b0"/><stop offset=".4" stop-color="#ffce61"/><stop offset=".85" stop-color="#e78b32"/><stop offset="1" stop-color="#a84a1a"/>
+    </linearGradient>
+    <radialGradient id="molsa" cx=".33" cy=".2" r=".8">
+      <stop stop-color="#e3fb68"/><stop offset=".48" stop-color="#7ac738"/><stop offset=".8" stop-color="#309139"/><stop offset="1" stop-color="#105932"/>
+    </radialGradient>
+    <linearGradient id="roca" x2=".4" y2="1">
+      <stop stop-color="#c2ccdd"/><stop offset=".52" stop-color="#8793a7"/><stop offset="1" stop-color="#474b61"/>
+    </linearGradient>
+    <linearGradient id="fusta" x2=".1" y2="1">
+      <stop stop-color="#ffe495"/><stop offset=".12" stop-color="#e89846"/><stop offset=".6" stop-color="#c36b28"/><stop offset="1" stop-color="#803916"/>
+    </linearGradient>
+    <linearGradient id="acer" x2="0" y2="1">
+      <stop stop-color="#fcffff"/><stop offset=".17" stop-color="#a4bed1"/><stop offset=".5" stop-color="#49627d"/><stop offset=".76" stop-color="#8da7bb"/><stop offset="1" stop-color="#33445c"/>
+    </linearGradient>
+    <linearGradient id="or" x2=".26" y2="1">
+      <stop stop-color="#fffbd0"/><stop offset=".25" stop-color="#ffda50"/><stop offset=".5" stop-color="#ffb01a"/><stop offset=".77" stop-color="#fff17b"/><stop offset="1" stop-color="#d56a07"/>
+    </linearGradient>
+    <radialGradient id="nit" cx=".4" cy=".35" r=".77">
+      <stop stop-color="#4c70ac"/><stop offset="1" stop-color="#111e46"/>
+    </radialGradient>
+    <radialGradient id="esmalt" cx=".27" cy=".27" r=".76">
+      <stop stop-color="#edffff"/><stop offset=".24" stop-color="#50f1e8"/><stop offset=".68" stop-color="#109eb8"/><stop offset=".92" stop-color="#075582"/><stop offset="1" stop-color="#36c8cf"/>
+    </radialGradient>
+    <path id="llum" fill="white" d="M0-9Q1-1 7 0Q1 1 0 9Q-1 1-7 0Q-1-1 0-9"/>
+    <path id="fulla" d="M0 22Q-27 19-25-3L-16 1-21-19-9-13 0-33 10-13 22-20 17 2 28-4Q26 17 0 22"/>
+    <g id="branca">
+      <use xlink:href="#fulla" y="4" fill="#63211b"/>
+      <use xlink:href="#fulla" fill="currentColor"/>
+      <path d="M0-32V22Q26 17 28-4L17 2 22-20 10-13Z" fill="#891e14" opacity=".36"/>
+      <path d="M0 31V-23M-15-9 0 6 16-10M-18 6 0 15 18 5" fill="none" stroke="#ffe08b" stroke-width="2"/>
+    </g>
+    <g id="caixa">
+      <rect width="100" height="100" fill="url(#fusta)"/>
+      <path d="M27 5V95M50 5V95M73 5V95" stroke="#88350e" stroke-width="4"/>
+      <path d="M30 6V94M53 6V94M76 6V94M17 25Q20 35 17 54M64 46Q60 57 64 76" stroke="#ffc871" stroke-width="2" fill="none"/>
+      <rect x="7" y="7" width="86" height="86" rx="4" stroke="#693112" stroke-width="16" fill="none"/>
+      <rect x="7" y="6" width="86" height="86" rx="4" stroke="url(#fusta)" stroke-width="11" fill="none"/>
+    </g>
+    <g id="barra">
+      <rect x="2" y="1" width="96" height="18" rx="3" fill="url(#acer)" stroke="#273448" stroke-width="2"/>
+      <g fill="#e1edfa" stroke="#293447" stroke-width="2"><circle cx="13" cy="10" r="4"/><circle cx="87" cy="10" r="4"/></g>
+    </g>
+    <rect id="fons" width="100" height="100" fill="url(#nit)"/>
+    <ellipse id="ombra" cx="52" cy="86" rx="35" ry="7" fill="#081330" opacity=".62"/>
+  </defs>
+
+  <!-- Neu: tres congestes arrodonides amb llum reflectida. -->
+  <g>
+    <rect width="100" height="100" fill="#a2c9f8"/>
+    <path d="M0 12Q18-1 41 8Q62 17 77 9Q89 4 100 8V44H0Z" fill="url(#neu)"/>
+    <path d="M0 44Q7 30 25 37C38 5 80 14 85 40Q94 39 100 43V69H0Z" fill="url(#neu)"/>
+    <path d="M0 65Q15 49 34 58Q50 68 64 56Q84 43 100 60V86Q90 96 72 92Q46 104 26 92Q7 96 1 82Z" fill="url(#neu)"/>
+    <path d="M9 65Q18 57 28 60M39 28Q50 20 61 24M61 64Q73 55 82 56" stroke="white" stroke-width="4" fill="none"/>
+    <use xlink:href="#llum" x="19" y="23"/><use xlink:href="#llum" x="78" y="45"/>
+    <circle cx="42" cy="76" r="3" fill="white"/><circle cx="51" cy="80" r="1.7" fill="white"/>
+  </g>
+  <!-- Glaç -->
+  <g transform="translate(100)">
+    <rect width="100" height="100" fill="url(#gel)"/>
+    <path d="M3 9 16 21 15 74 5 90Z" fill="#4fcafa"/>
+    <path d="M5 9 79 4 96 13 83 21 16 21Z" fill="#e5ffff"/>
+    <path d="M15 74 82 80 96 93 9 94Z" fill="#8cecff"/>
+    <path d="M83 21 96 13 95 92 82 80Z" fill="#147ccc"/>
+    <path d="M16 21H83L82 80 15 74Z" fill="url(#gel)" stroke="#efffff" stroke-width="2"/>
+    <path d="M18 45 45 22H64L17 62ZM24 73 82 26V32L31 74Z" fill="white" opacity=".52"/>
+    <g fill="#cbfbff"><circle cx="64" cy="63" r="4"/><circle cx="73" cy="54" r="2"/></g>
+    <use xlink:href="#llum" x="83" y="21"/>
+  </g>
+  <g transform="translate(200)">
+    <rect width="100" height="100" fill="url(#aigua)"/>
+    <g fill="none" stroke="#bafcff" stroke-width="4"><ellipse cx="50" cy="68" rx="42" ry="17"/><ellipse cx="50" cy="67" rx="26" ry="10"/></g>
+    <path d="M50 8C45 21 29 32 29 45A21 21 0 0 0 71 45C71 32 55 21 50 8Z" fill="url(#aigua)" stroke="#d3ffff" stroke-width="2"/>
+    <path d="M44 32Q36 39 38 47" fill="none" stroke="white" stroke-width="5"/>
+  </g>
+  <g transform="translate(300)">
+    <rect width="100" height="100" fill="#7478a6"/>
+    <path d="M0 24Q7 6 34 16C52-6 79 7 83 22L100 26V68H0Z" fill="url(#boira)"/>
+    <path d="M0 42Q28 25 50 44Q80 57 100 31V76H0Z" fill="url(#boira)"/>
+    <path d="M0 61Q26 77 53 60Q77 46 100 62V100H0Z" fill="url(#boira)"/>
+    <path d="M14 30Q29 23 48 30T86 30M10 50Q27 44 45 51T77 51M22 74Q40 81 59 73T90 72" fill="none" stroke="#fff" opacity=".88" stroke-width="5"/>
+  </g>
+  <!-- Sorra, fulles, molsa i pedra -->
+  <g transform="translate(0 100)">
+    <rect width="100" height="100" fill="url(#sorra)"/>
+    <circle cx="73" cy="24" r="13" fill="#fff9ba"/>
+    <path d="M0 29Q22 18 51 35T100 42V87H0Z" fill="url(#sorra)"/>
+    <path d="M0 62C30 71 59 34 100 48V100H0Z" fill="url(#sorra)"/>
+    <path d="M0 79Q31 54 62 77L100 87V100H0Z" fill="url(#sorra)"/>
+    <path d="M9 34Q22 27 39 35M53 59Q71 50 89 51" stroke="#fff3ab" stroke-width="3" fill="none"/>
+    <path d="M23 79h2m5-4h1m8 6h2M69 68h2m7-5h1" stroke="#ab551c" stroke-width="3"/>
+  </g>
+  <g transform="translate(100 100)">
+    <rect width="100" height="100" fill="#783516"/>
+    <use xlink:href="#branca" transform="translate(28 36) rotate(-35)" color="#ffb222"/>
+    <use xlink:href="#branca" transform="translate(71 39) rotate(37)" color="#ff8522"/>
+    <use xlink:href="#branca" transform="translate(48 61) rotate(14) scale(1.19)" color="#fc4930"/>
+  </g>
+  <g transform="translate(200 100)" fill="url(#molsa)">
+    <rect width="100" height="100" fill="#205935"/>
+    <circle cx="53" cy="31" r="30"/><circle cx="26" cy="46" r="26"/><circle cx="76" cy="51" r="24"/>
+    <circle cx="63" cy="71" r="27"/><circle cx="30" cy="71" r="24"/>
+    <path d="M42 25Q29 23 30 12Q42 13 42 25Q42 9 55 10Q54 22 42 25M61 70Q47 64 49 55Q61 57 61 70Q62 55 74 53Q74 66 61 70" fill="#dfff72"/>
+  </g>
+  <g transform="translate(300 100)">
+    <rect width="100" height="100" fill="#393c51"/>
+    <path d="M1 22 21 3 77 5 97 25 95 73 74 94 18 89 3 72Z" fill="url(#roca)"/>
+    <path d="M1 22 21 3 77 5 60 17 26 21 10 54Z" fill="#d4dcec"/>
+    <path d="M10 54 26 21 60 17 83 32 71 67 31 73Z" fill="url(#roca)"/>
+    <path d="M71 67 83 32 97 25 95 73 74 94Z" fill="#49546b"/>
+    <path d="M21 3 46 28 37 40 56 60 46 43 66 33 46 35 53 26Z" fill="#384155"/>
+    <path d="M26 73 71 67 48 78Z" fill="#9eacbf"/>
+  </g>
+
+  <!-- Caixa simple i reforçada -->
+  <g transform="translate(0 200)">
+    <use xlink:href="#caixa"/>
+    <path d="M11 14 89 92M11 92 89 14" stroke="#673010" stroke-width="16"/>
+    <path d="M11 11 89 89M11 89 89 11" stroke="url(#fusta)" stroke-width="13"/>
+    <path d="M10 84 85 10M12 8 43 39M59 55 90 86" stroke="#ffe49a" stroke-width="2"/>
+    <g fill="url(#acer)" stroke="#452614"><circle cx="12" cy="12" r="4"/><circle cx="88" cy="12" r="4"/><circle cx="12" cy="88" r="4"/><circle cx="88" cy="88" r="4"/></g>
+  </g>
+  <g transform="translate(100 200)">
+    <use xlink:href="#caixa"/><use xlink:href="#barra" y="16"/><use xlink:href="#barra" y="64"/>
+  </g>
+  <g transform="translate(200 200)">
+    <rect width="100" height="100" fill="#5a1d2b"/><use xlink:href="#ombra"/>
+    <path d="M9 45Q9 17 33 17H69Q91 17 91 45V82H9Z" fill="url(#fusta)" stroke="#4a210e" stroke-width="4"/>
+    <path d="M12 54H88V79H12Z" fill="url(#fusta)"/>
+    <path d="M22 82V42Q22 26 32 19M78 82V42Q78 26 68 19" fill="none" stroke="url(#or)" stroke-width="9"/>
+    <rect x="7" y="43" width="86" height="11" rx="3" fill="url(#or)" stroke="#703505" stroke-width="2"/>
+    <rect x="37" y="41" width="26" height="26" rx="6" fill="url(#or)" stroke="#753300" stroke-width="2"/>
+    <circle cx="50" cy="52" r="5" fill="#391c12"/><path d="M50 52V60" stroke="#391c12" stroke-width="5"/>
+    <use xlink:href="#llum" x="23" y="36"/>
+  </g>
+  <g transform="translate(300 200)">
+    <use xlink:href="#fons"/><use xlink:href="#ombra"/>
+    <path d="M32 13Q41 29 30 35C0 52 20 89 50 89S100 52 70 35Q59 29 68 13Z" fill="url(#esmalt)"/>
+    <ellipse cx="50" cy="14" rx="19" ry="6" fill="#073c57" stroke="url(#or)" stroke-width="5"/>
+    <path d="M17 57Q45 73 83 57L82 65Q51 82 18 65Z" fill="url(#or)"/>
+    <path d="M29 52Q30 46 37 42" stroke="#fff" stroke-width="6" fill="none"/>
+  </g>
+
+  <!-- Clau, cadenat, ninot i estrella -->
+  <g transform="translate(0 300)">
+    <use xlink:href="#fons"/>
+    <g fill="none" stroke="#71370e" stroke-width="17">
+      <path d="M39 42 79 82M59 62 69 52M73 76 83 66"/>
+      <circle cx="30" cy="33" r="17"/>
+    </g>
+    <g fill="none" stroke="url(#or)" stroke-width="13">
+      <path d="M39 39 79 79M59 59 69 49M73 73 83 63"/>
+      <circle cx="30" cy="30" r="17"/>
+    </g>
+    <path d="M13 25Q16 12 31 12M46 41 75 70" fill="none" stroke="#fff8b6" stroke-width="3"/>
+    <use xlink:href="#llum" x="19" y="17"/>
+  </g>
+  <g transform="translate(100 300)">
+    <use xlink:href="#fons"/><use xlink:href="#ombra"/>
+    <path d="M28 52V34A22 22 0 0 1 72 34V52" fill="none" stroke="url(#acer)" stroke-width="13"/>
+    <rect x="15" y="40" width="70" height="48" rx="10" fill="url(#or)" stroke="#a35004" stroke-width="3"/>
+    <path d="M20 53Q20 44 29 44H56" fill="none" stroke="#fff7ae" stroke-width="4"/>
+    <circle cx="50" cy="60" r="9" fill="#412117"/><path d="M50 63 44 77H56Z" fill="#412117"/>
+  </g>
+  <g transform="translate(200 300)">
+    <use xlink:href="#fons"/><use xlink:href="#ombra"/>
+    <path d="M29 67 10 50M18 57 17 44M71 67 90 50M82 57 83 44" stroke="#a75b30" stroke-width="5"/>
+    <ellipse cx="50" cy="69" rx="29" ry="24" fill="url(#neu)"/><circle cx="50" cy="36" r="21" fill="url(#neu)"/>
+    <path d="M35 21 37 6H63L65 21Z" fill="url(#acer)"/><path d="M27 21H73" stroke="#11182a" stroke-width="7"/>
+    <path d="M32 51Q48 60 68 51M39 57 32 75" stroke="#d92131" stroke-width="9" fill="none"/>
+    <path d="M32 49Q48 57 68 49" stroke="#ff7566" stroke-width="2" fill="none"/>
+    <g fill="#203044"><circle cx="43" cy="33" r="3"/><circle cx="57" cy="33" r="3"/><circle cx="50" cy="67" r="3"/><circle cx="50" cy="79" r="3"/></g>
+    <path d="M50 37 67 42 49 44Z" fill="#f97316"/>
+    <use xlink:href="#llum" x="15" y="25"/><use xlink:href="#llum" x="82" y="34"/>
+  </g>
+  <g transform="translate(300 300)">
+    <use xlink:href="#fons"/>
+    <path d="M50 8 63 35 93 39 71 60 76 90 50 76 24 90 29 60 7 39 37 35Z" fill="url(#or)" stroke="#9e4a0b" stroke-width="3"/>
+    <path d="M50 8V53L37 35ZM93 39 50 53 63 35ZM50 53 29 60 7 39Z" fill="#fff7ae"/>
+    <path d="M50 53 71 60 93 39ZM50 53 76 90 50 76ZM50 53 24 90 29 60Z" fill="#e48205"/>
+    <use xlink:href="#llum" x="37" y="35"/>
+  </g>
+</svg>

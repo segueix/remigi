@@ -12,6 +12,12 @@ describe('les ratlles de les fitxes 4, 5 i 6', () => {
     expect([1, 2, 3, 4, 5, 6].map((v) => lines(renderToStaticMarkup(createElement(PieceView, { piece: tile(v) }))))).toEqual([0, 0, 0, 2, 3, 4]);
   });
 
+  it.each([[4, 0], [5, 45], [6, 90]] as const)('orienta les ratlles del %i sense girar la xifra', (value, angle) => {
+    const html = renderToStaticMarkup(createElement(PieceView, { piece: tile(value) }));
+    expect(html).toContain(`<g transform="rotate(${angle} 50 50)"><line`);
+    expect(html).toContain(`</g></svg><span class="rc-num">${value}</span>`);
+  });
+
   it('van per sota del número', () => {
     const html = renderToStaticMarkup(createElement(PieceView, { piece: tile(5) }));
     expect(html.indexOf('rc-ratlles')).toBeLessThan(html.indexOf('rc-num'));

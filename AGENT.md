@@ -5424,3 +5424,15 @@ ordinador) i de la finestra del tauler a l'atzar.
 - [x] TypeScript dels mòduls revisats, empaquetatge CSS, 163 proves de RemiCrack superades i 7 omeses. 176 proves del nucli superades.
 - [ ] Pendent de revisió visual en partida al mòbil. L’entorn de proves parcial no disposa d’un navegador operatiu.
 - [x] Capes de les caselles i les fitxes. Baules amb anella central i teranyina amb rosada i transparència al centre, revisades sobre una xifra de mostra. Relleu de la neu, el fang, la vora daurada, el mirall, la cinta, la font i el portal.
+
+## 2026-12-12 · RemiCrack · Dibuix vectorial amb volum
+
+- [x] Substituït el full fotogràfic per 16 dibuixos propis a remicrack-relleu.svg. Per a futures peces, mantén l’estil il·lustrat amb llum a dalt a l’esquerra i ombres suaus, sense fotografies.
+- [x] Relleu suau de les caselles jugables, les fitxes i els daus. Es mantenen colors, ratlles, xifres i espais buits.
+- [x] Revisat el full SVG renderitzat, els retalls a cinc mides, el paquet CSS i els tipus dels mòduls afectats. 163 proves superades i 7 omeses.
+- [ ] Pendent de comprovació visual dins d’una partida en mòbil.
+
+## 2026-12-12 · RemiCrack · Orientació de les ratlles
+
+- [x] Opció central de la comparativa. Dues diagonals ascendents al 4, tres horitzontals al 5 i quatre diagonals descendents al 6. Es conserva el gruix i només gira el grup de ratlles.
+- [x] Sis proves de RemiCrackRatlles superades, incloses les tres orientacions.
