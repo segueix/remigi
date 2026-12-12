@@ -44,6 +44,8 @@ export interface NivellInfo {
   impuls?: Impuls;
   /** Un tauler a l'atzar (els daus del camí): no compta per al camí ni dona ajudes. */
   free?: boolean;
+  /** El capítol de la quinzena: quants taulers se n'han fet (de 15). */
+  quinzena?: { done: number };
 }
 
 interface Props {
@@ -100,8 +102,13 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
         Capítol {layout.chapter} · {chapterName(layout.chapter)}
       </p>
       {layout.festa && <FestaBanner id={layout.festa} compact />}
-      <h3 className="rcn-titol" aria-label={`${info.free ? RANDOM_BOARD : `Nivell ${info.level}`} · ${layout.name}`}>
-        {info.free ? (
+      <h3 className="rcn-titol" aria-label={`${info.quinzena ? `Capítol de la quinzena, tauler ${info.quinzena.done + 1} de 15` : info.free ? RANDOM_BOARD : `Nivell ${info.level}`} · ${layout.name}`}>
+        {info.quinzena ? (
+          <span className="rcn-numero rcn-atzar" aria-hidden="true">
+            <small>Capítol de la quinzena</small>
+            <strong>Tauler {info.quinzena.done + 1}/15</strong>
+          </span>
+        ) : info.free ? (
           <span className="rcn-numero rcn-atzar" aria-hidden="true">
             <DausIcon />
             <strong>{RANDOM_BOARD}</strong>
@@ -183,7 +190,7 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
       </ol>
       <p className="rcn-detall">
         Fitxes de l’1 al {layout.numbers} · {hints}
-        {info.free ? ` · no compta per al camí; cada ${RANDOM_REWARD_EVERY} guanyats, una ajuda (fins a ${RANDOM_REWARDS_PER_DAY} al dia)` : info.done ? ' · nivell ja superat' : ''}
+        {info.quinzena ? ' · no compta per al camí' : info.free ? ` · no compta per al camí; cada ${RANDOM_REWARD_EVERY} guanyats, una ajuda (fins a ${RANDOM_REWARDS_PER_DAY} al dia)` : info.done ? ' · nivell ja superat' : ''}
       </p>
       {info.impuls && (
         <p className="rc-impuls rcn-impuls">

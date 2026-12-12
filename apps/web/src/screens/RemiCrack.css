@@ -6568,3 +6568,87 @@ h4.rcn-desada { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .remicrack-cel.impacte > * { animation: none; outline: 2px solid #fff4bc; }
 }
+
+/*
+ * El capítol de la quinzena (`quinzena.ts`): un corriol de punts surt del camí
+ * cap a un portal rodó amb el paisatge del capítol i un rètol de fusta.
+ */
+.rc-quinzena-corriol {
+  position: absolute;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+.rc-quinzena {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  -webkit-tap-highlight-color: transparent;
+}
+.rc-quinzena-portal {
+  display: block;
+  width: 76%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e0f4ff, #9ad7ff 60%, #4d9fd6);
+  box-shadow: 0 0 0 4px #9ad7ff, 0 0 22px #9ad7ff, 0 4px 0 4px #2b234055;
+  animation: rc-quinzena-brilla 3.2s ease-in-out infinite;
+}
+.rc-quinzena-portal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rc-quinzena-retol {
+  display: grid;
+  justify-items: center;
+  padding: 4px 7px 5px;
+  border: 2px solid #4a2c12;
+  border-radius: 9px;
+  background: linear-gradient(#a06a35, #8a5a2b);
+  box-shadow: 0 3px 0 #4a2c12;
+  line-height: 1.1;
+  text-align: center;
+}
+.rc-quinzena-retol strong {
+  font-size: 0.78rem;
+}
+.rc-quinzena-retol small {
+  font-size: 0.62rem;
+  opacity: 0.9;
+}
+.rc-quinzena-nou {
+  margin-bottom: 2px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #ffd23f;
+  color: #2b2340;
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+@keyframes rc-quinzena-brilla {
+  50% {
+    box-shadow: 0 0 0 4px #c6e9ff, 0 0 34px #9ad7ff, 0 4px 0 4px #2b234055;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rc-quinzena-portal {
+    animation: none;
+  }
+}
+:root[data-rc-lleuger] .rc-quinzena-portal {
+  animation: none;
+}

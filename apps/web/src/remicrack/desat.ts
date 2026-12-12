@@ -367,6 +367,8 @@ export interface SavedGame {
   chainCharge?: number;
   /** Un tauler a l'atzar (els daus del camí): no compta per al camí ni dona ajudes. */
   free?: boolean;
+  /** El capítol de la quinzena que es jugava. */
+  quinzena?: number;
 }
 
 /** Les dades de la partida que es mostren al voltant del tauler. */
@@ -494,6 +496,8 @@ export function parseGame(raw: unknown): SavedGame | null {
     ...(parseRack(g.rack, numbers as number) ? { rack: parseRack(g.rack, numbers as number)! } : {}),
     ...(Number.isInteger(g.chainCharge) && (g.chainCharge as number) > 0 && (g.chainCharge as number) <= CHAIN_HELP_MOVES ? { chainCharge: g.chainCharge as number } : {}),
     ...(parseObjective(g.objective) ? { objective: parseObjective(g.objective)!, objectiveDone: isCount(g.objectiveDone) ? g.objectiveDone : 0 } : {}),
+    // El capítol de la quinzena es reprèn com a tauler a l'atzar d'aquell capítol.
+    ...(Number.isInteger(g.quinzena) && (g.quinzena as number) >= 1 ? { quinzena: g.quinzena as number, free: true } : {}),
   };
 }
 
@@ -618,7 +622,7 @@ export function recordRandomWin(now: Date): RandomDay & { prize: HelpId | null }
 
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, REPLAY_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY, IMPULS_KEY, RANDOM_KEY]) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, REPLAY_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY, IMPULS_KEY, RANDOM_KEY, 'remigi:remicrack:quinzena-fets']) localStorage.removeItem(key);
   } catch {
     // Res.
   }

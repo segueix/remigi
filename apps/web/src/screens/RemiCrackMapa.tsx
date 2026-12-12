@@ -6,6 +6,8 @@ import { DausIcon, HELP_INFO, RemiCrackAjudaInfo, RemiCrackHelpIcon, SupercrackI
 import { ELEMENTS, debutsAt, seasonInfo, seasonOf, type ElementId } from '../remicrack/elements';
 import { festaOf } from '../remicrack/festes';
 import { mesDeLaData } from '../remicrack/rebost';
+import { quinzenaFets, quinzenaPortal } from '../remicrack/quinzena';
+import { chapterName } from '../remicrack/nivells';
 import { ElementSample } from './RemiCrackPeces';
 import { RemiCrackInstal } from './RemiCrackInstal';
 import { RemiCrackSol } from './RemiCrackSol';
@@ -28,6 +30,7 @@ import {
   isChristmas,
   lightAt,
   nodePos,
+  pathXAt,
 } from '../remicrack/cami';
 import { CHAPTER_LENGTH, SUPERCRACK, generatorVersionAt, veryHardNumbers } from '../remicrack/nivells';
 
@@ -297,6 +300,8 @@ interface Props {
   onPlay(level: number): void;
   /** Els dos daus: un tauler a l'atzar (només quan ja no queden nivells oberts al camí). */
   onRandom?(): void;
+  /** El portal del capítol de la quinzena (`quinzena.ts`, desactivat fins que s'activi). */
+  onQuinzena?(chapter: number): void;
   /** Tornar a l'inici del Remigi. Sense: a l'app RemiCrack instal·lada no hi ha cap inici on tornar. */
   onHome?(): void;
   onLocked?(): void;
@@ -315,7 +320,7 @@ interface Props {
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
-export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, marks, celebrate, sound, onToggleSound, music = null, musicTitle, onToggleMusic, onElement, onPlay, onRandom, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
+export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, marks, celebrate, sound, onToggleSound, music = null, musicTitle, onToggleMusic, onElement, onPlay, onRandom, onQuinzena, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
@@ -375,6 +380,8 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
   const x0 = MID - vw / 2;
 
   const here = chapterOf(current);
+  // El capítol de la quinzena (desactivat fins que s'activi; vegeu `quinzena.ts`).
+  const quinzena = onQuinzena ? quinzenaPortal(clock, current) : null;
   /*
    * El mapa arriba sempre fins a la sortida (es pot baixar fins al nivell 1)
    * i, per dalt, fins a un o dos capítols més enllà del que toca. Però només
@@ -644,6 +651,74 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
               </button>
             );
           })}
+          {/* El capítol de la quinzena: un corriol surt del camí cap a un portal amb el paisatge del capítol. */}
+          {quinzena && (() => {
+            const from = nodePos(Math.max(1, current));
+            // Un lloc lliure al costat del camí, a prop del nivell d'ara: lluny dels nivells, dels cofres i dels elements nous.
+            const half = 59 / Math.min(scale, 1.25);
+            const busy: { x0: number; x1: number; y0: number; y1: number }[] = [];
+            for (const l of levels) {
+              const p = nodePos(l);
+              busy.push({ x0: p.x - 38, x1: p.x + 38, y0: p.y - 38, y1: p.y + 38 });
+              const ids = debutsAt(l, clock).length;
+              if (ids) {
+                const side = p.x > MID ? -1 : 1;
+                const a = p.x + side * 30;
+                const b = p.x + side * (40 + (ids * 92) / Math.min(scale, 1.25));
+                const up = (l - 1) % CHAPTER_LENGTH === 0 ? 34 : 0;
+                busy.push({ x0: Math.min(a, b), x1: Math.max(a, b), y0: p.y - 48 - up, y1: p.y + 48 - up });
+              }
+            }
+            const fits = (x: number, y: number) => busy.every((q) => x + half < q.x0 || x - half > q.x1 || y + 75 < q.y0 || y - 75 > q.y1);
+            let to = { x: Math.min(x0 + vw - half, Math.max(x0 + half, from.x + (from.x > MID ? -1 : 1) * 150)), y: from.y - SPACING * 0.9 };
+            search: for (const dy of [-1.4, -1.8, -2.2, -0.6, -2.6, -1, -3, 0.4, -3.4]) {
+              const y = from.y + dy * SPACING;
+              const px0 = pathXAt(y);
+              for (const side of px0 > MID ? [-1, 1] : [1, -1]) {
+                const x = Math.min(x0 + vw - half, Math.max(x0 + half, px0 + side * 150));
+                if (Math.abs(x - px0) > 90 && fits(x, y)) {
+                  to = { x, y };
+                  break search;
+                }
+              }
+            }
+            const lx = Math.min(px(from.x), px(to.x)) - 10;
+            const ty = Math.min(py(from.y), py(to.y)) - 10;
+            const w = Math.abs(px(to.x) - px(from.x)) + 20;
+            const h = Math.abs(py(to.y) - py(from.y)) + 20;
+            const a = { x: px(from.x) - lx, y: py(from.y) - ty };
+            const b = { x: px(to.x) - lx, y: py(to.y) - ty };
+            const d = `M${a.x} ${a.y} C${a.x + (b.x - a.x) * 0.15} ${a.y - h * 0.5} ${b.x - (b.x - a.x) * 0.4} ${b.y + h * 0.4} ${b.x} ${b.y}`;
+            const done = quinzenaFets(quinzena);
+            const m = chapterMap(quinzena, christmas, month);
+            const cy = (m.top + m.bottom) / 2;
+            return (
+              <>
+                <svg className="rc-quinzena-corriol" style={{ left: lx, top: ty, width: w, height: h }} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+                  <path d={d} stroke="#2b2340" strokeOpacity=".3" strokeWidth={13 * Math.min(scale, 1.25)} fill="none" strokeLinecap="round" />
+                  <path d={d} stroke="#f6edc2" strokeWidth={9 * Math.min(scale, 1.25)} fill="none" strokeLinecap="round" strokeDasharray="2 9" />
+                </svg>
+                <button
+                  type="button"
+                  className="rc-quinzena"
+                  style={{ left: px(to.x), top: py(to.y), width: 118 * Math.min(scale, 1.25) }}
+                  aria-label={`Capítol de la quinzena: ${chapterName(quinzena)}, ${done} de 15 taulers fets`}
+                  onClick={() => onQuinzena?.(quinzena)}
+                >
+                  <span className="rc-quinzena-portal">
+                    {lite ? null : (
+                      <svg viewBox={`${MID - 190} ${cy - 190} 380 380`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: m.ground }} />
+                    )}
+                  </span>
+                  <span className="rc-quinzena-retol">
+                    <span className="rc-quinzena-nou">{done ? `${done}/15` : 'Nou'}</span>
+                    <strong>{chapterName(quinzena)}</strong>
+                    <small>capítol de la quinzena</small>
+                  </span>
+                </button>
+              </>
+            );
+          })()}
           {/* Els nivells de demà: una tanca i el camí enboirat. */}
           {gateShown && (
             <>
