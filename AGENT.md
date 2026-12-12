@@ -5411,3 +5411,9 @@ ordinador) i de la finestra del tauler a l'atzar.
 - [x] `npm run typecheck`, `npm test` (785 proves) i les proves del mapa en verd. E2E de RemiCrack: 69 de 70 al primer intent; la del tauler 8×8 amb daus (escriptori) va fallar un cop i ha passat 6 de 6 en repetir-la (intermitent, no és del mapa). Cal apuntar el navegador a `/opt/pw-browsers/chromium` en aquest entorn.
 - [x] Revisat a l'app en 360, 768 i 1.200 px sense errors. Abans i després a `docs/mapes/2026-12-12-{abans,nou}.jpg`.
 - [ ] Pendent: revisar el mode lleuger i el moviment reduït a l'app, i el tram de dia amb progrés avançat a l'app (només s'ha vist a la galeria).
+
+## 2026-12-12 · RemiCrack: ratlles a les fitxes 4, 5 i 6
+
+- [x] Prova de 12 variants (4 tons × 3 gruixos); l'usuari tria la C3: ratlles gruixudes del mateix color, més clar.
+- [x] El 4 porta 2 ratlles, el 5 en porta 3 i el 6 en porta 4, en diagonal de dalt a la dreta cap a baix a l'esquerra, per sota del número (`RemiCrackRatlles.tsx`, `--rc-ratlla` a `styles.css`). Al tauler (`PieceView`) i al bàner de l'inici; el comodí, la tapada i les especials amb dibuix propi no en porten.
+- [x] Prova `RemiCrackRatlles.test.ts`; `npm run typecheck` i `npm test` en verd; revisat el bàner al navegador.

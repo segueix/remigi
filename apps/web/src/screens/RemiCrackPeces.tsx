@@ -8,6 +8,7 @@ import { ColorShape } from '../components/TileView';
 import type { Cell, Piece, TilePiece } from '../remicrack/remicrack';
 import { ELEMENTS, GROUP_NAMES, type ElementId } from '../remicrack/elements';
 import { FESTA, type FestaId } from '../remicrack/festes';
+import { Ratlles } from './RemiCrackRatlles';
 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
@@ -818,6 +819,7 @@ export const PieceView = memo(function PieceView({ piece }: { piece: Piece }) {
   const tone = !wild && piece.value >= 1 && piece.value <= 3 ? piece.value : undefined;
   return (
     <span className={cls} data-n={tone}>
+      {!wild && !bulb && !llufa && !confeti && <Ratlles value={piece.value} />}
       {bulb ? <Bulb /> : llufa ? <LlufaArt /> : confeti ? <ConfetiArt /> : <span className="rc-num">{wild ? '✦' : piece.value}</span>}
       {!wild && <ColorShape color={piece.color} />}
       {piece.special === 'festa' ? <FestaMark id={piece.festa} /> : piece.special && <SpecialMark special={piece.special} />}

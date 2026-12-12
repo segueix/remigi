@@ -10477,6 +10477,37 @@ button.amb-icona {
   border-width: 2px;
 }
 
+/*
+ * Les ratlles del 4, el 5 i el 6 (2, 3 i 4): gruixudes i del mateix color,
+ * més clar, per sota del número i del símbol (`RemiCrackRatlles.tsx`).
+ */
+.rc-red {
+  --rc-ratlla: #ff7d93;
+}
+.rc-blue {
+  --rc-ratlla: #7fb0ff;
+}
+.rc-orange {
+  --rc-ratlla: #fde27a;
+}
+.rc-black {
+  --rc-ratlla: #7a7a85;
+}
+.rc-ratlles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  clip-path: inset(0 round 18%);
+  pointer-events: none;
+}
+.rc-ratlles line {
+  stroke: var(--rc-ratlla);
+  stroke-width: 15;
+}
+
 /* «RemiCrack»: lletres blanques, rodones i gruixudes, que ballen. */
 .rc-logo {
   display: flex;
