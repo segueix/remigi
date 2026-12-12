@@ -3,7 +3,7 @@
  * i la presentació de cada element (`ElementCard`): què és, com funciona i un
  * consell. Es fa servir al tauler, a l'entrada del nivell i a l'ajuda.
  */
-import { memo } from 'react';
+import { memo, useId } from 'react';
 import { ColorShape } from '../components/TileView';
 import type { Cell, Piece, TilePiece } from '../remicrack/remicrack';
 import { ELEMENTS, GROUP_NAMES, type ElementId } from '../remicrack/elements';
@@ -623,153 +623,29 @@ export function TortellArt() {
   );
 }
 
-/** Les peces que no són fitxes ni daus: dibuixades amb SVG, en el mateix estil. */
+/** La textura és al CSS. Només superposem els trencaments i els motius de festa. */
 function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { kind: 'die' }> }) {
   const hp = piece.hp ?? 1;
-  const draw: Record<typeof piece.kind, React.ReactNode> = {
-    bloc: (
-      <>
-        <path d="M7 4.5 10 9l-2.5 3.5M10 9l4.5-1.5M17 14l-3.5 1.5-1 4" />
-        <path d="M5 17.5l3-1.5" />
-      </>
-    ),
-    molsa: null,
-    caixa:
-      hp > 1 ? (
-        <>
-          {/* Els reforços de ferro: bandes i cantoneres reblonades. */}
-          <path d="M3.5 8.5h17M3.5 15.5h17" stroke="#4b5563" strokeWidth="3" />
-          <path d="M3.5 3.5h5M3.5 3.5v5M20.5 3.5h-5M20.5 3.5v5M3.5 20.5h5M3.5 20.5v-5M20.5 20.5h-5M20.5 20.5v-5" stroke="#374151" strokeWidth="3" />
-          <circle cx="7" cy="8.5" r="0.9" fill="#d1d5db" stroke="none" />
-          <circle cx="17" cy="8.5" r="0.9" fill="#d1d5db" stroke="none" />
-          <circle cx="7" cy="15.5" r="0.9" fill="#d1d5db" stroke="none" />
-          <circle cx="17" cy="15.5" r="0.9" fill="#d1d5db" stroke="none" />
-        </>
-      ) : (
-        <path d="M5 5l14 14M19 5 5 19" />
-      ),
-    ou: hp > 1 ? null : <path d="M7 11l2.5 2 2-3 2.5 2.5 2.5-2" />,
-    cofre: (
-      <>
-        <path d="M4 10h16v9.5H4z" fill="#92400e" />
-        <path d="M4 10a8 5 0 0 1 16 0" fill="#b45309" />
-        <path d="M4 13h16" stroke="#fcd34d" />
-        <rect x="10.2" y="11.6" width="3.6" height="4.2" rx="0.8" fill="#fcd34d" stroke="#78350f" strokeWidth="1" />
-      </>
-    ),
-    gerro: (
-      <>
-        <path d="M9 3.5h6M10 3.5v3c-3.5 1.5-5 4.5-5 7.5 0 3.5 3 6.5 7 6.5s7-3 7-6.5c0-3-1.5-6-5-7.5v-3" fill="#fff" fillOpacity="0.35" />
-        <path d="M7.2 12.5c3 1.5 6.6 1.5 9.6 0M6.8 16c3.4 1.6 7 1.6 10.4 0" />
-      </>
-    ),
-    clau: (
-      <>
-        <circle cx="8" cy="8" r="4" />
-        <path d="M11 11l8.5 8.5M16 16l2-2M18.5 18.5l2-2" />
-      </>
-    ),
-    cadenat: (
-      <>
-        <rect x="5" y="10.5" width="14" height="10" rx="2" fill="currentColor" fillOpacity="0.25" />
-        <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
-        <path d="M12 14.5v2.5" />
-      </>
-    ),
-    neu: (
-      <>
-        {/* Un pilot de neu tova amb volves que brillen. */}
-        <path d="M1.5 17.5c1.5-3 3.5-4.2 5.6-3.6 1-3.3 3.6-5 6.4-4.4 2.4.5 3.6 2.4 3.8 4.3 2.4-.4 4.4 1.1 5.2 3.7v5H1.5Z" fill="#fff" stroke="#bfdbfe" strokeWidth="1" />
-        <path d="M5 19.5c2.5-1 5-1.2 7.5-.6M13.5 16.5c1.6-.6 3-.5 4.3.2" stroke="#93c5fd" strokeWidth="0.9" />
-        <path d="M6 4.5v3M4.5 6h3M17.5 3v2.6M16.2 4.3h2.6M12 6.5v1.8M11.1 7.4h1.8" stroke="#fff" strokeWidth="1.1" />
-      </>
-    ),
-    glac: (
-      <>
-        {/* Una placa de glaç gruixut: reflexos i, després del primer cop, esquerdes. */}
-        <path d="M5 6.5l5-2.5M4.5 11l9-5.5M14 19l5.5-3.5" stroke="#fff" strokeOpacity="0.9" strokeWidth="1.4" />
-        {hp < 2 && <path d="M12 12 8 7.5M12 12l5-3M12 12l-1.5 6M12 12l6.5 3.5M12 12 5 14.5" stroke="#1e3a8a" strokeOpacity="0.55" strokeWidth="1" />}
-      </>
-    ),
-    bassal: (
-      <>
-        {/* Un bassal de pluja: gotes que hi cauen i les rodones a l'aigua. */}
-        <ellipse cx="12" cy="16" rx="8" ry="3.2" stroke="#e0f2fe" strokeWidth="1" />
-        <ellipse cx="12" cy="16" rx="4.2" ry="1.6" stroke="#e0f2fe" strokeOpacity="0.8" strokeWidth="0.9" />
-        <path d="M7 3.5c-1 1.6-1.4 2.6-1.4 3.2a1.4 1.4 0 0 0 2.8 0c0-.6-.4-1.6-1.4-3.2ZM16.5 5c-1 1.6-1.4 2.6-1.4 3.2a1.4 1.4 0 0 0 2.8 0c0-.6-.4-1.6-1.4-3.2Z" fill="#f0f9ff" stroke="#bae6fd" strokeWidth="0.6" />
-      </>
-    ),
-    boira: (
-      <>
-        {/* La boira: tres franges blanques que s'esfilagarsen. */}
-        <path d="M3 8.5c3-1.4 5.5-1.4 8.5 0s6 1.4 9.5 0M2.5 13c3.4-1.4 6.2-1.4 9.2 0s5.8 1.4 9.8 0M4 17.5c2.8-1.2 5.2-1.2 8 0s5.2 1.2 8 0" stroke="#fff" strokeOpacity="0.9" strokeWidth="1.8" />
-      </>
-    ),
-    sorra: (
-      <>
-        {/* Una duna de sorra calenta, amb el sol a sobre; amb un cop, s'escola. */}
-        <circle cx="17" cy="6" r="2.6" fill="#fde047" stroke="#f59e0b" strokeWidth="0.8" />
-        <path d="M1.5 17c3.5-4 7-5 10.5-3s6.5 1.6 10.5-1v9H1.5Z" fill="#fcd34d" stroke="#d97706" strokeWidth="0.8" />
-        <path d="M5 18.5h1M9 19.5h1M14 18h1M18 19.2h1" stroke="#b45309" strokeWidth="1" />
-        {hp < 2 && <path d="M3 12l2 2M20 10l-2 2.5" stroke="#b45309" strokeWidth="1" />}
-      </>
-    ),
-    fulles: (
-      <>
-        {/* Fulles de tardor: un roure taronja i un plàtan vermell. */}
-        <path d="M6 18c-1.5-4 0-9 6-11-1 5-2.5 9-6 11Z" fill="#f97316" stroke="#9a3412" strokeWidth="0.8" />
-        <path d="M6 18 10 9" stroke="#9a3412" strokeWidth="0.7" />
-        <path d="M18.5 19.5c-4 .5-7-2-7.5-6.5 4.5 0 7.5 2.5 7.5 6.5Z" fill="#dc2626" stroke="#7f1d1d" strokeWidth="0.8" />
-        <path d="M18.5 19.5 13 14" stroke="#7f1d1d" strokeWidth="0.7" />
-        <path d="M15 4.5c2.5-.2 4 1.2 4.2 3.6-2.4.2-4-1.2-4.2-3.6Z" fill="#facc15" stroke="#a16207" strokeWidth="0.7" />
-      </>
-    ),
-    ninot: (
-      <>
-        {/* El ninot de neu: dues boles, barret, bufanda vermella i nas de pastanaga. */}
-        <circle cx="12" cy="16" r="6" fill="#fff" stroke="#93c5fd" strokeWidth="1" />
-        <circle cx="12" cy="8.2" r="4.2" fill="#fff" stroke="#93c5fd" strokeWidth="1" />
-        <path d="M8.3 4.6h7.4M9.6 4.6V1.4h4.8v3.2" fill="#1f2937" stroke="#1f2937" strokeWidth="1.2" />
-        <path d="M8 11.6c2.6 1.2 5.4 1.2 8 0l.4 1.6-1.8.3.4 3-1.6.2-.3-3c-1.4.2-2.8.2-4.4-.3Z" fill="#dc2626" stroke="#991b1b" strokeWidth="0.6" />
-        <circle cx="10.6" cy="7.6" r="0.7" fill="#1f2937" stroke="none" />
-        <circle cx="13.4" cy="7.6" r="0.7" fill="#1f2937" stroke="none" />
-        <path d="M12 8.8l3.2 1-3.2.6Z" fill="#f97316" stroke="#c2410c" strokeWidth="0.5" />
-        <circle cx="12" cy="15.6" r="0.6" fill="#1f2937" stroke="none" />
-        <circle cx="12" cy="18" r="0.6" fill="#1f2937" stroke="none" />
-        {hp < 2 && <path d="M7 19.5c1.5.8 3 1 5 1s3.5-.3 5-1" stroke="#60a5fa" strokeWidth="1.2" />}
-      </>
-    ),
-    tortell: <TortellArt />,
-    cor: <CorArt />,
-    estrella: (
-      <>
-        <path
-          d="M12 1.8l2.9 6.4 7 .7-5.2 4.7 1.5 6.9L12 17l-6.2 3.5 1.5-6.9L2.1 8.9l7-.7Z"
-          fill="url(#rc-or)"
-          stroke="#92400e"
-          strokeWidth="1.1"
-        />
-        <path d="M12 5.5l1.6 3.6 3.9.4" stroke="#fff" strokeOpacity="0.85" strokeWidth="1.2" />
-      </>
-    ),
-  };
+  const fracture = piece.kind === 'glac' && hp === 1
+    ? 'M2 4l6 3 1 3 3 2-4 3-4 1-3 5M12 12l4-2 1-4 5-4M12 12l2 4-1 3 3 4M14 16l5-1 4 3M8 7l1-5'
+    : piece.kind === 'ou' && hp === 1
+      ? 'M1 11l5 3 4-5 4 5 4-3 5 2M10 9l-2-4'
+      : null;
+  const art = piece.kind === 'tortell' ? <TortellArt /> : piece.kind === 'cor' ? <CorArt /> : null;
   return (
     <span
       className={`rc-obstacle rc-${piece.kind}`}
       data-cops={piece.kind === 'cofre' || piece.kind === 'caixa' || piece.kind === 'ou' || piece.kind === 'glac' || piece.kind === 'sorra' || piece.kind === 'ninot' ? hp : undefined}
     >
-      {draw[piece.kind] && (
+      {(art || fracture) && (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {piece.kind === 'estrella' && (
-            <defs>
-              <linearGradient id="rc-or" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#fff7c2" />
-                <stop offset="0.45" stopColor="#facc15" />
-                <stop offset="1" stopColor="#d97706" />
-              </linearGradient>
-            </defs>
+          {art}
+          {fracture && (
+            <>
+              <path d={fracture} stroke="#fff" strokeWidth="1.6" transform="translate(0 0.6)" />
+              <path d={fracture} strokeWidth="1.1" />
+            </>
           )}
-          {draw[piece.kind]}
         </svg>
       )}
       {piece.kind === 'cofre' && <span className="rc-cops">{hp}</span>}
@@ -779,13 +655,23 @@ function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { ki
 
 /** La cadena: baules metàl·liques en diagonal per sobre de la fitxa. */
 function Chain() {
+  const steel = useId();
   return (
     <svg className="rc-cadena-svg" viewBox="0 0 24 24" aria-hidden="true">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <rect key={`a${i}`} x={1.5 + i * 4.4} y={1.5 + i * 4.4} width="5.4" height="3.4" rx="1.7" transform={`rotate(45 ${4.2 + i * 4.4} ${3.2 + i * 4.4})`} />
-      ))}
-      {[0, 1, 2, 3, 4].map((i) => (
-        <rect key={`b${i}`} x={17.1 - i * 4.4} y={1.5 + i * 4.4} width="5.4" height="3.4" rx="1.7" transform={`rotate(-45 ${19.8 - i * 4.4} ${3.2 + i * 4.4})`} />
+      <defs>
+        <linearGradient id={steel} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop stopColor="#f8fafc" />
+          <stop offset="0.35" stopColor="#94a3b8" />
+          <stop offset="0.65" stopColor="#475569" />
+          <stop offset="1" stopColor="#e2e8f0" />
+        </linearGradient>
+      </defs>
+      {[-45, 45].map((angle) => (
+        <g key={angle} transform={`rotate(${angle} 12 12)`} stroke={`url(#${steel})`}>
+          {[-2, -1, 0, 1, 2].map((i) => (
+            <rect key={i} x={9 + i * 6.2} y="10.3" width="6" height="3.4" rx="1.7" />
+          ))}
+        </g>
       ))}
     </svg>
   );

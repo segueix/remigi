@@ -5417,3 +5417,9 @@ ordinador) i de la finestra del tauler a l'atzar.
 - [x] Prova de 12 variants (4 tons × 3 gruixos); l'usuari tria la C3: ratlles gruixudes del mateix color, més clar.
 - [x] El 4 porta 2 ratlles, el 5 en porta 3 i el 6 en porta 4, en diagonal de dalt a la dreta cap a baix a l'esquerra, per sota del número (`RemiCrackRatlles.tsx`, `--rc-ratlla` a `styles.css`). Al tauler (`PieceView`) i al bàner de l'inici; el comodí, la tapada i les especials amb dibuix propi no en porten.
 - [x] Prova `RemiCrackRatlles.test.ts`; `npm run typecheck` i `npm test` en verd; revisat el bàner al navegador.
+
+## 2026-12-12 · RemiCrack · Textures i volum del tauler
+
+- [x] Full WebP de 4 × 4 materials compartit pel tauler i les mostres. Gel transparent, baules d’acer i marques de desgast segons els cops pendents.
+- [x] TypeScript dels mòduls revisats, empaquetatge CSS, 163 proves de RemiCrack superades i 7 omeses. 176 proves del nucli superades.
+- [ ] Pendent de revisió visual en partida al mòbil. L’entorn de proves parcial no disposa d’un navegador operatiu.
