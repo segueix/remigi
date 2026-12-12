@@ -10,7 +10,8 @@
  * cada `ElementEvent` del motor), i hi ha sons per a l'entrada d'un element
  * nou, el canvi de tema del fons i els darrers moviments.
  */
-import type { ElementEvent } from './remicrack';
+import type { State } from './partida';
+import type { ClearStep, ElementEvent } from './remicrack';
 
 const SOUND_KEY = 'remigi:remicrack:so';
 
@@ -47,7 +48,18 @@ function audio(): AudioContext | null {
     }
     master = ctx.createGain();
     master.gain.value = 0.45;
-    master.connect(ctx.destination);
+    // Retalla els pics de les cadenes sense canviar el volum de la música.
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -15;
+    compressor.knee.value = 12;
+    compressor.ratio.value = 5;
+    compressor.attack.value = 0.003;
+    compressor.release.value = 0.14;
+    const warmth = ctx.createBiquadFilter();
+    warmth.type = 'highshelf';
+    warmth.frequency.value = 3600;
+    warmth.gain.value = -3;
+    master.connect(warmth).connect(compressor).connect(ctx.destination);
   }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
@@ -65,7 +77,7 @@ export function stopAll(): void {
 
 function noiseBuffer(c: AudioContext): AudioBuffer {
   if (!noise) {
-    noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
@@ -89,15 +101,26 @@ function tone({ type = 'sine', freq, to, dur, gain = 0.3, at = 0 }: ToneOptions)
   const osc = c.createOscillator();
   const g = c.createGain();
   osc.type = type;
+  // Suavitza els harmònics de les ones més aspres, també als sons dels elements.
+  const bright = type === 'square' || type === 'sawtooth';
+  const filter = bright ? c.createBiquadFilter() : null;
+  if (filter) {
+    filter.frequency.setValueAtTime(Math.min(12000, freq * 6), t);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(250, (to ?? freq) * 1.6), t + dur);
+  }
   osc.frequency.setValueAtTime(freq, t);
   if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(gain * 0.32, t + dur * 0.36);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(g).connect(master);
+  if (filter) osc.connect(filter).connect(g);
+  else osc.connect(g);
+  g.connect(master);
   // El guany ja no ha de quedar connectat al mesclador quan el so acaba.
   osc.onended = () => {
     osc.disconnect();
+    filter?.disconnect();
     g.disconnect();
   };
   osc.start(t);
@@ -128,6 +151,7 @@ function hiss({ dur, from, to, filter = 'bandpass', gain = 0.3, at = 0 }: NoiseO
   const g = c.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(gain * 0.32, t + dur * 0.36);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   src.connect(f).connect(g).connect(master);
   src.onended = () => {
@@ -155,42 +179,43 @@ const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 15
 export const sfx = {
   /** Triar una peça. */
   select() {
-    tone({ freq: 880, dur: 0.05, gain: 0.15, type: 'triangle' });
+    tone({ freq: 990, to: 740, dur: 0.085, gain: 0.11, type: 'triangle' });
   },
   /** Dues fitxes que s'intercanvien. */
   swap() {
     hiss({ dur: 0.22, from: 600, to: 2400, gain: 0.18 });
-    tone({ freq: 420, to: 620, dur: 0.16, gain: 0.08, type: 'triangle' });
+    tone({ freq: 330, to: 660, dur: 0.16, gain: 0.08, type: 'triangle' });
   },
   /** El dau que roda: uns quants cops secs, com sobre la taula. */
   roll() {
     for (let i = 0; i < 4; i++) {
-      hiss({ dur: 0.04, from: 1800 + i * 300, filter: 'highpass', gain: 0.22 - i * 0.03, at: i * 0.075 });
-      tone({ freq: 190 + i * 25, dur: 0.05, gain: 0.12, type: 'square', at: i * 0.075 });
+      hiss({ dur: 0.04, from: 1800 + i * 300, filter: 'highpass', gain: 0.22 - i * 0.03, at: [0, 0.12, 0.21, 0.275][i]! });
+      tone({ freq: 340 + i * 35, to: 175, dur: 0.085, gain: 0.14, type: 'triangle', at: [0, 0.12, 0.21, 0.275][i]! });
     }
   },
   /** Dos daus que xoquen. */
   clash() {
-    hiss({ dur: 0.12, from: 2500, filter: 'highpass', gain: 0.3 });
-    tone({ freq: 300, to: 140, dur: 0.18, gain: 0.2, type: 'square' });
+    hiss({ dur: 0.12, from: 2500, filter: 'highpass', gain: 0.22, at: 0.16 });
+    tone({ freq: 390, to: 110, dur: 0.24, gain: 0.22, type: 'triangle', at: 0.16 });
   },
   /** Una jugada que no val. */
   refuse() {
-    tone({ freq: 140, dur: 0.12, gain: 0.16, type: 'square' });
-    tone({ freq: 118, dur: 0.14, gain: 0.16, type: 'square', at: 0.11 });
+    tone({ freq: 265, to: 190, dur: 0.12, gain: 0.16, type: 'triangle' });
+    tone({ freq: 190, to: 133, dur: 0.14, gain: 0.14, type: 'triangle', at: 0.11 });
   },
   /** Cada parpelleig del motiu (més agut com més llarga és la cadena). */
   blink(chain: number, at: number) {
-    tone({ freq: 660 * 2 ** ((chain - 1) / 6), dur: 0.09, gain: 0.16, type: 'square', at });
+    tone({ freq: SCALE[Math.min(chain + 1, 8)]!, dur: 0.15, gain: 0.11, type: 'triangle', at });
   },
   /** El raig que recorre una fila o una columna. */
-  ray(at: number) {
-    tone({ freq: 300, to: 1400, dur: 0.42, gain: 0.1, type: 'sawtooth', at });
+  ray(at: number, die = false) {
+    tone({ freq: die ? 880 : 294, to: die ? 220 : 1175, dur: 0.38, gain: 0.11, type: 'triangle', at });
+    tone({ freq: die ? 330 : 880, dur: 0.28, gain: 0.055, at: at + 0.135 });
     hiss({ dur: 0.42, from: 800, to: 5000, gain: 0.12, at });
   },
   /** Una peça que esclata: un «poc» rodó amb un espetec petit (cada una d'un to una mica diferent). */
-  pop(at: number) {
-    const f = 520 + Math.random() * 420;
+  pop(at: number, index = 0) {
+    const f = SCALE[index % 6]!;
     tone({ freq: f, to: f * 0.35, dur: 0.09, gain: 0.1, type: 'sine', at });
     tone({ freq: f * 2, to: f * 0.8, dur: 0.05, gain: 0.035, type: 'triangle', at });
     hiss({ dur: 0.05, from: 2600 + Math.random() * 1400, filter: 'highpass', gain: 0.05, at });
@@ -198,8 +223,8 @@ export const sfx = {
   /** Un dau que explota: un cop sord de baix, l'esclat i uns quants trossos que cauen. */
   boom(at: number) {
     hiss({ dur: 0.65, from: 1100, to: 70, filter: 'lowpass', gain: 0.5, at });
-    tone({ freq: 130, to: 34, dur: 0.6, gain: 0.42, at });
-    tone({ freq: 62, to: 30, dur: 0.45, gain: 0.3, type: 'triangle', at });
+    tone({ freq: 185, to: 48, dur: 0.6, gain: 0.42, at });
+    tone({ freq: 98, to: 42, dur: 0.45, gain: 0.3, type: 'triangle', at });
     for (let i = 0; i < 3; i++) hiss({ dur: 0.03, from: 2400 + i * 700, filter: 'highpass', gain: 0.08, at: at + 0.16 + i * 0.09 });
   },
   /** Una bombeta que esclata: el vidre que es trenca, una ona de llum que s'obre i el cop que trenca les veïnes. */
@@ -230,17 +255,18 @@ export const sfx = {
   },
   /** Les peces noves que cauen i toquen a lloc. */
   land(at: number) {
-    tone({ freq: 180, to: 90, dur: 0.12, gain: 0.18, at });
-    hiss({ dur: 0.06, from: 400, filter: 'lowpass', gain: 0.12, at });
+    tone({ freq: 240, to: 120, dur: 0.12, gain: 0.18, at });
+    hiss({ dur: 0.06, from: 850, filter: 'lowpass', gain: 0.12, at });
   },
   /** Els punts que se sumen. */
   score(at: number) {
+    tone({ freq: 659.25, dur: 0.19, gain: 0.065, at });
     tone({ freq: 1318.51, dur: 0.08, gain: 0.08, type: 'triangle', at });
     tone({ freq: 1567.98, dur: 0.12, gain: 0.08, type: 'triangle', at: at + 0.06 });
   },
   /** Demanar una pista. */
   hint() {
-    tone({ freq: 987.77, dur: 0.25, gain: 0.12 });
+    tone({ freq: 880, to: 987.77, dur: 0.25, gain: 0.12 });
     tone({ freq: 1318.51, dur: 0.35, gain: 0.12, at: 0.12 });
   },
   /** Una estrella nova (1, 2 o 3). */
@@ -253,7 +279,7 @@ export const sfx = {
   },
   /** Cada moviment sobrant que es converteix en punts. */
   bonus(count: number) {
-    for (let i = 0; i < Math.min(count, 20); i++) tone({ freq: 1046.5 + i * 30, dur: 0.06, gain: 0.08, type: 'square', at: 0.5 + i * 0.07 });
+    for (let i = 0; i < Math.min(count, 20); i++) tone({ freq: SCALE[i % SCALE.length]!, dur: 0.06, gain: 0.08, type: 'square', at: 0.5 + i * 0.07 });
   },
   win(stars: number) {
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
@@ -560,7 +586,48 @@ export const sfxMore = {
   },
   /** Queden pocs moviments (3, 2, 1): un batec. */
   alerta(left: number) {
-    tone({ freq: 160 + (3 - left) * 40, dur: 0.1, gain: 0.18, at: 0 });
-    tone({ freq: 160 + (3 - left) * 40, dur: 0.12, gain: 0.14, at: 0.14 });
+    tone({ freq: 195 + (3 - left) * 35, to: 104, dur: 0.1, gain: 0.18, at: 0 });
+    tone({ freq: 195 + (3 - left) * 35, to: 104, dur: 0.12, gain: 0.14, at: 0.14 });
   },
 };
+
+// Una veu per grup d'impactes. Els daus i els efectes de temporada tenen
+// veu pròpia fins i tot quan la resta de sons del pas ja han omplert el límit.
+export function playClear(
+  state: Pick<State, 'clearing' | 'lines' | 'blasts' | 'burstKind' | 'burstAt'>,
+  step: Pick<ClearStep, 'diceAt' | 'events' | 'construction'>,
+  growMs: number,
+) {
+  const dice = new Set(step.diceAt.map(p => p.row + ',' + p.col));
+  let lastPop = -Infinity, lastDie = -Infinity, index = 0;
+  for (const [k, ms] of [...state.clearing].sort((a, b) => a[1] - b[1])) {
+    if (dice.has(k)) {
+      if (ms - lastDie < 85) continue;
+      lastDie = ms;
+      sfx.boom(ms / 1000);
+    } else if (ms - lastPop >= 40) {
+      lastPop = ms;
+      sfx.pop(ms / 1000, index++);
+    }
+  }
+  for (const line of state.lines) sfx.ray(line.delay / 1000, line.byDie);
+  if (step.construction) sfx.cross(0);
+  const own = new Set<ElementEvent>();
+  const last = new Map<ElementEvent, number>();
+  for (const b of [...state.blasts].sort((a, b) => a.delay - b.delay)) {
+    const kind = b.kind ?? 'bombeta';
+    own.add(kind);
+    if (b.delay - (last.get(kind) ?? -Infinity) < 90) continue;
+    last.set(kind, b.delay);
+    (kind === 'llufa' ? sfx.llufa : kind === 'confeti' ? ELEMENT_SFX.confeti : sfx.bulb)(b.delay / 1000);
+  }
+  if (state.burstKind) {
+    own.add(state.burstKind);
+    const at = (state.burstAt ?? 0) / 1000;
+    ELEMENT_SFX[state.burstKind](at);
+    const peak = at + growMs / 1000;
+    tone({ freq: 230, to: 52, dur: 0.55, gain: 0.32, at: peak });
+    arp([1568, 1976, 2349, 3136], { at: peak, step: 0.065, dur: 0.42, gain: 0.045, type: 'sine' });
+  }
+  playElements(step.events?.filter(e => !own.has(e)), 0.05);
+}

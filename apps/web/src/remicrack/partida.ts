@@ -75,7 +75,7 @@ export interface Blast {
   color: TileColor;
   delay: number;
   /** La llufa (al gener) s'enganxa a les fitxes del seu color de la fila i la columna; la bombeta esclata en llum. */
-  kind?: 'llufa';
+  kind?: 'llufa' | 'confeti';
   /** Les fitxes on va a parar cada llufa que vola (les del seu color de la seva fila i la seva columna). */
   hooks?: Pos[];
 }
@@ -129,6 +129,8 @@ export interface State {
   refused: Set<string>;
   /** El motiu del pas: les caselles del trio o l'escala, que parpellegen abans d'esclatar. */
   motiu: Set<string>;
+  /** Cops sobre peces que es queden al tauler. */
+  impacts: Map<string, number>;
   /** Les caselles que esclaten, amb el retard de cadascuna (ms): el raig recorre la línia. */
   clearing: Map<string, number>;
   /** Les línies que s'esborren ara. */
@@ -296,6 +298,7 @@ export function newGame(progress: Progress, level = progress.level, festaToo = t
     moving: new Map(),
     refused: new Set(),
     motiu: new Set(),
+    impacts: new Map(),
     clearing: new Map(),
     lines: [],
     blasts: [],
@@ -412,10 +415,10 @@ export function clearTimeline(step: ClearStep, mask: Mask) {
   const blasts: Blast[] = [];
   for (const bulb of step.bulbs ?? []) {
     const at = (clearing.get(key(bulb.pos)) ?? last) + BULB_PAUSE_MS;
-    if (bulb.kind === 'llufa') {
-      // La llufa: en surten volant llufes petites cap a cada fitxa que penja, que se'n va quan li arriba.
+    if (bulb.kind) {
+      // La llufa vola per la fila i la columna, i el confeti per les diagonals.
       const hooks = bulb.hooks ?? [];
-      blasts.push({ id: key(bulb.pos), pos: bulb.pos, color: bulb.color, delay: at, kind: 'llufa', hooks });
+      blasts.push({ id: key(bulb.pos), pos: bulb.pos, color: bulb.color, delay: at, kind: bulb.kind, hooks });
       for (const h of hooks) {
         const k = key(h);
         const land = at + LLUFA_FLY_MS * (0.45 + 0.1 * (Math.abs(h.row - bulb.pos.row) + Math.abs(h.col - bulb.pos.col)));
@@ -437,7 +440,12 @@ export function clearTimeline(step: ClearStep, mask: Mask) {
   const cleared = clearing.size ? Math.max(0, ...clearing.values()) + (step.star ? STAR_EXPLODE_MS : EXPLODE_MS) : 0;
   const flight = (b: Blast, h: Pos) => LLUFA_FLY_MS * (0.45 + 0.1 * (Math.abs(h.row - b.pos.row) + Math.abs(h.col - b.pos.col)));
   const total = Math.max(cleared, ...blasts.map((b) => b.delay + Math.max(BULB_MS, ...(b.hooks ?? []).map((h) => flight(b, h) + 250))));
-  return { clearing, rays, total, starAt, blasts };
+  const impacts = new Map<string, number>();
+  for (const p of step.impacts ?? []) {
+    if (!clearing.has(key(p))) impacts.set(key(p), delays.get(key(p)) ?? 0);
+  }
+  const impactEnd = impacts.size ? Math.max(...impacts.values()) + 500 : 0;
+  return { clearing, impacts, rays, total: Math.max(total, impactEnd), starAt, blasts };
 }
 
 /** Com entren les peces noves en aquesta partida. */
