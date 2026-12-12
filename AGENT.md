@@ -5460,3 +5460,8 @@ Problemes trobats
 - [x] Opció 1, proposta B (triada per l'usuari): un corriol surt del camí cap a un portal amb el paisatge del capítol de la quinzena (`quinzena.ts`, `RemiCrackMapa.tsx`). Es juga com 15 taulers a l'atzar a la mida del jugador, amb el fons i l'escena del capítol, sense comptar per al camí; el progrés es desa (`remigi:remicrack:quinzena-fets`) i la partida a mitges es reprèn. El portal busca un lloc lliure de nivells i d'elements nous.
 - [x] **Desactivat** fins que s'activi: `QUINZENA_ACTIVA = false` a `quinzena.ts`. Per provar-lo en un navegador: `localStorage['remigi:remicrack:quinzena'] = 'on'`. Prova `quinzena.test.ts`; `npm test` (802) i e2e de RemiCrack (70) en verd. Captura: `docs/mapes/2026-12-12-portal-quinzena.png`.
 - [ ] Abans d'activar-lo: revisar el lloc del portal al mòbil els dies amb molts elements nous (al gener pot quedar a dalt, sota la fila d'ajudes) i decidir si dona premis.
+
+## 2026-12-12 · Lectura de les fitxes de RemiCrack ✅
+- [x] Xifres un 8% més grans al tauler, més contrast, símbols més visibles i reflexos reduïts.
+- [x] Durant la pressió, destaquen els números iguals i els consecutius del mateix color. Sense descobrir fitxes tapades ni indicar moviments. Cap canvi al motor.
+- [x] Typecheck i compilació correctes, 972 proves superades i 7 omeses, 6 comprovacions de navegador en mòbil i escriptori.

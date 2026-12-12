@@ -6652,3 +6652,35 @@ h4.rcn-desada { margin: 0; }
 :root[data-rc-lleuger] .rc-quinzena-portal {
   animation: none;
 }
+
+/* Lectura del tauler. El faristol, les mostres i el mapa conserven la mida. */
+.remicrack-cel > .rc-fitxa:not(.rc-tapada, .rc-comodi) .rc-num {
+  font-size: 1.08em;
+}
+.remicrack-cel:not(.motiu) > .rc-fitxa:not(.rc-tapada, .rc-comodi, .rc-esp-numero) .rc-num {
+  -webkit-text-stroke: .055em var(--rc-vora, #10152b99);
+  paint-order: stroke fill;
+  text-shadow: 0 .065em .035em var(--rc-vora, #10152ba8);
+}
+.remicrack-cel .rc-red { --rc-vora: #81112e; }
+.remicrack-cel .rc-blue { --rc-vora: #122f77; }
+.remicrack-cel .rc-orange { --rc-vora: #583300; }
+.remicrack-cel .rc-black { --rc-vora: #231d1b; }
+.remicrack-cel .rc-fitxa:not(.rc-especial)::after {
+  background: radial-gradient(ellipse at 32% 0%, #fff8, transparent 56%);
+}
+.remicrack-cel .rc-fitxa .tile-forma {
+  width: 23%;
+  height: 23%;
+  top: 5%;
+  right: 5%;
+  opacity: 1;
+}
+.remicrack-cel .rc-fitxa:is([data-n='1'], [data-n='2']) .tile-forma {
+  fill: var(--rc-vora);
+  filter: drop-shadow(0 1px 0 #ffffff80);
+}
+
+/* El ressaltat dura només mentre el dit és sobre la fitxa. */
+.remicrack-cel.rc-afi > .rc-fitxa { filter: brightness(1.09) saturate(1.08); }
+.remicrack-cel.rc-atenuada > .rc-fitxa { filter: brightness(.92); }

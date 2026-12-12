@@ -43,7 +43,7 @@ interface Options {
    */
   onAim?(from: GridPos, to: GridPos | null): void;
   /** El dit (o el ratolí) es posa sobre el tauler o se n'aixeca. */
-  onPress?(down: boolean): void;
+  onPress?(down: boolean, pos: GridPos): void;
   threshold?: number;
 }
 
@@ -67,7 +67,7 @@ export function useGridSwipe({ canStart, canSwipe, onSwipe, onTap, onAim, onPres
     pointer.current = null;
     if (!p) return;
     if (p.aim) latest.current.onAim?.(p.pos, null);
-    latest.current.onPress?.(false);
+    latest.current.onPress?.(false, p.pos);
   }, []);
 
   const cancel = useCallback(() => release(), [release]);
@@ -79,7 +79,7 @@ export function useGridSwipe({ canStart, canSwipe, onSwipe, onTap, onAim, onPres
         const pos = cellFromTarget(event.target);
         if (!pos || !latest.current.canStart(pos)) return;
         pointer.current = { pos, x: event.clientX, y: event.clientY, id: event.pointerId, swiped: false, aim: null };
-        latest.current.onPress?.(true);
+        latest.current.onPress?.(true, pos);
         try {
           (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
         } catch {

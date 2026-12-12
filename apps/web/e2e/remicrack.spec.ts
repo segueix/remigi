@@ -1309,3 +1309,23 @@ test('àlbum de postals: una per capítol acabat, amb el paisatge, i la del cap�
   await page.getByRole('complementary', { name: 'El teu camí' }).getByRole('button', { name: /Àlbum de postals/ }).click();
   await expect(page.getByRole('dialog', { name: 'Àlbum de postals' })).toBeVisible();
 });
+
+test('lectura contextual: només durant la pressió i sense indicar cap jugada', async ({ page }) => {
+  await page.goto('./');
+  await obre(page);
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  const tile = page.locator('.remicrack-cel > .rc-fitxa[data-n="2"]:has(.rc-num)').first();
+  const color = await tile.evaluate(el => [...el.classList].find(c => /^rc-(red|blue|orange|black)$/.test(c)));
+  const box = (await tile.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const lit = page.locator('.remicrack-cel.rc-afi');
+  await expect(lit.first()).toBeVisible();
+  await expect(page.locator('.rc-atenuada').first()).toBeVisible();
+  await expect(page.locator('.rc-atenuada > .rc-fitxa[data-n="2"], .rc-atenuada > .rc-fitxa.' + color + ':has(.rc-num)')).toHaveCount(0);
+  await expect(page.locator('.rc-afi > .rc-fitxa:not([data-n="2"]):not(.' + color + ')')).toHaveCount(0);
+  await expect(page.locator('.remicrack-cel.pista')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.locator('.rc-afi, .rc-atenuada')).toHaveCount(0);
+  await expect(page.locator('.remicrack-cel.triada')).toHaveCount(1);
+});
