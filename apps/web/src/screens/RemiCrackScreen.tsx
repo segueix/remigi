@@ -19,6 +19,7 @@ import {
   freeSwapTargets,
   hammer,
   isActive,
+  isBulb,
   linked,
   moveKind,
   playMove,
@@ -244,10 +245,15 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
    * o lliscar-la cap a la veïna. Amb una eina triada (martell, intercanvi), tot
    * és un toc. Les funcions es criden després de pintar, quan ja existeixen.
    */
+  const [pressed, setPressed] = useState<Pos | null>(null);
   const { handlers: swipeHandlers, cancel: cancelSwipe, pressing } = useGridSwipe({
     canStart: () => state.current.phase === 'playing',
     canSwipe: () => !state.current.tool,
-    onSwipe: (a, b) => play(a, b),
+    onPress: (down, pos) => setPressed(down ? pos : null),
+    onSwipe: (a, b) => {
+      setPressed(null);
+      play(a, b);
+    },
     onTap: (pos) => tapCell(pos),
   });
   /** Hi ha alguna cosa damunt del tauler (l'ajuda, una explicació): el temps de decisió no corre. */
@@ -1223,6 +1229,11 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const mask = s.layout.mask;
   /** La mida de la vista: 8×8 (9×9 només per a les partides d'abans). Les peces sempre fan la mateixa mida dins d'un tauler. */
   const size = maskSize(mask);
+  // Només valors visibles. No es consulta el motor de jugades ni es marca cap destí.
+  const source = pressed && !s.tool && s.rackPick === null && s.phase === 'playing'
+    ? s.grid[pressed.row]?.[pressed.col] : null;
+  const focus = source?.kind === 'tile' && !source.hidden && source.special !== 'comodi' && !isBulb(source)
+    ? source : null;
   const hintKeys = new Set(s.hint ? s.hint.map(key) : []);
   /** Amb l'intercanvi lliure i una fitxa triada: les fitxes amb què es pot canviar (marc blanc). */
   const swapKeys = new Set(s.tool === 'canvi' && s.selected ? freeSwapTargets(s.grid, s.selected, mask, s.cells).map(key) : []);
@@ -1494,8 +1505,12 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 const sel = s.selected?.row === r && s.selected.col === c;
                 const delay = s.clearing.get(k) ?? s.impacts.get(k);
                 const motion = s.moving.get(k);
+                const numbered = piece?.kind === 'tile' && !piece.hidden && piece.special !== 'comodi' && !isBulb(piece);
+                const related = focus && numbered && (piece.value === focus.value ||
+                  (piece.color === focus.color && Math.abs(piece.value - focus.value) === 1));
                 const cls = [
                   'remicrack-cel',
+                  focus && piece?.kind === 'tile' && piece !== focus && (related ? 'rc-afi' : 'rc-atenuada'),
                   sel && 'triada',
                   s.clearing.has(k) && 'esclata',
                   s.impacts.has(k) && 'impacte',
