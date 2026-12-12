@@ -5446,3 +5446,8 @@ ordinador) i de la finestra del tauler a l'atzar.
 Problemes trobats
 
 - [2026-12-12] El confeti es representava com una bombeta. Ara segueix les diagonals del motor i sona en arribar el torn de l'esclat.
+
+## 2026-12-12 · Lectura de les fitxes de RemiCrack ✅
+- [x] Xifres un 8% més grans al tauler, més contrast, símbols més visibles i reflexos reduïts.
+- [x] Durant la pressió, destaquen els números iguals i els consecutius del mateix color. Sense descobrir fitxes tapades ni indicar moviments. Cap canvi al motor.
+- [x] Typecheck i compilació correctes, 972 proves superades i 7 omeses, 6 comprovacions de navegador en mòbil i escriptori.
