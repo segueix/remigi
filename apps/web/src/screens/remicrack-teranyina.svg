@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100" width="200" height="200">
+  <defs>
+    <linearGradient id="silk" x2="0.65" y2="1">
+      <stop stop-color="#daf5ff"/>
+      <stop offset=".32" stop-color="#fff"/>
+      <stop offset=".6" stop-color="#d0e6f4" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <radialGradient id="dew" cx=".28" cy=".2" r=".8">
+      <stop stop-color="#fff"/>
+      <stop offset=".34" stop-color="#d6f9ff"/>
+      <stop offset=".75" stop-color="#56889f"/>
+      <stop offset="1" stop-color="#f5ffff"/>
+    </radialGradient>
+    <radialGradient id="clear">
+      <stop offset=".26" stop-color="#fff" stop-opacity=".24"/>
+      <stop offset=".64" stop-color="#fff"/>
+    </radialGradient>
+    <mask id="centre"><rect width="100" height="100" fill="url(#clear)"/></mask>
+    <!-- El nus queda desplaçat perquè el número quedi entre dos radis. -->
+    <path id="web" fill="none" d="M2 3L24 31 22 1M1 30L24 31 1 61M1 13L24 31 58 1M99 6L24 31 99 35M98 82L24 31 30 99M6 97L24 31
+      M14 18Q20 23 23 16Q27 23 35 21Q34 26 40 26Q36 29 39 32Q35 36 37 40Q29 36 25 46Q21 39 20 45Q20 39 15 43Q19 35 11 30Q17 28 12 22Z
+      M6 8Q16 16 22 5Q30 16 47 11Q46 19 57 20Q49 26 53 33Q45 41 50 49Q30 45 27 61Q21 52 16 60Q16 48 7 53Q14 39 2 30
+      M69 1Q63 12 77 13Q64 23 75 34Q61 47 68 61Q35 55 29 81Q20 67 11 79Q13 59 2 60
+      M90 1Q85 8 96 7Q76 22 96 35Q75 57 88 75Q42 63 30 97Q17 80 7 95"/>
+  </defs>
+  <g mask="url(#centre)">
+  <use xlink:href="#web" y="1.7" stroke="#122038" stroke-opacity=".6" stroke-width="3.3"/>
+  <use xlink:href="#web" stroke="url(#silk)" stroke-width="2.1"/>
+  <g fill="url(#dew)" stroke="#effcff" stroke-width=".8">
+    <circle cx="23" cy="31" r="3.6"/><circle cx="53" cy="33" r="2.6"/>
+    <circle cx="67" cy="15" r="3.5"/><circle cx="67" cy="61" r="3"/>
+    <circle cx="28" cy="79" r="3.8"/><circle cx="15" cy="54" r="2.4"/>
+    <circle cx="85" cy="35" r="2.4"/>
+  </g>
+  </g>
+</svg>

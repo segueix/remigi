@@ -5423,3 +5423,4 @@ ordinador) i de la finestra del tauler a l'atzar.
 - [x] Full WebP de 4 × 4 materials compartit pel tauler i les mostres. Gel transparent, baules d’acer i marques de desgast segons els cops pendents.
 - [x] TypeScript dels mòduls revisats, empaquetatge CSS, 163 proves de RemiCrack superades i 7 omeses. 176 proves del nucli superades.
 - [ ] Pendent de revisió visual en partida al mòbil. L’entorn de proves parcial no disposa d’un navegador operatiu.
+- [x] Capes de les caselles i les fitxes. Baules amb anella central i teranyina amb rosada i transparència al centre, revisades sobre una xifra de mostra. Relleu de la neu, el fang, la vora daurada, el mirall, la cinta, la font i el portal.

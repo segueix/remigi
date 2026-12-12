@@ -3,7 +3,7 @@
  * i la presentació de cada element (`ElementCard`): què és, com funciona i un
  * consell. Es fa servir al tauler, a l'entrada del nivell i a l'ajuda.
  */
-import { memo, useId } from 'react';
+import { memo } from 'react';
 import { ColorShape } from '../components/TileView';
 import type { Cell, Piece, TilePiece } from '../remicrack/remicrack';
 import { ELEMENTS, GROUP_NAMES, type ElementId } from '../remicrack/elements';
@@ -653,30 +653,6 @@ function ObstacleView({ piece }: { piece: Exclude<Piece, { kind: 'tile' } | { ki
   );
 }
 
-/** La cadena: baules metàl·liques en diagonal per sobre de la fitxa. */
-function Chain() {
-  const steel = useId();
-  return (
-    <svg className="rc-cadena-svg" viewBox="0 0 24 24" aria-hidden="true">
-      <defs>
-        <linearGradient id={steel} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop stopColor="#f8fafc" />
-          <stop offset="0.35" stopColor="#94a3b8" />
-          <stop offset="0.65" stopColor="#475569" />
-          <stop offset="1" stopColor="#e2e8f0" />
-        </linearGradient>
-      </defs>
-      {[-45, 45].map((angle) => (
-        <g key={angle} transform={`rotate(${angle} 12 12)`} stroke={`url(#${steel})`}>
-          {[-2, -1, 0, 1, 2].map((i) => (
-            <rect key={i} x={9 + i * 6.2} y="10.3" width="6" height="3.4" rx="1.7" />
-          ))}
-        </g>
-      ))}
-    </svg>
-  );
-}
-
 /** Una fitxa del Remigi amb el fons del seu color, el número gran en blanc i el símbol a la cantonada; i els daus i els elements. */
 export const PieceView = memo(function PieceView({ piece }: { piece: Piece }) {
   if (piece.kind === 'die') return <DieFace face={piece.face} className={piece.trucat ? 'rc-trucat' : undefined} />;
@@ -710,7 +686,7 @@ export const PieceView = memo(function PieceView({ piece }: { piece: Piece }) {
       {!wild && <ColorShape color={piece.color} />}
       {piece.special === 'festa' ? <FestaMark id={piece.festa} /> : piece.special && <SpecialMark special={piece.special} />}
       {piece.special === 'compte' && <span className="rc-compte">{piece.count}</span>}
-      {piece.guard === 'cadena' && <Chain />}
+      {piece.guard === 'cadena' && <span className="rc-cadena-acer" aria-hidden="true" />}
     </span>
   );
 }, ({ piece: a }, { piece: b }) => {

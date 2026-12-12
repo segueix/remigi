@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100" width="200" height="200" fill="none">
+  <defs>
+    <linearGradient id="steel" x2="0.22" y2="1">
+      <stop stop-color="#f6fcff"/>
+      <stop offset=".18" stop-color="#97abba"/>
+      <stop offset=".4" stop-color="#435268"/>
+      <stop offset=".53" stop-color="#fafcff"/>
+      <stop offset=".72" stop-color="#a7bac9"/>
+      <stop offset=".91" stop-color="#415269"/>
+      <stop offset="1" stop-color="#b6cadd"/>
+    </linearGradient>
+    <linearGradient id="pin" x2="0" y2="1">
+      <stop stop-color="#435365"/>
+      <stop offset=".3" stop-color="#fff"/>
+      <stop offset=".6" stop-color="#9caebb"/>
+      <stop offset="1" stop-color="#28344a"/>
+    </linearGradient>
+    <g id="link">
+      <rect x="2" y="-6" width="19" height="12" rx="6" stroke="#111c30" stroke-width="7"/>
+      <rect x="2" y="-6" width="19" height="12" rx="6" stroke="url(#steel)" stroke-width="4.8"/>
+      <path d="M3-3Q5-7 12-6H16" stroke="#fff" stroke-width="1.5"/>
+    </g>
+    <g id="arm">
+      <use xlink:href="#link"/>
+      <use xlink:href="#link" x="24"/>
+      <rect x="14" y="-3.5" width="19" height="7" rx="3.5" fill="url(#pin)" stroke="#192637" stroke-width="1.5"/>
+    </g>
+    <g id="pair">
+      <use xlink:href="#arm" transform="translate(2 2) rotate(45)"/>
+      <use xlink:href="#arm" transform="translate(98 2) rotate(135)"/>
+    </g>
+  </defs>
+  <ellipse cx="50" cy="50" rx="22" ry="29" stroke="#111c30" stroke-width="8"/>
+  <ellipse cx="50" cy="50" rx="22" ry="29" stroke="url(#steel)" stroke-width="5.5"/>
+  <path d="M36 28Q46 16 59 23M30 59Q34 75 47 78" stroke="white" stroke-width="1.6"/>
+  <use xlink:href="#pair"/>
+  <use xlink:href="#pair" transform="translate(0 100) scale(1 -1)"/>
+</svg>

@@ -1880,16 +1880,14 @@
 }
 
 /* La cadena: baules d'acer creuades en aspa per sobre de la fitxa. */
-.rc-cadena-svg {
+.rc-cadena-acer {
   position: absolute;
   inset: -4%;
   z-index: 2;
   width: 108%;
   height: 108%;
-  fill: none;
-  stroke: #e5e7eb;
-  stroke-width: 1.5;
-  filter: drop-shadow(0 1px 0 #374151) drop-shadow(0 0 1px #111827);
+  background: url('./remicrack-cadena.svg') center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px #0f172abf);
   pointer-events: none;
 }
 
@@ -1959,6 +1957,18 @@
   --rc-base: #edf6ff;
   border-radius: 21% 16% 19% 14%;
   box-shadow: inset 1px 2px 3px #fff, inset -1px -4px 4px #3561a780, 0 2px 3px #11284c70;
+}
+
+/* La neu sobresurt per baix amb una vora irregular de pols compactada. */
+.rc-neu::after {
+  content: '';
+  position: absolute;
+  inset: 62% 2% 0;
+  background:
+    radial-gradient(ellipse at 18% 68%, #fff 3%, #e0eeff 17%, transparent 20%),
+    radial-gradient(ellipse at 68% 58%, #fff 4%, #d7eaff 26%, transparent 30%),
+    radial-gradient(ellipse at 47% 65%, #f6faff 7%, #adcaf2 31%, transparent 34%);
+  pointer-events: none;
 }
 
 .rc-glac {
@@ -2052,7 +2062,17 @@
 }
 
 .rc-casella-daurada {
-  box-shadow: inset 0 0 0 3px #fcd34d, inset 0 0 12px rgb(252 211 77 / 0.8), 0 0 10px rgb(252 211 77 / 0.55);
+  box-shadow: inset 0 0 9px #fcd34dcc, 0 0 8px #fcd34d88;
+}
+
+/* La vora queda oberta fins i tot si el navegador no admet màscares. */
+.rc-casella-daurada::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 3px ridge #ffcf44;
+  box-shadow: inset 0 1px 1px #fff3a0, 0 1px 1px #8c4a0d;
 }
 
 /* Una estrella daurada a la cantonada: la casella val el doble. */
@@ -2068,18 +2088,24 @@
 }
 
 .rc-casella-bruta {
+  --rc-fang: #e4ba80 0%, #915128 32%, #512717 70%, #33160d 86%, transparent 100%;
   background:
-    radial-gradient(circle at 18% 22%, rgb(120 53 15 / 0.7) 0 9%, transparent 10%),
-    radial-gradient(circle at 80% 78%, rgb(120 53 15 / 0.65) 0 11%, transparent 12%),
-    radial-gradient(circle at 78% 20%, rgb(146 64 14 / 0.55) 0 6%, transparent 7%),
-    radial-gradient(circle at 22% 82%, rgb(146 64 14 / 0.5) 0 7%, transparent 8%);
+    radial-gradient(ellipse 4% 5% at 29% 26%, var(--rc-fang)),
+    radial-gradient(ellipse 7% 9% at 10% 27%, var(--rc-fang)),
+    radial-gradient(ellipse 13% 11% at 16% 17%, var(--rc-fang)),
+    radial-gradient(ellipse 6% 6% at 68% 85%, var(--rc-fang)),
+    radial-gradient(ellipse 14% 12% at 82% 78%, var(--rc-fang)),
+    radial-gradient(ellipse 8% 6% at 78% 20%, var(--rc-fang)),
+    radial-gradient(ellipse 10% 8% at 19% 82%, var(--rc-fang));
+  box-shadow: inset 0 -3px 6px #54270999;
 }
 
 .rc-casella-mirall {
   background:
-    linear-gradient(135deg, transparent 42%, rgb(255 255 255 / 0.95) 46%, rgb(186 230 253 / 0.9) 50%, rgb(255 255 255 / 0.95) 54%, transparent 58%),
-    linear-gradient(135deg, rgb(255 255 255 / 0.22), transparent 40%, rgb(148 163 184 / 0.25));
-  box-shadow: inset 0 0 0 3px #cbd5e1, inset 0 0 0 4px #64748b, 0 0 6px rgb(226 232 240 / 0.6);
+    linear-gradient(135deg, transparent 20%, #fff9 21% 24%, transparent 25% 45%, #e0f2faaa 46%, #fff6 49%, #7897aa77 51%, transparent 53% 74%, #fff9 75%, transparent 80%),
+    linear-gradient(155deg, #cdf4ff66, transparent 40%, #41526c55);
+  box-shadow: inset 0 0 0 1px #586679, inset 2px 3px 1px #f8fdff,
+    inset -2px -3px 1px #879cad, inset 0 0 0 4px #cbd5e1, 0 1px 3px #14223c99;
 }
 
 .rc-casella-portal {
@@ -2093,15 +2119,18 @@
   position: absolute;
   inset: 8%;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, rgb(192 132 252 / 0.55), transparent 25%, rgb(192 132 252 / 0.55) 50%, transparent 75%, rgb(192 132 252 / 0.55));
+  background: repeating-conic-gradient(#4c1d9580, #ba8aff 32deg, #faedff 47deg, #9c58f28c 72deg, transparent 120deg);
+  box-shadow: inset 0 0 3px #f7eaff;
   mask: radial-gradient(circle, transparent 52%, #000 54%);
   animation: rc-gira 3s linear infinite;
 }
 
 .rc-casella-cinta {
-  background: repeating-linear-gradient(90deg, transparent 0 22%, rgb(255 255 255 / 0.85) 22% 26%, transparent 26% 33%);
-  background-size: 100% 14%;
-  background-position: 0 100%;
+  background:
+    repeating-linear-gradient(90deg, #0d1729 0 2%, #64748b 3%, #cbd5e1 6%, #526479 10%, #27374c 12%),
+    linear-gradient(#e2e8f0, #334155 22% 78%, #a8bcd0);
+  background-size: 100% 12%, 100% 16%;
+  background-position: 0 98%, 0 100%;
   background-repeat: no-repeat;
 }
 
@@ -2132,19 +2161,16 @@
   height: 32%;
   border: 2px solid #fff;
   border-radius: 0.3rem;
-  background: #7c3aed;
+  background: radial-gradient(circle at 30% 16%, #ceb6ff, #7133ca 40%, #381175 85%);
+  box-shadow: inset 0 1px 1px #fff9, 0 2px 2px #190c36aa;
+  text-shadow: 0 1px 2px #200443;
   color: #fff;
-  font-size: calc(var(--rc-cel) * 0.18);
+  font-size: calc(var(--rc-cel) * 0.22);
   font-weight: 900;
 }
 
 .rc-casella-teranyina {
-  background:
-    radial-gradient(circle at 50% 50%, transparent 0 18%, rgb(255 255 255 / 0.75) 19% 21%, transparent 22% 36%, rgb(255 255 255 / 0.7) 37% 39%, transparent 40%),
-    linear-gradient(0deg, transparent 49%, rgb(255 255 255 / 0.75) 49% 51%, transparent 51%),
-    linear-gradient(90deg, transparent 49%, rgb(255 255 255 / 0.75) 49% 51%, transparent 51%),
-    linear-gradient(45deg, transparent 49%, rgb(255 255 255 / 0.6) 49% 51%, transparent 51%),
-    linear-gradient(-45deg, transparent 49%, rgb(255 255 255 / 0.6) 49% 51%, transparent 51%);
+  background: url('./remicrack-teranyina.svg') center / contain no-repeat;
 }
 
 /* La llista d'elements del nivell (a l'entrada i a l'ajuda). */
@@ -4800,7 +4826,7 @@ h4.rcn-desada { margin: 0; }
 
 :root[data-rc-lleuger] :is(
     .rc-bombeta-svg,
-    .rc-cadena-svg,
+    .rc-cadena-acer,
     .rc-mapa-arc,
     .rc-mapa-cofre .rc-cofre-art,
     .rc-mapa-cofre.rc-cofre-ple .rc-cofre-art,
