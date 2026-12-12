@@ -103,8 +103,9 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
 
   const cells = page.locator('.remicrack-cel');
   await expect(cells).toHaveCount(64);
-  // Les fitxes porten el símbol del color a la cantonada.
-  await expect(page.locator('.rc-fitxa .tile-forma').first()).toBeVisible();
+  // Les fitxes del tauler mostren el número i el color, sense el símbol geomètric.
+  await expect(cells.locator('.rc-fitxa .rc-num').first()).toBeVisible();
+  await expect(cells.locator('.rc-fitxa .tile-forma')).toHaveCount(0);
 
   // Les pistes demanades són limitades (la pista automàtica no surt fins als 10 s i és una altra marca).
   await page.waitForTimeout(5500);
@@ -562,7 +563,7 @@ test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el 
   expect(caixa.y).toBeLessThan(80);
   await expect(page.getByRole('button', { name: 'Nivell 1, superat, 3 estrelles' })).toBeAttached();
   await expect(page.getByRole('button', { name: 'Nivell 5, el que toca' })).toBeVisible();
-  // El 10 es fa amb una fitxa de 10 (amb el seu símbol), com les del tauler.
+  // El 10 es fa amb una fitxa de 10 (amb el seu símbol decoratiu del mapa).
   await expect(page.getByRole('button', { name: 'Nivell 10, tancat' }).locator('.rc-fitxa')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Nivell 10, tancat' }).locator('.tile-forma')).toHaveCount(1);
   await page.getByRole('button', { name: 'Nivell 6, tancat' }).click({ force: true });
