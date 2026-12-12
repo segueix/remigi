@@ -5431,3 +5431,8 @@ ordinador) i de la finestra del tauler a l'atzar.
 - [x] Relleu suau de les caselles jugables, les fitxes i els daus. Es mantenen colors, ratlles, xifres i espais buits.
 - [x] Revisat el full SVG renderitzat, els retalls a cinc mides, el paquet CSS i els tipus dels mòduls afectats. 163 proves superades i 7 omeses.
 - [ ] Pendent de comprovació visual dins d’una partida en mòbil.
+
+## 2026-12-12 · RemiCrack · Orientació de les ratlles
+
+- [x] Opció central de la comparativa. Dues diagonals ascendents al 4, tres horitzontals al 5 i quatre diagonals descendents al 6. Es conserva el gruix i només gira el grup de ratlles.
+- [x] Sis proves de RemiCrackRatlles superades, incloses les tres orientacions.
