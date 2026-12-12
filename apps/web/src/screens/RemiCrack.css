@@ -498,6 +498,9 @@
   place-items: center;
   cursor: pointer;
   border-radius: 0.5rem;
+  /* Encaix poc profund. Els buits permanents no hi projecten cap ombra. */
+  background: linear-gradient(155deg, #06132f2b, #06132f0a 70%);
+  box-shadow: inset 1px 2px 3px #030e2859, inset -1px -1px 1px #ffffff30;
 }
 
 /* Un buit permanent: no admet peces ni tocs. */
@@ -745,7 +748,11 @@
   font-weight: 900;
   font-size: calc(var(--rc-cel) * 0.6);
   line-height: 1;
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.28), inset 0 2px 0 rgb(255 255 255 / 0.4), 0 2px 3px rgb(0 0 0 / 0.4);
+  /* El bisell deixa lliure el centre i conserva els tons originals. */
+  box-shadow:
+    inset 1px 2px 1px #ffffff82, inset 0 5px 5px #ffffff21,
+    inset -1px -3px 1px #10142b52, inset -2px -6px 5px #10142b1f,
+    0 1px 0 #1118299c, 1px 2px 3px #07132666;
 }
 
 .rc-fitxa .rc-num {
@@ -785,7 +792,8 @@
   border: 2px solid #a78bfa;
   border-radius: 0.65rem;
   background: radial-gradient(circle at 30% 25%, #ffffff, #f3efff 60%, #ddd3fa);
-  box-shadow: inset 0 -3px 0 rgb(76 29 149 / 0.25), 0 0 0 1px rgb(255 255 255 / 0.6), 0 2px 4px rgb(0 0 0 / 0.4);
+  box-shadow: inset 1px 2px 1px #fff, inset -1px -3px 2px #4c1d954d,
+    0 0 0 1px #ffffff99, 1px 2px 3px #07132666;
 }
 
 .rc-dau i {
@@ -794,7 +802,7 @@
 
 .rc-dau i.on {
   background: radial-gradient(circle at 35% 35%, #a78bfa, #6d28d9 70%);
-  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.3);
+  box-shadow: inset 0 1px 2px #25104499, 0 1px 0 #fff;
 }
 
 /*
@@ -1926,10 +1934,10 @@
   height: 72%;
 }
 
-/* Un sol full de 4 × 4 textures. El 420% deixa un marge dins de cada
+/* Un sol full de 4 × 4 dibuixos vectorials. El 420% deixa un marge dins de cada
    quadrat perquè el filtratge no barregi els veïns a mides fraccionàries. */
 .rc-obstacle:not(.rc-ou, .rc-cor, .rc-tortell) {
-  background-image: url('./remicrack-materials.webp');
+  background-image: url('./remicrack-relleu.svg');
   background-size: 420% 420%;
   background-position: var(--rc-x) var(--rc-y);
   background-repeat: no-repeat;
@@ -1957,18 +1965,6 @@
   --rc-base: #edf6ff;
   border-radius: 21% 16% 19% 14%;
   box-shadow: inset 1px 2px 3px #fff, inset -1px -4px 4px #3561a780, 0 2px 3px #11284c70;
-}
-
-/* La neu sobresurt per baix amb una vora irregular de pols compactada. */
-.rc-neu::after {
-  content: '';
-  position: absolute;
-  inset: 62% 2% 0;
-  background:
-    radial-gradient(ellipse at 18% 68%, #fff 3%, #e0eeff 17%, transparent 20%),
-    radial-gradient(ellipse at 68% 58%, #fff 4%, #d7eaff 26%, transparent 30%),
-    radial-gradient(ellipse at 47% 65%, #f6faff 7%, #adcaf2 31%, transparent 34%);
-  pointer-events: none;
 }
 
 .rc-glac {
