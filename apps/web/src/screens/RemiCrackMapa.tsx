@@ -5,6 +5,7 @@ import { BackIcon, GiftIcon, MusicIcon, SpeakerIcon } from '../components/icons'
 import { DausIcon, HELP_INFO, RemiCrackAjudaInfo, RemiCrackHelpIcon, SupercrackIcon } from './RemiCrackAjudes';
 import { ELEMENTS, debutsAt, seasonInfo, seasonOf, type ElementId } from '../remicrack/elements';
 import { festaOf } from '../remicrack/festes';
+import { mesDeLaData } from '../remicrack/rebost';
 import { ElementSample } from './RemiCrackPeces';
 import { RemiCrackInstal } from './RemiCrackInstal';
 import { RemiCrackSol } from './RemiCrackSol';
@@ -358,6 +359,8 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
   }, [celebrate, reach]);
 
   const christmas = isChristmas(clock);
+  // Tots els capítols porten les peces del rebost fins al mes d'avui.
+  const month = mesDeLaData(clock);
   // La llum segueix el sol de cada dia de l'any: l'alba quan surt, la nit (i els llums) quan es pon.
   const light = lightAt(lightHours(clock));
 
@@ -396,15 +399,15 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
     const list = [];
     const keep = new Map<string, ReturnType<typeof chapterMap>>();
     for (let c = drawLast; c >= first; c--) {
-      const k = `${c}|${christmas}|${lite}`;
-      const m = drawn.current.get(k) ?? chapterMap(c, christmas);
+      const k = `${c}|${christmas}|${lite}|${month}`;
+      const m = drawn.current.get(k) ?? chapterMap(c, christmas, month);
       keep.set(k, m);
       list.push(m);
     }
     drawn.current = keep;
     return list;
     // `lite`: en passar a lleuger, els capítols es tornen a dibuixar amb menys decoració.
-  }, [first, drawLast, christmas, lite]);
+  }, [first, drawLast, christmas, lite, month]);
 
   /* En moure el mapa, quin capítol queda al mig de la pantalla (un cop per fotograma). */
   const viewFrame = useRef(0);
@@ -776,7 +779,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
 
       <footer className="rc-mapa-peu">
         <p className="rc-mapa-on">
-          Capítol {here} · {chapterMap(here, christmas).land.name}
+          Capítol {here} · {chapterMap(here, christmas, month).land.name}
           {seasonOf(clock) ? ` · ${seasonInfo(seasonOf(clock)!).tagline}` : ''}
           {festaOf(clock) ? ` · Avui, ${festaOf(clock)!.name}` : ''}
         </p>

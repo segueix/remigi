@@ -146,9 +146,12 @@ que el nombre de peces:
   `cami.ts`): cap no es repeteix fins que han sortit totes. La decoració de
   la història pesa menys si té poques peces (`KIT_SHARE_PER_PIECE`): un kit
   nou n'ha de tenir 6 o més.
-- **Per data**: un capítol només fa servir les peces del seu mes de la
-  història i dels anteriors (`mesDelCapitol`): les peces noves no canvien els
-  mapes dels mesos ja jugats.
+- **Per data, al dia**: al mapa del joc, tots els capítols (també els
+  primers) fan servir les peces fins al mes d'avui (`mesDeLaData`) i cap
+  d'un mes que encara no ha començat. Les estrenades aquell mes surten més
+  sovint (`NEW_SHARE`), perquè qui comença a jugar també vegi les novetats de
+  cada actualització. Les postals de l'àlbum conserven el mapa del mes del
+  capítol (`mesDelCapitol`).
 - **Es comprova** amb `mapa-varietat.test.ts`: les peces noves de cada mes,
   el mínim i el «mai menys» de cada mes, les tres variants, el contorn de
   joguina i la mida; que surten als mapes del seu mes; que cap peça no passa
