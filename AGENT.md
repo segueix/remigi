@@ -5496,3 +5496,7 @@ Problemes trobats
 - [x] Prova `remicrack/nuvolRegles.test.ts`: la regla accepta totes les claus que puja `toCloud` (falla amb la regla d'abans).
 - [x] Typecheck correcte, 807 + 176 proves superades i 7 omeses.
 - [ ] Publicar `firestore.rules` a la consola de Firebase (no es desplega automàticament).
+
+Problemes trobats
+
+- [2026-12-13] La publicació del #210 (`2163675`) va fallar a GitHub Pages: el desplegament va quedar 5 min a `deployment_queued` i es va rebutjar («Deployment failed, try again later»). Tornar-lo a llançar (repetint el job o amb `workflow_dispatch`) fallava a l'instant, perquè Pages identifica el desplegament pel commit i ja el tenia marcat com a fallat. Solució: un commit nou a `main` (aquesta nota), que fa una publicació amb un identificador nou.
