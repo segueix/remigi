@@ -52,3 +52,28 @@ test('vídeo a demanda, capítols, benvinguda i guia opcional', async ({ page })
   await expect(button('Continua')).toBeVisible();
   await expect(link).toHaveCount(0);
 });
+
+test('els tocs no seleccionen el text ni desplacen els botons del RemiCrack', async ({ page }) => {
+  await page.goto('./remicrack/');
+  const play = page.getByRole('button', { name: 'Juga el nivell 1', exact: true });
+  await expect(play).toBeVisible();
+  await expect(play).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('.rc-mapa-on')).toHaveCSS('user-select', 'none');
+  await play.click();
+  const link = page.getByRole('button', { name: 'Aprèn a jugar en 1 minut' });
+  await expect(link.locator('span').first()).toHaveCSS('user-select', 'none');
+  await expect(link).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)');
+  await link.hover();
+  const before = await link.boundingBox();
+  await page.mouse.down();
+  expect(await link.boundingBox()).toEqual(before);
+  await page.mouse.up();
+  const close = page.getByRole('button', { name: 'Tanca ×' });
+  await expect(close).toBeVisible();
+  await expect(close).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)');
+  await page.keyboard.press('Escape');
+  await expect(close).toHaveCount(0);
+  await link.focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.rcn-dialog button:focus-visible')).toHaveCSS('outline-style', 'solid');
+});
