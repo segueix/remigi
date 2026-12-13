@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node ../../tools/retalla-video-remicrack.mjs",
     "dev": "vite",
+    "prebuild": "node ../../tools/retalla-video-remicrack.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
