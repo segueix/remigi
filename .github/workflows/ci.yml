@@ -29,6 +29,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Instal·la FFmpeg i les fonts del vídeo
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
       - name: Instal·la dependències
         run: npm ci
       - name: Comprovació de tipus
@@ -53,6 +55,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Instal·la FFmpeg i les fonts del vídeo
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
       - name: Instal·la dependències
         run: npm ci
       # El Chromium del Playwright es guarda a la memòria cau (per versió). Abans

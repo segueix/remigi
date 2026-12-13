@@ -107,6 +107,10 @@ jobs:
             echo "build=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Instal·la FFmpeg i les fonts del vídeo
+        if: steps.vigent.outputs.build == 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+
       - name: Compila una sola vegada amb els valors finals
         if: steps.vigent.outputs.build == 'true'
         run: npm run build -w @remigi/web
