@@ -522,7 +522,7 @@
 
 /* Cada peça esclata quan hi passa el raig: primer s'il·lumina, després s'infla i desapareix. */
 .remicrack-cel.esclata > * {
-  animation: remicrack-esclata 0.68s ease-out var(--retard, 0ms) forwards;
+  animation: remicrack-esclata calc(0.68s * var(--rc-ona, 1)) ease-out var(--retard, 0ms) forwards;
 }
 
 /* I en esclatar, un anell d'espurnes que s'obre al voltant de la casella. */
@@ -540,12 +540,12 @@
   box-shadow: 0 0 calc(var(--rc-cel) * 0.2) rgb(253 224 71 / 0.8);
   pointer-events: none;
   opacity: 0;
-  animation: remicrack-espurnes 0.42s ease-out calc(var(--retard, 0ms) + 0.12s) forwards;
+  animation: remicrack-espurnes calc(0.42s * var(--rc-ona, 1)) ease-out calc(var(--retard, 0ms) + 0.12s) forwards;
 }
 
 /* Les peces noves cauen des de dalt. */
 .remicrack-cel.nova > * {
-  animation: remicrack-cau 0.52s linear both;
+  animation: remicrack-cau calc(0.52s * var(--rc-temps, 1)) linear both;
 }
 
 /* L'intercanvi: la peça llisca fins a la casella veïna. */
@@ -630,11 +630,11 @@
 
 /* El motiu: les peces del trio o l'escala parpellegen en blanc amb el número negre, totes al mateix ritme. */
 .remicrack-cel.motiu > .rc-fitxa {
-  animation: remicrack-motiu 0.5s step-end infinite;
+  animation: remicrack-motiu calc(0.5s * var(--rc-temps, 1)) step-end infinite;
 }
 
 .remicrack-cel.motiu > .rc-fitxa .rc-num {
-  animation: remicrack-motiu-num 0.5s step-end infinite;
+  animation: remicrack-motiu-num calc(0.5s * var(--rc-temps, 1)) step-end infinite;
 }
 
 .remicrack-cel.motiu > .rc-fitxa .tile-forma {
@@ -642,7 +642,7 @@
 }
 
 .remicrack-cel.motiu > .rc-dau {
-  animation: remicrack-motiu-dau 0.5s step-end infinite;
+  animation: remicrack-motiu-dau calc(0.5s * var(--rc-temps, 1)) step-end infinite;
 }
 
 .remicrack-cel.motiu > .rc-orange .rc-num {
@@ -661,7 +661,7 @@
   border-radius: 0.5rem;
   pointer-events: none;
   opacity: 0;
-  animation-duration: 0.78s;
+  animation-duration: calc(0.78s * var(--rc-ona, 1));
   animation-timing-function: ease-out;
   animation-delay: var(--retard, 0ms);
   animation-fill-mode: forwards;
@@ -728,7 +728,7 @@
   opacity: 0;
   background: radial-gradient(circle, #fff 0 12%, var(--rc-esclat) 30%, color-mix(in srgb, var(--rc-esclat) 45%, transparent) 55%, transparent 72%);
   box-shadow: 0 0 calc(var(--rc-cel) * 0.6) calc(var(--rc-cel) * 0.25) var(--rc-esclat);
-  animation: rc-esclat-bombeta 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) var(--retard, 0ms) forwards;
+  animation: rc-esclat-bombeta calc(0.9s * var(--rc-ona, 1)) cubic-bezier(0.2, 0.7, 0.3, 1) var(--retard, 0ms) forwards;
 }
 
 /* L'anell de l'ona, que s'obre una mica més enllà. */
@@ -748,7 +748,7 @@
   border-radius: 50%;
   border: calc(var(--rc-cel) * 0.12) solid var(--rc-esclat);
   opacity: 0;
-  animation: rc-esclat-anell 0.9s ease-out var(--retard, 0ms) forwards;
+  animation: rc-esclat-anell calc(0.9s * var(--rc-ona, 1)) ease-out var(--retard, 0ms) forwards;
 }
 
 .rc-esclat-red {
@@ -1790,7 +1790,7 @@
 
 /* Amb l'estrella, cada peça esclata més a poc a poc, amb una llum daurada. */
 .remicrack-embolcall[data-estrella] .remicrack-cel.esclata > * {
-  animation-duration: 0.9s;
+  animation-duration: calc(0.9s * var(--rc-ona, 1));
   animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1);
   filter: drop-shadow(0 0 6px rgb(253 224 71 / 0.9));
 }
@@ -6559,7 +6559,7 @@ h4.rcn-desada { margin: 0; }
 @keyframes rc-dissol { from { opacity: 1; } to { opacity: 0; } }
 
 .remicrack-cel.impacte > * {
-  animation: rc-impacte .38s ease-out var(--retard) both;
+  animation: rc-impacte calc(.38s * var(--rc-ona, 1)) ease-out var(--retard) both;
 }
 @keyframes rc-impacte {
   28% { filter: brightness(1.65); transform: scale(.89); }
@@ -6851,4 +6851,17 @@ h4.rcn-desada { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .remicrack-cel.mou > *, .remicrack-cel .rc-cub-cos { animation-duration: 60ms; }
+}
+
+/* Durant la resolució, aturem els reflexos ambientals. En esclats grans
+   evitem un filtre i una ombra animats per cada casella. */
+.remicrack-tauler[aria-busy="true"] :is(.rc-fitxa, .rc-dau)::after {
+  animation-play-state: paused;
+}
+.remicrack-tauler[data-massiu] .remicrack-cel.esclata::before { content: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .remicrack-tauler[data-massiu] .remicrack-cel.esclata > :not(.rc-dau) {
+    animation-name: rc-esclata-lleu;
+    filter: none;
+  }
 }

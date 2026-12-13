@@ -5484,3 +5484,7 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-12] Una execució que recalibra però queda superada per una fusió posterior no desa els valors ni publica (p. ex. la del #202): per això la referència és la darrera calibració publicada, no la darrera execució correcta.
+
+## 2026-12-12 · Ritme i consum visual de RemiCrack ✅
+- [x] Efectes un 15% més llargs, intercanvi de 200 ms intacte i moviment reduït conservat. Menys filtres, reflexos i partícules en cascades grans.
+- [x] Tipus i compilació correctes, 980 proves superades i 7 omeses, 8 proves de navegador. Prova aïllada de 64 caselles simultànies i estrella a dues mides.

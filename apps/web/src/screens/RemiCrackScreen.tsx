@@ -184,6 +184,10 @@ interface Props {
  * nivell té la seva forma. Cal arribar a l'objectiu de punts amb els moviments
  * que hi ha. Regles: `docs/REMICRACK.md`.
  */
+// Només el ritme visual. La resposta al gest conserva la durada original.
+const FX_TIME = 1.15;
+const chainRate = (chain: number) => chain > 2 ? 0.8 : 1;
+
 export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [progress, setProgress] = useState<Progress>(readProgress);
   // Inicialització mandrosa: un render d'una peça o d'una animació no ha de
@@ -568,14 +572,14 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       persist();
 
       const slow = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const pace = slow ? 1 : 0.3;
+      const pace = slow ? FX_TIME : 0.3;
       let at = 0;
 
       if (swap) {
         if (swap.started === undefined) startSwap(swap);
         else render();
         const elapsed = swap.started === undefined ? 0 : performance.now() - swap.started;
-        at = Math.max(0, SWAP_MS * pace - elapsed);
+        at = Math.max(0, SWAP_MS * (slow ? 1 : 0.3) - elapsed);
         later(() => {
           c.moving = new Map();
           c.grid = swap.grid;
@@ -607,7 +611,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         // 3. Després, el raig de la línia i, quan s'ha netejat, el raig perpendicular de cada dau.
         const timeline = clearTimeline(step, mask);
         // Les cadenes llargues, una mica més àgils.
-        const speed = pace * (step.chain > 2 ? 0.8 : 1);
+        const speed = pace * chainRate(step.chain);
         later(() => {
           c.motiu = new Set();
           c.chain = step.chain;
@@ -1565,7 +1569,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           <div
             className="remicrack-tauler"
             role="grid"
-            style={{ '--rc-swap': SWAP_MS + 'ms' } as React.CSSProperties}
+            data-massiu={s.clearing.size + s.impacts.size > 18 ? '' : undefined}
+            style={{ '--rc-swap': SWAP_MS + 'ms', '--rc-temps': FX_TIME, '--rc-ona': FX_TIME * chainRate(s.chain) } as React.CSSProperties}
             aria-label={`Tauler: ${s.layout.name}`}
             aria-busy={s.phase === 'animating'}
             {...swipeHandlers}
@@ -1648,7 +1653,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
               ),
             )}
             {!light && (s.impacts.size > 0 || s.clearing.size > 0 || s.burst || s.blasts.length > 0) && (
-              <Espurnes size={size} impacts={s.impacts} grid={s.grid} cells={s.cells} clearing={s.clearing} blasts={s.blasts}
+              <Espurnes speed={FX_TIME * chainRate(s.chain)} size={size} impacts={s.impacts} grid={s.grid} cells={s.cells} clearing={s.clearing} blasts={s.blasts}
                 burstAt={s.burstAt} burstKind={s.burstKind} burstMs={s.burstMs} />
             )}
             {/* Els raigs, només damunt dels trams actius de cada línia (un buit no s'il·lumina). */}
@@ -1734,7 +1739,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   style={
                     {
                       '--retard': `${b.delay}ms`,
-                      '--vol': `${Math.round(LLUFA_FLY_MS * (0.45 + 0.1 * (Math.abs(h.row - b.pos.row) + Math.abs(h.col - b.pos.col))))}ms`,
+                      '--vol': `${Math.round(LLUFA_FLY_MS * FX_TIME * chainRate(s.chain) * (0.45 + 0.1 * (Math.abs(h.row - b.pos.row) + Math.abs(h.col - b.pos.col))))}ms`,
                       '--dx': h.col - b.pos.col,
                       '--dy': h.row - b.pos.row,
                       top: `calc(var(--rc-marge) + var(--rc-cel) * ${b.pos.row})`,
