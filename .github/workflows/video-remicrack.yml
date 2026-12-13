@@ -1,0 +1,55 @@
+name: Genera el vídeo promocional de RemiCrack
+on:
+  workflow_dispatch:
+    inputs:
+      veu:
+        description: Veu de Matxa
+        type: choice
+        options: [elia, grau, cap]
+        default: elia
+      subtitols:
+        description: Subtítols al vídeo
+        type: choice
+        options: ['sí', 'no']
+        default: 'sí'
+permissions:
+  contents: read
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      VEU: ${{ inputs.veu }}
+      SUBTITOLS: ${{ inputs.subtitols }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          npm ci
+          python -m pip install playwright pillow requests numpy
+          python -m playwright install --with-deps chromium
+      - name: Enregistra les jugades en un perfil temporal
+        run: python tools/promo/captura.py
+      - name: Genera la locució en català
+        if: inputs.veu != 'cap'
+        run: python tools/promo/veu.py
+      - name: Mescla el so i munta el vídeo vertical
+        run: |
+          python tools/promo/so.py
+          python tools/promo/video.py
+          ffmpeg -v error -xerror -i out/RemiCrack.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RemiCrack-60s
+          path: |
+            out/RemiCrack.mp4
+            out/RemiCrack.srt
+          if-no-files-found: error
