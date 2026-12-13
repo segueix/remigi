@@ -8,6 +8,33 @@
 
 /* ---------- RemiCrack ---------- */
 
+/* També als diàlegs d'instal·lació i de compartir, que es munten fora del joc. */
+:is(.remicrack, .rc-instal-fons),
+:is(.remicrack, .rc-instal-fons) :not(input, textarea, [contenteditable="true"]) {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+:is(.remicrack, .rc-instal-fons) :is(button, a) {
+  touch-action: manipulation;
+}
+
+:is(.remicrack, .rc-instal-fons) :is(button, a, dialog):focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Amb el teclat, el focus queda dins del contorn del botó. */
+:is(.remicrack, .rc-instal-fons) :is(button, a, dialog):focus-visible {
+  outline: 2px solid #ffe58a;
+  outline-offset: -3px;
+}
+
+:is(.remicrack, .rc-instal-fons) img {
+  -webkit-user-drag: none;
+}
+
 /*
  * El tauler mana: una capçalera compacta (nivell i nom, moviments, punts i una
  * sola barra amb les tres estrelles), el tauler en forma de safata i, a baix,
@@ -1058,7 +1085,6 @@
 }
 
 .rc-boto-gran:active:not(:disabled) {
-  transform: translateY(3px);
   box-shadow: 0 1px 0 #166534, 0 2px 6px rgb(0 0 0 / 0.3);
 }
 
@@ -4462,7 +4488,7 @@
   transform: skewX(-20deg);
   animation: rcn-brill 2.6s 0.8s ease-in-out infinite;
 }
-.rcn-juga:active { transform: translateY(3px); }
+.rcn-juga:active { filter: brightness(0.94); }
 .rcn-reinici {
   justify-self: center;
   border: 0;
@@ -5576,9 +5602,6 @@ h4.rcn-desada { margin: 0; }
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.rc-mapa-ajudes button.rc-mapa-ajuda:active {
-  transform: translateY(1px);
-}
 .rc-torre-boto {
   pointer-events: auto;
   display: grid;
@@ -5592,12 +5615,8 @@ h4.rcn-desada { margin: 0; }
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.rc-torre-boto:hover .rc-torre-cercle,
-.rc-torre-boto:focus-visible .rc-torre-cercle {
-  transform: scale(1.06);
-}
 .rc-torre-boto:active .rc-torre-cercle {
-  transform: scale(0.96);
+  filter: brightness(0.94);
 }
 .rc-capa-ajuda-info {
   display: grid;
@@ -5685,7 +5704,7 @@ h4.rcn-desada { margin: 0; }
   line-height: 1;
 }
 .rc-mapa-cap .rc-mapa-ajudes .rc-mapa-ajuda:active {
-  transform: scale(0.94);
+  filter: brightness(0.94);
 }
 @media (min-width: 600px) and (min-height: 480px), (orientation: landscape) and (min-width: 560px) {
   /* A la tauleta i l'ordinador, les ajudes són a la columna de l'esquerra. */
@@ -5816,10 +5835,11 @@ h4.rcn-desada { margin: 0; }
 .rc-postal:nth-child(even) > button {
   rotate: 1.5deg;
 }
-.rc-postal > button:hover,
-.rc-postal > button:focus-visible {
-  rotate: 0deg;
-  scale: 1.04;
+@media (hover: hover) and (pointer: fine) {
+  .rc-postal > button:hover {
+    rotate: 0deg;
+    scale: 1.04;
+  }
 }
 .rc-postal > button:focus-visible {
   outline: 3px solid #fde047;
@@ -6594,10 +6614,6 @@ h4.rcn-desada { margin: 0; }
   transform: translate(-50%, -50%);
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-}
-/* Com `.rc-node`: la regla global button:active treia el translate i el botó fugia del dit. */
-.rc-quinzena:active:not(:disabled) {
-  transform: translate(-50%, calc(-50% + 1px));
 }
 .rc-quinzena-portal {
   display: block;
