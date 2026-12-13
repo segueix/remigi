@@ -157,11 +157,12 @@ service cloud.firestore {
         && request.resource.data.progress.recent is list
         && request.resource.data.progress.recent.size() <= 5
         && request.resource.data.helps is map
-        && request.resource.data.helps.keys().hasOnly(['martell', 'canvi', 'moviments', 'noves', 'pista', 'gift'])
+        && request.resource.data.helps.keys().hasOnly(['martell', 'canvi', 'moviments', 'noves', 'cadenes', 'pista', 'gift'])
         && count(request.resource.data.helps.martell, 9)
         && count(request.resource.data.helps.canvi, 9)
         && count(request.resource.data.helps.moviments, 9)
         && count(request.resource.data.helps.noves, 9)
+        && (!('cadenes' in request.resource.data.helps) || count(request.resource.data.helps.cadenes, 9))
         && (!('pista' in request.resource.data.helps) || count(request.resource.data.helps.pista, 9))
         && request.resource.data.stars is map
         && request.resource.data.stars.size() <= 100000
