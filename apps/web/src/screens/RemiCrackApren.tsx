@@ -7,12 +7,12 @@ import './RemiCrackApren.css';
 const base = import.meta.env.BASE_URL + 'remicrack/';
 const chapters = [
   [0, 'Presentació'],
-  [6, 'El trio'],
-  [13, 'L’escala'],
-  [19, 'El faristol'],
-  [31, 'El comodí'],
-  [38, 'Els obstacles'],
-  [45, 'Les tres estrelles'],
+  [5.5, 'El trio'],
+  [12.5, 'L’escala'],
+  [18.5, 'El faristol'],
+  [30.5, 'El comodí'],
+  [37.5, 'Els obstacles'],
+  [44.5, 'Les tres estrelles'],
 ] as const;
 const welcomeKey = 'remigi:remicrack:benvinguda-v1';
 export function firstVisit() {
@@ -77,7 +77,7 @@ export function VideoLesson({ close }: { close: () => void }) {
           controls
           playsInline
           preload="none"
-          src={base + 'apren-v2.mp4'}
+          src={base + 'apren-v3.mp4'}
           aria-label="RemiCrack amb veu i subtítols en català"
           onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
           onPlaying={() => setPaused(false)}
@@ -98,7 +98,7 @@ export function VideoLesson({ close }: { close: () => void }) {
               aria-current={time >= at && time < (chapters[i + 1]?.[0] ?? Infinity) ? 'true' : undefined}
               onClick={() => jump(at)}
             >
-              <small>0:{String(at).padStart(2, '0')}</small> {name}
+              <small>0:{String(Math.floor(at)).padStart(2, '0')}{at % 1 ? ',5' : ''}</small> {name}
             </button>
           ))}
         </nav>
