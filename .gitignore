@@ -9,3 +9,6 @@ test-results/
 playwright-report/
 blob-report/
 .playwright/
+
+# Vídeo de RemiCrack generat abans de compilar
+/apps/web/public/remicrack/apren-v2.mp4
