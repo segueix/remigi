@@ -12,7 +12,17 @@
  *   si el fitxer ha canviat, també n'ha canviat el nom.
  */
 
-const CACHE = 'remigi-v1';
+// v2: la v1 podia haver desat fitxers buits (una publicació de GitHub Pages
+// que va servir respostes de 0 bytes, 2026-12-13); canviar el nom els esborra.
+const CACHE = 'remigi-v2';
+
+/** Una resposta que es pot desar: correcta i no buida. */
+async function worthKeeping(response) {
+  if (!response.ok) return false;
+  const length = response.headers.get('content-length');
+  if (length !== null) return Number(length) > 0;
+  return (await response.clone().arrayBuffer()).byteLength > 0;
+}
 const APP_SHELL = new URL('./index.html', self.registration.scope).toString();
 
 self.addEventListener('install', () => {
@@ -51,7 +61,7 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         try {
           const response = await fetch(request, { cache: 'no-store' });
-          if (!response.ok) throw new Error('la pàgina nova no està disponible');
+          if (!(await worthKeeping(response))) throw new Error('la pàgina nova no està disponible');
           const cache = await caches.open(CACHE);
           await cache.put(shell, response.clone());
           return response;
@@ -68,10 +78,15 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match(request);
+      let cached = await cache.match(request);
+      // Una còpia buida no serveix: es torna a demanar a la xarxa.
+      if (cached && !(await worthKeeping(cached))) {
+        await cache.delete(request);
+        cached = undefined;
+      }
       const fromNetwork = fetch(request)
-        .then((response) => {
-          if (response.ok) cache.put(request, response.clone());
+        .then(async (response) => {
+          if (await worthKeeping(response)) await cache.put(request, response.clone());
           return response;
         })
         .catch(() => cached);
