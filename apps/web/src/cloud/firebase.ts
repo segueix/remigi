@@ -464,7 +464,18 @@ export async function fetchRemiCrack(uid: string): Promise<unknown> {
 export async function submitRemiCrack(uid: string, data: Record<string, unknown>): Promise<void> {
   const { db } = await load();
   const { doc, setDoc, serverTimestamp } = await import('firebase/firestore/lite');
-  await setDoc(doc(db, 'remicrack', uid), { ...data, at: serverTimestamp() });
+  const ref = doc(db, 'remicrack', uid);
+  try {
+    await setDoc(ref, { ...data, at: serverTimestamp() });
+  } catch (error) {
+    // Si la consola de Firebase encara té la regla d'abans de «Cadenes potenciades»,
+    // rebutja el document sencer: es torna a pujar sense aquesta ajuda perquè la
+    // resta del progrés (nivell, ajudes, estrelles…) passi igualment d'aparell.
+    const helps = data.helps as Record<string, unknown> | undefined;
+    if ((error as { code?: string })?.code !== 'permission-denied' || !helps || !('cadenes' in helps)) throw error;
+    const { cadenes: _cadenes, ...rest } = helps;
+    await setDoc(ref, { ...data, helps: rest, at: serverTimestamp() });
+  }
 }
 
 /** La fitxa pública del jugador (àlies i ratxa del rànquing). */

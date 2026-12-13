@@ -9,6 +9,8 @@ import { syncRemiCrack } from './remicrackSync';
 const PUSH_DELAY_MS = 4000;
 /** Si la primera lectura del compte no respon, no es fa esperar més el regal del dia. */
 const SETTLE_TIMEOUT_MS = 6000;
+/** El mínim entre dues relectures del compte en tornar a l'app. */
+const PULL_GAP_MS = 5000;
 
 /**
  * El progrés de RemiCrack al compte de Google: en entrar-hi (o en obrir
@@ -97,6 +99,29 @@ export function useRemiCrackSync(
       void run.current(uid);
     }, PUSH_DELAY_MS);
   }, [ready, uid, changes]);
+
+  /*
+   * En tornar a l'app (s'havia deixat oberta en segon pla, o en un altre
+   * aparell s'ha jugat mentrestant), es torna a llegir el compte: si no, el
+   * progrés d'un altre aparell no arribava fins a tornar a obrir RemiCrack.
+   */
+  useEffect(() => {
+    if (!ready || !uid) return;
+    let last = 0;
+    const pull = () => {
+      if (document.visibilityState !== 'visible' || timer.current) return;
+      // «focus» i «visibilitychange» solen arribar junts: una sola lectura.
+      if (Date.now() - last < PULL_GAP_MS) return;
+      last = Date.now();
+      void run.current(uid);
+    };
+    document.addEventListener('visibilitychange', pull);
+    window.addEventListener('focus', pull);
+    return () => {
+      document.removeEventListener('visibilitychange', pull);
+      window.removeEventListener('focus', pull);
+    };
+  }, [ready, uid]);
 
   /* En amagar la pàgina (o tancar-la), la pujada pendent no s'espera. */
   useEffect(() => {

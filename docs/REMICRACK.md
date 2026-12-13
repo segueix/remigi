@@ -1544,8 +1544,14 @@ jugat i la ratxa.
 - **Després**, cada canvi (nivell acabat, ajuda gastada o guanyada, cofre) es
   puja al cap de 4 s, ajuntant els seguits, i en amagar l'app si en quedava
   un de pendent. Cada pujada torna a llegir el document primer.
+- **En tornar a l'app** (estava en segon pla o en una altra pestanya) es torna
+  a llegir el compte, com a molt cada 5 s, perquè arribi el que s'hagi jugat
+  en un altre aparell.
 - La regla és a `firestore.rules` (`match /remicrack/{uid}`) i s'ha de
-  publicar a la consola de Firebase.
+  publicar a la consola de Firebase. Ha d'acceptar totes les claus que puja
+  `toCloud` (ho comprova `remicrack/nuvolRegles.test.ts`): si en falta una,
+  Firestore rebutja el document sencer. Mentre la consola tingui la regla
+  d'abans de «Cadenes potenciades», el document es puja sense aquesta ajuda.
 
 ### Classificació del RemiCrack
 

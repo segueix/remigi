@@ -5488,3 +5488,11 @@ Problemes trobats
 ## 2026-12-12 · Ritme i consum visual de RemiCrack ✅
 - [x] Efectes un 15% més llargs, intercanvi de 200 ms intacte i moviment reduït conservat. Menys filtres, reflexos i partícules en cascades grans.
 - [x] Tipus i compilació correctes, 980 proves superades i 7 omeses, 8 proves de navegador. Prova aïllada de 64 caselles simultànies i estrella a dues mides.
+
+## 2026-12-13 · Sincronització de RemiCrack entre aparells ✅
+- [x] La regla de `remicrack/{uid}` no acceptava `helps.cadenes` (ajuda afegida a `b93dc07`) i Firestore rebutjava totes les pujades: el nivell i les ajudes no passaven d'un aparell a l'altre. `firestore.rules` ara l'admet (0–9).
+- [x] `submitRemiCrack`: si la consola encara té la regla antiga (`permission-denied`), torna a pujar el document sense `cadenes` perquè la resta del progrés es sincronitzi igualment.
+- [x] `useRemiCrackSync`: en tornar a l'app (`visibilitychange`/`focus`, com a molt cada 5 s) es torna a llegir el compte; abans només es llegia en obrir RemiCrack.
+- [x] Prova `remicrack/nuvolRegles.test.ts`: la regla accepta totes les claus que puja `toCloud` (falla amb la regla d'abans).
+- [x] Typecheck correcte, 807 + 176 proves superades i 7 omeses.
+- [ ] Publicar `firestore.rules` a la consola de Firebase (no es desplega automàticament).
