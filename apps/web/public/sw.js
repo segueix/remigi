@@ -34,6 +34,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+  // El navegador demana fragments (206) quan se salta de capítol.
+  if (request.destination === 'video' || request.headers.has('range')) return;
   if (new URL(request.url).origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {

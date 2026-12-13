@@ -49,6 +49,7 @@ export interface NivellInfo {
 }
 
 interface Props {
+  welcome?: React.ReactNode;
   info: NivellInfo;
   helps: Helps;
   onClose(): void;
@@ -84,13 +85,18 @@ function Forma({ layout }: { layout: Layout }) {
   );
 }
 
-export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onElement }: Props) {
+export function RemiCrackNivell({ welcome, info, helps, onClose, onPlay, onRestart, onElement }: Props) {
   const { layout } = info;
   const level = info.hintsLeft > 0 ? (info.hintsLeft === 1 ? '1 pista' : `${info.hintsLeft} pistes`) : 'sense pistes';
   // Les pistes guardades (guanyades) es gasten quan s'acaben les del nivell.
   const hints = helps.pista > 0 ? `${level} (+${helps.pista} ${helps.pista === 1 ? 'guardada' : 'guardades'})` : level;
   const hard = info.rhythm === 'dificil';
   // Els nivells Supercrack (un de cada cinc) porten més números: es diu sempre (també en repetir-lo).
+  const playButton = (
+      <button type="button" className="rcn-juga" aria-label={info.paused ? 'Continua' : 'Juga'} onClick={onPlay}>
+        <span>{info.paused ? 'Continua' : welcome ? 'Comença a jugar' : 'Juga!'}</span>
+      </button>
+  );
   const very = isSupercrack(info.level) && layout.numbers > 3 ? layout.numbers : null;
   return (
     <div className="rcn rcn-neo rc-capa-entrada">
@@ -101,6 +107,7 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
       <p className="rcn-capitol">
         Capítol {layout.chapter} · {chapterName(layout.chapter)}
       </p>
+      {welcome && <>{welcome}{playButton}</>}
       {layout.festa && <FestaBanner id={layout.festa} compact />}
       <h3 className="rcn-titol" aria-label={`${info.quinzena ? `Capítol de la quinzena, tauler ${info.quinzena.done + 1} de 15` : info.free ? RANDOM_BOARD : `Nivell ${info.level}`} · ${layout.name}`}>
         {info.quinzena ? (
@@ -214,9 +221,7 @@ export function RemiCrackNivell({ info, helps, onClose, onPlay, onRestart, onEle
           </div>
         ))}
       </div>
-      <button type="button" className="rcn-juga" aria-label={info.paused ? 'Continua' : 'Juga'} onClick={onPlay}>
-        <span>{info.paused ? 'Continua' : 'Juga!'}</span>
-      </button>
+      {!welcome && playButton}
       {info.paused && (
         <button type="button" className="rcn-reinici" onClick={onRestart}>
           Torna a començar

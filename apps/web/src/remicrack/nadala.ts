@@ -125,6 +125,15 @@ export const CAROL: Song = { id: 'nadala', melody: MELODY, chords: CHORDS, beats
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
 let ctx: AudioContext | null = null;
+let watching = false;
+
+/** Manté el compàs i el volum del jugador mentre mira el tutorial. */
+export function pauseForVideo(active: boolean) {
+  watching = active;
+  if (!ctx) return;
+  if (watching || document.hidden) void ctx.suspend();
+  else void ctx.resume();
+}
 let out: GainNode | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 /** La cançó que sona. */
@@ -247,16 +256,17 @@ export function startSong(tune: Song): void {
   // Amb l'app amagada, la música s'atura on és.
   onVisibility = () => {
     if (!ctx) return;
-    if (document.hidden) void ctx.suspend();
+    if (document.hidden || watching) void ctx.suspend();
     else void ctx.resume();
   };
   document.addEventListener('visibilitychange', onVisibility);
   // Si el navegador no la deixa sonar encara, en el primer toc.
   onGesture = () => {
-    if (ctx?.state === 'suspended' && !document.hidden) void ctx.resume();
+    if (ctx?.state === 'suspended' && !watching && !document.hidden) void ctx.resume();
   };
   window.addEventListener('pointerdown', onGesture);
-  if (c.state === 'suspended') void c.resume();
+  if (watching) void c.suspend();
+  else if (c.state === 'suspended') void c.resume();
 }
 
 /** Atura la música (s'apaga en mig segon). */
