@@ -297,6 +297,7 @@ interface Props {
   onToggleMusic?(): void;
   /** Toca un element del camí: se n'explica el funcionament. */
   onElement?(id: ElementId): void;
+  onLearn?(): void;
   onPlay(level: number): void;
   /** Els dos daus: un tauler a l'atzar (només quan ja no queden nivells oberts al camí). */
   onRandom?(): void;
@@ -320,7 +321,7 @@ interface Props {
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
-export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, marks, celebrate, sound, onToggleSound, music = null, musicTitle, onToggleMusic, onElement, onPlay, onRandom, onQuinzena, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
+export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, marks, celebrate, sound, onToggleSound, music = null, musicTitle, onToggleMusic, onElement, onLearn, onPlay, onRandom, onQuinzena, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
@@ -909,6 +910,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
       )}
 
       <footer className="rc-mapa-peu">
+        {onLearn && <button type="button" className="rc-apren-map" onClick={onLearn}><span aria-hidden="true">▶ </span>Com es juga?</button>}
         <p className="rc-mapa-on">
           Capítol {here} · {chapterMap(here, christmas, month).land.name}
           {seasonOf(clock) ? ` · ${seasonInfo(seasonOf(clock)!).tagline}` : ''}

@@ -1,0 +1,54 @@
+import { test, expect } from '@playwright/test';
+
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+test('vídeo a demanda, capítols, benvinguda i guia opcional', async ({ page }) => {
+  test.setTimeout(90000);
+  const requests: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().includes('apren-v1.mp4')) requests.push(req.url());
+  });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await page.clock.setFixedTime(new Date('2026-06-15T12:00:00Z'));
+  await page.goto('./remicrack/');
+  await expect(button('Com es juga?')).toBeVisible();
+  await button('Juga el nivell 1').click();
+  const link = button('Aprèn a jugar en 1 minut');
+  await expect(link).toBeVisible();
+  expect(requests).toHaveLength(0);
+  await link.click();
+  const video = page.locator('.rc-apren video');
+  await expect.poll(() => requests.length).toBeGreaterThan(0);
+  if (await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"'))) {
+    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).readyState)).toBeGreaterThan(0);
+    await button('0:23 El faristol').click();
+    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).currentTime)).toBeGreaterThanOrEqual(23);
+  }
+  await button('Tanca ×').click();
+  await button('Juga amb guia · 3 jugades').click();
+  const hand = page.locator('.rc-guia-dit');
+  await expect(hand).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    const pos = await hand.evaluate((el) => [parseFloat(el.style.left), parseFloat(el.style.top)]);
+    await page.mouse.click(pos[0]!, pos[1]!);
+    if (!i) await expect(page.locator('.remicrack-cel[aria-selected=true]')).toHaveCount(1);
+  }
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
+  // Una cadena excepcional ja pot haver acabat el nivell.
+  const next = page.locator('.rc-guia, .rc-capa-final');
+  await expect(next.first()).toBeVisible({ timeout: 45000 });
+  if (!(await hand.count())) return;
+  await expect(page.locator('.rc-guia')).toContainText('2/3');
+  await button('Salta').click();
+  await expect(hand).toHaveCount(0);
+  await button('Com es juga').click();
+  await link.click();
+  await button('Tanca ×').click();
+  await button('Entesos').click();
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
+  await button('Camí').click();
+  await button('Com es juga?').click();
+  await button('Tanca ×').click();
+  await button('Juga el nivell 1').click();
+  await expect(button('Continua')).toBeVisible();
+  await expect(link).toHaveCount(0);
+});

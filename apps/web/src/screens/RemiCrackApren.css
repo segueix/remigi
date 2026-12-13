@@ -1,0 +1,151 @@
+.rc-apren,
+.rc-apren * {
+  box-sizing: border-box;
+}
+.rc-apren[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  width: min(95vw, 32rem);
+  max-width: 96vw;
+  max-height: 95dvh;
+  padding: 0.75rem;
+  margin: auto;
+  background: #10293b;
+  color: white;
+  border: 1px solid #54849d;
+  border-radius: 1.2rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rc-apren::backdrop {
+  background: #06121dea;
+}
+.rc-apren-top {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.1rem;
+}
+.rc-apren video {
+  display: block;
+  flex: none;
+  height: min(60dvh, 145vw, 40rem);
+  max-width: 100%;
+  aspect-ratio: 9/16;
+  background: black;
+  border-radius: 0.65rem;
+}
+.rc-apren nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.rc-apren button,
+.rc-mapa .rc-apren-map,
+.rc-guia button {
+  border: 1px solid #ffffff50;
+  background: #173c54;
+  color: white;
+  border-radius: 1.2rem;
+  font: bold 0.85rem/1.2 system-ui;
+  padding: 0.55rem 0.65rem;
+  cursor: pointer;
+}
+.rc-apren button[aria-current='true'] {
+  color: #192938;
+  background: #ffdd85;
+}
+.rc-apren small {
+  font-variant-numeric: tabular-nums;
+}
+.rc-apren .rc-apren-top button {
+  background: #fff;
+  color: #10293b;
+}
+.rc-mapa .rc-apren-map {
+  pointer-events: auto;
+  background: #0d283ce6;
+  box-shadow: 0 2px 6px #0005;
+}
+.remicrack .rc-apren-link,
+.remicrack .rc-apren-practica {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.4rem;
+  border-radius: 0.85rem;
+  border: 1px solid #fcd785;
+  background: #10293b;
+  color: #ffe295;
+  font: bold 1rem/1.25 system-ui;
+  cursor: pointer;
+}
+.rc-apren-link img {
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+.remicrack .rc-apren-practica {
+  padding: 0.6rem;
+  background: #fff2;
+  color: inherit;
+  border-color: currentColor;
+  font-size: 0.9rem;
+}
+.rc-apren-choices {
+  display: grid;
+  gap: 0.4rem;
+}
+.rc-guia {
+  display: flex;
+  min-height: 2.2rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  padding: 0 0.4rem;
+  background: #0c2434;
+  border-radius: 0.7rem;
+  font: bold clamp(0.71rem, 3vw, 0.89rem)/1.1 system-ui;
+  color: #ffdf88;
+}
+.rc-guia button {
+  padding: 0.45rem 0.6rem;
+}
+.rc-guia-dit {
+  position: fixed;
+  pointer-events: none;
+  width: 4.2rem;
+  z-index: 45;
+  margin: -0.91rem 0 0 -1.14rem;
+  filter: drop-shadow(0 2px 3px #0007);
+  animation: rc-guia-toc 1.15s ease-in-out infinite;
+  transform-origin: 27% 18%;
+}
+@keyframes rc-guia-toc {
+  50% {
+    transform: translate(5px, 8px) scale(0.93);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rc-guia-dit {
+    animation: none;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .rc-apren[open] {
+    display: grid;
+    width: min(95vw, 44rem);
+    grid-template-columns: 40% 1fr;
+  }
+  .rc-apren video {
+    grid-column: 1;
+    grid-row: 1/4;
+    height: 86dvh;
+    justify-self: center;
+  }
+}

@@ -40,7 +40,8 @@ import {
   type Pos,
 } from '../remicrack/remicrack';
 import { ELEMENTS, isChristmasDate, seasonOf, type ElementId } from '../remicrack/elements';
-import { CAROL, musicOn, musicVolume, setMusicOn, setMusicVolume, startSong, stopSong } from '../remicrack/nadala';
+import { firstVisit, rememberVisit, Guide, VideoLesson, VideoLink } from './RemiCrackApren';
+import { CAROL, pauseForVideo, musicOn, musicVolume, setMusicOn, setMusicVolume, startSong, stopSong } from '../remicrack/nadala';
 import { chapterSong } from '../remicrack/melodies';
 import { chapterOfLevel } from '../remicrack/capitols';
 import { FESTA } from '../remicrack/festes';
@@ -202,6 +203,16 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [volume, setVolume] = useState(musicVolume);
   const christmas = isChristmasDate(new Date());
   const season = seasonOf(new Date());
+  const [lesson, setLesson] = useState(false);
+  const [welcome, setWelcome] = useState(false);
+  const [guide, setGuide] = useState(3);
+  const advanceGuide = useCallback(() => setGuide(n => Math.min(3, n + 1)), []);
+  useEffect(() => {
+    if (!lesson) return;
+    pauseForVideo(true);
+    return () => pauseForVideo(false);
+  }, [lesson]);
+  const video = lesson && <VideoLesson close={() => setLesson(false)} />;
   const [help, setHelp] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   /** S'obre pel camí dels nivells; el joc, en triar-ne un. */
@@ -737,6 +748,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         if (used >= c.moves / 2 && c.score < ((c.target * used) / c.moves) * 0.8) c.help = Math.min(0.45, c.help + 0.05);
         const disponibles = available(c);
         const result = playMove(c.grid, a, b, c.rng, spawnOf(c));
+        advanceGuide();
         c.movesLeft -= 1;
         if (c.chainCharge > 0) c.chainCharge -= 1;
         c.rackPick = null;
@@ -755,12 +767,13 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
         animate(result, { ...swap, started, grid: kind === 'dice' ? c.grid : swapped(c.grid, a, b) });
       }, 24);
     },
-    [render, refuse, animate, decision, available, later, startSwap, state],
+    [render, refuse, animate, decision, available, later, startSwap, state, advanceGuide],
   );
 
   /** Prepara un nivell (per defecte, el que toca): la seva forma, amb una distribució nova de peces. */
   const prepare = useCallback(
     (level?: number, free = false) => {
+      setGuide(3);
       clearTimers();
       pending.current = null;
       cancelSwipe();
@@ -805,6 +818,9 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     }
     const c = state.current;
     setCard(null);
+    const offer = level === 1 && p.level === 1 && !readRackGames() && c.phase !== 'paused' && firstVisit();
+    setWelcome(offer);
+    if (offer) rememberVisit();
     setPreview(!c.free && c.level === level && (c.phase === 'paused' || c.phase === 'ready') ? c : newGame(p, level));
     sfx.select();
   };
@@ -832,6 +848,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   };
 
   const closePreview = () => {
+    setWelcome(false);
     previewDialog.current?.close();
     setCard(null);
     setPreview(null);
@@ -839,6 +856,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
 
   /** Tornar al camí: la partida es desa i queda en pausa. */
   const toMap = useCallback(() => {
+    setGuide(3);
     const c = state.current;
     if (c.phase === 'playing' || c.phase === 'animating') {
       persist();
@@ -1130,6 +1148,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     }
     const seen = decision(c);
     const result = placeFromRack(c.grid, pos, tile, c.rng, spawnOf(c), rack.opened);
+    advanceGuide();
     const opening = rack.opened ? null : placement!.value;
     const n = c.moves - c.movesLeft;
     c.rack = {
@@ -1194,7 +1213,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
    * El temps jugat: només mentre es juga un nivell i l'app es veu. Es va
    * sumant cada 10 s (un salt més llarg vol dir que el mòbil s'ha adormit).
    */
-  const playing = view === 'joc' && (s.phase === 'playing' || s.phase === 'animating');
+  const playing = !lesson && view === 'joc' && (s.phase === 'playing' || s.phase === 'animating');
   useEffect(() => {
     if (!playing) return;
     let last = Date.now();
@@ -1343,7 +1362,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const introId = s.phase === 'ready' ? (s.layout.elements.find((id) => !seen.has(id)) ?? null) : null;
   const introLeft = s.phase === 'ready' ? s.layout.elements.filter((id) => !seen.has(id)).length : 0;
   // Amb l'ajuda, una explicació o el camí al davant, el temps de decisió no corre.
-  blocking.current = view !== 'joc' || help || card !== null || introId !== null || preview !== null;
+  blocking.current = lesson || view !== 'joc' || help || card !== null || introId !== null || preview !== null;
   const closeIntro = () => {
     if (!introId) return;
     markSeen([introId]);
@@ -1379,6 +1398,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             setCard(id);
             sfx.select();
           }}
+          onLearn={() => setLesson(true)}
           onPlay={openLevel}
           onRandom={openRandom}
           onQuinzena={openQuinzena}
@@ -1415,6 +1435,12 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
               </div>
             ) : (
               <RemiCrackNivell
+                welcome={welcome && (
+                  <div className="rc-apren-choices">
+                    <VideoLink open={() => setLesson(true)} />
+                    <button className="rc-apren-practica" type="button" onClick={() => {setGuide(0); playPreview();}}>Juga amb guia · 3 jugades</button>
+                  </div>
+                )}
                 info={{
                   level: preview.level,
                   layout: preview.layout,
@@ -1447,6 +1473,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             )}
           </dialog>
         )}
+        {video}
         {portada && <RemiCrackEntrada onDone={() => setPortada(false)} />}
       </section>
     );
@@ -1464,15 +1491,18 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       {/* El fons: un tema per capítol i una escena diferent a cada nivell. */}
       <RemiCrackFons level={shownLevel(s)} light={light} />
 
+      {video}
       <div className="rc-columna">
         {/* A dalt de tot, tots els tipus de fitxes especials (per Nadal, la bombeta i l'estrella; al gener, la llufa i el tortell); en tocar-les, s'expliquen. */}
+        {guide < 3 && s.phase === 'playing' && !s.tool && !help && !card && !lesson && !s.hint ?
+          <Guide game={s} step={guide} stop={() => setGuide(3)} /> :
         <div className="rc-especials" role="group" aria-label="Fitxes especials">
           {specialTiles(season).map((id) => (
             <button key={id} type="button" className="rc-especials-boto" aria-label={`${ELEMENTS[id].name}: com funciona`} title={ELEMENTS[id].name} onClick={() => setCard(id)}>
               <ElementSample id={id} />
             </button>
           ))}
-        </div>
+        </div>}
         <header className="rc-cap">
           <button type="button" className="rc-boto-rodo" aria-label="Camí" onClick={toMap}>
             <BackIcon />
@@ -1893,6 +1923,14 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             <div className="remicrack-capa rc-capa-ajuda" role="dialog" aria-label="Com es juga">
               <div className="rc-targeta rc-ajuda">
                 <h3>Com es juga</h3>
+                {s.phase === 'animating' ? <p>Espera que acabi la jugada per veure el vídeo.</p> :
+                  <div className="rc-apren-choices">
+                    <VideoLink open={() => setLesson(true)} />
+                    {s.phase === 'playing' && <button type="button" className="rc-apren-practica" onClick={() => {setGuide(guide < 3 ? 3 : 0); setHelp(false);}}>
+                      {guide < 3 ? 'Surt de la guia' : 'Juga amb guia · 3 jugades'}
+                    </button>}
+                  </div>}
+
                 <label className="rc-volum">
                   <MusicIcon off={!music || volume === 0} />
                   <span>Volum de la música</span>
