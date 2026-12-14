@@ -10643,3 +10643,28 @@ button.amb-icona {
 .rc-carrega {
   min-height: 100dvh;
 }
+
+/*
+ * El Remidoku, en proves: només el nom, petit i apagat, a baix de tot de
+ * l'inici. Es podrà anar millorant fins que tingui el bàner definitiu.
+ */
+.remidoku-enllac {
+  display: block;
+  margin: 1.5rem auto 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--text-suau);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  opacity: 0.75;
+}
+
+.remidoku-enllac:hover:not(:disabled) {
+  filter: none;
+  opacity: 1;
+  text-decoration: underline;
+}

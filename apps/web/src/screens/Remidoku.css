@@ -1,0 +1,606 @@
+/*
+ * Remidoku: el tauler és de feltre (com la taula del Remigi), les caselles
+ * obertes són forats clars i les fosques, separacions. Les fitxes fan servir
+ * l'estil de fitxa de l'app (clàssic o invertit).
+ */
+.rd {
+  container-type: inline-size;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding-bottom: 1.5rem;
+}
+
+.rd-cap {
+  justify-content: space-between;
+}
+
+.rd-cap-botons {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rd-so {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+}
+
+.rd-lema {
+  margin: 0.75rem 0 0.5rem;
+  font-weight: 700;
+  color: var(--text-suau);
+}
+
+.rd-avis {
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.6rem;
+  background: var(--error-fons);
+  color: var(--error-text);
+}
+
+.rd-carrega {
+  display: grid;
+  gap: 0.3rem;
+  place-items: center;
+  min-height: 14rem;
+  color: var(--text-suau);
+  font-weight: 600;
+}
+
+.rd-carrega-nom {
+  font-weight: 400;
+}
+
+/* ---------- Modalitats ---------- */
+
+.rd-modes {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rd-mode {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.6rem 0.8rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--vora);
+  border-radius: 0.9rem;
+  background: var(--superficie);
+}
+
+.rd-mode-text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.rd-mode-text strong {
+  font-size: 1.05rem;
+}
+
+.rd-mode-text span {
+  color: var(--text-suau);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.rd-mode-text .rd-mode-estat {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.rd-mode-juga {
+  min-width: 6.5rem;
+  min-height: 2.75rem;
+}
+
+.rd-nivells {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.rd-mode-relax .rd-mode-juga {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.rd-nivells button {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.7rem;
+  background: var(--superficie);
+  color: var(--text);
+  border-color: var(--vora);
+  font-size: 0.85rem;
+  box-shadow: none;
+}
+
+.rd-nivells button.triat {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.rd-regles {
+  margin-top: 1rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--vora);
+  border-radius: 0.9rem;
+  background: var(--superficie);
+  line-height: 1.45;
+}
+
+.rd-regles summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rd-regla {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0.6rem 0;
+}
+
+.rd-exemple {
+  display: flex;
+  flex: none;
+  gap: 0.2rem;
+}
+
+.rd .rd-exemple .rd-fitxa {
+  width: 2rem;
+  height: 2.5rem;
+  font-size: 1.05rem;
+}
+
+.rd-regles ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+/* ---------- Partida ---------- */
+
+.rd-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  margin: 0.75rem 0 0.6rem;
+  font-size: 0.9rem;
+}
+
+.rd-etiqueta {
+  flex: 1 1 12rem;
+  color: var(--text-suau);
+  font-weight: 600;
+}
+
+.rd-progres {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.rd-progres-text {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-progres-barra {
+  width: 5rem;
+  height: 0.4rem;
+  border-radius: 1rem;
+  background: var(--vora);
+  overflow: hidden;
+}
+
+.rd-progres-barra span {
+  display: block;
+  height: 100%;
+  background: var(--be);
+  transition: width 0.4s ease;
+}
+
+.rd-temps {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-temps small {
+  color: var(--text-suau);
+  font-weight: 500;
+}
+
+.rd-tauler {
+  --gap: 4px;
+  --cel: min(4rem, calc((min(100vw, 34rem) - 3.25rem - (var(--n) - 1) * var(--gap)) / var(--n)));
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--cel));
+  gap: var(--gap);
+  justify-content: center;
+  padding: 8px;
+  border: 1px solid var(--feltre-vora);
+  border-radius: 1rem;
+  background: radial-gradient(circle at 50% 30%, var(--feltre-1), var(--feltre-2) 70%, var(--feltre-3));
+  box-shadow:
+    inset 0 2px 12px rgb(0 0 0 / 0.35),
+    0 2px 0 rgb(0 0 0 / 0.08);
+}
+
+/* Les caselles obertes, forats clars amb vora; les fosques no es pinten: el feltre fa de separació. */
+.rd-casella {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cel);
+  height: var(--cel);
+  padding: 0;
+  border: 0;
+  border-radius: 0.55rem;
+  background: rgb(255 255 255 / 0.2);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.28),
+    inset 0 2px 4px rgb(0 0 0 / 0.25);
+  color: inherit;
+  cursor: pointer;
+}
+
+.rd-casella.fosca {
+  background: none;
+  box-shadow: none;
+  cursor: default;
+}
+
+button.rd-casella:hover:not(:disabled) {
+  filter: none;
+  background: rgb(255 255 255 / 0.28);
+}
+
+.rd-casella.fixa {
+  cursor: default;
+}
+
+.rd .rd-fitxa {
+  width: calc(var(--cel) - 6px);
+  height: calc(var(--cel) - 6px);
+  font-size: calc(var(--cel) * 0.46);
+  border-radius: 0.45rem;
+}
+
+/* La pista fixa: una vora daurada per dins, que no es confon amb els marcs. */
+.rd-casella.fixa .rd-fitxa {
+  box-shadow:
+    inset 0 0 0 2px #fbbf24,
+    0 2px 3px rgb(0 0 0 / 0.28);
+}
+
+.rd-casella.ok {
+  box-shadow: 0 0 0 3px var(--encert-taula);
+}
+
+.rd-casella.error {
+  box-shadow: 0 0 0 3px var(--error-taula);
+  background: var(--error-taula-fons);
+}
+
+.rd-casella.triada {
+  z-index: 2;
+  box-shadow: 0 0 0 3px var(--accent-taula), 0 0 14px var(--accent-taula);
+}
+
+.rd-casella.pista {
+  z-index: 1;
+  box-shadow: 0 0 0 3px var(--robada), 0 0 16px var(--robada);
+}
+
+.rd-notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  width: 100%;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+.rd-nota {
+  font-size: calc(var(--cel) * 0.22);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--tinta);
+  background: rgb(255 255 255 / 0.85);
+  border-radius: 3px;
+}
+
+/* La il·luminació en fer una combinació; més forta si la fitxa en fa dues. */
+.rd-casella.pols .rd-fitxa {
+  animation: rd-pols 0.9s ease-out;
+}
+
+.rd-casella.pols.doble .rd-fitxa {
+  animation: rd-doble 1.3s ease-out;
+}
+
+@keyframes rd-pols {
+  0% {
+    filter: brightness(1);
+  }
+  30% {
+    filter: brightness(1.45);
+    box-shadow: 0 0 18px 4px rgb(134 239 172 / 0.9);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+@keyframes rd-doble {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  25% {
+    transform: scale(1.12);
+    filter: brightness(1.6) saturate(1.2);
+    box-shadow: 0 0 26px 8px rgb(253 224 71 / 0.95);
+  }
+  60% {
+    transform: scale(0.98);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.rd-tauler[data-resolt] .rd-fitxa {
+  animation: rd-pols 1.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-casella.pols .rd-fitxa,
+  .rd-casella.pols.doble .rd-fitxa,
+  .rd-tauler[data-resolt] .rd-fitxa {
+    animation: none;
+  }
+}
+
+.rd-missatge {
+  min-height: 2.9rem;
+  margin: 0.6rem 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--superficie);
+  border: 1px solid var(--vora);
+  line-height: 1.4;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+}
+
+.rd-missatge.pista {
+  background: var(--avis);
+  border-color: var(--avis-vora);
+  color: var(--avis-text);
+}
+
+.rd-missatge.resolt {
+  background: #166534;
+  border-color: #166534;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.rd-faristol-cap {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-suau);
+  margin-bottom: 0.3rem;
+}
+
+.rd-faristol {
+  --cel: 2.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.35rem;
+  min-height: 3.4rem;
+  padding: 0.5rem;
+  border: 1px solid var(--fusta-vora);
+  border-radius: 0.8rem;
+  background: linear-gradient(180deg, var(--fusta-1), var(--fusta-2));
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.3);
+}
+
+.rd-faristol.rebre {
+  outline: 3px dashed var(--accent-taula);
+  outline-offset: 2px;
+  cursor: pointer;
+}
+
+.rd-faristol-fitxa {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 3.2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0.5rem;
+  transition: transform 0.12s ease;
+}
+
+.rd-faristol-fitxa .rd-fitxa {
+  width: 2.5rem;
+  height: 3rem;
+  font-size: 1.3rem;
+}
+
+.rd-faristol-fitxa.triada {
+  transform: translateY(-6px);
+}
+
+.rd-faristol-fitxa.triada .rd-fitxa {
+  box-shadow: 0 0 0 3px var(--accent-taula), 0 6px 10px rgb(0 0 0 / 0.35);
+}
+
+.rd-accions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.rd-accions button {
+  min-height: 2.9rem;
+  padding: 0.4rem 0.3rem;
+}
+
+.rd-accions button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.rd-final {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  padding: 1rem;
+  border: 1px solid var(--vora);
+  border-radius: 1rem;
+  background: var(--superficie);
+  text-align: center;
+}
+
+.rd-final-titol {
+  font-size: 1.6rem;
+}
+
+.rd-final-dades {
+  display: flex;
+  gap: 1.4rem;
+  margin: 0;
+}
+
+.rd-final-dades div {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.rd-final-dades dt {
+  font-size: 0.8rem;
+  color: var(--text-suau);
+}
+
+.rd-final-dades dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-final-nota {
+  margin: 0;
+  color: var(--text-suau);
+}
+
+.rd-final-botons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.rd-final-botons button {
+  min-height: 2.75rem;
+}
+
+
+/* Mesurem l'espai real dins l'app, inclosos els marges dels mòbils petits. */
+@supports (width: 1cqi) {
+  .rd-tauler {
+    --cel: min(4rem, calc((100cqi - 18px - (var(--n) - 1) * var(--gap)) / var(--n)));
+  }
+}
+
+.rd button {
+  touch-action: manipulation;
+}
+
+.rd .rd-fitxa {
+  pointer-events: none;
+}
+
+.rd-casella.tira:not(.error) {
+  background: rgb(202 255 242 / 0.44);
+}
+
+.rd-casella.tira:not(.triada)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgb(178 255 244 / 0.85);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.rd-casella.triada:empty {
+  background: rgb(45 212 191 / 0.45);
+}
+
+.rd-canvi {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.rd-casella:focus-visible,
+.rd-faristol-fitxa:focus-visible {
+  outline: 3px dashed #fff;
+  outline-offset: 1px;
+  z-index: 3;
+}
+
+.rd-accions button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 25rem) {
+  .rd-cap { gap: 0.25rem; }
+  .rd-cap h2 { font-size: 1.08rem; }
+  .rd-cap button { padding-inline: 0.45rem; }
+  .rd-cap-botons { gap: 0.2rem; }
+  .rd-barra { margin-block: 0.4rem; }
+  .rd-etiqueta { flex-basis: 9rem; }
+  .rd-mode { padding: 0.65rem; }
+  .rd-mode-juga { min-width: 5rem; padding-inline: 0.5rem; }
+  .rd-missatge { margin-block: 0.4rem; font-size: 0.875rem; padding: 0.4rem 0.55rem; }
+  .rd-accions { gap: 0.25rem; margin-top: 0.45rem; }
+  .rd-accions button { font-size: 0.875rem; padding-inline: 0.15rem; }
+  .rd-faristol { gap: 0.15rem; padding: 0.3rem; }
+  .rd-faristol-fitxa { width: 2.55rem; height: 2.8rem; }
+  .rd-faristol-fitxa .rd-fitxa { width: 2.32rem; height: 2.65rem; }
+  .rd-regla { flex-wrap: wrap; gap: 0.35rem; }
+  .rd-nota { font-size: max(0.55rem, calc(var(--cel) * 0.22)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-faristol-fitxa, .rd-progres-barra span { transition: none; }
+}
