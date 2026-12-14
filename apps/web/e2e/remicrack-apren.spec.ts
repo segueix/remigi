@@ -5,7 +5,7 @@ test('vídeo a demanda, capítols, benvinguda i guia opcional', async ({ page })
   test.setTimeout(90000);
   const requests: string[] = [];
   page.on('request', (req) => {
-    if (req.url().includes('apren-v3.mp4')) requests.push(req.url());
+    if (req.url().includes('apren-v4.mp4')) requests.push(req.url());
   });
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await page.clock.setFixedTime(new Date('2026-06-15T12:00:00Z'));
@@ -18,13 +18,14 @@ test('vídeo a demanda, capítols, benvinguda i guia opcional', async ({ page })
   await link.click();
   const video = page.locator('.rc-apren video');
   await expect(button('0:00 Presentació')).toBeVisible();
-  await expect(button('0:05,5 El trio')).toBeVisible();
+  await expect(button('0:05 El trio')).toBeVisible();
   await expect.poll(() => requests.length).toBeGreaterThan(0);
   if (await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"'))) {
     await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).readyState)).toBeGreaterThan(0);
-    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).duration)).toBeCloseTo(55.5, 1);
-    await button('0:18,5 El faristol').click();
-    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).currentTime)).toBeGreaterThanOrEqual(18.5);
+    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).duration)).toBeGreaterThan(54.3);
+    expect(await video.evaluate((v) => (v as HTMLVideoElement).duration)).toBeLessThan(55.5);
+    await button('0:18 El faristol').click();
+    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).currentTime)).toBeGreaterThanOrEqual(18);
   }
   await button('Tanca ×').click();
   await button('Juga amb guia · 3 jugades').click();

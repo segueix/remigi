@@ -7,12 +7,12 @@ import './RemiCrackApren.css';
 const base = import.meta.env.BASE_URL + 'remicrack/';
 const chapters = [
   [0, 'Presentació'],
-  [5.5, 'El trio'],
-  [12.5, 'L’escala'],
-  [18.5, 'El faristol'],
-  [30.5, 'El comodí'],
-  [37.5, 'Els obstacles'],
-  [44.5, 'Les tres estrelles'],
+  [5, 'El trio'],
+  [12, 'L’escala'],
+  [18, 'El faristol'],
+  [30, 'El comodí'],
+  [37, 'Els obstacles'],
+  [44, 'Les tres estrelles'],
 ] as const;
 const welcomeKey = 'remigi:remicrack:benvinguda-v1';
 export function firstVisit() {
@@ -77,7 +77,7 @@ export function VideoLesson({ close }: { close: () => void }) {
           controls
           playsInline
           preload="none"
-          src={base + 'apren-v3.mp4'}
+          src={base + 'apren-v4.mp4'}
           aria-label="RemiCrack amb veu i subtítols en català"
           onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
           onPlaying={() => setPaused(false)}
