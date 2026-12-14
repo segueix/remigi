@@ -8,19 +8,20 @@ const colors: Record<string, string> = {
   molsa: '#86da46', fulles: '#ed832a', cor: '#ff5488', tortell: '#ff983e',
 };
 
-type Props = Pick<State, 'impacts' | 'grid' | 'cells' | 'clearing' | 'blasts' | 'burstKind' | 'burstAt' | 'burstMs'> & { size: number; speed: number };
+type Props = Pick<State, 'impacts' | 'grid' | 'cells' | 'clearing' | 'blasts' | 'burstKind' | 'burstAt' | 'burstMs'> & { size: number; speed: number; rows?: number };
 
 // Una sola capa per pas. Les coordenades són caselles i el temps és absolut:
 // encara que el navegador perdi fotogrames, el raig i els fragments avancen junts.
-export function Espurnes({ grid, cells, impacts, clearing, blasts, burstKind, burstAt, burstMs, speed, size }: Props) {
+export function Espurnes({ grid, cells, impacts, clearing, blasts, burstKind, burstAt, burstMs, speed, size, rows = size }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const pixels = Math.min(840, Math.ceil(canvas.clientWidth * Math.min(devicePixelRatio, 1.5)));
-    canvas.width = canvas.height = pixels;
-    ctx.scale(pixels / size, pixels / size);
+    canvas.width = pixels;
+    canvas.height = Math.ceil(pixels * rows / size);
+    ctx.scale(pixels / size, canvas.height / rows);
     const sparks: Array<{ x: number; y: number; start: number; life: number; angle: number; dx: number; dy: number; reach: number; tint: string; dust: boolean }> = [];
     function spray(x: number, y: number, start: number, material: string, count: number, radius: number) {
       const dust = ['neu', 'ninot', 'sorra', 'boira'].includes(material);
@@ -57,7 +58,7 @@ export function Espurnes({ grid, cells, impacts, clearing, blasts, burstKind, bu
       }
       last = now;
       const ms = now - start;
-      ctx.clearRect(0, 0, size, size);
+      ctx.clearRect(0, 0, size, rows);
       let active = false;
       for (const s of sparks) {
         const t = (ms - s.start) / s.life;
@@ -85,6 +86,6 @@ export function Espurnes({ grid, cells, impacts, clearing, blasts, burstKind, bu
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [grid, cells, impacts, clearing, blasts, burstAt, burstKind, burstMs, speed, size]);
+  }, [grid, cells, impacts, clearing, blasts, burstAt, burstKind, burstMs, speed, size, rows]);
   return <canvas ref={ref} aria-hidden="true" className="rc-espurnes" />;
 }
