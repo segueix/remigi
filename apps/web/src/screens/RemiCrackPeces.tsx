@@ -487,7 +487,7 @@ function SpecialMark({ special }: { special: Special }) {
 }
 
 /** La bombeta de l'arbre: vidre del color de la fitxa, amb la rosca daurada. */
-function Bulb() {
+export function Bulb() {
   return (
     <svg className="rc-bombeta-svg" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M9.2 4.2h5.6v3.4H9.2z" fill="#fcd34d" stroke="#92400e" strokeWidth="0.9" />
