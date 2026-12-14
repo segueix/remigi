@@ -1,21 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { dailySpec, puzzleFor } from './modes';
+import { nextHint } from './pistes';
+import { dayKey } from '../dia/daily';
 import {
   COPIES,
-  LEVELS,
-  LEVEL_ORDER,
-  applyHint,
+  adjacent,
+  neighbours,
   boardTiles,
   checkBoard,
-  generatePuzzle,
   maximalRuns,
   moveTile,
-  nextHint,
   rackIds,
   runStatus,
   sameTile,
-  solveByLogic,
   tileKey,
-  type Placement,
   type Puzzle,
   type RTile,
 } from './remidoku';
@@ -54,8 +52,8 @@ describe('combinacions', () => {
 
 /** Totes les solucions (fins a `limit`) repartint el faristol per les caselles buides. */
 function countSolutions(p: Puzzle, limit = 2): number {
-  const empty = p.open.map((o, c) => (o && !p.fixed.includes(c) ? c : -1)).filter((c) => c >= 0);
-  const values: (RTile | null)[] = p.open.map((_, c) => (p.fixed.includes(c) ? p.solution[c] : null));
+  const empty = p.open.map((o, c) => (o ? c : -1)).filter((c) => c >= 0);
+  const values: (RTile | null)[] = p.open.map(() => null);
   const left = new Map<string, number>();
   for (const tile of p.pool) left.set(tileKey(tile), (left.get(tileKey(tile)) ?? 0) + 1);
   const keys = [...left.keys()];
@@ -81,127 +79,50 @@ function countSolutions(p: Puzzle, limit = 2): number {
   return found;
 }
 
-const SEEDS = [11, 222, 3333];
-
-describe.each(LEVEL_ORDER)('trencaclosques del nivell %s', (id) => {
-  const level = LEVELS[id];
-  const puzzles = SEEDS.map((s) => generatePuzzle(level, s));
-
-  it('té la forma de mots encreuats: cap tira de 2 i cada casella en alguna combinació', () => {
-    for (const p of puzzles) {
-      expect(p.size).toBe(level.size);
-      const runs = maximalRuns(p.open, p.size);
-      for (const run of runs) expect(run.length === 1 || (run.length >= 3 && run.length <= level.maxRun)).toBe(true);
-      p.open.forEach((o, c) => {
-        if (o) expect(p.runs.some((r) => r.includes(c))).toBe(true);
-      });
+describe('un sol repte per dia', () => {
+  it('canvia segons Barcelona a l’estiu i a l’hivern', () => {
+    expect(dayKey(new Date('2027-07-01T22:00:00Z'))).toBe('2027-07-02');
+    expect(dayKey(new Date('2026-12-14T22:59:59Z'))).toBe('2026-12-14');
+    expect(dayKey(new Date('2026-12-14T23:00:00Z'))).toBe('2026-12-15');
+  });
+  it.each([7, 8, 10, 11])('moviments mínims %i, solució única i pistes legals', (minimum) => {
+    const spec = dailySpec('2026-12-' + ({ 7: 14, 8: 16, 10: 18, 11: 19 } as Record<number, number>)[minimum]);
+    const p = puzzleFor(spec);
+    expect(puzzleFor(spec)).toEqual(p);
+    expect(countSolutions(p)).toBe(1);
+    expect(p.pool.every(t => p.pool.filter(o => sameTile(o, t)).length <= COPIES)).toBe(true);
+    expect(maximalRuns(p.open, p.size).every(r => [1,3,4].includes(r.length))).toBe(true);
+    expect(rackIds(p, p.start)).toHaveLength(spec.options.blanks);
+    const tiles = boardTiles(p, p.start);
+    expect(tiles.filter((t, i) => t && !sameTile(t, p.solution[i]))).toHaveLength(spec.options.swaps * 2);
+    expect(tiles.some((t, i) => sameTile(t, p.solution[i]))).toBe(true);
+    for (const [k, id] of Object.entries(p.start)) {
+      expect(neighbours(p, +k).some(c => moveTile(p, p.start, id, c) !== p.start)).toBe(true);
     }
-  });
-
-  it('la solució fa totes les combinacions i no fa servir més de dues còpies de cap fitxa', () => {
-    for (const p of puzzles) {
-      for (const run of p.runs) expect(runStatus(run.map((c) => p.solution[c]), p.maxN)).toBe('ok');
-      const count = new Map<string, number>();
-      for (const tile of p.solution) if (tile) count.set(tileKey(tile), (count.get(tileKey(tile)) ?? 0) + 1);
-      for (const n of count.values()) expect(n).toBeLessThanOrEqual(COPIES);
-      for (const tile of p.solution) if (tile) expect(tile.n).toBeLessThanOrEqual(level.maxN);
+    let a = p.start;
+    for (let i = 0; i < minimum; i++) {
+      expect(checkBoard(p, a).solved).toBe(false);
+      const h = nextHint(p, a)!;
+      if (h.from !== null) expect(adjacent(p, h.from, h.to)).toBe(true);
+      a = moveTile(p, a, h.id, h.to);
     }
-  });
-
-  it('es resol raonant, sense provar a cegues, i la deducció arriba a la solució', () => {
-    for (const p of puzzles) {
-      const { solved, steps } = solveByLogic(p, level.deep);
-      expect(solved).toBe(true);
-      for (const step of steps) expect(sameTile(step.tile, p.solution[step.cell])).toBe(true);
+    expect(checkBoard(p, a).solved).toBe(true);
+    expect(rackIds(p, a)).toHaveLength(0);
+  }, 15000);
+  it('no es pot saltar ni tornar al faristol ni ocupar una casella plena des de fora', () => {
+    const p = puzzleFor(dailySpec('2026-12-14'));
+    const a = p.start;
+    const c = +Object.keys(a)[0];
+    const rack = rackIds(p, a)[0];
+    expect(moveTile(p, a, rack, c)).toBe(a);
+    for (let i = 0; i < p.open.length; i++) {
+      const dr = Math.abs(Math.floor(i / p.size) - Math.floor(c / p.size));
+      const dc = Math.abs(i % p.size - c % p.size);
+      if (!p.open[i] || dr + dc !== 1) expect(moveTile(p, a, a[c], i)).toBe(a);
     }
-  });
-
-  it('és sempre el mateix per a la mateixa llavor', () => {
-    const again = generatePuzzle(level, SEEDS[0]);
-    expect(again.open).toEqual(puzzles[0].open);
-    expect(again.solution).toEqual(puzzles[0].solution);
-    expect(again.fixed).toEqual(puzzles[0].fixed);
-    expect(again.start).toEqual(puzzles[0].start);
-  });
-
-  it('les trampes fan combinació en un lloc que no és el seu', () => {
-    for (const p of puzzles) {
-      expect(p.traps.length).toBeLessThanOrEqual(level.traps);
-      const tiles = boardTiles(p, p.start);
-      for (const cell of p.traps) {
-        expect(sameTile(tiles[cell], p.solution[cell])).toBe(false);
-        for (const run of p.runs.filter((r) => r.includes(cell)))
-          expect(runStatus(run.map((c) => tiles[c]), p.maxN)).not.toBe('error');
-      }
-      for (const [cell, id] of Object.entries(p.start))
-        if (!p.traps.includes(Number(cell))) expect(sameTile(p.pool[id], p.solution[Number(cell)])).toBe(true);
-    }
-  });
-
-  it('seguint les pistes de la partida (amb trampes i tot) s’arriba al final', () => {
-    for (const p of puzzles) {
-      let placed: Placement = { ...p.start };
-      for (let i = 0; i < 200; i++) {
-        const hint = nextHint(p, placed);
-        if (hint.kind === 'resolt') break;
-        if (hint.kind === 'error') {
-          if (hint.cell === null) throw new Error('Una tira no lliga sense cap fitxa mal posada');
-          placed = moveTile(p, placed, placed[hint.cell], 'rack');
-        } else if (hint.kind === 'fora-de-lloc') {
-          placed = moveTile(p, placed, placed[hint.cell], 'rack');
-        } else placed = applyHint(p, placed, hint.cell, hint.tile);
-      }
-      expect(checkBoard(p, placed).solved).toBe(true);
-      expect(rackIds(p, placed)).toEqual([]);
-    }
-  });
-});
-
-describe('una sola solució', () => {
-  it.each(['aprenent', 'facil', 'normal'] as const)('al nivell %s, buscant-les totes', (id) => {
-    for (const s of SEEDS) expect(countSolutions(generatePuzzle(LEVELS[id], s))).toBe(1);
-  });
-});
-
-describe('moure fitxes', () => {
-  const p = generatePuzzle(LEVELS.facil, 5);
-  const empty = p.open.map((o, c) => (o && !p.fixed.includes(c) && p.start[c] === undefined ? c : -1)).filter((c) => c >= 0);
-  const [a, b] = empty;
-  const [x, y] = rackIds(p, p.start);
-
-  it('del faristol a una casella buida, i de tornada', () => {
-    let placed = moveTile(p, p.start, x, a);
-    expect(placed[a]).toBe(x);
-    expect(rackIds(p, placed)).not.toContain(x);
-    placed = moveTile(p, placed, x, 'rack');
-    expect(placed[a]).toBeUndefined();
-  });
-
-  it('entre caselles s’intercanvien; des del faristol, la de la casella torna al faristol', () => {
-    let placed = moveTile(p, moveTile(p, p.start, x, a), y, b);
-    placed = moveTile(p, placed, x, b);
-    expect(placed[b]).toBe(x);
-    expect(placed[a]).toBe(y);
-    const third = rackIds(p, placed)[0];
-    placed = moveTile(p, placed, third, a);
-    expect(placed[a]).toBe(third);
-    expect(rackIds(p, placed)).toContain(y);
-  });
-
-  it('les fitxes fixes no es poden tapar', () => {
-    const fixed = p.fixed[0];
-    expect(moveTile(p, p.start, x, fixed)[fixed]).toBeUndefined();
-  });
-
-  it('amb la solució posada, el tauler queda resolt', () => {
-    let placed: Placement = {};
-    p.open.forEach((o, c) => {
-      if (!o || p.fixed.includes(c)) return;
-      const id = rackIds(p, placed).find((i) => sameTile(p.pool[i], p.solution[c]))!;
-      placed = moveTile(p, placed, id, c);
-    });
-    const check = checkBoard(p, placed);
-    expect(check.solved).toBe(true);
-    expect(check.done).toBe(p.runs.length);
+    const empty = p.open.findIndex((o, i) => o && a[i] === undefined);
+    const b = moveTile(p, a, rack, empty);
+    expect(b[empty]).toBe(rack);
+    expect(rackIds(p, b)).not.toContain(rack);
   });
 });

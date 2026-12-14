@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Regles de Firestore del projecte remigi-c37ac: rànquings de la partida del dia,
-// estrelles i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
+// estrelles, Remidoku i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
 // S'enganxen a la consola: Firestore Database → Reglas → Publicar.
 // Explicació a docs/PARTIDA-DEL-DIA.md.
 service cloud.firestore {
@@ -180,6 +180,43 @@ service cloud.firestore {
         && request.resource.data.changed is int
         && request.resource.data.reset is int
         && request.resource.data.at == request.time;
+    }
+
+    // Remidoku. Hora de Barcelona calculada amb l'hora del servidor.
+    // 1970-01-01 era dijous. L'últim diumenge de març i d'octubre
+    // el canvi es produeix a la 01.00 UTC.
+    function changeHour(year, month) {
+      let end = timestamp.date(year, month, 31);
+      let offset = (int(end.toMillis() / 86400000) + 4) % 7;
+      return end - duration.value(offset * 86400, 's') + duration.value(3600, 's');
+    }
+
+    function barcelonaNow() {
+      let now = request.time;
+      let summer = now >= changeHour(now.year(), 3) && now < changeHour(now.year(), 10);
+      return now + duration.value(summer ? 7200 : 3600, 's');
+    }
+
+    function validRemidoku(day, d) {
+      let t = barcelonaNow();
+      let today = string(t.year() * 10000 + t.month() * 100 + t.day());
+      let weekday = (int(t.toMillis() / 86400000) + 4) % 7;
+      let minimum = weekday == 0 || weekday == 6 ? 11 : (weekday == 5 ? 10 : (weekday >= 3 ? 8 : 7));
+      return day == today
+        && d.keys().hasOnly(['alias', 'moves', 'hints', 'score', 'at'])
+        && validAlias(d.alias)
+        && count(d.moves, 99999) && d.moves >= minimum
+        && count(d.hints, 99999)
+        && d.score is int && d.score == d.hints * 100000 + d.moves
+        && d.at == request.time;
+    }
+
+    match /remidoku/{day}/resultats/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validRemidoku(day, request.resource.data);
+      allow update, delete: if false;
     }
 
     // La fotografia de la classificació de cada dia: tothom la pot llegir;

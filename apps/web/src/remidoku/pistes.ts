@@ -1,110 +1,81 @@
-/**
- * Els textos de les pistes del Remidoku. Una pista va per passos, perquè el
- * jugador hi pugui arribar sol:
- *
- * 1. **On mirar**: s'assenyala la casella (o la tira que no lliga) i es diu
- *    quin tipus de raonament hi porta, sense dir la fitxa.
- * 2. **Per què**: el raonament sencer, amb la fitxa.
- * 3. **Posa-la**: el joc la posa.
- */
 import { COLOR_LABELS } from '@remigi/core';
-import { cellPos, isHorizontal, type Hint, type Puzzle, type RTile } from './remidoku';
+import { cellPos, neighbours, rackIds, sameTile, type Placement, type Puzzle } from './remidoku';
 
-/** «el 5 blau» */
-export function tileName(t: RTile): string {
-  return `el ${t.n} ${COLOR_LABELS[t.c]}`;
+export interface Hint {
+  id: number;
+  from: number | null;
+  to: number;
 }
 
-/** «el 5 blau, el 6 blau o el 7 vermell» (o «N fitxes diferents» si n'hi ha massa). */
-export function tileList(tiles: readonly RTile[], max = 4): string {
-  if (tiles.length === 0) return 'cap';
-  if (tiles.length > max) return `${tiles.length} fitxes diferents`;
-  const names = tiles.map(tileName);
-  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} o ${names[names.length - 1]}`;
-}
-
-const lineName = (p: Puzzle, run: number[]) => (isHorizontal(p, run) ? 'fila' : 'columna');
-
-export interface HintText {
-  /** El primer pas: on mirar, sense dir la fitxa. */
-  look: string;
-  /** El raonament sencer. */
-  why: string;
-  /** Si el tercer pas pot posar (o treure) la fitxa. */
-  canApply: boolean;
-}
-
-export function hintText(p: Puzzle, hint: Hint): HintText {
-  switch (hint.kind) {
-    case 'resolt':
-      return { look: 'Ja està resolt!', why: 'Ja està resolt!', canApply: false };
-    case 'error': {
-      const run = p.runs[hint.run];
-      const line = lineName(p, run);
-      const look = `Aquesta ${line} no lliga: les fitxes que hi ha no poden fer ni trio ni escala.`;
-      return {
-        look,
-        why: hint.tile ? `${look} Hi sobra ${tileName(hint.tile)}: torna’l al faristol.` : look,
-        canApply: hint.cell !== null,
-      };
-    }
-    case 'fora-de-lloc':
-      return {
-        look: 'La fitxa marcada encaixa aquí, però aquest no és el seu lloc.',
-        why: `${cap(tileName(hint.tile))} lliga aquí, però farà falta en una altra jugada. Torna’l al faristol i busca què hi ha d’anar en aquesta casella.`,
-        canApply: true,
-      };
-    case 'deduccio': {
-      const name = tileName(hint.tile);
-      if (hint.source !== undefined) {
-        const { row, col } = cellPos(p, hint.source);
-        return {
-          look: 'La fitxa que falta aquí ja és al tauler. Revisa les fitxes mòbils.',
-          why: `Recupera ${name} de la fila ${row}, columna ${col}. Mou-lo a la casella marcada per completar la jugada.`,
-          canApply: true,
-        };
-      }
-      const runs = p.runs.filter((r) => r.includes(hint.cell));
-      if (hint.reason.kind === 'cruïlla') {
-        const alone = hint.perRun.findIndex((list) => list.length === 1);
-        if (alone >= 0) {
-          const line = lineName(p, runs[alone]);
-          return {
-            look: `Mira la casella marcada i la resta de la seva ${line}: només hi encaixa una fitxa.`,
-            why: `Amb les fitxes que ja hi ha a la ${line} i les que queden per posar, en aquesta casella només hi pot anar ${name}.`,
-            canApply: true,
-          };
-        }
-        const parts = runs.map(
-          (run, i) => `en ${isHorizontal(p, run) ? 'horitzontal' : 'vertical'} hi pot anar ${tileList(hint.perRun[i] ?? [])}`,
-        );
-        return {
-          look: 'Mira la casella marcada: creuant la fila i la columna, només hi encaixa una fitxa.',
-          why: `${cap(parts.join('; '))}. L’única que encaixa a totes dues és ${name}.`,
-          canApply: true,
-        };
-      }
-      if (hint.reason.kind === 'única' && hint.reason.copies === 2)
-        return {
-          look: 'Queden dues còpies d’una fitxa i només dues caselles on encaixen.',
-          why: `Les dues còpies del ${name.slice(3)} han d’ocupar aquests dos llocs. Una va a la casella marcada.`,
-          canApply: true,
-        };
-      if (hint.reason.kind === 'única')
-        return {
-          look: 'Hi ha una fitxa que només encaixa en un lloc del tauler.',
-          why: `${cap(name)} només encaixa a la casella marcada.`,
-          canApply: true,
-        };
-      return {
-        look: 'Aquesta costa més: mira la casella marcada i les tires que s’hi creuen.',
-        why: `Descartant les fitxes que no poden anar a les caselles veïnes, aquí només hi queda ${name}.`,
-        canApply: true,
-      };
-    }
+/** Passos fins a una solució. Es recomputa després de cada moviment, sense saltar
+ * per damunt d'altres fitxes ni tornar-ne cap al faristol. */
+export function nextHint(p: Puzzle, placed: Placement): Hint | null {
+  const tile = (c: number) => p.pool[placed[c]];
+  const rack = rackIds(p, placed);
+  const cells = p.open.flatMap((o, c) => o ? [c] : []);
+  for (const to of cells) {
+    if (tile(to)) continue;
+    const id = rack.find((i) => sameTile(p.pool[i], p.solution[to]));
+    if (id !== undefined) return { id, from: null, to };
   }
+
+  // Si totes les descol·locades es poden corregir per parelles, com a l'inici,
+  // troba l'aparellament complet abans de suggerir el primer intercanvi.
+  const wrong = cells.filter((c) => !sameTile(tile(c), p.solution[c]));
+  if (!wrong.length) return null;
+  function pairs(rest: number[]): boolean {
+    if (!rest.length) return true;
+    const [a, ...tail] = rest;
+    return neighbours(p, a).some((b) => tail.includes(b) && sameTile(tile(a), p.solution[b])
+      && sameTile(tile(b), p.solution[a]) && pairs(tail.filter((v) => v !== b)));
+  }
+  if (!rack.length) {
+    const from = wrong[0];
+    const to = neighbours(p, from).find((b) => sameTile(tile(from), p.solution[b])
+      && sameTile(tile(b), p.solution[from]) && pairs(wrong.filter((c) => c !== from && c !== b)));
+    if (to !== undefined) return { id: placed[from], from, to };
+  }
+
+  // Després de jugades lliures, fixa mentalment les fulles d'un arbre en
+  // ordre invers. El que queda sempre és connex. Cada pas acosta la fitxa
+  // que toca (o un buit per poder-la posar) sense desfer les fulles resoltes.
+  const active = new Set(cells);
+  const path = (start: number) => {
+    const queue = [start];
+    const parent = new Map([[start, -1]]);
+    for (const c of queue) for (const n of neighbours(p, c)) {
+      if (!active.has(n) || parent.has(n)) continue;
+      parent.set(n, c);
+      queue.push(n);
+    }
+    return { queue, parent };
+  };
+  for (const target of path(cells[0]).queue.reverse()) {
+    if (sameTile(tile(target), p.solution[target])) {
+      active.delete(target);
+      continue;
+    }
+    const { queue, parent } = path(target);
+    const from = queue.find((c) => sameTile(tile(c), p.solution[target]));
+    if (from !== undefined) return { id: placed[from], from, to: parent.get(from)! };
+    const hole = queue.find((c) => !tile(c));
+    if (hole === undefined) return null;
+    const source = parent.get(hole)!;
+    return { id: placed[source], from: source, to: hole };
+  }
+  return null;
 }
 
-function cap(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+export function hintText(p: Puzzle, h: Hint) {
+  const pos = (c: number) => {
+    const { row, col } = cellPos(p, c);
+    return `fila ${row}, columna ${col}`;
+  };
+  const t = p.pool[h.id];
+  const name = `${t.n} ${COLOR_LABELS[t.c]}`;
+  return h.from === null
+    ? { look: 'Mira la casella marcada. La fitxa que hi falta és al faristol.',
+        why: `Posa el ${name} a la casella marcada (${pos(h.to)}).` }
+    : { look: 'Mira la fitxa marcada i les seves veïnes. Cal moure-la un pas.',
+        why: `Mou el ${name} de la casella turquesa a la groga (${pos(h.to)}).` };
 }

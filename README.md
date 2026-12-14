@@ -47,10 +47,10 @@ fitxes amb un camí de nivells. Té una adreça pròpia, `eltauler.cat/remigi/re
 amb manifest i icona propis: es pot instal·lar com una app a banda que s'obre
 directament al joc. Detall a [`docs/REMICRACK.md`](docs/REMICRACK.md).
 
-El **Remidoku** (en proves: l'enllaç discret de baix de tot de l'inici) és un
-trencaclosques de deducció: cada tira de tres caselles o més del tauler ha de
-ser un trio o una escala, i on es creuen, la fitxa fa les dues combinacions.
-Una sola solució, a la qual s'arriba raonant. Detall a [`docs/REMIDOKU.md`](docs/REMIDOKU.md).
+El **Remidoku** té una única partida del dia, igual per a tothom. Combina
+escales, trios i quartets. Totes les fitxes del tauler es mouen un pas a una
+casella veïna, sense diagonals. Ratxa personal i classificació voluntària
+per pistes i moviments. Detall a [`docs/REMIDOKU.md`](docs/REMIDOKU.md).
 
 Sota els tres modes hi ha la **partida del dia**: una partida al dia igual per a
 tothom (mateixa mà, el sac en el mateix ordre i els mateixos rivals). Si
