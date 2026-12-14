@@ -1,4 +1,4 @@
-import { COLORS, COPIES_PER_TILE, JOKER_COUNT, type Tile } from '@remigi/core';
+import { COLORS, COPIES_PER_TILE, JOKER_COUNT, type Tile, type NumberTile } from '@remigi/core';
 
 /**
  * Tretigis: les fitxes del Remigi cauen d'una en una per una graella i es
@@ -101,6 +101,25 @@ export function createTileBag(random: () => number = Math.random): () => Tile {
   };
 }
 
+/** Les boles no tenen número i només s'activen amb dos veïns oposats del seu color. */
+export type ChristmasBulb = NumberTile & { bombeta: true };
+export function isBulb(tile: Tile | null | undefined): tile is ChristmasBulb {
+  return tile?.kind === 'number' && 'bombeta' in tile && tile.bombeta === true;
+}
+
+export const BULB_CHANCE = 0.04;
+export function createFestiveTileBag(random: () => number = Math.random): () => Tile {
+  const draw = createTileBag(random);
+  return () => {
+    if (random() >= BULB_CHANCE) return draw();
+    const bulb: ChristmasBulb = {
+      id: `tretigis-${SESSION}-${++nextId}`, kind: 'number',
+      color: COLORS[Math.floor(random() * COLORS.length)]!, value: 0, bombeta: true,
+    };
+    return bulb;
+  };
+}
+
 /**
  * Una fitxa a l'atzar, sense sac (la pantalla fa servir `createTileBag`): un
  * comodí amb probabilitat `JOKER_CHANCE` i, si no, un
@@ -119,7 +138,7 @@ export function randomTile(random: () => number = Math.random): Tile {
  * diferents (com a molt quatre). Els comodins fan de la fitxa que hi falta.
  */
 export function canBeGroup(tiles: readonly Tile[]): boolean {
-  if (tiles.length > COLORS.length) return false;
+  if (tiles.length > COLORS.length || tiles.some(isBulb)) return false;
   const numbers = tiles.filter((t) => t.kind === 'number');
   if (numbers.some((t) => t.value !== numbers[0]!.value)) return false;
   return new Set(numbers.map((t) => t.color)).size === numbers.length;
@@ -130,6 +149,7 @@ export function canBeGroup(tiles: readonly Tile[]): boolean {
  * dins de l'1 a `MAX_NUMBER`. Cada comodí fa del número que toca al seu lloc.
  */
 export function canBeRun(tiles: readonly Tile[]): boolean {
+  if (tiles.some(isBulb)) return false;
   const numbers = tiles.flatMap((t, i) => (t.kind === 'number' ? [{ t, i }] : []));
   if (numbers.some(({ t }) => t.color !== numbers[0]!.t.color)) return false;
   for (const step of [1, -1]) {
@@ -234,6 +254,48 @@ export function countBonusLines(grid: Grid): number {
 /** Bonificació de cada línia de quatre, abans de multiplicar per la cadena. */
 export const BONUS_LINE = 50;
 
+export interface BulbLine {
+  axis: 'row' | 'column';
+  index: number;
+  origin: number;
+}
+
+export function findBulbLines(grid: Grid): BulbLine[] {
+  const lines = new Map<string, BulbLine>();
+  const same = (r: number, c: number, color: NumberTile['color']) => {
+    const t = grid[r]?.[c];
+    return t?.kind === 'number' && t.color === color;
+  };
+  grid.forEach((row, r) => row.forEach((t, c) => {
+    if (!isBulb(t)) return;
+    if (same(r, c - 1, t.color) && same(r, c + 1, t.color) && !lines.has('r' + r))
+      lines.set('r' + r, { axis: 'row', index: r, origin: c });
+    if (same(r - 1, c, t.color) && same(r + 1, c, t.color) && !lines.has('c' + c))
+      lines.set('c' + c, { axis: 'column', index: c, origin: r });
+  }));
+  return [...lines.values()];
+}
+
+/** La puntuació de les boles és la suma exacta dels números; la resta conserva les regles habituals. */
+export function clearPlan(grid: Grid, chain: number) {
+  const lines = findBulbLines(grid);
+  const swept: Pos[] = [];
+  const normalGrid = cloneGrid(grid);
+  let bulbPoints = 0;
+  grid.forEach((row, r) => row.forEach((t, c) => {
+    if (!t || !lines.some(l => l.axis === 'row' ? l.index === r : l.index === c)) return;
+    swept.push({ row: r, col: c });
+    if (t.kind === 'number' && !isBulb(t)) bulbPoints += t.value;
+    normalGrid[r]![c] = null;
+  }));
+  const ordinary = findMatches(grid).filter(({ row, col }) => normalGrid[row]![col] !== null);
+  const bonus = countBonusLines(normalGrid);
+  return {
+    removed: [...swept, ...ordinary], swept, lines, bonus, bulbPoints,
+    points: bulbPoints + stepPoints(ordinary.length, chain, bonus),
+  };
+}
+
 /** Les fitxes cauen fins a tocar el fons o una altra fitxa, columna a columna. */
 export function applyGravity(grid: Grid): Grid {
   const rows = grid.length;
@@ -332,13 +394,12 @@ export function resolveAll(grid: Grid): ClearStep[] {
   const steps: ClearStep[] = [];
   let current = grid;
   for (;;) {
-    const removed = findMatches(current);
+    const { removed, bonus, points } = clearPlan(current, steps.length + 1);
     if (removed.length === 0) return steps;
     const cleared = cloneGrid(current);
     for (const { row, col } of removed) cleared[row]![col] = null;
-    const bonus = countBonusLines(current);
     current = applyGravity(cleared);
-    steps.push({ removed, grid: current, bonus, points: stepPoints(removed.length, steps.length + 1, bonus) });
+    steps.push({ removed, grid: current, bonus, points });
   }
 }
 
