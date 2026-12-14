@@ -45,6 +45,7 @@ test('el número és fix, el color és lliure i el desat el conserva', async ({ 
   await expect(rack).toHaveCount(15);
   await rack.nth(5).click();
   await a.click();
+  await expect(page.locator('.rd-fitxa svg')).toHaveCount(0);
   await expect(a.locator('.tile-blue')).toHaveCSS('color', 'rgb(0, 0, 0)');
   await page.reload();
   await expect(a.locator('.tile-blue')).toBeVisible();
@@ -166,8 +167,12 @@ test('resultats centrats a la tauleta i rellotge persistent', async ({ page }) =
   for (let i = 0; i < 15; i++) {
     for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
   }
-  for (const [width, height] of [[1024, 768], [768, 1024], [360, 740]]) {
+  for (const [width, height] of [[1024, 768], [768, 1024], [360, 740], [1440, 900], [740, 360]]) {
     await page.setViewportSize({ width, height });
+    await expect.poll(async () => {
+      const card = (await page.locator('.rd-final').boundingBox())!;
+      return Math.abs(card.y + card.height / 2 - height / 2);
+    }).toBeLessThan(2);
     for (const selector of ['.rd-final', '.rd-final-dades', '.rd-classificacio']) {
       const box = (await page.locator(selector).boundingBox())!;
       expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2);

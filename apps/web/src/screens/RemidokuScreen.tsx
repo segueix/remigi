@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { COLOR_LABELS } from '@remigi/core';
-import { ColorShape } from '../components/TileView';
 import { holdUpdates } from '../pwa/updates';
 import { preparePuzzle } from '../remidoku/prepare';
 import { modeShareUrl } from '../ui/shareUrl';
@@ -59,7 +58,6 @@ function RdTile({ tile }: { tile: RTile }) {
   return (
     <span className={`tile tile-${tile.c} rd-fitxa`} aria-hidden="true">
       {tile.n}
-      <ColorShape color={tile.c} />
     </span>
   );
 }
@@ -139,8 +137,8 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
     return () => sound.setEnabled(false);
   }, [sound, store.sound]);
   useEffect(() => {
-    window.scrollTo(0, 0);
     if (result) return;
+    window.scrollTo(0, 0);
     const release = holdUpdates();
     const cancel = preparePuzzle(spec, (puzzle) => {
       if (!puzzle) return setFailed(true);
@@ -431,11 +429,19 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
     </>
   );
 
+  const resultCard = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!result) return;
+    const center = () => resultCard.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    center();
+    window.addEventListener('resize', center);
+    return () => window.removeEventListener('resize', center);
+  }, [result]);
+
   if (result) return (
     <section className="rd rd-results">
-      {header}
-      {summary}
-      <div className="rd-final" role="dialog" aria-label="Trencaclosques resolt">
+      <div>{header}{summary}</div>
+      <div ref={resultCard} className="rd-final" role="dialog" aria-label="Trencaclosques resolt">
         <strong className="rd-final-titol">{result.moves === minimum && !result.hints ? 'Perfecte!' : 'Resolt!'}</strong>
         {scoreFor(result) !== undefined && <div className="rd-score"><strong>{scoreFor(result)}</strong> punts</div>}
         <dl className="rd-final-dades">

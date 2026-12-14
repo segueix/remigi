@@ -5625,3 +5625,8 @@ Problemes trobats
 Problemes trobats
 
 - Les partides antigues començaven amb fitxes col·locades. El format v4 conserva els resultats i deixa intactes els desats antics, però el tauler a mig fer s’ha de tornar a començar.
+
+### Remidoku · fitxes i centrat · 14 de desembre de 2026
+
+- [x] Fitxes sense símbols al tauler, al faristol i als exemples del Remidoku. Pistes amb número negre i vora del color triat.
+- [x] Centrat horitzontal i vertical de la targeta en acabar, en tornar i en girar el dispositiu. Comprovat en cinc mides de pantalla amb una desviació inferior a un píxel.
