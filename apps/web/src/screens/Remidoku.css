@@ -667,18 +667,12 @@ button.rd-casella:hover:not(:disabled) {
 
 .rd-casella.numerada:not(.mobil) {
   background: #e6edda;
-  color: #000;
+  color: #6d28d9;
   box-shadow: inset 0 0 0 2px #c79a4d, inset 0 2px 6px #0003;
 }
 .rd-number { font-size: calc(var(--cel) * .46); font-weight: 800; }
 .rd-casella.numerada:has(.rd-notes) .rd-number { font-size: calc(var(--cel) * .3); }
-.rd .numerada .rd-fitxa {
-  background: #fffbea;
-  box-shadow: inset 0 0 0 calc(var(--cel) * .1) var(--tinta);
-  color: #000;
-  text-shadow: none;
-  border: 2px solid #edc46f;
-}
+/* Les pistes liles només es veuen en caselles buides; les fitxes conserven l'estil propi. */
 .rd-faristol[data-return] { outline: 2px dashed var(--accent); outline-offset: -3px; }
 .rd-faristol[data-drop] { outline: 3px solid var(--accent); filter: brightness(1.25); }
 .rd .rd-casella.veina[data-drop] { outline: 3px solid var(--accent-taula); }
