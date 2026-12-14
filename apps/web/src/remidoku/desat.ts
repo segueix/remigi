@@ -3,7 +3,7 @@ import { tileKey, type Puzzle, type Placement } from './remidoku';
 import type { GameSpec } from './modes';
 
 // La versió amb intercanvis té un tauler diferent. Conservem intacte el desat anterior.
-export const STORE_KEY = 'remigi:remidoku:diari:v3';
+export const STORE_KEY = 'remigi:remidoku:diari:v4';
 
 export interface DailyResult {
   hints: number;
@@ -58,7 +58,7 @@ export function restoreBoard(p: Puzzle, spec: GameSpec, saved?: SavedPlay): Save
   const used = new Set<number>();
   for (const [k, id] of Object.entries(saved.placed)) {
     const c = Number(k);
-    if (!p.open[c] || String(c) !== k || !count(id) || !p.pool[id] || used.has(id)) return fresh;
+    if (!p.open[c] || String(c) !== k || !count(id) || !p.pool[id] || used.has(id) || (p.clues[c] && p.clues[c] !== p.pool[id].n)) return fresh;
     placed[c] = id;
     used.add(id);
   }
@@ -78,8 +78,8 @@ export function loadStore(today: string): RemidokuStore {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw !== null) return parseStore(raw);
-    const previous = localStorage.getItem('remigi:remidoku:diari:v2');
-    if (previous !== null) return parseStore(previous);
+    const previous = localStorage.getItem('remigi:remidoku:diari:v3') ?? localStorage.getItem('remigi:remidoku:diari:v2');
+    if (previous !== null) return { ...parseStore(previous), games: {} };
     const old = JSON.parse(localStorage.getItem('remigi:remidoku') ?? '{}');
     const data = parseStore(null);
     data.sound = old.sound !== false;

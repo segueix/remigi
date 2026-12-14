@@ -5615,3 +5615,13 @@ Problemes trobats
 Problemes trobats
 
 - Exigir una veïna ocupada deixava algunes inicials bloquejades a la sortida. Ara es permet el pas a un buit adjacent sense canviar el mínim de moviments del tauler.
+
+### Remidoku · números fixos i retorn al faristol · 14 de desembre de 2026
+
+- [x] Pistes fixes amb número negre i color per deduir. Valida l’entrada, les notes i els dos sentits dels intercanvis.
+- [x] Retorn arrossegant o amb «Retira» i «Desfés» a la capçalera per recular pas a pas.
+- [x] Pistes automàtiques adaptades als buits, mínim de moviments igual al nombre de fitxes i exportació amb les caselles numerades.
+
+Problemes trobats
+
+- Les partides antigues començaven amb fitxes col·locades. El format v4 conserva els resultats i deixa intactes els desats antics, però el tauler a mig fer s’ha de tornar a començar.

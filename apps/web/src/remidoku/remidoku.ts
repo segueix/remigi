@@ -10,7 +10,7 @@
  *   o de dalt a baix.
  *
  * Totes les fitxes són mòbils. Des del faristol només entren en un buit.
- * Les inicials només es desplacen un pas ortogonal, amb intercanvi si cal.
+ * Les pistes numèriques són fixes. Les fitxes poden tornar al faristol.
  * El generador descarta les disposicions amb més d'una solució per valor.
  */
 import type { TileColor } from '@remigi/core';
@@ -60,6 +60,7 @@ export interface Puzzle {
   pool: RTile[];
   /** On comença cada fitxa mòbil: casella → índex de `pool`. */
   start: Record<number, number>;
+  clues: Record<number, number>;
 }
 
 /* ---------- Atzar amb llavor ---------- */
@@ -441,24 +442,20 @@ export function neighbours(p: Puzzle, cell: number): number[] {
 
 export interface GenerateOptions { clues: number }
 
-/** Una parella vertical intercanviada i la resta de pistes en files diferents.
- * El mínim és el nombre de buits més un intercanvi, per unicitat. */
-function scramble(p: Puzzle, rng: Rng, { clues }: GenerateOptions): boolean {
+/** Conserva les ubicacions de les pistes, però només revela el número. */
+function assignClues(p: Puzzle, rng: Rng, { clues }: GenerateOptions) {
   const cells = p.open.flatMap((open, c) => open ? [c] : []);
-  const row = (c: number) => Math.floor(c / p.size);
+  const rows = new Set<number>();
+  p.clues = {};
   const a = shuffle(rng, cells.filter(c => p.open[c + p.size]))[0];
-  if (a === undefined) return false;
-  const b = a + p.size;
-  const start: Placement = { [a]: p.pool.indexOf(p.solution[b]!), [b]: p.pool.indexOf(p.solution[a]!) };
-  const rows = new Set([row(a), row(b)]);
-  for (const c of shuffle(rng, cells)) {
+  const first = a === undefined ? [] : [a, a + p.size];
+  for (const c of [...first, ...shuffle(rng, cells)]) {
     if (rows.size >= clues) break;
-    if (rows.has(row(c))) continue;
-    rows.add(row(c));
-    start[c] = p.pool.indexOf(p.solution[c]!);
+    const row = Math.floor(c / p.size);
+    if (rows.has(row)) continue;
+    rows.add(row);
+    p.clues[c] = p.solution[c]!.n;
   }
-  p.start = start;
-  return true;
 }
 
 export function generatePuzzle(level: Level, seed: number, options: GenerateOptions): Puzzle {
@@ -471,15 +468,15 @@ export function generatePuzzle(level: Level, seed: number, options: GenerateOpti
       if (!solution || !hasVariety(grid, solution, level)) continue;
       const pool = solution.filter((v): v is RTile => v !== null).sort(compareTiles);
       const p: Puzzle = { size: level.size, maxN: level.maxN, colors: level.colors,
-        open, solution, runs: grid.runs, pool, start: {} };
-      if (uniqueSolution(p) && scramble(p, rng, options)) return p;
+        open, solution, runs: grid.runs, pool, start: {}, clues: {} };
+      if (uniqueSolution(p)) { assignClues(p, rng, options); return p; }
     }
   }
   // Reserva amb solució única provada als dos formats. Es manté la barreja
   // del dia també sense xarxa.
   if (seed === 0) throw new Error('No s’ha trobat cap tauler únic.');
   const reserve = generatePuzzle(level, 0, options);
-  scramble(reserve, rng, options);
+  assignClues(reserve, rng, options);
   return reserve;
 }
 
@@ -531,17 +528,21 @@ export function rackIds(p: Puzzle, placed: Placement): number[] {
 
 /** També es fa servir per marcar els destins sense copiar el tauler a cada casella. */
 export function canPlace(p: Puzzle, placed: Placement, id: number, from: number, to: number): boolean {
-  if (!p.pool[id] || !p.open[to]) return false;
+  if (!p.pool[id] || !p.open[to] || (p.clues[to] && p.pool[id].n !== p.clues[to])) return false;
   const there = placed[to];
   if (from < 0) return there === undefined;
   if (there !== undefined && sameTile(p.pool[id], p.pool[there])) return false;
-  const initial = Object.values(p.start);
-  return !(initial.includes(id) || initial.includes(there)) || adjacent(p, from, to);
+  return there === undefined || !p.clues[from] || p.pool[there].n === p.clues[from];
 }
 
-/** Únic camí per a les jugades manuals i les pistes. Mai no torna al faristol. */
+export const RACK = -1;
 export function moveTile(p: Puzzle, placed: Placement, id: number, to: number): Placement {
   const from = p.open.findIndex((_, c) => placed[c] === id);
+  if (to === RACK && from >= 0) {
+    const next = { ...placed };
+    delete next[from];
+    return next;
+  }
   if (!canPlace(p, placed, id, from, to)) return placed;
   const there = placed[to];
   const next = { ...placed, [to]: id };

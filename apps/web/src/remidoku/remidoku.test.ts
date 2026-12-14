@@ -4,9 +4,7 @@ import { nextHint } from './pistes';
 import { dayKey } from '../dia/daily';
 import {
   COPIES,
-  adjacent,
-  neighbours,
-  boardTiles,
+  RACK,
   checkBoard,
   maximalRuns,
   moveTile,
@@ -101,49 +99,42 @@ describe('un sol repte per dia', () => {
     expect(countSolutions(p)).toBe(1);
     expect(p.pool.every(t => p.pool.filter(o => sameTile(o, t)).length <= COPIES)).toBe(true);
     expect(maximalRuns(p.open, p.size).every(r => [1,3,4].includes(r.length))).toBe(true);
-    const minimum = rackIds(p, p.start).length + 1;
-    const rows = Object.keys(p.start).map(c => Math.floor(+c / p.size));
+    const minimum = p.pool.length;
+    const rows = Object.keys(p.clues).map(c => Math.floor(+c / p.size));
     expect(new Set(rows).size).toBe(rows.length);
     expect(rows.length).toBeLessThanOrEqual(spec.options.clues);
-    const tiles = boardTiles(p, p.start);
-    expect(tiles.filter((t, i) => t && !sameTile(t, p.solution[i]))).toHaveLength(2);
-    expect(tiles.some((t, i) => sameTile(t, p.solution[i]))).toBe(true);
-    for (const [k, id] of Object.entries(p.start)) {
-      for (const c of neighbours(p, +k)) {
-        if (p.start[c] !== undefined) continue;
-        const moved = moveTile(p, p.start, id, c);
-        expect(moved[c]).toBe(id);
-        expect(moved[+k]).toBeUndefined();
-        expect(rackIds(p, moved)).toEqual(rackIds(p, p.start));
-      }
+    expect(rackIds(p, p.start)).toHaveLength(minimum);
+    for (const [k, n] of Object.entries(p.clues)) {
+      expect(n).toBe(p.solution[+k]!.n);
+      p.pool.forEach((tile, id) => {
+        expect(moveTile(p, p.start, id, +k) !== p.start).toBe(tile.n === n);
+      });
     }
     let a = p.start;
     for (let i = 0; i < minimum; i++) {
       expect(checkBoard(p, a).solved).toBe(false);
       const h = nextHint(p, a)!;
-      if (h.from !== null) expect(adjacent(p, h.from, h.to)).toBe(true);
+      expect(h.from).toBeNull();
       a = moveTile(p, a, h.id, h.to);
     }
     expect(checkBoard(p, a).solved).toBe(true);
     expect(rackIds(p, a)).toHaveLength(0);
   }, 15000);
-  it('no es pot saltar ni tornar al faristol ni ocupar una casella plena des de fora', () => {
+  it('respecta totes dues caselles en intercanviar i retorna al faristol', () => {
     const p = puzzleFor(dailySpec('2026-12-14'));
-    const a = p.start;
-    const c = +Object.keys(a)[0];
-    const rack = rackIds(p, a)[0];
-    expect(moveTile(p, a, rack, c)).toBe(a);
-    for (let i = 0; i < p.open.length; i++) {
-      const dr = Math.abs(Math.floor(i / p.size) - Math.floor(c / p.size));
-      const dc = Math.abs(i % p.size - c % p.size);
-      if (!p.open[i] || dr + dc !== 1) expect(moveTile(p, a, a[c], i)).toBe(a);
+    const a = moveTile(p, {}, 0, 0);
+    const b = moveTile(p, a, 1, 3);
+    expect(moveTile(p, b, 0, 3)).toBe(b);
+    expect(moveTile(p, b, 1, 0)).toBe(b);
+    expect(moveTile(p, b, 2, 3)).toBe(b);
+    expect(moveTile(p, b, 0, RACK)).toEqual({ 3: 1 });
+    const moved = moveTile(p, b, 0, 7);
+    expect(moved).toEqual({ 3: 1, 7: 0 });
+    let state = moved;
+    for (let i = 0; i < 50 && !checkBoard(p, state).solved; i++) {
+      const h = nextHint(p, state)!;
+      state = moveTile(p, state, h.id, h.to);
     }
-    const empty = p.open.findIndex((o, i) => o && a[i] === undefined);
-    const b = moveTile(p, a, rack, empty);
-    const far = p.open.findIndex((o, i) => o && b[i] === undefined && !adjacent(p, empty, i));
-    expect(moveTile(p, b, rack, far)[far]).toBe(rack);
-    expect(moveTile(p, b, rack, c)).toBe(b);
-    expect(b[empty]).toBe(rack);
-    expect(rackIds(p, b)).not.toContain(rack);
+    expect(checkBoard(p, state).solved).toBe(true);
   });
 });
