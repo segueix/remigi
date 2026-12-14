@@ -13,7 +13,7 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   await button(page, 'Remidoku').click();
   await expect(board(page)).toBeVisible();
   await expect(page.locator('.rd-resum')).toContainText('Partida del dia');
-  await expect(page.locator('.rd-missatge')).toContainText('número negre');
+  await expect(page.locator('.rd-missatge')).toContainText('número lila');
   await expect(page.locator('.rd-etiqueta')).toContainText('Mínim 15');
   for (let i = 0; i < 15; i++) {
     for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
@@ -39,17 +39,30 @@ test('el número és fix, el color és lliure i el desat el conserva', async ({ 
   const rack = page.locator('.rd-faristol-fitxa');
   const a = cell(page, 0);
   await expect(a).toHaveText('2');
+  await expect(a.locator('.rd-number')).toHaveCSS('color', 'rgb(109, 40, 217)');
   await rack.nth(1).click();
   await a.click();
   await expect(page.locator('.rd-missatge')).toContainText('només hi va un 2');
   await expect(rack).toHaveCount(15);
+  const blue = rack.nth(5).locator('.rd-fitxa');
+  const appearance = await blue.evaluate(el => {
+    const style = getComputedStyle(el);
+    return { color: style.color, background: style.background, border: style.border };
+  });
   await rack.nth(5).click();
   await a.click();
-  await expect(a.locator('.tile-blue')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(page.locator('.rd-fitxa svg')).toHaveCount(0);
+  const placed = a.locator('.tile-blue');
+  await expect(placed).toHaveCSS('color', appearance.color);
+  await expect(placed).toHaveCSS('background', appearance.background);
+  await expect(placed).toHaveCSS('border', appearance.border);
+  await expect(a.locator('.rd-number')).toHaveCount(0);
   await page.reload();
   await expect(a.locator('.tile-blue')).toBeVisible();
+  await expect(a.locator('.tile-blue')).toHaveCSS('color', appearance.color);
   await button(page, 'Reinicia').click();
   await expect(a.locator('.rd-number')).toHaveText('2');
+  await expect(a.locator('.rd-number')).toHaveCSS('color', 'rgb(109, 40, 217)');
 });
 
 test('les notes i el faristol només van als buits, i desfer manté el recompte', async ({ page }) => {
@@ -166,8 +179,12 @@ test('resultats centrats a la tauleta i rellotge persistent', async ({ page }) =
   for (let i = 0; i < 15; i++) {
     for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
   }
-  for (const [width, height] of [[1024, 768], [768, 1024], [360, 740]]) {
+  for (const [width, height] of [[1024, 768], [768, 1024], [360, 740], [1440, 900], [740, 360]]) {
     await page.setViewportSize({ width, height });
+    await expect.poll(async () => {
+      const card = (await page.locator('.rd-final').boundingBox())!;
+      return Math.abs(card.y + card.height / 2 - height / 2);
+    }).toBeLessThan(2);
     for (const selector of ['.rd-final', '.rd-final-dades', '.rd-classificacio']) {
       const box = (await page.locator(selector).boundingBox())!;
       expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2);
@@ -179,11 +196,13 @@ test('resultats centrats a la tauleta i rellotge persistent', async ({ page }) =
 test('retira una fitxa tocant-la i recupera-la amb la fletxa superior', async ({ page }) => {
   await page.goto('./remidoku/');
   const a = cell(page, 0);
+  const red = page.locator('.rd-faristol-fitxa').first().locator('.rd-fitxa');
+  const color = await red.evaluate(el => getComputedStyle(el).color);
   await page.locator('.rd-faristol-fitxa').first().click();
   await a.click();
   await a.click();
   await button(page, 'Retira').click();
   await expect(a.locator('.rd-number')).toHaveText('2');
   await page.locator('.rd-cap').getByRole('button', { name: 'Desfés' }).click();
-  await expect(a.locator('.tile-red')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(a.locator('.tile-red')).toHaveCSS('color', color);
 });

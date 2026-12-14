@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { COLOR_LABELS } from '@remigi/core';
-import { ColorShape } from '../components/TileView';
 import { holdUpdates } from '../pwa/updates';
 import { preparePuzzle } from '../remidoku/prepare';
 import { modeShareUrl } from '../ui/shareUrl';
@@ -59,7 +58,6 @@ function RdTile({ tile }: { tile: RTile }) {
   return (
     <span className={`tile tile-${tile.c} rd-fitxa`} aria-hidden="true">
       {tile.n}
-      <ColorShape color={tile.c} />
     </span>
   );
 }
@@ -139,8 +137,8 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
     return () => sound.setEnabled(false);
   }, [sound, store.sound]);
   useEffect(() => {
-    window.scrollTo(0, 0);
     if (result) return;
+    window.scrollTo(0, 0);
     const release = holdUpdates();
     const cancel = preparePuzzle(spec, (puzzle) => {
       if (!puzzle) return setFailed(true);
@@ -431,11 +429,19 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
     </>
   );
 
+  const resultCard = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!result) return;
+    const center = () => resultCard.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    center();
+    window.addEventListener('resize', center);
+    return () => window.removeEventListener('resize', center);
+  }, [result]);
+
   if (result) return (
     <section className="rd rd-results">
-      {header}
-      {summary}
-      <div className="rd-final" role="dialog" aria-label="Trencaclosques resolt">
+      <div>{header}{summary}</div>
+      <div ref={resultCard} className="rd-final" role="dialog" aria-label="Trencaclosques resolt">
         <strong className="rd-final-titol">{result.moves === minimum && !result.hints ? 'Perfecte!' : 'Resolt!'}</strong>
         {scoreFor(result) !== undefined && <div className="rd-score"><strong>{scoreFor(result)}</strong> punts</div>}
         <dl className="rd-final-dades">
@@ -488,7 +494,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
     status = selectedCell === undefined ? 'Toca una casella buida per posar-hi la fitxa.'
       : 'Tria un destí marcat o arrossega la fitxa al faristol o prem «Retira».';
   else if (notesMode) status = 'Tria una fitxa del faristol i una casella buida per apuntar-hi una nota.';
-  else if (!game.moves) status = 'El número negre és fix. Tria el color. Arrossega o toca la fitxa i el destí.';
+  else if (!game.moves) status = 'El número lila és fix. Tria el color. Arrossega o toca la fitxa i el destí.';
   else if (check?.errorCells.size) status = 'Revisa les tires vermelles. Una fitxa que ja hi era també es pot moure.';
   else status = 'Fes escales ascendents o agrupa el mateix número en colors diferents.';
 
@@ -660,7 +666,7 @@ function ComEsJugaRemidoku() {
         <li>Per entrenar-te, tria Mitjà o Difícil. Cada toc genera un tauler nou.</li>
         <li>Tothom té el mateix tauler fins a mitjanit, hora de Barcelona.</li>
         <li>Arrossega una fitxa o toca primer la fitxa i després el destí. Del faristol només es va a un buit.</li>
-        <li>El número negre és una pista fixa. Només s’hi admet aquell número. Dedueix-ne el color.</li>
+        <li>El número lila és una pista fixa. Només s’hi admet aquell número. Dedueix-ne el color.</li>
         <li>Mou les fitxes lliurement o intercanvia-les respectant els números fixos. Arrossega-les al faristol o selecciona’n una i prem «Retira». «Desfés» recula pas a pas.</li>
         <li>L’historial desa cada partida en aquest dispositiu i marca els reptes resolts. Només el d’avui compta per a la ratxa i la classificació.</li>
         <li>Als encreuaments cal completar les dues tires. El verd indica una combinació vàlida i el vermell, una d’incompatible.</li>
