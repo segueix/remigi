@@ -5561,3 +5561,8 @@ Problemes trobats
 - [x] Desat validat en reprendre, aturada del so i proves de navegador ampliades.
 - [2026-12-14] Chromium local no disponible en aquesta revisió. Les proves de
   navegador es fan a la CI de la PR, amb el build públic i la ruta base.
+- [2026-12-14] La prova del vídeo de RemiCrack de la PR 218 depenia de si
+  Chromium mostrava l’error de reproducció abans de comprovar els capítols.
+  La prova ara comprova el menú durant la càrrega i allibera la petició real
+  tot seguit. Es mantenen les comprovacions de durada i salt de capítol
+  als navegadors compatibles. No canvien el vídeo ni el reproductor.

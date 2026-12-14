@@ -15,11 +15,24 @@ test('vídeo a demanda, capítols, benvinguda i guia opcional', async ({ page })
   const link = button('Aprèn a jugar en 1 minut');
   await expect(link).toBeVisible();
   expect(requests).toHaveLength(0);
-  await link.click();
+  // Si el Chromium no descodifica H.264, l’avís d’error substitueix els
+  // capítols tan aviat com arriben els bytes. Comprovem primer el menú
+  // mentre s’espera el vídeo i deixem passar la resposta real tot seguit.
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/apren-v4.mp4', async (route) => {
+    await gate;
+    await route.continue();
+  }, { times: 1 });
   const video = page.locator('.rc-apren video');
-  await expect(button('0:00 Presentació')).toBeVisible();
-  await expect(button('0:05 El trio')).toBeVisible();
-  await expect.poll(() => requests.length).toBeGreaterThan(0);
+  try {
+    await link.click();
+    await expect(button('0:00 Presentació')).toBeVisible();
+    await expect(button('0:05 El trio')).toBeVisible();
+    await expect.poll(() => requests.length).toBeGreaterThan(0);
+  } finally {
+    release();
+  }
   if (await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"'))) {
     await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).readyState)).toBeGreaterThan(0);
     await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).duration)).toBeGreaterThan(54.3);
