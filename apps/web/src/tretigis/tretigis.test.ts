@@ -25,6 +25,11 @@ import {
   levelFor,
   randomTile,
   createTileBag,
+  createFestiveTileBag,
+  clearPlan,
+  findBulbLines,
+  isBulb,
+  type ChristmasBulb,
   BAG_SIZE,
   resolveAll,
   swapTiles,
@@ -336,5 +341,49 @@ describe('el sac del Tretigis', () => {
     const a = Array.from({ length: 20 }, createTileBag()).map((t) => (t.kind === 'joker' ? '★' : `${t.color}${t.value}`));
     const b = Array.from({ length: 20 }, createTileBag()).map((t) => (t.kind === 'joker' ? '★' : `${t.color}${t.value}`));
     expect(a).not.toEqual(b);
+  });
+});
+
+describe('Tretigis: boles de Nadal', () => {
+  const bulb = (color: TileColor): ChristmasBulb => ({ ...t(color, 0), bombeta: true });
+  it('afegeix una bola del color triat al sac', () => {
+    expect(isBulb(createFestiveTileBag(() => 0)())).toBe(true);
+    expect(isBulb(createFestiveTileBag(() => 0.5)())).toBe(false);
+  });
+  it('esborra tota la fila i suma només els números, també els altres colors', () => {
+    const g = grid4();
+    g[3] = [t('red', 2), bulb('red'), t('red', 5), t('blue', 6)];
+    const plan = clearPlan(g, 3);
+    expect(plan.lines).toEqual([{ axis: 'row', index: 3, origin: 1 }]);
+    expect(plan.points).toBe(13);
+    expect(plan.removed).toHaveLength(4);
+    expect(resolveAll(g)[0]!.grid).toEqual(grid4());
+  });
+  it('creu: suma les dues direccions i no duplica les caselles', () => {
+    const g = grid4();
+    g[1]![1] = bulb('blue');
+    g[0]![1] = t('blue', 2);
+    g[2]![1] = t('blue', 4);
+    g[1]![0] = t('blue', 1);
+    g[1]![2] = t('blue', 5);
+    g[1]![3] = t('red', 6);
+    g[3]![1] = J();
+    const plan = clearPlan(g, 1);
+    expect(plan.lines.map(l => l.axis)).toEqual(['row', 'column']);
+    expect(plan.points).toBe(18);
+    expect(plan.removed).toHaveLength(7);
+  });
+  it('no activa amb dos veïns del color incorrecte o en cantonada', () => {
+    const g = grid4();
+    g[3] = [t('blue', 1), bulb('red'), t('blue', 2), t('red', 3)];
+    g[2]![1] = t('red', 4);
+    expect(findBulbLines(g)).toEqual([]);
+    expect(findMatches(g)).toEqual([]);
+  });
+  it('manté les combinacions normals independents i les cadenes', () => {
+    const g = grid4();
+    g[3] = [t('red', 1), bulb('red'), t('red', 2), t('blue', 5)];
+    g[2] = [t('blue', 1), t('black', 1), t('orange', 1), null];
+    expect(clearPlan(g, 2).points).toBe(68);
   });
 });
