@@ -7,8 +7,8 @@
  * trencaclosques es torna a generar igual. Si el generador canvia, la versió
  * ja no coincideix i la partida es descarta.
  */
-import type { Placement } from './remidoku';
-import type { GameSpec, ModeId } from './modes';
+import { LEVEL_ORDER, tileKey, type Puzzle, type Placement } from './remidoku';
+import { MODES, type GameSpec, type ModeId } from './modes';
 
 export const STORE_KEY = 'remigi:remidoku';
 /** Puja-la quan el generador canviï: les partides a mitges d'abans es descarten. */
@@ -57,7 +57,10 @@ const num = (v: unknown, fallback = 0) => (typeof v === 'number' && Number.isFin
 function validPlay(v: unknown): SavedPlay | null {
   if (!v || typeof v !== 'object') return null;
   const play = v as SavedPlay;
-  if (play.v !== GENERATOR_VERSION || !play.spec || typeof play.spec.seed !== 'number') return null;
+  if (play.v !== GENERATOR_VERSION || !play.spec || !Number.isSafeInteger(play.spec.seed)) return null;
+  if (!LEVEL_ORDER.includes(play.spec.level) || !MODES.some((mode) => mode.id === play.spec.mode)) return null;
+  if (play.spec.mode === 'aventura' && (!Number.isSafeInteger(play.spec.stage) || !(play.spec.stage! > 0))) return null;
+  if (play.spec.mode === 'diari' && !/^\d{4}-\d{2}-\d{2}$/.test(play.spec.day ?? '')) return null;
   if (!play.placed || typeof play.placed !== 'object') return null;
   return {
     v: play.v,
@@ -72,6 +75,28 @@ function validPlay(v: unknown): SavedPlay | null {
   };
 }
 
+// Una dada malmesa no ha d'amagar fitxes, duplicar-les ni tapar una pista fixa.
+export function restoreBoard(p: Puzzle, saved: SavedPlay): Pick<SavedPlay, 'placed' | 'notes'> {
+  const available = (cell: number) => p.open[cell] && !p.fixed.includes(cell);
+  const placed: Placement = {};
+  const used = new Set<number>();
+  for (const [k, id] of Object.entries(saved.placed)) {
+    const cell = Number(k);
+    if (!available(cell) || !p.pool[id] || used.has(id) || placed[cell] !== undefined) continue;
+    placed[cell] = id;
+    used.add(id);
+  }
+  const keys = new Set(p.pool.map(tileKey));
+  const notes: SavedPlay['notes'] = {};
+  for (const [k, list] of Object.entries(saved.notes)) {
+    const cell = Number(k);
+    if (!available(cell) || placed[cell] !== undefined || !Array.isArray(list)) continue;
+    const valid = [...new Set(list.filter((key) => keys.has(key)))];
+    if (valid.length) notes[cell] = valid;
+  }
+  return { placed, notes };
+}
+
 export function parseStore(raw: string | null): RemidokuStore {
   if (!raw) return { ...EMPTY_STORE, daily: {}, saved: {} };
   try {
@@ -79,7 +104,7 @@ export function parseStore(raw: string | null): RemidokuStore {
     const saved: Partial<Record<ModeId, SavedPlay>> = {};
     for (const [mode, play] of Object.entries(data.saved ?? {})) {
       const ok = validPlay(play);
-      if (ok) saved[mode as ModeId] = ok;
+      if (ok?.spec.mode === mode) saved[ok.spec.mode] = ok;
     }
     const daily: Record<string, DailyResult> = {};
     for (const [day, r] of Object.entries(data.daily ?? {}))

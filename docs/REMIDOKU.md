@@ -1,7 +1,7 @@
 # Remidoku
 
 Trencaclosques de deducció amb les fitxes del Remigi. **En proves**: s'obre
-des de l'enllaç discret «Remidoku» de baix de tot de l'inici (sota «Com es
+des de [l’adreça pròpia](https://eltauler.cat/remigi/remidoku/) o des de l’enllaç discret «Remidoku» de baix de tot de l'inici (sota «Com es
 juga»), fins que tingui el bàner definitiu.
 
 > «Una fitxa. Dues jugades. Una única solució.»
@@ -48,13 +48,17 @@ Remigi és estratègia; el Tretigis, reflexos; el RemiCrack, percepció visual.
 
 ## Interacció
 
+- En tocar una casella buida es remarquen només les tires de què forma part,
+  fins a la separació fosca. Es pot triar la fitxa després, o a la inversa.
 - Tocar una fitxa del faristol (o una mòbil del tauler) la tria; tocar una
   casella l'hi posa. Si la casella era plena: entre caselles, s'intercanvien;
   des del faristol, la que hi era torna al faristol.
 - **Al faristol** (o tocar el faristol) hi torna la fitxa triada del tauler.
-- **Desfés** sense límit (fins a 200 passos), també després de reiniciar.
+- **Desfés** recupera fins a 200 passos de la sessió, també després de reiniciar el tauler.
 - **Notes**: amb el mode activat, tria una fitxa del faristol i toca caselles
-  buides per apuntar-hi o treure-hi aquella fitxa com a candidata.
+  buides per apuntar-hi o treure-hi aquella fitxa com a candidata. També es pot triar primer
+  la casella i marcar diverses fitxes. Les notes no mouen fitxes. Hi caben sis
+  candidats per casella.
 - **Pista**, per passos: 1) on mirar (s'assenyala la casella o la tira, sense
   dir la fitxa); 2) «Per què?», el raonament sencer; 3) «Fes-ho», el joc la
   posa (o treu la fitxa que sobra). Si alguna tira no lliga, la pista ho diu
@@ -75,6 +79,9 @@ Remigi és estratègia; el Tretigis, reflexos; el RemiCrack, percepció visual.
 | Relax | Sense fi i sense rellotge, de la dificultat triada. |
 | Mestre | Taulers expert amb 6 trampes i 4 mòbils: cal reorganitzar. |
 | Exprés | Taulers fàcils i normals alternats, amb cronòmetre i temps de referència (1 min i 2,5 min). Es desa el millor temps. |
+
+A Relax, «Canvia de nivell» permet triar una dificultat sense haver d’acabar
+la partida. Només se substitueix quan es comença el nou tauler.
 
 Cada modalitat desa la partida a mitges i es reprèn tal com es va deixar
 (`Continua`).
@@ -112,6 +119,11 @@ igual a tots els aparells.
    les trampes, triant fitxes del faristol en caselles que no són les seves on
    cap tira queda trencada i, si pot ser, on completen una combinació.
 
+Els taulers a partir de 6 × 6 es generen en un Web Worker cancel·lable.
+Sense Worker es fa servir el mateix motor al fil principal. El catàleg
+d’escales i grups per posició evita generar permutacions a cada pas del
+resolutor i conserva l’ordre dels candidats per no modificar les llavors.
+
 ### Resolutor
 
 - **Directa — cruïlla**: les tires d'una casella, mirant les fitxes sabudes i
@@ -138,4 +150,4 @@ d'abans es descartin.
 
 - Bàner definitiu a l'inici (ara és un enllaç discret).
 - Classificació del diari al compte (ara el resultat només es desa a l'aparell).
-- Adreça pròpia per compartir (com `/tretigis/`), amb targeta.
+- Imatge específica de la targeta de compartir. De moment fa servir la icona del Remigi.

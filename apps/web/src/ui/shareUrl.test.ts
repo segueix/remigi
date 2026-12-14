@@ -7,6 +7,7 @@ describe('adreces de compartir', () => {
     expect(modeShareUrl(base, 'dia')).toBe('https://eltauler.cat/remigi/partida-del-dia/');
     expect(modeShareUrl(base, 'tretigis')).toBe('https://eltauler.cat/remigi/tretigis/');
     expect(modeShareUrl(base, 'remicrack')).toBe('https://eltauler.cat/remigi/remicrack/');
+    expect(modeShareUrl(base, 'remidoku')).toBe('https://eltauler.cat/remigi/remidoku/');
   });
 
   it('detecta el mode a la ruta i no a l’inici del joc', () => {
@@ -14,6 +15,7 @@ describe('adreces de compartir', () => {
     expect(modeFromSharePath('/remigi/tretigis/index.html')).toBe('tretigis');
     expect(modeFromSharePath('/tretigis/')).toBe('tretigis');
     expect(modeFromSharePath('/remigi/remicrack/')).toBe('remicrack');
+    expect(modeFromSharePath('/remigi/remidoku/index.html')).toBe('remidoku');
     expect(modeFromSharePath('/remigi/')).toBeNull();
   });
 });

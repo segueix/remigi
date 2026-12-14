@@ -4,6 +4,7 @@
  * l'estil de fitxa de l'app (clàssic o invertit).
  */
 .rd {
+  container-type: inline-size;
   max-width: 34rem;
   margin: 0 auto;
   padding-bottom: 1.5rem;
@@ -222,7 +223,7 @@
 
 .rd-tauler {
   --gap: 4px;
-  --cel: min(4rem, calc((min(100vw, 34rem) - 2.2rem - (var(--n) - 1) * var(--gap)) / var(--n)));
+  --cel: min(4rem, calc((min(100vw, 34rem) - 3.25rem - (var(--n) - 1) * var(--gap)) / var(--n)));
   display: grid;
   grid-template-columns: repeat(var(--n), var(--cel));
   gap: var(--gap);
@@ -260,7 +261,7 @@
   cursor: default;
 }
 
-.rd-casella:hover:not(:disabled) {
+button.rd-casella:hover:not(:disabled) {
   filter: none;
   background: rgb(255 255 255 / 0.28);
 }
@@ -393,8 +394,8 @@
 }
 
 .rd-missatge.resolt {
-  background: var(--be);
-  border-color: var(--be);
+  background: #166534;
+  border-color: #166534;
   color: #ffffff;
   font-weight: 700;
 }
@@ -525,4 +526,81 @@
 
 .rd-final-botons button {
   min-height: 2.75rem;
+}
+
+
+/* Mesurem l'espai real dins l'app, inclosos els marges dels mòbils petits. */
+@supports (width: 1cqi) {
+  .rd-tauler {
+    --cel: min(4rem, calc((100cqi - 18px - (var(--n) - 1) * var(--gap)) / var(--n)));
+  }
+}
+
+.rd button {
+  touch-action: manipulation;
+}
+
+.rd .rd-fitxa {
+  pointer-events: none;
+}
+
+.rd-casella.tira:not(.error) {
+  background: rgb(202 255 242 / 0.44);
+}
+
+.rd-casella.tira:not(.triada)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgb(178 255 244 / 0.85);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.rd-casella.triada:empty {
+  background: rgb(45 212 191 / 0.45);
+}
+
+.rd-canvi {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.rd-casella:focus-visible,
+.rd-faristol-fitxa:focus-visible {
+  outline: 3px dashed #fff;
+  outline-offset: 1px;
+  z-index: 3;
+}
+
+.rd-accions button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 25rem) {
+  .rd-cap { gap: 0.25rem; }
+  .rd-cap h2 { font-size: 1.08rem; }
+  .rd-cap button { padding-inline: 0.45rem; }
+  .rd-cap-botons { gap: 0.2rem; }
+  .rd-barra { margin-block: 0.4rem; }
+  .rd-etiqueta { flex-basis: 9rem; }
+  .rd-mode { padding: 0.65rem; }
+  .rd-mode-juga { min-width: 5rem; padding-inline: 0.5rem; }
+  .rd-missatge { margin-block: 0.4rem; font-size: 0.875rem; padding: 0.4rem 0.55rem; }
+  .rd-accions { gap: 0.25rem; margin-top: 0.45rem; }
+  .rd-accions button { font-size: 0.875rem; padding-inline: 0.15rem; }
+  .rd-faristol { gap: 0.15rem; padding: 0.3rem; }
+  .rd-faristol-fitxa { width: 2.55rem; height: 2.8rem; }
+  .rd-faristol-fitxa .rd-fitxa { width: 2.32rem; height: 2.65rem; }
+  .rd-regla { flex-wrap: wrap; gap: 0.35rem; }
+  .rd-nota { font-size: max(0.55rem, calc(var(--cel) * 0.22)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-faristol-fitxa, .rd-progres-barra span { transition: none; }
 }

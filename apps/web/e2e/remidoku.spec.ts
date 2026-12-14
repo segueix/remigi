@@ -68,3 +68,46 @@ test('una fitxa va del faristol al tauler i torna, i la partida es reprèn', asy
   await page.getByRole('button', { name: 'Desfés' }).click();
   await expect(page.locator(`[data-cela="${cela}"]`)).toHaveAttribute('aria-label', new RegExp(`: ${nom}$`));
 });
+
+test('entrada directa, notes sense intercanvis i tria de casella abans de la fitxa', async ({ page }) => {
+  await page.goto('./remidoku/');
+  await page.getByRole('radio', { name: 'Fàcil' }).click();
+  await page.getByRole('button', { name: 'Juga: Relax' }).click();
+  const rack = page.getByRole('option');
+  await expect(rack.first()).toBeVisible();
+  const first = await rack.first().getAttribute('aria-label');
+  const mobile = page.locator('.rd-casella.mobil').first();
+  const initial = await mobile.getAttribute('aria-label');
+  const empty = page.locator('.rd-casella[aria-label$=": buida"]').first();
+  const id = await empty.getAttribute('data-cela');
+  const cell = page.locator(`[data-cela="${id}"]`);
+  const notes = page.getByRole('button', { name: 'Notes', exact: true });
+  await notes.click();
+  await rack.first().click();
+  await mobile.click();
+  await expect(mobile).toHaveAttribute('aria-label', initial!);
+  await cell.click();
+  await expect(cell.locator('.rd-nota')).toHaveCount(1);
+  await notes.click();
+  await cell.click();
+  await expect(cell).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.rd-casella.tira').first()).toBeVisible();
+  await rack.first().click();
+  await expect(cell).toHaveAttribute('aria-label', new RegExp(`: ${first}$`));
+  await page.getByRole('button', { name: 'Desfés' }).click();
+  await expect(cell.locator('.rd-nota')).toHaveCount(1);
+});
+
+test('un tauler gran es pot reprendre i el nivell de Relax es pot canviar', async ({ page }) => {
+  await page.goto('./remidoku/');
+  await page.getByRole('radio', { name: 'Expert' }).click();
+  await page.getByRole('button', { name: 'Juga: Relax' }).click();
+  await expect(page.getByText('Relax · Expert')).toBeVisible({ timeout: 15000 });
+  await page.getByRole('button', { name: /Modalitats/ }).click();
+  await expect(page.getByRole('button', { name: 'Continua: Relax' })).toBeVisible();
+  await page.getByRole('button', { name: 'Canvia de nivell' }).click();
+  await page.getByRole('radio', { name: 'Aprenent' }).click();
+  await page.getByRole('button', { name: 'Juga: Relax' }).click();
+  await expect(page.getByText('Relax · Aprenent')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

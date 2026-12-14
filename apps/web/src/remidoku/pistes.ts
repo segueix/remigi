@@ -8,7 +8,7 @@
  * 3. **Posa-la**: el joc la posa.
  */
 import { COLOR_LABELS } from '@remigi/core';
-import { isHorizontal, type Hint, type Puzzle, type RTile } from './remidoku';
+import { cellPos, isHorizontal, type Hint, type Puzzle, type RTile } from './remidoku';
 
 /** «el 5 blau» */
 export function tileName(t: RTile): string {
@@ -56,6 +56,14 @@ export function hintText(p: Puzzle, hint: Hint): HintText {
       };
     case 'deduccio': {
       const name = tileName(hint.tile);
+      if (hint.source !== undefined) {
+        const { row, col } = cellPos(p, hint.source);
+        return {
+          look: 'La fitxa que falta aquí ja és al tauler. Revisa les fitxes mòbils.',
+          why: `Recupera ${name} de la fila ${row}, columna ${col}. Mou-lo a la casella marcada per completar la jugada.`,
+          canApply: true,
+        };
+      }
       const runs = p.runs.filter((r) => r.includes(hint.cell));
       if (hint.reason.kind === 'cruïlla') {
         const alone = hint.perRun.findIndex((list) => list.length === 1);
@@ -76,10 +84,16 @@ export function hintText(p: Puzzle, hint: Hint): HintText {
           canApply: true,
         };
       }
+      if (hint.reason.kind === 'única' && hint.reason.copies === 2)
+        return {
+          look: 'Queden dues còpies d’una fitxa i només dues caselles on encaixen.',
+          why: `Les dues còpies del ${name.slice(3)} han d’ocupar aquests dos llocs. Una va a la casella marcada.`,
+          canApply: true,
+        };
       if (hint.reason.kind === 'única')
         return {
-          look: 'Mira el faristol: hi ha una fitxa que només encaixa en un lloc del tauler.',
-          why: `${cap(name)} no encaixa a cap altra casella buida: va aquí.`,
+          look: 'Hi ha una fitxa que només encaixa en un lloc del tauler.',
+          why: `${cap(name)} només encaixa a la casella marcada.`,
           canApply: true,
         };
       return {

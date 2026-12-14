@@ -5547,5 +5547,17 @@ Problemes trobats
 - [2026-12-14] Les proves de navegador d'aquest entorn necessiten el Chromium
   preinstal·lat (`executablePath`): s'han executat amb una configuració local
   que no es puja.
-- [ ] Bàner definitiu, classificació del diari al compte i adreça pròpia per
-      compartir.
+- [x] Adreça directa `/remigi/remidoku/` i enllaç del resultat diari.
+- [ ] Bàner definitiu, imatge pròpia de compartir i classificació del diari al compte.
+
+### Revisió de jugabilitat del 14 de desembre de 2026
+
+- [x] Es conserven les escales ascendents, els trams de 3 o 4 i les caselles
+      d’una o dues tires. Verificats 60 taulers idèntics abans i després del canvi.
+- [x] Catàleg de combinacions per posició i generació cancel·lable en segon
+      pla a partir de 6 × 6. Prova de 360 taulers amb resolució per pistes.
+- [x] Selecció en tots dos sentits, tires ressaltades, notes sense intercanvis,
+      pista per recuperar una mòbil, canvi de nivell de Relax i regles en partida.
+- [x] Desat validat en reprendre, aturada del so i proves de navegador ampliades.
+- [2026-12-14] Chromium local no disponible en aquesta revisió. Les proves de
+  navegador es fan a la CI de la PR, amb el build públic i la ruta base.

@@ -38,6 +38,10 @@ export function createRemidokuSound(enabled: boolean): RemidokuSound {
     gain.gain.exponentialRampToValueAtTime(volume, at + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
     osc.connect(gain).connect(ctx.destination);
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
     osc.start(at);
     osc.stop(at + length + 0.05);
   };
@@ -50,7 +54,7 @@ export function createRemidokuSound(enabled: boolean): RemidokuSound {
 
   return {
     unlock() {
-      if (ctx) return;
+      if (!on || ctx) return;
       const Ctor =
         typeof window !== 'undefined'
           ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)
@@ -84,6 +88,10 @@ export function createRemidokuSound(enabled: boolean): RemidokuSound {
     },
     setEnabled(value) {
       on = value;
+      if (!on && ctx) {
+        void ctx.close().catch(() => undefined);
+        ctx = null;
+      }
     },
   };
 }

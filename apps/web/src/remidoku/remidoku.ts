@@ -162,11 +162,7 @@ export type RunKind = 'trio' | 'escala';
  * falten fitxes però les que hi són poden acabar fent-ne una.
  */
 export function runStatus(tiles: readonly (RTile | null)[], maxN: number): RunStatus {
-  const filled: [number, RTile][] = [];
-  tiles.forEach((t, i) => {
-    if (t) filled.push([i, t]);
-  });
-  const complete = filled.length === tiles.length;
+  const complete = tiles.every(Boolean);
   if (canBeTrio(tiles) || canBeEscala(tiles, maxN)) return complete ? 'ok' : 'partial';
   return 'error';
 }
@@ -338,7 +334,7 @@ export type Reason =
   /** Les tires de la casella només hi deixen una fitxa. */
   | { kind: 'cruïlla' }
   /** Aquesta fitxa només pot anar en aquesta casella. */
-  | { kind: 'única' }
+  | { kind: 'única'; copies: number }
   /** Hi porta una cadena de descarts més llarga. */
   | { kind: 'eliminació' };
 
@@ -367,48 +363,64 @@ function runOptions(
   maxN: number,
   domains: Map<number, Set<string>> | null,
 ): Set<string>[] {
-  const len = run.length;
   const out = run.map(() => new Set<string>());
-  const accept = (tiles: RTile[]) => {
-    for (let j = 0; j < len; j++) {
-      const k = known[run[j]];
-      if (k) {
-        if (!sameTile(k, tiles[j])) return;
-      } else {
-        const key = tileKey(tiles[j]);
-        if ((left.get(key) ?? 0) <= 0) return;
-        const dom = domains?.get(run[j]);
-        if (dom && !dom.has(key)) return;
-      }
+  const holes: number[] = [];
+  const fixed: [number, string][] = [];
+  for (let j = 0; j < run.length; j++) {
+    const tile = known[run[j]];
+    if (tile) fixed.push([j, tileKey(tile)]);
+    else holes.push(j);
+  }
+  if (!holes.length) return out;
+  const catalog = runCatalog(colors, maxN, run.length);
+  // Una fitxa coneguda ja descarta la majoria de les combinacions.
+  const choices = fixed.length ? catalog.bySlot[fixed[0][0]].get(fixed[0][1]) ?? [] : catalog.all;
+  option: for (const keys of choices) {
+    for (let i = 1; i < fixed.length; i++)
+      if (keys[fixed[i][0]] !== fixed[i][1]) continue option;
+    for (const j of holes) {
+      if (!left.get(keys[j])) continue option;
+      const allowed = domains?.get(run[j]);
+      if (allowed && !allowed.has(keys[j])) continue option;
     }
-    tiles.forEach((t, j) => {
-      if (!known[run[j]]) out[j].add(tileKey(t));
-    });
-  };
-  // Escales: un color i un inici.
-  for (const c of colors)
-    for (let s = 1; s + len - 1 <= maxN; s++) accept(Array.from({ length: len }, (_, j) => ({ n: s + j, c })));
-  // Trios i quartets: un número i colors diferents en qualsevol ordre.
-  if (len <= 4 && len <= colors.length) {
-    const perms = permutations(colors, len);
-    for (let n = 1; n <= maxN; n++) for (const p of perms) accept(p.map((c) => ({ n, c })));
+    for (const j of holes) out[j].add(keys[j]);
   }
   return out;
 }
 
-const permCache = new Map<string, TileColor[][]>();
-function permutations(colors: readonly TileColor[], len: number): TileColor[][] {
-  const key = `${colors.join(',')}/${len}`;
-  const hit = permCache.get(key);
-  if (hit) return hit;
-  const out: TileColor[][] = [];
-  const rec = (cur: TileColor[]) => {
-    if (cur.length === len) return void out.push(cur.slice());
-    for (const c of colors) if (!cur.includes(c)) rec([...cur, c]);
+interface Catalog {
+  all: string[][];
+  bySlot: Map<string, string[][]>[];
+}
+
+// Només es desen combinacions legals, mai candidats d'una partida. L'ordre
+// d'inserció és el del generador original per conservar les llavors del diari.
+const catalogs = new Map<string, Catalog>();
+function runCatalog(colors: readonly TileColor[], maxN: number, len: number): Catalog {
+  const key = `${colors.join(',')}/${maxN}/${len}`;
+  const cached = catalogs.get(key);
+  if (cached) return cached;
+  const all: string[][] = [];
+  for (const c of colors)
+    for (let n = 1; n + len - 1 <= maxN; n++)
+      all.push(Array.from({ length: len }, (_, j) => tileKey({ c, n: n + j })));
+  const groups = (n: number, used: TileColor[]) => {
+    if (used.length === len) {
+      all.push(used.map((c) => tileKey({ c, n })));
+      return;
+    }
+    for (const c of colors) if (!used.includes(c)) groups(n, [...used, c]);
   };
-  rec([]);
-  permCache.set(key, out);
-  return out;
+  if (len <= 4 && len <= colors.length) for (let n = 1; n <= maxN; n++) groups(n, []);
+  const bySlot = Array.from({ length: len }, () => new Map<string, string[][]>());
+  for (const row of all) row.forEach((value, j) => {
+    const bucket = bySlot[j].get(value);
+    if (bucket) bucket.push(row);
+    else bySlot[j].set(value, [row]);
+  });
+  const result = { all, bySlot };
+  catalogs.set(key, result);
+  return result;
 }
 
 const keyToTile = (key: string): RTile => {
@@ -457,7 +469,7 @@ function nextDeduction(p: Puzzle, s: SolveState, deep: boolean): Deduction | nul
   const direct = directCandidates(p, s.known, s.left);
   for (const [cell, { all }] of direct) if (all.size === 1) return { cell, tile: keyToTile([...all][0]), reason: { kind: 'cruïlla' } };
   const hidden = hiddenSingle(s, direct);
-  if (hidden) return { ...hidden, reason: { kind: 'única' } };
+  if (hidden) return { ...hidden, reason: { kind: 'única', copies: s.left.get(tileKey(hidden.tile))! } };
   if (!deep) return null;
   const domains = propagate(p, s, new Map([...direct].map(([c, v]) => [c, v.all])));
   if (!domains) return null;
@@ -740,7 +752,7 @@ export type Hint =
   /** Una trampa: una fitxa que fa una combinació però va en un altre lloc. */
   | { kind: 'fora-de-lloc'; cell: number; tile: RTile }
   /** La següent deducció: la casella, la fitxa i per què. */
-  | { kind: 'deduccio'; cell: number; tile: RTile; reason: Reason; perRun: RTile[][] }
+  | { kind: 'deduccio'; cell: number; tile: RTile; reason: Reason; perRun: RTile[][]; source?: number }
   | { kind: 'resolt' };
 
 /**
@@ -770,12 +782,22 @@ export function nextHint(p: Puzzle, placed: Placement): Hint {
   if (there && !sameTile(there, d.tile)) return { kind: 'fora-de-lloc', cell: d.cell, tile: there };
   const direct = directCandidates(p, s.known, s.left).get(d.cell);
   const perRun = (direct?.perRun ?? []).map((set) => [...set].map(keyToTile).sort(compareTiles));
-  return { kind: 'deduccio', cell: d.cell, tile: d.tile, reason: d.reason, perRun };
+  // Quan el faristol no en té cap còpia, assenyala la mòbil que cal recuperar.
+  const source = rackIds(p, placed).some((i) => sameTile(p.pool[i], d.tile))
+    ? undefined
+    : misplacedCopy(p, placed, d.tile);
+  return { kind: 'deduccio', cell: d.cell, tile: d.tile, reason: d.reason, perRun, source };
 }
 
 function fallbackDeduction(p: Puzzle, known: (RTile | null)[]): Deduction {
   const cell = p.open.findIndex((o, c) => o && !known[c]);
   return { cell, tile: p.solution[cell]!, reason: { kind: 'eliminació' } };
+}
+
+function misplacedCopy(p: Puzzle, placed: Placement, tile: RTile): number | undefined {
+  return Object.keys(placed)
+    .map(Number)
+    .find((c) => sameTile(p.pool[placed[c]], tile) && !sameTile(p.solution[c], tile));
 }
 
 /** Posa la fitxa de la pista al seu lloc (la treu d'on sigui si cal). */
@@ -786,9 +808,7 @@ export function applyHint(p: Puzzle, placed: Placement, cell: number, tile: RTil
   const rack = rackIds(p, next).find((i) => sameTile(p.pool[i], tile));
   if (rack !== undefined) return moveTile(p, next, rack, cell);
   // Totes les còpies són al tauler: es pren la que està mal posada.
-  const wrong = Object.keys(next)
-    .map(Number)
-    .find((c) => sameTile(p.pool[next[c]], tile) && !sameTile(p.solution[c], tile));
+  const wrong = misplacedCopy(p, next, tile);
   if (wrong === undefined) return next;
   const id = next[wrong];
   next = { ...next };

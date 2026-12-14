@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { COLOR_LABELS } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
 import { holdUpdates } from '../pwa/updates';
+import { preparePuzzle } from '../remidoku/prepare';
+import { modeShareUrl } from '../ui/shareUrl';
 import { gameUrl } from '../ui/gameUrl';
 import { dayKey } from '../dia/daily';
 import {
@@ -11,7 +13,6 @@ import {
   boardTiles,
   cellPos,
   checkBoard,
-  generatePuzzle,
   moveTile,
   nextHint,
   rackIds,
@@ -34,7 +35,7 @@ import {
   type GameSpec,
   type ModeId,
 } from '../remidoku/modes';
-import { GENERATOR_VERSION, dailyStreak, loadStore, saveStore, type RemidokuStore } from '../remidoku/desat';
+import { GENERATOR_VERSION, dailyStreak, loadStore, restoreBoard, saveStore, type RemidokuStore } from '../remidoku/desat';
 import { hintText } from '../remidoku/pistes';
 import { createRemidokuSound } from '../remidoku/so';
 import './Remidoku.css';
@@ -83,19 +84,29 @@ export function RemidokuScreen({ onHome }: Props) {
   const [store, setStore] = useState<RemidokuStore>(() => loadStore());
   const [game, setGame] = useState<Game | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
+  const cancelStart = useRef<(() => void) | null>(null);
+  const [target, setTarget] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [notesMode, setNotesMode] = useState(false);
   const [openHint, setOpenHint] = useState<OpenHint | null>(null);
   const [pulse, setPulse] = useState<Pulse | null>(null);
-  const [relaxLevel, setRelaxLevel] = useState<LevelId>('normal');
+  const [relaxLevel, setRelaxLevel] = useState<LevelId>(store.saved.relax?.spec.level ?? 'normal');
+  const [changeRelax, setChangeRelax] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
-  const [sound] = useState(() => createRemidokuSound(loadStore().sound));
+  const [sound] = useState(() => createRemidokuSound(store.sound));
   const today = dayKey();
 
   const inGame = game !== null && !game.finished;
   useEffect(() => (inGame ? holdUpdates() : undefined), [inGame]);
-  useEffect(() => sound.setEnabled(store.sound), [sound, store.sound]);
+  useEffect(() => {
+    sound.setEnabled(store.sound);
+    return () => sound.setEnabled(false);
+  }, [sound, store.sound]);
+  useEffect(() => () => cancelStart.current?.(), []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [game?.spec]);
 
   const updateStore = useCallback((fn: (s: RemidokuStore) => RemidokuStore) => {
     setStore((prev) => {
@@ -110,6 +121,8 @@ export function RemidokuScreen({ onHome }: Props) {
   useEffect(() => {
     if (!inGame) return;
     lastTick.current = performance.now();
+    const resumeClock = () => { lastTick.current = performance.now(); };
+    document.addEventListener('visibilitychange', resumeClock);
     const id = window.setInterval(() => {
       const now = performance.now();
       const dt = now - lastTick.current;
@@ -117,7 +130,10 @@ export function RemidokuScreen({ onHome }: Props) {
       if (document.visibilityState !== 'visible') return;
       setGame((g) => (g && !g.finished ? { ...g, ms: g.ms + Math.min(dt, 2000) } : g));
     }, 500);
-    return () => window.clearInterval(id);
+    return () => {
+      document.removeEventListener('visibilitychange', resumeClock);
+      window.clearInterval(id);
+    };
   }, [inGame]);
 
   /* ---------- Desar la partida a mitges ---------- */
@@ -158,6 +174,8 @@ export function RemidokuScreen({ onHome }: Props) {
   const start = useCallback(
     (spec: GameSpec, resume = true) => {
       sound.unlock();
+      cancelStart.current?.();
+      setTarget(null);
       setLoading(spec.label);
       setSelected(null);
       setNotesMode(false);
@@ -165,23 +183,19 @@ export function RemidokuScreen({ onHome }: Props) {
       setPulse(null);
       setMessage(null);
       setShareNote(null);
-      // Es deixa pintar el «Preparant…» abans de generar (els taulers grans triguen una mica).
-      window.setTimeout(() => {
-        let puzzle: Puzzle;
-        try {
-          puzzle = generatePuzzle(LEVELS[spec.level], spec.seed, spec.options);
-        } catch {
+      cancelStart.current = preparePuzzle(spec, (puzzle) => {
+        if (!puzzle) {
+          setGame(null);
           setLoading(null);
           setMessage('No s’ha pogut preparar el tauler. Torna-ho a provar.');
           return;
         }
         const saved = resume ? store.saved[spec.mode] : undefined;
-        const same = saved && saved.spec.seed === spec.seed && saved.spec.level === spec.level;
+        const same = saved && saved.spec.seed === spec.seed && saved.spec.level === spec.level && saved.spec.day === spec.day;
         setGame({
           spec,
           puzzle,
-          placed: same ? saved.placed : { ...puzzle.start },
-          notes: same ? saved.notes : {},
+          ...(same ? restoreBoard(puzzle, saved) : { placed: { ...puzzle.start }, notes: {} }),
           history: [],
           ms: same ? saved.ms : 0,
           hints: same ? saved.hints : 0,
@@ -189,15 +203,16 @@ export function RemidokuScreen({ onHome }: Props) {
           finished: false,
         });
         setLoading(null);
-      }, 30);
+        setChangeRelax(false);
+      });
     },
     [sound, store.saved],
   );
 
   const specFor = (mode: ModeId): GameSpec => {
     const saved = store.saved[mode];
-    if (mode === 'diari') return dailySpec(today);
-    if (saved) return saved.spec;
+    if (mode === 'diari') return dailySpec(dayKey());
+    if (saved && !(changeRelax && mode === 'relax')) return saved.spec;
     if (mode === 'aventura') return adventureSpec(store.adventure + 1);
     if (mode === 'relax') return relaxSpec(relaxLevel, freshSeed());
     if (mode === 'mestre') return masterSpec(freshSeed());
@@ -205,17 +220,16 @@ export function RemidokuScreen({ onHome }: Props) {
   };
 
   /* ---------- Jugar ---------- */
-  const check = useMemo(() => (game ? checkBoard(game.puzzle, game.placed) : null), [game]);
-  const tiles = useMemo(() => (game ? boardTiles(game.puzzle, game.placed) : []), [game]);
-  const rack = useMemo(() => (game ? rackIds(game.puzzle, game.placed) : []), [game]);
-  const cellOf = useCallback(
-    (id: number) => {
-      if (!game) return undefined;
-      const entry = Object.entries(game.placed).find(([, v]) => v === id);
-      return entry ? Number(entry[0]) : undefined;
-    },
-    [game],
-  );
+  // L'actualització del cronòmetre no canvia el tauler.
+  const puzzle = game?.puzzle;
+  const placement = game?.placed;
+  const check = useMemo(() => puzzle && placement ? checkBoard(puzzle, placement) : null, [puzzle, placement]);
+  const tiles = useMemo(() => puzzle && placement ? boardTiles(puzzle, placement) : [], [puzzle, placement]);
+  const rack = useMemo(() => puzzle && placement ? rackIds(puzzle, placement) : [], [puzzle, placement]);
+  const cellOf = (id: number) => {
+    const entry = Object.entries(placement ?? {}).find(([, v]) => v === id);
+    return entry ? Number(entry[0]) : undefined;
+  };
 
   const finish = useCallback(
     (g: Game) => {
@@ -240,7 +254,7 @@ export function RemidokuScreen({ onHome }: Props) {
   const commit = useCallback(
     (placed: Placement, movedTo: number | null, extra: Partial<Game> = {}) => {
       if (!game) return;
-      const before = checkBoard(game.puzzle, game.placed);
+      const before = check!;
       const after = checkBoard(game.puzzle, placed);
       const fresh = after.statuses
         .map((s, i) => (s === 'ok' && before.statuses[i] !== 'ok' ? i : -1))
@@ -258,9 +272,12 @@ export function RemidokuScreen({ onHome }: Props) {
         next.notes = { ...next.notes };
         delete next.notes[movedTo];
       }
+      setMessage(null);
+      setTarget(null);
       setGame(next);
       setSelected(null);
       setOpenHint(null);
+      setPulse(null);
       if (fresh.length) {
         const double = movedTo !== null && fresh.filter((i) => game.puzzle.runs[i].includes(movedTo)).length >= 2;
         setPulse({ cells: [...new Set(fresh.flatMap((i) => game.puzzle.runs[i]))], double, key: Date.now() });
@@ -268,39 +285,64 @@ export function RemidokuScreen({ onHome }: Props) {
       } else if (movedTo !== null) sound.place();
       if (after.solved) finish(next);
     },
-    [game, finish, sound],
+    [game, check, finish, sound],
   );
+
+  const clearFocus = () => {
+    setOpenHint(null);
+    setSelected(null);
+    setMessage(null);
+    setTarget(null);
+  };
+
+  const markNote = (cell: number, id: number) => {
+    if (!game || game.placed[cell] !== undefined || game.puzzle.fixed.includes(cell)) return;
+    const key = tileKey(game.puzzle.pool[id]);
+    const list = game.notes[cell] ?? [];
+    if (!list.includes(key) && list.length >= 6) {
+      setMessage('Ja hi ha sis notes. Torna a tocar una candidata per treure-la.');
+      return;
+    }
+    const notes = { ...game.notes, [cell]: list.includes(key) ? list.filter((k) => k !== key) : [...list, key] };
+    if (!notes[cell].length) delete notes[cell];
+    setGame({ ...game, notes, history: [...game.history, { placed: game.placed, notes: game.notes }].slice(-200) });
+  };
 
   const tapCell = (cell: number) => {
     if (!game || game.finished || !game.puzzle.open[cell]) return;
     sound.unlock();
     setMessage(null);
+    setOpenHint(null);
     const p = game.puzzle;
     if (p.fixed.includes(cell)) {
-      setMessage('Aquesta fitxa és una pista fixa: no es mou.');
+      setMessage('La vora daurada indica una fitxa fixa. Tria’n una de mòbil.');
       return;
     }
     const there = game.placed[cell];
-    if (notesMode && selected !== null && there === undefined && cellOf(selected) === undefined) {
-      const key = tileKey(p.pool[selected]);
-      const list = game.notes[cell] ?? [];
-      const notes = { ...game.notes, [cell]: list.includes(key) ? list.filter((k) => k !== key) : [...list, key] };
-      if (!notes[cell].length) delete notes[cell];
-      setGame({ ...game, notes, history: [...game.history, { placed: game.placed, notes: game.notes }] });
+    if (notesMode) {
+      if (there !== undefined) setMessage('Les notes només es poden posar en caselles buides.');
+      else if (selected !== null) markNote(cell, selected);
+      else setTarget(target === cell ? null : cell);
       return;
     }
     if (selected !== null) {
       if (there === selected) return setSelected(null);
       commit(moveTile(p, game.placed, selected, cell), cell);
-      return;
-    }
-    if (there !== undefined) setSelected(there);
+    } else if (there !== undefined) {
+      if (target !== null) commit(moveTile(p, game.placed, there, target), target);
+      else setSelected(there);
+    } else setTarget(target === cell ? null : cell);
   };
 
   const tapRackTile = (id: number) => {
+    if (!game) return;
     sound.unlock();
     setMessage(null);
-    setSelected((s) => (s === id ? null : id));
+    setOpenHint(null);
+    if (target !== null) {
+      if (notesMode) markNote(target, id);
+      else commit(moveTile(game.puzzle, game.placed, id, target), target);
+    } else setSelected((s) => (s === id ? null : id));
   };
 
   const toRack = () => {
@@ -312,8 +354,8 @@ export function RemidokuScreen({ onHome }: Props) {
     if (!game || !game.history.length || game.finished) return;
     const prev = game.history[game.history.length - 1];
     setGame({ ...game, placed: prev.placed, notes: prev.notes, history: game.history.slice(0, -1) });
-    setSelected(null);
-    setOpenHint(null);
+    clearFocus();
+    setPulse(null);
   };
 
   const restart = () => {
@@ -322,15 +364,18 @@ export function RemidokuScreen({ onHome }: Props) {
       ...game,
       placed: { ...game.puzzle.start },
       notes: {},
-      history: [...game.history, { placed: game.placed, notes: game.notes }],
+      history: [...game.history, { placed: game.placed, notes: game.notes }].slice(-200),
     });
-    setSelected(null);
-    setOpenHint(null);
+    clearFocus();
+    setPulse(null);
   };
 
   const askHint = () => {
     if (!game || game.finished) return;
     setSelected(null);
+    setNotesMode(false);
+    setMessage(null);
+    setTarget(null);
     if (!openHint) {
       const hint = nextHint(game.puzzle, game.placed);
       setOpenHint({ hint, step: 1 });
@@ -348,13 +393,29 @@ export function RemidokuScreen({ onHome }: Props) {
     else setOpenHint(null);
   };
 
-  const toggleSound = () => updateStore((s) => ({ ...s, sound: !s.sound }));
+  const leaveGame = () => {
+    if (game && !game.finished) {
+      const mode = game.spec.mode;
+      updateStore((s) => {
+        const play = s.saved[mode];
+        return play ? { ...s, saved: { ...s.saved, [mode]: { ...play, ms: game.ms } } } : s;
+      });
+    }
+    clearFocus();
+    setGame(null);
+  };
+
+  const toggleSound = () => {
+    sound.setEnabled(!store.sound);
+    sound.unlock();
+    updateStore((s) => ({ ...s, sound: !s.sound }));
+  };
 
   const share = async () => {
     if (!game) return;
     const text = `He resolt el Remidoku diari (${game.spec.day}) en ${clock(game.ms)}${
       game.hints ? ` amb ${game.hints} ${game.hints === 1 ? 'pista' : 'pistes'}` : ' sense pistes'
-    } 🧩\nUna fitxa. Dues jugades. Una única solució.\n${gameUrl()}`;
+    } 🧩\nUna fitxa. Dues jugades. Una única solució.\n${modeShareUrl(gameUrl(), 'remidoku')}`;
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({ text, title: 'Remidoku · Remigi' });
@@ -393,8 +454,14 @@ export function RemidokuScreen({ onHome }: Props) {
         >
           <span aria-hidden="true">{store.sound ? '🔊' : '🔇'}</span>
         </button>
-        {game ? (
-          <button type="button" className="secondary" onClick={() => setGame(null)}>
+        {loading ? (
+          <button type="button" className="secondary" onClick={() => {
+            cancelStart.current?.();
+            setLoading(null);
+            setGame(null);
+          }}>Cancel·la</button>
+        ) : game ? (
+          <button type="button" className="secondary" onClick={leaveGame}>
             ← Modalitats
           </button>
         ) : (
@@ -425,7 +492,7 @@ export function RemidokuScreen({ onHome }: Props) {
         ? `Resolt avui en ${clock(todayDone.ms)}${streak > 1 ? ` · ${streak} dies seguits` : ''}`
         : `Avui: ${LEVELS[dailySpec(today).level].name}${streak ? ` · ${streak} ${streak === 1 ? 'dia' : 'dies'} seguits` : ''}`,
       aventura: `Nivell ${store.adventure + 1} · ${LEVELS[adventureSpec(store.adventure + 1).level].name}`,
-      relax: store.relaxSolved ? `${store.relaxSolved} resolts` : 'Sense rellotge',
+      relax: store.saved.relax && !changeRelax ? LEVELS[store.saved.relax.spec.level].name : store.relaxSolved ? `${store.relaxSolved} resolts` : 'Sense rellotge',
       mestre: store.masterSolved ? `${store.masterSolved} resolts` : 'Per a qui ja en sap',
       expres: store.expressBest ? `Millor temps: ${clock(store.expressBest)}` : 'D’un a tres minuts',
     };
@@ -440,7 +507,7 @@ export function RemidokuScreen({ onHome }: Props) {
         )}
         <ul className="rd-modes">
           {MODES.map((mode) => {
-            const resumable = !!store.saved[mode.id] && (mode.id !== 'diari' || store.saved.diari?.spec.day === today);
+            const resumable = !(mode.id === 'relax' && changeRelax) && !!store.saved[mode.id] && (mode.id !== 'diari' || store.saved.diari?.spec.day === today);
             const done = mode.id === 'diari' && !!todayDone;
             return (
               <li key={mode.id} className={`rd-mode rd-mode-${mode.id}`}>
@@ -449,6 +516,14 @@ export function RemidokuScreen({ onHome }: Props) {
                   <span>{mode.text}</span>
                   <span className="rd-mode-estat">{status[mode.id]}</span>
                 </div>
+                {mode.id === 'relax' && store.saved.relax && (
+                  <div className="rd-canvi">
+                    <button type="button" className="secondary" onClick={() => setChangeRelax(!changeRelax)}>
+                      {changeRelax ? 'Conserva la partida' : 'Canvia de nivell'}
+                    </button>
+                    {changeRelax && <span>«Juga» substituirà la partida de Relax desada.</span>}
+                  </div>
+                )}
                 {mode.id === 'relax' && !resumable && (
                   <div className="rd-nivells" role="radiogroup" aria-label="Dificultat del relax">
                     {LEVEL_ORDER.map((id) => (
@@ -488,11 +563,17 @@ export function RemidokuScreen({ onHome }: Props) {
   const hintCells = new Set<number>();
   if (openHint) {
     const h = openHint.hint;
-    if (h.kind === 'error') p.runs[h.run].forEach((c) => hintCells.add(c));
+    if (h.kind === 'error') {
+      if (openHint.step === 2 && h.cell !== null) hintCells.add(h.cell);
+      else p.runs[h.run].forEach((c) => hintCells.add(c));
+    }
     if ((h.kind === 'deduccio' || h.kind === 'fora-de-lloc') && h.cell !== null) hintCells.add(h.cell);
   }
   const hintTxt = openHint ? hintText(p, openHint.hint) : null;
+  const sourceCell = openHint?.step === 2 && openHint.hint.kind === 'deduccio' ? openHint.hint.source : undefined;
   const selectedCell = selected !== null ? cellOf(selected) : undefined;
+  const focusCell = target ?? selectedCell;
+  const track = new Set(focusCell === undefined ? [] : p.runs.filter((r) => r.includes(focusCell)).flat());
   const pulseCells = new Set(pulse?.cells ?? []);
   const total = p.runs.length;
   const done = check?.done ?? 0;
@@ -501,13 +582,17 @@ export function RemidokuScreen({ onHome }: Props) {
   if (game.finished) status = 'Resolt! Totes les combinacions lliguen.';
   else if (message) status = message;
   else if (hintTxt) status = openHint!.step === 1 ? hintTxt.look : hintTxt.why;
-  else if (check && check.errorCells.size) status = 'Les caselles amb el marc vermell no poden fer ni trio ni escala.';
+  else if (target !== null) status = notesMode
+    ? 'Toca les fitxes del faristol per afegir o treure notes aquí.'
+    : 'Tria una fitxa del faristol o una de mòbil per omplir la casella marcada.';
   else if (selected !== null && notesMode && selectedCell === undefined)
     status = `Apunta el ${tileLabel(p.pool[selected])} com a candidat: toca una casella buida.`;
   else if (selected !== null)
     status = `On va el ${tileLabel(p.pool[selected])}? Toca una casella${selectedCell !== undefined ? ' o «Al faristol»' : ''}.`;
   else if (notesMode) status = 'Mode notes: tria una fitxa del faristol i toca les caselles on podria anar.';
-  else status = 'Tria una fitxa del faristol (o una del tauler que no sigui fixa) i posa-la.';
+  else if (check && check.errorCells.size) status = 'Revisa les tires vermelles. Pots moure una fitxa o intercanviar-ne dues.';
+  else if (!rack.length) status = 'Intercanvia les fitxes mòbils fins que totes les tires lliguin.';
+  else status = 'Toca una casella buida per veure les seves tires o tria una fitxa per començar.';
 
   return (
     <section className="rd rd-joc" data-no-app-swipe>
@@ -548,7 +633,8 @@ export function RemidokuScreen({ onHome }: Props) {
           if (tile && !fixed) classes.push('mobil');
           if (check?.errorCells.has(cell)) classes.push('error');
           else if (check?.okCells.has(cell)) classes.push('ok');
-          if (selectedCell === cell) classes.push('triada');
+          if (track.has(cell)) classes.push('tira');
+          if (focusCell === cell || sourceCell === cell) classes.push('triada');
           if (hintCells.has(cell)) classes.push('pista');
           if (pulseCells.has(cell)) classes.push(pulse?.double ? 'pols doble' : 'pols');
           const label = `Fila ${row}, columna ${col}: ${
@@ -556,17 +642,17 @@ export function RemidokuScreen({ onHome }: Props) {
           }`;
           return (
             <button
-              key={`${cell}-${pulse && pulseCells.has(cell) ? pulse.key : 0}`}
+              key={cell}
               type="button"
               role="gridcell"
               className={classes.join(' ')}
               aria-label={label}
-              aria-selected={selectedCell === cell}
+              aria-selected={focusCell === cell}
               data-cela={cell}
               onClick={() => tapCell(cell)}
             >
               {tile ? (
-                <RdTile tile={tile} />
+                <RdTile key={pulseCells.has(cell) ? pulse?.key : 0} tile={tile} />
               ) : notes.length ? (
                 <span className="rd-notes" aria-hidden="true">
                   {notes.slice(0, 6).map((k) => {
@@ -622,7 +708,7 @@ export function RemidokuScreen({ onHome }: Props) {
             <button type="button" className="secondary" onClick={undo} disabled={!game.history.length}>
               Desfés
             </button>
-            <button type="button" className="secondary" aria-pressed={notesMode} onClick={() => setNotesMode((v) => !v)}>
+            <button type="button" className="secondary" aria-pressed={notesMode} onClick={() => { clearFocus(); setNotesMode((v) => !v); }}>
               Notes
             </button>
             {selectedCell !== undefined ? (
@@ -638,6 +724,7 @@ export function RemidokuScreen({ onHome }: Props) {
               {!openHint ? 'Pista' : openHint.step === 1 ? 'Per què?' : hintTxt?.canApply ? 'Fes-ho' : 'D’acord'}
             </button>
           </div>
+          <ComEsJugaRemidoku />
         </>
       )}
     </section>
@@ -713,7 +800,7 @@ function ComEsJugaRemidoku() {
     <details className="rd-regles">
       <summary>Com es juga</summary>
       <p>
-        Posa totes les fitxes del faristol al tauler. Cada tira de <strong>tres caselles o més</strong>, en fila o en
+        Posa totes les fitxes del faristol al tauler. Cada tira de <strong>tres o quatre caselles</strong>, en fila o en
         columna, ha de ser una combinació del Remigi:
       </p>
       <div className="rd-regla">
@@ -745,6 +832,7 @@ function ComEsJugaRemidoku() {
         </span>
       </div>
       <ul>
+        <li>Toca una casella i després una fitxa, o a l’inrevés. Toca dues fitxes mòbils per intercanviar-les.</li>
         <li>On es creuen una fila i una columna, la fitxa fa les dues combinacions alhora.</li>
         <li>
           Les fitxes amb <strong>vora daurada</strong> són pistes fixes. Les altres del tauler es poden moure: alguna fa
@@ -757,6 +845,7 @@ function ComEsJugaRemidoku() {
           <strong>Notes</strong>: apunta a les caselles les fitxes que hi podrien anar. <strong>Pista</strong>: primer
           et diu on mirar, després per què, i al final, si vols, ho fa.
         </li>
+        <li>Hi ha com a màxim dues còpies de cada fitxa. Pots desfer els moviments, fins i tot si reinicies el tauler.</li>
         <li>Cada tauler té una sola solució i s’hi arriba raonant.</li>
       </ul>
     </details>
