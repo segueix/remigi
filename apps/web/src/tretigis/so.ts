@@ -6,6 +6,7 @@
  * El context d'àudio es crea en el primer gest de la persona (els navegadors
  * no deixen sonar res abans). Sense Web Audio, no sona res i no passa res.
  */
+import { sfx } from '../remicrack/so';
 import { PIANO_SAMPLE_FILES } from '../tv/piano';
 import { STEPS_PER_BAR, clearArpeggio, composeBar, tempoFor } from './musica';
 
@@ -57,6 +58,7 @@ export interface TretigisSound {
   hardDrop(): void;
   swap(): void;
   clear(chain: number, bonus: boolean): void;
+  rays(axes: readonly ('row' | 'column')[]): void;
   settings(): SoundSettings;
   setSettings(settings: SoundSettings): void;
   dispose(): void;
@@ -288,6 +290,17 @@ export function createTretigisSound(baseUrl = `${import.meta.env.BASE_URL}tv/pia
       effect((_ctx, out, now) => {
         clearArpeggio(chain, bonus).forEach((midi, i) => note(midi, now + i * 0.055, 0.35, 0.8, out));
       });
+    },
+    rays(axes) {
+      // Mateixa síntesi del RemiCrack, al mesclador i amb els controls del Tretigis.
+      if (!settings.effects) return;
+      const ctx = ensureContext();
+      if (!ctx || !master) return;
+      const out = ctx.createGain();
+      out.gain.value = 0.45;
+      out.connect(master);
+      [...new Set(axes)].forEach(axis => sfx.ray(0, axis, false, { context: ctx, output: out }));
+      setTimeout(() => out.disconnect(), 850);
     },
     settings: () => settings,
     setSettings(next) {
