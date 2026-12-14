@@ -83,7 +83,10 @@ test('el marc segueix la fitxa i el faristol admet arrossegament sense doble cli
   const a = cell(page, 5), b = cell(page, 6);
   await a.click();
   await b.click();
-  await expect(b).not.toHaveClass(/mobil/);
+  await expect(b).toHaveClass(/inicial/);
+  await expect(a).not.toHaveClass(/mobil/);
+  await b.dragTo(a);
+  await expect(a).toHaveClass(/inicial/);
   await rack.first().dragTo(b);
   await expect(rack).toHaveCount(9);
   await a.dragTo(b);
@@ -175,4 +178,23 @@ test('resultats centrats a la tauleta i rellotge persistent', async ({ page }) =
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
+});
+
+test('les inicials mostren fletxes i llisquen un pas amb un gest curt', async ({ page }) => {
+  await page.goto('./remidoku/');
+  const a = cell(page, 5), b = cell(page, 6);
+  await a.click();
+  await expect(b).toHaveAttribute('data-arrow', '→');
+  await a.click();
+  await expect(cell(page, 7)).not.toHaveClass(/veina/);
+  const pos = (await a.boundingBox())!;
+  await page.mouse.move(pos.x + pos.width * .45, pos.y + pos.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(pos.x + pos.width * .85, pos.y + pos.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(b).toHaveClass(/inicial/);
+  await expect(a).not.toHaveClass(/mobil/);
+  await expect(page.locator('.rd-etiqueta')).toContainText('1 moviment');
+  await button(page, 'Desfés').click();
+  await expect(a).toHaveClass(/inicial/);
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { COLOR_LABELS } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
 import { holdUpdates } from '../pwa/updates';
@@ -155,10 +155,10 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
   const check = useMemo(() => puzzle && placement ? checkBoard(puzzle, placement) : null, [puzzle, placement]);
   const tiles = useMemo(() => puzzle && placement ? boardTiles(puzzle, placement) : [], [puzzle, placement]);
   const rack = useMemo(() => puzzle && placement ? rackIds(puzzle, placement) : [], [puzzle, placement]);
-  const cellOf = (id: number) => {
+  const cellOf = useCallback((id: number) => {
     const entry = Object.entries(placement ?? {}).find(([, v]) => v === id);
     return entry ? Number(entry[0]) : undefined;
-  };
+  }, [placement]);
 
   const finish = useCallback((g: Game) => {
     sound.solved();
@@ -173,6 +173,27 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
     setStore(next);
   }, [sound, store, today, day, practice, elapsed, finishSession]);
 
+  // El moviment ja és efectiu quan comença la transició. Els botons queden
+  // al lloc i només s'anima la fitxa, sense esperar abans del següent gest.
+  const board = useRef<HTMLDivElement>(null);
+  const transition = useRef<{ from: number; to: number; drag: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const step = transition.current;
+    transition.current = null;
+    if (!step || !board.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const origin = board.current.children[step.from] as HTMLElement;
+    const target = board.current.children[step.to] as HTMLElement;
+    const x = origin.offsetLeft - target.offsetLeft, y = origin.offsetTop - target.offsetTop;
+    const slide = (cell: HTMLElement, dx: number, dy: number) => {
+      cell.querySelector('.rd-fitxa')?.animate?.(
+        [{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }],
+        { duration: 135, easing: 'ease-out' },
+      );
+    };
+    if (!step.drag) slide(target, x, y);
+    slide(origin, -x, -y);
+  }, [placement]);
+
   /** Aplica un canvi de fitxes: historial, combinacions noves, so i final. */
   const commit = useCallback(
     (id: number, movedTo: number, kind: 'move' | 'drag' | 'assist' = 'move') => {
@@ -180,9 +201,21 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
       const placed = moveTile(game.puzzle, game.placed, id, movedTo);
       record(placed === game.placed ? 'invalid' : kind, id, movedTo);
       if (placed === game.placed) {
-        setMessage('Marc daurat: intercanvia amb una fitxa veïna, sense diagonals. Del faristol, tria un buit.');
+        const from = cellOf(id);
+        const other = game.placed[movedTo];
+        if (kind === 'move' && other !== undefined && Object.values(game.puzzle.start).includes(id)) {
+          setSelected(other);
+          setMessage('Has triat una altra fitxa. Toca un dels destins marcats.');
+        } else if (from === undefined) setMessage('Del faristol, tria una casella buida.');
+        else {
+          setTarget(null);
+          setSelected(id);
+          setMessage('Les fitxes amb marc només es mouen un pas, sense diagonals.');
+        }
         return;
       }
+      const from = cellOf(id);
+      if (from !== undefined) transition.current = { from, to: movedTo, drag: kind === 'drag' };
       const before = check!;
       const after = checkBoard(game.puzzle, placed);
       const fresh = after.statuses
@@ -213,7 +246,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
       } else sound.place();
       if (after.solved) finish(next);
     },
-    [game, check, finish, sound, today, practice, record],
+    [game, check, finish, sound, today, practice, record, cellOf],
   );
 
   const clearFocus = () => {
@@ -269,7 +302,12 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
     } else setSelected((s) => (s === id ? null : id));
   };
 
-  const { handlers, ghost } = useRemidokuDrag((id, cell) => {
+  const { handlers, ghost } = useRemidokuDrag(id => {
+    sound.unlock();
+    clearFocus();
+    setPulse(null);
+    setSelected(id);
+  }, (id, cell) => {
     if (!game || notesMode) return;
     sound.unlock();
     commit(id, cell, 'drag');
@@ -441,15 +479,15 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
   else if (hintTxt) status = openHint!.step === 1 ? hintTxt.look : hintTxt.why;
   else if (target !== null) status = notesMode
     ? 'Toca les fitxes del faristol per afegir o treure notes aquí.'
-    : 'Tria una fitxa sense marc per omplir el buit.';
+    : 'Tria una fitxa del faristol, una de lliure o una veïna amb marc.';
   else if (selected !== null && notesMode && selectedCell === undefined)
     status = `Apunta el ${tileLabel(p.pool[selected])} com a candidat: toca una casella buida.`;
   else if (selected !== null)
     status = selectedCell === undefined ? 'Toca una casella buida per posar-hi la fitxa.'
-      : initial.has(selected) ? 'Intercanvia-la amb una fitxa del costat. Si cal, posa-n’hi una primer.'
-      : 'Tria un buit o una altra fitxa. El marc daurat només es mou per intercanvi amb una veïna.';
+      : initial.has(selected) ? 'Fes lliscar la fitxa o toca una fletxa. Si hi ha una fitxa, es canvien.'
+      : 'Tria un buit o una fitxa. Les de marc daurat només es mouen un pas.';
   else if (notesMode) status = 'Tria una fitxa del faristol i una casella buida per apuntar-hi una nota.';
-  else if (!game.moves) status = 'Arrossega o toca origen i destí. Les fitxes amb marc daurat només es canvien amb una veïna.';
+  else if (!game.moves) status = 'Arrossega o toca origen i destí. Amb marc daurat, mou un pas. Sense marc, mou lliurement.';
   else if (check?.errorCells.size) status = 'Revisa les tires vermelles. Una fitxa que ja hi era també es pot moure.';
   else status = 'Fes escales ascendents o agrupa el mateix número en colors diferents.';
 
@@ -472,6 +510,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
       </div>
 
       <div
+        ref={board}
         className="rd-tauler"
         role="grid"
         aria-label="Tauler del Remidoku"
@@ -489,7 +528,10 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
           if (tile) classes.push('mobil');
           if (check?.errorCells.has(cell)) classes.push('error');
           else if (check?.okCells.has(cell)) classes.push('ok');
-          if (selectedCell !== undefined && selected !== null && canPlace(p, game.placed, selected, selectedCell, cell)) classes.push('veina');
+          const legal = selectedCell !== undefined && selected !== null && canPlace(p, game.placed, selected, selectedCell, cell);
+          const step = legal && initial.has(selected) ? cell - selectedCell : 0;
+          const arrow = !step ? undefined : step === 1 ? '→' : step === -1 ? '←' : step < 0 ? '↑' : '↓';
+          if (legal) classes.push('veina');
           else if (selectedCell === undefined && track.has(cell)) classes.push('tira');
           if (focusCell === cell || sourceCell === cell) classes.push('triada');
           if (marked === cell) classes.push('pista');
@@ -506,6 +548,8 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
               aria-label={label}
               aria-selected={focusCell === cell}
               data-cela={cell}
+              data-arrow={arrow}
+              aria-description={legal ? tile ? 'Intercanvia les fitxes' : 'Mou aquí' : undefined}
               {...handlers(notesMode ? undefined : game.placed[cell], () => tapCell(cell))}
             >
               {tile ? (
@@ -617,7 +661,7 @@ function ComEsJugaRemidoku() {
         <li>Per entrenar-te, tria Mitjà o Difícil. Cada toc genera un tauler nou.</li>
         <li>Tothom té el mateix tauler fins a mitjanit, hora de Barcelona.</li>
         <li>Arrossega una fitxa o toca primer la fitxa i després el destí. Del faristol només es va a un buit.</li>
-        <li>El marc daurat identifica les fitxes inicials. Algunes ja són al seu lloc. Només es poden intercanviar amb una fitxa de dalt, de baix, de la dreta o de l’esquerra.</li>
+        <li>El marc daurat identifica les fitxes inicials. Algunes ja són al seu lloc. Mou-les un pas amunt, avall, a la dreta o a l’esquerra. Si el destí és buit, la fitxa hi entra. Si és ple, les dues fitxes s’intercanvien.</li>
         <li>Les altres es mouen lliurement entre caselles sense marc. No tornen al faristol.</li>
         <li>L’historial desa cada partida en aquest dispositiu i marca els reptes resolts. Només el d’avui compta per a la ratxa i la classificació.</li>
         <li>Als encreuaments cal completar les dues tires. El verd indica una combinació vàlida i el vermell, una d’incompatible.</li>

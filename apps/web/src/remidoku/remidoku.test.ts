@@ -110,7 +110,11 @@ describe('un sol repte per dia', () => {
     expect(tiles.some((t, i) => sameTile(t, p.solution[i]))).toBe(true);
     for (const [k, id] of Object.entries(p.start)) {
       for (const c of neighbours(p, +k)) {
-        if (p.start[c] === undefined) expect(moveTile(p, p.start, id, c)).toBe(p.start);
+        if (p.start[c] !== undefined) continue;
+        const moved = moveTile(p, p.start, id, c);
+        expect(moved[c]).toBe(id);
+        expect(moved[+k]).toBeUndefined();
+        expect(rackIds(p, moved)).toEqual(rackIds(p, p.start));
       }
     }
     let a = p.start;

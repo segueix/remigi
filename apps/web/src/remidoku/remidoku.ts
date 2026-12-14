@@ -10,7 +10,7 @@
  *   o de dalt a baix.
  *
  * Totes les fitxes són mòbils. Des del faristol només entren en un buit.
- * Les inicials només es desplacen per intercanvi ortogonal.
+ * Les inicials només es desplacen un pas ortogonal, amb intercanvi si cal.
  * El generador descarta les disposicions amb més d'una solució per valor.
  */
 import type { TileColor } from '@remigi/core';
@@ -536,7 +536,6 @@ export function canPlace(p: Puzzle, placed: Placement, id: number, from: number,
   if (from < 0) return there === undefined;
   if (there !== undefined && sameTile(p.pool[id], p.pool[there])) return false;
   const initial = Object.values(p.start);
-  if (initial.includes(id) && there === undefined) return false;
   return !(initial.includes(id) || initial.includes(there)) || adjacent(p, from, to);
 }
 

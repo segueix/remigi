@@ -5605,3 +5605,13 @@ Problemes trobats
 
 - Canviar de data tot seguit d’una jugada arribava abans del desat diferit. Ara es desa abans de canviar de partida.
 - Les puntuacions antigues no tenen cronòmetre. Es conserven sense assignar-hi un índex retroactiu.
+
+### Remidoku · moviment de les fitxes inicials · 14 de desembre de 2026
+
+- [x] Una inicial avança a un buit o s’intercanvia amb una fitxa contigua. Fletxes de direcció en seleccionar o arrossegar, gest curt i transició de 135 ms sense bloquejar els controls.
+- [x] El moviment d’una fitxa lliure sobre una inicial respecta el mateix límit d’un pas. Si el destí no és vàlid, es manté la selecció lliure.
+- [x] Prova de sis gestos tàctils consecutius amb una inicial sobre dos buits alterns, més comprovacions de desfer i de persistència.
+
+Problemes trobats
+
+- Exigir una veïna ocupada deixava algunes inicials bloquejades a la sortida. Ara es permet el pas a un buit adjacent sense canviar el mínim de moviments del tauler.

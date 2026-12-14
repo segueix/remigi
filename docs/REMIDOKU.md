@@ -6,7 +6,7 @@
 
 Omple els buits amb les fitxes del faristol. Cada tira de tres o quatre caselles en fila o columna ha de formar una escala ascendent del mateix color o un grup del mateix número amb colors diferents. Les interseccions han de complir totes dues tires.
 
-Arrossega una fitxa o toca l’origen i després el destí. El doble clic no col·loca cap fitxa automàticament. Les fitxes del faristol entren en un buit i després es mouen lliurement entre caselles sense marc. Les fitxes inicials porten un marc daurat que les acompanya tota la partida. Només s’intercanvien amb una fitxa veïna en horitzontal o vertical, des de qualsevol dels dos orígens. Cada jugada compta com un moviment.
+Arrossega una fitxa o toca l’origen i després el destí. El doble clic no col·loca cap fitxa automàticament. Les fitxes del faristol entren en un buit i després es mouen lliurement entre caselles sense marc. Les fitxes inicials porten un marc daurat que les acompanya tota la partida. Es mouen un pas en horitzontal o vertical. Les fletxes indiquen on es poden desplaçar. Un gest curt en aquella direcció també les mou. Si hi ha una altra fitxa, s’intercanvien. El límit d’un pas s’aplica en tots dos sentits. Cada jugada compta com un moviment.
 
 Les notes són gratuïtes. Obrir una pista suma una ajuda. Mostrar-ne el detall i aplicar-la no en suma cap més. Desfer i reiniciar conserven els comptadors. En tornar es reprèn la partida o es mostra el resultat si ja s’ha acabat.
 

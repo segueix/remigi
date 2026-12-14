@@ -662,3 +662,29 @@ button.rd-casella:hover:not(:disabled) {
   .rd-joc .rd-history[open] { order: 4; }
   .rd-joc .rd-tauler { --cel: min(14.5cqi, calc((100cqi - 18px - (var(--n) - 1) * var(--gap)) / var(--n))); }
 }
+
+/* Fletxa centrada si és buit, a la cantonada si és un intercanvi. */
+.rd-casella.veina[data-arrow]::before {
+  content: attr(data-arrow);
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--cel) * .28);
+  font-weight: 800;
+  line-height: 1;
+  width: 1.3em;
+  height: 1.3em;
+  left: -.15em;
+  top: -.15em;
+  background: #ffda7c;
+  border-color: #664413;
+  color: #38270c;
+  box-shadow: 0 1px 3px #001c1799;
+  pointer-events: none;
+}
+.rd-casella.veina[data-arrow]:not(.mobil)::before {
+  inset: 0;
+  margin: auto;
+  font-size: calc(var(--cel) * .43);
+}
+.rd .rd-casella.veina[data-drop] { background: #e7c96d99; outline-style: solid; }
+.rd-casella.triada.mobil .rd-fitxa { transform: translateY(-2px); }
