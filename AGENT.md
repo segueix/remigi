@@ -5592,3 +5592,16 @@ Problemes trobats
 
 - Els taulers v2 a mig fer no corresponen al repartiment nou. Es conserva la clau anterior, es recuperen els resultats i el so i es desen les partides noves a v3.
 - La cerca independent de les proves era lenta amb més buits. Ara completa primer les tires connectades.
+
+### Remidoku · pràctica, índex i exportació · 14 de desembre de 2026
+
+- [x] Distribució en dues columnes en horitzontal i resultats centrats. Destí de l’arrossegament ressaltat, escriptures diferides, rellotge independent i historial mensual estable durant la jugada.
+- [x] Índex per moviments i temps visible, mostra local amb dades fictícies identificades i classificació voluntària per puntuació descendent. Les pistes s’indiquen al costat del nom.
+- [x] Pràctica aleatòria il·limitada de nivell mitjà i difícil. Exportació JSON dels resultats i de les 100 últimes sessions sense perfil.
+- [x] 16 proves de navegador del Remidoku superades. Centrat verificat a 1024 × 768, 768 × 1024 i 360 × 740. Prova addicional de cinc arrossegaments tàctils consecutius.
+- [ ] Per activar la nova llista col·lectiva real, cal desplegar les regles de la subcol·lecció indexos al projecte Firebase.
+
+Problemes trobats
+
+- Canviar de data tot seguit d’una jugada arribava abans del desat diferit. Ara es desa abans de canviar de partida.
+- Les puntuacions antigues no tenen cronòmetre. Es conserven sense assignar-hi un índex retroactiu.

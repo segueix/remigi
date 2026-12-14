@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseStore, restoreBoard, streaks } from './desat';
 import { dailySpec, puzzleFor } from './modes';
-import { dailyEntry, dailyRanking } from './ranking';
+import { dailyEntry, dailyRanking, scoreFor, formatTime } from './ranking';
 import { tileKey } from './remidoku';
 
 describe('Remidoku diari', () => {
@@ -27,11 +27,16 @@ describe('Remidoku diari', () => {
     expect(streaks({ ...daily, '2027-01-03': r }, '2027-01-03')).toEqual({ current: 1, best: 2 });
   });
 
-  it('prioritza les pistes, després els moviments i comparteix la posició en empat', () => {
-    const row = (id: string, hints: number, moves: number) => ({ id, data: dailyEntry(id, { hints, moves }) });
-    const data = [row('C', 0, 10), row('B', 0, 10), row('D', 0, 12), row('A', 1, 7), { id: 'X', data: null }];
-    expect(dailyRanking(data).map((r) => [r.id, r.rank])).toEqual([['B', 1], ['C', 1], ['D', 3], ['A', 4]]);
-    expect(() => dailyEntry('X', { hints: -1, moves: 8 })).toThrow();
-    expect(() => dailyEntry('X', { hints: 2, moves: 6 })).toThrow();
+  it('compara temps i moviments, amb empats i sense barrejar els nivells', () => {
+    const row = (id: string, seconds: number, moves: number, minimum = 10) =>
+      ({ id, data: dailyEntry(id, { hints: 0, moves, seconds, minimum }) });
+    const data = [row('C', 110, 10), row('B', 100, 11), row('D', 110, 12), row('A', 99, 11),
+      row('E', 1, 15, 15), { id: 'X', data: null }];
+    expect(dailyRanking(data, 10).map(r => [r.id, r.rank])).toEqual([['A', 1], ['B', 2], ['C', 2], ['D', 4]]);
+    expect(scoreFor({ hints: 0, moves: 10, minimum: 10, seconds: 100 })).toBe(5000);
+    expect(scoreFor({ hints: 0, moves: 10 })).toBeUndefined();
+    expect(formatTime(3672)).toBe('61:12');
+    expect(() => row('Z', 0, 10)).toThrow();
+    expect(() => row('Z', 5, 6)).toThrow();
   });
 });

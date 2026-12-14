@@ -49,8 +49,8 @@ directament al joc. Detall a [`docs/REMICRACK.md`](docs/REMICRACK.md).
 
 El **Remidoku** té una única partida del dia, igual per a tothom. Combina
 escales, trios i quartets. Les fitxes amb marc daurat només es canvien amb
-una veïna. Historial per dies. Ratxa personal i classificació voluntària
-per pistes i moviments. Detall a [`docs/REMIDOKU.md`](docs/REMIDOKU.md).
+una veïna. Pràctica il·limitada, historial exportable i classificació voluntària
+per moviments i temps. Detall a [`docs/REMIDOKU.md`](docs/REMIDOKU.md).
 
 Sota els tres modes hi ha la **partida del dia**: una partida al dia igual per a
 tothom (mateixa mà, el sac en el mateix ordre i els mateixos rivals). Si

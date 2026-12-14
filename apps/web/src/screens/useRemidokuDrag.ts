@@ -4,9 +4,14 @@ import { useRef, type PointerEvent, type MouseEvent } from 'react';
 export function useRemidokuDrag(drop: (id: number, cell: number) => void) {
   const drag = useRef<{ pointer: number; id: number; x: number; y: number; active: boolean } | null>(null);
   const ghost = useRef<HTMLDivElement>(null);
+  const hover = useRef<HTMLElement | null>(null);
+  const frame = useRef(0);
   const suppress = useRef(false);
 
   function cancel() {
+    cancelAnimationFrame(frame.current);
+    hover.current?.removeAttribute('data-drop');
+    hover.current = null;
     drag.current = null;
     ghost.current?.replaceChildren();
   }
@@ -30,7 +35,17 @@ export function useRemidokuDrag(drop: (id: number, cell: number) => void) {
         el.classList.toggle('inicial', e.currentTarget.classList.contains('inicial'));
         el.replaceChildren(e.currentTarget.querySelector('.rd-fitxa')!.cloneNode(true));
       }
-      el.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0) translate(-50%,-70%)`;
+      const { clientX: x, clientY: y } = e;
+      cancelAnimationFrame(frame.current);
+      frame.current = requestAnimationFrame(() => {
+        const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-cela]') ?? null;
+        if (cell !== hover.current) {
+          hover.current?.removeAttribute('data-drop');
+          hover.current = cell;
+          cell?.setAttribute('data-drop', '');
+        }
+        el.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-75%)`;
+      });
     },
     onPointerUp(e: PointerEvent<HTMLButtonElement>) {
       const d = drag.current;
@@ -40,6 +55,7 @@ export function useRemidokuDrag(drop: (id: number, cell: number) => void) {
       const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-cela]');
       if (cell && cell !== e.currentTarget) drop(d.id, Number(cell.dataset.cela));
     },
+    onPointerCancel: cancel,
     onLostPointerCapture(e: PointerEvent<HTMLButtonElement>) {
       if (drag.current?.pointer === e.pointerId) cancel();
     },

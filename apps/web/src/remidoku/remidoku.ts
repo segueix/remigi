@@ -529,16 +529,22 @@ export function rackIds(p: Puzzle, placed: Placement): number[] {
   return p.pool.map((_, i) => i).filter((i) => !used.has(i));
 }
 
+/** També es fa servir per marcar els destins sense copiar el tauler a cada casella. */
+export function canPlace(p: Puzzle, placed: Placement, id: number, from: number, to: number): boolean {
+  if (!p.pool[id] || !p.open[to]) return false;
+  const there = placed[to];
+  if (from < 0) return there === undefined;
+  if (there !== undefined && sameTile(p.pool[id], p.pool[there])) return false;
+  const initial = Object.values(p.start);
+  if (initial.includes(id) && there === undefined) return false;
+  return !(initial.includes(id) || initial.includes(there)) || adjacent(p, from, to);
+}
+
 /** Únic camí per a les jugades manuals i les pistes. Mai no torna al faristol. */
 export function moveTile(p: Puzzle, placed: Placement, id: number, to: number): Placement {
-  if (!p.pool[id] || !p.open[to]) return placed;
   const from = p.open.findIndex((_, c) => placed[c] === id);
+  if (!canPlace(p, placed, id, from, to)) return placed;
   const there = placed[to];
-  if (from < 0 && there !== undefined) return placed;
-  const initial = Object.values(p.start);
-  if (initial.includes(id) && there === undefined) return placed;
-  if ((initial.includes(id) || initial.includes(there)) && !adjacent(p, from, to)) return placed;
-  if (there !== undefined && sameTile(p.pool[id], p.pool[there])) return placed;
   const next = { ...placed, [to]: id };
   if (from >= 0) {
     if (there === undefined) delete next[from];

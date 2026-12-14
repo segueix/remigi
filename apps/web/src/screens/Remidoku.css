@@ -370,6 +370,7 @@ button.rd-casella:hover:not(:disabled) {
 .rd-final {
   display: grid;
   gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   padding: 1rem;
   border: 1px solid var(--vora);
@@ -384,11 +385,16 @@ button.rd-casella:hover:not(:disabled) {
 
 .rd-final-dades {
   display: flex;
-  gap: 1.4rem;
+  gap: .25rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: 100%;
   margin: 0;
 }
 
 .rd-final-dades div {
+  flex: 1 1 4.5rem;
+  text-align: center;
   display: grid;
   gap: 0.1rem;
 }
@@ -520,7 +526,7 @@ button.rd-casella:hover:not(:disabled) {
 }
 .rd-classificacio { margin-top: 1.2rem; }
 .rd-classificacio h3, .rd-classificacio p { margin: .5rem 0; }
-.rd-classificacio .rd-final-botons { justify-content: flex-start; }
+
 .rd-classificacio table { border-collapse: collapse; width: 100%; margin-top: .8rem; font-size: .85rem; }
 .rd-classificacio th, .rd-classificacio td { padding: .45rem .2rem; text-align: left; border-bottom: 1px solid var(--vora); }
 .rd-classificacio td:nth-child(2) { overflow-wrap: anywhere; }
@@ -564,3 +570,95 @@ button.rd-casella:hover:not(:disabled) {
 .rd-dates [aria-current] { border-color: var(--accent); }
 .rd-dates span { font-weight: 700; }
 .rd-resum > span:last-of-type { margin-left: auto; }
+
+/* Mateixa capçalera i controls de les altres modalitats del Remigi. */
+.rd {
+  --identitat: var(--mode-lliure);
+  border-top: 4px solid var(--identitat);
+  padding-top: .65rem;
+  width: 100%;
+}
+.rd-modes {
+  align-items: center;
+  justify-content: center;
+  background: var(--superficie);
+  border: 1px solid var(--vora);
+  border-radius: .9rem;
+  padding: .3rem;
+}
+.rd-modes button { flex: 1; min-height: 2.5rem; white-space: nowrap; }
+.rd-modes span { color: var(--text-suau); font-size: .82rem; padding-left: .4rem; }
+.rd-time {
+  border-inline: 1px solid var(--vora);
+  padding-inline: .5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.rd-barra { flex-wrap: nowrap; gap: .45rem; }
+.rd-etiqueta { flex: 1 1 auto; }
+.rd-export { width: 100%; margin-top: .5rem; }
+.rd-score { color: var(--text); font-weight: 600; }
+.rd-score strong { font-size: 2.25rem; font-variant-numeric: tabular-nums; }
+.rd-results { max-width: 38rem; margin-inline: auto; }
+.rd-results .rd-final, .rd-classificacio {
+  width: 100%;
+  box-sizing: border-box;
+  margin-inline: auto;
+  text-align: center;
+}
+.rd-classificacio { padding: .75rem; background: var(--superficie); border: 1px solid var(--vora); border-radius: 1rem; }
+.rd-classificacio :is(td,th):not(:nth-child(2)) { text-align: center; font-variant-numeric: tabular-nums; }
+.rd-classificacio .rd-jo { color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.rd-classificacio .rd-final-botons button { max-width: 100%; overflow-wrap: anywhere; }
+.rd-regles .rd-classificacio { border: 0; padding: 0; margin-top: .4rem; }
+.rd-regles .rd-classificacio h3 { display: none; }
+.rd-missatge { min-height: calc(2.8em + 1.1rem + 2px); }
+.rd-faristol { justify-content: flex-start; }
+.rd .rd-faristol-fitxa, .rd .rd-casella { transition: none; -webkit-tap-highlight-color: transparent; }
+.rd .rd-casella[data-drop] { outline: 3px solid white; z-index: 4; }
+.rd-ghost:not(:empty) { will-change: transform; }
+@container (max-width: 26rem) {
+  .rd-modes { gap: .22rem; }
+  .rd .rd-modes button { padding: .25rem; font-size: .83rem; }
+  .rd-modes span { font-size: .76rem; padding-left: .1rem; }
+  .rd-progres-barra { display: none; }
+  .rd-missatge { min-height: calc(4.2em + .8rem + 2px); }
+  .rd-final, .rd-classificacio { padding: .75rem .4rem; }
+  .rd-final-dades div { flex-basis: 3.75rem; }
+  .rd-final-dades dt { font-size: .73rem; }
+  .rd-final-dades dd { font-size: 1.05rem; }
+  .rd-classificacio table { font-size: .78rem; }
+}
+@media (min-width: 850px) and (orientation: landscape) {
+  .app:has(.rd-joc) { max-width: 62rem; }
+  .rd-joc {
+    display: grid;
+    max-width: none;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: .5rem 1rem;
+    align-items: start;
+  }
+  .rd-joc > * { grid-column: 2; min-width: 0; }
+  .rd-joc > :is(.rd-cap, .rd-modes, .rd-resum) { grid-column: 1 / -1; margin-block: 0; }
+  .rd-joc .rd-barra { grid-column: 1; grid-row: 4; margin-block: 0; }
+  .rd-joc .rd-tauler {
+    grid-column: 1;
+    grid-row: 5 / span 6;
+    --cel: min(4.5rem, calc((52cqi - 38px - (var(--n) - 1) * var(--gap)) / var(--n)));
+  }
+  .rd-joc .rd-missatge { grid-row: 4 / span 2; margin-block: 0; }
+  .rd-joc .rd-accions, .rd-joc .rd-regles { margin: 0; }
+}
+
+.rd .rd-casella:active:not(:disabled), .rd .rd-faristol-fitxa:active:not(:disabled) { transform: none; }
+.rd-assisted { font-weight: 400; }
+@media (max-width: 420px) {
+  .app:has(.rd-joc) { padding-top: .5rem; }
+  .rd-joc .rd-cap { margin-bottom: .3rem; }
+  .rd-joc .rd-resum { gap: .25rem .4rem; margin-bottom: .2rem; }
+  .rd-joc .rd-history:not([open]) { flex: 1 1 auto; order: 2; }
+  .rd-joc .rd-resum > span:last-of-type { order: 3; }
+  .rd-joc .rd-history[open] { order: 4; }
+  .rd-joc .rd-tauler { --cel: min(14.5cqi, calc((100cqi - 18px - (var(--n) - 1) * var(--gap)) / var(--n))); }
+}

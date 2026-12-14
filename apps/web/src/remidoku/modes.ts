@@ -26,3 +26,9 @@ export function dailySpec(day: string): GameSpec {
 export function puzzleFor(spec: GameSpec) {
   return generatePuzzle(LEVELS[spec.level], spec.seed, spec.options);
 }
+
+export function practiceSpec(day: string, level: LevelId): GameSpec {
+  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+  return { day, level, seed, label: LEVELS[level].name,
+    options: { clues: level === 'normal' ? 4 : 3 } };
+}

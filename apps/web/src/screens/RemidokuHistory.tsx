@@ -7,10 +7,11 @@ interface Props {
   today: string;
   day: string;
   store: RemidokuStore;
+  onExport(): void;
   choose(day: string): void;
 }
 
-export function RemidokuHistory({ today, day, store, choose }: Props) {
+export function RemidokuHistory({ today, day, store, choose, onExport }: Props) {
   const [offset, setOffset] = useState(0);
   const [year, month] = today.split('-').map(Number);
   const end = new Date(Date.UTC(year, month - offset, 0));
@@ -20,6 +21,7 @@ export function RemidokuHistory({ today, day, store, choose }: Props) {
   return (
     <details className="rd-history">
       <summary>Historial</summary>
+      <button type="button" className="secondary rd-export" onClick={onExport}>Exporta l’historial (JSON)</button>
       <div className="rd-month">
         <button type="button" aria-label="Mes anterior" onClick={() => setOffset(offset + 1)}>‹</button>
         <strong>{end.toLocaleDateString('ca', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</strong>

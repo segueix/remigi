@@ -200,18 +200,18 @@ service cloud.firestore {
     function validRemidoku(day, d) {
       let t = barcelonaNow();
       let today = string(t.year() * 10000 + t.month() * 100 + t.day());
-      let weekday = (int(t.toMillis() / 86400000) + 4) % 7;
-      let minimum = weekday == 0 || weekday == 6 ? 11 : (weekday == 5 ? 10 : (weekday >= 3 ? 8 : 7));
       return day == today
-        && d.keys().hasOnly(['alias', 'moves', 'hints', 'score', 'at'])
+        && d.keys().hasOnly(['alias', 'moves', 'hints', 'minimum', 'seconds', 'score', 'at'])
         && validAlias(d.alias)
-        && count(d.moves, 99999) && d.moves >= minimum
+        && count(d.moves, 99999) && d.moves >= d.minimum
+        && count(d.minimum, 36) && d.minimum >= 7
+        && count(d.seconds, 9999999) && d.seconds >= 1
         && count(d.hints, 99999)
-        && d.score is int && d.score == d.hints * 100000 + d.moves
+        && d.score is int && d.score == int(100000 * d.minimum / (10 * d.moves + d.seconds))
         && d.at == request.time;
     }
 
-    match /remidoku/{day}/resultats/{uid} {
+    match /remidoku/{day}/indexos/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
       allow list: if request.query.limit != null && request.query.limit <= 50;
       allow create: if request.auth != null && request.auth.uid == uid

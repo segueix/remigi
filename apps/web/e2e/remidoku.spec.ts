@@ -19,8 +19,10 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
     for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
   }
   const final = page.getByRole('dialog', { name: 'Trencaclosques resolt' });
-  await expect(final.locator('dd')).toHaveText(['11', '11', '11']);
+  await expect(final.locator('dd')).toHaveText(['11', '11', '11', /^\d+:\d{2}$/]);
   await expect(page.locator('.rd-resum')).toContainText('Ratxa 1');
+  await expect(page.locator('.rd-score')).toContainText('punts');
+  await expect(page.locator('.rd-jo')).toContainText('Tu');
   await expect(button(page, 'Veure els 50 primers')).toBeVisible();
   await page.goto('./remidoku/');
   await expect(final).toBeVisible();
@@ -112,4 +114,65 @@ test('l’historial conserva el progrés i separa els resultats antics', async (
   await expect(page.locator('.rd-resum')).toContainText('Ratxa 0');
   await page.getByText('Historial', { exact: true }).click();
   await expect(page.locator('.rd-dates button').nth(1)).toContainText('✓ Fet');
+});
+
+test('pràctica il·limitada, progrés diari independent i exportació sense perfil', async ({ page }) => {
+  await page.goto('./remidoku/');
+  await page.locator('.rd-faristol-fitxa').first().click();
+  await cell(page, 3).click();
+  await button(page, 'Mitjà').click();
+  await expect(board(page)).toBeVisible();
+  await expect(page.locator('.rd-resum')).toContainText('Pràctica lliure');
+  await expect(page.locator('.rd-casella')).toHaveCount(25);
+  await button(page, 'Difícil').click();
+  await expect(page.locator('.rd-casella')).toHaveCount(36);
+  await button(page, 'Pista').click();
+  await button(page, 'Torna a avui').click();
+  await expect(cell(page, 3)).toHaveClass(/mobil/);
+  await page.getByText('Historial', { exact: true }).click();
+  const download = page.waitForEvent('download');
+  await button(page, 'Exporta l’historial (JSON)').click();
+  const file = await download;
+  const { readFile } = await import('node:fs/promises');
+  const data = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(data.sessions.map((s: { mode: string }) => s.mode)).toEqual(['daily', 'practice', 'practice']);
+  expect(data.sessions[0].actions[0]).toMatchObject({ kind: 'move', to: 3 });
+  expect(data.sessions[1].actions[0].kind).toBe('hint');
+  expect(JSON.stringify(data)).not.toMatch(/playerName|email|uid/);
+});
+
+test('la pràctica es resol, es pot repetir i no altera la ratxa', async ({ page }) => {
+  await page.goto('./remidoku/');
+  await button(page, 'Mitjà').click();
+  await expect(board(page)).toBeVisible();
+  const minimum = Number((await page.locator('.rd-etiqueta').innerText()).split(' ').pop());
+  for (let i = 0; i < minimum; i++) {
+    for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
+  }
+  await expect(page.locator('.rd-score')).toBeVisible();
+  await expect(page.locator('.rd-classificacio')).toHaveCount(0);
+  await button(page, 'Una altra partida').click();
+  await expect(page.locator('.rd-etiqueta')).toContainText('0 moviments');
+  await button(page, 'Torna a avui').click();
+  await expect(page.locator('.rd-resum')).toContainText('Ratxa 0');
+});
+
+test('resultats centrats a la tauleta i rellotge persistent', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('./remidoku/');
+  await expect(board(page)).toBeVisible();
+  await expect(page.locator('.rd-time')).not.toHaveText('0:00');
+  await page.reload();
+  await expect(page.locator('.rd-time')).toHaveText(/0:0[1-9]/);
+  for (let i = 0; i < 11; i++) {
+    for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
+  }
+  for (const [width, height] of [[1024, 768], [768, 1024], [360, 740]]) {
+    await page.setViewportSize({ width, height });
+    for (const selector of ['.rd-final', '.rd-final-dades', '.rd-classificacio']) {
+      const box = (await page.locator(selector).boundingBox())!;
+      expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
 });
