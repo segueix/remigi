@@ -13,13 +13,13 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   await button(page, 'Remidoku').click();
   await expect(board(page)).toBeVisible();
   await expect(page.locator('.rd-resum')).toContainText('Partida del dia');
-  await expect(page.locator('.rd-missatge')).toContainText('Algunes ja són al seu lloc');
-  await expect(page.locator('.rd-etiqueta')).toContainText('Mínim 7');
-  for (let i = 0; i < 7; i++) {
+  await expect(page.locator('.rd-missatge')).toContainText('marc daurat');
+  await expect(page.locator('.rd-etiqueta')).toContainText('Mínim 11');
+  for (let i = 0; i < 11; i++) {
     for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
   }
   const final = page.getByRole('dialog', { name: 'Trencaclosques resolt' });
-  await expect(final.locator('dd')).toHaveText(['7', '7', '7']);
+  await expect(final.locator('dd')).toHaveText(['11', '11', '11']);
   await expect(page.locator('.rd-resum')).toContainText('Ratxa 1');
   await expect(button(page, 'Veure els 50 primers')).toBeVisible();
   await page.goto('./remidoku/');
@@ -34,7 +34,7 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
 
 test('un intercanvi només val entre veïnes i es conserva en tornar', async ({ page }) => {
   await page.goto('./remidoku/');
-  const a = cell(page, 1), b = cell(page, 2);
+  const a = cell(page, 0), b = cell(page, 5);
   await expect(a).toBeVisible();
   const first = await a.innerText(), second = await b.innerText();
   await a.click();
@@ -55,7 +55,7 @@ test('un intercanvi només val entre veïnes i es conserva en tornar', async ({ 
 test('les notes i el faristol només van als buits, i desfer manté el recompte', async ({ page }) => {
   await page.goto('./remidoku/');
   const rack = page.getByRole('listbox', { name: 'Faristol' }).getByRole('option');
-  await expect(rack).toHaveCount(4);
+  await expect(rack).toHaveCount(10);
   const empty = cell(page, 3);
   await button(page, 'Notes').click();
   await empty.click();
@@ -63,22 +63,53 @@ test('les notes i el faristol només van als buits, i desfer manté el recompte'
   await expect(empty.locator('.rd-nota')).toHaveCount(1);
   await button(page, 'Notes').click();
   await rack.first().click();
-  await cell(page, 1).click();
-  await expect(rack).toHaveCount(4);
+  await cell(page, 0).click();
+  await expect(rack).toHaveCount(10);
   await empty.click();
-  await expect(rack).toHaveCount(3);
+  await expect(rack).toHaveCount(9);
   await button(page, 'Desfés').click();
-  await expect(rack).toHaveCount(4);
+  await expect(rack).toHaveCount(10);
   await expect(empty.locator('.rd-nota')).toHaveCount(1);
   await expect(page.locator('.rd-etiqueta')).toContainText('1 moviment');
 });
 
-test('una fitxa inicial es desplaça un sol pas a un buit', async ({ page }) => {
+test('el marc segueix la fitxa i el faristol admet arrossegament sense doble clic automàtic', async ({ page }) => {
   await page.goto('./remidoku/');
-  const a = cell(page, 2), b = cell(page, 3);
+  const rack = page.locator('.rd-faristol-fitxa');
+  await rack.first().dblclick();
+  await expect(rack).toHaveCount(10);
+  const a = cell(page, 5), b = cell(page, 6);
   await a.click();
   await b.click();
-  await expect(a).toHaveAttribute('aria-label', /buida$/);
-  await expect(b).toHaveClass(/mobil/);
-  await expect(page.getByRole('listbox', { name: 'Faristol' }).getByRole('option')).toHaveCount(4);
+  await expect(b).not.toHaveClass(/mobil/);
+  await rack.first().dragTo(b);
+  await expect(rack).toHaveCount(9);
+  await a.dragTo(b);
+  await expect(b).toHaveClass(/inicial/);
+  await expect(a).not.toHaveClass(/inicial/);
+  await a.click();
+  await cell(page, 22).click();
+  await expect(cell(page, 22)).toHaveClass(/inicial/);
+  await cell(page, 3).click();
+  await expect(cell(page, 3)).toHaveClass(/mobil/);
+});
+
+test('l’historial conserva el progrés i separa els resultats antics', async ({ page }) => {
+  await page.goto('./remidoku/');
+  await page.locator('.rd-faristol-fitxa').first().click();
+  await cell(page, 3).click();
+  await page.getByText('Historial', { exact: true }).click();
+  await page.locator('.rd-dates button').nth(1).click();
+  await expect(board(page)).toBeVisible();
+  const minimum = Number((await page.locator('.rd-etiqueta').innerText()).split(' ').pop());
+  for (let i = 0; i < minimum; i++) {
+    for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
+  }
+  await expect(page.locator('.rd-final')).toBeVisible();
+  await expect(page.locator('.rd-classificacio')).toHaveCount(0);
+  await button(page, 'Torna a avui').click();
+  await expect(cell(page, 3)).toHaveClass(/mobil/);
+  await expect(page.locator('.rd-resum')).toContainText('Ratxa 0');
+  await page.getByText('Historial', { exact: true }).click();
+  await expect(page.locator('.rd-dates button').nth(1)).toContainText('✓ Fet');
 });

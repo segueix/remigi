@@ -117,12 +117,34 @@
   gap: var(--gap);
   justify-content: center;
   padding: 8px;
-  border: 1px solid var(--feltre-vora);
+  position: relative;
+  isolation: isolate;
+  border: 1px solid #44301d;
   border-radius: 1rem;
-  background: radial-gradient(circle at 50% 30%, var(--feltre-1), var(--feltre-2) 70%, var(--feltre-3));
-  box-shadow:
-    inset 0 2px 12px rgb(0 0 0 / 0.35),
-    0 2px 0 rgb(0 0 0 / 0.08);
+  background:
+    repeating-linear-gradient(45deg, #fff1 0 .5px, transparent .5px 3px),
+    repeating-linear-gradient(-45deg, #001c1a21 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 45% 28%, #278467, #075443 65%, #032e29);
+  box-shadow: inset 0 0 0 2px #caa466, inset 0 0 0 4px #654321,
+    inset 0 0 18px 5px #00201ccc, 0 3px 0 #412919, 0 6px 12px #11292130;
+}
+
+.rd-tauler::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  border: 1px dashed #e6d39a80;
+  border-radius: .65rem;
+}
+
+.rd-tauler .fosca::before {
+  content: '';
+  width: 23%;
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  border: 1px solid #e3c68240;
+  background: radial-gradient(circle, #ead59e52 0 15%, transparent 18%);
 }
 
 /* Les caselles obertes, forats clars amb vora; les fosques no es pinten: el feltre fa de separació. */
@@ -135,7 +157,7 @@
   padding: 0;
   border: 0;
   border-radius: 0.55rem;
-  background: rgb(255 255 255 / 0.2);
+  background: linear-gradient(145deg, #bce3bf63, #7dcaac55);
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.28),
     inset 0 2px 4px rgb(0 0 0 / 0.25);
@@ -503,3 +525,42 @@ button.rd-casella:hover:not(:disabled) {
 .rd-classificacio th, .rd-classificacio td { padding: .45rem .2rem; text-align: left; border-bottom: 1px solid var(--vora); }
 .rd-classificacio td:nth-child(2) { overflow-wrap: anywhere; }
 .rd-classificacio .rd-jo { color: var(--accent); font-weight: bold; }
+
+.rd .mobil, .rd .rd-faristol-fitxa {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.rd .inicial .rd-fitxa {
+  outline: 3px solid #f4bf4d;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 4px #81501b, 0 0 0 1px #59360f, 0 3px 4px #001c17aa;
+}
+.rd-ghost {
+  --cel: 3.6rem;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 5px #001e1d66);
+}
+.rd-history { flex: 1 0 100%; }
+.rd-history summary { cursor: pointer; color: var(--text); font-weight: 700; }
+.rd-month, .rd-dates button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: .25rem;
+}
+.rd-dates { max-height: 38dvh; overflow-y: auto; }
+.rd-dates button {
+  width: 100%;
+  font-size: .88rem;
+  background: var(--superficie);
+  color: var(--text);
+  border: 1px solid var(--vora);
+}
+.rd-dates [aria-current] { border-color: var(--accent); }
+.rd-dates span { font-weight: 700; }
+.rd-resum > span:last-of-type { margin-left: auto; }
