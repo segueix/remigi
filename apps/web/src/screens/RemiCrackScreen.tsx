@@ -326,6 +326,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */
   const pending = useRef<{ grid: Grid; cells: Cells; score: number; movesLeft: number; stats: GameStats; objectiveDone: number } | null>(null);
   const s = state.current;
+  // Pels daus del camí, el faristol ja és el definitiu des de la primera partida.
+  const compactRack = (s.free && !s.quinzena) || rackGames > RACK_RULES_GAMES;
   /** Les pistes que es poden demanar: les del nivell i les guardades (guanyades als nivells i als cofres). */
   const hintsTotal = s.hintsLeft + helps.pista;
 
@@ -1446,8 +1448,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   layout: preview.layout,
                   target: preview.target,
                   objective: preview.objective,
-                  // La norma del faristol, només a les dues primeres partides amb faristol.
-                  rack: rackGames < RACK_RULES_GAMES ? preview.rack : undefined,
+                  // Els daus no repeteixen mai les normes del faristol.
+                  rack: !(preview.free && !preview.quinzena) && rackGames < RACK_RULES_GAMES ? preview.rack : undefined,
                   objectiveDone: preview.objectiveDone,
                   movesLeft: preview.movesLeft,
                   score: preview.score,
@@ -1485,7 +1487,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       data-no-app-swipe
       data-tema={scene.theme}
       data-repte={s.objective ? '' : undefined}
-      data-faristol={s.rack ? (rackGames > RACK_RULES_GAMES ? 'net' : '') : undefined}
+      data-faristol={s.rack ? (compactRack ? 'net' : '') : undefined}
       style={{ '--rc-n': size, ...scene.vars } as React.CSSProperties}
     >
       {/* El fons: un tema per capítol i una escena diferent a cada nivell. */}
@@ -1854,7 +1856,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                   </p>
                 )}
                 {/* Les normes del faristol, només a les dues primeres partides amb faristol (després ja se saben). */}
-                {s.rack && rackGames < RACK_RULES_GAMES && (
+                {s.rack && !compactRack && rackGames < RACK_RULES_GAMES && (
                   <p className="rc-entrada-faristol">
                     <strong>Faristol:</strong> dues maneres de començar. Intercanvia dues fitxes veïnes del tauler, com
                     sempre, o baixa una fitxa del teu faristol sobre una del tauler: la primera vegada, la jugada ha de sumar{' '}
@@ -2097,7 +2099,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
             rack={s.rack}
             pick={s.rackPick}
             fresh={s.movesLeft === s.moves && !s.rack.opened}
-            compact={rackGames > RACK_RULES_GAMES}
+            compact={!!compactRack}
             onPick={pickRack}
           />
         )}
