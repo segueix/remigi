@@ -5566,3 +5566,17 @@ Problemes trobats
   La prova ara comprova el menú durant la càrrega i allibera la petició real
   tot seguit. Es mantenen les comprovacions de durada i salt de capítol
   als navegadors compatibles. No canvien el vídeo ni el reproductor.
+
+### Remidoku diari amb fitxes veïnes · 14 de desembre de 2026
+
+- [x] Una partida comuna per dia de Barcelona. S’eliminen el selector i les modalitats alternatives. Desat diari local i conservació de la ratxa anterior.
+- [x] Moviments ortogonals d’un pas, intercanvis, faristol només als buits i pistes subjectes a la mateixa norma. Totes les fitxes són mòbils.
+- [x] Dificultat de 7 a 11 moviments mínims. Verificats 365 dies consecutius amb un segon resolutor i quatre recorreguts per dia, incloent-hi tres posicions alterades.
+- [x] Classificació voluntària per pistes i moviments, empats compartits, ratxa personal separada i regles de Firestore al repositori.
+- [x] Proves unitàries de regles, generació, desat i classificació. Proves de navegador per a mòbil i escriptori a la CI.
+- [ ] Activació i comprovació de les regles al projecte Firebase.
+
+Problemes trobats
+
+- En eliminar les fitxes fixes, 47 de 60 taulers normals de la mostra inicial tenien més d’una solució. El generador comprova la unicitat amb totes les fitxes lliures abans de barrejar.
+- Les partides antigues a mig fer són incompatibles. Es conserven a la clau anterior. Les regles de Firebase validen les xifres però no reprodueixen la partida.

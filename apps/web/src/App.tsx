@@ -246,7 +246,7 @@ export function App() {
   const daily = usePersisted(DAILY_KEY, parseDailyState);
   // A l'inici també: Firebase s'ha de tenir carregat abans de tocar «Entra»
   // (Safari a l'iPhone només obre la finestra de Google dins del mateix toc).
-  const cloud = useCloud(view === 'home' || view === 'dia' || play?.mode === 'dia');
+  const cloud = useCloud(view === 'home' || view === 'remidoku' || view === 'dia' || play?.mode === 'dia');
   const [rankingVersion, setRankingVersion] = useState(0);
   /* El RemiCrack es baixa en segon pla un cop l'inici ja és a la pantalla (vegeu `prefetchRemiCrack`). */
   useEffect(() => {
@@ -959,7 +959,7 @@ export function App() {
 
       {!statsOpen && view === 'remidoku' && (
         <Suspense fallback={<div className="rd-carrega" role="status" aria-label="Carregant el Remidoku" />}>
-          <RemidokuScreen onHome={() => goTo('home')} />
+          <RemidokuScreen playerName={profile.profile.name} onHome={() => goTo('home')} />
         </Suspense>
       )}
 

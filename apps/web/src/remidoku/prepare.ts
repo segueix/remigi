@@ -1,5 +1,5 @@
-import { generatePuzzle, LEVELS, type Puzzle } from './remidoku';
-import type { GameSpec } from './modes';
+import type { Puzzle } from './remidoku';
+import { puzzleFor, type GameSpec } from './modes';
 
 /** Retorna la cancel·lació. Sense Worker o sense el seu fitxer, també funciona fora de línia. */
 export function preparePuzzle(spec: GameSpec, ready: (puzzle: Puzzle | null) => void): () => void {
@@ -22,14 +22,14 @@ export function preparePuzzle(spec: GameSpec, ready: (puzzle: Puzzle | null) => 
     timer = window.setTimeout(() => {
       let puzzle: Puzzle | null;
       try {
-        puzzle = generatePuzzle(LEVELS[spec.level], spec.seed, spec.options);
+        puzzle = puzzleFor(spec);
       } catch {
         puzzle = null;
       }
       finish(puzzle);
     }, 30);
   }
-  if (LEVELS[spec.level].size >= 6 && typeof Worker !== 'undefined') {
+  if (typeof Worker !== 'undefined') {
     try {
       worker = new Worker(new URL('./generator.worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = (e: MessageEvent<Puzzle | null>) => finish(e.data);

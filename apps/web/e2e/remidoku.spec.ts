@@ -1,113 +1,84 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/**
- * Remidoku (en proves): s'obre des de l'enllaç discret de baix de tot de
- * l'inici, les fitxes van i tornen del faristol, les pistes porten fins al
- * final i la partida a mitges es reprèn.
- */
-async function obreRemidoku(page: Page) {
+const board = (page: Page) => page.getByRole('grid', { name: 'Tauler del Remidoku' });
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const cell = (page: Page, i: number) => page.locator('[data-cela="' + i + '"]');
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
+});
+
+test('l’inici obre només la partida del dia i les pistes la resolen sense repetir-la', async ({ page }) => {
   await page.goto('./');
-  const enllac = page.getByRole('button', { name: 'Remidoku', exact: true });
-  await enllac.scrollIntoViewIfNeeded();
-  await enllac.click();
-  await expect(page.getByText('Una fitxa. Dues jugades. Una única solució.')).toBeVisible();
-}
-
-test('l’enllaç discret de l’inici obre el Remidoku i les pistes resolen el primer nivell', async ({ page }) => {
-  await obreRemidoku(page);
-  await page.getByRole('button', { name: 'Juga: Aventura' }).click();
-  await expect(page.getByRole('grid', { name: 'Tauler del Remidoku' })).toBeVisible();
-  await expect(page.getByText('Aventura · nivell 1 · Aprenent')).toBeVisible();
-
-  const final = page.getByRole('dialog', { name: 'Trencaclosques resolt' });
-  for (let i = 0; i < 30 && !(await final.isVisible()); i++) {
-    await page.getByRole('button', { name: 'Pista' }).click();
-    await page.getByRole('button', { name: 'Per què?' }).click();
-    await page.getByRole('button', { name: /Fes-ho|D’acord/ }).click();
+  await button(page, 'Remidoku').click();
+  await expect(board(page)).toBeVisible();
+  await expect(page.locator('.rd-resum')).toContainText('Partida del dia');
+  await expect(page.locator('.rd-missatge')).toContainText('Algunes ja són al seu lloc');
+  await expect(page.locator('.rd-etiqueta')).toContainText('Mínim 7');
+  for (let i = 0; i < 7; i++) {
+    for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
   }
+  const final = page.getByRole('dialog', { name: 'Trencaclosques resolt' });
+  await expect(final.locator('dd')).toHaveText(['7', '7', '7']);
+  await expect(page.locator('.rd-resum')).toContainText('Ratxa 1');
+  await expect(button(page, 'Veure els 50 primers')).toBeVisible();
+  await page.goto('./remidoku/');
   await expect(final).toBeVisible();
-  await expect(page.locator('.rd-missatge')).toContainText('Resolt!');
-  await final.getByRole('button', { name: 'Modalitats' }).click();
-  await expect(page.locator('.rd-mode-aventura')).toContainText('Nivell 2');
+  await expect(board(page)).toHaveCount(0);
+  await page.clock.setFixedTime(new Date('2026-12-14T23:00:01Z'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(board(page)).toBeVisible();
+  await expect(page.locator('.rd-resum')).toContainText('Dimarts 15/12');
+  await expect(page.locator('.rd-resum')).toContainText('Ratxa 1');
 });
 
-test('una fitxa va del faristol al tauler i torna, i la partida es reprèn', async ({ page }) => {
-  await obreRemidoku(page);
-  await page.getByRole('radio', { name: 'Fàcil' }).click();
-  await page.getByRole('button', { name: 'Juga: Relax' }).click();
-  const faristol = page.getByRole('listbox', { name: 'Faristol' });
-  await expect(faristol).toBeVisible();
-
-  const fitxes = faristol.getByRole('option');
-  const abans = await fitxes.count();
-  const fitxa = fitxes.first();
-  const nom = (await fitxa.getAttribute('aria-label'))!;
-  await fitxa.click();
-  await expect(fitxa).toHaveAttribute('aria-selected', 'true');
-
-  const buida = page.locator('.rd-casella[aria-label$=": buida"]').first();
-  const cela = (await buida.getAttribute('data-cela'))!;
-  await buida.click();
-  const posada = page.locator(`[data-cela="${cela}"]`);
-  await expect(posada).toHaveAttribute('aria-label', new RegExp(`: ${nom}$`));
-  await expect(fitxes).toHaveCount(abans - 1);
-
-  // Es reprèn tal com s'ha deixat.
-  await page.waitForTimeout(600);
-  await obreRemidoku(page);
-  await page.getByRole('button', { name: 'Continua: Relax' }).click();
-  await expect(page.locator(`[data-cela="${cela}"]`)).toHaveAttribute('aria-label', new RegExp(`: ${nom}$`));
-
-  // Tria la fitxa del tauler i torna-la al faristol.
-  await page.locator(`[data-cela="${cela}"]`).click();
-  await page.getByRole('button', { name: 'Al faristol' }).click();
-  await expect(page.locator(`[data-cela="${cela}"]`)).toHaveAttribute('aria-label', /: buida$/);
-  await expect(page.getByRole('listbox', { name: 'Faristol' }).getByRole('option')).toHaveCount(abans);
-
-  // I desfer ho torna a posar.
-  await page.getByRole('button', { name: 'Desfés' }).click();
-  await expect(page.locator(`[data-cela="${cela}"]`)).toHaveAttribute('aria-label', new RegExp(`: ${nom}$`));
-});
-
-test('entrada directa, notes sense intercanvis i tria de casella abans de la fitxa', async ({ page }) => {
+test('un intercanvi només val entre veïnes i es conserva en tornar', async ({ page }) => {
   await page.goto('./remidoku/');
-  await page.getByRole('radio', { name: 'Fàcil' }).click();
-  await page.getByRole('button', { name: 'Juga: Relax' }).click();
-  const rack = page.getByRole('option');
-  await expect(rack.first()).toBeVisible();
-  const first = await rack.first().getAttribute('aria-label');
-  const mobile = page.locator('.rd-casella.mobil').first();
-  const initial = await mobile.getAttribute('aria-label');
-  const empty = page.locator('.rd-casella[aria-label$=": buida"]').first();
-  const id = await empty.getAttribute('data-cela');
-  const cell = page.locator(`[data-cela="${id}"]`);
-  const notes = page.getByRole('button', { name: 'Notes', exact: true });
-  await notes.click();
-  await rack.first().click();
-  await mobile.click();
-  await expect(mobile).toHaveAttribute('aria-label', initial!);
-  await cell.click();
-  await expect(cell.locator('.rd-nota')).toHaveCount(1);
-  await notes.click();
-  await cell.click();
-  await expect(cell).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('.rd-casella.tira').first()).toBeVisible();
-  await rack.first().click();
-  await expect(cell).toHaveAttribute('aria-label', new RegExp(`: ${first}$`));
-  await page.getByRole('button', { name: 'Desfés' }).click();
-  await expect(cell.locator('.rd-nota')).toHaveCount(1);
+  const a = cell(page, 1), b = cell(page, 2);
+  await expect(a).toBeVisible();
+  const first = await a.innerText(), second = await b.innerText();
+  await a.click();
+  await expect(b).toHaveClass(/veina/);
+  await cell(page, 7).click();
+  await expect(page.locator('.rd-missatge')).toContainText('sense diagonals');
+  await expect(page.locator('.rd-etiqueta')).toContainText('0 moviments');
+  await b.click();
+  await expect(b).toHaveText(first);
+  await expect(a).toHaveText(second);
+  await page.reload();
+  await expect(b).toHaveText(first);
+  await button(page, 'Reinicia').click();
+  await expect(b).toHaveText(second);
+  await expect(page.locator('.rd-etiqueta')).toContainText('1 moviment');
 });
 
-test('un tauler gran es pot reprendre i el nivell de Relax es pot canviar', async ({ page }) => {
+test('les notes i el faristol només van als buits, i desfer manté el recompte', async ({ page }) => {
   await page.goto('./remidoku/');
-  await page.getByRole('radio', { name: 'Expert' }).click();
-  await page.getByRole('button', { name: 'Juga: Relax' }).click();
-  await expect(page.getByText('Relax · Expert')).toBeVisible({ timeout: 15000 });
-  await page.getByRole('button', { name: /Modalitats/ }).click();
-  await expect(page.getByRole('button', { name: 'Continua: Relax' })).toBeVisible();
-  await page.getByRole('button', { name: 'Canvia de nivell' }).click();
-  await page.getByRole('radio', { name: 'Aprenent' }).click();
-  await page.getByRole('button', { name: 'Juga: Relax' }).click();
-  await expect(page.getByText('Relax · Aprenent')).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const rack = page.getByRole('listbox', { name: 'Faristol' }).getByRole('option');
+  await expect(rack).toHaveCount(4);
+  const empty = cell(page, 3);
+  await button(page, 'Notes').click();
+  await empty.click();
+  await rack.first().click();
+  await expect(empty.locator('.rd-nota')).toHaveCount(1);
+  await button(page, 'Notes').click();
+  await rack.first().click();
+  await cell(page, 1).click();
+  await expect(rack).toHaveCount(4);
+  await empty.click();
+  await expect(rack).toHaveCount(3);
+  await button(page, 'Desfés').click();
+  await expect(rack).toHaveCount(4);
+  await expect(empty.locator('.rd-nota')).toHaveCount(1);
+  await expect(page.locator('.rd-etiqueta')).toContainText('1 moviment');
+});
+
+test('una fitxa inicial es desplaça un sol pas a un buit', async ({ page }) => {
+  await page.goto('./remidoku/');
+  const a = cell(page, 2), b = cell(page, 3);
+  await a.click();
+  await b.click();
+  await expect(a).toHaveAttribute('aria-label', /buida$/);
+  await expect(b).toHaveClass(/mobil/);
+  await expect(page.getByRole('listbox', { name: 'Faristol' }).getByRole('option')).toHaveCount(4);
 });
