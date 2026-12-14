@@ -1264,6 +1264,9 @@ test('els dos daus: en gris mentre queden nivells i, fets tots els oberts, un ta
   const finestra = page.getByRole('dialog', { name: /^Tauler a l’atzar · / });
   await expect(finestra).toBeVisible();
   await expect(finestra).toContainText('no compta per al camí; cada 3 guanyats, una ajuda (fins a 2 al dia)');
+  // Encara no s'ha jugat cap partida amb faristol, però els daus ja mostren el format definitiu.
+  expect(await page.evaluate(() => Number(localStorage.getItem('remigi:remicrack:faristol-partides') ?? 0))).toBe(0);
+  await expect(finestra.locator('.rcn-faristol')).toHaveCount(0);
   await finestra.getByRole('button', { name: 'Juga' }).click();
   // Si hi ha elements nous, se'n passen les presentacions.
   for (let i = 0; i < 6; i++) {
@@ -1272,6 +1275,11 @@ test('els dos daus: en gris mentre queden nivells i, fets tots els oberts, un ta
     await seguent.click();
   }
   await expect(page.locator('.rc-titol h2')).toHaveText(/^Tauler a l’atzar · /);
+  const faristol = page.locator('.rc-faristol[data-net]');
+  await expect(faristol).toBeVisible();
+  await expect(faristol.getByRole('button', { name: /^Fitxa del faristol/ })).toHaveCount(3);
+  await expect(page.locator('.rc-faristol-cap, .rc-faristol-text, .rc-entrada-faristol')).toHaveCount(0);
+  await expect(page.locator('.remicrack[data-faristol="net"]')).toBeVisible();
   // De tornada al camí, el progrés no ha canviat.
   await page.getByRole('button', { name: 'Camí' }).first().click();
   const progres = await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicrack') ?? 'null'));
