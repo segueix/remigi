@@ -95,9 +95,12 @@ interface ToneOptions {
   at?: number;
 }
 
-function tone({ type = 'sine', freq, to, dur, gain = 0.3, at = 0, pan }: ToneOptions): void {
-  const c = audio();
-  if (!c || !master) return;
+type AudioTarget = { context: AudioContext; output: AudioNode };
+
+function tone({ type = 'sine', freq, to, dur, gain = 0.3, at = 0, pan }: ToneOptions, target?: AudioTarget): void {
+  const c = target?.context ?? audio();
+  const out = target?.output ?? master;
+  if (!c || !out) return;
   const t = c.currentTime + at;
   const osc = c.createOscillator();
   const g = c.createGain();
@@ -120,8 +123,8 @@ function tone({ type = 'sine', freq, to, dur, gain = 0.3, at = 0, pan }: ToneOpt
   const stereo = pan !== undefined && c.createStereoPanner ? c.createStereoPanner() : null;
   if (stereo && pan !== undefined) {
     stereo.pan.value = pan;
-    g.connect(stereo).connect(master);
-  } else g.connect(master);
+    g.connect(stereo).connect(out);
+  } else g.connect(out);
   // El guany ja no ha de quedar connectat al mesclador quan el so acaba.
   osc.onended = () => {
     osc.disconnect();
@@ -143,9 +146,10 @@ interface NoiseOptions {
   at?: number;
 }
 
-function hiss({ dur, from, to, filter = 'bandpass', gain = 0.3, at = 0 }: NoiseOptions): void {
-  const c = audio();
-  if (!c || !master) return;
+function hiss({ dur, from, to, filter = 'bandpass', gain = 0.3, at = 0 }: NoiseOptions, target?: AudioTarget): void {
+  const c = target?.context ?? audio();
+  const out = target?.output ?? master;
+  if (!c || !out) return;
   const t = c.currentTime + at;
   const src = c.createBufferSource();
   src.buffer = noiseBuffer(c);
@@ -159,7 +163,7 @@ function hiss({ dur, from, to, filter = 'bandpass', gain = 0.3, at = 0 }: NoiseO
   g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
   g.gain.exponentialRampToValueAtTime(gain * 0.32, t + dur * 0.36);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f).connect(g).connect(master);
+  src.connect(f).connect(g).connect(out);
   src.onended = () => {
     src.disconnect();
     f.disconnect();
@@ -214,25 +218,27 @@ export const sfx = {
     tone({ freq: SCALE[Math.min(chain + 1, 8)]!, dur: 0.15, gain: 0.11, type: 'triangle', at });
   },
   /** La fila s'obre en estèreo. La columna cau i ressona al centre. */
-  ray(at: number, axis: 'row' | 'column', die = false) {
+  ray(at: number, axis: 'row' | 'column', die = false, target?: AudioTarget) {
+    const playTone = (options: ToneOptions) => tone(options, target);
+    const playHiss = (options: NoiseOptions) => hiss(options, target);
     const pitch = die ? 1.5 : 1;
     if (axis === 'row') {
-      hiss({ from: 600, to: 6500, dur: 0.34, gain: 0.21, at });
-      tone({ freq: 330 * pitch, to: 1320 * pitch, type: 'triangle', dur: 0.31, gain: 0.14, at });
+      playHiss({ from: 600, to: 6500, dur: 0.34, gain: 0.21, at });
+      playTone({ freq: 330 * pitch, to: 1320 * pitch, type: 'triangle', dur: 0.31, gain: 0.14, at });
       // Espurnes alternades a banda i banda, també recognoscibles en mono.
-      tone({ freq: 784 * pitch, dur: 0.24, gain: 0.105, pan: -0.5, at: at + 0.055 });
-      tone({ freq: 988 * pitch, dur: 0.26, gain: 0.09, pan: 0.55, at: at + 0.11 });
-      tone({ freq: 1318.51 * pitch, dur: 0.32, gain: 0.075, pan: -0.72, at: at + 0.165 });
-      tone({ freq: 1568 * pitch, dur: 0.33, gain: 0.06, pan: 0.78, at: at + 0.22 });
+      playTone({ freq: 784 * pitch, dur: 0.24, gain: 0.105, pan: -0.5, at: at + 0.055 });
+      playTone({ freq: 988 * pitch, dur: 0.26, gain: 0.09, pan: 0.55, at: at + 0.11 });
+      playTone({ freq: 1318.51 * pitch, dur: 0.32, gain: 0.075, pan: -0.72, at: at + 0.165 });
+      playTone({ freq: 1568 * pitch, dur: 0.33, gain: 0.06, pan: 0.78, at: at + 0.22 });
     } else {
-      hiss({ from: 4600, to: 280, dur: 0.34, gain: 0.18, at });
-      tone({ freq: 1046.5 * pitch, to: 131, type: 'triangle', dur: 0.32, gain: 0.15, at });
-      tone({ freq: 523.25 * pitch, to: 98, dur: 0.28, gain: 0.105, at: at + 0.055 });
+      playHiss({ from: 4600, to: 280, dur: 0.34, gain: 0.18, at });
+      playTone({ freq: 1046.5 * pitch, to: 131, type: 'triangle', dur: 0.32, gain: 0.15, at });
+      playTone({ freq: 523.25 * pitch, to: 98, dur: 0.28, gain: 0.105, at: at + 0.055 });
       const hit = at + 0.19;
-      hiss({ from: 1350, to: 160, filter: 'lowpass', dur: 0.24, gain: 0.23, at: hit });
-      tone({ freq: 196, to: 65.4, dur: 0.37, gain: 0.24, at: hit });
+      playHiss({ from: 1350, to: 160, filter: 'lowpass', dur: 0.24, gain: 0.23, at: hit });
+      playTone({ freq: 196, to: 65.4, dur: 0.37, gain: 0.24, at: hit });
       // Harmònic audible als altaveus petits.
-      tone({ freq: 392, to: 196, type: 'triangle', dur: 0.31, gain: 0.115, at: hit });
+      playTone({ freq: 392, to: 196, type: 'triangle', dur: 0.31, gain: 0.115, at: hit });
     }
   },
   /** Una peça que esclata: un «poc» rodó amb un espetec petit (cada una d'un to una mica diferent). */

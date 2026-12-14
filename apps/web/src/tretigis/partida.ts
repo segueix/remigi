@@ -23,7 +23,11 @@ function isTile(value: unknown): value is Tile {
   if (!value || typeof value !== 'object') return false;
   const tile = value as Record<string, unknown>;
   if (typeof tile.id !== 'string') return false;
-  if (tile.kind === 'joker') return true;
+  if (tile.kind === 'joker') return tile.bombeta === undefined;
+  if (tile.bombeta !== undefined) {
+    return tile.kind === 'number' && tile.bombeta === true && tile.value === 0 &&
+      (COLORS as readonly unknown[]).includes(tile.color);
+  }
   return (
     tile.kind === 'number' &&
     (COLORS as readonly unknown[]).includes(tile.color) &&

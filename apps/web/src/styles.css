@@ -10668,3 +10668,19 @@ button.amb-icona {
   opacity: 1;
   text-decoration: underline;
 }
+
+/* Tretigis: reutilitza el dibuix, els raigs i la desintegració de RemiCrack. */
+.tretigis-tauler {
+  position: relative;
+  --rc-cel: var(--cel);
+  --rc-marge: 4px;
+  --rc-n: 6;
+}
+.tretigis .tretigis-bombeta { --rc-cel: var(--cel); }
+.tretigis-tauler .rc-espurnes { height: calc(var(--cel) * 10); }
+.tretigis-raig-cel .tretigis-fitxa.esborra {
+  animation: remicrack-esclata .68s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tretigis-raig-cel .tretigis-fitxa.esborra { animation: rc-dissol .14s ease-out forwards; }
+}

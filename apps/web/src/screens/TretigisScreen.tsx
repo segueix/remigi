@@ -1,5 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Tile, TileColor } from '@remigi/core';
+import { Bulb } from './RemiCrackPeces';
+import { Espurnes } from './RemiCrackEspurnes';
+import type { Grid as CrackGrid } from '../remicrack/remicrack';
+import './RemiCrack.css';
 import { ColorShape } from '../components/TileView';
 import { takeSwapTutorial, TretigisGest } from './TretigisGest';
 import { useCloudContext } from '../cloud/useCloud';
@@ -21,10 +25,11 @@ import {
   applyGravity,
   areAdjacent,
   cloneGrid,
-  countBonusLines,
+  clearPlan,
+  isBulb,
+  type BulbLine,
   emptyGrid,
   fallInterval,
-  findMatches,
   findTile,
   inside,
   landingRow,
@@ -34,8 +39,7 @@ import {
   type DropBurst,
   levelFor,
   stackHeight,
-  createTileBag,
-  stepPoints,
+  createFestiveTileBag,
   usefulSwap,
   type Grid,
   type Pos,
@@ -102,6 +106,7 @@ function TretigisShare({ score, label = 'Comparteix' }: { score: number; label?:
 
 /** Quant es veuen les fitxes que desapareixen abans de treure-les. */
 const CLEAR_MS = 280;
+const BULB_CLEAR_MS = 850;
 
 type Phase = 'ready' | 'tutorial' | 'falling' | 'resolving' | 'paused' | 'over';
 
@@ -124,6 +129,9 @@ interface State {
   resumeTo: Phase;
   /** Les fitxes que estan a punt de desaparèixer (s'il·luminen). */
   clearing: Set<string>;
+  lines: BulbLine[];
+  swept: Pos[];
+  bulbPoints: number;
   /** La fitxa triada per moure, pel seu identificador: la segueix encara que caigui. */
   selected: string | null;
   /** L'última cadena: «×2», «×3»... es mostra un moment. */
@@ -159,6 +167,9 @@ function freshState(draw: () => Tile): State {
     phase: 'ready',
     resumeTo: 'falling',
     clearing: new Set(),
+    lines: [],
+    swept: [],
+    bulbPoints: 0,
     selected: null,
     chain: 0,
     bonus: 0,
@@ -169,6 +180,9 @@ function freshState(draw: () => Tile): State {
 /** Una fitxa del Remigi dins d'una casella, amb el mateix aspecte que a la partida. */
 function TretigisTile({ tile, className }: { tile: Tile; className?: string }) {
   const extra = className ? ` ${className}` : '';
+  if (isBulb(tile)) {
+    return <span className={`tile rc-fitxa rc-esp-bombeta rc-${tile.color} tretigis-fitxa tretigis-bombeta${extra}`}><Bulb /></span>;
+  }
   if (tile.kind === 'joker') {
     return <span className={`tile tile-joker tretigis-fitxa${extra}`}>★</span>;
   }
@@ -178,6 +192,31 @@ function TretigisTile({ tile, className }: { tile: Tile; className?: string }) {
       <ColorShape color={tile.color} />
     </span>
   );
+}
+
+/** Mateix raig i fragments del RemiCrack, adaptats a una graella de 6 × 10. */
+function TretigisRays({ grid, lines, swept }: { grid: Grid; lines: BulbLine[]; swept: Pos[] }) {
+  const fx = useMemo(() => {
+    const pieces: CrackGrid = grid.map(row => row.map(t => t?.kind === 'number'
+      ? { kind: 'tile', id: t.id, color: t.color, value: t.value }
+      : null));
+    const clearing = new Map(swept.map(({ row, col }) => [`${row},${col}`, 0]));
+    return { pieces, clearing, impacts: new Map<string, number>(), cells: [], blasts: [] };
+  }, [grid, swept]);
+  return <>
+    <Espurnes size={COLS} rows={ROWS} speed={1} grid={fx.pieces} cells={fx.cells}
+      impacts={fx.impacts} clearing={fx.clearing} blasts={fx.blasts} />
+    {lines.map(({ axis, index, origin }) => {
+      const row = axis === 'row';
+      const length = row ? COLS : ROWS;
+      return <span key={axis + index} aria-hidden="true" className={`rc-raig rc-raig-${row ? 'fila' : 'columna'}`}
+        style={{
+          '--llarg': length, '--origen': `${(origin + 0.5) / length * 100}%`,
+          top: row ? `calc(var(--rc-marge) + var(--rc-cel) * ${index})` : 'var(--rc-marge)',
+          left: row ? 'var(--rc-marge)' : `calc(var(--rc-marge) + var(--rc-cel) * ${index})`,
+        } as React.CSSProperties} />;
+    })}
+  </>;
 }
 
 /**
@@ -222,6 +261,7 @@ const COLOR_NAMES: Record<TileColor, string> = {
 
 /** El nom d'una fitxa per als lectors de pantalla: «5 vermell» o «Comodí». */
 function tileName(tile: Tile): string {
+  if (isBulb(tile)) return `Bola de Nadal: ${COLOR_NAMES[tile.color]}`;
   return tile.kind === 'joker' ? 'Comodí' : `${tile.value} ${COLOR_NAMES[tile.color]}`;
 }
 
@@ -234,7 +274,7 @@ function tileName(tile: Tile): string {
  */
 export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   /* D'on surten les fitxes: un sac barrejat, en la proporció del Remigi (vegeu `createTileBag`). */
-  const drawTile = useRef<() => Tile>(createTileBag());
+  const drawTile = useRef<() => Tile>(createFestiveTileBag());
   const state = useRef<State>(initialState(drawTile.current));
   const [, setVersion] = useState(0);
   const [record, setRecord] = useState(readRecord);
@@ -364,7 +404,8 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   const resolve = useCallback(
     (chain = 1) => {
       const current = state.current;
-      const matches = findMatches(current.grid);
+      const plan = clearPlan(current.grid, chain);
+      const matches = plan.removed;
       if (matches.length === 0) {
         if (current.falling) current.phase = 'falling';
         else spawn();
@@ -375,22 +416,29 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
       }
       current.phase = 'resolving';
       current.chain = chain;
-      current.bonus = countBonusLines(current.grid);
-      sound.current?.clear(chain, current.bonus > 0);
+      current.bonus = plan.bonus;
+      current.lines = plan.lines;
+      current.swept = plan.swept;
+      current.bulbPoints = plan.bulbPoints;
+      if (plan.lines.length) sound.current?.rays(plan.lines.map(l => l.axis));
+      else sound.current?.clear(chain, current.bonus > 0);
       current.clearing = new Set(matches.map(({ row, col }) => current.grid[row]![col]!.id));
       render();
       timer.current = setTimeout(() => {
-        const bonus = countBonusLines(current.grid);
         const next = cloneGrid(current.grid);
         for (const { row, col } of matches) next[row]![col] = null;
         current.grid = applyGravity(next);
-        current.score += stepPoints(matches.length, chain, bonus);
+        current.score += plan.points;
         current.cleared += matches.length;
         current.clearing = new Set();
+        current.lines = [];
+        current.swept = [];
+        current.bulbPoints = 0;
         resolve(chain + 1);
-      }, CLEAR_MS);
+        persist();
+      }, plan.lines.length ? BULB_CLEAR_MS : CLEAR_MS);
     },
-    [render, spawn],
+    [render, spawn, persist],
   );
 
   /** La fitxa que cau toca a baix: es queda a la graella i es miren les combinacions. */
@@ -501,7 +549,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
     sound.current?.unlock();
     if (timer.current) clearTimeout(timer.current);
     // Cada partida comença amb un sac nou.
-    drawTile.current = createTileBag();
+    drawTile.current = createFestiveTileBag();
     state.current = freshState(drawTile.current);
     clearGame();
     burst.current = NO_BURST;
@@ -524,6 +572,9 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
       if (timer.current) clearTimeout(timer.current);
       current.resumeTo = current.phase;
       current.clearing = new Set();
+      current.lines = [];
+      current.swept = [];
+      current.bulbPoints = 0;
       current.phase = 'paused';
     }
     render();
@@ -689,6 +740,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
         selectedAt !== null && areAdjacent(selectedAt, { row, col }) && moveResult(s, selectedAt, { row, col }) !== null;
       const classes = ['tretigis-cel'];
       if (isTarget) classes.push('desti');
+      if (s.swept.some(pos => pos.row === row && pos.col === col)) classes.push('tretigis-raig-cel');
       if (falling && falling.col === col && row <= ghostRow) classes.push('columna');
       let content = null;
       if (isFalling) {
@@ -796,9 +848,11 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
             {...swipeHandlers}
           >
             {cells}
+            {s.lines.length > 0 && <TretigisRays grid={s.grid} lines={s.lines} swept={s.swept} />}
           </div>
-          {s.phase === 'resolving' && (s.chain > 1 || s.bonus > 0) && (
+          {s.phase === 'resolving' && (s.chain > 1 || s.bonus > 0 || s.lines.length > 0) && (
             <div className="tretigis-cadena">
+              {s.lines.length > 0 && <span className="tretigis-quatre">+{s.bulbPoints} · Nadal!</span>}
               {s.bonus > 0 && <span className="tretigis-quatre">Quatre! +{50 * s.bonus * s.chain}</span>}
               {s.chain > 1 && <span>×{s.chain}</span>}
             </div>
@@ -825,7 +879,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
               </p>
               <p className="small">
                 Fitxes de l’1 al {MAX_NUMBER} en quatre colors i algun comodí (★), que fa de qualsevol fitxa. Una
-                línia de quatre (els quatre colors o una escala de quatre) dona 50 punts més.
+                línia de quatre (els quatre colors o una escala de quatre) dona 50 punts més. Les boles de Nadal esborren tota la fila o columna quan tenen dues fitxes del seu color als costats oposats; sumen els números eliminats.
               </p>
               <div className="row tretigis-capa-botons">
                 <button type="button" onClick={start}>
