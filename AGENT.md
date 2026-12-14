@@ -5501,3 +5501,51 @@ Problemes trobats
 
 - [2026-12-13] La publicació del #210 (`2163675`) va fallar a GitHub Pages: el desplegament va quedar 5 min a `deployment_queued` i es va rebutjar («Deployment failed, try again later»). Tornar-lo a llançar (repetint el job o amb `workflow_dispatch`) fallava a l'instant, perquè Pages identifica el desplegament pel commit i ja el tenia marcat com a fallat. Solució: un commit nou a `main` (aquesta nota), que fa una publicació amb un identificador nou.
 - [2026-12-13] Després de la publicació d'El Tauler de les 20:42, GitHub Pages servia molts fitxers de `eltauler.cat/remigi/` buits (0 bytes: `RemiCrackScreen-*.js`, un tros de Firebase, `sw.js`, `partida-del-dia/index.html`…), tot i que el paquet pujat era sencer: l'app es quedava a «Carregant» al mòbil i en incògnit. Resolt tornant a publicar El Tauler (`desplega-web.yml`) i comprovant els 61 fitxers. Per si algun aparell n'havia desat còpies buides, `sw.js` passa a `remigi-v2` (esborra la memòria d'abans) i ja no desa ni serveix respostes buides.
+
+## 2026-12-14 · Remidoku (en proves) ✅
+
+Demanat pel jugador: el joc sencer del Remidoku, amb el nom a baix de tot de
+l'inici de forma discreta, per anar-lo millorant fins que tingui el bàner
+definitiu. Regles, modalitats i decisions a `docs/REMIDOKU.md`.
+
+- [x] Lògica pura a `apps/web/src/remidoku/`: generador amb llavor (forma de
+      mots encreuats, solució amb dues còpies com a molt, pistes fixes tretes
+      mentre el resolutor per deducció el resol, mòbils i trampes), resolutor
+      (directe i encreuat), pistes per passos, modalitats i desat.
+- [x] Pantalla `screens/RemidokuScreen.tsx` (tros a part, només es baixa si
+      s'obre): modalitats diari, aventura, relax, mestre i exprés; moure i
+      intercanviar fitxes, desfer, notes de candidats, pista en tres passos,
+      il·luminació i acord en fer combinacions (més gran si una fitxa en fa
+      dues), so activable, partida a mitges per modalitat.
+- [x] Enllaç discret «Remidoku» a baix de tot de l'inici (`.remidoku-enllac`).
+- [x] Proves: `remidoku.test.ts` (47: combinacions, forma, solució, deducció,
+      determinisme, trampes, pistes fins al final i **solució única** buscant
+      totes les solucions als nivells aprenent, fàcil i normal) i
+      `e2e/remidoku.spec.ts` (2 × 2 projectes).
+
+**Decisions**:
+
+- Escales en ordre (pujant) i caselles que poden ser d'una sola tira: amb
+  l'ordre indiferent i la regla estricta de dues combinacions per fitxa, el
+  generador feia taulers de «cada fila un color, cada columna un número» i
+  calien més pistes.
+- Tires de 3 o 4 caselles com a molt: les de 5 encreuades feien gairebé tots
+  els taulers grans impossibles amb dues còpies de cada fitxa.
+
+Problemes trobats
+
+- [2026-12-14] El primer generador omplia la solució casella a casella a
+  l'atzar i no se'n sortia als taulers de 6×6 o més. Resolt triant a cada pas
+  la casella amb menys candidats segons les seves tires.
+- [2026-12-14] Les formes sortien com a blocs plens; resolt limitant els
+  quadrats de 2×2 oberts.
+- [2026-12-14] Les trampes es posaven abans que les mòbils ben posades, i una
+  mòbil podia trencar una tira amb la trampa. Resolt posant primer les mòbils.
+- [2026-12-14] La partida a mitges es desava amb retard (el rellotge
+  reiniciava l'espera a cada tic). Ara es desa a cada canvi del tauler i el
+  temps, cada 5 s.
+- [2026-12-14] Les proves de navegador d'aquest entorn necessiten el Chromium
+  preinstal·lat (`executablePath`): s'han executat amb una configuració local
+  que no es puja.
+- [ ] Bàner definitiu, classificació del diari al compte i adreça pròpia per
+      compartir.

@@ -85,6 +85,8 @@ interface Props {
   tretigisRecord: number;
   /** Obre RemiCrack (el bàner de damunt del Tretigis). */
   onRemiCrack?(): void;
+  /** Obre el Remidoku (en proves: un enllaç discret a baix de tot, fins que tingui bàner). */
+  onRemidoku?(): void;
 }
 
 /** Les fitxes en ventall del faristol de l'inici: un grup de tres 13, com al Rummikub. */
@@ -140,6 +142,7 @@ export function HomeScreen({
   onTretigis,
   onTretigisRanking,
   onRemiCrack,
+  onRemidoku,
   tretigisRecord,
 }: Props) {
   const calibrating = profile.adaptiveCalibrating === true;
@@ -553,6 +556,13 @@ export function HomeScreen({
 
 
       <ComEsJuga obertPerDefecte={profile.gamesPlayed === 0 && !season && !current} />
+
+      {/* El Remidoku, en proves: només el nom, discret, a baix de tot, fins que tingui el bàner definitiu. */}
+      {onRemidoku && (
+        <button type="button" className="remidoku-enllac" onClick={onRemidoku}>
+          Remidoku
+        </button>
+      )}
 
 
     </section>

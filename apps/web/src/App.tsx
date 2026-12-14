@@ -103,6 +103,8 @@ import { leaguePoints, ordinal, signed } from './ui/format';
  */
 const loadRemiCrack = () => import('./screens/RemiCrackScreen');
 const RemiCrackScreen = lazy(() => loadRemiCrack().then((m) => ({ default: m.RemiCrackScreen })));
+/* El Remidoku (en proves) també va en un tros a part: només es baixa si s'obre. */
+const RemidokuScreen = lazy(() => import('./screens/RemidokuScreen').then((m) => ({ default: m.RemidokuScreen })));
 function prefetchRemiCrack() {
   const go = () => void loadRemiCrack().catch(() => undefined);
   if ('requestIdleCallback' in window) window.requestIdleCallback(go, { timeout: 5000 });
@@ -110,7 +112,7 @@ function prefetchRemiCrack() {
 }
 
 /** Pantalles: l'inici amb les tres maneres de jugar, la partida i les del repte, la lliga i la partida del dia. */
-export type View = 'home' | 'game' | 'repte' | 'lliga' | 'dia' | 'musica' | 'tv' | 'tretigis' | 'remicrack';
+export type View = 'home' | 'game' | 'repte' | 'lliga' | 'dia' | 'musica' | 'tv' | 'tretigis' | 'remicrack' | 'remidoku';
 
 export const CHALLENGE_KEY = 'remigi:repte';
 export const LEAGUE_KEY = 'remigi:lliga';
@@ -930,6 +932,7 @@ export function App() {
           }}
           tretigisRecord={readTretigisRecord()}
           onRemiCrack={() => setView('remicrack')}
+          onRemidoku={() => setView('remidoku')}
         />
       )}
 
@@ -951,6 +954,12 @@ export function App() {
             onHome={isInstalledRemiCrack() ? undefined : () => goTo('home')}
             playerName={profile.profile?.name ?? ''}
           />
+        </Suspense>
+      )}
+
+      {!statsOpen && view === 'remidoku' && (
+        <Suspense fallback={<div className="rd-carrega" role="status" aria-label="Carregant el Remidoku" />}>
+          <RemidokuScreen onHome={() => goTo('home')} />
         </Suspense>
       )}
 
