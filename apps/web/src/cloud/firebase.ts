@@ -510,7 +510,7 @@ export function wasSignedIn(): boolean {
 export async function publishRemidoku(uid: string, day: string, entry: ReturnType<typeof import('../remidoku/ranking').dailyEntry>) {
   const { db } = await load();
   const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore/lite');
-  const ref = doc(db, 'remidoku', day.replaceAll('-', ''), 'resultats', uid);
+  const ref = doc(db, 'remidoku', day.replaceAll('-', ''), 'indexos', uid);
   return runTransaction(db, async (tx) => {
     if ((await tx.get(ref)).exists()) return false;
     tx.set(ref, { ...entry, at: serverTimestamp() });
@@ -521,7 +521,7 @@ export async function publishRemidoku(uid: string, day: string, entry: ReturnTyp
 export async function fetchRemidokuRanking(day: string): Promise<RawRow[]> {
   const { db } = await load();
   const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
-  const rows = collection(db, 'remidoku', day.replaceAll('-', ''), 'resultats');
-  const snap = await getDocs(query(rows, orderBy('score', 'asc'), limit(50)));
+  const rows = collection(db, 'remidoku', day.replaceAll('-', ''), 'indexos');
+  const snap = await getDocs(query(rows, orderBy('score', 'desc'), limit(50)));
   return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
 }

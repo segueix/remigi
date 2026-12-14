@@ -9,11 +9,13 @@ export interface DailyResult {
   hints: number;
   moves: number;
   minimum?: number;
+  seconds?: number;
 }
 
 export interface SavedPlay extends DailyResult {
   day: string;
   seed: number;
+  elapsedMs?: number;
   placed: Placement;
   notes: Record<number, string[]>;
 }
@@ -36,7 +38,7 @@ export function parseStore(raw: string | null): RemidokuStore {
     for (const group of ['daily', 'archive'] as const) {
       for (const [k, r] of Object.entries(data[group] ?? {})) {
         if (dateKey(k) && r && count(r.hints) && count(r.moves))
-          out[group][k] = { hints: r.hints, moves: r.moves, minimum: count(r.minimum) ? r.minimum : undefined };
+          out[group][k] = { hints: r.hints, moves: r.moves, seconds: count(r.seconds) ? r.seconds : undefined, minimum: count(r.minimum) ? r.minimum : undefined };
       }
     }
     for (const [day, s] of Object.entries(data.games ?? {})) {
@@ -69,7 +71,7 @@ export function restoreBoard(p: Puzzle, spec: GameSpec, saved?: SavedPlay): Save
     const valid = [...new Set(list.filter((key) => keys.has(key)))].slice(0, 6);
     if (valid.length) notes[c] = valid;
   }
-  return { ...fresh, placed, notes, moves: saved.moves, hints: saved.hints };
+  return { ...fresh, placed, notes, moves: saved.moves, hints: saved.hints, elapsedMs: count(saved.elapsedMs) ? saved.elapsedMs : undefined };
 }
 
 export function loadStore(today: string): RemidokuStore {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { COLOR_LABELS } from '@remigi/core';
 import { ColorShape } from '../components/TileView';
 import { holdUpdates } from '../pwa/updates';
@@ -7,8 +7,8 @@ import { modeShareUrl } from '../ui/shareUrl';
 import { gameUrl } from '../ui/gameUrl';
 import { dayKey, msUntilNextDay } from '../dia/daily';
 import {
-
   boardTiles,
+  canPlace,
   cellPos,
   checkBoard,
   moveTile,
@@ -18,13 +18,16 @@ import {
   type Puzzle,
   type RTile,
 } from '../remidoku/remidoku';
-import { dailySpec } from '../remidoku/modes';
-import { loadStore, restoreBoard, saveStore, streaks, type SavedPlay } from '../remidoku/desat';
+import { dailySpec, practiceSpec, type GameSpec } from '../remidoku/modes';
+import { loadStore, restoreBoard, saveStore, streaks, type DailyResult, type SavedPlay } from '../remidoku/desat';
 import { nextHint, hintText, type Hint } from '../remidoku/pistes';
 import { DailyRanking } from './RemidokuRanking';
 import { createRemidokuSound } from '../remidoku/so';
 import { RemidokuHistory } from './RemidokuHistory';
 import { useRemidokuDrag } from './useRemidokuDrag';
+import { useRemidokuSession } from './useRemidokuSession';
+import { formatTime, scoreFor } from '../remidoku/ranking';
+import { exportHistory } from '../remidoku/analysis';
 import './Remidoku.css';
 
 interface Props {
@@ -82,17 +85,45 @@ export function RemidokuScreen(props: Props) {
     };
   }, []);
   const [past, setPast] = useState<string | null>(null);
-  const day = past ?? today;
-  return <DailyGame key={day} {...props} today={today} day={day} choose={d => setPast(d === today ? null : d)} />;
+  const [practice, setPractice] = useState<GameSpec>();
+  const day = practice?.day ?? past ?? today;
+  const choose = useCallback((d: string) => {
+    setPractice(undefined);
+    setPast(d === today ? null : d);
+  }, [today]);
+  return <DailyGame key={practice ? 'practice-' + practice.seed : day} {...props} today={today} day={day}
+    choose={choose} practice={practice} startPractice={setPractice} />;
 }
 
-function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: string; day: string; choose(d: string): void }) {
+function Clock({ elapsed }: { elapsed(): number }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const update = () => setSeconds(Math.floor(elapsed() / 1000));
+    const timer = window.setInterval(update, 500);
+    update();
+    return () => window.clearInterval(timer);
+  }, [elapsed]);
+  return <time className="rd-time" aria-label="Temps de joc">{formatTime(seconds)}</time>;
+}
+
+interface DailyProps extends Props {
+  today: string;
+  day: string;
+  choose(d: string): void;
+  practice?: GameSpec;
+  startPractice(spec: GameSpec): void;
+}
+
+function DailyGame({ onHome, playerName, today, day, choose, practice, startPractice }: DailyProps) {
   const [store, setStore] = useState(() => loadStore(today));
-  const spec = useMemo(() => dailySpec(day), [day]);
+  const spec = useMemo(() => practice ?? dailySpec(day), [day, practice]);
+  const [practiceResult, setPracticeResult] = useState<DailyResult>();
   const [game, setGame] = useState<Game | null>(null);
   const [retry, setRetry] = useState(0);
   const [failed, setFailed] = useState(false);
-  const result = store.daily[day] ?? store.archive[day];
+  const result = practice ? practiceResult : store.daily[day] ?? store.archive[day];
+  const mode = practice ? 'practice' : day === today ? 'daily' : 'archive';
+  const { elapsed, record, flush, finishSession } = useRemidokuSession(game, store, spec, mode);
   const stats = useMemo(() => streaks(store.daily, today), [store.daily, today]);
   const [target, setTarget] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -112,18 +143,11 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
     const release = holdUpdates();
     const cancel = preparePuzzle(spec, (puzzle) => {
       if (!puzzle) return setFailed(true);
-      const initial = restoreBoard(puzzle, spec, store.games[day]);
+      const initial = restoreBoard(puzzle, spec, practice ? undefined : store.games[day]);
       setGame({ ...initial, puzzle, history: [], finished: false });
     });
     return () => { cancel(); release(); };
-  }, [spec, retry, result, store.games, day]);
-
-  useEffect(() => {
-    if (!game || game.finished || result) return;
-    const { day, seed, placed, notes, moves, hints } = game;
-    const saved = { day, seed, placed, notes, moves, hints };
-    saveStore({ ...store, games: { ...store.games, [day]: saved } });
-  }, [game, result, store]);
+  }, [spec, retry, result, store.games, day, practice]);
 
   /* ---------- Jugar ---------- */
   const puzzle = game?.puzzle;
@@ -131,30 +155,67 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
   const check = useMemo(() => puzzle && placement ? checkBoard(puzzle, placement) : null, [puzzle, placement]);
   const tiles = useMemo(() => puzzle && placement ? boardTiles(puzzle, placement) : [], [puzzle, placement]);
   const rack = useMemo(() => puzzle && placement ? rackIds(puzzle, placement) : [], [puzzle, placement]);
-  const cellOf = (id: number) => {
+  const cellOf = useCallback((id: number) => {
     const entry = Object.entries(placement ?? {}).find(([, v]) => v === id);
     return entry ? Number(entry[0]) : undefined;
-  };
+  }, [placement]);
 
   const finish = useCallback((g: Game) => {
     sound.solved();
-    const completed = { hints: g.hints, moves: g.moves, minimum: rackIds(g.puzzle, g.puzzle.start).length + 1 };
+    const completed = { seconds: Math.max(1, Math.ceil(elapsed() / 1000)), hints: g.hints, moves: g.moves, minimum: rackIds(g.puzzle, g.puzzle.start).length + 1 };
+    finishSession(g, completed);
+    if (practice) return setPracticeResult(completed);
     const group = day === today ? 'daily' : 'archive';
     const games = { ...store.games };
     delete games[day];
     const next = { ...store, games, [group]: { ...store[group], [day]: completed } };
     saveStore(next);
     setStore(next);
-  }, [sound, store, today, day]);
+  }, [sound, store, today, day, practice, elapsed, finishSession]);
+
+  // El moviment ja és efectiu quan comença la transició. Els botons queden
+  // al lloc i només s'anima la fitxa, sense esperar abans del següent gest.
+  const board = useRef<HTMLDivElement>(null);
+  const transition = useRef<{ from: number; to: number; drag: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const step = transition.current;
+    transition.current = null;
+    if (!step || !board.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const origin = board.current.children[step.from] as HTMLElement;
+    const target = board.current.children[step.to] as HTMLElement;
+    const x = origin.offsetLeft - target.offsetLeft, y = origin.offsetTop - target.offsetTop;
+    const slide = (cell: HTMLElement, dx: number, dy: number) => {
+      cell.querySelector('.rd-fitxa')?.animate?.(
+        [{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }],
+        { duration: 135, easing: 'ease-out' },
+      );
+    };
+    if (!step.drag) slide(target, x, y);
+    slide(origin, -x, -y);
+  }, [placement]);
 
   /** Aplica un canvi de fitxes: historial, combinacions noves, so i final. */
   const commit = useCallback(
-    (placed: Placement, movedTo: number) => {
-      if (!game || game.finished || dayKey() !== today) return;
+    (id: number, movedTo: number, kind: 'move' | 'drag' | 'assist' = 'move') => {
+      if (!game || game.finished || (!practice && dayKey() !== today)) return;
+      const placed = moveTile(game.puzzle, game.placed, id, movedTo);
+      record(placed === game.placed ? 'invalid' : kind, id, movedTo);
       if (placed === game.placed) {
-        setMessage('Marc daurat: intercanvia amb una fitxa veïna, sense diagonals. Del faristol, tria un buit.');
+        const from = cellOf(id);
+        const other = game.placed[movedTo];
+        if (kind === 'move' && other !== undefined && Object.values(game.puzzle.start).includes(id)) {
+          setSelected(other);
+          setMessage('Has triat una altra fitxa. Toca un dels destins marcats.');
+        } else if (from === undefined) setMessage('Del faristol, tria una casella buida.');
+        else {
+          setTarget(null);
+          setSelected(id);
+          setMessage('Les fitxes amb marc només es mouen un pas, sense diagonals.');
+        }
         return;
       }
+      const from = cellOf(id);
+      if (from !== undefined) transition.current = { from, to: movedTo, drag: kind === 'drag' };
       const before = check!;
       const after = checkBoard(game.puzzle, placed);
       const fresh = after.statuses
@@ -185,7 +246,7 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
       } else sound.place();
       if (after.solved) finish(next);
     },
-    [game, check, finish, sound, today],
+    [game, check, finish, sound, today, practice, record, cellOf],
   );
 
   const clearFocus = () => {
@@ -203,6 +264,7 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
       setMessage('Ja hi ha sis notes. Torna a tocar una candidata per treure-la.');
       return;
     }
+    record('note', id, cell);
     const notes = { ...game.notes, [cell]: list.includes(key) ? list.filter((k) => k !== key) : [...list, key] };
     if (!notes[cell].length) delete notes[cell];
     setGame({ ...game, notes, history: [...game.history, { placed: game.placed, notes: game.notes }].slice(-200) });
@@ -213,7 +275,6 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
     sound.unlock();
     setMessage(null);
     setOpenHint(null);
-    const p = game.puzzle;
     const there = game.placed[cell];
     if (notesMode) {
       if (there !== undefined) setMessage('Les notes només es poden posar en caselles buides.');
@@ -223,9 +284,9 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
     }
     if (selected !== null) {
       if (there === selected) return setSelected(null);
-      commit(moveTile(p, game.placed, selected, cell), cell);
+      commit(selected, cell);
     } else if (there !== undefined) {
-      if (target !== null) commit(moveTile(p, game.placed, there, target), target);
+      if (target !== null) commit(there, target);
       else setSelected(there);
     } else setTarget(target === cell ? null : cell);
   };
@@ -237,18 +298,24 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
     setOpenHint(null);
     if (target !== null) {
       if (notesMode) markNote(target, id);
-      else commit(moveTile(game.puzzle, game.placed, id, target), target);
+      else commit(id, target);
     } else setSelected((s) => (s === id ? null : id));
   };
 
-  const { handlers, ghost } = useRemidokuDrag((id, cell) => {
+  const { handlers, ghost } = useRemidokuDrag(id => {
+    sound.unlock();
+    clearFocus();
+    setPulse(null);
+    setSelected(id);
+  }, (id, cell) => {
     if (!game || notesMode) return;
     sound.unlock();
-    commit(moveTile(game.puzzle, game.placed, id, cell), cell);
+    commit(id, cell, 'drag');
   });
 
   const undo = () => {
     if (!game || !game.history.length || game.finished) return;
+    record('undo');
     const prev = game.history[game.history.length - 1];
     setGame({ ...game, placed: prev.placed, notes: prev.notes, history: game.history.slice(0, -1) });
     clearFocus();
@@ -257,6 +324,7 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
 
   const restart = () => {
     if (!game || game.finished) return;
+    record('restart');
     setGame({
       ...game,
       placed: { ...game.puzzle.start },
@@ -277,6 +345,7 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
     if (!openHint) {
       const hint = nextHint(game.puzzle, game.placed);
       if (!hint) return;
+      record('hint', hint.id, hint.to);
       setOpenHint({ hint, step: 1 });
       setGame({ ...game, hints: game.hints + 1 });
       return;
@@ -286,7 +355,7 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
       return;
     }
     const h = openHint.hint;
-    commit(moveTile(game.puzzle, game.placed, h.id, h.to), h.to);
+    commit(h.id, h.to, 'assist');
   };
 
   const toggleSound = () => {
@@ -294,12 +363,12 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
     sound.setEnabled(next.sound);
     sound.unlock();
     setStore(next);
-    if (!game || result) saveStore(next);
+    if (!game || result || practice) saveStore(next);
   };
 
   const share = async () => {
     if (!result) return;
-    const text = `Remidoku · ${day} · ${result.moves} moviments · ${result.hints ? result.hints + (result.hints === 1 ? ' pista' : ' pistes') : 'sense pistes'}\nRatxa de ${stats.current} ${stats.current === 1 ? 'dia' : 'dies'} · ${modeShareUrl(gameUrl(), 'remidoku')}`;
+    const text = `Remidoku · ${practice ? 'Pràctica ' + practice.label : day} · ${result.seconds ? scoreFor(result) + ' punts · ' + formatTime(result.seconds) + ' · ' : ''}${result.moves} moviments · ${result.hints ? result.hints + (result.hints === 1 ? ' pista' : ' pistes') : 'sense pistes'}\nRatxa de ${stats.current} ${stats.current === 1 ? 'dia' : 'dies'} · ${modeShareUrl(gameUrl(), 'remidoku')}`;
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({ text, title: 'Remidoku · Remigi' });
@@ -334,32 +403,51 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
   );
 
   const minimum = result?.minimum ?? (puzzle ? rackIds(puzzle, puzzle.start).length + 1 : undefined);
+  const history = useMemo(() => <RemidokuHistory today={today} day={day} store={store}
+    choose={d => { flush(false); choose(d); }}
+    onExport={() => { flush(); exportHistory(store, today); }} />, [today, day, store, choose, flush]);
   const summary = (
-    <div className="rd-resum">
-      <strong>{day === today ? 'Partida del dia' : 'Repte anterior'}</strong>
-      <span>{spec.label}</span>
-      {day !== today && <button type="button" className="secondary" onClick={() => choose(today)}>Torna a avui</button>}
-      <span>Ratxa <b>{stats.current}</b> · Rècord <b>{stats.best}</b></span>
-      <RemidokuHistory today={today} day={day} store={store} choose={choose} />
-    </div>
+    <>
+      <nav className="rd-modes dia-ranking-pestanyes" aria-label="Modalitats del Remidoku">
+        <button type="button" className={mode === 'daily' ? 'primary' : 'secondary'} onClick={() => { flush(false); choose(today); }}>
+          {mode === 'daily' ? 'Avui' : 'Torna a avui'}
+        </button>
+        <span>Pràctica</span>
+        {(['normal', 'dificil'] as const).map(level => (
+          <button type="button" key={level} className={practice?.level === level ? 'primary' : 'secondary'}
+            onClick={() => { flush(false); startPractice(practiceSpec(today, level)); }}>
+            {practice?.level === level ? '↻ ' : ''}{level === 'normal' ? 'Mitjà' : 'Difícil'}
+          </button>
+        ))}
+      </nav>
+      <div className="rd-resum">
+        <strong>{practice ? 'Pràctica lliure' : day === today ? 'Partida del dia' : 'Repte anterior'}</strong>
+        <span>{spec.label}</span>
+        {practice ? <span>Sense classificació</span> : <span>Ratxa <b>{stats.current}</b> · Rècord <b>{stats.best}</b></span>}
+        {history}
+      </div>
+    </>
   );
 
   if (result) return (
-    <section className="rd">
+    <section className="rd rd-results">
       {header}
       {summary}
       <div className="rd-final" role="dialog" aria-label="Trencaclosques resolt">
         <strong className="rd-final-titol">{result.moves === minimum && !result.hints ? 'Perfecte!' : 'Resolt!'}</strong>
+        {scoreFor(result) !== undefined && <div className="rd-score"><strong>{scoreFor(result)}</strong> punts</div>}
         <dl className="rd-final-dades">
           <div><dt>Moviments</dt><dd>{result.moves}</dd></div>
           {minimum !== undefined && <div><dt>Mínim</dt><dd>{minimum}</dd></div>}
           <div><dt>Pistes</dt><dd>{result.hints}</dd></div>
+          {result.seconds !== undefined && <div><dt>Temps</dt><dd>{formatTime(result.seconds)}</dd></div>}
         </dl>
-        <p>Demà, un repte nou. Canvia a mitjanit, hora de Barcelona.</p>
+        {practice ? <button type="button" className="primary" onClick={() => startPractice(practiceSpec(today, spec.level))}>Una altra partida</button>
+          : <p className="rd-final-nota">{day === today ? 'Demà, un repte nou.' : 'Repte completat.'}</p>}
         <button type="button" className="primary" onClick={share}>Comparteix</button>
         {shareNote && <p role="status">{shareNote}</p>}
       </div>
-      {day === today && result.minimum !== undefined && <DailyRanking day={today} result={result} playerName={playerName} />}
+      {mode === 'daily' && result.minimum !== undefined && <DailyRanking minimum={result.minimum} day={today} result={result} playerName={playerName} />}
     </section>
   );
 
@@ -391,15 +479,15 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
   else if (hintTxt) status = openHint!.step === 1 ? hintTxt.look : hintTxt.why;
   else if (target !== null) status = notesMode
     ? 'Toca les fitxes del faristol per afegir o treure notes aquí.'
-    : 'Tria una fitxa sense marc per omplir el buit.';
+    : 'Tria una fitxa del faristol, una de lliure o una veïna amb marc.';
   else if (selected !== null && notesMode && selectedCell === undefined)
     status = `Apunta el ${tileLabel(p.pool[selected])} com a candidat: toca una casella buida.`;
   else if (selected !== null)
     status = selectedCell === undefined ? 'Toca una casella buida per posar-hi la fitxa.'
-      : initial.has(selected) ? 'Intercanvia-la amb una fitxa del costat. Si cal, posa-n’hi una primer.'
-      : 'Tria un buit o una altra fitxa. El marc daurat només es mou per intercanvi amb una veïna.';
+      : initial.has(selected) ? 'Fes lliscar la fitxa o toca una fletxa. Si hi ha una fitxa, es canvien.'
+      : 'Tria un buit o una fitxa. Les de marc daurat només es mouen un pas.';
   else if (notesMode) status = 'Tria una fitxa del faristol i una casella buida per apuntar-hi una nota.';
-  else if (!game.moves) status = 'Arrossega o toca origen i destí. Les fitxes amb marc daurat només es canvien amb una veïna.';
+  else if (!game.moves) status = 'Arrossega o toca origen i destí. Amb marc daurat, mou un pas. Sense marc, mou lliurement.';
   else if (check?.errorCells.size) status = 'Revisa les tires vermelles. Una fitxa que ja hi era també es pot moure.';
   else status = 'Fes escales ascendents o agrupa el mateix número en colors diferents.';
 
@@ -410,6 +498,7 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
       <div className="rd-ghost" ref={ghost} aria-hidden="true" />
       <div className="rd-barra">
         <span className="rd-etiqueta">{game.moves} {game.moves === 1 ? 'moviment' : 'moviments'} · Mínim {minimum}</span>
+        <Clock elapsed={elapsed} />
         <span className="rd-progres" aria-label={`Combinacions fetes: ${done} de ${total}`}>
           <span className="rd-progres-text">
             {done} / {total}
@@ -421,6 +510,7 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
       </div>
 
       <div
+        ref={board}
         className="rd-tauler"
         role="grid"
         aria-label="Tauler del Remidoku"
@@ -438,7 +528,10 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
           if (tile) classes.push('mobil');
           if (check?.errorCells.has(cell)) classes.push('error');
           else if (check?.okCells.has(cell)) classes.push('ok');
-          if (selectedCell !== undefined && selected !== null && moveTile(p, game.placed, selected, cell) !== game.placed) classes.push('veina');
+          const legal = selectedCell !== undefined && selected !== null && canPlace(p, game.placed, selected, selectedCell, cell);
+          const step = legal && initial.has(selected) ? cell - selectedCell : 0;
+          const arrow = !step ? undefined : step === 1 ? '→' : step === -1 ? '←' : step < 0 ? '↑' : '↓';
+          if (legal) classes.push('veina');
           else if (selectedCell === undefined && track.has(cell)) classes.push('tira');
           if (focusCell === cell || sourceCell === cell) classes.push('triada');
           if (marked === cell) classes.push('pista');
@@ -455,6 +548,8 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
               aria-label={label}
               aria-selected={focusCell === cell}
               data-cela={cell}
+              data-arrow={arrow}
+              aria-description={legal ? tile ? 'Intercanvia les fitxes' : 'Mou aquí' : undefined}
               {...handlers(notesMode ? undefined : game.placed[cell], () => tapCell(cell))}
             >
               {tile ? (
@@ -515,6 +610,10 @@ function DailyGame({ onHome, playerName, today, day, choose }: Props & { today: 
           {!openHint ? 'Pista' : openHint.step === 1 ? 'Mostra' : 'Fes-ho'}
         </button>
       </div>
+      {mode === 'daily' && <details className="rd-regles">
+        <summary>Classificació del dia</summary>
+        <DailyRanking day={today} minimum={minimum!} playerName={playerName} />
+      </details>}
       <ComEsJugaRemidoku />
     </section>
   );
@@ -559,14 +658,15 @@ function ComEsJugaRemidoku() {
         </span>
       </div>
       <ul>
+        <li>Per entrenar-te, tria Mitjà o Difícil. Cada toc genera un tauler nou.</li>
         <li>Tothom té el mateix tauler fins a mitjanit, hora de Barcelona.</li>
         <li>Arrossega una fitxa o toca primer la fitxa i després el destí. Del faristol només es va a un buit.</li>
-        <li>El marc daurat identifica les fitxes inicials. Algunes ja són al seu lloc. Només es poden intercanviar amb una fitxa de dalt, de baix, de la dreta o de l’esquerra.</li>
+        <li>El marc daurat identifica les fitxes inicials. Algunes ja són al seu lloc. Mou-les un pas amunt, avall, a la dreta o a l’esquerra. Si el destí és buit, la fitxa hi entra. Si és ple, les dues fitxes s’intercanvien.</li>
         <li>Les altres es mouen lliurement entre caselles sense marc. No tornen al faristol.</li>
         <li>L’historial desa cada partida en aquest dispositiu i marca els reptes resolts. Només el d’avui compta per a la ratxa i la classificació.</li>
         <li>Als encreuaments cal completar les dues tires. El verd indica una combinació vàlida i el vermell, una d’incompatible.</li>
         <li>Les notes són gratuïtes. Cada pista compta en obrir-la. Desfer o reiniciar no esborra els moviments ni les pistes acumulats.</li>
-        <li>La ratxa suma cada dia resolt. A la classificació guanya qui fa servir menys pistes i, en cas d’empat, menys moviments.</li>
+        <li>L’índex parteix de 10.000 punts multiplicats pel mínim de moviments i dividits pels moviments fets més els segons de joc dividits per deu. Les pistes no resten punts. El temps compta mentre el tauler és visible.</li>
       </ul>
     </details>
   );
