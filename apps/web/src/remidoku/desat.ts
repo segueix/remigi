@@ -3,11 +3,12 @@ import { tileKey, type Puzzle, type Placement } from './remidoku';
 import type { GameSpec } from './modes';
 
 // La versió amb intercanvis té un tauler diferent. Conservem intacte el desat anterior.
-export const STORE_KEY = 'remigi:remidoku:diari:v2';
+export const STORE_KEY = 'remigi:remidoku:diari:v3';
 
 export interface DailyResult {
   hints: number;
   moves: number;
+  minimum?: number;
 }
 
 export interface SavedPlay extends DailyResult {
@@ -20,24 +21,28 @@ export interface SavedPlay extends DailyResult {
 export interface RemidokuStore {
   daily: Record<string, DailyResult>;
   sound: boolean;
-  saved?: SavedPlay;
+  games: Record<string, SavedPlay>;
+  archive: Record<string, DailyResult>;
 }
 
 const count = (n: unknown) => Number.isSafeInteger(n) && Number(n) >= 0;
 const dateKey = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 export function parseStore(raw: string | null): RemidokuStore {
-  const out: RemidokuStore = { daily: {}, sound: true };
+  const out: RemidokuStore = { daily: {}, archive: {}, games: {}, sound: true };
   try {
     const data = JSON.parse(raw ?? '{}') as RemidokuStore;
     out.sound = data.sound !== false;
-    for (const [k, r] of Object.entries(data.daily ?? {})) {
-      if (dateKey(k) && r && count(r.hints) && count(r.moves))
-        out.daily[k] = { hints: r.hints, moves: r.moves };
+    for (const group of ['daily', 'archive'] as const) {
+      for (const [k, r] of Object.entries(data[group] ?? {})) {
+        if (dateKey(k) && r && count(r.hints) && count(r.moves))
+          out[group][k] = { hints: r.hints, moves: r.moves, minimum: count(r.minimum) ? r.minimum : undefined };
+      }
     }
-    const s = data.saved;
-    if (s && dateKey(s.day) && count(s.seed) && count(s.moves) && count(s.hints)
-        && s.placed && typeof s.placed === 'object' && !out.daily[s.day]) out.saved = s;
+    for (const [day, s] of Object.entries(data.games ?? {})) {
+      if (s && dateKey(day) && day === s.day && count(s.seed) && count(s.moves) && count(s.hints)
+          && s.placed && typeof s.placed === 'object' && !out.daily[day] && !out.archive[day]) out.games[day] = s;
+    }
   } catch {
     // Sense dades llegibles es comença de zero.
   }
@@ -71,6 +76,8 @@ export function loadStore(today: string): RemidokuStore {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw !== null) return parseStore(raw);
+    const previous = localStorage.getItem('remigi:remidoku:diari:v2');
+    if (previous !== null) return parseStore(previous);
     const old = JSON.parse(localStorage.getItem('remigi:remidoku') ?? '{}');
     const data = parseStore(null);
     data.sound = old.sound !== false;

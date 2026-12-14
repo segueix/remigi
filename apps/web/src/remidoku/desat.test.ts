@@ -12,7 +12,7 @@ describe('Remidoku diari', () => {
   const play = { day: spec.day, seed: spec.seed, placed: p.start, notes: { [c]: [key] }, moves: 8, hints: 1 };
 
   it('reprèn només el repte del dia, sense duplicar fitxes ni recuperar dades invàlides', () => {
-    const saved = parseStore(JSON.stringify({ saved: play })).saved;
+    const saved = parseStore(JSON.stringify({ games: { [spec.day]: play } })).games[spec.day];
     expect(restoreBoard(p, spec, saved)).toEqual(play);
     expect(restoreBoard(p, spec, { ...play, day: '2026-12-13' }).moves).toBe(0);
     expect(restoreBoard(p, spec, { ...play, placed: { ...p.start, [c]: Object.values(p.start)[0] } }).moves).toBe(0);

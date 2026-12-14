@@ -10,7 +10,7 @@
  *   o de dalt a baix.
  *
  * Totes les fitxes són mòbils. Des del faristol només entren en un buit.
- * Dins del tauler es mouen un pas ortogonal, amb intercanvi si cal.
+ * Les inicials només es desplacen per intercanvi ortogonal.
  * El generador descarta les disposicions amb més d'una solució per valor.
  */
 import type { TileColor } from '@remigi/core';
@@ -39,7 +39,7 @@ export interface Level {
 
 const FOUR: readonly TileColor[] = ['red', 'blue', 'black', 'orange'];
 export const LEVELS: Record<LevelId, Level> = {
-  normal: { id: 'normal', name: 'Normal', size: 5, maxN: 6, colors: FOUR, maxRun: 4, density: 0.6 },
+  normal: { id: 'normal', name: 'Mitjà', size: 5, maxN: 6, colors: FOUR, maxRun: 4, density: 0.6 },
   dificil: { id: 'dificil', name: 'Difícil', size: 6, maxN: 7, colors: FOUR, maxRun: 4, density: 0.58 },
 };
 
@@ -439,32 +439,26 @@ export function neighbours(p: Puzzle, cell: number): number[] {
   return [cell - 1, cell + 1, cell - p.size, cell + p.size].filter((c) => adjacent(p, cell, c));
 }
 
-export interface GenerateOptions { swaps: number; blanks: number }
+export interface GenerateOptions { clues: number }
 
-/** Intercanvis disjunts i buits separats. Amb solució única el mínim és
- * exacte: cal omplir tots els buits i corregir dues fitxes per intercanvi. */
-function scramble(p: Puzzle, rng: Rng, { swaps, blanks }: GenerateOptions): boolean {
-  const cells = p.runs.flat().filter((cell, i, all) => all.indexOf(cell) === i);
-  const edges = cells.flatMap((c) => neighbours(p, c).filter((d) =>
-    d > c && !sameTile(p.solution[c], p.solution[d])).map((d) => [c, d]));
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const free = new Set(cells);
-    const start: Placement = {};
-    let count = 0;
-    for (const [a, b] of shuffle(rng, edges)) {
-      if (!free.has(a) || !free.has(b)) continue;
-      start[a] = p.pool.indexOf(p.solution[b]!);
-      start[b] = p.pool.indexOf(p.solution[a]!);
-      free.delete(a);
-      free.delete(b);
-      if (++count === swaps) break;
-    }
-    if (count < swaps || free.size <= blanks) continue;
-    for (const c of shuffle(rng, [...free]).slice(blanks)) start[c] = p.pool.indexOf(p.solution[c]!);
-    p.start = start;
-    return true;
+/** Una parella vertical intercanviada i la resta de pistes en files diferents.
+ * El mínim és el nombre de buits més un intercanvi, per unicitat. */
+function scramble(p: Puzzle, rng: Rng, { clues }: GenerateOptions): boolean {
+  const cells = p.open.flatMap((open, c) => open ? [c] : []);
+  const row = (c: number) => Math.floor(c / p.size);
+  const a = shuffle(rng, cells.filter(c => p.open[c + p.size]))[0];
+  if (a === undefined) return false;
+  const b = a + p.size;
+  const start: Placement = { [a]: p.pool.indexOf(p.solution[b]!), [b]: p.pool.indexOf(p.solution[a]!) };
+  const rows = new Set([row(a), row(b)]);
+  for (const c of shuffle(rng, cells)) {
+    if (rows.size >= clues) break;
+    if (rows.has(row(c))) continue;
+    rows.add(row(c));
+    start[c] = p.pool.indexOf(p.solution[c]!);
   }
-  return false;
+  p.start = start;
+  return true;
 }
 
 export function generatePuzzle(level: Level, seed: number, options: GenerateOptions): Puzzle {
@@ -482,7 +476,7 @@ export function generatePuzzle(level: Level, seed: number, options: GenerateOpti
     }
   }
   // Reserva amb solució única provada als dos formats. Es manté la barreja
-  // del dia i el mateix nombre de buits i intercanvis, també sense xarxa.
+  // del dia també sense xarxa.
   if (seed === 0) throw new Error('No s’ha trobat cap tauler únic.');
   const reserve = generatePuzzle(level, 0, options);
   scramble(reserve, rng, options);
@@ -540,7 +534,10 @@ export function moveTile(p: Puzzle, placed: Placement, id: number, to: number): 
   if (!p.pool[id] || !p.open[to]) return placed;
   const from = p.open.findIndex((_, c) => placed[c] === id);
   const there = placed[to];
-  if (from < 0 ? there !== undefined : !adjacent(p, from, to)) return placed;
+  if (from < 0 && there !== undefined) return placed;
+  const initial = Object.values(p.start);
+  if (initial.includes(id) && there === undefined) return placed;
+  if ((initial.includes(id) || initial.includes(there)) && !adjacent(p, from, to)) return placed;
   if (there !== undefined && sameTile(p.pool[id], p.pool[there])) return placed;
   const next = { ...placed, [to]: id };
   if (from >= 0) {

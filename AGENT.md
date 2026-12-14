@@ -5580,3 +5580,15 @@ Problemes trobats
 
 - En eliminar les fitxes fixes, 47 de 60 taulers normals de la mostra inicial tenien més d’una solució. El generador comprova la unicitat amb totes les fitxes lliures abans de barrejar.
 - Les partides antigues a mig fer són incompatibles. Es conserven a la clau anterior. Les regles de Firebase validen les xifres però no reprodueixen la partida.
+
+### Remidoku amb marc daurat i historial · 14 de desembre de 2026
+
+- [x] Feltre propi, repartiment de nivell mitjà o difícil i una fitxa inicial per fila com a màxim.
+- [x] Marc persistent per identificador, intercanvi ortogonal de les inicials i moviment lliure de les altres. Arrossegament i selecció en dos tocs.
+- [x] Historial mensual amb desat per data i resultats antics separats de la classificació i la ratxa.
+- [x] 365 taulers diferents resolts des de la sortida i després de jugades aleatòries. 13 proves unitàries i 10 de navegador del Remidoku.
+
+Problemes trobats
+
+- Els taulers v2 a mig fer no corresponen al repartiment nou. Es conserva la clau anterior, es recuperen els resultats i el so i es desen les partides noves a v3.
+- La cerca independent de les proves era lenta amb més buits. Ara completa primer les tires connectades.

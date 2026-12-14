@@ -6,20 +6,24 @@
 
 Omple els buits amb les fitxes del faristol. Cada tira de tres o quatre caselles en fila o columna ha de formar una escala ascendent del mateix color o un grup del mateix número amb colors diferents. Les interseccions han de complir totes dues tires.
 
-Totes les fitxes del tauler es poden moure. Algunes ja són a la casella definitiva i d’altres s’han de canviar. Toca una fitxa i una de les caselles marcades al seu costat, amunt, avall, a la dreta o a l’esquerra. Avança un pas si és buida o intercanvia les dues fitxes si és plena. Cada pas compta com un moviment. No es permeten diagonals, salts ni tornar al faristol.
+Arrossega una fitxa o toca l’origen i després el destí. El doble clic no col·loca cap fitxa automàticament. Les fitxes del faristol entren en un buit i després es mouen lliurement entre caselles sense marc. Les fitxes inicials porten un marc daurat que les acompanya tota la partida. Només s’intercanvien amb una fitxa veïna en horitzontal o vertical, des de qualsevol dels dos orígens. Cada jugada compta com un moviment.
 
 Les notes són gratuïtes. Obrir una pista suma una ajuda. Mostrar-ne el detall i aplicar-la no en suma cap més. Desfer i reiniciar conserven els comptadors. En tornar es reprèn la partida o es mostra el resultat si ja s’ha acabat.
 
 ## Dificultat
 
-| Dies | Tauler | Buits | Parelles intercanviades | Mínim de moviments |
-| --- | --- | --- | --- | --- |
-| Dilluns i dimarts | 5 × 5 | 4 | 3 | 7 |
-| Dimecres i dijous | 5 × 5 | 4 | 4 | 8 |
-| Divendres | 6 × 6 | 5 | 5 | 10 |
-| Dissabte i diumenge | 6 × 6 | 5 | 6 | 11 |
+| Dies | Nivell | Tauler | Màxim de fitxes inicials |
+| --- | --- | --- | --- |
+| Dilluns i dimarts | Mitjà | 5 × 5 | 5 |
+| Dimecres i dijous | Mitjà | 5 × 5 | 4 |
+| Divendres | Difícil | 6 × 6 | 4 |
+| Dissabte i diumenge | Difícil | 6 × 6 | 3 |
 
-El generador comprova la unicitat amb totes les fitxes lliures, comptant com a equivalents les còpies del mateix número i color. Descarta els casos ambigus i els que sobrepassen el límit de cerca. Barreja parelles veïnes disjuntes i treu del tauler altres fitxes per al faristol. Cal omplir cada buit i cada intercanvi corregeix com a màxim dues fitxes. Invertir la barreja assoleix aquest mínim. La dificultat de deducció varia amb els encreuaments.
+El generador comprova que hi hagi una única solució per valor i color. Col·loca com a màxim una fitxa per fila i intercanvia una parella vertical. El mínim és el nombre de buits més un intercanvi.
+
+## Historial
+
+Tria el mes i el dia. El progrés es desa per data al dispositiu i els reptes resolts queden marcats com a fets. Les dates anteriors es generen amb les regles actuals. Els reptes recuperats no alteren la ratxa ni entren a la classificació.
 
 ## Ratxa i classificació
 

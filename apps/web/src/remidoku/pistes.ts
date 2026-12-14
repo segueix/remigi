@@ -19,6 +19,10 @@ export function nextHint(p: Puzzle, placed: Placement): Hint | null {
     if (id !== undefined) return { id, from: null, to };
   }
 
+  // Si no queda cap coincidència, omplim els buits abans de reordenar.
+  // Així una pista inicial mai no s’ha de desplaçar a un buit.
+  if (rack.length) return { id: rack[0], from: null, to: cells.find(c => !tile(c))! };
+
   // Si totes les descol·locades es poden corregir per parelles, com a l'inici,
   // troba l'aparellament complet abans de suggerir el primer intercanvi.
   const wrong = cells.filter((c) => !sameTile(tile(c), p.solution[c]));
@@ -58,10 +62,7 @@ export function nextHint(p: Puzzle, placed: Placement): Hint | null {
     const { queue, parent } = path(target);
     const from = queue.find((c) => sameTile(tile(c), p.solution[target]));
     if (from !== undefined) return { id: placed[from], from, to: parent.get(from)! };
-    const hole = queue.find((c) => !tile(c));
-    if (hole === undefined) return null;
-    const source = parent.get(hole)!;
-    return { id: placed[source], from: source, to: hole };
+    return null;
   }
   return null;
 }
@@ -74,7 +75,7 @@ export function hintText(p: Puzzle, h: Hint) {
   const t = p.pool[h.id];
   const name = `${t.n} ${COLOR_LABELS[t.c]}`;
   return h.from === null
-    ? { look: 'Mira la casella marcada. La fitxa que hi falta és al faristol.',
+    ? { look: 'Mira la casella marcada. Tria una fitxa del faristol per omplir-la.',
         why: `Posa el ${name} a la casella marcada (${pos(h.to)}).` }
     : { look: 'Mira la fitxa marcada i les seves veïnes. Cal moure-la un pas.',
         why: `Mou el ${name} de la casella turquesa a la groga (${pos(h.to)}).` };

@@ -52,7 +52,16 @@ describe('combinacions', () => {
 
 /** Totes les solucions (fins a `limit`) repartint el faristol per les caselles buides. */
 function countSolutions(p: Puzzle, limit = 2): number {
-  const empty = p.open.map((o, c) => (o ? c : -1)).filter((c) => c >= 0);
+  // Completa tires connectades abans d’obrir-ne de noves per podar la cerca.
+  const order = new Set<number>();
+  const pending = [...p.runs];
+  while (pending.length) {
+    const overlap = (run: number[]) => run.filter(c => order.has(c)).length;
+    pending.sort((a, b) => overlap(b) - overlap(a) || b.length - a.length);
+    pending.shift()!.forEach(c => order.add(c));
+  }
+  const empty = [...order];
+  expect(empty).toHaveLength(p.pool.length);
   const values: (RTile | null)[] = p.open.map(() => null);
   const left = new Map<string, number>();
   for (const tile of p.pool) left.set(tileKey(tile), (left.get(tileKey(tile)) ?? 0) + 1);
@@ -85,19 +94,24 @@ describe('un sol repte per dia', () => {
     expect(dayKey(new Date('2026-12-14T22:59:59Z'))).toBe('2026-12-14');
     expect(dayKey(new Date('2026-12-14T23:00:00Z'))).toBe('2026-12-15');
   });
-  it.each([7, 8, 10, 11])('moviments mínims %i, solució única i pistes legals', (minimum) => {
-    const spec = dailySpec('2026-12-' + ({ 7: 14, 8: 16, 10: 18, 11: 19 } as Record<number, number>)[minimum]);
+  it.each([14, 16, 18, 19])('dia %i, solució única, una pista per fila com a màxim i pistes legals', (day) => {
+    const spec = dailySpec('2026-12-' + day);
     const p = puzzleFor(spec);
     expect(puzzleFor(spec)).toEqual(p);
     expect(countSolutions(p)).toBe(1);
     expect(p.pool.every(t => p.pool.filter(o => sameTile(o, t)).length <= COPIES)).toBe(true);
     expect(maximalRuns(p.open, p.size).every(r => [1,3,4].includes(r.length))).toBe(true);
-    expect(rackIds(p, p.start)).toHaveLength(spec.options.blanks);
+    const minimum = rackIds(p, p.start).length + 1;
+    const rows = Object.keys(p.start).map(c => Math.floor(+c / p.size));
+    expect(new Set(rows).size).toBe(rows.length);
+    expect(rows.length).toBeLessThanOrEqual(spec.options.clues);
     const tiles = boardTiles(p, p.start);
-    expect(tiles.filter((t, i) => t && !sameTile(t, p.solution[i]))).toHaveLength(spec.options.swaps * 2);
+    expect(tiles.filter((t, i) => t && !sameTile(t, p.solution[i]))).toHaveLength(2);
     expect(tiles.some((t, i) => sameTile(t, p.solution[i]))).toBe(true);
     for (const [k, id] of Object.entries(p.start)) {
-      expect(neighbours(p, +k).some(c => moveTile(p, p.start, id, c) !== p.start)).toBe(true);
+      for (const c of neighbours(p, +k)) {
+        if (p.start[c] === undefined) expect(moveTile(p, p.start, id, c)).toBe(p.start);
+      }
     }
     let a = p.start;
     for (let i = 0; i < minimum; i++) {
@@ -122,6 +136,9 @@ describe('un sol repte per dia', () => {
     }
     const empty = p.open.findIndex((o, i) => o && a[i] === undefined);
     const b = moveTile(p, a, rack, empty);
+    const far = p.open.findIndex((o, i) => o && b[i] === undefined && !adjacent(p, empty, i));
+    expect(moveTile(p, b, rack, far)[far]).toBe(rack);
+    expect(moveTile(p, b, rack, c)).toBe(b);
     expect(b[empty]).toBe(rack);
     expect(rackIds(p, b)).not.toContain(rack);
   });
