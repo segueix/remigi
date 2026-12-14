@@ -85,6 +85,7 @@ function noiseBuffer(c: AudioContext): AudioBuffer {
 }
 
 interface ToneOptions {
+  pan?: number;
   type?: OscillatorType;
   freq: number;
   /** Freqüència final (glissando). */
@@ -94,7 +95,7 @@ interface ToneOptions {
   at?: number;
 }
 
-function tone({ type = 'sine', freq, to, dur, gain = 0.3, at = 0 }: ToneOptions): void {
+function tone({ type = 'sine', freq, to, dur, gain = 0.3, at = 0, pan }: ToneOptions): void {
   const c = audio();
   if (!c || !master) return;
   const t = c.currentTime + at;
@@ -116,10 +117,15 @@ function tone({ type = 'sine', freq, to, dur, gain = 0.3, at = 0 }: ToneOptions)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   if (filter) osc.connect(filter).connect(g);
   else osc.connect(g);
-  g.connect(master);
+  const stereo = pan !== undefined && c.createStereoPanner ? c.createStereoPanner() : null;
+  if (stereo && pan !== undefined) {
+    stereo.pan.value = pan;
+    g.connect(stereo).connect(master);
+  } else g.connect(master);
   // El guany ja no ha de quedar connectat al mesclador quan el so acaba.
   osc.onended = () => {
     osc.disconnect();
+    stereo?.disconnect();
     filter?.disconnect();
     g.disconnect();
   };
@@ -207,11 +213,27 @@ export const sfx = {
   blink(chain: number, at: number) {
     tone({ freq: SCALE[Math.min(chain + 1, 8)]!, dur: 0.15, gain: 0.11, type: 'triangle', at });
   },
-  /** El raig que recorre una fila o una columna. */
-  ray(at: number, die = false) {
-    tone({ freq: die ? 880 : 294, to: die ? 220 : 1175, dur: 0.38, gain: 0.11, type: 'triangle', at });
-    tone({ freq: die ? 330 : 880, dur: 0.28, gain: 0.055, at: at + 0.135 });
-    hiss({ dur: 0.42, from: 800, to: 5000, gain: 0.12, at });
+  /** La fila s'obre en estèreo. La columna cau i ressona al centre. */
+  ray(at: number, axis: 'row' | 'column', die = false) {
+    const pitch = die ? 1.5 : 1;
+    if (axis === 'row') {
+      hiss({ from: 600, to: 6500, dur: 0.34, gain: 0.21, at });
+      tone({ freq: 330 * pitch, to: 1320 * pitch, type: 'triangle', dur: 0.31, gain: 0.14, at });
+      // Espurnes alternades a banda i banda, també recognoscibles en mono.
+      tone({ freq: 784 * pitch, dur: 0.24, gain: 0.105, pan: -0.5, at: at + 0.055 });
+      tone({ freq: 988 * pitch, dur: 0.26, gain: 0.09, pan: 0.55, at: at + 0.11 });
+      tone({ freq: 1318.51 * pitch, dur: 0.32, gain: 0.075, pan: -0.72, at: at + 0.165 });
+      tone({ freq: 1568 * pitch, dur: 0.33, gain: 0.06, pan: 0.78, at: at + 0.22 });
+    } else {
+      hiss({ from: 4600, to: 280, dur: 0.34, gain: 0.18, at });
+      tone({ freq: 1046.5 * pitch, to: 131, type: 'triangle', dur: 0.32, gain: 0.15, at });
+      tone({ freq: 523.25 * pitch, to: 98, dur: 0.28, gain: 0.105, at: at + 0.055 });
+      const hit = at + 0.19;
+      hiss({ from: 1350, to: 160, filter: 'lowpass', dur: 0.24, gain: 0.23, at: hit });
+      tone({ freq: 196, to: 65.4, dur: 0.37, gain: 0.24, at: hit });
+      // Harmònic audible als altaveus petits.
+      tone({ freq: 392, to: 196, type: 'triangle', dur: 0.31, gain: 0.115, at: hit });
+    }
   },
   /** Una peça que esclata: un «poc» rodó amb un espetec petit (cada una d'un to una mica diferent). */
   pop(at: number, index = 0) {
@@ -610,7 +632,14 @@ export function playClear(
       sfx.pop(ms / 1000, index++);
     }
   }
-  for (const line of state.lines) sfx.ray(line.delay / 1000, line.byDie);
+  // Agrupa només els raigs gairebé simultanis del mateix eix. Una creu conserva tots dos sons.
+  const lastRay = { row: -Infinity, column: -Infinity };
+  for (const line of [...state.lines].sort((a, b) => a.delay - b.delay)) {
+    const axis = line.id[0] === 'r' ? 'row' : 'column';
+    if (line.delay - lastRay[axis] < 80) continue;
+    lastRay[axis] = line.delay;
+    sfx.ray(line.delay / 1000, axis, line.byDie);
+  }
   if (step.construction) sfx.cross(0);
   const own = new Set<ElementEvent>();
   const last = new Map<ElementEvent, number>();

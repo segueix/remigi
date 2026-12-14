@@ -38,3 +38,17 @@ it('agrupa els esclats simultanis i reserva el so de l’estrella fins i tot des
     vi.unstubAllGlobals();
   }
 });
+
+it('conserva els dos eixos d’una creu i agrupa raigs simultanis del mateix eix', () => {
+  const ray = vi.spyOn(sfx, 'ray').mockImplementation(() => {});
+  playClear({
+    clearing: new Map(), blasts: [],
+    lines: [
+      { id: 'r3', origin: 1, delay: 120, byDie: true },
+      { id: 'r1', origin: 1, delay: 0, byDie: false },
+      { id: 'c1', origin: 1, delay: 0, byDie: false },
+      { id: 'c2', origin: 1, delay: 30, byDie: true },
+    ],
+  }, step, STAR_GROW_MS);
+  expect(ray.mock.calls).toEqual([[0, 'row', false], [0, 'column', false], [0.12, 'row', true]]);
+});
