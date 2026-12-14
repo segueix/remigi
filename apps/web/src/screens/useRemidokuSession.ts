@@ -48,11 +48,11 @@ export function useRemidokuSession(game: Play | null, store: RemidokuStore, spec
   useEffect(() => {
     const g = latest.current.game;
     if (!active || !g) return;
-    const { size, open, start, pool } = g.puzzle;
+    const { size, open, start, pool, clues } = g.puzzle;
     const previous = mode !== 'practice' && g.elapsedMs !== undefined
       ? readSessions().find(s => s.spec.seed === spec.seed && !s.result) : undefined;
     session.current = previous ?? {
-      spec, mode, started: new Date().toISOString(), board: { size, open, start, pool },
+      spec, mode, started: new Date().toISOString(), board: { size, open, start, pool, clues },
       actions: [], progress: { moves: g.moves, hints: g.hints, placed: g.placed },
     };
     clock.current = { ms: g.elapsedMs ?? 0, since: document.hidden ? null : performance.now() };

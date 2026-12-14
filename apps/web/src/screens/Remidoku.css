@@ -537,11 +537,6 @@ button.rd-casella:hover:not(:disabled) {
   user-select: none;
   cursor: grab;
 }
-.rd .inicial .rd-fitxa {
-  outline: 3px solid #f4bf4d;
-  outline-offset: -3px;
-  box-shadow: inset 0 0 0 4px #81501b, 0 0 0 1px #59360f, 0 3px 4px #001c17aa;
-}
 .rd-ghost {
   --cel: 3.6rem;
   position: fixed;
@@ -663,28 +658,20 @@ button.rd-casella:hover:not(:disabled) {
   .rd-joc .rd-tauler { --cel: min(14.5cqi, calc((100cqi - 18px - (var(--n) - 1) * var(--gap)) / var(--n))); }
 }
 
-/* Fletxa centrada si és buit, a la cantonada si és un intercanvi. */
-.rd-casella.veina[data-arrow]::before {
-  content: attr(data-arrow);
-  display: grid;
-  place-items: center;
-  font-size: calc(var(--cel) * .28);
-  font-weight: 800;
-  line-height: 1;
-  width: 1.3em;
-  height: 1.3em;
-  left: -.15em;
-  top: -.15em;
-  background: #ffda7c;
-  border-color: #664413;
-  color: #38270c;
-  box-shadow: 0 1px 3px #001c1799;
-  pointer-events: none;
+
+.rd-casella.numerada:not(.mobil) {
+  background: #e6edda;
+  color: #000;
+  box-shadow: inset 0 0 0 2px #c79a4d, inset 0 2px 6px #0003;
 }
-.rd-casella.veina[data-arrow]:not(.mobil)::before {
-  inset: 0;
-  margin: auto;
-  font-size: calc(var(--cel) * .43);
+.rd-number { font-size: calc(var(--cel) * .46); font-weight: 800; }
+.rd-casella.numerada:has(.rd-notes) .rd-number { font-size: calc(var(--cel) * .3); }
+.rd .numerada .rd-fitxa {
+  background: radial-gradient(circle, #fffbea 48%, var(--tinta) 51%);
+  color: #000;
+  text-shadow: none;
+  border: 2px solid #edc46f;
 }
-.rd .rd-casella.veina[data-drop] { background: #e7c96d99; outline-style: solid; }
-.rd-casella.triada.mobil .rd-fitxa { transform: translateY(-2px); }
+.rd-faristol[data-return] { outline: 2px dashed var(--accent); outline-offset: -3px; }
+.rd-faristol[data-drop] { outline: 3px solid var(--accent); filter: brightness(1.25); }
+.rd .rd-casella.veina[data-drop] { outline: 3px solid var(--accent-taula); }

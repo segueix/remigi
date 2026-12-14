@@ -6,20 +6,20 @@
 
 Omple els buits amb les fitxes del faristol. Cada tira de tres o quatre caselles en fila o columna ha de formar una escala ascendent del mateix color o un grup del mateix número amb colors diferents. Les interseccions han de complir totes dues tires.
 
-Arrossega una fitxa o toca l’origen i després el destí. El doble clic no col·loca cap fitxa automàticament. Les fitxes del faristol entren en un buit i després es mouen lliurement entre caselles sense marc. Les fitxes inicials porten un marc daurat que les acompanya tota la partida. Es mouen un pas en horitzontal o vertical. Les fletxes indiquen on es poden desplaçar. Un gest curt en aquella direcció també les mou. Si hi ha una altra fitxa, s’intercanvien. El límit d’un pas s’aplica en tots dos sentits. Cada jugada compta com un moviment.
+Arrossega una fitxa o toca l’origen i després el destí. El doble clic no col·loca cap fitxa automàticament. Totes les fitxes surten del faristol. El número negre d’una casella és fix i cal deduir-ne el color. Quan hi poses la fitxa, el número es manté negre i el contorn mostra el color. Els intercanvis han de respectar les dues caselles. Arrossega una fitxa al faristol o toca-la i prem «Retira». Amb «Desfés» es recula pas a pas, incloses les retirades. Cada jugada compta com un moviment.
 
 Les notes són gratuïtes. Obrir una pista suma una ajuda. Mostrar-ne el detall i aplicar-la no en suma cap més. Desfer i reiniciar conserven els comptadors. En tornar es reprèn la partida o es mostra el resultat si ja s’ha acabat.
 
 ## Dificultat
 
-| Dies | Nivell | Tauler | Màxim de fitxes inicials |
+| Dies | Nivell | Tauler | Màxim de números fixos |
 | --- | --- | --- | --- |
 | Dilluns i dimarts | Mitjà | 5 × 5 | 5 |
 | Dimecres i dijous | Mitjà | 5 × 5 | 4 |
 | Divendres | Difícil | 6 × 6 | 4 |
 | Dissabte i diumenge | Difícil | 6 × 6 | 3 |
 
-El generador comprova que hi hagi una única solució per valor i color. Col·loca com a màxim una fitxa per fila i intercanvia una parella vertical. El mínim és el nombre de buits més un intercanvi.
+El generador comprova que hi hagi una única solució per valor i color. Mostra com a màxim un número per fila. El mínim de moviments és el nombre de fitxes del faristol inicial.
 
 ## Pràctica
 
@@ -29,7 +29,7 @@ Cada toc a «Mitjà» o «Difícil» genera una partida nova amb una llavor alea
 
 Tria el mes i el dia. El progrés es desa per data al dispositiu i els reptes resolts queden marcats com a fets. Les dates anteriors es generen amb les regles actuals. Els reptes recuperats no alteren la ratxa ni entren a la classificació.
 
-«Exporta l’historial (JSON)» descarrega els resultats diaris i recuperats, i el detall de les 100 últimes sessions registrades al dispositiu. Inclou el mode, la llavor, el nivell, la disposició de sortida i els intents amb el temps acumulat en mil·lisegons. Les accions identifiquen la fitxa per l’índex a pool i el destí per fila × mida + columna, comptant des de zero. També es registren les pistes, els intents invàlids, les notes, els passos desfets i els reinicis. Les partides de pràctica a mig fer s’inclouen per estudiar-les. El fitxer no inclou l’àlies, el correu ni l’identificador del compte.
+«Exporta l’historial (JSON)» descarrega els resultats diaris i recuperats, i el detall de les 100 últimes sessions registrades al dispositiu. Inclou el mode, la llavor, el nivell, la disposició de sortida i els intents amb el temps acumulat en mil·lisegons. Les accions indiquen el retorn al faristol amb el destí −1 i identifiquen la fitxa per l’índex a pool i el destí per fila × mida + columna, comptant des de zero. També es registren les pistes, els intents invàlids, les notes, els passos desfets i els reinicis. Les partides de pràctica a mig fer s’inclouen per estudiar-les. El fitxer no inclou l’àlies, el correu ni l’identificador del compte.
 
 ## Ratxa i classificació
 

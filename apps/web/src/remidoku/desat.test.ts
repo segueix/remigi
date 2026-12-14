@@ -15,7 +15,7 @@ describe('Remidoku diari', () => {
     const saved = parseStore(JSON.stringify({ games: { [spec.day]: play } })).games[spec.day];
     expect(restoreBoard(p, spec, saved)).toEqual(play);
     expect(restoreBoard(p, spec, { ...play, day: '2026-12-13' }).moves).toBe(0);
-    expect(restoreBoard(p, spec, { ...play, placed: { ...p.start, [c]: Object.values(p.start)[0] } }).moves).toBe(0);
+    expect(restoreBoard(p, spec, { ...play, placed: { 3: 0, 7: 0 } }).moves).toBe(0);
     expect(restoreBoard(p, spec, { ...play, notes: { [c]: [key, 'blau:22', key] } }).notes).toEqual(play.notes);
   });
 

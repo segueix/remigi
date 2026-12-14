@@ -14,7 +14,7 @@ export interface Session {
   spec: GameSpec;
   mode: 'daily' | 'archive' | 'practice';
   started: string;
-  board: Pick<Puzzle, 'size' | 'open' | 'start' | 'pool'>;
+  board: Pick<Puzzle, 'size' | 'open' | 'start' | 'pool' | 'clues'>;
   actions: Action[];
   progress: Pick<SavedPlay, 'moves' | 'hints' | 'placed' | 'elapsedMs'>;
   result?: DailyResult & { score?: number };

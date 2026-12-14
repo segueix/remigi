@@ -1,3 +1,4 @@
+import { RACK } from '../remidoku/remidoku';
 import { useRef, type PointerEvent, type MouseEvent } from 'react';
 
 /** Captura al botó d’origen. El clic de teclat continua funcionant. */
@@ -16,23 +17,10 @@ export function useRemidokuDrag(begin: (id: number) => void, drop: (id: number, 
     ghost.current?.replaceChildren();
   }
 
-  // Un gest curt però clar sobre una inicial també serveix per fer un pas.
-  // No es redirigeix mai un destí explícit ni un gest diagonal.
   function destination(source: HTMLElement, x: number, y: number) {
-    const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-cela]');
-    if (hit && hit !== source) return hit;
-    const d = drag.current;
-    if (!d || !source.classList.contains('inicial')) return null;
-    const dx = x - d.x, dy = y - d.y;
-    const large = Math.max(Math.abs(dx), Math.abs(dy));
-    if (large < source.offsetWidth * .32 || large > source.offsetWidth ||
-        Math.min(Math.abs(dx), Math.abs(dy)) > large * .48) return null;
-    const board = source.parentElement;
-    if (!board) return null;
-    const n = Number(board.style.getPropertyValue('--n'));
-    const index = Number(source.dataset.cela);
-    const step = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : Math.sign(dy) * n;
-    return board.querySelector<HTMLElement>(`[data-cela="${index + step}"]`);
+    const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-cela], .rd-faristol');
+    if (!hit || hit === source || (!source.dataset.cela && hit.dataset.cela === undefined)) return null;
+    return hit;
   }
 
   const handlers = (id: number | undefined, tap: () => void) => ({
@@ -52,15 +40,13 @@ export function useRemidokuDrag(begin: (id: number) => void, drop: (id: number, 
         d.active = true;
         begin(d.id);
         suppress.current = true;
-        el.classList.toggle('inicial', e.currentTarget.classList.contains('inicial'));
         el.replaceChildren(e.currentTarget.querySelector('.rd-fitxa')!.cloneNode(true));
       }
       const { clientX: x, clientY: y, currentTarget: source } = e;
       cancelAnimationFrame(frame.current);
       frame.current = requestAnimationFrame(() => {
         const candidate = destination(source, x, y);
-        const cell = candidate && (source.dataset.cela !== undefined
-          ? candidate.classList.contains('veina') : !candidate.classList.contains('mobil')) ? candidate : null;
+        const cell = candidate && (candidate.dataset.cela === undefined || candidate.classList.contains('veina')) ? candidate : null;
         if (cell !== hover.current) {
           hover.current?.removeAttribute('data-drop');
           hover.current = cell;
@@ -74,7 +60,7 @@ export function useRemidokuDrag(begin: (id: number) => void, drop: (id: number, 
       if (!d || d.pointer !== e.pointerId) return;
       const cell = d.active && destination(e.currentTarget, e.clientX, e.clientY);
       cancel();
-      if (cell && cell !== e.currentTarget) drop(d.id, Number(cell.dataset.cela));
+      if (cell && cell !== e.currentTarget) drop(d.id, cell.dataset.cela === undefined ? RACK : Number(cell.dataset.cela));
     },
     onPointerCancel: cancel,
     onLostPointerCapture(e: PointerEvent<HTMLButtonElement>) {
