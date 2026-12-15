@@ -1,10 +1,10 @@
 /**
  * El calibratge del RemiCrack amb els jugadors automàtics. Fitxer generat per
  * `tools/recalibra-remicrack.ts` (`npm run recalibra`): el workflow
- * `recalibra-remicrack.yml` el torna a fer sol cada vegada que canvia el motor
- * del joc. No l'editis a mà. L'informe: `docs/REMICRACK-CALIBRATGE.md`.
+ * `desplega.yml` el torna a fer sol un cop al dia si el motor del joc ha
+ * canviat. No l'editis a mà. L'informe: `docs/REMICRACK-CALIBRATGE.md`.
  */
-export const CALIBRAT_DATA = '2026-12-10';
+export const CALIBRAT_DATA = '2026-12-15';
 
 export const CALIBRAT: {
   /** La mitjana del jugador a l'atzar al 9×9, per ajuda (`BOT_MEAN`). */
@@ -81,11 +81,11 @@ export const CALIBRAT: {
     gerro: 1.05,
     clau: 1.05,
     cofre: 1.1,
-    bombeta: 1.1,
+    bombeta: 1.05,
     estrella: 1.15,
-    confeti: 1.25,
+    confeti: 1.3,
     cor: 1.1,
-    llufa: 1.2,
+    llufa: 1.1,
     ninot: 0.9,
     pala: 1.05,
     tortell: 1.15,

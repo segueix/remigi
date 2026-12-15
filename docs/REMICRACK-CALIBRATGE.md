@@ -78,11 +78,11 @@ Els valors són a `apps/web/src/remicrack/calibrat.ts`; el mètode, a `docs/REMI
 | gerro | 32.684 | 1,06 | 1,05 |
 | clau | 34.039 | 1,11 | 1,05 |
 | cofre | 35.998 | 1,17 | 1,10 |
-| bombeta | 36.886 | 1,20 | 1,10 |
+| bombeta | 34.729 | 1,13 | 1,05 |
 | estrella | 40.433 | 1,31 | 1,15 |
-| confeti | 48.993 | 1,59 | 1,25 |
+| confeti | 51.114 | 1,66 | 1,30 |
 | cor | 37.696 | 1,23 | 1,10 |
-| llufa | 43.539 | 1,42 | 1,20 |
+| llufa | 38.103 | 1,24 | 1,10 |
 | ninot | 27.691 | 0,90 | 0,90 |
 | pala | 34.866 | 1,13 | 1,05 |
 | tortell | 40.686 | 1,32 | 1,15 |
