@@ -352,7 +352,7 @@ describe('Tretigis: boles de Nadal', () => {
   });
   it('esborra tota la fila i suma només els números, també els altres colors', () => {
     const g = grid4();
-    g[3] = [t('red', 3), bulb('red'), t('blue', 3), t('blue', 6)];
+    g[3] = [t('red', 3), bulb('orange'), t('blue', 3), t('blue', 6)];
     const plan = clearPlan(g, 3);
     expect(plan.lines).toEqual([{ axis: 'row', index: 3, origin: 1 }]);
     expect(plan.points).toBe(12);
@@ -362,15 +362,15 @@ describe('Tretigis: boles de Nadal', () => {
   it('creu: suma les dues direccions i no duplica les caselles', () => {
     const g = grid4();
     g[1]![1] = bulb('blue');
-    g[0]![1] = t('blue', 2);
+    g[0]![1] = t('blue', 1);
     g[2]![1] = t('blue', 3);
-    g[1]![0] = t('blue', 1);
+    g[1]![0] = t('orange', 1);
     g[1]![2] = t('red', 1);
     g[1]![3] = t('red', 6);
     g[3]![1] = J();
     const plan = clearPlan(g, 1);
     expect(plan.lines.map(l => l.axis)).toEqual(['row', 'column']);
-    expect(plan.points).toBe(13);
+    expect(plan.points).toBe(12);
     expect(plan.removed).toHaveLength(7);
   });
   it('no activa amb números no consecutius, colors incompatibles o veïns en cantonada', () => {
@@ -382,7 +382,7 @@ describe('Tretigis: boles de Nadal', () => {
   });
   it('activa una escala descendent del mateix color a un costat de la bola', () => {
     const g = grid4();
-    g[3] = [bulb('black'), t('red', 5), t('red', 4), null];
+    g[3] = [bulb('red'), t('red', 5), t('red', 4), null];
     expect(findBulbLines(g)).toEqual([{ axis: 'row', index: 3, origin: 0 }]);
   });
   it('activa una parella vertical del mateix número i colors diferents', () => {
@@ -392,18 +392,31 @@ describe('Tretigis: boles de Nadal', () => {
     g[2]![0] = t('red', 4);
     expect(findBulbLines(g)).toEqual([{ axis: 'column', index: 0, origin: 0 }]);
   });
-  it('no compta dues fitxes idèntiques, comodins ni altres boles com a parella', () => {
+  it('rebutja colors repetits i accepta comodins com al RemiCrack', () => {
     const g = grid4();
-    g[3] = [bulb('red'), t('red', 3), t('red', 3), null];
+    g[3] = [bulb('red'), t('red', 3), t('blue', 3), null];
     expect(findBulbLines(g)).toEqual([]);
-    g[3]![2] = J();
+    g[3] = [bulb('red'), t('blue', 3), J(), null];
+    expect(findBulbLines(g)).toHaveLength(1);
+    g[3] = [bulb('red'), t('blue', 3), bulb('orange'), null];
+    expect(findBulbLines(g)).toHaveLength(1);
+  });
+  it('respecta la posició, el color i els límits de les escales', () => {
+    const g = grid4();
+    g[3] = [t('red', 1), bulb('red'), t('red', 3), null];
+    expect(findBulbLines(g)).toHaveLength(1);
+    g[3] = [t('red', 2), bulb('red'), t('red', 3), null];
     expect(findBulbLines(g)).toEqual([]);
-    g[3]![2] = bulb('blue');
+    g[3] = [t('red', 2), t('red', 3), bulb('blue'), null];
     expect(findBulbLines(g)).toEqual([]);
+    g[3] = [t('red', 5), t('red', 6), bulb('red'), null];
+    expect(findBulbLines(g)).toEqual([]);
+    g[3] = [t('red', 1), t('red', 2), bulb('red'), null];
+    expect(findBulbLines(g)).toHaveLength(1);
   });
   it('manté les combinacions normals independents i les cadenes', () => {
     const g = grid4();
-    g[3] = [t('red', 1), bulb('red'), t('red', 2), t('blue', 5)];
+    g[3] = [t('red', 1), bulb('red'), t('red', 3), t('blue', 4)];
     g[2] = [t('blue', 1), t('black', 1), t('orange', 1), null];
     expect(clearPlan(g, 2).points).toBe(68);
   });
