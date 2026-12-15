@@ -352,10 +352,10 @@ describe('Tretigis: boles de Nadal', () => {
   });
   it('esborra tota la fila i suma només els números, també els altres colors', () => {
     const g = grid4();
-    g[3] = [t('red', 2), bulb('red'), t('red', 5), t('blue', 6)];
+    g[3] = [t('red', 3), bulb('red'), t('blue', 3), t('blue', 6)];
     const plan = clearPlan(g, 3);
     expect(plan.lines).toEqual([{ axis: 'row', index: 3, origin: 1 }]);
-    expect(plan.points).toBe(13);
+    expect(plan.points).toBe(12);
     expect(plan.removed).toHaveLength(4);
     expect(resolveAll(g)[0]!.grid).toEqual(grid4());
   });
@@ -363,22 +363,43 @@ describe('Tretigis: boles de Nadal', () => {
     const g = grid4();
     g[1]![1] = bulb('blue');
     g[0]![1] = t('blue', 2);
-    g[2]![1] = t('blue', 4);
+    g[2]![1] = t('blue', 3);
     g[1]![0] = t('blue', 1);
-    g[1]![2] = t('blue', 5);
+    g[1]![2] = t('red', 1);
     g[1]![3] = t('red', 6);
     g[3]![1] = J();
     const plan = clearPlan(g, 1);
     expect(plan.lines.map(l => l.axis)).toEqual(['row', 'column']);
-    expect(plan.points).toBe(18);
+    expect(plan.points).toBe(13);
     expect(plan.removed).toHaveLength(7);
   });
-  it('no activa amb dos veïns del color incorrecte o en cantonada', () => {
+  it('no activa amb números no consecutius, colors incompatibles o veïns en cantonada', () => {
     const g = grid4();
-    g[3] = [t('blue', 1), bulb('red'), t('blue', 2), t('red', 3)];
+    g[3] = [t('blue', 1), bulb('red'), t('blue', 3), t('red', 4)];
     g[2]![1] = t('red', 4);
     expect(findBulbLines(g)).toEqual([]);
     expect(findMatches(g)).toEqual([]);
+  });
+  it('activa una escala descendent del mateix color a un costat de la bola', () => {
+    const g = grid4();
+    g[3] = [bulb('black'), t('red', 5), t('red', 4), null];
+    expect(findBulbLines(g)).toEqual([{ axis: 'row', index: 3, origin: 0 }]);
+  });
+  it('activa una parella vertical del mateix número i colors diferents', () => {
+    const g = grid4();
+    g[0]![0] = bulb('orange');
+    g[1]![0] = t('blue', 4);
+    g[2]![0] = t('red', 4);
+    expect(findBulbLines(g)).toEqual([{ axis: 'column', index: 0, origin: 0 }]);
+  });
+  it('no compta dues fitxes idèntiques, comodins ni altres boles com a parella', () => {
+    const g = grid4();
+    g[3] = [bulb('red'), t('red', 3), t('red', 3), null];
+    expect(findBulbLines(g)).toEqual([]);
+    g[3]![2] = J();
+    expect(findBulbLines(g)).toEqual([]);
+    g[3]![2] = bulb('blue');
+    expect(findBulbLines(g)).toEqual([]);
   });
   it('manté les combinacions normals independents i les cadenes', () => {
     const g = grid4();
