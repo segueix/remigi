@@ -440,7 +440,11 @@ export function neighbours(p: Puzzle, cell: number): number[] {
   return [cell - 1, cell + 1, cell - p.size, cell + p.size].filter((c) => adjacent(p, cell, c));
 }
 
-export interface GenerateOptions { clues: number }
+export interface GenerateOptions {
+  clues: number;
+  /** Mínim de fitxes per posar: les formes més petites es descarten (el dau del tauler a l'atzar). */
+  minTiles?: number;
+}
 
 /** Conserva les ubicacions de les pistes, però només revela el número. */
 function assignClues(p: Puzzle, rng: Rng, { clues }: GenerateOptions) {
@@ -462,6 +466,7 @@ export function generatePuzzle(level: Level, seed: number, options: GenerateOpti
   const rng = makeRng(seed);
   for (let shape = 0; shape < 16; shape++) {
     const open = makePattern(rng, level);
+    if (options.minTiles && open.filter(Boolean).length < options.minTiles) continue;
     const grid = makeGrid(open, level.size);
     for (let fill = 0; fill < 4; fill++) {
       const solution = fillSolution(rng, grid, level);
@@ -475,7 +480,7 @@ export function generatePuzzle(level: Level, seed: number, options: GenerateOpti
   // Reserva amb solució única provada als dos formats. Es manté la barreja
   // del dia també sense xarxa.
   if (seed === 0) throw new Error('No s’ha trobat cap tauler únic.');
-  const reserve = generatePuzzle(level, 0, options);
+  const reserve = generatePuzzle(level, 0, { clues: options.clues });
   assignClues(reserve, rng, options);
   return reserve;
 }

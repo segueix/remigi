@@ -5635,3 +5635,23 @@ Problemes trobats
 
 - [x] La finestra del nivell mostra el millor recompte d’estrelles desat just damunt dels punts necessaris per a cada estrella.
 - [x] Prova de navegador en mòbil i escriptori amb una, dues i tres estrelles, un nivell antic sense registre i un nivell nou.
+
+### RemiDoku · finestra de resultats comuna, bàner del dia i classificació · 15 de desembre de 2026
+
+- [x] Finestra de resultats comuna (`components/ResultWindow`) per al RemiDoku, la partida del dia, el joc lliure, el repte, la lliga, els jeroglífics de Remigi TV i el Tretigis. Té la fitxa amb la xifra, el titular, les dades, les accions i el botó de compartir, amb el color de cada secció. El RemiCrack conserva la seva.
+- [x] Interfície del RemiDoku refeta amb l’estil fosc de les altres seccions: escena de feltre amb marc daurat, faristol de fusta, panells de vidre, resum amb ratxa i rècord, i el nom «RemiDoku» amb fitxes de colors a dalt a la dreta.
+- [x] Dau lila del RemiCrack a la capçalera i a la finestra de resultats: obre un tauler a l’atzar de 6×6 amb 20 fitxes o més per col·locar. La pantalla no esmenta el nivell. La pràctica per nivells desapareix. Dins del joc, el mode diari es diu «Tauler del dia» per no confondre’l amb la partida del dia.
+- [x] Bàner «RemiDoku del dia» a l’inici, al costat de la partida del dia (a sota al mòbil), amb un tauler en miniatura on entra una fitxa, l’estat del dia, la ratxa i l’accés a la classificació. El bàner de la partida del dia porta un calendari de paper i una ratxa en franja. El bàner de Remigi TV passa a sota de les maneres de jugar.
+- [x] Pestanya «RemiDoku» a la classificació de la partida del dia, després d’Avui i Ahir, amb l’índex i els moviments. Si no ets dins dels 50 primers, es llegeix el teu document. Si no l’has publicat, s’ofereix publicar-lo.
+- [x] Document `docs/FIREBASE.md`: col·leccions, camps i límits del document del RemiDoku, fórmula de l’índex amb exemples, regles i passos a la consola.
+- [x] Mòdul lleuger `remidoku/diari.ts` perquè l’inici no carregui el generador. 11 proves unitàries noves (`diari.test.ts`).
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 846). Proves de navegador del RemiDoku, l’inici, el Tretigis i els jeroglífics en escriptori i mòbil.
+- [ ] Execució completa de les 364 proves de navegador en curs (escriptori sense errors).
+- [x] Captures abans i després de l’inici, el RemiDoku, la finestra de resultats, la partida del dia i el Tretigis, a 1280 × 800, 768 × 1024 i 390 × 844. A la tauleta, el tauler en miniatura del bàner s’encongeix perquè el text no quedi estret.
+- [ ] Les regles de Firestore no canvien, però si la subcol·lecció `remidoku/{dia}/indexos` encara no està publicada, cal seguir els passos de `docs/FIREBASE.md` a la consola.
+
+Problemes trobats
+
+- Firebase respon 403 a l’entorn de proves. La pestanya del RemiDoku no s’ha pogut veure amb dades reals. La combinació de files i el càlcul del mínim tenen proves unitàries.
+- L’historial plegat del resum conté les etiquetes dels dies anteriors («Mitjà», «Difícil»). La prova que el tauler a l’atzar no mostra el nivell es limita ara a la línia del mode.
+- El selector dels botons principals de la finestra comuna pintava l’enllaç «Classificació» com un botó ple. Ara queda exclòs i es mostra com una píndola.

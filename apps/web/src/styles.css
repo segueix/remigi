@@ -2412,28 +2412,6 @@ button.link.danger {
   display: block;
 }
 
-/* ---------- Animacions ---------- */
-
-.final-cap {
-  text-align: center;
-  margin-bottom: 0.75rem;
-}
-
-.final-cap h2 {
-  margin: 0.4rem 0 0.2rem;
-}
-
-.final-cap .muted {
-  margin: 0;
-}
-
-.final-emoji {
-  display: inline-block;
-  font-size: 3.2rem;
-  line-height: 1;
-  filter: drop-shadow(0 5px 12px rgb(0 0 0 / 0.25));
-}
-
 .final-avatar {
   width: 3.4rem;
   height: 3.4rem;
@@ -2479,18 +2457,6 @@ button.link.danger {
 .punts.points-negative {
   color: var(--mal);
   background: color-mix(in srgb, var(--mal) 12%, var(--superficie));
-}
-
-/* La victòria es veu daurada des de lluny. */
-.game-over.won {
-  animation: victoria 0.5s ease-out;
-  border-color: color-mix(in srgb, var(--or) 55%, var(--vora));
-  background:
-    radial-gradient(
-      120% 55% at 50% 0%,
-      color-mix(in srgb, var(--or) 16%, var(--superficie)),
-      var(--superficie) 60%
-    );
 }
 
 /* ---------- El repàs (quiz de les oportunitats perdudes) ---------- */
@@ -2566,11 +2532,6 @@ button.link.danger {
     transform: scale(0.5) translateY(-0.6rem);
     opacity: 0;
   }
-}
-
-.quiz-final .quiz-resultat {
-  margin: 0.3rem 0;
-  font-size: 1.15rem;
 }
 
 @keyframes victoria {
@@ -5817,20 +5778,6 @@ button.secondary.reset-nivell {
   text-align: center;
 }
 
-.dia-resultat {
-  margin: 0.4rem 0;
-  font-size: 1.35rem;
-  font-weight: 700;
-}
-
-.dia-resultat.guanyada {
-  color: var(--identitat);
-}
-
-.dia-compartir {
-  margin-top: 0.4rem;
-}
-
 @media (max-width: 560px) {
   .dia-boto {
     gap: 0.5rem;
@@ -6263,13 +6210,6 @@ button.enllac {
   font-size: 0.9rem;
 }
 
-.dia-compartir-boto {
-  width: 100%;
-  max-width: 22rem;
-  padding: 0.75rem 1rem;
-  font-size: 1.05rem;
-}
-
 /* Amb sessió: la «G» amb un ✓, discreta. */
 .inici-google.connectat {
   padding: 0.45rem 0.7rem;
@@ -6288,202 +6228,17 @@ button.enllac {
   }
 }
 
-/* ---------- La targeta del resultat de la partida del dia ---------- */
+/* ---------- El resultat de la partida del dia ---------- */
 
-/* Al final de partida, la targeta ocupa el lloc del requadre genèric del mode. */
+/* Al final de partida, la posició al rànquing va sola, sense el requadre del mode. */
 .final-mode:has(.final-dia) {
   padding: 0;
   border: 0;
   background: none;
 }
 
-/*
- * Negra com el bàner de l'inici, amb la franja dels quatre colors de les
- * fitxes a dalt i una llum suau de color al fons: groga si has guanyat,
- * vermella si no. Tot el text, blanc.
- */
-.dia-targeta {
-  --llum: rgb(245 197 24 / 0.22);
-  position: relative;
-  overflow: hidden;
-  margin: 0.4rem 0 0.8rem;
-  padding: 1.35rem 1.1rem 1.1rem;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 1rem;
-  background:
-    radial-gradient(120% 80% at 100% 0%, var(--llum), transparent 60%),
-    linear-gradient(165deg, #292524, #1c1917 45%, #0c0a09);
-  color: #ffffff;
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.38);
-  text-align: left;
-}
-
-.dia-targeta:not(.guanyada) {
-  --llum: rgb(204 0 0 / 0.22);
-}
-
-.dia-targeta::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 0.35rem;
-  background: linear-gradient(90deg, #cc0000 0 25%, #1d4ed8 25% 50%, #f5c518 50% 75%, #f5f5f4 75% 100%);
-}
-
-.dia-targeta p {
-  margin: 0;
-}
-
-.dia-targeta-cap {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 1rem;
-}
-
-.dia-targeta-cap > span:last-child {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-
-.dia-targeta-data {
-  color: rgb(255 255 255 / 0.65);
-  font-size: 0.8rem;
-}
-
-.dia-targeta-icona {
-  display: grid;
-  place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 50%;
-  background: #ffffff;
-  color: #1c1917;
-}
-
-.dia-targeta-icona .icona {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-
-.dia-targeta-resultat {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-/* La xifra que compta, dins d'una fitxa del Remigi (com les de la partida). */
-.dia-fitxa {
-  display: grid;
-  place-items: center;
-  flex: none;
-  min-width: 4.2rem;
-  height: 5.2rem;
-  padding: 0 0.6rem;
-  border: 1px solid #e7e5e4;
-  border-radius: 0.55rem;
-  background: linear-gradient(180deg, #fffdf6, #fffbeb 45%, #f2e8cf);
-  box-shadow:
-    0 4px 10px rgb(0 0 0 / 0.45),
-    inset 0 1px 0 rgb(255 255 255 / 0.8),
-    inset 0 -3px 4px rgb(0 0 0 / 0.08);
-  font-size: 2.3rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.55);
-  transform: rotate(-4deg);
-}
-
-.dia-fitxa.blava {
-  color: #1d4ed8;
-}
-
-.dia-fitxa.vermella {
-  color: #cc0000;
-}
-
-.dia-targeta-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-  font-size: 1rem;
-}
-
-.dia-targeta .dia-resultat {
-  margin: 0;
-  color: #ffffff;
-  font-size: 1.4rem;
-  line-height: 1.15;
-}
-
-.dia-targeta .dia-targeta-text > span {
-  color: rgb(255 255 255 / 0.78);
-}
-
-/* La posició al rànquing: una píndola daurada. */
-.dia-targeta .dia-posicio {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 1rem 0 0;
-  padding: 0.35rem 0.8rem;
-  border: 1px solid rgb(245 197 24 / 0.5);
-  border-radius: 999px;
-  background: rgb(245 197 24 / 0.14);
-  color: #ffffff;
-  font-size: 0.95rem;
-}
-
-.dia-targeta .dia-posicio.muted {
-  border-color: rgb(255 255 255 / 0.18);
-  background: rgb(255 255 255 / 0.06);
-  color: rgb(255 255 255 / 0.75);
-  font-size: 0.82rem;
-}
-
-/* Compartir: un botó blanc i gran, amb la icona de compartir. */
-.dia-targeta .dia-compartir {
-  margin-top: 1rem;
-}
-
-.dia-targeta .dia-compartir-boto {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  width: 100%;
-  max-width: none;
-  padding: 0.8rem 1rem;
-  border: 0;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #1c1917;
-  font-size: 1.05rem;
-  font-weight: 800;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-
-.dia-targeta .dia-compartir-boto:hover {
-  filter: none;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.42);
-}
-
-.dia-targeta .dia-compartir-boto .icona {
-  width: 1.3rem;
-  height: 1.3rem;
-}
-
 .dia-compartir-repte {
   color: #cc0000;
-}
-
-.dia-targeta .dia-compartir p {
-  margin-top: 0.4rem;
-  color: rgb(255 255 255 / 0.75);
 }
 
 /* Les pestanyes del rànquing, en blanc i negre com la targeta. */
@@ -6600,9 +6355,9 @@ button.enllac {
   color: var(--text-suau);
 }
 
-/* A la targeta del resultat: «+245 punts dels rivals», en verd. */
+/* A la finestra del resultat: «+245 punts dels rivals», en verd. */
 .dia-targeta-rivals {
-  color: #4ade80 !important;
+  color: #4ade80;
   font-size: 0.9rem;
 }
 
@@ -7759,14 +7514,10 @@ button.amb-icona {
   margin-left: 0;
 }
 
-/* Partida del dia i Remigi TV: a l'ordinador, de costat (la del dia, més gran). */
+/* Partida del dia i RemiDoku del dia: a l'ordinador, de costat (al mòbil, un sota l'altre). */
 .inici-destacats {
   display: grid;
   gap: 0.9rem;
-}
-
-.inici-destacats .tv-banner {
-  margin: 0;
 }
 
 .tv-banner-icona .icona {
@@ -7780,63 +7531,7 @@ button.amb-icona {
 
 @media (min-width: 760px) {
   .inici-destacats {
-    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
     align-items: stretch;
-  }
-
-  /* La TV, en columna al costat de la partida del dia. */
-  .inici-destacats .tv-banner {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: space-between;
-    flex-wrap: nowrap;
-    gap: 0.6rem;
-  }
-
-  .inici-destacats .tv-banner-text {
-    flex: 1;
-  }
-
-  .inici-destacats .tv-banner-estrelles {
-    margin-left: 0;
-  }
-
-  .inici-destacats .tv-banner-cta {
-    align-self: stretch;
-    text-align: center;
-  }
-}
-
-/*
- * Al mòbil, un sota l'altre i la TV en una sola franja prima: així, sota la
- * partida del dia, de seguida es veuen les tres maneres de jugar.
- */
-@media (max-width: 759px) {
-  .inici-destacats .tv-banner {
-    flex-wrap: nowrap;
-    gap: 0.6rem;
-    padding: 0.55rem 0.75rem;
-  }
-
-  .inici-destacats .tv-banner-icona .icona {
-    width: 1.7rem;
-    height: 1.7rem;
-  }
-
-  .inici-destacats .tv-banner-text {
-    flex-basis: auto;
-  }
-
-  .inici-destacats .tv-banner-llarg {
-    display: none;
-  }
-
-  .inici-destacats .tv-banner-curt {
-    display: block;
-  }
-
-  .inici-destacats .tv-banner-estrelles {
-    margin-left: 0;
   }
 }
 
@@ -8123,20 +7818,32 @@ button.amb-icona {
 
 /* ----- Partida del dia ----- */
 
+/*
+ * Verd fosc amb la llum daurada a la cantonada i, a l'esquerra, un full de
+ * calendari de taula (el mes, el dia i el dia de la setmana). Comparteix fila
+ * amb el RemiDoku del dia: el text va a la dreta del full, la ratxa en una
+ * franja a sota i, sota una línia, «Com funciona», la classificació i el botó.
+ */
 .inici .inici-taula .dia-boto {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'cap cap'
-    'text ratxa'
-    'accions cta'
-    'info info';
+    'cap cap cap'
+    'cal text text'
+    'ratxa ratxa ratxa'
+    'accions accions cta'
+    'info info info';
   align-items: center;
-  gap: 1rem;
+  gap: 0.85rem 1.1rem;
+  min-width: 0;
   padding: 1.4rem 1.5rem 1.5rem;
   border: 1px solid #7b8767;
   border-radius: 1.6rem;
-  background: #182e28;
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgb(245 212 144 / 0.2), transparent 62%),
+    radial-gradient(60% 60% at 0% 100%, rgb(39 132 103 / 0.35), transparent 70%),
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 7px),
+    linear-gradient(160deg, #234a3f, #182e28 55%, #0f211c);
   color: var(--bn-ivori);
   text-shadow: none;
   box-shadow: 0 5px 0 var(--bn-ombra), 0 10px 24px rgb(0 0 0 / 0.3);
@@ -8147,22 +7854,66 @@ button.amb-icona {
 }
 
 .inici .inici-taula .dia-boto .bn-cap-icona {
-  background: #364b3c;
-  color: #ffdda0;
+  background: #f5d490;
+  color: #292617;
 }
 
 .inici .inici-taula .dia-boto .bn-kicker {
   color: #f3d9a1;
 }
 
+/* El full de calendari: la franja vermella amb el mes i el dia ben gran. */
+.dia-boto-calendari {
+  grid-area: cal;
+  position: relative;
+  align-self: start;
+  display: grid;
+  justify-items: center;
+  width: 4.7rem;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  background: linear-gradient(180deg, #fffdf6, #f2e8cf);
+  color: #1c1917;
+  box-shadow: 0 4px 0 #c8b48a, 0 10px 18px rgb(0 0 0 / 0.38);
+  line-height: 1;
+  transform: rotate(-3deg);
+}
+
+.dia-boto-calendari-mes {
+  justify-self: stretch;
+  padding: 0.3rem 0 0.25rem;
+  background: linear-gradient(180deg, #e11d1d, #b90000);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.dia-boto-calendari-dia {
+  padding-top: 0.3rem;
+  font-size: 2.35rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.dia-boto-calendari-setmana {
+  padding: 0.15rem 0.2rem 0.45rem;
+  color: #57534e;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
 .inici .inici-taula .dia-boto .dia-boto-text {
   grid-area: text;
-  gap: 0.35rem;
+  gap: 0.3rem;
   align-self: start;
 }
 
 .inici .inici-taula .dia-boto .dia-boto-titol {
-  font-size: 2.15rem;
+  font-size: 1.85rem;
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
@@ -8171,24 +7922,25 @@ button.amb-icona {
 /* El número del dia, a la cantonada de dalt a la dreta, en una etiqueta. */
 .inici .inici-taula .dia-boto .dia-boto-num {
   position: absolute;
-  top: 1.3rem;
+  top: 1.35rem;
   right: 1.5rem;
   padding: 0.35rem 0.6rem;
   border-radius: 0.55rem;
-  background: #405345;
+  background: rgb(245 212 144 / 0.16);
   color: #fff0ca;
-  font-size: 1.05rem;
+  font-size: 1rem;
   letter-spacing: 0;
+  box-shadow: inset 0 0 0 1px rgb(245 212 144 / 0.35);
 }
 
 .inici .inici-taula .dia-boto .dia-boto-nivell {
   color: var(--bn-menta);
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 400;
 }
 
 .inici .inici-taula .dia-boto .dia-boto-punts {
-  margin-left: 0.6rem;
+  margin-left: 0.4rem;
   color: #eec67c;
   font-size: 0.75rem;
 }
@@ -8196,39 +7948,43 @@ button.amb-icona {
 .inici .inici-taula .dia-boto .dia-boto-estat {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.4rem;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
   color: var(--bn-ivori);
-  font-size: 1.3rem;
+  font-size: 1.15rem;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .inici .inici-taula .dia-boto .dia-boto-check .icona {
   display: block;
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.15rem;
+  height: 1.15rem;
   color: #eec67c;
   stroke-width: 2.4;
 }
 
 .inici .inici-taula .dia-boto .dia-boto-rellotge {
   color: var(--bn-menta);
-  font-size: 0.88rem;
+  font-size: 0.82rem;
 }
 
-/* La ratxa: una capsa a la dreta. */
+/* La ratxa: una franja amb la flama, el número i el rècord. */
 .inici .inici-taula .dia-boto .dia-boto-ratxa,
 .inici .inici-taula .dia-boto .dia-boto-ratxa.encesa {
   grid-area: ratxa;
-  align-self: center;
-  align-items: flex-start;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
   min-width: 0;
-  padding: 0.9rem 1.1rem;
+  padding: 0.55rem 0.9rem;
   border: 1px solid #546455;
   border-radius: 0.9rem;
-  background: #293d32;
+  background: rgb(41 61 50 / 0.85);
   color: var(--bn-ivori);
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .inici .inici-taula .dia-boto .dia-boto-ratxa-num {
@@ -8236,14 +7992,14 @@ button.amb-icona {
   align-items: center;
   gap: 0.25rem;
   color: #ffe1a3;
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: 1.45rem;
+  font-weight: 800;
 }
 
 .inici .inici-taula .dia-boto .dia-boto-flama .icona {
   display: block;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
   color: #f0c276;
   fill: #f0c276;
   stroke-width: 1.4;
@@ -8255,13 +8011,14 @@ button.amb-icona {
 }
 
 .inici .inici-taula .dia-boto .dia-boto-ratxa-etiqueta {
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
 .inici .inici-taula .dia-boto .dia-boto-ratxa-millor {
+  margin-left: auto;
   color: var(--bn-menta);
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   opacity: 1;
 }
 
@@ -8278,15 +8035,15 @@ button.amb-icona {
 .inici .inici-taula .dia-boto::before {
   content: '';
   grid-column: 1 / -1;
-  grid-row: 3;
+  grid-row: 4;
   align-self: start;
-  margin-top: -0.6rem;
+  margin-top: -0.45rem;
   border-top: 1px solid #506156;
 }
 
 .inici .inici-taula .dia-boto .dia-boto-accions,
 .inici .inici-taula .dia-boto .dia-boto-cta {
-  margin-top: 1.2rem;
+  margin-top: 0.4rem;
 }
 
 .inici .inici-taula .dia-boto .dia-boto-enllac {
@@ -8323,6 +8080,7 @@ button.amb-icona {
   background: #f5d490;
   color: #292617;
   font-size: 1.05rem;
+  box-shadow: 0 3px 0 #b08a3e;
 }
 
 .inici .inici-taula .dia-boto .dia-boto-cta:hover {
@@ -8335,10 +8093,16 @@ button.amb-icona {
   color: var(--bn-ivori);
 }
 
+/* Partida del dia i RemiDoku del dia: a l'ordinador, l'un al costat de l'altre. */
+@media (min-width: 760px) {
+  .inici .inici-destacats {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
 /* ----- Remigi TV ----- */
 
-.inici .inici-taula .tv-banner,
-.inici .inici-destacats .tv-banner {
+.inici .inici-taula .tv-banner {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -8453,6 +8217,53 @@ button.amb-icona {
   margin-top: auto;
   padding-bottom: 1.1rem;
   border-bottom: 1px solid #766781;
+}
+
+/* A l'ordinador, la TV és una franja a tota l'amplada, sota les maneres de jugar. */
+@media (min-width: 760px) {
+  .inici .inici-taula .tv-banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'cap text meta cta'
+      'titol text meta cta';
+    align-items: center;
+    gap: 0.35rem 1.6rem;
+    padding: 1.1rem 1.4rem;
+  }
+
+  .inici .inici-taula .tv-banner .bn-cap {
+    grid-area: cap;
+  }
+
+  .inici .inici-taula .tv-banner-titol {
+    grid-area: titol;
+    margin-top: 0;
+    font-size: 1.7rem;
+  }
+
+  .inici .inici-taula .tv-banner .tv-banner-text {
+    grid-area: text;
+    font-size: 0.95rem;
+  }
+
+  .inici .inici-taula .tv-banner-meta {
+    grid-area: meta;
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .inici .inici-taula .tv-banner-revisions::before {
+    display: none;
+  }
+
+  .inici .inici-taula .tv-banner .tv-banner-cta {
+    grid-area: cta;
+    min-width: 8.5rem;
+  }
 }
 
 /* ----- Les tres maneres de jugar ----- */
@@ -8575,20 +8386,32 @@ button.amb-icona {
 
 @media (max-width: 759px) {
   .inici .inici-taula .dia-boto {
-    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'cap cap'
-      'text ratxa'
-      'cta cta'
-      'accions accions'
-      'info info';
-    gap: 0.75rem 0.8rem;
+      'cap cap cap'
+      'cal text text'
+      'ratxa ratxa ratxa'
+      'cta cta cta'
+      'accions accions accions'
+      'info info info';
+    gap: 0.6rem 0.85rem;
     padding: 1rem 1rem 1.1rem;
     border-radius: 1.2rem;
   }
 
   .inici .inici-taula .dia-boto::before {
     display: none;
+  }
+
+  .dia-boto-calendari {
+    width: 3.9rem;
+  }
+
+  .dia-boto-calendari-mes {
+    font-size: 0.68rem;
+  }
+
+  .dia-boto-calendari-dia {
+    font-size: 1.85rem;
   }
 
   .inici .inici-taula .dia-boto .dia-boto-num {
@@ -8598,23 +8421,21 @@ button.amb-icona {
   }
 
   .inici .inici-taula .dia-boto .dia-boto-titol {
-    font-size: 1.6rem;
+    font-size: 1.5rem;
   }
 
   .inici .inici-taula .dia-boto .dia-boto-estat {
-    margin-top: 0.15rem;
-    font-size: 1.02rem;
+    margin-top: 0.1rem;
+    font-size: 1rem;
   }
 
   .inici .inici-taula .dia-boto .dia-boto-ratxa,
   .inici .inici-taula .dia-boto .dia-boto-ratxa.encesa {
-    align-self: end;
-    min-width: 0;
-    padding: 0.6rem 0.75rem;
+    padding: 0.45rem 0.75rem;
   }
 
   .inici .inici-taula .dia-boto .dia-boto-ratxa-num {
-    font-size: 1.5rem;
+    font-size: 1.2rem;
   }
 
   .inici .inici-taula .dia-boto .dia-boto-ratxa-etiqueta {
@@ -8622,7 +8443,7 @@ button.amb-icona {
   }
 
   .inici .inici-taula .dia-boto .dia-boto-ratxa-millor {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .inici .inici-taula .dia-boto .dia-boto-accions,
@@ -8631,7 +8452,7 @@ button.amb-icona {
   }
 
   .inici .inici-taula .dia-boto .dia-boto-accions {
-    padding-top: 0.7rem;
+    padding-top: 0.6rem;
     border-top: 1px solid #506156;
   }
 
@@ -8640,8 +8461,7 @@ button.amb-icona {
     padding: 0.7rem 1rem;
   }
 
-  .inici .inici-taula .tv-banner,
-  .inici .inici-destacats .tv-banner {
+  .inici .inici-taula .tv-banner {
     gap: 0.55rem;
     padding: 1rem 1rem 1.1rem;
     border-radius: 1.2rem;
@@ -8656,8 +8476,7 @@ button.amb-icona {
    * Al mòbil, la TV més baixa perquè les tres maneres de jugar surtin aviat:
    * sense el text llarg, i les estrelles i el botó en una sola fila.
    */
-  .inici .inici-taula .tv-banner,
-  .inici .inici-destacats .tv-banner {
+  .inici .inici-taula .tv-banner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -9007,36 +8826,15 @@ button.amb-icona {
   backdrop-filter: blur(4px);
 }
 
-.tretigis-resultat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1;
+/* A dins, la finestra de resultats comuna. */
+.tretigis-final .fr {
+  max-width: 26rem;
 }
 
-.tretigis-capa .tretigis-resultat strong {
-  font-size: clamp(3.5rem, 16vw, 6.5rem);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  color: #fde047;
-  text-shadow: 0 4px 18px rgb(0 0 0 / 0.5);
-}
-
-.tretigis-capa .tretigis-resultat span {
-  margin-top: 0.3rem;
-  font-size: 1.1rem;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  opacity: 0.85;
-}
-
-.tretigis-final-botons button {
-  min-width: 9rem;
-  font-size: 1.1rem;
-}
-
-.tretigis-final-classificacio {
-  color: #fff;
+.tretigis-final .tretigis-sync {
+  max-width: none;
+  color: var(--text-suau);
+  font-size: 0.85rem;
 }
 
 .tretigis-capa > * {
@@ -10321,10 +10119,6 @@ button.amb-icona {
   height: 1.05rem;
 }
 
-.tretigis-capa .tretigis-comparteix {
-  margin-top: 0.6rem;
-}
-
 @media (max-width: 30rem) {
   .tretigis-cap-botons .tretigis-comparteix span {
     display: none;
@@ -10657,31 +10451,6 @@ button.amb-icona {
  */
 .rc-carrega {
   min-height: 100dvh;
-}
-
-/*
- * El Remidoku, en proves: només el nom, petit i apagat, a baix de tot de
- * l'inici. Es podrà anar millorant fins que tingui el bàner definitiu.
- */
-.remidoku-enllac {
-  display: block;
-  margin: 1.5rem auto 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.4rem 1rem;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  color: var(--text-suau);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  opacity: 0.75;
-}
-
-.remidoku-enllac:hover:not(:disabled) {
-  filter: none;
-  opacity: 1;
-  text-decoration: underline;
 }
 
 /* Tretigis: reutilitza el dibuix, els raigs i la desintegració de RemiCrack. */

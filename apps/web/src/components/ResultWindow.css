@@ -1,0 +1,536 @@
+/*
+ * La finestra de resultats comuna (`ResultWindow`): negra com els bàners de
+ * l'inici, amb la franja dels quatre colors de les fitxes a dalt i la llum
+ * del color de la secció a la cantonada. A dins, les variables del tema fosc,
+ * perquè els components de cada secció (la taula de punts, el carrusel…) s'hi
+ * vegin bé també amb el tema clar.
+ */
+.fr {
+  --fr-accent: #f5d490;
+  --fr-accent-text: #292617;
+  --fr-llum: rgb(245 212 144 / 0.24);
+  --superficie: rgb(255 255 255 / 0.06);
+  --taula-jugada: rgb(255 255 255 / 0.05);
+  --vora: rgb(255 255 255 / 0.16);
+  --text: #fffaf0;
+  --text-suau: rgb(255 250 240 / 0.7);
+  --accent: var(--fr-accent);
+  --accent-text: var(--fr-accent-text);
+  --be: #4ade80;
+  --mal: #f87171;
+  --or: #f5d490;
+  --avis: rgb(245 212 144 / 0.14);
+  --avis-vora: rgb(245 212 144 / 0.5);
+  --avis-text: #fde68a;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
+  padding: 1.5rem 1.25rem 1.2rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 1.4rem;
+  background:
+    radial-gradient(110% 70% at 100% 0%, var(--fr-llum), transparent 62%),
+    radial-gradient(70% 50% at 0% 100%, rgb(255 255 255 / 0.04), transparent 70%),
+    linear-gradient(165deg, #2a2624, #1c1917 45%, #0e0c0b);
+  color: var(--text);
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.42);
+  text-align: left;
+  animation: fr-entra 0.38s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.fr::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.35rem;
+  background: linear-gradient(90deg, #cc0000 0 25%, #1d4ed8 25% 50%, #f5c518 50% 75%, #f5f5f4 75% 100%);
+}
+
+/* El color de cada secció: el mateix dels seus bàners de l'inici. */
+.fr-dia { --fr-accent: #f5d490; --fr-accent-text: #292617; --fr-llum: rgb(245 212 144 / 0.24); }
+.fr-remidoku { --fr-accent: #c4b5fd; --fr-accent-text: #2e1065; --fr-llum: rgb(167 139 250 / 0.3); }
+.fr-tretigis { --fr-accent: #fde047; --fr-accent-text: #1e1b4b; --fr-llum: rgb(129 140 248 / 0.32); }
+.fr-lliure { --fr-accent: #fca5a5; --fr-accent-text: #450a0a; --fr-llum: rgb(239 68 68 / 0.28); }
+.fr-repte { --fr-accent: #93c5fd; --fr-accent-text: #172554; --fr-llum: rgb(59 130 246 / 0.3); }
+.fr-lliga { --fr-accent: #fcd34d; --fr-accent-text: #422006; --fr-llum: rgb(234 179 8 / 0.28); }
+.fr-tv { --fr-accent: #e9d5ff; --fr-accent-text: #3b0764; --fr-llum: rgb(192 132 252 / 0.28); }
+.fr.fr-perd { --fr-llum: rgb(204 0 0 / 0.24); }
+.fr.fr-neutre { --fr-llum: rgb(255 255 255 / 0.08); }
+
+.fr p {
+  margin: 0;
+}
+
+/* ----- El capçal ----- */
+
+.fr-cap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.fr-icona {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 0.75rem;
+  background: var(--fr-accent);
+  color: var(--fr-accent-text);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+}
+
+.fr-icona .icona {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.fr-cap-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.fr-kicker {
+  color: var(--fr-accent);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.fr-titol {
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.fr-data {
+  color: var(--text-suau);
+  font-size: 0.82rem;
+}
+
+/* ----- La xifra i el titular ----- */
+
+.fr-heroi {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin-top: 1.2rem;
+}
+
+/* La xifra que compta, dins d'una fitxa del Remigi (com les de la partida). */
+.fr-fitxa {
+  display: grid;
+  flex: none;
+  place-content: center;
+  justify-items: center;
+  min-width: 4.6rem;
+  min-height: 5.4rem;
+  padding: 0.35rem 0.7rem;
+  box-sizing: border-box;
+  border: 1px solid #e7e5e4;
+  border-radius: 0.7rem;
+  background: linear-gradient(180deg, #fffdf6, #fffbeb 45%, #f2e8cf);
+  box-shadow:
+    0 5px 0 #c8b48a,
+    0 10px 18px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    inset 0 -3px 4px rgb(0 0 0 / 0.08);
+  line-height: 1;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.55);
+  transform: rotate(-4deg);
+  animation: fr-fitxa 0.6s 0.12s cubic-bezier(0.2, 1.8, 0.4, 1) backwards;
+}
+
+.fr-fitxa strong {
+  font-size: clamp(1.7rem, 7vw, 2.5rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.fr-fitxa small {
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+
+.fr-fitxa.blava { color: #1d4ed8; }
+.fr-fitxa.vermella { color: #cc0000; }
+.fr-fitxa.negra { color: #1c1917; }
+.fr-fitxa.taronja { color: #c2410c; }
+
+.fr-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.fr-titular {
+  color: #fff;
+  font-size: clamp(1.3rem, 5vw, 1.65rem);
+  line-height: 1.15;
+}
+
+.fr-detall {
+  color: rgb(255 250 240 / 0.8);
+  font-size: 1rem;
+}
+
+/* ----- Les dades, en rajoles ----- */
+
+.fr-dades {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.2rem, 1fr));
+  gap: 0.45rem;
+  margin: 1.2rem 0 0;
+}
+
+.fr-dades > div {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.55rem 0.5rem 0.6rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 0.8rem;
+  background: rgb(255 255 255 / 0.06);
+  text-align: center;
+}
+
+.fr-dades dt {
+  color: var(--text-suau);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fr-dades dd {
+  margin: 0;
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----- El que és propi de cada secció ----- */
+
+.fr-cos {
+  margin-top: 1.1rem;
+}
+
+.fr-cos > :first-child {
+  margin-top: 0;
+}
+
+/* La posició al rànquing: una píndola del color de la secció. */
+.fr .dia-posicio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--fr-accent) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fr-accent) 14%, transparent);
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+.fr .dia-posicio.muted {
+  border-color: rgb(255 255 255 / 0.18);
+  background: rgb(255 255 255 / 0.06);
+  color: rgb(255 255 255 / 0.75);
+  font-size: 0.82rem;
+}
+
+/* ----- Els botons ----- */
+
+.fr-accions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-top: 1.2rem;
+}
+
+.fr-accions > button,
+.fr-accions > a,
+.fr .fr-boto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.9rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: 0.8rem;
+  font-weight: 800;
+}
+
+.fr-accions > button:not(.secondary, .link, .fr-daus, .fr-enllac) {
+  background: var(--fr-accent);
+  color: var(--fr-accent-text);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+}
+
+.fr-accions > button.secondary {
+  border-color: rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+}
+
+.fr-accions .icona {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* Un enllaç discret (Classificació): una píndola transparent amb la icona. */
+.fr .fr-enllac {
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06);
+  color: #fff;
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.fr .fr-enllac .icona {
+  color: var(--fr-accent);
+}
+
+.fr .fr-enllac:hover:not(:disabled) {
+  filter: none;
+  background: rgb(255 255 255 / 0.12);
+}
+
+/*
+ * El dau del tauler a l'atzar: el mateix botó rodó i lila del camí del
+ * RemiCrack (`rc-mapa-daus`), que batega per dir que s'hi pot tocar.
+ */
+.fr .fr-daus {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.9rem 0 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  box-shadow: none;
+  font-weight: 800;
+}
+
+.fr-daus-rodo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #ede9fe, #a78bfa 75%);
+  color: #4c1d95;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+  animation: fr-daus-batec 1.8s ease-in-out infinite;
+}
+
+.fr-daus-rodo .rc-daus-icona {
+  width: 2rem;
+  height: 2rem;
+}
+
+.fr .fr-daus:hover:not(:disabled) .fr-daus-rodo {
+  transform: rotate(-12deg) scale(1.06);
+}
+
+/* ----- Compartir: un botó blanc i gran ----- */
+
+.fr-compartir {
+  margin-top: 1.1rem;
+  text-align: center;
+}
+
+.fr .fr-compartir-boto,
+.fr .dia-compartir-boto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #1c1917;
+  font-size: 1.05rem;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.fr .fr-compartir-boto:hover,
+.fr .dia-compartir-boto:hover {
+  filter: none;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.42);
+}
+
+.fr .fr-compartir-boto .icona,
+.fr .dia-compartir-boto .icona {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.fr-compartir p,
+.fr .dia-compartir p {
+  margin-top: 0.4rem;
+  color: var(--text-suau);
+  font-size: 0.85rem;
+}
+
+.fr .dia-compartir {
+  margin-top: 1rem;
+}
+
+/* ----- La xifra al mig (el Tretigis) ----- */
+
+.fr-centre .fr-heroi {
+  flex-direction: column;
+  gap: 0.9rem;
+  text-align: center;
+}
+
+.fr-centre .fr-text {
+  align-items: center;
+}
+
+.fr-centre .fr-fitxa {
+  min-width: 8rem;
+  padding-inline: 1.1rem;
+  transform: rotate(-2deg);
+}
+
+.fr-centre .fr-fitxa strong {
+  font-size: clamp(2.3rem, 11vw, 3.4rem);
+}
+
+.fr-centre .fr-cos {
+  text-align: center;
+}
+
+/* ----- El final de partida del joc (lliure, repte, lliga i partida del dia) ----- */
+
+.fr .scores {
+  margin: 0;
+}
+
+.fr .scores li {
+  align-items: center;
+  border-color: rgb(255 255 255 / 0.1);
+  border-radius: 0.8rem;
+  background: rgb(255 255 255 / 0.05);
+}
+
+.fr .scores li.winner {
+  border-color: color-mix(in srgb, var(--fr-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--fr-accent) 12%, transparent);
+}
+
+.fr .rating-change,
+.fr .quiz-crida,
+.fr .quiz-crida-neta,
+.fr .final-mode,
+.fr .precisio {
+  border-radius: 0.9rem;
+}
+
+.fr .final-mode {
+  border-color: rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.05);
+}
+
+.fr .seguents-rivals {
+  margin: 1rem 0 0;
+  color: var(--text-suau);
+  font-size: 0.9rem;
+}
+
+/* Qui ha guanyat, amb el seu avatar al costat del nom. */
+.final-guanyador {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.fr .final-guanyador .final-avatar {
+  flex: none;
+  width: 2.3rem;
+  height: 2.3rem;
+  font-size: 1.25rem;
+}
+
+.fr .final-guanyador .final-avatar.inicials {
+  font-size: 0.85rem;
+}
+
+/* Els botons de la partida: el principal a tot l'ample, els altres a sota. */
+.game-over .fr-accions > button:first-child:not(.secondary) {
+  flex: 1 0 100%;
+}
+
+@keyframes fr-entra {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem) scale(0.97);
+  }
+}
+
+@keyframes fr-fitxa {
+  from {
+    opacity: 0;
+    transform: rotate(-24deg) scale(0.4);
+  }
+}
+
+@keyframes fr-daus-batec {
+  0%, 100% { box-shadow: 0 2px 6px rgb(0 0 0 / 0.25), 0 0 0 0 rgb(196 181 253 / 0.7); }
+  50% { box-shadow: 0 2px 6px rgb(0 0 0 / 0.25), 0 0 0 0.45rem rgb(196 181 253 / 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fr,
+  .fr-fitxa,
+  .fr-daus-rodo {
+    animation: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .fr {
+    padding: 1.3rem 0.9rem 1rem;
+    border-radius: 1.15rem;
+  }
+
+  .fr-heroi {
+    gap: 0.85rem;
+  }
+
+  .fr-fitxa {
+    min-width: 4rem;
+    min-height: 4.8rem;
+  }
+
+  .fr-dades {
+    grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr));
+    gap: 0.35rem;
+  }
+
+  .fr-dades dd {
+    font-size: 1.1rem;
+  }
+}

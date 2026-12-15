@@ -1,4 +1,4 @@
-# Remidoku · Partida del dia
+# RemiDoku del dia
 
 [Obre el joc](https://eltauler.cat/remigi/remidoku/). Tothom rep el mateix tauler i el mateix faristol. A mitjanit de Barcelona canvia la partida, també si l’aplicació estava oberta. El joc genera el tauler localment a partir de la data. No cal preparar partides al servidor.
 
@@ -21,9 +21,17 @@ Les notes són gratuïtes. Obrir una pista suma una ajuda. Mostrar-ne el detall 
 
 El generador comprova que hi hagi una única solució per valor i color. Mostra com a màxim un número per fila. El mínim de moviments és el nombre de fitxes del faristol inicial.
 
-## Pràctica
+## On és
 
-Cada toc a «Mitjà» o «Difícil» genera una partida nova amb una llavor aleatòria. La pràctica fa servir quatre o tres pistes inicials, respectivament. Canviar de pràctica tanca l’anterior. La partida del dia es reprèn amb el temps i els moviments desats.
+A l’inici, el bàner «RemiDoku del dia» comparteix fila amb el de la partida del dia (al mòbil, va a sota). Diu el dia i el nivell, com el portes (per jugar, a mitges o resolt amb els punts), la ratxa i el rècord, i té l’enllaç a la classificació. Dins del joc, el nom RemiDoku és a dalt a la dreta, amb les lletres en fitxes de colors.
+
+## Tauler a l’atzar
+
+El dau lila (el mateix botó rodó del camí del RemiCrack) és a la capçalera del joc i a la finestra del resultat. Cada tirada genera un tauler nou amb una llavor aleatòria, sense classificació. Sempre és de 6 × 6, amb tres números fixos com a màxim i com a mínim 20 fitxes al faristol, perquè costi. La interfície no en diu el nivell: només «Tauler a l’atzar». Tirar el dau tanca el tauler anterior. La partida del dia es reprèn amb el temps i els moviments desats («Torna a avui»).
+
+## Resultat
+
+En resoldre’l surt la finestra de resultats comuna de Remigi (vegeu `components/ResultWindow.tsx`), amb el color lila del RemiDoku: l’índex dins d’una fitxa, el titular, els moviments, el mínim, les pistes i el temps, la ratxa, la classificació, el dau i «Comparteix».
 
 ## Historial
 
@@ -39,10 +47,8 @@ La classificació és voluntària i diària. L’índex és la part entera de 10
 
 La mostra local està identificada com a exemple i inclou el resultat del jugador quan acaba. En consultar la classificació real, els registres del servidor substitueixen els exemples si hi ha resultats. Es mostren fins a 50 resultats. La consulta és pública i publicar requereix entrar amb Google i confirmar el nom públic. Només s’accepta el primer resultat de cada compte i dia.
 
+La classificació del RemiDoku també és a la pantalla de les classificacions, a la pestanya «RemiDoku», just després d’«Avui» i «Ahir» de la partida del dia. Hi surten els 10 primers i, a sota, la teva fila si no hi ets. Si has resolt el d’avui amb el compte i encara no l’has publicat, s’hi pot publicar.
+
 ## Firebase
 
-Al projecte remigi-c37ac, obre Firestore Database → Regles. Compara les regles actuals amb [firestore.rules](../firestore.rules) i publica el fitxer complet si la resta coincideix. Si hi ha canvis externs, integra només el bloc Remidoku dins de la coincidència general de documents, conservant els auxiliars validAlias i count. No cal crear col·leccions manualment.
-
-El document remidoku/AAAAMMDD/indexos/UID conté alias, moves, hints, minimum, seconds, score i at. S’ordena per score descendent. Les entrades antigues sense temps queden separades. Les regles comproven el compte, el dia del servidor en hora de Barcelona, els límits dels comptadors i del mínim declarat, la puntuació i la marca de temps. No admeten modificacions ni esborraments. La validació no reprodueix la partida al servidor. És una classificació amistosa.
-
-Per comprovar la integració a l’emulador, prova una alta vàlida, una segona escriptura, un altre UID, una data caducada, un resultat per sota del mínim i una puntuació manipulada. Només la primera alta ha de passar. Una consulta ordenada per score amb límit 50 ha de funcionar. Sense les regles noves, la partida i les ratxes locals continuen funcionant.
+El document `remidoku/AAAAMMDD/indexos/UID`, les regles, els passos a la consola i les proves són a [docs/FIREBASE.md](FIREBASE.md#el-document-del-remidoku).

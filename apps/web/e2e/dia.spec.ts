@@ -63,8 +63,10 @@ test('la partida del dia es juga un cop: resultat per jugades o punts, i es pot 
   }
   const final = page.locator('.final-dia');
   await expect(final).toBeVisible();
-  await expect(final.locator('.dia-targeta-text')).toHaveText(/(Has guanyat!en \d+ jugad(a|es)|No ha pogut ser\d+ punts? a la mà)/);
-  await expect(final.getByRole('button', { name: 'Comparteix · Em superes?' })).toBeVisible();
+  // La finestra de resultats comuna: la xifra i el titular de la partida del dia.
+  const finestra = page.locator('.game-over.fr-dia');
+  await expect(finestra.locator('.fr-text')).toHaveText(/(Has guanyat!en \d+ jugad(a|es)|No ha pogut ser\d+ punts? a la mà)/);
+  await expect(finestra.getByRole('button', { name: 'Comparteix · Em superes?' })).toBeVisible();
   // Sense compte, on s'entra per sortir al rànquing.
   await expect(final.locator('.dia-posicio')).toContainText('Entra amb Google a dalt de l’inici');
 
@@ -109,7 +111,10 @@ test('el bàner explica com funciona i porta a la classificació (avui, ahir, se
   await expect(page.locator('#dia-info')).toHaveCount(0);
   await page.getByRole('button', { name: 'Classificació', exact: true }).click();
   await expect(page.locator('.dia h2')).toContainText('Partida del dia #');
-  await expect(page.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'Setmana', 'Mes', 'Ratxes', 'Estrelles', 'Tretigis', 'RemiCrack']);
+  await expect(page.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'RemiDoku', 'Setmana', 'Mes', 'Ratxes', 'Estrelles', 'Tretigis', 'RemiCrack']);
+  // La del RemiDoku, al costat de les de la partida del dia.
+  await page.getByRole('tab', { name: 'RemiDoku' }).click();
+  await expect(page.locator('.dia-ranking-nota')).toContainText('RemiDoku d’avui');
   // La del RemiCrack diu a quin nivell és cadascú.
   await page.getByRole('tab', { name: 'RemiCrack' }).click();
   await expect(page.locator('.dia-ranking-nota')).toContainText('nivell on és cada jugador');

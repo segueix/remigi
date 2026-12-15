@@ -3,7 +3,7 @@ rules_version = '2';
 // Regles de Firestore del projecte remigi-c37ac: rànquings de la partida del dia,
 // estrelles, Remidoku i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
 // S'enganxen a la consola: Firestore Database → Reglas → Publicar.
-// Explicació a docs/PARTIDA-DEL-DIA.md.
+// Explicació a docs/PARTIDA-DEL-DIA.md i docs/FIREBASE.md (el RemiDoku).
 service cloud.firestore {
   match /databases/{database}/documents {
 

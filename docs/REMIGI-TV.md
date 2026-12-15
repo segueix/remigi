@@ -1,8 +1,9 @@
 # Remigi TV
 
 Partides de Remigi retransmeses amb comentaris, com la **Lliga de llegendes TV**
-d'El Tauler (abans «Stockfish TV»). S'obre amb el bàner de la Remigi TV de la pàgina d'inici (`.tv-banner`), just
-sota la partida del dia i damunt dels tres modes: diu quantes revisions hi ha
+d'El Tauler (abans «Stockfish TV»). S'obre amb el bàner de la Remigi TV de la pàgina d'inici (`.tv-banner`): una
+franja a tota l'amplada just sota les tres maneres de jugar (la fila de dalt és
+per a la partida del dia i el RemiDoku del dia). Diu quantes revisions hi ha
 i les estrelles que portes, o que s'activarà quan acabis una partida.
 
 ## Què s'hi pot veure

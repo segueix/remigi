@@ -52,7 +52,8 @@ import {
   type DailyResult,
   type DailyState,
 } from './dia/daily';
-import { DailyResultCard, DiaScreen } from './screens/DiaScreen';
+import { dailyHero, DiaScreen, ShareButton } from './screens/DiaScreen';
+import { DayPlace } from './components/DayPlace';
 import { dailyDifficulty, dailyPlan, difficultyKeyOf } from './dia/plan';
 import { clearRankingCache } from './cloud/cache';
 import { CloudContext, useCloud } from './cloud/useCloud';
@@ -684,9 +685,11 @@ export function App() {
       return {
         body: (
           <div className="final-dia">
-            <DailyResultCard state={state} result={result} />
+            <DayPlace result={result} />
           </div>
         ),
+        hero: dailyHero(result),
+        share: <ShareButton state={state} result={result} />,
         primary: { label: 'Veure el rànquing', run: () => goTo('dia') },
       };
     },
@@ -933,6 +936,10 @@ export function App() {
           tretigisRecord={readTretigisRecord()}
           onRemiCrack={() => setView('remicrack')}
           onRemidoku={() => setView('remidoku')}
+          onRemidokuRanking={() => {
+            setRankingTab('remidoku');
+            setView('dia');
+          }}
         />
       )}
 

@@ -1,7 +1,7 @@
 # La partida del dia
 
 Cada dia hi ha **una partida igual per a tothom**, a dalt de la taula de l'inici
-(«Partida del dia #N», en un bàner sota els tres modes). Codi: `apps/web/src/dia/daily.ts` (lògica pura),
+(«Partida del dia #N», en un bàner a dalt de tot, al costat del RemiDoku del dia). Codi: `apps/web/src/dia/daily.ts` (lògica pura),
 `apps/web/src/screens/DiaScreen.tsx` i `App.tsx`.
 
 ## Igual per a tothom
@@ -244,8 +244,14 @@ aparells; es desa al mòbil (`remigi:dia:pla`, lligat a la versió del motor).
 En 300 dies simulats, sense el filtre 122 (41 %) no permetien obrir fins passat
 el 3r torn; amb el filtre, cap.
 
-El bàner diu el dia i la dificultat («Divendres · Exigent ●●●●○»), i la ratxa
-porta també els dies jugats seguits (`playedStreak`).
+El bàner porta un full de calendari amb el mes, el dia i el dia de la setmana,
+diu la dificultat («Exigent ●●●●○»), i la ratxa porta també els dies jugats
+seguits (`playedStreak`).
+
+En acabar la partida (i a la pantalla del dia) el resultat surt a la finestra
+de resultats comuna de Remigi (`components/ResultWindow.tsx`): les jugades o
+els punts a la mà dins d'una fitxa, la posició al rànquing i «Comparteix · Em
+superes?».
 
 ## Entrar amb Google a l'iPhone
 

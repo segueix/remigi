@@ -7,7 +7,10 @@ import {
   fetchStreakRanking,
   fetchStreakRecord,
   fetchRemiCrackRanking,
+  fetchOwnRemidoku,
+  fetchRemidokuRanking,
   fetchTretigisRanking,
+  publishRemidoku,
   type DayView,
   type PeriodView,
 } from '../cloud/firebase';
@@ -46,8 +49,19 @@ import { localRemiCrackEntry, syncRemiCrackRank } from '../cloud/remicrackRankSy
 import { readRecord, saveRecord } from '../tretigis/record';
 import { useCloudContext } from '../cloud/useCloud';
 import { previousDay, resultText, type DailyResult } from '../dia/daily';
+import { loadStore } from '../remidoku/diari';
+import { dailyEntry, formatTime, remidokuTopRanking, type RemidokuEntry } from '../remidoku/ranking';
 
-export type RankingTab = 'avui' | 'ahir' | 'setmana' | 'mes' | 'ratxes' | 'estrelles' | 'tretigis' | 'remicrack';
+export type RankingTab =
+  | 'avui'
+  | 'ahir'
+  | 'remidoku'
+  | 'setmana'
+  | 'mes'
+  | 'ratxes'
+  | 'estrelles'
+  | 'tretigis'
+  | 'remicrack';
 type Tab = RankingTab;
 
 type Load<T> = { state: 'carregant' } | { state: 'error' } | { state: 'fet'; rows: RankRow<T>[] };
@@ -79,6 +93,12 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
   const [tab, setTab] = useState<Tab>(initialTab);
   const [tretigis, setTretigis] = useState<Load<TretigisEntry>>({ state: 'carregant' });
   const [remicrack, setRemicrack] = useState<Load<RemiCrackEntry>>({ state: 'carregant' });
+  const [remidoku, setRemidoku] = useState<Load<RemidokuEntry>>({ state: 'carregant' });
+  /** El RemiDoku d'avui jugat en aquest aparell (per sortir-hi i publicar-lo). */
+  const [remidokuMine] = useState(() => loadStore(today).daily[today] ?? null);
+  const [remidokuNote, setRemidokuNote] = useState<string | null>(null);
+  const [remidokuVersion, setRemidokuVersion] = useState(0);
+  const [remidokuPublished, setRemidokuPublished] = useState<boolean | null>(null);
   const [day, setDay] = useState<Load<DayEntry>>({ state: 'carregant' });
   const [streaks, setStreaks] = useState<Load<PlayerEntry>>({ state: 'carregant' });
   const [stars, setStars] = useState<Load<StarEntry>>({ state: 'carregant' });
@@ -136,6 +156,24 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
         })
         .then((rows) => !cancelled && setTretigis({ state: 'fet', rows }))
         .catch(() => !cancelled && setTretigis({ state: 'error' }));
+    } else if (tab === 'remidoku') {
+      setRemidoku({ state: 'carregant' });
+      setRemidokuPublished(null);
+      setRecord(null);
+      void (async () => {
+        try {
+          const rows = await fetchRemidokuRanking(today);
+          // Si no surts entre els 50 primers, es mira si ja l'havies publicat.
+          const own = uid && !rows.some((row) => row.id === uid) ? await fetchOwnRemidoku(uid, today).catch(() => null) : null;
+          const published = uid !== null && (own !== null || rows.some((row) => row.id === uid));
+          const ranked = remidokuTopRanking(rows, uid, remidokuMine, alias, RANKING_SIZE, own);
+          if (cancelled) return;
+          setRemidoku({ state: 'fet', rows: ranked });
+          setRemidokuPublished(published);
+        } catch {
+          if (!cancelled) setRemidoku({ state: 'error' });
+        }
+      })();
     } else if (tab === 'remicrack') {
       setRemicrack({ state: 'carregant' });
       setRecord(null);
@@ -177,7 +215,24 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
     return () => {
       cancelled = true;
     };
-  }, [tab, today, uid, version, mine, mineYesterday, alias]);
+  }, [tab, today, uid, version, mine, mineYesterday, alias, remidokuMine, remidokuVersion]);
+
+  /* Publicar el RemiDoku d'avui és voluntari, com dins del joc: es fa un sol cop. */
+  const remidokuUnpublished =
+    tab === 'remidoku' &&
+    uid !== null &&
+    remidokuMine?.seconds !== undefined &&
+    remidokuPublished === false;
+  const publishRemidokuResult = () => {
+    if (!uid || !remidokuMine) return;
+    setRemidokuNote('Un moment…');
+    void publishRemidoku(uid, today, dailyEntry(alias, remidokuMine))
+      .then((created) => {
+        setRemidokuNote(created ? 'Resultat publicat.' : 'Ja havies publicat el resultat d’avui.');
+        setRemidokuVersion((v) => v + 1);
+      })
+      .catch(() => setRemidokuNote('No s’ha pogut publicar. Torna-ho a provar més tard.'));
+  };
 
   return (
     <section className="dia-ranking" aria-label="Rànquing">
@@ -188,6 +243,7 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
             [
               ['avui', 'Avui'],
               ['ahir', 'Ahir'],
+              ['remidoku', 'RemiDoku'],
               ['setmana', 'Setmana'],
               ['mes', 'Mes'],
               ['ratxes', 'Ratxes'],
@@ -247,6 +303,39 @@ export function DiaRanking({ today, alias, mine = null, mineYesterday = null, ve
             label={(e) => `${e.best} punts al Tretigis`}
             good={() => true}
           />
+        </>
+      ) : tab === 'remidoku' ? (
+        <>
+          <p className="muted small dia-ranking-nota" role="note">
+            🧩 El RemiDoku d’avui, el mateix tauler per a tothom. Com més alt és l’índex, millor: compta els
+            moviments i el temps (un moviment equival a 10 segons). Per sortir-hi cal entrar amb Google i publicar
+            el resultat.
+          </p>
+          <RankList
+            load={remidoku}
+            empty="Encara no hi ha cap resultat publicat del RemiDoku d’avui. Resol-lo i sigues el primer!"
+            column="Índex"
+            value={(e) => e.score.toLocaleString('ca')}
+            extraColumn="Mov."
+            extra={(e) => String(e.moves)}
+            extraNeutral
+            label={(e) =>
+              `Índex ${e.score}: ${e.moves} moviments en ${formatTime(e.seconds)}${e.hints > 0 ? `, ${e.hints} ${e.hints === 1 ? 'pista' : 'pistes'}` : ''}`
+            }
+            good={() => true}
+          />
+          {remidokuUnpublished && (
+            <p className="dia-ranking-publica">
+              <button type="button" onClick={publishRemidokuResult} disabled={remidokuNote === 'Un moment…'}>
+                Publica el teu resultat
+              </button>
+            </p>
+          )}
+          {remidokuNote && (
+            <p className="muted small" role="status">
+              {remidokuNote}
+            </p>
+          )}
         </>
       ) : tab === 'remicrack' ? (
         <>

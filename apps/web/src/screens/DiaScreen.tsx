@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import { DayPlace } from '../components/DayPlace';
+import { ResultShare, ResultWindow, type ResultHero } from '../components/ResultWindow';
 import { dailyDifficulty } from '../dia/plan';
-import { DailyIcon, ShareIcon } from '../components/icons';
+import { DailyIcon } from '../components/icons';
 import { gameUrl } from '../ui/gameUrl';
 import {
   dayNumber,
@@ -12,7 +12,6 @@ import {
   type DailyResult,
   type DailyState,
 } from '../dia/daily';
-import { whatsappUrl } from '../lliga/champion';
 import { DiaRanking, type RankingTab } from './DiaRanking';
 
 interface Props {
@@ -47,7 +46,7 @@ export function DiaScreen({ state, today, playerName, rankingVersion, onPlay, on
 
       {todayResult ? (
         <>
-          <DailyResultCard state={state} result={todayResult} header={false} />
+          <DailyResultCard state={state} result={todayResult} />
           <p className="muted small">Demà, a mitjanit (hora de Barcelona), hi ha una partida nova.</p>
         </>
       ) : (
@@ -72,7 +71,7 @@ export function DiaScreen({ state, today, playerName, rankingVersion, onPlay, on
   );
 }
 
-/** «12 de novembre», per al peu de la targeta. */
+/** «12 de novembre», per al capçal de la finestra. */
 function shortDay(day: string): string {
   const [, m, d] = day.split('-').map(Number);
   const months = ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre'];
@@ -81,60 +80,52 @@ function shortDay(day: string): string {
 }
 
 /**
- * El resultat de la partida del dia, amb l'estil del bàner de l'inici: negre,
- * amb la franja dels quatre colors de les fitxes, la xifra que compta dins
- * d'una fitxa del Remigi (blava si has guanyat: jugades; vermella si no:
- * punts a la mà), la teva posició al rànquing i el botó per reptar la gent.
+ * Com ha anat la partida del dia, per a la finestra de resultats: la xifra
+ * que compta dins d'una fitxa del Remigi (blava si has guanyat: jugades;
+ * vermella si no: punts a la mà) i el titular. És la mateixa al final de la
+ * partida i a la pantalla del dia.
  */
-export function DailyResultCard({
-  state,
-  result,
-  header = true,
-}: {
-  state: DailyState;
-  result: DailyResult;
-  /** El títol de la targeta (a la pantalla del dia ja hi és a dalt). */
-  header?: boolean;
-}) {
+export function dailyHero(result: DailyResult): ResultHero {
+  const difficulty = dailyDifficulty(result.day);
+  return {
+    title: `#${dayNumber(result.day)} · ${shortDay(result.day)}`,
+    subtitle: `${difficulty.dayName} · ${difficulty.label}`,
+    figure: result.won ? result.moves : result.points,
+    unit: result.won ? (result.moves === 1 ? 'jugada' : 'jugades') : result.points === 1 ? 'punt' : 'punts',
+    figureColor: result.won ? 'blava' : 'vermella',
+    tone: result.won ? 'guanya' : 'perd',
+    headline: <span className="dia-resultat">{result.won ? '🏆 Has guanyat!' : 'No ha pogut ser'}</span>,
+    detail: result.won ? `en ${result.moves === 1 ? '1 jugada' : `${result.moves} jugades`}` : resultText(result),
+    /*
+     * Els punts que s'han quedat els rivals: si guanyes, el desempat (com més,
+     * millor); si perds, també es diuen, per saber com ha anat.
+     */
+    extra:
+      result.rivals !== undefined ? (
+        <span className="dia-targeta-rivals">
+          <strong>+{result.rivals}</strong> punts dels rivals
+        </span>
+      ) : undefined,
+  };
+}
+
+/**
+ * El resultat de la partida del dia a la pantalla del dia: la finestra de
+ * resultats comuna, amb la teva posició al rànquing i el botó per reptar la gent.
+ */
+export function DailyResultCard({ state, result }: { state: DailyState; result: DailyResult }) {
+  const hero = dailyHero(result);
   return (
-    <div className={result.won ? 'dia-targeta guanyada' : 'dia-targeta'}>
-      {header && (
-      <div className="dia-targeta-cap">
-        <span className="dia-targeta-icona" aria-hidden="true">
-          <DailyIcon />
-        </span>
-        <span>
-          <strong>Partida del dia #{dayNumber(result.day)}</strong>
-          <span className="dia-targeta-data">
-            {shortDay(result.day)} · {dailyDifficulty(result.day).dayName} · {dailyDifficulty(result.day).label}
-          </span>
-        </span>
-      </div>
-      )}
-
-      <div className="dia-targeta-resultat">
-        <span className={result.won ? 'dia-fitxa blava' : 'dia-fitxa vermella'} aria-hidden="true">
-          {result.won ? result.moves : result.points}
-        </span>
-        <span className="dia-targeta-text">
-          <strong className="dia-resultat">{result.won ? '🏆 Has guanyat!' : 'No ha pogut ser'}</strong>
-          <span>{result.won ? `en ${result.moves === 1 ? '1 jugada' : `${result.moves} jugades`}` : `${resultText(result)}`}</span>
-          {/*
-            * Els punts que s'han quedat els rivals: si guanyes, el desempat (com
-            * més, millor); si perds, també es diuen, per saber com ha anat.
-            */}
-          {result.rivals !== undefined && (
-            <span className="dia-targeta-rivals">
-              <strong>+{result.rivals}</strong> punts dels rivals
-            </span>
-          )}
-        </span>
-      </div>
-
+    <ResultWindow
+      section="dia"
+      className="dia-targeta"
+      icon={<DailyIcon />}
+      kicker="Partida del dia"
+      {...hero}
+      share={<ShareButton state={state} result={result} />}
+    >
       <DayPlace result={result} />
-
-      <ShareButton state={state} result={result} />
-    </div>
+    </ResultWindow>
   );
 }
 
@@ -144,39 +135,11 @@ export function DailyResultCard({
  * directament la partida del dia.
  */
 export function ShareButton({ state, result }: { state: DailyState; result: DailyResult }) {
-  const [note, setNote] = useState<string | null>(null);
   const difficulty = dailyDifficulty(result.day);
   const text = shareText(state, result, gameUrl(), `${difficulty.dayName} (${difficulty.label})`);
-
-  const share = async () => {
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ text, title: 'Partida del dia · Remigi' });
-        return;
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-      }
-    }
-    try {
-      window.open(whatsappUrl(text), '_blank', 'noopener,noreferrer');
-    } catch {
-      setNote('No s’ha pogut obrir WhatsApp.');
-    }
-  };
-
   return (
-    <div className="dia-compartir">
-      <button type="button" className="dia-compartir-boto" onClick={() => void share()}>
-        <ShareIcon />
-        <span>
-          Comparteix <span className="dia-compartir-repte">· Em superes?</span>
-        </span>
-      </button>
-      {note && (
-        <p className="small" role="status">
-          {note}
-        </p>
-      )}
-    </div>
+    <ResultShare text={text} title="Partida del dia · Remigi" fallback="whatsapp">
+      Comparteix <span className="dia-compartir-repte">· Em superes?</span>
+    </ResultShare>
   );
 }

@@ -518,6 +518,18 @@ export async function publishRemidoku(uid: string, day: string, entry: ReturnTyp
   });
 }
 
+/**
+ * El teu resultat del RemiDoku del dia, si l'has publicat: les regles només
+ * deixen llegir el propi document. Serveix per saber si ja hi ets quan no
+ * surts entre els 50 primers.
+ */
+export async function fetchOwnRemidoku(uid: string, day: string): Promise<RawRow | null> {
+  const { db } = await load();
+  const { doc, getDoc } = await import('firebase/firestore/lite');
+  const snap = await getDoc(doc(db, 'remidoku', day.replaceAll('-', ''), 'indexos', uid));
+  return snap.exists() ? { id: snap.id, data: snap.data() } : null;
+}
+
 export async function fetchRemidokuRanking(day: string): Promise<RawRow[]> {
   const { db } = await load();
   const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');

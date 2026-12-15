@@ -12,7 +12,8 @@ import { readRecord, saveRecord } from '../tretigis/record';
 import { clearGame, loadGame, saveGame } from '../tretigis/partida';
 import { holdUpdates } from '../pwa/updates';
 import { createTretigisSound, type SoundSettings, type TretigisSound } from '../tretigis/so';
-import { ShareIcon } from '../components/icons';
+import { FallingIcon, RankingIcon, ShareIcon } from '../components/icons';
+import { ResultShare, ResultWindow } from '../components/ResultWindow';
 import { gameUrl } from '../ui/gameUrl';
 import { modeShareUrl } from '../ui/shareUrl';
 import { useGridSwipe } from '../ui/useGridSwipe';
@@ -913,35 +914,51 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
           )}
           {s.phase === 'over' && (
             <div className="tretigis-capa tretigis-final" role="dialog" aria-label="Fi de la partida">
-              <h3>S’ha omplert!</h3>
               {/* El resultat, gran i al centre de la pantalla. */}
-              <p className="tretigis-resultat" data-resultat={s.score}>
-                <strong>{s.score.toLocaleString('ca')}</strong>
-                <span>punts</span>
-              </p>
-              <p>{s.cleared} fitxes eliminades</p>
-              {s.score > 0 && s.score >= record && <p>🏆 Nou rècord!</p>}
-              <p className="small tretigis-sync">
-                {!uid
-                  ? 'Entra amb Google (a l’inici) per sortir a la classificació.'
-                  : synced === 'pujant'
-                    ? 'Desant el rècord a la classificació…'
-                    : synced === 'error'
-                      ? 'No s’ha pogut desar el rècord a la classificació; es tornarà a provar.'
-                      : `El teu rècord a la classificació: ${record.toLocaleString('ca')} punts.`}
-              </p>
-              <div className="row tretigis-capa-botons tretigis-final-botons">
-                <button type="button" onClick={start}>
-                  ↻ Torna a jugar
-                </button>
-                <button type="button" className="secondary" onClick={onHome}>
-                  ← Inici
-                </button>
-              </div>
-              <button type="button" className="dia-boto-enllac tretigis-final-classificacio" onClick={onRanking}>
-                Classificació
-              </button>
-              <TretigisShare score={s.score} label="Comparteix · Em superes?" />
+              <ResultWindow
+                section="tretigis"
+                layout="centre"
+                tone={s.score > 0 && s.score >= record ? 'guanya' : 'neutre'}
+                icon={<FallingIcon />}
+                kicker="Tretigis"
+                title="Fi de la partida"
+                figure={s.score.toLocaleString('ca')}
+                unit="punts"
+                figureClassName="tretigis-resultat"
+                headline={s.score > 0 && s.score >= record ? '🏆 Nou rècord!' : 'S’ha omplert!'}
+                stats={[
+                  { label: 'Eliminades', value: s.cleared },
+                  { label: 'Rècord', value: Math.max(record, s.score).toLocaleString('ca') },
+                ]}
+                actions={
+                  <>
+                    <button type="button" onClick={start}>
+                      ↻ Torna a jugar
+                    </button>
+                    <button type="button" className="secondary" onClick={onHome}>
+                      ← Inici
+                    </button>
+                    <button type="button" className="fr-enllac" onClick={onRanking}>
+                      <RankingIcon /> Classificació
+                    </button>
+                  </>
+                }
+                share={
+                  <ResultShare text={tretigisShareText(s.score)} title="Tretigis · Remigi" fallback="whatsapp">
+                    Comparteix <span className="dia-compartir-repte">· Em superes?</span>
+                  </ResultShare>
+                }
+              >
+                <p className="tretigis-sync">
+                  {!uid
+                    ? 'Entra amb Google (a l’inici) per sortir a la classificació.'
+                    : synced === 'pujant'
+                      ? 'Desant el rècord a la classificació…'
+                      : synced === 'error'
+                        ? 'No s’ha pogut desar el rècord a la classificació; es tornarà a provar.'
+                        : `El teu rècord a la classificació: ${record.toLocaleString('ca')} punts.`}
+                </p>
+              </ResultWindow>
             </div>
           )}
         </div>

@@ -1,7 +1,8 @@
 import { RulesError, applyMove, type Tile } from '@remigi/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BoardView } from '../components/BoardView';
-import { CheckIcon, EyeIcon, NextIcon, PencilIcon, RedoIcon, UndoIcon } from '../components/icons';
+import { CheckIcon, EyeIcon, NextIcon, PencilIcon, QuizIcon, RedoIcon, UndoIcon } from '../components/icons';
+import { ResultWindow } from '../components/ResultWindow';
 import { RackSortButtons } from '../components/RackSortButtons';
 import { TileView, type TileMark } from '../components/TileView';
 import {
@@ -348,32 +349,42 @@ export function QuizScreen({
 
   if (done) {
     return (
-      <section className="card game-over quiz-final">
-        <div className="franja-fitxes" aria-hidden="true" />
-        <div className="final-cap">
-          <span className="final-emoji" aria-hidden="true">
-            {found === misses.length ? '🏅' : '🔍'}
-          </span>
-          <h2>Jeroglífics fets</h2>
-          <p className="quiz-resultat">
+      <ResultWindow
+        section="tv"
+        className="game-over quiz-final"
+        tone={found === misses.length ? 'guanya' : 'neutre'}
+        icon={<QuizIcon />}
+        kicker="Remigi TV · Jeroglífics"
+        title="Jeroglífics fets"
+        subtitle={`${misses.length} ${misses.length === 1 ? 'jugada' : 'jugades'} per trobar`}
+        figure={`${found}/${misses.length}`}
+        unit="resolts"
+        figureColor={found === misses.length ? 'blava' : 'negra'}
+        headline={found === misses.length ? '🏅 Tots resolts!' : '🔍 Ja els has vist'}
+        detail={
+          <span className="quiz-resultat">
             N’has resolt <strong>{found}</strong> de <strong>{misses.length}</strong>
             {shown > 0 && <> ({shown} {shown === 1 ? 'ensenyat' : 'ensenyats'})</>}.
-          </p>
-          <p className="muted">
+          </span>
+        }
+        extra={
+          <span className="fr-detall">
             {found === misses.length
-              ? 'Tots resolts: la pròxima partida, baixa-les quan toqui!'
-              : 'Ara ja els has vist: la pròxima vegada seran teus.'}
-          </p>
-        </div>
-        <div className="row">
-          <button type="button" onClick={restartQuiz}>
-            Torna-ho a provar
-          </button>
-          <button type="button" className="secondary" onClick={onClose}>
-            {closeLabel}
-          </button>
-        </div>
-      </section>
+              ? 'La pròxima partida, baixa-les quan toqui!'
+              : 'La pròxima vegada seran teus.'}
+          </span>
+        }
+        actions={
+          <>
+            <button type="button" onClick={restartQuiz}>
+              Torna-ho a provar
+            </button>
+            <button type="button" className="secondary" onClick={onClose}>
+              {closeLabel}
+            </button>
+          </>
+        }
+      />
     );
   }
 
