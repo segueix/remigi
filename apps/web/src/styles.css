@@ -10676,7 +10676,22 @@ button.amb-icona {
   --rc-marge: 4px;
   --rc-n: 6;
 }
-.tretigis .tretigis-bombeta { --rc-cel: var(--cel); }
+.tretigis .tretigis-bombeta {
+  --rc-cel: var(--cel);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: none;
+}
+.tretigis .tretigis-bombeta::before,
+.tretigis .tretigis-bombeta::after {
+  content: none;
+}
+/* Només el vidre de la bola emet llum, sense el fons de fitxa. */
+.tretigis .tretigis-bombeta .rc-bombeta-svg {
+  filter: drop-shadow(0 0 4px var(--rc-llum));
+  animation: none;
+}
 .tretigis-tauler .rc-espurnes { height: calc(var(--cel) * 10); }
 .tretigis-raig-cel .tretigis-fitxa.esborra {
   animation: remicrack-esclata .68s ease-out forwards;
