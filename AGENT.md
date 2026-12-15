@@ -5646,7 +5646,7 @@ Problemes trobats
 - [x] Document `docs/FIREBASE.md`: col·leccions, camps i límits del document del RemiDoku, fórmula de l’índex amb exemples, regles i passos a la consola.
 - [x] Mòdul lleuger `remidoku/diari.ts` perquè l’inici no carregui el generador. 11 proves unitàries noves (`diari.test.ts`).
 - [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 846). Proves de navegador del RemiDoku, l’inici, el Tretigis i els jeroglífics en escriptori i mòbil.
-- [ ] Execució completa de les 364 proves de navegador en curs (escriptori sense errors).
+- [x] Execució completa de les 364 proves de navegador: 345 superades i 2 fallades del Tretigis en mòbil (vegeu l’entrada de la Remigi TV).
 - [x] Captures abans i després de l’inici, el RemiDoku, la finestra de resultats, la partida del dia i el Tretigis, a 1280 × 800, 768 × 1024 i 390 × 844. A la tauleta, el tauler en miniatura del bàner s’encongeix perquè el text no quedi estret.
 - [ ] Les regles de Firestore no canvien, però si la subcol·lecció `remidoku/{dia}/indexos` encara no està publicada, cal seguir els passos de `docs/FIREBASE.md` a la consola.
 
@@ -5664,3 +5664,8 @@ Problemes trobats
 - [x] `isRevision` i els noms de les menes de partida passen a `tv/banner.ts`, compartits amb la pantalla de la TV. Les regles antigues del bàner surten de `styles.css`.
 - [x] 3 proves unitàries noves (`tv/banner.test.ts`). Una prova de navegador nova (amb una partida per revisar, la TV va sota els modes i damunt del RemiCrack) i una d’actualitzada (la TV apagada, a baix de tot).
 - [x] Captures en escriptori i mòbil amb la TV activa i apagada.
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 849). Proves de navegador de la TV, l’inici i el Tretigis en escriptori i mòbil: 36 de 36.
+
+Problemes trobats
+
+- Dues proves del Tretigis fallaven en mòbil: el toc a «Tretigis» de l’inici no obria el joc. Al mòbil, mentre es comprova la sessió de Google, la fila del compte de la capçalera és buida. Quan hi arriba la «G» d’«Entra amb Google» (entre 0,3 i 0,6 s), la capçalera creix 24 px i empeny tota la pàgina, i el toc queda fora del botó. Ara aquesta fila té l’alçada reservada des del principi (`min-height`) i l’inici ja no es desplaça.

@@ -7594,8 +7594,14 @@ button.amb-icona {
     gap: 0.35rem;
   }
 
+  /*
+   * L'espai del compte, reservat des del principi: mentre es comprova la
+   * sessió la fila és buida, i la «G» que hi arriba després no ha d'empènyer
+   * tota la pàgina (ni fer fallar un toc que ja s'estava fent).
+   */
   .inici-compte-fila {
     gap: 0.35rem;
+    min-height: 2.4rem;
   }
 
   .inici-faristol .inici-jugador-text {
