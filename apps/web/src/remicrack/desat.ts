@@ -475,7 +475,14 @@ export function parseGame(raw: unknown): SavedGame | null {
   if (!isCount(g.score) || !isCount(g.movesLeft) || !isCount(g.target) || !isCount(g.moves)) return null;
   if (typeof g.help !== 'number' || g.help < 0 || g.help > 1) return null;
   return {
-    grid: g.grid as Grid,
+    grid: (g.grid as Grid).map(row => row.map(p => {
+      const limit = (tile: Extract<Piece, { kind: 'tile' }>) =>
+        tile.special === 'bombeta' || tile.special === 'llufa' || tile.special === 'confeti'
+          ? { ...tile, wildMax: numbers as number } : tile;
+      if (p?.kind === 'tile') return limit(p);
+      if (p && 'under' in p && p.under?.kind === 'tile') return { ...p, under: limit(p.under) };
+      return p;
+    })),
     rng: { s: rng.s as number, n: rng.n as number },
     score: g.score,
     movesLeft: g.movesLeft,
