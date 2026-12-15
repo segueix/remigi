@@ -3,6 +3,8 @@ import type { Tile, TileColor } from '@remigi/core';
 import { Bulb } from './RemiCrackPeces';
 import { Espurnes } from './RemiCrackEspurnes';
 import type { Grid as CrackGrid } from '../remicrack/remicrack';
+import { isChristmas } from '../remicrack/cami';
+import './TretigisNadal.css';
 import './RemiCrack.css';
 import { ColorShape } from '../components/TileView';
 import { takeSwapTutorial, TretigisGest } from './TretigisGest';
@@ -777,10 +779,12 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
   }
 
   const playing = s.phase === 'falling' || s.phase === 'resolving';
+  const christmas = isChristmas(new Date());
 
   return (
-    <section className="tretigis" data-no-app-swipe>
+    <section className="tretigis" data-nadal={christmas || undefined} data-no-app-swipe>
       <TretigisFons />
+      {christmas && <div className="tretigis-neu" aria-hidden="true" />}
       <div className="row mode-cap tretigis-cap">
         <h2>Tretigis</h2>
         <div className="tretigis-cap-botons">
@@ -848,6 +852,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
             style={{ gridTemplateColumns: `repeat(${COLS}, var(--cel))` }}
             {...swipeHandlers}
           >
+            {christmas && <div className="tretigis-neu" aria-hidden="true" />}
             {cells}
             {s.lines.length > 0 && <TretigisRays grid={s.grid} lines={s.lines} swept={s.swept} />}
           </div>

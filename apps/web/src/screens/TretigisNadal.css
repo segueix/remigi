@@ -1,0 +1,81 @@
+.tretigis[data-nadal] .tretigis-cap h2 {
+  display: flex;
+  align-items: center;
+  gap: .32rem;
+  flex: none;
+}
+
+.tretigis[data-nadal] .tretigis-cap h2::before {
+  content: '';
+  width: clamp(1.9rem, 9vw, 2.8rem);
+  background: url('./tretigis-estel.svg') center / 100% auto no-repeat;
+  height: clamp(1.9rem, 9vw, 2.8rem);
+  filter: drop-shadow(0 1px 5px #ffbd387a);
+  animation: tretigis-llum 4s ease-in-out infinite alternate;
+}
+
+@keyframes tretigis-llum {
+  to { filter: drop-shadow(0 0 8px #ffc543c9) brightness(1.14); }
+}
+
+/* Dues capes de neu contínua. Només es desplaça la textura, sense actualitzar el joc. */
+.tretigis[data-nadal] > .tretigis-neu,
+.tretigis-tauler > .tretigis-neu {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tretigis-tauler > .tretigis-neu {
+  position: absolute;
+  border-radius: inherit;
+  opacity: .31;
+}
+
+.tretigis-neu::before,
+.tretigis-neu::after {
+  content: '';
+  --pas: 320px;
+  position: absolute;
+  inset: calc(-1 * var(--pas)) -20px 0;
+  background: url('./tretigis-neu.svg') repeat 0 0 / var(--pas) var(--pas);
+  opacity: .76;
+  animation: tretigis-neva 7s linear infinite;
+}
+
+.tretigis-neu::after {
+  --pas: 213px;
+  opacity: .46;
+  background-position: 70px 41px;
+  animation-duration: 10s;
+  animation-delay: -4s;
+}
+
+@keyframes tretigis-neva {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(16px, calc(var(--pas) * .33)); }
+  77% { transform: translate(-11px, calc(var(--pas) * .77)); }
+  100% { transform: translate(0, var(--pas)); }
+}
+
+@media (max-width: 34rem) {
+  .tretigis[data-nadal] .tretigis-cap,
+  .tretigis[data-nadal] .tretigis-cap-botons { gap: .2rem; }
+  .tretigis[data-nadal] .tretigis-cap h2 { font-size: clamp(1rem, 5vw, 1.3rem); gap: .1rem; }
+  .tretigis[data-nadal] .tretigis-cap-botons button:not(.tretigis-so) { padding-inline: .5rem; }
+}
+
+@media (max-width: 21rem) {
+  .tretigis[data-nadal] .tretigis-marcador { gap: .18rem; }
+  .tretigis[data-nadal] .tretigis-dada { padding-inline: .24rem; }
+  .tretigis[data-nadal] .tretigis-pausa { padding-inline: .4rem; }
+  .tretigis[data-nadal] .tretigis-cap-botons button:not(.tretigis-so) { padding-inline: .3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tretigis-neu::before,
+  .tretigis-neu::after,
+  .tretigis[data-nadal] .tretigis-cap h2::before { animation: none; }
+}
