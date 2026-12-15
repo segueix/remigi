@@ -55,6 +55,14 @@ function quietGrid(): Grid {
 }
 
 describe('la bombeta de l’arbre', () => {
+  it('respecta el rang del nivell en escales ascendents i descendents', () => {
+    const limited = { ...bulb('red'), wildMax: 3 } as Piece;
+    expect(isEscala([t('red', 2), t('red', 3), limited])).toBe(false);
+    expect(isEscala([limited, t('red', 3), t('red', 2)])).toBe(false);
+    expect(isEscala([t('red', 1), t('red', 2), limited])).toBe(true);
+    expect(isEscala([t('red', 3), limited, t('red', 1)])).toBe(true);
+    expect(isEscala([t('red', 2), t('red', 3), { ...limited, wildMax: 4 } as Piece])).toBe(true);
+  });
   it('fa de qualsevol número del seu color en una escala', () => {
     expect(isEscala([t('red', 3), bulb('red'), t('red', 5)])).toBe(true);
     expect(isEscala([bulb('blue'), t('blue', 2), t('blue', 3)])).toBe(true);
