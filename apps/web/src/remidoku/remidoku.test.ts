@@ -138,3 +138,31 @@ describe('un sol repte per dia', () => {
     expect(checkBoard(p, state).solved).toBe(true);
   });
 });
+
+describe('revisió del tauler ple', () => {
+  function board(pool: RTile[], runs: number[][]): Puzzle {
+    return {
+      size: 3, maxN: 7, colors: ['red', 'orange', 'blue', 'black'],
+      open: pool.map(() => true), pool, runs, clues: {}, start: {},
+      get solution(): RTile[] { throw new Error('No consultis la solució'); },
+    };
+  }
+
+  it('amaga els conflictes fins a la darrera fitxa i en retirar-ne una', () => {
+    const p = board([t('orange', 4), t('blue', 4), t('orange', 4), t('red', 4),
+      t('blue', 5), t('blue', 6)], [[0, 1, 2, 3], [1, 4, 5]]);
+    const partial = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4 };
+    expect(checkBoard(p, partial).errorCells.size).toBe(0);
+    const full = moveTile(p, partial, 5, 5);
+    expect(checkBoard(p, full).errorCells).toEqual(new Set([0, 2]));
+    expect(checkBoard(p, moveTile(p, full, 5, RACK)).errorCells.size).toBe(0);
+  });
+
+  it('assenyala només els números desordenats o la fitxa incompatible', () => {
+    const check = (ns: number[]) => checkBoard(board(ns.map(n => t('blue', n)), [[0, 1, 2, 3]]),
+      { 0: 0, 1: 1, 2: 2, 3: 3 });
+    expect(check([1, 3, 2, 4]).errorCells).toEqual(new Set([1, 2]));
+    expect(check([1, 2, 6, 4]).errorCells).toEqual(new Set([2]));
+    expect(check([1, 2, 3, 4]).solved).toBe(true);
+  });
+});
