@@ -234,7 +234,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
       setSelected(null);
       setOpenHint(null);
       setPulse(null);
-      if (fresh.length) {
+      if (fresh.length && before.errorCells.size > 0) {
         const double = fresh.filter((i) => game.puzzle.runs[i].includes(movedTo)).length >= 2;
         setPulse({ cells: [...new Set(fresh.flatMap((i) => game.puzzle.runs[i]))], double, key: Date.now() });
         if (!after.solved) sound.combo(double ? 2 : 1);
@@ -479,8 +479,8 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
   const focusCell = target ?? selectedCell;
   const track = new Set(focusCell === undefined ? [] : p.runs.filter((r) => r.includes(focusCell)).flat());
   const pulseCells = new Set(pulse?.cells ?? []);
-  const total = p.runs.length;
-  const done = check?.done ?? 0;
+  const total = p.pool.length;
+  const done = total - rack.length;
 
   let status: string;
   if (message) status = message;
@@ -495,7 +495,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
       : 'Tria un destí marcat o arrossega la fitxa al faristol o prem «Retira».';
   else if (notesMode) status = 'Tria una fitxa del faristol i una casella buida per apuntar-hi una nota.';
   else if (!game.moves) status = 'El número lila és fix. Tria el color. Arrossega o toca la fitxa i el destí.';
-  else if (check?.errorCells.size) status = 'Revisa les tires vermelles. Una fitxa que ja hi era també es pot moure.';
+  else if (check?.errorCells.size) status = 'Revisa les fitxes marcades. En cada tira amb conflicte, almenys una ha de canviar.';
   else status = 'Fes escales ascendents o agrupa el mateix número en colors diferents.';
 
   return (
@@ -506,7 +506,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
       <div className="rd-barra">
         <span className="rd-etiqueta">{game.moves} {game.moves === 1 ? 'moviment' : 'moviments'} · Mínim {minimum}</span>
         <Clock elapsed={elapsed} />
-        <span className="rd-progres" aria-label={`Combinacions fetes: ${done} de ${total}`}>
+        <span className="rd-progres" aria-label={`Fitxes col·locades: ${done} de ${total}`}>
           <span className="rd-progres-text">
             {done} / {total}
           </span>
@@ -534,14 +534,13 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
           if (clue) classes.push('numerada');
           if (tile) classes.push('mobil');
           if (check?.errorCells.has(cell)) classes.push('error');
-          else if (check?.okCells.has(cell)) classes.push('ok');
           const legal = !notesMode && selected !== null && canPlace(p, game.placed, selected, selectedCell ?? RACK, cell);
           if (legal) classes.push('veina');
           else if (selectedCell === undefined && track.has(cell)) classes.push('tira');
           if (focusCell === cell || sourceCell === cell) classes.push('triada');
           if (marked === cell) classes.push('pista');
-          if (pulseCells.has(cell)) classes.push(pulse?.double ? 'pols doble' : 'pols');
-          const label = `Fila ${row}, columna ${col}: ${
+          if (pulseCells.has(cell) && !check?.errorCells.has(cell)) classes.push(pulse?.double ? 'pols doble' : 'pols');
+          const label = `Fila ${row}, columna ${col}: ${check?.errorCells.has(cell) ? 'revisa, ' : ''}${
             tile ? `${tileLabel(tile)}${clue ? ', número fix' : ''}` : clue ? `pista ${clue}, buida` : notes.length ? `buida, candidats ${notes.length}` : 'buida'
           }`;
           return (
@@ -669,7 +668,7 @@ function ComEsJugaRemidoku() {
         <li>El número lila és una pista fixa. Només s’hi admet aquell número. Dedueix-ne el color.</li>
         <li>Mou les fitxes lliurement o intercanvia-les respectant els números fixos. Arrossega-les al faristol o selecciona’n una i prem «Retira». «Desfés» recula pas a pas.</li>
         <li>L’historial desa cada partida en aquest dispositiu i marca els reptes resolts. Només el d’avui compta per a la ratxa i la classificació.</li>
-        <li>Als encreuaments cal completar les dues tires. El verd indica una combinació vàlida i el vermell, una d’incompatible.</li>
+        <li>Als encreuaments cal completar les dues tires. Quan hagis posat totes les fitxes, el vermell indicarà quines convé revisar. Si un color es repeteix en un grup, es marquen les dues còpies.</li>
         <li>Les notes són gratuïtes. Cada pista compta en obrir-la. Desfer o reiniciar no esborra els moviments ni les pistes acumulats.</li>
         <li>L’índex parteix de 10.000 punts multiplicats pel mínim de moviments i dividits pels moviments fets més els segons de joc dividits per deu. Les pistes no resten punts. El temps compta mentre el tauler és visible.</li>
       </ul>

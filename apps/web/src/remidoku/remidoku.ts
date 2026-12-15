@@ -499,25 +499,52 @@ export interface BoardCheck {
   /** Combinacions fetes (tires plenes i correctes). */
   done: number;
   solved: boolean;
-  /** Per casella: en alguna tira que no lliga, o en alguna de feta. */
+  /** Possibles conflictes locals, només amb el tauler ple. */
   errorCells: Set<number>;
-  okCells: Set<number>;
+}
+
+/** Si els números ja formen una escala del mateix color, comprova'n l'ordre.
+ * Altrament conserva el màxim de fitxes compatibles. En cas d'empat,
+ * marca totes les alternatives (p. ex. les dues còpies d'un color repetit).
+ */
+function suspects(line: RTile[], maxN: number): number[] {
+  const positions = line.map((_, i) => i);
+  const sorted = [...line].sort((a, b) => a.n - b.n);
+  if (canBeEscala(sorted, maxN)) return positions.filter(i => line[i].n !== sorted[i].n);
+
+  // Amb tres o quatre caselles hi ha com a màxim 15 subconjunts no buits.
+  let best = line.length;
+  let candidates = new Set<number>();
+  for (let mask = 1; mask < (1 << line.length); mask++) {
+    const removed = positions.filter(i => mask & (1 << i));
+    if (removed.length > best) continue;
+    const rest = line.map((tile, i) => mask & (1 << i) ? null : tile);
+    if (runStatus(rest, maxN) === 'error') continue;
+    if (removed.length < best) {
+      best = removed.length;
+      candidates = new Set<number>();
+    }
+    removed.forEach(i => candidates.add(i));
+  }
+  return [...candidates];
 }
 
 export function checkBoard(p: Puzzle, placed: Placement): BoardCheck {
   const tiles = boardTiles(p, placed);
-  const statuses = p.runs.map((run) => runStatus(run.map((c) => tiles[c]), p.maxN));
   const errorCells = new Set<number>();
-  const okCells = new Set<number>();
-  p.runs.forEach((run, i) => {
-    for (const c of run) {
-      if (statuses[i] === 'error') errorCells.add(c);
-      else if (statuses[i] === 'ok') okCells.add(c);
-    }
-  });
-  const done = statuses.filter((s) => s === 'ok').length;
   const full = p.open.every((o, c) => !o || tiles[c]) && rackIds(p, placed).length === 0;
-  return { statuses, done, solved: full && done === p.runs.length, errorCells, okCells };
+  if (!full) return { statuses: p.runs.map(() => 'partial'), done: 0, solved: false, errorCells };
+
+  const statuses = p.runs.map(run => {
+    const line = run.map(c => tiles[c]!);
+    const status = runStatus(line, p.maxN);
+    if (status === 'error') {
+      for (const i of suspects(line, p.maxN)) errorCells.add(run[i]);
+    }
+    return status;
+  });
+  const done = statuses.filter(s => s === 'ok').length;
+  return { statuses, done, solved: done === p.runs.length, errorCells };
 }
 
 /** Les fitxes que són al faristol (no posades). */
