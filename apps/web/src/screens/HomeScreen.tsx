@@ -9,6 +9,8 @@ import { GoogleHeaderButton, GoogleMark } from '../components/GoogleAccount';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { TileView } from '../components/TileView';
 import { RemiCrackBanner } from './RemiCrackBanner';
+import { RemidokuBanner } from './RemidokuBanner';
+import { TvBanner } from './TvBanner';
 import {
   ArrowIcon,
   ChallengeIcon,
@@ -19,9 +21,7 @@ import {
   FreePlayIcon,
   HistoryIcon,
   LeagueIcon,
-  PlayIcon,
   RankingIcon,
-  TvIcon,
 } from '../components/icons';
 import {
   bestStreak,
@@ -51,6 +51,7 @@ import { ordinal, signed } from '../ui/format';
 import { safeStorage } from '../musica/useMusicPrefs';
 import { loadArchive } from '../tv/archive';
 import { loadStars } from '../tv/stars';
+import { tvSummary } from '../tv/banner';
 
 interface Props {
   profile: PlayerProfile;
@@ -85,8 +86,10 @@ interface Props {
   tretigisRecord: number;
   /** Obre RemiCrack (el bàner de damunt del Tretigis). */
   onRemiCrack?(): void;
-  /** Obre el Remidoku (en proves: un enllaç discret a baix de tot, fins que tingui bàner). */
+  /** Obre el RemiDoku del dia (el bàner del costat de la partida del dia). */
   onRemidoku?(): void;
+  /** La classificació del RemiDoku d'avui (a la pantalla de les classificacions). */
+  onRemidokuRanking?(): void;
 }
 
 /** Les fitxes en ventall del faristol de l'inici: un grup de tres 13, com al Rummikub. */
@@ -103,6 +106,9 @@ const MINI_GRAELLA: MiniCell[][] = [
   [{ color: 'orange', value: 3 }, null, null, { color: 'blue', value: 6 }],
   [{ color: 'red', value: 5, trio: true }, { color: 'blue', value: 5, trio: true }, { color: 'orange', value: 2, puja: true }, { color: 'orange', value: 6 }],
 ];
+
+/** El mes del full de calendari del bàner de la partida del dia. */
+const MONTHS = ['gen.', 'febr.', 'març', 'abr.', 'maig', 'juny', 'jul.', 'ag.', 'set.', 'oct.', 'nov.', 'des.'];
 
 const VENTALL: Tile[] = (['red', 'blue', 'orange'] as const).map((color) => ({
   id: `inici-ventall-${color}`,
@@ -143,6 +149,7 @@ export function HomeScreen({
   onTretigisRanking,
   onRemiCrack,
   onRemidoku,
+  onRemidokuRanking,
   tretigisRecord,
 }: Props) {
   const calibrating = profile.adaptiveCalibrating === true;
@@ -183,14 +190,12 @@ export function HomeScreen({
   const best = bestStreak(daily);
   const played = playedStreak(daily, today);
   const [infoOpen, setInfoOpen] = useState(false);
-  /* La Remigi TV: quantes revisions de partides teves hi ha i les estrelles dels jeroglífics. */
+  /* La Remigi TV: les revisions de partides teves, les pendents, la darrera i les estrelles. */
   const [tv] = useState(() => {
     const store = safeStorage();
-    const revisions = loadArchive(store).filter(
-      (entry) => entry.origin !== 'directe' && entry.data.players.some((player) => player.k === 'human'),
-    );
-    return { revisions: revisions.length, stars: loadStars(store).stars };
+    return tvSummary(loadArchive(store), loadStars(store).stars);
   });
+  const tvActive = tv.revisions > 0;
   const [leagueInfoOpen, setLeagueInfoOpen] = useState(false);
   const difficulty = dailyDifficulty(today);
   const nextIn = countdownText(msUntilNextDay());
@@ -283,12 +288,18 @@ export function HomeScreen({
             </span>
             <span className="bn-kicker">Repte diari</span>
           </span>
+          {/* Un full de calendari de taula: el mes, el dia i el dia de la setmana. */}
+          <span className="dia-boto-calendari" aria-hidden="true">
+            <span className="dia-boto-calendari-mes">{MONTHS[Number(today.slice(5, 7)) - 1]}</span>
+            <strong className="dia-boto-calendari-dia">{Number(today.slice(8))}</strong>
+            <span className="dia-boto-calendari-setmana">{difficulty.dayName}</span>
+          </span>
           <span className="dia-boto-text">
             <strong className="dia-boto-titol">
               Partida del dia <span className="dia-boto-num">#{dayNumber(today)}</span>
             </strong>
             <span className="dia-boto-nivell" aria-label={`${difficulty.dayName}: ${difficulty.label}, dificultat ${difficulty.stars} de 5`}>
-              {difficulty.dayName} · {difficulty.label}{' '}
+              {difficulty.label}{' '}
               <span className="dia-boto-punts" aria-hidden="true">
                 {'●'.repeat(difficulty.stars)}
                 <span className="apagats">{'●'.repeat(5 - difficulty.stars)}</span>
@@ -361,40 +372,10 @@ export function HomeScreen({
           )}
         </div>
         {/*
-          * La Remigi TV, al costat de la partida del dia (al mòbil, a sota): les
-          * revisions de les teves partides amb comentaris, i els jeroglífics que
-          * donen estrelles.
+          * El RemiDoku del dia, al costat de la partida del dia (al mòbil, a
+          * sota): el trencaclosques d'avui, igual per a tothom.
           */}
-        <button type="button" className="tv-banner" onClick={onTv} aria-label="Obre la Remigi TV">
-          <span className="bn-cap">
-            <span className="bn-cap-icona" aria-hidden="true">
-              <TvIcon />
-            </span>
-            <span className="bn-kicker">Repeticions</span>
-          </span>
-          <strong className="tv-banner-titol">Remigi TV</strong>
-          <span className="tv-banner-text">
-            {tv.revisions > 0
-              ? 'Repassa les partides amb l’Èlia i en Grau. Resol els jeroglífics per guanyar estrelles.'
-              : 'S’activarà quan acabis una partida: lliga, partida del dia, repte o lliure.'}
-          </span>
-          <span className="tv-banner-meta">
-            <span className="tv-banner-estrelles" aria-label={`${tv.stars} estrelles`}>
-              <span className="tv-banner-estrella" aria-hidden="true">★</span> {tv.stars}{' '}
-              {tv.stars === 1 ? 'estrella' : 'estrelles'}
-            </span>
-            {tv.revisions > 0 && (
-              <span className="tv-banner-revisions">
-                {tv.revisions} {tv.revisions === 1 ? 'revisió' : 'revisions'}
-              </span>
-            )}
-          </span>
-          <span className="tv-banner-cta" aria-hidden="true">
-            <PlayIcon />
-            <span>{tv.revisions > 0 ? 'Mira' : 'Obre'}</span>
-            <ArrowIcon />
-          </span>
-        </button>
+        {onRemidoku && <RemidokuBanner today={today} onPlay={onRemidoku} onRanking={onRemidokuRanking} />}
         </div>
         <p className="inici-modes-titol">Altres maneres de jugar</p>
         <div className="inici-modes">
@@ -477,6 +458,12 @@ export function HomeScreen({
             </p>
           </div>
         )}
+        {/*
+          * La Remigi TV, sota les maneres de jugar quan ja té partides teves per
+          * tornar a veure: és la continuació del que acabes de jugar. Mentre no
+          * s'ha activat, baixa a peu de la taula (vegeu més avall).
+          */}
+        {tvActive && <TvBanner summary={tv} onOpen={onTv} />}
         {/* RemiCrack, damunt del Tretigis: el bàner més cridaner de l'inici. */}
         {onRemiCrack && <RemiCrackBanner onPlay={onRemiCrack} />}
         {/*
@@ -549,6 +536,8 @@ export function HomeScreen({
             <ArrowIcon />
           </button>
         </div>
+        {/* La TV encara apagada: a baix de tot, fins que acabis la primera partida. */}
+        {!tvActive && <TvBanner summary={tv} onOpen={onTv} />}
         <span className="marca-taula" aria-hidden="true">
           Remigi
         </span>
@@ -557,12 +546,6 @@ export function HomeScreen({
 
       <ComEsJuga obertPerDefecte={profile.gamesPlayed === 0 && !season && !current} />
 
-      {/* El Remidoku, en proves: només el nom, discret, a baix de tot, fins que tingui el bàner definitiu. */}
-      {onRemidoku && (
-        <button type="button" className="remidoku-enllac" onClick={onRemidoku}>
-          Remidoku
-        </button>
-      )}
 
 
     </section>

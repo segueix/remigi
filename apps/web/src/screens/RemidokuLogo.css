@@ -1,0 +1,51 @@
+/*
+ * El logotip del RemiDoku: «Remi» en or (el marc del tauler) i «Doku» en
+ * quatre fitxes de color. Es fa servir a dalt a la dreta del joc i al bàner
+ * de l'inici; la mida la dona el `font-size` de qui el conté.
+ */
+.rd-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
+  font-size: 1.7rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.rd-logo-remi {
+  padding-bottom: 0.06em;
+  background: linear-gradient(180deg, #fff8e4 10%, #f3d38a 55%, #c9953f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  filter: drop-shadow(0 0.06em 0 #6b4a1c) drop-shadow(0 0.12em 0.2em rgb(0 0 0 / 0.45));
+}
+
+.rd-logo-doku {
+  display: inline-flex;
+  gap: 0.08em;
+}
+
+.rd-logo-fitxa {
+  display: inline-grid;
+  place-items: center;
+  width: 0.98em;
+  height: 1.18em;
+  border-radius: 0.2em;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rd-lletra) 78%, #fff), var(--rd-lletra) 55%);
+  color: #fff;
+  font-size: 0.86em;
+  font-weight: 900;
+  text-shadow: 0 0.05em 0 rgb(0 0 0 / 0.35);
+  box-shadow:
+    0 0.09em 0 color-mix(in srgb, var(--rd-lletra) 55%, #000),
+    0 0.16em 0.25em rgb(0 0 0 / 0.4),
+    inset 0 0.05em 0 rgb(255 255 255 / 0.45);
+}
+
+.rd-logo-fitxa.vermella { --rd-lletra: #cc0000; transform: rotate(-6deg); }
+.rd-logo-fitxa.blava { --rd-lletra: #1d4ed8; transform: translateY(0.08em) rotate(4deg); }
+.rd-logo-fitxa.groga { --rd-lletra: #f5c518; color: #3a2c00; text-shadow: 0 0.05em 0 rgb(255 255 255 / 0.4); transform: rotate(-3deg); }
+.rd-logo-fitxa.negra { --rd-lletra: #292524; transform: translateY(0.05em) rotate(6deg); }

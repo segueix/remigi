@@ -35,8 +35,8 @@ import {
   removeFromArchive,
   setArchiveAccuracy,
   type ArchivedGame,
-  type TvOrigin,
 } from '../tv/archive';
+import { isRevision, TV_ORIGIN_NAMES } from '../tv/banner';
 import { computeAccuracy } from '../tv/accuracy';
 import {
   CHALLENGE_SECONDS,
@@ -128,13 +128,7 @@ function loadShowText(): boolean {
   }
 }
 
-const ORIGIN_NAMES: Record<TvOrigin, string> = {
-  lliure: 'Joc lliure',
-  repte: 'Repte',
-  lliga: 'Lliga',
-  dia: 'Partida del dia',
-  directe: 'TV en directe',
-};
+const ORIGIN_NAMES = TV_ORIGIN_NAMES;
 
 const SPEAKER_NAMES: Record<Line['speaker'], string> = { elia: 'Èlia', grau: 'Grau' };
 
@@ -162,14 +156,8 @@ type Source =
   | { kind: 'arxiu'; entry: ArchivedGame; recording: Recording; mode: ViewMode; plan?: SummaryPlan }
   | { kind: 'directe'; players: number; id: number };
 
-/**
- * La TV només mostra revisions de partides de debò del jugador (lliga, partida
- * del dia, repte o joc lliure): ni les partides en directe entre bots ni cap
- * gravació sense jugador humà.
- */
-export function isRevision(entry: ArchivedGame): boolean {
-  return entry.origin !== 'directe' && entry.data.players.some((player) => player.k === 'human');
-}
+/** Vegeu `tv/banner.ts`: només revisions de partides de debò del jugador. */
+export { isRevision };
 
 function loadRevisions(store: ReturnType<typeof safeStorage>): ArchivedGame[] {
   return loadArchive(store).filter(isRevision);

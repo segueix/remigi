@@ -1,0 +1,371 @@
+/*
+ * La taula comuna de les classificacions: podi per als tres primers i files
+ * per a la resta. Fa servir els colors del tema (clar o fosc) i l'accent de
+ * cada joc (`--rk-accent`), que posa qui la conté.
+ */
+.rk {
+  --rk-or: #e0a106;
+  --rk-plata: #94a3b8;
+  --rk-bronze: #c2703d;
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 0.8rem;
+}
+
+/* ----- El podi ----- */
+
+.rk-podi {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.4rem 0 0;
+  list-style: none;
+}
+
+.rk-podi-lloc {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  text-align: center;
+}
+
+/* El segon a l'esquerra, el primer al mig i més alt, el tercer a la dreta. */
+.rk-podi-1 {
+  order: 2;
+}
+
+.rk-podi-2 {
+  order: 1;
+}
+
+.rk-podi-3 {
+  order: 3;
+}
+
+.rk-podi-medalla {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.rk-podi-1 .rk-podi-medalla {
+  font-size: 2.1rem;
+}
+
+.rk-podi-nom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rk-podi-valor {
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.rk-podi-1 .rk-podi-valor {
+  font-size: 1.5rem;
+}
+
+.rk-podi-detall {
+  color: var(--text-suau);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* El graó: més alt el del primer, amb el color de la medalla a dalt. */
+.rk-podi-base {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 2.6rem;
+  margin-top: 0.3rem;
+  border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rk-accent, var(--accent)) 30%, var(--superficie)), color-mix(in srgb, var(--rk-accent, var(--accent)) 12%, var(--superficie)));
+  box-shadow: inset 0 3px 0 var(--rk-medalla, var(--rk-accent, var(--accent)));
+  color: color-mix(in srgb, var(--rk-accent, var(--accent)) 70%, var(--text));
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.rk-podi-1 .rk-podi-base {
+  --rk-medalla: var(--rk-or);
+  height: 3.8rem;
+}
+
+.rk-podi-2 .rk-podi-base {
+  --rk-medalla: var(--rk-plata);
+  height: 3rem;
+}
+
+.rk-podi-3 .rk-podi-base {
+  --rk-medalla: var(--rk-bronze);
+  height: 2.4rem;
+}
+
+.rk-podi-lloc.jo .rk-podi-base {
+  outline: 2px solid var(--rk-accent, var(--accent));
+  outline-offset: 2px;
+}
+
+/* ----- Les files ----- */
+
+.rk-llista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rk-llista li {
+  --rk-num: 3.4rem;
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) repeat(var(--rk-columnes, 1), minmax(var(--rk-num), auto));
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.55rem;
+}
+
+.rk-capcalera {
+  color: var(--text-suau);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.rk-capcalera > span:first-child {
+  text-align: center;
+}
+
+.rk-fila {
+  border-top: 1px solid var(--vora);
+}
+
+.rk-fila:nth-child(odd) {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+.rk-pos {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rk-pos.medalla {
+  background: none;
+  font-size: 1.15rem;
+}
+
+.rk-nom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.4rem;
+  min-width: 0;
+}
+
+.rk-nom-text {
+  overflow: hidden;
+  max-width: 100%;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rk-nota-fila {
+  color: var(--text-suau);
+  font-size: 0.75rem;
+}
+
+.rk-tu {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--rk-accent, var(--accent));
+  color: var(--superficie);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rk-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rk-principal {
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+
+.rk-detall {
+  color: var(--text-suau);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.rk-num.bo {
+  color: #16a34a;
+}
+
+.rk-num.dolent {
+  color: #dc2626;
+}
+
+:root[data-theme='dark'] .rk-num.bo {
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .rk-num.dolent {
+  color: #f87171;
+}
+
+/* La teva fila: amb l'accent i, si queda per sota de la pantalla, enganxada a baix. */
+.rk-fila.jo {
+  position: sticky;
+  bottom: 0.5rem;
+  z-index: 1;
+  border: 0;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--rk-accent, var(--accent)) 18%, var(--superficie));
+  box-shadow: inset 0 0 0 1.5px var(--rk-accent, var(--accent)), 0 6px 16px rgb(0 0 0 / 0.18);
+}
+
+/* Quan no ets entre els primers: separada amb una ratlla puntejada. */
+.rk-fila.salt {
+  margin-top: 0.7rem;
+}
+
+.rk-fila.salt::before {
+  content: '';
+  position: absolute;
+  top: -0.45rem;
+  right: 0;
+  left: 0;
+  border-top: 2px dotted var(--vora);
+}
+
+.rk-fila.salt:not(.jo) {
+  position: relative;
+}
+
+/* ----- Carregant, buit i error ----- */
+
+.rk-carregant {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+}
+
+.rk-carregant-fila {
+  height: 2.4rem;
+  border-radius: 0.6rem;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--text) 5%, transparent), color-mix(in srgb, var(--text) 11%, transparent), color-mix(in srgb, var(--text) 5%, transparent));
+  background-size: 200% 100%;
+  animation: rk-brilla 1.3s ease-in-out infinite;
+}
+
+@keyframes rk-brilla {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.rk-buit {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  padding: 1.2rem 1rem;
+  border: 1px dashed var(--vora);
+  border-radius: 0.9rem;
+  color: var(--text-suau);
+  text-align: center;
+}
+
+.rk-buit p {
+  margin: 0;
+}
+
+.rk-buit-icona .icona {
+  width: 1.8rem;
+  height: 1.8rem;
+  color: var(--rk-accent, var(--accent));
+}
+
+/* ----- «Com es compta», plegat ----- */
+
+.rk-info {
+  margin-top: 0.6rem;
+  color: var(--text-suau);
+  font-size: 0.85rem;
+}
+
+.rk-info summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.rk-info-text {
+  margin-top: 0.35rem;
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rk-carregant-fila {
+    animation: none;
+  }
+}
+
+/* Al mòbil, les columnes més estretes perquè hi càpiguen tres xifres. */
+@media (max-width: 480px) {
+  .rk-llista li {
+    --rk-num: 2.6rem;
+    grid-template-columns: 1.9rem minmax(0, 1fr) repeat(var(--rk-columnes, 1), minmax(var(--rk-num), auto));
+    gap: 0.35rem;
+    padding: 0.45rem 0.35rem;
+  }
+
+  .rk-pos {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+
+  .rk-principal {
+    font-size: 1rem;
+  }
+
+  .rk-detall {
+    font-size: 0.8rem;
+  }
+
+  .rk-podi-valor {
+    font-size: 1.05rem;
+  }
+
+  .rk-podi-1 .rk-podi-valor {
+    font-size: 1.25rem;
+  }
+}

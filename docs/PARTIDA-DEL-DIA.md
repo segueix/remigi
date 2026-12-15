@@ -1,7 +1,7 @@
 # La partida del dia
 
 Cada dia hi ha **una partida igual per a tothom**, a dalt de la taula de l'inici
-(«Partida del dia #N», en un bàner sota els tres modes). Codi: `apps/web/src/dia/daily.ts` (lògica pura),
+(«Partida del dia #N», en un bàner a dalt de tot, al costat del RemiDoku del dia). Codi: `apps/web/src/dia/daily.ts` (lògica pura),
 `apps/web/src/screens/DiaScreen.tsx` i `App.tsx`.
 
 ## Igual per a tothom
@@ -56,7 +56,30 @@ No mou l'habilitat del joc lliure. Es desa a `remigi:dia` (els últims 400 dies)
 
 Projecte de Firebase `remigi-c37ac` (pla Spark, gratuït). Codi:
 `apps/web/src/cloud/` (`firebase.ts` connexió, `ranking.ts` lògica pura,
-`useCloud.ts` sessió) i `apps/web/src/screens/DiaRanking.tsx`.
+`useCloud.ts` sessió), `apps/web/src/screens/Classificacions.tsx` (la pantalla)
+i `apps/web/src/components/RankingTable.tsx` (la taula comuna).
+
+### La pantalla de classificacions
+
+Totes les classificacions són en una sola pantalla, «Classificacions», que
+s'obre des de cada enllaç «Classificació» de l'inici (partida del dia,
+RemiDoku i Tretigis) i des del Tretigis, cadascun pel seu joc:
+
+- **A dalt, el joc**: Partida del dia, RemiDoku, Tretigis, RemiCrack i Remigi
+  TV, cada un amb la seva icona i el color del seu bàner. Primer els dos
+  reptes diaris, com a la fila de dalt de l'inici.
+- **A sota, el període**, només si n'hi ha més d'un: Avui, Ahir, Setmana, Mes
+  i Ratxes a la partida del dia; Avui i Ahir al RemiDoku.
+- **La taula comuna**: els tres primers en un **podi** (el primer al mig) i la
+  resta en files amb la posició, el nom i les xifres. La capçalera diu un sol
+  cop què és cada columna; a la partida del dia, «Resultat» (jugades, o
+  «−punts» en vermell si ha perdut) i «Rivals» (el desempat, en verd). La teva
+  fila porta l'etiqueta «Tu», va amb el color del joc i, si queda per sota de
+  la pantalla, es queda enganxada a baix.
+- Mentre carrega, unes files grises; si falla, «Torna-ho a provar». Les
+  explicacions de com es compta van plegades a sota («Com es compta»).
+- La pantalla de la partida del dia (en acabar-la o des de «Resultat») mostra
+  només les de la partida del dia i l'enllaç «Totes les classificacions».
 
 - **Entrar amb Google** és opcional i es fa des de la pantalla de la partida
   del dia. Sense compte tot funciona igual; els rànquings es poden mirar.
@@ -192,18 +215,18 @@ exemple, quedar 4t de 40 val 93 punts, sigui el dia que sigui.
   (a partir de les 6 h), refà `setmana/{clau}` i `mes/{clau}` llegint les
   classificacions finals dels dies del període (com a molt 7 + 31 lectures,
   un cop al dia). Si a un dia li falta la fotografia final, en llegeix els
-  resultats. La pestanya mostra el període que conté ahir: el dilluns, la
+  resultats. La classificació mostra el període que conté ahir: el dilluns, la
   setmana passada (ja final); el dia 1, el mes passat.
 - Qui el mira llegeix **un sol document** (desat 10 minuts a l'aparell): les
   deu primeres files i, a sota, la teva si no hi ets.
 - Cal publicar les regles de [`firestore.rules`](../firestore.rules) amb
   `setmana/{id}` i `mes/{id}` (lectura per a tothom, escriptura només amb la
-  clau de servei); sense elles, les pestanyes diuen que no s'ha pogut
+  clau de servei); sense elles, la Setmana i el Mes diuen que no s'ha pogut
   carregar.
 
 ### Rècords
 
-A sobre de la llista de les pestanyes Setmana, Mes i Ratxes surt el **rècord
+A sobre de la llista de la Setmana, el Mes i les Ratxes surt el **rècord
 de tots els temps** i **tots els que l'han fet** (empats inclosos):
 
 - **Setmana i mes**: la puntuació més alta de qualsevol setmana (o mes), amb
@@ -244,8 +267,14 @@ aparells; es desa al mòbil (`remigi:dia:pla`, lligat a la versió del motor).
 En 300 dies simulats, sense el filtre 122 (41 %) no permetien obrir fins passat
 el 3r torn; amb el filtre, cap.
 
-El bàner diu el dia i la dificultat («Divendres · Exigent ●●●●○»), i la ratxa
-porta també els dies jugats seguits (`playedStreak`).
+El bàner porta un full de calendari amb el mes, el dia i el dia de la setmana,
+diu la dificultat («Exigent ●●●●○»), i la ratxa porta també els dies jugats
+seguits (`playedStreak`).
+
+En acabar la partida (i a la pantalla del dia) el resultat surt a la finestra
+de resultats comuna de Remigi (`components/ResultWindow.tsx`): les jugades o
+els punts a la mà dins d'una fitxa, la posició al rànquing i «Comparteix · Em
+superes?».
 
 ## Entrar amb Google a l'iPhone
 

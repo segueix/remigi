@@ -13,7 +13,18 @@ import {
 } from '@remigi/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BoardView } from '../components/BoardView';
-import { CheckIcon, DrawIcon, PassIcon, RotateIcon, UndoIcon } from '../components/icons';
+import {
+  ChallengeIcon,
+  CheckIcon,
+  DailyIcon,
+  DrawIcon,
+  FreePlayIcon,
+  LeagueIcon,
+  PassIcon,
+  RotateIcon,
+  UndoIcon,
+} from '../components/icons';
+import { ResultWindow, type ResultHero } from '../components/ResultWindow';
 import { PlayerMenu } from '../components/PlayerMenu';
 import { RackSortButtons } from '../components/RackSortButtons';
 import { RackView } from '../components/RackView';
@@ -105,6 +116,10 @@ interface Props {
 /** El final de partida del repte i la lliga: el resum del mode i com continuar. */
 export interface ModeFinish {
   body: ReactNode;
+  /** Com ha anat, si el mode ho sap dir millor que els punts (la partida del dia). */
+  hero?: ResultHero;
+  /** El botó de compartir, a baix de tot de la finestra. */
+  share?: ReactNode;
   primary: { label: string; run(): void };
   /**
    * Si n'hi ha, substitueix el resum sencer: la pantalla de relax entre
@@ -1168,44 +1183,83 @@ function GameOver({
     return { emoji: persona.emoji, colors: persona.colors };
   };
 
-  return (
-    <section className={humanWon ? 'card game-over won' : 'card game-over'}>
-      <div className="franja-fitxes" aria-hidden="true" />
-
-      <div className="final-cap">
-        {humanWon ? (
-          <span className="final-emoji" aria-hidden="true">
-            🏆
+  const own = scores.find((score) => score.playerId === game.players[0].id);
+  const winnerAvatar = winner && !humanWon ? avatarOf(winner.id) : null;
+  const detail = blocked
+    ? 'Ningú no s’ha pogut desfer de totes les fitxes: la partida ha quedat bloquejada i guanya qui tenia menys punts a la mà.'
+    : mode === 'dia'
+      ? humanWon
+        ? `T’has quedat sense fitxes en ${ownMoves(game)} ${ownMoves(game) === 1 ? 'jugada' : 'jugades'}.`
+        : `${winner?.name} s’ha quedat sense fitxes; tu has fet ${ownMoves(game)} ${ownMoves(game) === 1 ? 'jugada' : 'jugades'}.`
+      : humanWon
+        ? `T’has quedat sense fitxes en ${game.turn} torns.`
+        : `${winner?.name} s’ha quedat sense fitxes en ${game.turn} torns.`;
+  /* La partida del dia ja sap explicar el seu resultat (jugades o punts a la mà). */
+  const hero: ResultHero = finish?.hero ?? {
+    title: 'Fi de la partida',
+    subtitle: `${game.turn} torns · ${game.players.length} jugadors`,
+    figure: own ? `${own.points > 0 ? '+' : ''}${own.points}` : '—',
+    unit: 'punts',
+    figureColor: humanWon ? 'blava' : 'vermella',
+    tone: humanWon ? 'guanya' : 'perd',
+    headline: humanWon ? (
+      '🏆 Has guanyat!'
+    ) : (
+      <span className="final-guanyador">
+        {winnerAvatar && (
+          <span
+            className={winner && isPersonName(winner.name) ? 'player-color final-avatar inicials' : 'player-color final-avatar'}
+            aria-hidden="true"
+            style={
+              winnerAvatar.colors
+                ? { background: `linear-gradient(135deg, ${winnerAvatar.colors[0]}, ${winnerAvatar.colors[1]})` }
+                : undefined
+            }
+          >
+            {winnerAvatar.emoji}
           </span>
-        ) : (
-          winner && (
-            <span
-              className={isPersonName(winner.name) ? 'player-color final-avatar inicials' : 'player-color final-avatar'}
-              aria-hidden="true"
-              style={
-                avatarOf(winner.id).colors
-                  ? {
-                      background: `linear-gradient(135deg, ${avatarOf(winner.id).colors![0]}, ${avatarOf(winner.id).colors![1]})`,
-                    }
-                  : undefined
-              }
-            >
-              {avatarOf(winner.id).emoji}
-            </span>
-          )
         )}
-        <h2>{humanWon ? 'Has guanyat!' : `Ha guanyat ${winner?.name}`}</h2>
-        <p className="muted">
-          {blocked
-            ? 'Ningú no s’ha pogut desfer de totes les fitxes: la partida ha quedat bloquejada i guanya qui tenia menys punts a la mà.'
-            : mode === 'dia'
-              ? humanWon
-                ? `T’has quedat sense fitxes en ${ownMoves(game)} ${ownMoves(game) === 1 ? 'jugada' : 'jugades'}.`
-                : `${winner?.name} s’ha quedat sense fitxes; tu has fet ${ownMoves(game)} ${ownMoves(game) === 1 ? 'jugada' : 'jugades'}.`
-              : `${winner?.name} s’ha quedat sense fitxes en ${game.turn} torns.`}
-        </p>
-      </div>
+        <span>Ha guanyat {winner?.name}</span>
+      </span>
+    ),
+    detail,
+  };
 
+  return (
+    <ResultWindow
+      section={mode}
+      className={humanWon ? 'game-over won' : 'game-over'}
+      icon={MODE_ICONS[mode]}
+      kicker={MODE_NAMES[mode]}
+      {...hero}
+      share={finish?.share}
+      actions={
+        <>
+          {free ? (
+            <button type="button" onClick={onRestart}>
+              Una altra partida
+            </button>
+          ) : (
+            finish && (
+              <button type="button" onClick={finish.primary.run}>
+                {finish.primary.label}
+              </button>
+            )
+          )}
+          <button type="button" className="secondary" onClick={onClose}>
+            Veure tauler final
+          </button>
+          {free && (
+            <button type="button" className="secondary" onClick={onHistory}>
+              Historial
+            </button>
+          )}
+          <button type="button" className="secondary" onClick={onHome}>
+            Inici
+          </button>
+        </>
+      }
+    >
       <ul className="scores">
         {[...scores]
           .sort((a, b) => b.points - a.points)
@@ -1320,28 +1374,24 @@ function GameOver({
           </p>
         )
       )}
-
-      <div className="row">
-        <button className="secondary" onClick={onClose}>
-          Veure tauler final
-        </button>
-        {free ? (
-          <button onClick={onRestart}>Una altra partida</button>
-        ) : (
-          finish && <button onClick={finish.primary.run}>{finish.primary.label}</button>
-        )}
-        {free && (
-          <button className="secondary" onClick={onHistory}>
-            Historial
-          </button>
-        )}
-        <button className="secondary" onClick={onHome}>
-          Inici
-        </button>
-      </div>
-    </section>
+    </ResultWindow>
   );
 }
+
+/** El nom i la icona de cada mode al capçal de la finestra de resultats. */
+const MODE_NAMES: Record<GameMode, string> = {
+  lliure: 'Joc lliure',
+  repte: 'Repte',
+  lliga: 'Lliga',
+  dia: 'Partida del dia',
+};
+
+const MODE_ICONS: Record<GameMode, ReactNode> = {
+  lliure: <FreePlayIcon />,
+  repte: <ChallengeIcon />,
+  lliga: <LeagueIcon />,
+  dia: <DailyIcon />,
+};
 
 /**
  * Girar la pantalla des d'un botó, per a qui té el gir del mòbil blocat o vol

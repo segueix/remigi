@@ -305,26 +305,34 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
   }
 });
 
-test('el bàner de la Remigi TV: al costat de la partida del dia (a l’ordinador) o a sota (al mòbil), damunt dels modes', async ({ page }) => {
+test('a l’inici, la partida del dia i el RemiDoku del dia comparteixen fila; la TV apagada, a baix de tot', async ({ page }) => {
   await senseSo(page);
   await page.goto('./');
   const banner = page.locator('.tv-banner');
   await expect(banner).toBeVisible();
   await expect(banner).toContainText('S’activarà quan acabis una partida');
-  await expect(banner).toContainText('0');
-  const dia = await page.locator('.dia-boto').boundingBox();
-  const lloc = await banner.boundingBox();
-  const modes = await page.locator('.inici-modes').boundingBox();
+  await expect(banner).toContainText('0 estrelles');
+  // Al televisor, la carta d'ajust: encara no hi ha cap repetició.
+  await expect(banner.locator('.tv-tele-carta')).toBeVisible();
+  await expect(banner.locator('.tv-tele-noves')).toHaveCount(0);
+  const dia = (await page.locator('.dia-boto').boundingBox())!;
+  const remidoku = (await page.locator('.rd-banner').boundingBox())!;
+  const lloc = (await banner.boundingBox())!;
+  const modes = (await page.locator('.inici-modes').boundingBox())!;
+  const tretigis = (await page.locator('.tretigis-banner').boundingBox())!;
   if (page.viewportSize()!.width >= 760) {
-    // A l'ordinador, de costat: la partida del dia, més gran, a l'esquerra.
-    expect(lloc!.x).toBeGreaterThan(dia!.x + dia!.width - 1);
-    expect(Math.abs(lloc!.y - dia!.y)).toBeLessThan(2);
-    expect(dia!.width).toBeGreaterThan(lloc!.width);
+    // A l'ordinador, de costat i de la mateixa mida: la partida del dia a l'esquerra.
+    expect(remidoku.x).toBeGreaterThan(dia.x + dia.width - 1);
+    expect(Math.abs(remidoku.y - dia.y)).toBeLessThan(2);
+    expect(Math.abs(remidoku.width - dia.width)).toBeLessThan(2);
   } else {
-    expect(lloc!.y).toBeGreaterThan(dia!.y + dia!.height - 1);
+    expect(remidoku.y).toBeGreaterThan(dia.y + dia.height - 1);
   }
-  expect(lloc!.y + lloc!.height).toBeLessThan(modes!.y + 1);
-  expect(dia!.y + dia!.height).toBeLessThan(modes!.y + 1);
+  expect(dia.y + dia.height).toBeLessThan(modes.y + 1);
+  expect(remidoku.y + remidoku.height).toBeLessThan(modes.y + 1);
+  // Mentre no hi ha res per veure, la TV va després dels jocs, a tota l'amplada.
+  expect(lloc.y).toBeGreaterThan(tretigis.y + tretigis.height - 1);
+  expect(Math.abs(lloc.width - modes.width)).toBeLessThan(2);
   // Ja no hi ha els botons de sota (TV i música); l'historial és al faristol de dalt, amb el jugador.
   await expect(page.getByRole('button', { name: '📺 Remigi TV' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '🎵 Música infinita' })).toHaveCount(0);
@@ -332,4 +340,27 @@ test('el bàner de la Remigi TV: al costat de la partida del dia (a l’ordinado
   await banner.click();
   await expect(page.locator('.tv-lobby')).toBeVisible();
   await expect(page.locator('.tv-buida')).toBeVisible();
+});
+
+test('amb partides per revisar, la TV puja just sota els modes i diu com va anar la darrera', async ({ page }) => {
+  await senseSo(page);
+  await preparaRepte(page, 3);
+  await page.goto('./');
+  const banner = page.getByRole('button', { name: 'Obre la Remigi TV' });
+  await expect(banner).toHaveAccessibleDescription(/Tens 1 partida per revisar/);
+  await expect(banner).toContainText('Darrera partida');
+  await expect(banner).toContainText('Joc lliure · precisió 0 %');
+  await expect(banner).toContainText('1 revisió');
+  await expect(banner.locator('.tv-banner-cta')).toContainText('Mira-la');
+  // Al televisor, la repetició i quantes en queden per mirar.
+  await expect(banner.locator('.tv-tele-rec')).toContainText('Repetició');
+  await expect(banner.locator('.tv-tele-noves')).toHaveText('1');
+  const lloc = (await banner.boundingBox())!;
+  const modes = (await page.locator('.inici-modes').boundingBox())!;
+  const remicrack = (await page.locator('.rc-banner').boundingBox())!;
+  expect(lloc.y).toBeGreaterThan(modes.y + modes.height - 1);
+  expect(lloc.y + lloc.height).toBeLessThan(remicrack.y + 1);
+  expect(Math.abs(lloc.width - modes.width)).toBeLessThan(2);
+  await banner.click();
+  await expect(page.locator('.tv-arxiu-partida')).toHaveCount(1);
 });

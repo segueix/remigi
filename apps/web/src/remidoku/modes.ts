@@ -1,4 +1,5 @@
-import { generatePuzzle, hashSeed, LEVELS, type GenerateOptions, type LevelId } from './remidoku';
+import { generatePuzzle, LEVELS, hashSeed, type GenerateOptions, type LevelId } from './remidoku';
+import { dailyPlan } from './diari';
 
 export interface GameSpec {
   day: string;
@@ -8,27 +9,28 @@ export interface GameSpec {
   options: GenerateOptions;
 }
 
-const DAYS = ['Diumenge', 'Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Divendres', 'Dissabte'];
-
-/** Un sol nivell i repartiment per data, igual per a tothom. */
+/** Un sol nivell i repartiment per data, igual per a tothom (vegeu `dailyPlan`). */
 export function dailySpec(day: string): GameSpec {
-  const wd = new Date(day + 'T00:00:00Z').getUTCDay();
-  const weekend = wd === 0 || wd === 6;
-  const level = weekend || wd === 5 ? 'dificil' : 'normal';
-  const options = { clues: weekend ? 3 : wd >= 3 ? 4 : 5 };
-  return {
-    day, level, options,
-    label: `${DAYS[wd]} ${Number(day.slice(8))}/${Number(day.slice(5, 7))} · ${LEVELS[level].name}`,
-    seed: hashSeed(`remidoku-marc-v3-${day}`),
-  };
+  const { level, clues, label } = dailyPlan(day);
+  return { day, level, label, options: { clues }, seed: hashSeed(`remidoku-marc-v3-${day}`) };
 }
 
 export function puzzleFor(spec: GameSpec) {
   return generatePuzzle(LEVELS[spec.level], spec.seed, spec.options);
 }
 
-export function practiceSpec(day: string, level: LevelId): GameSpec {
+/** El nom del tauler a l'atzar. No diu el nivell: el dau sempre en treu un dels exigents. */
+export const RANDOM_LABEL = 'Tauler a l’atzar';
+
+/** Fitxes mínimes del tauler a l'atzar: tres de cada quatre taulers de 6 × 6 en tenen 20 o més. */
+export const RANDOM_MIN_TILES = 20;
+
+/**
+ * El dau (el mateix del camí del RemiCrack): un tauler nou amb una llavor a
+ * l'atzar, sempre del nivell més exigent, amb tres números fixos com els caps
+ * de setmana i com a mínim `RANDOM_MIN_TILES` fitxes per posar.
+ */
+export function randomSpec(day: string): GameSpec {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  return { day, level, seed, label: LEVELS[level].name,
-    options: { clues: level === 'normal' ? 4 : 3 } };
+  return { day, level: 'dificil', seed, label: RANDOM_LABEL, options: { clues: 3, minTiles: RANDOM_MIN_TILES } };
 }

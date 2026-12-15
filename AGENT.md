@@ -5635,3 +5635,56 @@ Problemes trobats
 
 - [x] La finestra del nivell mostra el millor recompte d’estrelles desat just damunt dels punts necessaris per a cada estrella.
 - [x] Prova de navegador en mòbil i escriptori amb una, dues i tres estrelles, un nivell antic sense registre i un nivell nou.
+
+### RemiDoku · finestra de resultats comuna, bàner del dia i classificació · 15 de desembre de 2026
+
+- [x] Finestra de resultats comuna (`components/ResultWindow`) per al RemiDoku, la partida del dia, el joc lliure, el repte, la lliga, els jeroglífics de Remigi TV i el Tretigis. Té la fitxa amb la xifra, el titular, les dades, les accions i el botó de compartir, amb el color de cada secció. El RemiCrack conserva la seva.
+- [x] Interfície del RemiDoku refeta amb l’estil fosc de les altres seccions: escena de feltre amb marc daurat, faristol de fusta, panells de vidre, resum amb ratxa i rècord, i el nom «RemiDoku» amb fitxes de colors a dalt a la dreta.
+- [x] Dau lila del RemiCrack a la capçalera i a la finestra de resultats: obre un tauler a l’atzar de 6×6 amb 20 fitxes o més per col·locar. La pantalla no esmenta el nivell. La pràctica per nivells desapareix. Dins del joc, el mode diari es diu «Tauler del dia» per no confondre’l amb la partida del dia.
+- [x] Bàner «RemiDoku del dia» a l’inici, al costat de la partida del dia (a sota al mòbil), amb un tauler en miniatura on entra una fitxa, l’estat del dia, la ratxa i l’accés a la classificació. El bàner de la partida del dia porta un calendari de paper i una ratxa en franja. El bàner de Remigi TV passa a sota de les maneres de jugar.
+- [x] Pestanya «RemiDoku» a la classificació de la partida del dia, després d’Avui i Ahir, amb l’índex i els moviments. Si no ets dins dels 50 primers, es llegeix el teu document. Si no l’has publicat, s’ofereix publicar-lo.
+- [x] Document `docs/FIREBASE.md`: col·leccions, camps i límits del document del RemiDoku, fórmula de l’índex amb exemples, regles i passos a la consola.
+- [x] Mòdul lleuger `remidoku/diari.ts` perquè l’inici no carregui el generador. 11 proves unitàries noves (`diari.test.ts`).
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 846). Proves de navegador del RemiDoku, l’inici, el Tretigis i els jeroglífics en escriptori i mòbil.
+- [x] Execució completa de les 364 proves de navegador: 345 superades i 2 fallades del Tretigis en mòbil (vegeu l’entrada de la Remigi TV).
+- [x] Captures abans i després de l’inici, el RemiDoku, la finestra de resultats, la partida del dia i el Tretigis, a 1280 × 800, 768 × 1024 i 390 × 844. A la tauleta, el tauler en miniatura del bàner s’encongeix perquè el text no quedi estret.
+- [ ] Les regles de Firestore no canvien, però si la subcol·lecció `remidoku/{dia}/indexos` encara no està publicada, cal seguir els passos de `docs/FIREBASE.md` a la consola.
+
+Problemes trobats
+
+- Firebase respon 403 a l’entorn de proves. La pestanya del RemiDoku no s’ha pogut veure amb dades reals. La combinació de files i el càlcul del mínim tenen proves unitàries.
+- L’historial plegat del resum conté les etiquetes dels dies anteriors («Mitjà», «Difícil»). La prova que el tauler a l’atzar no mostra el nivell es limita ara a la línia del mode.
+- El selector dels botons principals de la finestra comuna pintava l’enllaç «Classificació» com un botó ple. Ara queda exclòs i es mostra com una píndola.
+
+### Remigi TV · bàner nou i lloc segons la rellevància · 15 de desembre de 2026
+
+- [x] Bàner propi (`screens/TvBanner.tsx` i `.css`, dades a `tv/banner.ts`). És un plató fosc amb el llum vermell d'antena i un televisor a la dreta. Amb partides, el televisor fa la repetició (una escala on entra l'última fitxa, l'etiqueta «Repetició» i el rètol de l'Èlia i en Grau). Sense partides, mostra la carta d'ajust amb els colors de les fitxes.
+- [x] Diu quantes partides queden per mirar fins al final (també amb una bombolla al televisor) i com va anar la darrera: mena, resultat i precisió. El botó diu «Mira-la», «Mira-les», «Mira» o «Obre». El text visible és la descripció accessible del botó.
+- [x] Lloc: just sota les maneres de jugar quan la TV té revisions, perquè és la continuació de les partides jugades. Mentre no s'ha activat, a peu de la taula, després del RemiCrack i del Tretigis.
+- [x] `isRevision` i els noms de les menes de partida passen a `tv/banner.ts`, compartits amb la pantalla de la TV. Les regles antigues del bàner surten de `styles.css`.
+- [x] 3 proves unitàries noves (`tv/banner.test.ts`). Una prova de navegador nova (amb una partida per revisar, la TV va sota els modes i damunt del RemiCrack) i una d’actualitzada (la TV apagada, a baix de tot).
+- [x] Captures en escriptori i mòbil amb la TV activa i apagada.
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 849). Proves de navegador de la TV, l’inici i el Tretigis en escriptori i mòbil: 36 de 36.
+
+Problemes trobats
+
+- Dues proves del Tretigis fallaven en mòbil: el toc a «Tretigis» de l’inici no obria el joc. Al mòbil, mentre es comprova la sessió de Google, la fila del compte de la capçalera és buida. Quan hi arriba la «G» d’«Entra amb Google» (entre 0,3 i 0,6 s), la capçalera creix 24 px i empeny tota la pàgina, i el toc queda fora del botó. Ara aquesta fila té l’alçada reservada des del principi (`min-height`) i l’inici ja no es desplaça.
+
+### Classificacions · pantalla pròpia, taula amb podi i el RemiDoku al costat de la partida del dia · 15 de desembre de 2026
+
+- [x] Pantalla «Classificacions» (`screens/Classificacions.tsx` i `.css`), en lloc de les nou pestanyes de la pantalla de la partida del dia (`DiaRanking.tsx` desapareix). A dalt es tria el joc: Partida del dia, RemiDoku, Tretigis, RemiCrack i Remigi TV, cadascun amb la seva icona i el color del seu bàner. A sota es tria el període, només quan n’hi ha més d’un: Avui, Ahir, Setmana, Mes i Ratxes, o Avui i Ahir al RemiDoku.
+- [x] Cada enllaç «Classificació» obre la pantalla pel seu joc: el bàner de la partida del dia, el del RemiDoku, el del Tretigis i el del joc del Tretigis. La pantalla de la partida del dia mostra només les seves classificacions i l’enllaç «Totes les classificacions».
+- [x] Taula comuna (`components/RankingTable.tsx` i `.css`). Els tres primers surten en un podi, amb el primer al mig. La resta va en files, i la capçalera diu un sol cop què és cada columna. A la partida del dia, «Resultat» mostra les jugades o els punts en negatiu, en vermell, i «Rivals» mostra el desempat, en verd. La teva fila porta l’etiqueta «Tu», va amb el color del joc i queda enganxada a baix si no es veu. Mentre carrega surten files grises. Si falla, surt «Torna-ho a provar». Les explicacions queden plegades a «Com es compta».
+- [x] El RemiDoku és el segon joc, just després de la partida del dia, perquè són els dos reptes diaris. Té Avui i Ahir, amb l’índex, els moviments i el temps, i les pistes al costat del nom. La mateixa taula (`screens/RemidokuBoard.tsx`) és dins del joc: a sota del resultat i plegada mentre es juga (només es llegeix en obrir-la). La taula d’exemple amb jugadors ficticis desapareix. Publicar el resultat és voluntari i es fa des de la mateixa taula.
+- [x] La classificació del RemiDoku es desa 10 minuts a l’aparell (`cloud/cache.ts`), com les altres. En publicar s’esborra perquè el resultat surti de seguida.
+- [x] Les regles antigues `.dia-ranking*` surten de `styles.css` i la taula antiga del RemiDoku surt de `Remidoku.css`.
+- [x] 4 proves unitàries noves (`components/RankingTable.test.ts`: podi, sense podi, la teva fila i els estats). La prova del dau del RemiDoku té 30 s de marge: amb totes les proves alhora passava dels 5 s.
+- [x] Proves de navegador actualitzades: les classificacions s’obren des de l’inici, amb el joc i el període triats, i «Com es compta». També s’hi arriba des del bàner del RemiDoku i del Tretigis. La pantalla de la partida del dia porta a totes. Dins del RemiDoku hi ha la classificació real.
+- [x] Docs: `PARTIDA-DEL-DIA.md` (nova secció «La pantalla de classificacions»), `REMIDOKU.md`, `FIREBASE.md`, `TRETIGIS.md`, `REMICRACK.md`, `REMIGI-TV.md` i README.
+- [x] Captures abans i després amb dades simulades de Firestore, a 1280 × 900, 820 × 1180, 390 × 844 i 360 × 740.
+
+Problemes trobats
+
+- Al mòbil, els noms «RemiDoku» i «RemiCrack» del selector de jocs es partien a mitja paraula. Ara la lletra és més petita i el tall és per paraules.
+- La prova «resultats centrats» del RemiDoku fallava en mòbil, amb la finestra 2,7 px fora del centre. El centre es calculava durant l’animació d’entrada, quan la finestra encara és 0,6 rem més avall. A més, la classificació de sota ara es carrega després i canvia d’alçada. Abans la taula d’exemple sortia de cop i amagava el problema. Ara el centre es calcula amb la posició de maquetació (`offsetTop`) i es torna a centrar quan canvia la mida, mentre el jugador no hagi tocat la pantalla.
+- Firebase respon 403 a l’entorn de proves. La pantalla s’ha revisat amb respostes de Firestore simulades. Les proves de navegador només veuen els estats de càrrega i d’error.

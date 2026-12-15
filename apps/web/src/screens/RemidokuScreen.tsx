@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { COLOR_LABELS } from '@remigi/core';
-import { DailyIcon, ShareIcon } from '../components/icons';
-import { DausIcon } from './RemiCrackAjudes';
+import { DausIcon, FlameIcon, HelpIcon, HintIcon, PencilIcon, RankingIcon, RemidokuIcon, ResetIcon, UndoIcon } from '../components/icons';
+import { ResultShare, ResultWindow } from '../components/ResultWindow';
 import { holdUpdates } from '../pwa/updates';
 import { preparePuzzle } from '../remidoku/prepare';
 import { modeShareUrl } from '../ui/shareUrl';
@@ -20,12 +21,13 @@ import {
   type Puzzle,
   type RTile,
 } from '../remidoku/remidoku';
-import { dailySpec, practiceSpec, type GameSpec } from '../remidoku/modes';
+import { dailySpec, randomSpec, RANDOM_LABEL, type GameSpec } from '../remidoku/modes';
 import { loadStore, restoreBoard, saveStore, streaks, type DailyResult, type SavedPlay } from '../remidoku/desat';
 import { nextHint, hintText, type Hint } from '../remidoku/pistes';
 import { DailyRanking } from './RemidokuRanking';
 import { createRemidokuSound } from '../remidoku/so';
 import { RemidokuHistory } from './RemidokuHistory';
+import { RemidokuLogo } from './RemidokuLogo';
 import { useRemidokuDrag } from './useRemidokuDrag';
 import { useRemidokuSession } from './useRemidokuSession';
 import { formatTime, scoreFor } from '../remidoku/ranking';
@@ -138,7 +140,8 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
   const [openHint, setOpenHint] = useState<OpenHint | null>(null);
   const [pulse, setPulse] = useState<Pulse | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [shareNote, setShareNote] = useState<string | null>(null);
+  /** La classificació plegada no es carrega fins que s'obre (cada càrrega són lectures al núvol). */
+  const [rankingOpen, setRankingOpen] = useState(false);
   const [sound] = useState(() => createRemidokuSound(store.sound));
   useEffect(() => {
     sound.setEnabled(store.sound);
@@ -371,29 +374,23 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
     if (!game || result || practice) saveStore(next);
   };
 
-  const share = async () => {
-    if (!result) return;
-    const text = `Remidoku · ${practice ? 'Pràctica ' + practice.label : day} · ${result.seconds ? scoreFor(result) + ' punts · ' + formatTime(result.seconds) + ' · ' : ''}${result.moves} moviments · ${result.hints ? result.hints + (result.hints === 1 ? ' pista' : ' pistes') : 'sense pistes'}\nRatxa de ${stats.current} ${stats.current === 1 ? 'dia' : 'dies'} · ${modeShareUrl(gameUrl(), 'remidoku')}`;
-    try {
-      if (typeof navigator.share === 'function') {
-        await navigator.share({ text, title: 'Remidoku · Remigi' });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      setShareNote('Copiat! Enganxa-ho on vulguis.');
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return;
-      setShareNote('No s’ha pogut compartir.');
-    }
+  const shareText = result
+    ? `RemiDoku · ${practice ? RANDOM_LABEL : day} · ${result.seconds ? scoreFor(result) + ' punts · ' + formatTime(result.seconds) + ' · ' : ''}${result.moves} moviments · ${result.hints ? result.hints + (result.hints === 1 ? ' pista' : ' pistes') : 'sense pistes'}\nRatxa de ${stats.current} ${stats.current === 1 ? 'dia' : 'dies'} · ${modeShareUrl(gameUrl(), 'remidoku')}`
+    : '';
+
+  /** El dau: un tauler nou a l'atzar (la partida del dia queda desada on era). */
+  const roll = () => {
+    flush(false);
+    startPractice(randomSpec(today));
   };
 
-  /* ---------- Capçalera ---------- */
+  /* ---------- Capçalera: els botons a l'esquerra i el nom del joc a dalt a la dreta ---------- */
   const header = (
     <div className="row mode-cap rd-cap">
-      <h2>Remidoku</h2>
       <div className="rd-cap-botons">
-        {game && !result && <button type="button" className="secondary" onClick={undo} title="Torna enrere un moviment" disabled={!game.history.length}>
-          <span aria-hidden="true">↶ </span>Desfés
+        <button type="button" className="secondary rd-inici" onClick={onHome}>← Inici</button>
+        {game && !result && <button type="button" className="secondary rd-desfes" onClick={undo} title="Torna enrere un moviment" disabled={!game.history.length}>
+          <UndoIcon /><span>Desfés</span>
         </button>}
         <button
           type="button"
@@ -405,8 +402,11 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
         >
           <span aria-hidden="true">{store.sound ? '🔊' : '🔇'}</span>
         </button>
-        <button type="button" className="secondary" onClick={onHome}>← Inici</button>
+        <button type="button" className="rd-daus" onClick={roll} aria-label="Tauler a l’atzar" title="Juga un tauler a l’atzar">
+          <span className="fr-daus-rodo"><DausIcon /></span>
+        </button>
       </div>
+      <h2 className="rd-titol" aria-label="RemiDoku"><RemidokuLogo /></h2>
     </div>
   );
 
@@ -414,36 +414,64 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
   const history = useMemo(() => <RemidokuHistory today={today} day={day} store={store}
     choose={d => { flush(false); choose(d); }}
     onExport={() => { flush(); exportHistory(store, today); }} />, [today, day, store, choose, flush]);
+  const modeName = practice ? RANDOM_LABEL : day === today ? 'Tauler del dia' : 'Repte anterior';
   const summary = (
-    <>
-      <nav className="rd-modes dia-ranking-pestanyes" aria-label="Modalitats del Remidoku">
-        <button type="button" className={mode === 'daily' ? 'primary' : 'secondary'} onClick={() => { flush(false); choose(today); }}>
-          {mode === 'daily' ? 'Avui' : 'Torna a avui'}
+    <div className="rd-resum">
+      <span className="rd-resum-mode">
+        <strong>{modeName}</strong>
+        <span>{practice ? 'Sense classificació' : spec.label}</span>
+      </span>
+      {mode !== 'daily' && (
+        <button type="button" className="secondary rd-avui" onClick={() => { flush(false); choose(today); }}>
+          Torna a avui
         </button>
-        <span>Pràctica</span>
-        {(['normal', 'dificil'] as const).map(level => (
-          <button type="button" key={level} className={practice?.level === level ? 'primary' : 'secondary'}
-            onClick={() => { flush(false); startPractice(practiceSpec(today, level)); }}>
-            {practice?.level === level ? '↻ ' : ''}{level === 'normal' ? 'Mitjà' : 'Difícil'}
-          </button>
-        ))}
-      </nav>
-      <div className="rd-resum">
-        <strong>{practice ? 'Pràctica lliure' : day === today ? 'Partida del dia' : 'Repte anterior'}</strong>
-        <span>{spec.label}</span>
-        {practice ? <span>Sense classificació</span> : <span>Ratxa <b>{stats.current}</b> · Rècord <b>{stats.best}</b></span>}
-        {history}
-      </div>
-    </>
+      )}
+      {!practice && (
+        <span className="rd-ratxa" aria-label={`Ratxa ${stats.current} · Rècord ${stats.best}`}>
+          <span className={stats.current > 0 ? 'rd-flama encesa' : 'rd-flama'} aria-hidden="true"><FlameIcon /></span>
+          <span>Ratxa <b>{stats.current}</b> · Rècord <b>{stats.best}</b></span>
+        </span>
+      )}
+      {history}
+    </div>
   );
 
   const resultCard = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!result) return;
-    const center = () => resultCard.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const card = resultCard.current;
+    if (!card) return;
+    /*
+     * El centre es calcula amb la posició de la maquetació (`offsetTop`), no
+     * amb la de la pantalla: la finestra entra amb una animació que la
+     * desplaça uns píxels. La classificació de sota es carrega després i
+     * canvia d'alçada: es torna a centrar mentre el jugador no hagi tocat res
+     * (si ha baixat a mirar la classificació, no se'l mou).
+     */
+    let touched = false;
+    const center = () => {
+      let top = 0;
+      for (let node: HTMLElement | null = card; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
+      window.scrollTo({ top: top + card.offsetHeight / 2 - window.innerHeight / 2, behavior: 'instant' });
+    };
+    const recenter = () => {
+      if (!touched) center();
+    };
+    const touch = () => {
+      touched = true;
+    };
+    const gestures = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
     center();
     window.addEventListener('resize', center);
-    return () => window.removeEventListener('resize', center);
+    for (const type of gestures) window.addEventListener(type, touch, { passive: true });
+    const page = card.closest('.rd-results');
+    const observer = typeof ResizeObserver === 'undefined' || !page ? null : new ResizeObserver(recenter);
+    if (page) observer?.observe(page);
+    return () => {
+      window.removeEventListener('resize', center);
+      for (const type of gestures) window.removeEventListener(type, touch);
+      observer?.disconnect();
+    };
   }, [result]);
 
   useLayoutEffect(() => {
@@ -455,49 +483,63 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
     onRankingShown();
   }, [rankingRequested, mode, result, game, onRankingShown]);
 
-  if (result) return (
-    <section className="rd rd-results">
-      <div>{header}{summary}</div>
-      <div ref={resultCard} className="rd-final dia-targeta guanyada" role="dialog" aria-label="Trencaclosques resolt">
-        <div className="dia-targeta-cap">
-          <span className="dia-targeta-icona" aria-hidden="true"><DailyIcon /></span>
-          <span><strong>{practice ? 'Remidoku · Partida a l’atzar' : 'Remidoku · Partida del dia'}</strong>
-            <span className="dia-targeta-data">{spec.label}</span></span>
-        </div>
-        <div className="dia-targeta-resultat">
-          <div className="dia-fitxa blava rd-score"><strong>{scoreFor(result) ?? result.moves}</strong><small>{scoreFor(result) !== undefined ? 'punts' : 'moviments'}</small></div>
-          <div className="dia-targeta-text">
-            <strong className="dia-resultat">{result.moves === minimum && !result.hints ? '🏆 Perfecte!' : '🏆 Resolt!'}</strong>
-            <span>{practice ? 'Pràctica · Sense classificació' : day === today ? 'Demà, un repte nou.' : 'Repte completat.'}</span>
-          </div>
-        </div>
-        <dl className="rd-final-dades">
-          <div><dt>Moviments</dt><dd>{result.moves}</dd></div>
-          {minimum !== undefined && <div><dt>Mínim</dt><dd>{minimum}</dd></div>}
-          <div><dt>Pistes</dt><dd>{result.hints}</dd></div>
-          {result.seconds !== undefined && <div><dt>Temps</dt><dd>{formatTime(result.seconds)}</dd></div>}
-        </dl>
-        <div className="rd-resultat-accions">
-          <a className="dia-boto-enllac" href="#rd-ranking" onClick={e => { e.preventDefault(); onRanking(); }}>Classificacions</a>
-          <button type="button" className="rd-daus-resultat" onClick={() => startPractice(practiceSpec(today, 'dificil'))}
-            aria-label="Partida a l’atzar difícil" title="Genera una partida difícil a l’atzar"><DausIcon /><span>Partida a l’atzar<small>Difícil</small></span></button>
-        </div>
-        <div className="dia-compartir">
-          <button type="button" className="dia-compartir-boto" onClick={share}><ShareIcon /> Comparteix</button>
-          {shareNote && <p role="status">{shareNote}</p>}
-        </div>
-      </div>
-      {mode === 'daily' && result.minimum !== undefined && <div id="rd-ranking"><DailyRanking minimum={result.minimum} day={today} result={result} playerName={playerName} /></div>}
-    </section>
-  );
+  if (result) {
+    const score = scoreFor(result);
+    const perfect = result.moves === minimum && !result.hints;
+    return (
+      <section className="rd rd-results">
+        <div className="rd-results-cap">{header}{summary}</div>
+        <ResultWindow
+          section="remidoku"
+          className="rd-final"
+          dialog="Trencaclosques resolt"
+          windowRef={resultCard}
+          icon={<RemidokuIcon />}
+          kicker="RemiDoku"
+          title={modeName}
+          subtitle={practice ? 'Sense classificació' : spec.label}
+          figure={score ?? result.moves}
+          unit={score !== undefined ? 'punts' : 'moviments'}
+          figureClassName="rd-score"
+          headline={perfect ? '🏆 Perfecte!' : '🏆 Resolt!'}
+          detail={practice ? 'Tira el dau i resol-ne un altre.' : day === today ? 'Demà, un repte nou.' : 'Repte completat.'}
+          extra={!practice && day === today && stats.current > 0 ? (
+            <span className="rd-final-ratxa"><span aria-hidden="true">🔥</span> Ratxa de {stats.current} {stats.current === 1 ? 'dia' : 'dies'}</span>
+          ) : undefined}
+          stats={[
+            { label: 'Moviments', value: result.moves },
+            ...(minimum !== undefined ? [{ label: 'Mínim', value: minimum }] : []),
+            { label: 'Pistes', value: result.hints },
+            ...(result.seconds !== undefined ? [{ label: 'Temps', value: formatTime(result.seconds) }] : []),
+          ]}
+          statsClassName="rd-final-dades"
+          actions={<>
+            {mode === 'daily' && (
+              <button type="button" className="fr-enllac" onClick={onRanking}>
+                <RankingIcon /> Classificació
+              </button>
+            )}
+            <button type="button" className="fr-daus" onClick={roll} aria-label="Tauler a l’atzar" title="Juga un tauler a l’atzar">
+              <span className="fr-daus-rodo"><DausIcon /></span>
+              <span>Tauler a l’atzar</span>
+            </button>
+          </>}
+          share={<ResultShare text={shareText} title="RemiDoku · Remigi">Comparteix</ResultShare>}
+        />
+        {mode === 'daily' && <div id="rd-ranking"><DailyRanking day={today} result={result} playerName={playerName} /></div>}
+      </section>
+    );
+  }
 
   if (!game) return (
-    <section className="rd">
+    <section className="rd rd-preparant">
       {header}
       {summary}
-      {failed ? <button type="button" onClick={() => { setFailed(false); setRetry(retry + 1); }}>
-        Torna a preparar el repte
-      </button> : <p role="status">Preparant el tauler…</p>}
+      <div className="rd-carregant">
+        {failed ? <button type="button" onClick={() => { setFailed(false); setRetry(retry + 1); }}>
+          Torna a preparar el repte
+        </button> : <p role="status"><span className="rd-carregant-fitxes" aria-hidden="true"><i /><i /><i /></span>Preparant el tauler…</p>}
+      </div>
     </section>
   );
 
@@ -534,123 +576,129 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
     <section className="rd rd-joc" data-no-app-swipe>
       {header}
       {summary}
-      <div className="rd-ghost" ref={ghost} aria-hidden="true" />
-      <div className="rd-barra">
-        <span className="rd-etiqueta">{game.moves} {game.moves === 1 ? 'moviment' : 'moviments'} · Mínim {minimum}</span>
-        <Clock elapsed={elapsed} />
-        <span className="rd-progres" aria-label={`Fitxes col·locades: ${done} de ${total}`}>
-          <span className="rd-progres-text">
-            {done} / {total}
-          </span>
-          <span className="rd-progres-barra" aria-hidden="true">
-            <span style={{ width: `${(done / Math.max(1, total)) * 100}%` }} />
-          </span>
-        </span>
-      </div>
+      {createPortal(<div className="rd-ghost" ref={ghost} aria-hidden="true" />, document.body)}
+      <div className="rd-taula">
+        <div className="rd-esquerra">
+          <div className="rd-barra">
+            <span className="rd-etiqueta">{game.moves} {game.moves === 1 ? 'moviment' : 'moviments'} · Mínim {minimum}</span>
+            <Clock elapsed={elapsed} />
+            <span className="rd-progres" aria-label={`Fitxes col·locades: ${done} de ${total}`}>
+              <span className="rd-progres-text">
+                {done} / {total}
+              </span>
+              <span className="rd-progres-barra" aria-hidden="true">
+                <span style={{ width: `${(done / Math.max(1, total)) * 100}%` }} />
+              </span>
+            </span>
+          </div>
 
-      <div
-        ref={board}
-        className="rd-tauler"
-        role="grid"
-        aria-label="Tauler del Remidoku"
-        style={{ '--n': p.size } as CSSProperties}
-        data-resolt={game.finished ? 'true' : undefined}
-      >
-        {p.open.map((open, cell) => {
-          const { row, col } = cellPos(p, cell);
-          if (!open) return <span key={cell} className="rd-casella fosca" aria-hidden="true" />;
-          const tile = tiles[cell];
-          const notes = !tile ? (game.notes[cell] ?? []) : [];
-          const classes = ['rd-casella'];
-          const clue = p.clues[cell];
-          if (clue) classes.push('numerada');
-          if (tile) classes.push('mobil');
-          if (check?.errorCells.has(cell)) classes.push('error');
-          const legal = !notesMode && selected !== null && canPlace(p, game.placed, selected, selectedCell ?? RACK, cell);
-          if (legal) classes.push('veina');
-          else if (selectedCell === undefined && track.has(cell)) classes.push('tira');
-          if (focusCell === cell || sourceCell === cell) classes.push('triada');
-          if (marked === cell) classes.push('pista');
-          if (pulseCells.has(cell) && !check?.errorCells.has(cell)) classes.push(pulse?.double ? 'pols doble' : 'pols');
-          const label = `Fila ${row}, columna ${col}: ${check?.errorCells.has(cell) ? 'revisa, ' : ''}${
-            tile ? `${tileLabel(tile)}${clue ? ', número fix' : ''}` : clue ? `pista ${clue}, buida` : notes.length ? `buida, candidats ${notes.length}` : 'buida'
-          }`;
-          return (
-            <button
-              key={cell}
-              type="button"
-              role="gridcell"
-              className={classes.join(' ')}
-              aria-label={label}
-              aria-selected={focusCell === cell}
-              data-cela={cell}
-              data-clue={clue}
-              aria-description={legal ? tile ? 'Intercanvia les fitxes' : 'Mou aquí' : undefined}
-              {...handlers(notesMode ? undefined : game.placed[cell], () => tapCell(cell))}
-            >
-              {tile ? (
-                <RdTile key={pulseCells.has(cell) ? pulse?.key : 0} tile={tile} />
-              ) : <>{clue && <span className="rd-number" aria-hidden="true">{clue}</span>}{notes.length ? (
-                <span className="rd-notes" aria-hidden="true">
-                  {notes.slice(0, 6).map((k) => {
-                    const [c, n] = k.split(':');
-                    return (
-                      <span key={k} className={`rd-nota tile-${c}`}>
-                        {n}
-                      </span>
-                    );
-                  })}
-                </span>
-              ) : null}</>}
-            </button>
-          );
-        })}
-      </div>
-
-      <p className={`rd-missatge${hintTxt ? ' pista' : ''}${game.finished ? ' resolt' : ''}`} role="status">
-        {status}
-      </p>
-
-      <div className="rd-faristol-cap">
-        <span>Faristol</span>
-        <span>{rack.length ? `${rack.length} ${rack.length === 1 ? 'fitxa' : 'fitxes'} per posar` : 'Arrossega aquí per tornar-hi fitxes'}</span>
-      </div>
-      <div
-        className="rd-faristol"
-        data-return={selectedCell !== undefined || hint?.to === RACK ? true : undefined}
-        role="listbox"
-        aria-label="Faristol"
-      >
-        {rack.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="option"
-            className={`rd-faristol-fitxa${selected === id || (openHint?.step === 2 && hint?.id === id) ? ' triada' : ''}`}
-            aria-selected={selected === id}
-            aria-label={tileLabel(p.pool[id])}
-            {...handlers(notesMode ? undefined : id, () => tapRackTile(id))}
+          <div
+            ref={board}
+            className="rd-tauler"
+            role="grid"
+            aria-label="Tauler del Remidoku"
+            style={{ '--n': p.size } as CSSProperties}
+            data-resolt={game.finished ? 'true' : undefined}
           >
-            <RdTile tile={p.pool[id]} />
-          </button>
-        ))}
+            {p.open.map((open, cell) => {
+              const { row, col } = cellPos(p, cell);
+              if (!open) return <span key={cell} className="rd-casella fosca" aria-hidden="true" />;
+              const tile = tiles[cell];
+              const notes = !tile ? (game.notes[cell] ?? []) : [];
+              const classes = ['rd-casella'];
+              const clue = p.clues[cell];
+              if (clue) classes.push('numerada');
+              if (tile) classes.push('mobil');
+              if (check?.errorCells.has(cell)) classes.push('error');
+              const legal = !notesMode && selected !== null && canPlace(p, game.placed, selected, selectedCell ?? RACK, cell);
+              if (legal) classes.push('veina');
+              else if (selectedCell === undefined && track.has(cell)) classes.push('tira');
+              if (focusCell === cell || sourceCell === cell) classes.push('triada');
+              if (marked === cell) classes.push('pista');
+              if (pulseCells.has(cell) && !check?.errorCells.has(cell)) classes.push(pulse?.double ? 'pols doble' : 'pols');
+              const label = `Fila ${row}, columna ${col}: ${check?.errorCells.has(cell) ? 'revisa, ' : ''}${
+                tile ? `${tileLabel(tile)}${clue ? ', número fix' : ''}` : clue ? `pista ${clue}, buida` : notes.length ? `buida, candidats ${notes.length}` : 'buida'
+              }`;
+              return (
+                <button
+                  key={cell}
+                  type="button"
+                  role="gridcell"
+                  className={classes.join(' ')}
+                  aria-label={label}
+                  aria-selected={focusCell === cell}
+                  data-cela={cell}
+                  data-clue={clue}
+                  aria-description={legal ? tile ? 'Intercanvia les fitxes' : 'Mou aquí' : undefined}
+                  {...handlers(notesMode ? undefined : game.placed[cell], () => tapCell(cell))}
+                >
+                  {tile ? (
+                    <RdTile key={pulseCells.has(cell) ? pulse?.key : 0} tile={tile} />
+                  ) : <>{clue && <span className="rd-number" aria-hidden="true">{clue}</span>}{notes.length ? (
+                    <span className="rd-notes" aria-hidden="true">
+                      {notes.slice(0, 6).map((k) => {
+                        const [c, n] = k.split(':');
+                        return (
+                          <span key={k} className={`rd-nota tile-${c}`}>
+                            {n}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  ) : null}</>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="rd-dreta">
+          <p className={`rd-missatge${hintTxt ? ' pista' : ''}${game.finished ? ' resolt' : ''}${notesMode ? ' notes' : ''}`} role="status">
+            {status}
+          </p>
+
+          <div className="rd-faristol-cap">
+            <span>Faristol</span>
+            <span>{rack.length ? `${rack.length} ${rack.length === 1 ? 'fitxa' : 'fitxes'} per posar` : 'Arrossega aquí per tornar-hi fitxes'}</span>
+          </div>
+          <div
+            className="rd-faristol"
+            data-return={selectedCell !== undefined || hint?.to === RACK ? true : undefined}
+            role="listbox"
+            aria-label="Faristol"
+          >
+            {rack.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="option"
+                className={`rd-faristol-fitxa${selected === id || (openHint?.step === 2 && hint?.id === id) ? ' triada' : ''}`}
+                aria-selected={selected === id}
+                aria-label={tileLabel(p.pool[id])}
+                {...handlers(notesMode ? undefined : id, () => tapRackTile(id))}
+              >
+                <RdTile tile={p.pool[id]} />
+              </button>
+            ))}
+          </div>
+          <div className="rd-accions">
+            <button type="button" className="secondary" disabled={selectedCell === undefined}
+              onClick={() => { if (selected !== null) commit(selected, RACK); }}><UndoIcon /><span>Retira</span></button>
+            <button type="button" className="secondary" aria-pressed={notesMode} onClick={() => { clearFocus(); setNotesMode((v) => !v); }}>
+              <PencilIcon /><span>Notes</span>
+            </button>
+            <button type="button" className="secondary" onClick={restart}><ResetIcon /><span>Reinicia</span></button>
+            <button type="button" className="rd-pista" onClick={askHint}>
+              <HintIcon /><span>{!openHint ? 'Pista' : openHint.step === 1 ? 'Mostra' : 'Fes-ho'}</span>
+            </button>
+          </div>
+          {mode === 'daily' && <details id="rd-ranking" className="rd-regles" onToggle={(e) => setRankingOpen(e.currentTarget.open)}>
+            <summary><RankingIcon /> Classificació del dia</summary>
+            {rankingOpen && <DailyRanking day={today} playerName={playerName} />}
+          </details>}
+          <ComEsJugaRemidoku />
+        </div>
       </div>
-      <div className="rd-accions">
-        <button type="button" className="secondary" disabled={selectedCell === undefined}
-          onClick={() => { if (selected !== null) commit(selected, RACK); }}>Retira</button>
-        <button type="button" className="secondary" aria-pressed={notesMode} onClick={() => { clearFocus(); setNotesMode((v) => !v); }}>
-          Notes
-        </button>
-        <button type="button" className="secondary" onClick={restart}>Reinicia</button>
-        <button type="button" className="primary rd-pista" onClick={askHint}>
-          {!openHint ? 'Pista' : openHint.step === 1 ? 'Mostra' : 'Fes-ho'}
-        </button>
-      </div>
-      {mode === 'daily' && <details id="rd-ranking" className="rd-regles">
-        <summary>Classificació del dia</summary>
-        <DailyRanking day={today} minimum={minimum!} playerName={playerName} />
-      </details>}
-      <ComEsJugaRemidoku />
     </section>
   );
 }
@@ -660,7 +708,7 @@ function ComEsJugaRemidoku() {
   const ex = (list: [RTile['c'], number][]) => list.map(([c, n]) => ({ c, n }));
   return (
     <details className="rd-regles">
-      <summary>Com es juga</summary>
+      <summary><HelpIcon /> Com es juga</summary>
       <p>
         Posa totes les fitxes del faristol al tauler. Cada tira de <strong>tres o quatre caselles</strong>, en fila o en
         columna, ha de ser una combinació del Remigi:
@@ -694,7 +742,7 @@ function ComEsJugaRemidoku() {
         </span>
       </div>
       <ul>
-        <li>Per entrenar-te, tria Mitjà o Difícil. Cada toc genera un tauler nou.</li>
+        <li>Per entrenar-te, toca el dau: cada tirada és un tauler nou a l’atzar, sense classificació.</li>
         <li>Tothom té el mateix tauler fins a mitjanit, hora de Barcelona.</li>
         <li>Arrossega una fitxa o toca primer la fitxa i després el destí. Del faristol només es va a un buit.</li>
         <li>El número lila és una pista fixa. Només s’hi admet aquell número. Dedueix-ne el color.</li>

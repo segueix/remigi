@@ -1555,8 +1555,7 @@ jugat i la ratxa.
 
 ### Classificació del RemiCrack
 
-A la pantalla de rànquings (la de la partida del dia) hi ha la pestanya
-**RemiCrack**: el nivell on és cada jugador al camí (el que li toca jugar) i
+A la pantalla de classificacions, el joc **RemiCrack**: el nivell on és cada jugador al camí (el que li toca jugar) i
 les estrelles que porta; al mateix nivell, passa davant qui en té més. No hi
 surt qui encara no ha superat cap nivell.
 
@@ -1566,11 +1565,11 @@ surt qui encara no ha superat cap nivell.
 - El joc el puja després de cada sincronització amb el compte, amb el progrés
   ja ajuntat (`useRemiCrackSync`), només si el nivell, les estrelles o l'àlies
   han canviat. Després de «Començar de zero» també baixa.
-- La pestanya, abans de llegir el top, puja el de l'aparell si va més avançat
+- La classificació, abans de llegir el top, puja el de l'aparell si va més avançat
   que el del compte, però no el fa baixar mai (`cloud/remicrackRankSync.ts`).
 - La regla és a `firestore.rules` (`match /remicrackNivells/{uid}`) i s'ha de
-  publicar a la consola de Firebase; fins aleshores la pestanya diu que no es
-  pot carregar.
+  publicar a la consola de Firebase; fins aleshores la classificació diu que
+  no es pot carregar.
 
 ### Cercadors
 

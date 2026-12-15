@@ -511,17 +511,39 @@ export async function publishRemidoku(uid: string, day: string, entry: ReturnTyp
   const { db } = await load();
   const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore/lite');
   const ref = doc(db, 'remidoku', day.replaceAll('-', ''), 'indexos', uid);
-  return runTransaction(db, async (tx) => {
+  const created = await runTransaction(db, async (tx) => {
     if ((await tx.get(ref)).exists()) return false;
     tx.set(ref, { ...entry, at: serverTimestamp() });
     return true;
   });
+  // El resultat ha de sortir de seguida a la classificació.
+  clearRankingCache();
+  return created;
 }
 
-export async function fetchRemidokuRanking(day: string): Promise<RawRow[]> {
+/**
+ * El teu resultat del RemiDoku del dia, si l'has publicat: les regles només
+ * deixen llegir el propi document. Serveix per saber si ja hi ets quan no
+ * surts entre els 50 primers.
+ */
+export async function fetchOwnRemidoku(uid: string, day: string): Promise<RawRow | null> {
   const { db } = await load();
-  const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
-  const rows = collection(db, 'remidoku', day.replaceAll('-', ''), 'indexos');
-  const snap = await getDocs(query(rows, orderBy('score', 'desc'), limit(50)));
-  return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  const { doc, getDoc } = await import('firebase/firestore/lite');
+  const snap = await getDoc(doc(db, 'remidoku', day.replaceAll('-', ''), 'indexos', uid));
+  return snap.exists() ? { id: snap.id, data: snap.data() } : null;
+}
+
+/**
+ * Els 50 primers del RemiDoku d'un dia. Es desa 10 minuts, com els altres
+ * rànquings: la classificació surt al joc, a la finestra del resultat i a la
+ * pantalla de classificacions sense tornar a llegir Firestore cada cop.
+ */
+export function fetchRemidokuRanking(day: string): Promise<RawRow[]> {
+  return cached(`remidoku:${day}`, async () => {
+    const { db } = await load();
+    const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
+    const rows = collection(db, 'remidoku', day.replaceAll('-', ''), 'indexos');
+    const snap = await getDocs(query(rows, orderBy('score', 'desc'), limit(50)));
+    return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  });
 }

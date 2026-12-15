@@ -273,6 +273,27 @@ export const RankingIcon = () => (
   </Icon>
 );
 
+/** El RemiDoku: el tauler de caselles amb una fitxa posada i una per posar. */
+export const RemidokuIcon = () => (
+  <Icon>
+    <rect x="3" y="3" width="18" height="18" rx="2.5" />
+    <line x1="9" y1="3" x2="9" y2="21" />
+    <line x1="15" y1="3" x2="15" y2="21" />
+    <line x1="3" y1="9" x2="21" y2="9" />
+    <line x1="3" y1="15" x2="21" y2="15" />
+    <rect x="10.6" y="10.6" width="2.8" height="2.8" rx="0.6" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+/** El jeroglífic de la Remigi TV: una lupa sobre una fitxa. */
+export const QuizIcon = () => (
+  <Icon>
+    <rect x="3.5" y="3" width="10" height="13" rx="2" />
+    <circle cx="15" cy="15" r="4.2" />
+    <line x1="18.1" y1="18.1" x2="21" y2="21" />
+  </Icon>
+);
+
 /** El Tretigis: una fitxa que cau damunt de tres de posades. */
 export const FallingIcon = () => (
   <Icon>
@@ -413,3 +434,27 @@ export const InstallIcon = () => (
     <line x1="10.5" y1="18.6" x2="13.5" y2="18.6" />
   </Icon>
 );
+
+/**
+ * Dos daus: el tauler a l'atzar (el del camí del RemiCrack i el del RemiDoku).
+ * Amb farciment blanc i el color del botó per als punts.
+ */
+export function DausIcon() {
+  return (
+    <svg className="rc-daus-icona" viewBox="0 0 32 32" aria-hidden="true">
+      <g transform="rotate(-12 11 18)">
+        <rect x="2.5" y="9.5" width="15" height="15" rx="3.6" fill="#fff" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="6.6" cy="13.6" r="1.5" fill="currentColor" />
+        <circle cx="10" cy="17" r="1.5" fill="currentColor" />
+        <circle cx="13.4" cy="20.4" r="1.5" fill="currentColor" />
+      </g>
+      <g transform="rotate(14 22 13)">
+        <rect x="14.5" y="5.5" width="15" height="15" rx="3.6" fill="#fff" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="18.6" cy="9.6" r="1.5" fill="currentColor" />
+        <circle cx="25.4" cy="9.6" r="1.5" fill="currentColor" />
+        <circle cx="18.6" cy="16.4" r="1.5" fill="currentColor" />
+        <circle cx="25.4" cy="16.4" r="1.5" fill="currentColor" />
+      </g>
+    </svg>
+  );
+}
