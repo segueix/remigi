@@ -209,13 +209,49 @@ export const VoiceIcon = ({ off }: { off?: boolean }) => (
   </Icon>
 );
 
-/** La música de fons: una corxera doble. */
+/**
+ * La música: una corxera doble amb els caps plens, la mateixa a totes les
+ * seccions (inici, RemiCrack, Tretigis, RemiDoku, Remigi TV i entre
+ * partides). Apagada, una ratlla la travessa.
+ */
 export const MusicIcon = ({ off }: { off?: boolean }) => (
   <Icon>
-    <path d="M9 17.5V5.5l10-2v12" />
-    <circle cx="6.5" cy="17.5" r="2.5" />
-    <circle cx="16.5" cy="15.5" r="2.5" />
+    <path d="M9 17V5.5l10.5-2.5V15" />
+    <path d="M9 9l10.5-2.5" />
+    <ellipse cx="6.4" cy="17.2" rx="2.6" ry="2.1" fill="currentColor" stroke="none" />
+    <ellipse cx="16.9" cy="15.2" rx="2.6" ry="2.1" fill="currentColor" stroke="none" />
     {off && <line x1="3.5" y1="3.5" x2="20.5" y2="20.5" />}
+  </Icon>
+);
+
+/** La configuració: una roda dentada (la mateixa a l'inici i a totes les seccions). */
+export const SettingsIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+  </Icon>
+);
+
+/** La sincronització: un núvol amb la marca de fet (o amb la fletxa, si encara no s'ha fet). */
+export const CloudIcon = ({ done }: { done?: boolean }) => (
+  <Icon>
+    <path d="M7 18.5h10.5a4 4 0 0 0 .6-8 6 6 0 0 0-11.6-1.3A4.7 4.7 0 0 0 7 18.5z" />
+    {done ? <polyline points="9.2 13.6 11.4 15.6 15 11.6" /> : <><line x1="12" y1="16" x2="12" y2="10.5" /><polyline points="9.8 12.6 12 10.4 14.2 12.6" /></>}
+  </Icon>
+);
+
+/** Un llibre obert: el tutorial i les regles. */
+export const BookIcon = () => (
+  <Icon>
+    <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z" />
+    <line x1="12" y1="6.5" x2="12" y2="19.5" />
+  </Icon>
+);
+
+/** Fletxa petita cap a la dreta (les files que obren una altra pantalla). */
+export const ChevronIcon = () => (
+  <Icon>
+    <polyline points="9 5.5 15.5 12 9 18.5" />
   </Icon>
 );
 

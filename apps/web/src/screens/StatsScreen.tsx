@@ -1,13 +1,11 @@
 import { DIFFICULTIES, STARTING_RATING, adaptiveLevelLabel, difficultyByRating, type GameRecord } from '@remigi/core';
 import { useState } from 'react';
 import { CloseButton, useEscapeToClose } from '../components/CloseButton';
-import { GoogleSignOut } from '../components/GoogleAccount';
 import { ModeSwitch, type ModeChoice } from '../components/ModeSwitch';
 import type { GameMode } from '../game/useGame';
 import { PlayerAvatar } from '../components/PlayerAvatar';
-import { SettingsPanel } from '../components/SettingsPanel';
+import { SettingsIcon } from '../components/icons';
 import type { ProfileHandle } from '../state/useProfile';
-import type { TileStyle } from '../state/useTileStyle';
 import { MODE_NAMES, loadGameLog, type LoggedGame } from '../state/gameLog';
 import { safeStorage } from '../musica/useMusicPrefs';
 import { suggestTv } from '../tv/accuracy';
@@ -25,25 +23,20 @@ interface Props {
   currentMode?: GameMode | null;
   /** Passa a un altre mode. */
   onSwitchMode?(mode: ModeChoice): void;
-  /** L'aspecte de les fitxes (per a la configuració, com al menú de la partida). */
-  tileStyle: TileStyle;
-  onTileStyle(style: TileStyle): void;
   /** Obre la partida gravada `id` a la Remigi TV. */
   onWatchTv?(id: string): void;
-  /** La música infinita (les peces que sonen entre partides del repte i jornades de la lliga). */
-  onMusic?(): void;
+  /** Obre la configuració general (la roda de dalt). */
+  onSettings?(): void;
 }
 
 export function StatsScreen({
   handle,
   onBack,
   backLabel = 'Tanca i torna a la partida',
-  tileStyle,
-  onTileStyle,
   currentMode = null,
   onSwitchMode,
   onWatchTv,
-  onMusic,
+  onSettings,
 }: Props) {
   useEscapeToClose(onBack);
   /* Totes les partides acabades (de tots els modes) i les que encara són a l'arxiu de la TV. */
@@ -65,10 +58,17 @@ export function StatsScreen({
       <div className="franja-fitxes" aria-hidden="true" />
       <div className="row stats-header">
         <div className="stats-titol">
-          <PlayerAvatar name={profile.name} />
+          <PlayerAvatar name={profile.name} config={false} />
           <h2>Historial de {profile.name}</h2>
         </div>
-        <CloseButton onClose={onBack} label={backLabel} />
+        <div className="row stats-cap-botons">
+          {onSettings && (
+            <button type="button" className="secondary boto-rodo" onClick={onSettings} aria-label="Configuració" title="Configuració">
+              <SettingsIcon />
+            </button>
+          )}
+          <CloseButton onClose={onBack} label={backLabel} />
+        </div>
       </div>
       {/*
         * Cada rajola porta un color d'identitat a la vora i al fons; el número
@@ -107,19 +107,6 @@ export function StatsScreen({
       {/* Les estrelles dels jeroglífics de la Remigi TV, amb el rècord de ratxa i les insígnies. */}
       <StarsPanel stars={stars} />
 
-      <GoogleSignOut />
-
-      {/* La configuració, també des de l'inici, el repte i la lliga (no només a la partida). */}
-      <SettingsPanel tileStyle={tileStyle} onTileStyle={onTileStyle} />
-
-      {onMusic && (
-        <p className="stats-musica">
-          <button type="button" className="secondary" onClick={onMusic}>
-            🎵 Música infinita
-          </button>
-        </p>
-      )}
-
       {onSwitchMode && <ModeSwitch current={currentMode} onSwitch={onSwitchMode} />}
 
       {profile.history.length === 0 && log.length === 0 ? (
@@ -147,40 +134,10 @@ export function StatsScreen({
         </>
       )}
 
-      <ResetProfile handle={handle} />
       <div className="stats-tanca-final">
         <CloseButton onClose={onBack} label="Tanca" />
       </div>
     </section>
-  );
-}
-
-/** Esborrar el perfil i tornar a començar de zero, amb confirmació. */
-function ResetProfile({ handle }: { handle: ProfileHandle }) {
-  const [confirming, setConfirming] = useState(false);
-
-  return (
-    <p className="muted small reset-line">
-      {confirming ? (
-        <>
-          Segur que vols esborrar el perfil i tot l’historial?{' '}
-          <button
-            type="button"
-            className="link danger"
-            onClick={() => void handle.reset().then(() => setConfirming(false))}
-          >
-            Sí, esborra’l
-          </button>{' '}
-          <button type="button" className="link" onClick={() => setConfirming(false)}>
-            No, deixa’l
-          </button>
-        </>
-      ) : (
-        <button type="button" className="link danger" onClick={() => setConfirming(true)}>
-          Reinicia el perfil
-        </button>
-      )}
-    </p>
   );
 }
 

@@ -8,6 +8,7 @@ import {
   type RemigiEngine,
   type Tile,
 } from '@remigi/core';
+import { SoundToggle } from '../components/SoundToggle';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { holdUpdates } from '../pwa/updates';
 import { displayName, tileName } from '../tv/describe';
@@ -16,7 +17,6 @@ import { TileView } from '../components/TileView';
 import { botPersona } from '../game/bots';
 import {
   FirstIcon,
-  MusicIcon,
   PauseIcon,
   PlayIcon,
   StepBackIcon,
@@ -1665,16 +1665,7 @@ function TvViewer({
         >
           <VoiceIcon off={voice !== 'matxa'} />
         </button>
-        <button
-          type="button"
-          className="secondary"
-          aria-pressed={musicPrefs.on}
-          aria-label="Música"
-          title={musicPrefs.on ? 'Apaga la música' : 'Engega la música'}
-          onClick={() => setMusicPrefs({ ...musicPrefs, on: !musicPrefs.on })}
-        >
-          <MusicIcon off={!musicPrefs.on} />
-        </button>
+        <SoundToggle kind="music" on={musicPrefs.on} onToggle={() => setMusicPrefs({ ...musicPrefs, on: !musicPrefs.on })} className="secondary" />
         <button
           type="button"
           className="secondary tv-boto-text"

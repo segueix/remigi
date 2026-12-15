@@ -14,6 +14,7 @@ import {
 import { ordinal, signed } from '../ui/format';
 import { RepteStandings } from './RepteStandings';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { SettingsIcon } from '../components/icons';
 
 interface Props {
   state: ChallengeState;
@@ -25,6 +26,8 @@ interface Props {
   onHome(): void;
   /** El perfil, amb la configuració (mode clar o fosc, temps per torn, fitxes). */
   onProfile(): void;
+  /** Obre la configuració general (la roda). */
+  onSettings?(): void;
   /** El teu nom, per a la classificació del repte. */
   playerName: string;
 }
@@ -34,7 +37,7 @@ interface Props {
  * en acabar se sumen els punts de totes. Mentre dura, aquí es veu com va; en
  * acabar, el total i si és un rècord per a aquella configuració.
  */
-export function RepteScreen({ state, hasSavedGame, onStart, onPlay, onAbandon, onHome, onProfile, playerName }: Props) {
+export function RepteScreen({ state, hasSavedGame, onStart, onPlay, onAbandon, onHome, onProfile, onSettings, playerName }: Props) {
   const current = state.current;
   const [configuring, setConfiguring] = useState(!current);
   const [config, setConfig] = useState<ChallengeConfig>(state.lastConfig);
@@ -49,10 +52,15 @@ export function RepteScreen({ state, hasSavedGame, onStart, onPlay, onAbandon, o
       <div className="row mode-cap">
         <h2>Repte</h2>
         <div className="row mode-cap-accions">
-          <button type="button" className="secondary mode-perfil" onClick={onProfile} aria-label="El teu perfil i la configuració">
-            <PlayerAvatar name={playerName} />
+          <button type="button" className="secondary mode-perfil" onClick={onProfile} aria-label="El teu perfil i l’historial">
+            <PlayerAvatar name={playerName} config={false} />
             <span>Perfil</span>
           </button>
+          {onSettings && (
+            <button type="button" className="secondary boto-rodo" onClick={onSettings} aria-label="Configuració" title="Configuració">
+              <SettingsIcon />
+            </button>
+          )}
           <button type="button" className="secondary" onClick={onHome}>
             ← Inici
           </button>

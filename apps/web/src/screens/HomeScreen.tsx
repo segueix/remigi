@@ -22,7 +22,9 @@ import {
   HistoryIcon,
   LeagueIcon,
   RankingIcon,
+  SettingsIcon,
 } from '../components/icons';
+import { TutorialBanner } from '../components/Tutorial';
 import {
   bestStreak,
   countdownText,
@@ -76,6 +78,10 @@ interface Props {
   onChallenge(): void;
   onLeague(): void;
   onHistory(): void;
+  /** Obre la configuració general (la roda de dalt a la dreta). */
+  onSettings(): void;
+  /** Obre el tutorial de com es juga (el bàner). */
+  onTutorial(): void;
   /** Obre la Remigi TV: les revisions de les teves partides, amb comentaris. */
   onTv(): void;
   /** Obre el Tretigis: les fitxes cauen i s'han de fer trios i escales. */
@@ -144,6 +150,8 @@ export function HomeScreen({
   onChallenge,
   onLeague,
   onHistory,
+  onSettings,
+  onTutorial,
   onTv,
   onTretigis,
   onTretigisRanking,
@@ -196,6 +204,8 @@ export function HomeScreen({
     return tvSummary(loadArchive(store), loadStars(store).stars);
   });
   const tvActive = tv.revisions > 0;
+  /* Encara no ha jugat res: el tutorial, a dalt de tot de la taula. */
+  const newbie = profile.gamesPlayed === 0 && !league.season && !challenge.current;
   const [leagueInfoOpen, setLeagueInfoOpen] = useState(false);
   const difficulty = dailyDifficulty(today);
   const nextIn = countdownText(msUntilNextDay());
@@ -221,35 +231,33 @@ export function HomeScreen({
        */}
       <div className="rack inici-faristol">
         {/*
-         * A l'esquerra, el compte: el jugador (amb la «G» si està sincronitzat)
-         * o «Entra amb Google» i, al costat (al mòbil, a sota), l'historial.
+         * A l'esquerra, el compte en una sola píndola: l'avatar (amb la «G»
+         * si està sincronitzat), el nom, l'habilitat i el rellotge de
+         * l'historial. Tota la píndola obre el perfil amb l'historial.
          */}
         <div className={cloud.user ? 'inici-compte amb-google' : 'inici-compte'}>
-          <div className="inici-compte-fila">
-            <button
-              type="button"
-              className="inici-jugador"
-              onClick={onHistory}
-              aria-label={cloud.user ? 'El teu historial (sincronitzat amb Google)' : 'El teu historial'}
-            >
-              {/* Amb compte de Google, la «G» sobre l'avatar: sincronitzat. */}
-              <span className="inici-avatar">
-                <PlayerAvatar name={profile.name} />
-                {cloud.user && (
-                  <span className="avatar-google" title="Sincronitzat amb Google">
-                    <GoogleMark />
-                  </span>
-                )}
-              </span>
-              <span className="inici-jugador-text">
-                <strong>{profile.name}</strong>
-                <span className="small">{calibrating ? 'calibrant el nivell' : `habilitat ${profile.rating}`}</span>
-              </span>
-            </button>
-            <GoogleHeaderButton cloud={cloud} />
-          </div>
-          <button type="button" className="inici-dock-boto" onClick={onHistory} aria-label="Historial" title="Historial">
-            <HistoryIcon />
+          <button
+            type="button"
+            className="inici-jugador"
+            onClick={onHistory}
+            aria-label="Historial"
+            title={cloud.user ? 'El teu perfil i historial (sincronitzat amb Google)' : 'El teu perfil i historial'}
+          >
+            <span className="inici-avatar">
+              <PlayerAvatar name={profile.name} config={false} />
+              {cloud.user && (
+                <span className="avatar-google" title="Sincronitzat amb Google">
+                  <GoogleMark />
+                </span>
+              )}
+            </span>
+            <span className="inici-jugador-text">
+              <strong>{profile.name}</strong>
+              <span className="small">{calibrating ? 'calibrant el nivell' : `habilitat ${profile.rating}`}</span>
+            </span>
+            <span className="inici-jugador-historial" aria-hidden="true">
+              <HistoryIcon />
+            </span>
           </button>
         </div>
 
@@ -267,14 +275,22 @@ export function HomeScreen({
           </div>
         </div>
 
-        {/* A la dreta, El Tauler, l'app d'escacs germana. */}
+        {/* A la dreta, les eines: «Entra amb Google» (sense compte), la roda de la configuració i El Tauler, l'app d'escacs germana. */}
+        <div className="inici-dreta">
+          <GoogleHeaderButton cloud={cloud} />
+          <button type="button" className="inici-dock-boto" onClick={onSettings} aria-label="Configuració" title="Configuració">
+            <SettingsIcon />
+          </button>
         <a className="inici-tauler" href={TARGET_URL} aria-label={`Obre ${TARGET_NAME}, els escacs`} title={`${TARGET_NAME} · escacs`}>
           <img src={`${import.meta.env.BASE_URL}eltauler-192.png`} alt="" width="44" height="44" />
         </a>
+        </div>
       </div>
 
       {/* La taula de joc: la partida del dia i, a sota, les tres maneres de jugar. */}
       <div className="inici-taula">
+        {/* A qui no ha jugat mai, el tutorial va primer; després, a peu de la taula. */}
+        {newbie && <TutorialBanner onOpen={onTutorial} />}
         {/*
           * La partida del dia, en un bàner damunt dels tres modes: una al dia, igual
           * per a tothom. Tot el bàner porta a la partida (el botó principal
@@ -538,13 +554,15 @@ export function HomeScreen({
         </div>
         {/* La TV encara apagada: a baix de tot, fins que acabis la primera partida. */}
         {!tvActive && <TvBanner summary={tv} onOpen={onTv} />}
+        {!newbie && <TutorialBanner onOpen={onTutorial} />}
         <span className="marca-taula" aria-hidden="true">
           Remigi
         </span>
       </div>
 
 
-      <ComEsJuga obertPerDefecte={profile.gamesPlayed === 0 && !season && !current} />
+      {/* Les regles completes, en text (també per als cercadors): el tutorial n'és la versió tocant fitxes. */}
+      <ComEsJuga />
 
 
 

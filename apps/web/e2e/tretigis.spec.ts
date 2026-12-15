@@ -96,17 +96,17 @@ test('el Tretigis té música i efectes que es poden apagar, i es pot compartir'
   await expect(page.getByRole('button', { name: 'Comença' })).toBeVisible();
   await expect(page).not.toHaveURL(/partida=tretigis/);
 
-  const musica = page.getByRole('button', { name: /^Música / });
+  const musica = page.getByRole('button', { name: 'Música', exact: true });
   await expect(musica).toHaveAttribute('aria-pressed', 'true');
   await musica.click();
   await expect(musica).toHaveAttribute('aria-pressed', 'false');
-  const efectes = page.getByRole('button', { name: /^Efectes de so/ });
+  const efectes = page.getByRole('button', { name: 'Efectes de so', exact: true });
   await efectes.click();
   await expect(efectes).toHaveAttribute('aria-pressed', 'false');
   // Es recorda en tornar a obrir-lo.
   await page.reload();
   await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^Música / })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Música', exact: true })).toHaveAttribute('aria-pressed', 'false');
 
   // Compartir: el menú del mòbil (aquí, simulat) amb l'enllaç que obre el Tretigis.
   await page.evaluate(() => {

@@ -1,0 +1,387 @@
+/*
+ * La configuració (`SettingsPanel` i `screens/SettingsScreen`): llista
+ * agrupada com la d'un telèfon. Cada grup té el títol petit a sobre i les
+ * files en una sola capsa, separades per una línia fina. El nom a l'esquerra
+ * i el control a la dreta; al mòbil, el control baixa a sota si no hi cap.
+ */
+.cfg {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.cfg-bloc {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.cfg-titol {
+  margin: 0 0 0 0.85rem;
+  color: var(--text-suau);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cfg-grup {
+  overflow: hidden;
+  border: 1px solid var(--vora);
+  border-radius: 0.9rem;
+  background: var(--superficie);
+}
+
+.cfg-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 1rem;
+  width: 100%;
+  min-height: 3.3rem;
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  box-shadow: none;
+  font: inherit;
+  text-align: left;
+}
+
+.cfg-grup > * + * {
+  border-top: 1px solid var(--vora);
+}
+
+.cfg-fila.apilada {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.cfg-nom {
+  display: grid;
+  flex: 1 1 9rem;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.cfg-nom strong {
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.cfg-nom small {
+  color: var(--text-suau);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.cfg-control {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cfg-fila.apilada .cfg-nom,
+.cfg-fila.apilada .cfg-control {
+  flex: none;
+}
+
+.cfg-fila.apilada .cfg-control {
+  width: 100%;
+  min-width: 0;
+}
+
+.cfg-fila.apilada .cfg-control > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Les files que obren una altra pantalla: tota la fila és el botó, amb la fletxa. */
+.cfg-enllac {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+
+.cfg-enllac:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.cfg-enllac > .icona {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--text-suau);
+}
+
+.cfg-enllac.perill strong {
+  color: var(--error);
+}
+
+.cfg-icona {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--accent) 16%, var(--superficie));
+  color: var(--accent);
+}
+
+.cfg-icona .icona {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* El control segmentat: les opcions en una sola peça, la triada ressaltada. */
+.segmentat {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--text) 8%, var(--superficie));
+}
+
+.cfg-fila.apilada .segmentat {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+
+.segmentat button {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.75rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: none;
+  color: var(--text-suau);
+  box-shadow: none;
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.segmentat button[aria-pressed='true'] {
+  background: var(--superficie);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
+}
+
+:root[data-theme='dark'] .segmentat button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--text) 18%, var(--superficie));
+}
+
+/* Les dues mostres de fitxa: la triada amb l'anell d'acció. */
+.cfg-mostres {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.cfg .mostra-fitxa {
+  padding: 0.22rem;
+  border-radius: 0.55rem;
+}
+
+/* L'interruptor: una píndola que llisca. */
+.cfg-interruptor {
+  position: relative;
+  flex: none;
+  width: 3.1rem;
+  height: 1.85rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 22%, var(--superficie));
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.2);
+  transition: background 0.18s ease;
+}
+
+.cfg-interruptor[aria-checked='true'] {
+  background: var(--accent);
+}
+
+.cfg-interruptor span {
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  transition: transform 0.18s ease;
+}
+
+.cfg-interruptor[aria-checked='true'] span {
+  transform: translateX(1.25rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cfg-interruptor,
+  .cfg-interruptor span {
+    transition: none;
+  }
+}
+
+/* ---------- La pantalla de Configuració ---------- */
+
+.configuracio-pantalla {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.configuracio-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.configuracio-cap h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.configuracio-cap h2 .icona {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--text-suau);
+}
+
+/* El compte: l'avatar, el nom i l'estat de la sincronització en una fila. */
+.cfg-compte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem 0.9rem;
+}
+
+.cfg-compte .player-color {
+  flex: none;
+  width: 2.8rem;
+  height: 2.8rem;
+  font-size: 1.25rem;
+}
+
+.cfg-compte-text {
+  display: grid;
+  flex: 1 1 8rem;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.cfg-compte-text strong {
+  overflow: hidden;
+  font-size: 1.05rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cfg-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-suau);
+  font-size: 0.85rem;
+}
+
+.cfg-sync .icona {
+  width: 1rem;
+  height: 1rem;
+}
+
+.cfg-sync.fet {
+  color: var(--be);
+}
+
+:root[data-theme='dark'] .cfg-sync.fet {
+  color: #4ade80;
+}
+
+/* El botó del compte: a la dreta, o a sota amb tot l'ample si no hi cap. */
+.cfg-compte > button {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
+@media (min-width: 520px) {
+  .cfg-compte > button {
+    flex: none;
+  }
+}
+
+.cfg-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.cfg-nom-camp {
+  display: flex;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.cfg-nom-camp button {
+  flex: none;
+}
+
+.cfg-nom-camp input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--vora);
+  border-radius: 0.55rem;
+  background: var(--fons);
+  color: var(--text);
+  font: inherit;
+}
+
+.cfg-avis {
+  min-height: 0;
+  padding-top: 0;
+}
+
+.cfg-grup > .cfg-avis {
+  border-top: 0;
+}
+
+.cfg-confirma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border-top: 1px solid var(--vora);
+  background: color-mix(in srgb, var(--error) 8%, var(--superficie));
+  font-size: 0.9rem;
+}
+
+.cfg-confirma span {
+  flex: 1 1 100%;
+  font-weight: 600;
+}
+
+.cfg-peu {
+  margin: 0;
+  color: var(--text-suau);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.cfg-confirma .danger {
+  border-color: var(--error);
+  background: var(--error);
+  color: #fff;
+}

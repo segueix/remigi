@@ -1,6 +1,6 @@
 import { DIFFICULTIES } from '@remigi/core';
 import { useEffect, useState } from 'react';
-import { PinIcon } from '../components/icons';
+import { PinIcon, SettingsIcon } from '../components/icons';
 import { botPersona } from '../game/bots';
 import { isWorldChampion, markCelebrated, wasCelebrated } from '../lliga/champion';
 import {
@@ -60,6 +60,8 @@ interface Props {
   onHome(): void;
   /** El perfil, amb la configuració (mode clar o fosc, temps per torn, fitxes). */
   onProfile(): void;
+  /** Obre la configuració general (la roda). */
+  onSettings?(): void;
 }
 
 /** Rival (força) en paraules: «Fàcil · 1010». */
@@ -80,6 +82,7 @@ export function LligaScreen({
   onSetHome,
   onHome,
   onProfile,
+  onSettings,
 }: Props) {
   const { career, season } = state;
   const [config, setConfig] = useState<LeagueConfig>(career.config);
@@ -117,10 +120,15 @@ export function LligaScreen({
       <div className="row mode-cap">
         <h2>{title}</h2>
         <div className="row mode-cap-accions">
-          <button type="button" className="secondary mode-perfil" onClick={onProfile} aria-label="El teu perfil i la configuració">
-            <PlayerAvatar name={playerName} />
+          <button type="button" className="secondary mode-perfil" onClick={onProfile} aria-label="El teu perfil i l’historial">
+            <PlayerAvatar name={playerName} config={false} />
             <span>Perfil</span>
           </button>
+          {onSettings && (
+            <button type="button" className="secondary boto-rodo" onClick={onSettings} aria-label="Configuració" title="Configuració">
+              <SettingsIcon />
+            </button>
+          )}
           <button type="button" className="secondary" onClick={onHome}>
             ← Inici
           </button>

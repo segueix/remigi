@@ -342,11 +342,11 @@ test('entre jornades: un minut de relax amb música composta, i la jornada segü
   await expect(page.locator('.player .player-nom')).toHaveText(['Jugador', ...rivals]);
   await expect(page.locator('.nivell-mode')).toContainText('jornada 2/3');
 
-  // La peça que ha sonat es pot tornar a escoltar des de «Música infinita» (a l'historial).
+  // La peça que ha sonat es pot tornar a escoltar des de «Música infinita» (a la configuració).
   await obreMenu(page);
   await inici(page).click();
-  await page.getByRole('button', { name: 'Historial', exact: true }).click();
-  await page.getByRole('button', { name: '🎵 Música infinita' }).click();
+  await page.locator('.inici-faristol').getByRole('button', { name: 'Configuració', exact: true }).click();
+  await page.getByRole('button', { name: /^Música infinita/ }).click();
   await expect(page.locator('.musica-peca')).toHaveCount(1);
   await page.locator('.musica-peca').getByRole('button', { name: 'Marca com a preferida' }).click();
   await expect(page.locator('.musica-peca').getByRole('button', { name: 'Treu de les preferides' })).toBeVisible();
@@ -426,9 +426,8 @@ test('a totes les modalitats el perfil té la configuració, amb el mode clar o 
   const fons = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const fosc = await fons();
 
-  // Des de l'inici: el perfil (des de l'historial, que al mòbil sense compte
-  // de Google és l'únic accés, sense l'avatar).
-  await page.locator('.inici-faristol').getByRole('button', { name: 'Historial', exact: true }).click();
+  // Des de l'inici: la roda de dalt a la dreta obre la configuració general.
+  await page.locator('.inici-faristol').getByRole('button', { name: 'Configuració', exact: true }).click();
   const config = page.getByRole('region', { name: 'Configuració' });
   await expect(config.getByRole('group', { name: 'Temps per torn' })).toBeVisible();
   await expect(config.getByRole('group', { name: 'Aspecte de les fitxes' })).toBeVisible();
@@ -440,17 +439,17 @@ test('a totes les modalitats el perfil té la configuració, amb el mode clar o 
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'light');
 
-  // El repte i la lliga hi porten amb «Perfil».
+  // El repte i la lliga hi porten amb la mateixa roda, al costat de «Perfil».
   await page.getByRole('button', { name: 'Repte', exact: true }).click();
-  await page.getByRole('button', { name: 'El teu perfil i la configuració' }).click();
+  await page.getByRole('button', { name: 'Configuració', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Configuració' })).toBeVisible();
-  await page.getByRole('button', { name: 'Tanca el perfil' }).click();
+  await page.getByRole('button', { name: 'Tanca la configuració' }).click();
   await page.getByRole('button', { name: '← Inici' }).click();
   await page.getByRole('button', { name: 'Lliga', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Ara no' }).click();
-  await page.getByRole('button', { name: 'El teu perfil i la configuració' }).click();
+  await page.getByRole('button', { name: 'Configuració', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Configuració' })).toBeVisible();
-  await page.getByRole('button', { name: 'Tanca el perfil' }).click();
+  await page.getByRole('button', { name: 'Tanca la configuració' }).click();
   await page.getByRole('button', { name: '← Inici' }).click();
 
   // I a la partida, al menú del jugador (aquí, el joc lliure).
@@ -484,8 +483,9 @@ test('amb la lliga començada, l’inici en diu el nom i la divisió', async ({ 
 
 test('la configuració es tanca a la vista (Tanca, Esc) i porta als altres modes', async ({ page }) => {
   await obreNet(page);
-  // L'avatar del jugador porta la roda de configuració a l'inici, com a la partida.
-  await expect(page.locator('.inici-jugador .player-color.amb-config')).toHaveCount(1);
+  // A l'inici, la roda és un botó propi (a dalt a la dreta) i l'avatar va net; a la partida, l'avatar la porta.
+  await expect(page.locator('.inici-jugador .player-color.amb-config')).toHaveCount(0);
+  await expect(page.locator('.inici-faristol').getByRole('button', { name: 'Configuració', exact: true })).toBeVisible();
 
   // Al joc lliure, el menú del jugador: «Tanca» a dalt, i Esc també el tanca.
   await entraAlJocLliure(page);
@@ -507,7 +507,7 @@ test('la configuració es tanca a la vista (Tanca, Esc) i porta als altres modes
   await expect(page.locator('.pantalla-mode.repte')).toBeVisible();
 
   // Des del repte (el perfil): el joc lliure, la lliga i la partida del dia.
-  await page.getByRole('button', { name: 'El teu perfil i la configuració' }).click();
+  await page.getByRole('button', { name: 'El teu perfil i l’historial' }).click();
   const perfil = page.getByRole('region', { name: 'Canvia de mode' });
   await expect(perfil.getByRole('button')).toHaveText(['Joc lliure', 'Lliga', 'Partida del dia', 'Tretigis']);
   await perfil.getByRole('button', { name: 'Lliga' }).click();

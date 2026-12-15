@@ -73,7 +73,9 @@ import { readRecord as readTretigisRecord } from './tretigis/record';
 import { isInstalledRemiCrack } from './pwa/install';
 import { MusicScreen } from './screens/MusicScreen';
 import { RepteScreen } from './screens/RepteScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 import { StatsScreen } from './screens/StatsScreen';
+import { Tutorial } from './components/Tutorial';
 import { TvScreen } from './screens/TvScreen';
 import {
   DEFAULT_FREE_PLAY,
@@ -240,6 +242,10 @@ export function App() {
   );
   const [openDaily, setOpenDaily] = useState(() => takeSharedLink('dia'));
   const [statsOpen, setStatsOpen] = useState(false);
+  /* La configuració general (la roda): es pinta a sobre, com l'historial. */
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  /* El tutorial de com es juga (una finestra a sobre de l'inici o de la configuració). */
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   /* La partida gravada que s'ha d'obrir en entrar a la Remigi TV (des del final de partida o l'historial). */
   const [tvEntry, setTvEntry] = useState<string | null>(null);
   /* La pestanya del rànquing que s'obre a la pantalla del dia (des del Tretigis, la seva). */
@@ -328,6 +334,8 @@ export function App() {
     setPlay({ key: playKey.current, mode, setup, saved, label });
     setFinish(null);
     setStatsOpen(false);
+    setSettingsOpen(false);
+    setTutorialOpen(false);
     setView('game');
   }, []);
 
@@ -336,6 +344,8 @@ export function App() {
       setPlay(null);
       setFinish(null);
       setStatsOpen(false);
+      setSettingsOpen(false);
+      setTutorialOpen(false);
       savedGames.refresh();
       setView(next);
     },
@@ -866,7 +876,17 @@ export function App() {
 
   const inGame = view === 'game' && play !== null;
   const today = dayKey();
-  const classes = [inGame && !statsOpen ? 'app app-joc' : view === 'tv' && !statsOpen ? 'app app-tv' : 'app'];
+  /* L'historial o la configuració, a sobre de la pantalla d'on es ve (que no es desmunta si és la partida). */
+  const overlay = statsOpen || settingsOpen;
+  const openSettings = () => {
+    setStatsOpen(false);
+    setSettingsOpen(true);
+  };
+  const openHistory = () => {
+    setSettingsOpen(false);
+    setStatsOpen(true);
+  };
+  const classes = [inGame && !overlay ? 'app app-joc' : view === 'tv' && !overlay ? 'app app-tv' : 'app'];
   if (tileStyle === 'invers') classes.push('fitxes-inverses');
 
   function clearTransferUrl() {
@@ -890,7 +910,7 @@ export function App() {
        * exactament on era en tornar. Per això l'historial es pinta a sobre.
        */}
       {inGame && play && (
-        <div style={{ display: statsOpen ? 'none' : 'contents' }}>
+        <div style={{ display: overlay ? 'none' : 'contents' }}>
           <GameScreen
             key={play.key}
             setup={play.setup}
@@ -919,7 +939,7 @@ export function App() {
         </div>
       )}
 
-      {!statsOpen && view === 'home' && (
+      {!overlay && view === 'home' && (
         <HomeScreen
           profile={profile.profile}
           freePrefs={freePrefs}
@@ -937,7 +957,9 @@ export function App() {
           onFree={() => void startFree()}
           onChallenge={() => setView('repte')}
           onLeague={() => setView('lliga')}
-          onHistory={() => setStatsOpen(true)}
+          onHistory={openHistory}
+          onSettings={openSettings}
+          onTutorial={() => setTutorialOpen(true)}
           onTv={() => {
             setTvEntry(null);
             setView('tv');
@@ -951,7 +973,7 @@ export function App() {
         />
       )}
 
-      {!statsOpen && view === 'tretigis' && (
+      {!overlay && view === 'tretigis' && (
         <TretigisScreen
           playerName={profile.profile?.name ?? ''}
           onHome={() => goTo('home')}
@@ -960,7 +982,7 @@ export function App() {
       )}
 
       {/* A l'app RemiCrack instal·lada, el joc és tota l'app: no hi ha tornada a l'inici del Remigi. */}
-      {!statsOpen && view === 'remicrack' && (
+      {!overlay && view === 'remicrack' && (
         <Suspense fallback={<div className="rc-carrega" role="status" aria-label="Carregant el RemiCrack" />}>
           <RemiCrackScreen
             onHome={isInstalledRemiCrack() ? undefined : () => goTo('home')}
@@ -969,15 +991,15 @@ export function App() {
         </Suspense>
       )}
 
-      {!statsOpen && view === 'remidoku' && (
+      {!overlay && view === 'remidoku' && (
         <Suspense fallback={<div className="rd-carrega" role="status" aria-label="Carregant el Remidoku" />}>
           <RemidokuScreen playerName={profile.profile.name} onHome={() => goTo('home')} />
         </Suspense>
       )}
 
-      {!statsOpen && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}
+      {!overlay && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}
 
-      {!statsOpen && view === 'tv' && (
+      {!overlay && view === 'tv' && (
         <TvScreen
           key={tvEntry ?? 'tv'}
           openId={tvEntry}
@@ -986,7 +1008,7 @@ export function App() {
         />
       )}
 
-      {!statsOpen && view === 'dia' && (
+      {!overlay && view === 'dia' && (
         <DiaScreen
           state={daily.value}
           today={today}
@@ -998,7 +1020,7 @@ export function App() {
         />
       )}
 
-      {!statsOpen && view === 'classificacions' && (
+      {!overlay && view === 'classificacions' && (
         <ClassificacionsScreen
           key={rankingTab}
           initialTab={rankingTab}
@@ -1010,7 +1032,7 @@ export function App() {
         />
       )}
 
-      {!statsOpen && view === 'repte' && (
+      {!overlay && view === 'repte' && (
         <RepteScreen
           state={challenge.value}
           hasSavedGame={
@@ -1022,12 +1044,13 @@ export function App() {
           onPlay={() => void playChallenge()}
           onAbandon={quitChallenge}
           onHome={() => goTo('home')}
-          onProfile={() => setStatsOpen(true)}
+          onProfile={openHistory}
+          onSettings={openSettings}
           playerName={profile.profile.name}
         />
       )}
 
-      {!statsOpen && view === 'lliga' && (
+      {!overlay && view === 'lliga' && (
         <LligaScreen
           state={league.value}
           playerName={profile.profile.name}
@@ -1044,7 +1067,8 @@ export function App() {
           onAbandonSeason={abandonSeason}
           onSetHome={setHome}
           onHome={() => goTo('home')}
-          onProfile={() => setStatsOpen(true)}
+          onProfile={openHistory}
+          onSettings={openSettings}
         />
       )}
 
@@ -1055,12 +1079,31 @@ export function App() {
           backLabel={inGame ? 'Tanca i torna a la partida' : 'Tanca el perfil'}
           currentMode={inGame && play ? play.mode : view === 'repte' || view === 'lliga' || view === 'dia' ? view : null}
           onSwitchMode={switchMode}
+          onWatchTv={watchOnTv}
+          onSettings={openSettings}
+        />
+      )}
+
+      {settingsOpen && (
+        <SettingsScreen
+          handle={profile}
+          onBack={() => setSettingsOpen(false)}
           tileStyle={tileStyle}
           onTileStyle={setTileStyle}
-          onWatchTv={watchOnTv}
-          onMusic={() => {
-            setStatsOpen(false);
-            goTo('musica');
+          onMusic={() => goTo('musica')}
+          onTutorial={() => setTutorialOpen(true)}
+          onHistory={openHistory}
+        />
+      )}
+
+      {tutorialOpen && (
+        <Tutorial
+          onClose={() => setTutorialOpen(false)}
+          onMode={(mode) => {
+            setTutorialOpen(false);
+            if (mode === 'dia') void playDaily();
+            else if (mode === 'lliure') void startFree();
+            else goTo(mode);
           }}
         />
       )}

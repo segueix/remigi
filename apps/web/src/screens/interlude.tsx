@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SoundToggle } from '../components/SoundToggle';
 import { resyncCountdown, startCountdown, tickCountdown } from '../lliga/countdown';
 import {
   composeNew,
@@ -148,18 +149,16 @@ export function InterludeMusic({
 }) {
   return (
     <p className="interludi-musica small">
+      <SoundToggle kind="music" on={musicOn} onToggle={toggle} label={musicOn ? 'Silencia' : 'Posa música'} className="secondary" />
       {musicOn ? (
         playing ? (
-          <span title="Peça composta ara mateix per l’app: cada vegada n’és una de nova">🎵 Sona: {playing}</span>
+          <span title="Peça composta ara mateix per l’app: cada vegada n’és una de nova">Sona: {playing}</span>
         ) : (
-          <span className="muted">🎵 Component la música…</span>
+          <span className="muted">Component la música…</span>
         )
       ) : (
         <span className="muted">Sense música</span>
       )}
-      <button type="button" className="link" onClick={toggle}>
-        {musicOn ? 'Silencia' : 'Posa música'}
-      </button>
     </p>
   );
 }

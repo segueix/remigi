@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SoundToggle } from '../components/SoundToggle';
 import type { Tile, TileColor } from '@remigi/core';
 import { Bulb } from './RemiCrackPeces';
 import { Espurnes } from './RemiCrackEspurnes';
@@ -788,26 +789,8 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
       <div className="row mode-cap tretigis-cap">
         <h2>Tretigis</h2>
         <div className="tretigis-cap-botons">
-          <button
-            type="button"
-            className="secondary tretigis-so"
-            aria-pressed={soundSettings.music}
-            aria-label={soundSettings.music ? 'Música activada' : 'Música desactivada'}
-            title={soundSettings.music ? 'Apaga la música' : 'Engega la música'}
-            onClick={() => toggleSound('music')}
-          >
-            <span aria-hidden="true">♫</span>
-          </button>
-          <button
-            type="button"
-            className="secondary tretigis-so"
-            aria-pressed={soundSettings.effects}
-            aria-label={soundSettings.effects ? 'Efectes de so activats' : 'Efectes de so desactivats'}
-            title={soundSettings.effects ? 'Apaga els efectes' : 'Engega els efectes'}
-            onClick={() => toggleSound('effects')}
-          >
-            <span aria-hidden="true">{soundSettings.effects ? '🔊' : '🔇'}</span>
-          </button>
+          <SoundToggle kind="music" on={soundSettings.music} onToggle={() => toggleSound('music')} className="secondary tretigis-so" />
+          <SoundToggle kind="effects" on={soundSettings.effects} onToggle={() => toggleSound('effects')} className="secondary tretigis-so" />
           <TretigisShare score={Math.max(record, s.score)} />
           <button type="button" className="secondary" onClick={onHome}>
             ← Inici
