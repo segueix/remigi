@@ -111,10 +111,10 @@ ha un incentiu per buscar-lo sense que sigui obligatori.
 
 ## Classificació
 
-A la pantalla de rànquings (la de la partida del dia) hi ha la pestanya
-**Tretigis**: la millor puntuació que ha fet mai cada jugador amb compte de
-Google. S'hi arriba des del bàner de l'inici, des de la pantalla del joc o
-des de la mateixa pantalla de rànquings.
+A la pantalla de classificacions, el joc **Tretigis**: la millor puntuació
+que ha fet mai cada jugador amb compte de Google. S'hi arriba des del bàner
+de l'inici o des de la pantalla del joc (s'obre pel Tretigis), o triant-lo a
+dalt de la mateixa pantalla.
 
 - `tretigis/{uid}` a Firestore: `{ alias, best, at }`. Les regles
   (`firestore.rules`) només deixen pujar `best`: una partida pitjor no el
@@ -123,8 +123,8 @@ des de la mateixa pantalla de rànquings.
   queda el més alt) en obrir el joc, en acabar una partida amb rècord i en
   mirar la classificació. Una pujada que falla es torna a provar sola.
 - **Les regles s'han de publicar a mà** a la consola de Firebase (Firestore
-  Database → Regles → Publicar); fins aleshores la pestanya diu que no es pot
-  carregar i el rècord només queda a l'aparell.
+  Database → Regles → Publicar); fins aleshores la classificació diu que no es
+  pot carregar i el rècord només queda a l'aparell.
 
 ## Per què fitxes de l'1 al 6
 

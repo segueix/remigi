@@ -802,17 +802,12 @@ button.rd-casella:hover:not(:disabled) {
 }
 
 .rd-classificacio {
+  --rk-accent: #a78bfa;
   box-sizing: border-box;
   width: 100%;
   margin: 1rem auto 0;
   padding: 0.9rem 0.85rem;
   border-radius: 1.2rem;
-  text-align: center;
-}
-
-.rd-classificacio h3,
-.rd-classificacio p {
-  margin: 0.45rem 0;
 }
 
 .rd-classificacio h3 {
@@ -820,80 +815,17 @@ button.rd-casella:hover:not(:disabled) {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-}
-
-.rd-final-nota {
-  margin: 0;
-  color: var(--text-suau);
-  font-size: 0.85rem;
-}
-
-.rd-classificacio table {
-  width: 100%;
-  margin-top: 0.7rem;
-  border-collapse: collapse;
-  font-size: 0.88rem;
-}
-
-.rd-classificacio th {
-  padding: 0.35rem 0.2rem;
-  color: var(--text-suau);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.rd-classificacio td {
-  padding: 0.5rem 0.2rem;
-  border-top: 1px solid rgb(255 255 255 / 0.08);
-}
-
-.rd-classificacio :is(td, th) {
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.rd-classificacio :is(td, th):nth-child(2) {
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
-.rd-classificacio .rd-jo {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--text);
-  font-weight: 700;
-}
-
-.rd-classificacio .rd-jo td:first-child {
-  border-radius: 0.6rem 0 0 0.6rem;
-}
-
-.rd-classificacio .rd-jo td:last-child {
-  border-radius: 0 0.6rem 0.6rem 0;
-}
-
-.rd-assisted {
-  color: var(--text-suau);
-  font-weight: 400;
-}
-
-.rd-final-botons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.rd-final-botons button {
-  min-height: 2.75rem;
-  max-width: 100%;
-  overflow-wrap: anywhere;
+  margin: 0.2rem 0 0;
 }
 
 .rd-classificacio button.secondary {
   border-color: rgb(255 255 255 / 0.18);
   background: rgb(255 255 255 / 0.08);
   color: var(--text);
+}
+
+.rd-classificacio .rk-accions {
+  justify-content: center;
 }
 
 .rd-regles .rd-classificacio {
@@ -1018,8 +950,7 @@ button.rd-casella:hover:not(:disabled) {
   .rd-faristol-fitxa { width: 2.55rem; height: 2.8rem; }
   .rd-faristol-fitxa .rd-fitxa { width: 2.32rem; height: 2.65rem; }
   .rd-regla { flex-wrap: wrap; gap: 0.35rem; }
-  .rd-classificacio { padding: 0.75rem 0.4rem; }
-  .rd-classificacio table { font-size: 0.78rem; }
+  .rd-classificacio { padding: 0.75rem 0.5rem; }
 }
 
 @container (max-width: 21rem) {

@@ -5669,3 +5669,22 @@ Problemes trobats
 Problemes trobats
 
 - Dues proves del Tretigis fallaven en mòbil: el toc a «Tretigis» de l’inici no obria el joc. Al mòbil, mentre es comprova la sessió de Google, la fila del compte de la capçalera és buida. Quan hi arriba la «G» d’«Entra amb Google» (entre 0,3 i 0,6 s), la capçalera creix 24 px i empeny tota la pàgina, i el toc queda fora del botó. Ara aquesta fila té l’alçada reservada des del principi (`min-height`) i l’inici ja no es desplaça.
+
+### Classificacions · pantalla pròpia, taula amb podi i el RemiDoku al costat de la partida del dia · 15 de desembre de 2026
+
+- [x] Pantalla «Classificacions» (`screens/Classificacions.tsx` i `.css`), en lloc de les nou pestanyes de la pantalla de la partida del dia (`DiaRanking.tsx` desapareix). A dalt es tria el joc: Partida del dia, RemiDoku, Tretigis, RemiCrack i Remigi TV, cadascun amb la seva icona i el color del seu bàner. A sota es tria el període, només quan n’hi ha més d’un: Avui, Ahir, Setmana, Mes i Ratxes, o Avui i Ahir al RemiDoku.
+- [x] Cada enllaç «Classificació» obre la pantalla pel seu joc: el bàner de la partida del dia, el del RemiDoku, el del Tretigis i el del joc del Tretigis. La pantalla de la partida del dia mostra només les seves classificacions i l’enllaç «Totes les classificacions».
+- [x] Taula comuna (`components/RankingTable.tsx` i `.css`). Els tres primers surten en un podi, amb el primer al mig. La resta va en files, i la capçalera diu un sol cop què és cada columna. A la partida del dia, «Resultat» mostra les jugades o els punts en negatiu, en vermell, i «Rivals» mostra el desempat, en verd. La teva fila porta l’etiqueta «Tu», va amb el color del joc i queda enganxada a baix si no es veu. Mentre carrega surten files grises. Si falla, surt «Torna-ho a provar». Les explicacions queden plegades a «Com es compta».
+- [x] El RemiDoku és el segon joc, just després de la partida del dia, perquè són els dos reptes diaris. Té Avui i Ahir, amb l’índex, els moviments i el temps, i les pistes al costat del nom. La mateixa taula (`screens/RemidokuBoard.tsx`) és dins del joc: a sota del resultat i plegada mentre es juga (només es llegeix en obrir-la). La taula d’exemple amb jugadors ficticis desapareix. Publicar el resultat és voluntari i es fa des de la mateixa taula.
+- [x] La classificació del RemiDoku es desa 10 minuts a l’aparell (`cloud/cache.ts`), com les altres. En publicar s’esborra perquè el resultat surti de seguida.
+- [x] Les regles antigues `.dia-ranking*` surten de `styles.css` i la taula antiga del RemiDoku surt de `Remidoku.css`.
+- [x] 4 proves unitàries noves (`components/RankingTable.test.ts`: podi, sense podi, la teva fila i els estats). La prova del dau del RemiDoku té 30 s de marge: amb totes les proves alhora passava dels 5 s.
+- [x] Proves de navegador actualitzades: les classificacions s’obren des de l’inici, amb el joc i el període triats, i «Com es compta». També s’hi arriba des del bàner del RemiDoku i del Tretigis. La pantalla de la partida del dia porta a totes. Dins del RemiDoku hi ha la classificació real.
+- [x] Docs: `PARTIDA-DEL-DIA.md` (nova secció «La pantalla de classificacions»), `REMIDOKU.md`, `FIREBASE.md`, `TRETIGIS.md`, `REMICRACK.md`, `REMIGI-TV.md` i README.
+- [x] Captures abans i després amb dades simulades de Firestore, a 1280 × 900, 820 × 1180, 390 × 844 i 360 × 740.
+
+Problemes trobats
+
+- Al mòbil, els noms «RemiDoku» i «RemiCrack» del selector de jocs es partien a mitja paraula. Ara la lletra és més petita i el tall és per paraules.
+- La prova «resultats centrats» del RemiDoku fallava en mòbil, amb la finestra 2,7 px fora del centre. El centre es calculava durant l’animació d’entrada, quan la finestra encara és 0,6 rem més avall. A més, la classificació de sota ara es carrega després i canvia d’alçada. Abans la taula d’exemple sortia de cop i amagava el problema. Ara el centre es calcula amb la posició de maquetació (`offsetTop`) i es torna a centrar quan canvia la mida, mentre el jugador no hagi tocat la pantalla.
+- Firebase respon 403 a l’entorn de proves. La pantalla s’ha revisat amb respostes de Firestore simulades. Les proves de navegador només veuen els estats de càrrega i d’error.

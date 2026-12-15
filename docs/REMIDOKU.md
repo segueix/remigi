@@ -45,9 +45,13 @@ Cada dia resolt, amb pistes o sense, suma a la ratxa del dispositiu. També se�
 
 La classificació és voluntària i diària. L’índex és la part entera de 100.000 × mínim de moviments / (10 × moviments + segons). Un moviment pesa tant com deu segons. Amb un mínim de 10, fer 10 moviments en 100 segons dona 5.000 punts. Més punts donen una posició millor i els empats comparteixen lloc. Les pistes s’indiquen a la llista sense modificar l’índex. El cronòmetre arrenca en mostrar el tauler i s’atura quan s’amaga la pàgina o se surt de la partida. Reiniciar no el posa a zero. Els resultats anteriors sense temps no tenen índex.
 
-La mostra local està identificada com a exemple i inclou el resultat del jugador quan acaba. En consultar la classificació real, els registres del servidor substitueixen els exemples si hi ha resultats. Es mostren fins a 50 resultats. La consulta és pública i publicar requereix entrar amb Google i confirmar el nom públic. Només s’accepta el primer resultat de cada compte i dia.
+La classificació és sempre la real, sense jugadors d’exemple, i té la mateixa taula a tot arreu (`screens/RemidokuBoard.tsx`):
 
-La classificació del RemiDoku també és a la pantalla de les classificacions, a la pestanya «RemiDoku», just després d’«Avui» i «Ahir» de la partida del dia. Hi surten els 10 primers i, a sota, la teva fila si no hi ets. Si has resolt el d’avui amb el compte i encara no l’has publicat, s’hi pot publicar.
+- **A la pantalla de classificacions**, el RemiDoku és el segon joc, just després de la partida del dia: són els dos reptes diaris. Té «Avui» i «Ahir». S’hi arriba des de l’enllaç «Classificació» del bàner de l’inici.
+- **En acabar el tauler del dia**, a sota de la finestra del resultat (el botó «Classificació» hi baixa).
+- **Mentre es juga**, plegada a «Classificació del dia»; només es llegeix en obrir-la.
+
+Hi surten els 10 primers per índex, els tres primers en un podi, amb els moviments, el temps i les pistes al costat del nom. A sota, la teva fila si no hi ets. La lectura (fins a 50 resultats) es desa 10 minuts a l’aparell. La consulta és pública. Publicar és voluntari, només el mateix dia: cal entrar amb Google i prémer «Publica com a…» amb el nom públic. Només s’accepta el primer resultat de cada compte i dia.
 
 ## Firebase
 

@@ -50,9 +50,10 @@ test('el bàner del Tretigis mostra el rècord i porta a la seva classificació'
   await expect(banner.getByRole('button', { name: 'Tretigis', exact: true })).toContainText('Supera’l');
   await banner.getByRole('button', { name: 'Classificació del Tretigis' }).click();
   await expect(page.getByRole('tab', { name: 'Tretigis' })).toHaveAttribute('aria-selected', 'true');
-  // Des de la partida del dia, en canvi, s'obre la pestanya d'avui.
+  // Des de la partida del dia, en canvi, s'obre la d'avui de la partida del dia.
   await page.getByRole('button', { name: '← Inici' }).click();
   await page.getByRole('button', { name: 'Classificació', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Partida del dia' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Avui' })).toHaveAttribute('aria-selected', 'true');
 });
 

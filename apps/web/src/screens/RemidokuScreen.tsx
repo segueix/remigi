@@ -140,6 +140,8 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
   const [openHint, setOpenHint] = useState<OpenHint | null>(null);
   const [pulse, setPulse] = useState<Pulse | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /** La classificació plegada no es carrega fins que s'obre (cada càrrega són lectures al núvol). */
+  const [rankingOpen, setRankingOpen] = useState(false);
   const [sound] = useState(() => createRemidokuSound(store.sound));
   useEffect(() => {
     sound.setEnabled(store.sound);
@@ -437,10 +439,39 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
   const resultCard = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!result) return;
-    const center = () => resultCard.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const card = resultCard.current;
+    if (!card) return;
+    /*
+     * El centre es calcula amb la posició de la maquetació (`offsetTop`), no
+     * amb la de la pantalla: la finestra entra amb una animació que la
+     * desplaça uns píxels. La classificació de sota es carrega després i
+     * canvia d'alçada: es torna a centrar mentre el jugador no hagi tocat res
+     * (si ha baixat a mirar la classificació, no se'l mou).
+     */
+    let touched = false;
+    const center = () => {
+      let top = 0;
+      for (let node: HTMLElement | null = card; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
+      window.scrollTo({ top: top + card.offsetHeight / 2 - window.innerHeight / 2, behavior: 'instant' });
+    };
+    const recenter = () => {
+      if (!touched) center();
+    };
+    const touch = () => {
+      touched = true;
+    };
+    const gestures = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
     center();
     window.addEventListener('resize', center);
-    return () => window.removeEventListener('resize', center);
+    for (const type of gestures) window.addEventListener(type, touch, { passive: true });
+    const page = card.closest('.rd-results');
+    const observer = typeof ResizeObserver === 'undefined' || !page ? null : new ResizeObserver(recenter);
+    if (page) observer?.observe(page);
+    return () => {
+      window.removeEventListener('resize', center);
+      for (const type of gestures) window.removeEventListener(type, touch);
+      observer?.disconnect();
+    };
   }, [result]);
 
   useLayoutEffect(() => {
@@ -495,7 +526,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
           </>}
           share={<ResultShare text={shareText} title="RemiDoku · Remigi">Comparteix</ResultShare>}
         />
-        {mode === 'daily' && result.minimum !== undefined && <div id="rd-ranking"><DailyRanking minimum={result.minimum} day={today} result={result} playerName={playerName} /></div>}
+        {mode === 'daily' && <div id="rd-ranking"><DailyRanking day={today} result={result} playerName={playerName} /></div>}
       </section>
     );
   }
@@ -661,9 +692,9 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
               <HintIcon /><span>{!openHint ? 'Pista' : openHint.step === 1 ? 'Mostra' : 'Fes-ho'}</span>
             </button>
           </div>
-          {mode === 'daily' && <details id="rd-ranking" className="rd-regles">
+          {mode === 'daily' && <details id="rd-ranking" className="rd-regles" onToggle={(e) => setRankingOpen(e.currentTarget.open)}>
             <summary><RankingIcon /> Classificació del dia</summary>
-            <DailyRanking day={today} minimum={minimum!} playerName={playerName} />
+            {rankingOpen && <DailyRanking day={today} playerName={playerName} />}
           </details>}
           <ComEsJugaRemidoku />
         </div>

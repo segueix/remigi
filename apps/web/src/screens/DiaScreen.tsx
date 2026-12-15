@@ -12,7 +12,7 @@ import {
   type DailyResult,
   type DailyState,
 } from '../dia/daily';
-import { DiaRanking, type RankingTab } from './DiaRanking';
+import { RankingBoard } from './Classificacions';
 
 interface Props {
   state: DailyState;
@@ -22,8 +22,8 @@ interface Props {
   rankingVersion: number;
   onPlay(): void;
   onHome(): void;
-  /** La pestanya del rànquing que s'obre (des del Tretigis, la seva). */
-  rankingTab?: RankingTab;
+  /** Obre les classificacions de tots els jocs. */
+  onAllRankings(): void;
 }
 
 /**
@@ -31,7 +31,7 @@ interface Props {
  * teu resultat amb el botó de compartir-lo («Em superes?»); i el rànquing.
  * (Per jugar-la, el bàner de l'inici porta directament a la partida.)
  */
-export function DiaScreen({ state, today, playerName, rankingVersion, onPlay, onHome, rankingTab }: Props) {
+export function DiaScreen({ state, today, playerName, rankingVersion, onPlay, onHome, onAllRankings }: Props) {
   const todayResult = resultFor(state, today);
 
   return (
@@ -59,13 +59,14 @@ export function DiaScreen({ state, today, playerName, rankingVersion, onPlay, on
         </>
       )}
 
-      <DiaRanking
+      <RankingBoard
+        only="dia"
         today={today}
         alias={playerName}
         mine={todayResult}
         mineYesterday={resultFor(state, previousDay(today))}
         version={rankingVersion}
-        initialTab={rankingTab}
+        onAll={onAllRankings}
       />
     </section>
   );

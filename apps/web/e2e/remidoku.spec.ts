@@ -29,8 +29,10 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   await expect(final.getByRole('button', { name: 'Comparteix' })).toBeVisible();
   // El nom del joc, a dalt a la dreta.
   await expect(page.getByRole('heading', { name: 'RemiDoku' })).toBeVisible();
-  await expect(page.locator('.rd-jo')).toContainText('Tu');
-  await expect(button(page, 'Veure els 50 primers')).toBeVisible();
+  // La classificació de debò (la mateixa taula que a la pantalla de classificacions), sense jugadors ficticis.
+  const classificacio = page.locator('.rd-classificacio');
+  await expect(classificacio.getByRole('heading', { name: 'Classificació del dia' })).toBeVisible();
+  await expect(classificacio).not.toContainText('ficticis');
   await page.goto('./remidoku/');
   await expect(final).toBeVisible();
   await expect(board(page)).toHaveCount(0);
@@ -228,6 +230,10 @@ test('el bàner de l’inici obre el RemiDoku del dia i la seva classificació, 
   await expect(banner).toContainText('Dilluns · Mitjà · 5×5');
   await expect(banner.getByRole('button', { name: 'RemiDoku del dia' })).toHaveText('Juga');
   await banner.getByRole('button', { name: 'Classificació del RemiDoku' }).click();
-  await expect(page.getByRole('tab', { name: 'RemiDoku' })).toHaveAttribute('aria-selected', 'true');
+  // Les classificacions s'obren pel RemiDoku, el segon joc, just després de la partida del dia.
+  const jocs = page.getByRole('tablist', { name: 'Joc' });
+  await expect(jocs.getByRole('tab').nth(1)).toHaveText('RemiDoku');
+  await expect(jocs.getByRole('tab', { name: 'RemiDoku' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tablist', { name: 'Període' }).getByRole('tab', { name: 'Avui' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.dia-ranking-nota')).toContainText('RemiDoku d’avui');
 });

@@ -75,7 +75,8 @@ describe('el dau: tauler a l’atzar', () => {
     expect(spec.options).toEqual({ clues: 3, minTiles: RANDOM_MIN_TILES });
   });
 
-  it('sempre treu com a mínim 20 fitxes per posar', () => {
+  // Genera dotze taulers grans: amb totes les proves alhora, pot passar dels 5 s per defecte.
+  it('sempre treu com a mínim 20 fitxes per posar', { timeout: 30_000 }, () => {
     for (let seed = 1; seed <= 12; seed++) {
       const puzzle = puzzleFor({ ...randomSpec('2026-12-15'), seed: seed * 7919 });
       expect(puzzle.size).toBe(6);
@@ -84,7 +85,7 @@ describe('el dau: tauler a l’atzar', () => {
   });
 });
 
-describe('la pestanya RemiDoku de les classificacions', () => {
+describe('la classificació del RemiDoku', () => {
   const row = (id: string, alias: string, moves: number, seconds: number, minimum = 15) => ({
     id,
     data: dailyEntry(alias, { moves, seconds, minimum, hints: 0 }),

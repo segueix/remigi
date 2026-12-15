@@ -53,7 +53,7 @@ El **RemiDoku** té una única partida del dia, igual per a tothom, amb el seu
 bàner a l'inici al costat de la partida del dia. Combina
 escales, trios i quartets. Les pistes fixen el número i cal deduir
 el color. Les fitxes poden tornar al faristol. Taulers a l'atzar il·limitats amb el dau, historial exportable i classificació voluntària
-per moviments i temps (també a la pestanya RemiDoku de les classificacions). Detall a [`docs/REMIDOKU.md`](docs/REMIDOKU.md)
+per moviments i temps (també a la pantalla de classificacions, just després de la partida del dia). Detall a [`docs/REMIDOKU.md`](docs/REMIDOKU.md)
 i el document de Firebase a [`docs/FIREBASE.md`](docs/FIREBASE.md).
 
 Sota els tres modes hi ha la **partida del dia**: una partida al dia igual per a

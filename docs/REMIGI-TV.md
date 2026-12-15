@@ -121,8 +121,9 @@ les insígnies dels 5, 10 i 25 perfectes (`badgeLine`). Les estrelles només es
 guanyen així. L'indicador (`components/StarsPanel.tsx`: estrelles, perfectes,
 ratxa, rècord i insígnies) surt a la TV i al perfil. Es desen a
 `remigi:estrelles` i, amb el compte de Google, a `estrelles/{uid}` per a la
-pestanya **Estrelles** dels rànquings (amb una nota que explica que s'obtenen
-fent els jeroglífics de les revisions de la TV). Els jeroglífics del
+classificació **Remigi TV** (estrelles) de la pantalla de classificacions (a
+«Com es compta» explica que s'obtenen fent els jeroglífics de les revisions de
+la TV). Els jeroglífics del
 tancament («Fes els jeroglífics d'aquesta partida») són els de sempre, sense
 estrelles.
 

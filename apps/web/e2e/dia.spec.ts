@@ -74,6 +74,12 @@ test('la partida del dia es juga un cop: resultat per jugades o punts, i es pot 
   await page.getByRole('button', { name: 'Veure el rànquing' }).click();
   await expect(page.locator('.dia .dia-targeta')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Juga la partida del dia' })).toHaveCount(0);
+  // Aquí, només les de la partida del dia; les dels altres jocs, a un clic.
+  await expect(page.getByRole('tablist', { name: 'Joc' })).toHaveCount(0);
+  await expect(page.getByRole('tablist', { name: 'Període' }).getByRole('tab', { name: 'Avui' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Totes les classificacions' }).click();
+  await expect(page.getByRole('heading', { name: 'Classificacions', level: 2 })).toBeVisible();
+  await page.getByRole('button', { name: '← Inici' }).click();
 
   // I en tornar a obrir l'app, el bàner porta al resultat, no a una altra partida.
   await page.reload();
@@ -96,7 +102,7 @@ test('l’enllaç compartit obre directament la partida del dia; a dalt de l’i
   await expect(page.locator('.inici-faristol .inici-google')).toHaveText('Entra amb Google');
 });
 
-test('el bàner explica com funciona i porta a la classificació (avui, ahir, setmana, mes, ratxes, estrelles, Tretigis i RemiCrack)', async ({ page }) => {
+test('el bàner explica com funciona i porta a les classificacions de tots els jocs', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('e2e:net')) return;
     localStorage.clear();
@@ -110,16 +116,29 @@ test('el bàner explica com funciona i porta a la classificació (avui, ahir, se
   await info.click();
   await expect(page.locator('#dia-info')).toHaveCount(0);
   await page.getByRole('button', { name: 'Classificació', exact: true }).click();
-  await expect(page.locator('.dia h2')).toContainText('Partida del dia #');
-  await expect(page.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'RemiDoku', 'Setmana', 'Mes', 'Ratxes', 'Estrelles', 'Tretigis', 'RemiCrack']);
-  // La del RemiDoku, al costat de les de la partida del dia.
-  await page.getByRole('tab', { name: 'RemiDoku' }).click();
+  await expect(page.getByRole('heading', { name: 'Classificacions', level: 2 })).toBeVisible();
+  // A dalt, el joc; a sota, el període (només quan n'hi ha més d'un).
+  const jocs = page.getByRole('tablist', { name: 'Joc' });
+  const periodes = page.getByRole('tablist', { name: 'Període' });
+  await expect(jocs.getByRole('tab')).toHaveText(['Partida del dia', 'RemiDoku', 'Tretigis', 'RemiCrack', 'Remigi TV']);
+  await expect(jocs.getByRole('tab', { name: 'Partida del dia' })).toHaveAttribute('aria-selected', 'true');
+  await expect(periodes.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'Setmana', 'Mes', 'Ratxes']);
+  await expect(periodes.getByRole('tab', { name: 'Avui' })).toHaveAttribute('aria-selected', 'true');
+  // L'explicació, plegada a «Com es compta».
+  await page.getByText('Com es compta').click();
+  await expect(page.locator('.dia-ranking-nota')).toContainText('menys jugades');
+  // El RemiDoku, just després de la partida del dia: avui i ahir.
+  await jocs.getByRole('tab', { name: 'RemiDoku' }).click();
+  await expect(periodes.getByRole('tab')).toHaveText(['Avui', 'Ahir']);
   await expect(page.locator('.dia-ranking-nota')).toContainText('RemiDoku d’avui');
-  // La del RemiCrack diu a quin nivell és cadascú.
-  await page.getByRole('tab', { name: 'RemiCrack' }).click();
+  await periodes.getByRole('tab', { name: 'Ahir' }).click();
+  await expect(page.locator('.dia-ranking-nota')).toContainText('RemiDoku d’aquell dia');
+  // La del RemiCrack diu a quin nivell és cadascú (un sol període: sense selector).
+  await jocs.getByRole('tab', { name: 'RemiCrack' }).click();
+  await expect(periodes).toHaveCount(0);
   await expect(page.locator('.dia-ranking-nota')).toContainText('nivell on és cada jugador');
   // La classificació d'estrelles explica que es guanyen amb els jeroglífics de la TV.
-  await page.getByRole('tab', { name: 'Estrelles' }).click();
+  await jocs.getByRole('tab', { name: 'Remigi TV' }).click();
   await expect(page.locator('.dia-ranking-nota')).toContainText('jeroglífics');
   await expect(page.locator('.dia-ranking-nota')).toContainText('Remigi TV');
 });

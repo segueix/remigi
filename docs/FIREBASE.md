@@ -71,10 +71,10 @@ L’app escriu `at` amb `serverTimestamp()`.
 
 ### Com es llegeix i s’escriu
 
-- **Publicar** (`publishRemidoku`): voluntari, des del final del RemiDoku o des de la pestanya RemiDoku de les classificacions. Una transacció mira si el document ja hi és i, si no, el crea. Només compta el primer resultat de cada compte i dia.
-- **Classificació** (`fetchRemidokuRanking`): els 50 primers, `orderBy('score', 'desc')` i `limit(50)`. És un índex d’un sol camp, que Firestore crea sol: no cal tocar `firestore.indexes.json`.
+- **Publicar** (`publishRemidoku`): voluntari, des de la classificació (al final del RemiDoku, dins del joc o a la pantalla de classificacions). En publicar s’esborren els rànquings desats a l’aparell perquè el resultat surti de seguida. Una transacció mira si el document ja hi és i, si no, el crea. Només compta el primer resultat de cada compte i dia.
+- **Classificació** (`fetchRemidokuRanking`): els 50 primers, `orderBy('score', 'desc')` i `limit(50)`, desats 10 minuts a l’aparell (`cloud/cache.ts`), com els altres rànquings. És un índex d’un sol camp, que Firestore crea sol: no cal tocar `firestore.indexes.json`.
 - **El teu resultat** (`fetchOwnRemidoku`): si no surts entre els 50 primers, es llegeix el teu document per saber si ja l’havies publicat. Només el propi jugador el pot llegir.
-- Les dues classificacions fan servir el mateix document: la del final del joc i la pestanya «RemiDoku», al costat de les de la partida del dia (Avui i Ahir). La pestanya mostra els 10 primers i, a sota, la teva fila si no hi ets.
+- Totes les vistes fan servir la mateixa lectura i la mateixa taula (`screens/RemidokuBoard.tsx`): la del final del joc, la plegada dins del joc (només es llegeix en obrir-la) i el RemiDoku de la pantalla de classificacions (Avui i Ahir), el segon joc, just després de la partida del dia. Mostren els 10 primers, amb podi, i a sota la teva fila si no hi ets.
 - Tots els jugadors tenen el mateix tauler, però la llista només barreja resultats amb el mateix `minimum`. Si el jugador encara no ha jugat, es pren el mínim que més s’hi repeteix.
 
 ### Les regles
@@ -125,7 +125,7 @@ A **Firestore Database → Reglas → Zona de pruebas** (o a l’emulador), amb 
 | `get` del document d’un altre jugador | Denegat |
 | `get` del teu document | Permès |
 
-A l’app: resol el RemiDoku del dia amb el compte, prem «Publica» i obre **Classificació** al bàner del RemiDoku de l’inici. El resultat ha de sortir a la pestanya RemiDoku amb «(tu)».
+A l’app: resol el RemiDoku del dia amb el compte, prem «Publica» i obre **Classificació** al bàner del RemiDoku de l’inici. El resultat ha de sortir al RemiDoku de la pantalla de classificacions amb l’etiqueta «Tu».
 
 ## Quota (pla Spark)
 
@@ -134,7 +134,7 @@ Límits diaris: 50.000 lectures i 20.000 escriptures.
 | Què fa el jugador | Cost |
 | --- | --- |
 | Publicar el RemiDoku | 1 lectura (la transacció) i 1 escriptura, un cop al dia |
-| Obrir la classificació del RemiDoku | Fins a 50 lectures |
+| Obrir la classificació del RemiDoku | Fins a 50 lectures (cap més durant 10 minuts) |
 | No sortir-hi entre els 50 primers | 1 lectura més (el teu document) |
 
 Els altres rànquings i el desat del compte es detallen a [docs/PARTIDA-DEL-DIA.md](PARTIDA-DEL-DIA.md#quota-gratuïta-de-firestore-pla-spark).

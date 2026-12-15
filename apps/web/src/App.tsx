@@ -68,7 +68,7 @@ import { RepteCarousel } from './screens/RepteCarousel';
 import { LligaScreen } from './screens/LligaScreen';
 import { TretigisScreen } from './screens/TretigisScreen';
 import { modeFromSharePath, type SharedMode } from './ui/shareUrl';
-import type { RankingTab } from './screens/DiaRanking';
+import { ClassificacionsScreen, type RankingTab } from './screens/Classificacions';
 import { readRecord as readTretigisRecord } from './tretigis/record';
 import { isInstalledRemiCrack } from './pwa/install';
 import { MusicScreen } from './screens/MusicScreen';
@@ -112,8 +112,19 @@ function prefetchRemiCrack() {
   else setTimeout(go, 2500);
 }
 
-/** Pantalles: l'inici amb les tres maneres de jugar, la partida i les del repte, la lliga i la partida del dia. */
-export type View = 'home' | 'game' | 'repte' | 'lliga' | 'dia' | 'musica' | 'tv' | 'tretigis' | 'remicrack' | 'remidoku';
+/** Pantalles: l'inici amb les tres maneres de jugar, la partida i les del repte, la lliga, la partida del dia i les classificacions. */
+export type View =
+  | 'home'
+  | 'game'
+  | 'repte'
+  | 'lliga'
+  | 'dia'
+  | 'classificacions'
+  | 'musica'
+  | 'tv'
+  | 'tretigis'
+  | 'remicrack'
+  | 'remidoku';
 
 export const CHALLENGE_KEY = 'remigi:repte';
 export const LEAGUE_KEY = 'remigi:lliga';
@@ -247,7 +258,9 @@ export function App() {
   const daily = usePersisted(DAILY_KEY, parseDailyState);
   // A l'inici també: Firebase s'ha de tenir carregat abans de tocar «Entra»
   // (Safari a l'iPhone només obre la finestra de Google dins del mateix toc).
-  const cloud = useCloud(view === 'home' || view === 'remidoku' || view === 'dia' || play?.mode === 'dia');
+  const cloud = useCloud(
+    view === 'home' || view === 'remidoku' || view === 'dia' || view === 'classificacions' || play?.mode === 'dia',
+  );
   const [rankingVersion, setRankingVersion] = useState(0);
   /* El RemiCrack es baixa en segon pla un cop l'inici ja és a la pantalla (vegeu `prefetchRemiCrack`). */
   useEffect(() => {
@@ -324,12 +337,16 @@ export function App() {
       setFinish(null);
       setStatsOpen(false);
       savedGames.refresh();
-      // Des de la partida del dia, el rànquing obre sempre la pestanya d'avui.
-      if (next === 'dia') setRankingTab('avui');
       setView(next);
     },
     [savedGames],
   );
+
+  /** Obre les classificacions de tots els jocs per la del joc d'on es ve. */
+  const openRanking = useCallback((tab: RankingTab) => {
+    setRankingTab(tab);
+    setView('classificacions');
+  }, []);
 
   /** Obre la Remigi TV directament amb una partida gravada. */
   const watchOnTv = useCallback(
@@ -915,10 +932,7 @@ export function App() {
           today={today}
           savedDia={savedGames.saved.dia !== null && savedGames.saved.dia.setup.session === today}
           onDaily={() => void playDaily()}
-          onDailyRanking={() => {
-            setRankingTab('avui');
-            setView('dia');
-          }}
+          onDailyRanking={() => openRanking('avui')}
           cloud={cloud}
           onFree={() => void startFree()}
           onChallenge={() => setView('repte')}
@@ -929,17 +943,11 @@ export function App() {
             setView('tv');
           }}
           onTretigis={() => setView('tretigis')}
-          onTretigisRanking={() => {
-            setRankingTab('tretigis');
-            setView('dia');
-          }}
+          onTretigisRanking={() => openRanking('tretigis')}
           tretigisRecord={readTretigisRecord()}
           onRemiCrack={() => setView('remicrack')}
           onRemidoku={() => setView('remidoku')}
-          onRemidokuRanking={() => {
-            setRankingTab('remidoku');
-            setView('dia');
-          }}
+          onRemidokuRanking={() => openRanking('remidoku')}
         />
       )}
 
@@ -947,10 +955,7 @@ export function App() {
         <TretigisScreen
           playerName={profile.profile?.name ?? ''}
           onHome={() => goTo('home')}
-          onRanking={() => {
-            setRankingTab('tretigis');
-            setView('dia');
-          }}
+          onRanking={() => openRanking('tretigis')}
         />
       )}
 
@@ -983,13 +988,24 @@ export function App() {
 
       {!statsOpen && view === 'dia' && (
         <DiaScreen
-          key={rankingTab}
-          rankingTab={rankingTab}
           state={daily.value}
           today={today}
           playerName={profile.profile.name}
           rankingVersion={rankingVersion}
           onPlay={() => void playDaily()}
+          onHome={() => goTo('home')}
+          onAllRankings={() => openRanking('avui')}
+        />
+      )}
+
+      {!statsOpen && view === 'classificacions' && (
+        <ClassificacionsScreen
+          key={rankingTab}
+          initialTab={rankingTab}
+          state={daily.value}
+          today={today}
+          playerName={profile.profile.name}
+          rankingVersion={rankingVersion}
           onHome={() => goTo('home')}
         />
       )}
