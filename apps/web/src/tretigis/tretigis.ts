@@ -101,7 +101,7 @@ export function createTileBag(random: () => number = Math.random): () => Tile {
   };
 }
 
-/** Les boles no tenen número i només s'activen amb dos veïns oposats del seu color. */
+/** Les boles no tenen número i s'activen al costat d'una parella compatible. */
 export type ChristmasBulb = NumberTile & { bombeta: true };
 export function isBulb(tile: Tile | null | undefined): tile is ChristmasBulb {
   return tile?.kind === 'number' && 'bombeta' in tile && tile.bombeta === true;
@@ -262,15 +262,21 @@ export interface BulbLine {
 
 export function findBulbLines(grid: Grid): BulbLine[] {
   const lines = new Map<string, BulbLine>();
-  const same = (r: number, c: number, color: NumberTile['color']) => {
-    const t = grid[r]?.[c];
-    return t?.kind === 'number' && t.color === color;
+  const compatible = (a: Tile | null | undefined, b: Tile | null | undefined) => {
+    if (a?.kind !== 'number' || b?.kind !== 'number' || isBulb(a) || isBulb(b)) return false;
+    return (a.value === b.value && a.color !== b.color) ||
+      (a.color === b.color && Math.abs(a.value - b.value) === 1);
+  };
+  const activates = (r: number, c: number, dr: number, dc: number) => {
+    const at = (offset: number) => grid[r + dr * offset]?.[c + dc * offset];
+    return compatible(at(-2), at(-1)) || compatible(at(-1), at(1)) ||
+      compatible(at(1), at(2));
   };
   grid.forEach((row, r) => row.forEach((t, c) => {
     if (!isBulb(t)) return;
-    if (same(r, c - 1, t.color) && same(r, c + 1, t.color) && !lines.has('r' + r))
+    if (activates(r, c, 0, 1) && !lines.has('r' + r))
       lines.set('r' + r, { axis: 'row', index: r, origin: c });
-    if (same(r - 1, c, t.color) && same(r + 1, c, t.color) && !lines.has('c' + c))
+    if (activates(r, c, 1, 0) && !lines.has('c' + c))
       lines.set('c' + c, { axis: 'column', index: c, origin: r });
   }));
   return [...lines.values()];
