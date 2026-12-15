@@ -5,7 +5,7 @@ test('vídeo a demanda, capítols, benvinguda i guia opcional', async ({ page })
   test.setTimeout(90000);
   const requests: string[] = [];
   page.on('request', (req) => {
-    if (req.url().includes('apren-v4.mp4')) requests.push(req.url());
+    if (req.url().includes('apren-v5.mp4')) requests.push(req.url());
   });
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await page.clock.setFixedTime(new Date('2026-06-15T12:00:00Z'));
@@ -20,7 +20,7 @@ test('vídeo a demanda, capítols, benvinguda i guia opcional', async ({ page })
   // mentre s’espera el vídeo i deixem passar la resposta real tot seguit.
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
-  await page.route('**/apren-v4.mp4', async (route) => {
+  await page.route('**/apren-v5.mp4', async (route) => {
     await gate;
     await route.continue();
   }, { times: 1 });
