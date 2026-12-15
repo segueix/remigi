@@ -8981,11 +8981,14 @@ button.amb-icona {
 
 .tretigis-capa {
   position: absolute;
+  z-index: 5;
   inset: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  justify-content: safe center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 0.5rem;
   padding: 1rem;
   border-radius: 0.6rem;
@@ -9034,6 +9037,10 @@ button.amb-icona {
 
 .tretigis-final-classificacio {
   color: #fff;
+}
+
+.tretigis-capa > * {
+  flex-shrink: 0;
 }
 
 .tretigis-capa h3 {
@@ -9146,6 +9153,14 @@ button.amb-icona {
   .tretigis {
     /* L'ample menys el marge de la pàgina i el marc de la graella (14 px). */
     --cel: min(3.4rem, calc((100vw - 1.5rem - 14px) / 6), calc((100dvh - 14rem) / 10));
+  }
+  .tretigis-capa {
+    padding: 0.5rem;
+    gap: 0.35rem;
+  }
+  .tretigis-capa p {
+    font-size: 0.82rem;
+    line-height: 1.25;
   }
   .tretigis-cap {
     margin-bottom: 0.2rem;
