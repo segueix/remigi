@@ -4608,6 +4608,7 @@
 .rcn-xifres small { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--acc-clar); }
 .rcn-xifres strong { font-size: 1.7rem; line-height: 1; font-weight: 900; color: #fde047; text-shadow: 0 0 14px rgb(253 224 71 / 0.6); font-variant-numeric: tabular-nums; }
 .rcn-xifres p:nth-child(2) strong { color: #67e8f9; text-shadow: 0 0 14px rgb(34 211 238 / 0.6); }
+.rcn-record { font-size: 0.9rem; font-weight: 800; color: #fde047; }
 .rcn-llindars { display: flex; justify-content: center; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
 .rcn-llindars li {
   display: grid;

@@ -546,6 +546,27 @@ test('faristol: dues maneres de començar; abans de sortir marca on es pot posar
   expect(peu.dreta).toBeLessThan(0);
 });
 
+test('en rejugar, la finestra del nivell indica les estrelles aconseguides en aquell nivell', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 3, fails: 0, level: 5, best: 0, recent: [] }));
+    localStorage.setItem('remigi:remicrack:estrelles', JSON.stringify({ 1: 3, 2: 1, 3: 2 }));
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  for (const [level, stars] of [[1, 3], [2, 1], [3, 2], [4, 0], [5, 0]] as const) {
+    await page.getByRole('button', { name: new RegExp(`^Nivell ${level},`) }).click();
+    const preview = page.getByRole('dialog', { name: new RegExp(`^Nivell ${level} · `) });
+    await expect(preview.getByRole('button', { name: 'Juga', exact: true })).toBeVisible();
+    if (stars > 0) {
+      await expect(preview.getByText(`Has aconseguit ${stars} de 3 estrelles`)).toBeVisible();
+    } else {
+      // Nivell antic sense registre d’estrelles i nivell nou.
+      await expect(preview.getByText(/Has aconseguit/)).toHaveCount(0);
+    }
+    await preview.getByRole('button', { name: 'Tanca', exact: true }).click();
+  }
+});
+
 test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el nivell que toca i es torna al camí', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => {
