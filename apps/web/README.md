@@ -121,7 +121,7 @@ Aspecte (tema i fitxes), Partida (temps per torn), So (música entre partides i
 Música infinita), Ajuda (tutorial i historial) i Dades (reiniciar el perfil). El
 menú del jugador de la partida en porta la mateixa part de joc
 (`components/SettingsPanel.tsx`). Els controls de so propis de cada joc
-(Tretigis, RemiDoku, RemiCrack, Remigi TV, entre partides) viuen a la seva
+(Tretigis, RemiDoku, RemiCodi, RemiCrack, Remigi TV, entre partides) viuen a la seva
 capçalera amb el mateix botó (`components/SoundToggle.tsx`) i les icones
 dibuixades per l'app (`MusicIcon`, `SpeakerIcon`), sense emojis.
 

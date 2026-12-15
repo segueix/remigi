@@ -1,6 +1,6 @@
 # Firebase · Remigi
 
-Tot el que Remigi desa a Firebase: les col·leccions, el document del RemiDoku i com es posa al dia la consola. El projecte és `remigi-c37ac` (pla Spark, gratuït). Les regles són a [`firestore.rules`](../firestore.rules) i els índexs compostos a [`firestore.indexes.json`](../firestore.indexes.json).
+Tot el que Remigi desa a Firebase: les col·leccions, els documents del RemiDoku i del RemiCodi i com es posa al dia la consola. El projecte és `remigi-c37ac` (pla Spark, gratuït). Les regles són a [`firestore.rules`](../firestore.rules) i els índexs compostos a [`firestore.indexes.json`](../firestore.indexes.json).
 
 El codi que hi parla és a `apps/web/src/cloud/firebase.ts`. El SDK es baixa a demanda: el joc funciona sense compte i sense xarxa, i els resultats es desen primer al dispositiu.
 
@@ -18,6 +18,7 @@ El codi que hi parla és a `apps/web/src/cloud/firebase.ts`. El SDK es baixa a d
 | `remicrack/{uid}` | Progrés privat del RemiCrack | Només el jugador | El jugador |
 | `perfils/{uid}` | Nom, nivell i lliga en curs | Només el jugador | El jugador |
 | `remidoku/{AAAAMMDD}/indexos/{uid}` | Resultat publicat del RemiDoku del dia (vegeu a sota) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
+| `remicodi/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiCodi del dia (vegeu [El document del RemiCodi](#el-document-del-remicodi)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
 
 Al rànquing només surt l’àlies, mai el nom ni el correu del compte de Google. Qualsevol altra ruta està tancada.
 
@@ -95,6 +96,55 @@ match /remidoku/{day}/indexos/{uid} {
 
 Les regles no reprodueixen la partida: és una classificació amistosa. Qui sàpiga programar pot publicar un resultat inventat però coherent.
 
+## El document del RemiCodi
+
+El mateix model que el RemiDoku: una col·lecció per dia i, a dins, un document per compte amb l’`uid` de nom. Només s’hi publiquen faristols **endevinats** (les derrotes es queden a les estadístiques del dispositiu) i només el mateix dia. Ni el faristol de l’oponent ni els intents no surten mai del dispositiu.
+
+```
+remicodi / 20261215 / resultats / {uid}
+```
+
+| Camp | Tipus | Què és | Límits que comproven les regles |
+| --- | --- | --- | --- |
+| `alias` | text | El nom públic del jugador a Remigi | De 1 a 24 caràcters |
+| `tries` | enter | Intents fets fins a endevinar-lo | 1–8 |
+| `seconds` | enter | Temps de joc (només amb la pantalla visible) | 1–86.399 |
+| `score` | enter | Índex per ordenar: `(9 − tries) × 100.000 − seconds` | Ha de quadrar exactament amb `tries` i `seconds` |
+| `at` | marca de temps | Hora del servidor en publicar | `request.time` |
+
+Un intent de menys sempre passa davant (100.000 és més que qualsevol temps), i amb els mateixos intents passa davant qui ha trigat menys. La classificació llegeix els 50 primers amb `orderBy('score', 'desc')` i `limit(50)`, una sola consulta que es desa 10 minuts al dispositiu; publicar és una transacció (una lectura i una escriptura) i no s’escriu res durant la partida. El càlcul és a `apps/web/src/remicodi/codi.ts` (`codeScore`) i la validació local, a `apps/web/src/remicodi/ranking.ts`.
+
+```
+function validRemicodi(day, d) {
+  let t = barcelonaNow();
+  let today = string(t.year() * 10000 + t.month() * 100 + t.day());
+  return day == today
+    && d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at'])
+    && validAlias(d.alias)
+    && count(d.tries, 8) && d.tries >= 1
+    && count(d.seconds, 86399) && d.seconds >= 1
+    && d.score is int && d.score == (9 - d.tries) * 100000 - d.seconds
+    && d.at == request.time;
+}
+
+match /remicodi/{day}/resultats/{uid} {
+  allow get: if request.auth != null && request.auth.uid == uid;
+  allow list: if request.query.limit != null && request.query.limit <= 50;
+  allow create: if request.auth != null && request.auth.uid == uid
+    && validRemicodi(day, request.resource.data);
+  allow update, delete: if false;
+}
+```
+
+### Què s’ha d’actualitzar a Firebase per al RemiCodi
+
+1. **Firestore Database → Reglas**: afegeix `validRemicodi` i el `match /remicodi/{day}/resultats/{uid}` (tal com són a [`firestore.rules`](../firestore.rules), just abans de `match /classificacio/{day}`), o enganxa el fitxer sencer si la consola no té canvis propis. Prem **Publicar**. Fa servir `validAlias`, `count` i `barcelonaNow`, que ja hi són pel RemiDoku.
+2. **Índexs**: cap. L’ordre per `score` d’una sola col·lecció el fa Firestore sol.
+3. **Authentication**: res de nou (el mateix inici de sessió amb Google).
+4. Comprova-ho a la zona de proves amb la mateixa taula de sota, canviant la ruta per `remicodi/{avui}/resultats/{uid}` i els camps pels d’aquesta taula (per exemple, `tries: 4`, `seconds: 102`, `score: 499898`). Ha de ser **denegat**: `tries: 9`, un `score` que no quadri, un camp de més (per exemple `secret` o `guesses`) i la col·lecció d’ahir.
+
+Sense les regles noves, el RemiCodi funciona igual al dispositiu (partida, ratxa, estadístiques i historial); només publicar i llegir la classificació dona `permission-denied`.
+
 ## Posar al dia la consola
 
 1. Entra a la [consola de Firebase](https://console.firebase.google.com/) i obre el projecte **remigi-c37ac**.
@@ -102,7 +152,7 @@ Les regles no reprodueixen la partida: és una classificació amistosa. Qui sàp
 3. **Authentication → Configuración → Dominios autorizados**: `segueix.github.io`, `eltauler.cat` i `localhost`.
 4. **Firestore Database → Reglas**. Compara-les amb [`firestore.rules`](../firestore.rules):
    - Si la resta coincideix, enganxa el fitxer sencer i prem **Publicar**.
-   - Si a la consola hi ha canvis que no són al repositori, afegeix-hi només el que falti del RemiDoku (`changeHour`, `barcelonaNow`, `validRemidoku` i el `match /remidoku/...`). Ha d’anar abans del `match /{document=**}` final, que ho tanca tot.
+   - Si a la consola hi ha canvis que no són al repositori, afegeix-hi només el que falti del RemiDoku (`changeHour`, `barcelonaNow`, `validRemidoku` i el `match /remidoku/...`) i del RemiCodi (`validRemicodi` i el `match /remicodi/...`). Ha d’anar abans del `match /{document=**}` final, que ho tanca tot.
 5. **Firestore Database → Índices**: no cal crear-ne cap per al RemiDoku. L’únic compost és el de `jugadors` (`lastDay` ascendent, `streak` descendent), que ja hi ha de ser.
 
 Les regles noves s’apliquen en un minut, més o menys. Sense elles, la partida, la ratxa i el resultat del RemiDoku continuen funcionant al dispositiu, però publicar i llegir la classificació dona `permission-denied`.

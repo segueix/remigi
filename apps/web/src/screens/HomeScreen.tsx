@@ -96,6 +96,8 @@ interface Props {
   onRemidoku?(): void;
   /** La classificació del RemiDoku d'avui (a la pantalla de les classificacions). */
   onRemidokuRanking?(): void;
+  /** Obre el RemiCodi (un enllaç discret a baix de tot, després dels jocs). */
+  onRemicodi?(): void;
 }
 
 /** Les fitxes en ventall del faristol de l'inici: un grup de tres 13, com al Rummikub. */
@@ -158,6 +160,7 @@ export function HomeScreen({
   onRemiCrack,
   onRemidoku,
   onRemidokuRanking,
+  onRemicodi,
   tretigisRecord,
 }: Props) {
   const calibrating = profile.adaptiveCalibrating === true;
@@ -560,6 +563,15 @@ export function HomeScreen({
         </span>
       </div>
 
+
+      {/* El RemiCodi: només el nom, petit i centrat, després dels altres jocs (sense bàner). */}
+      {onRemicodi && (
+        <nav className="inici-mes-jocs" aria-label="Més jocs">
+          <button type="button" className="inici-remicodi" onClick={onRemicodi}>
+            RemiCodi
+          </button>
+        </nav>
+      )}
 
       {/* Les regles completes, en text (també per als cercadors): el tutorial n'és la versió tocant fitxes. */}
       <ComEsJuga />

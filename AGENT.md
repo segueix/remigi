@@ -5709,3 +5709,62 @@ Problemes trobats
 - L'animació de salt dels botons del tutorial feia que el botó no estigués mai quiet i no es podia tocar de manera fiable. Ara crida l'atenció amb un anell que batega, sense moure'l.
 - Amb el tutorial obert des de la configuració, Esc tancava les dues finestres. Ara la configuració no es tanca mentre el tutorial és obert.
 - Sense compte de Google no s'ha pogut veure la «G» a l'avatar amb dades reals (Firebase respon 403 a l'entorn de proves). L'estil és el mateix d'abans, només canvia de cantonada.
+
+### RemiCodi · endevina el faristol de l’oponent · 15 de desembre de 2026
+
+- [x] Joc nou de deducció a `/remicodi/`: s’ha d’endevinar en quin ordre té l’oponent quatre fitxes diferents de les vuit possibles (vermell, blau, taronja i negre, amb els números 1 i 2). Hi ha 1.680 faristols possibles i 8 intents. Cada intent rep pistes agrupades (verd, taronja i gris) que no diuen a quina fitxa corresponen. Les pistes també es distingeixen per la forma: disc ple, anell i punt.
+- [x] Motor pur (`src/remicodi/codi.ts`): pistes, combinacions, validació (fila incompleta, intent repetit, partida acabada), estat de la partida i puntuació `(9 − intents) × 100000 − segons`.
+  - El secret diari surt d’un ordre fix de les 1.680 combinacions comptat des del 15 de desembre de 2026, amb la data de Barcelona. És el mateix per a tothom, no es repeteix en 1.680 dies i dos dies seguits no comparteixen més de dues fitxes al mateix lloc.
+  - Les partides a l’atzar fan servir una llavor.
+- [x] Pantalla (`screens/RemicodiScreen.tsx`, `RemicodiPeces.tsx`, `RemicodiAjuda.tsx`, `useRemicodiPointer.ts` i `Remicodi.css`):
+  - Disposició: faristol de l’oponent a dalt amb les fitxes del revés i inclinat en 3D, els vuit intents al mig i el faristol del jugador a baix, amb 2 files de 4. Tot cap a la pantalla del mòbil sense desplaçament.
+  - Fons de mosaic de fitxes difuminades. Tauler blau nit i violeta amb detalls daurats.
+  - Gestos:
+    - Tocar posa la fitxa a la primera casella lliure o a la casella triada.
+    - Arrossegar col·loca, intercanvia i retira.
+    - Desfés i Buida.
+    - La pulsació llarga, el clic dret o el botó «Anota» marquen una fitxa com a descartada o probable.
+    - Fletxes del teclat.
+  - Al final, les fitxes de l’oponent giren en 3D.
+- [x] Repte del dia:
+  - Es desa a cada acció (`remigi:remicodi:v1`), amb la fila a mig fer, les anotacions i el temps. Es recupera exactament i no es pot reiniciar.
+  - El cronòmetre comença amb la primera acció i s’atura quan l’app passa a segon pla.
+  - El resultat es veu fins al canvi de dia.
+  - Després, el dau obre partides a l’atzar il·limitades, amb estadístiques pròpies i sense classificació ni ratxa.
+- [x] Finestra de resultat comuna (`ResultWindow`, secció `remicodi`):
+  - Mostra el faristol revelat, els intents, el temps, la ratxa i la millor ratxa, el percentatge de victòries i la distribució.
+  - Botons: Classificació, Compartir, Partida a l’atzar i Inici.
+  - El text per compartir porta les pistes en emojis sense revelar el secret, la ratxa, «Em superes?» i l’adreça de `shareUrl`, que ja admet `remigi.cat/remicodi/`.
+- [x] «Com es juga» dins del joc, amb un exemple animat de cinc passos (2 verds, 1 taronja i 1 gris, comprovat per una prova). S’obre sol la primera vegada.
+- [x] Estadístiques i historial local de les 300 últimes partides, amb exportació en JSON. El `GameSpec` (diari o llavor) deixa preparades les llavors compartides i els desafiaments.
+- [x] Classificació diària a Firestore, amb el model del RemiDoku: `remicodi/{AAAAMMDD}/resultats/{uid}` (`cloud/firebase.ts`, `screens/RemicodiBoard.tsx`).
+  - Té una pestanya pròpia a Classificacions, amb Avui i Ahir.
+  - Ordre: més intents estalviats i, després, menys temps. Només hi entren les victòries i no es publiquen ni el secret ni els intents.
+  - `firestore.rules` valida les claus, els intents, els segons, la puntuació i la data. `docs/FIREBASE.md` explica què s’ha de publicar a Firebase.
+- [x] Portada: només un enllaç petit «RemiCodi» centrat a sota dels altres jocs. No hi ha cap bàner, targeta ni demostració.
+- [x] Integració:
+  - Càrrega diferida.
+  - `remicodi/index.html` amb SEO i Open Graph.
+  - Entrada nova a Vite, al service worker i al sitemap.
+  - So propi amb Web Audio, que respecta el botó de so.
+  - Respecte del moviment reduït.
+- [x] Calibratge (`tools/remicodi-calibratge.ts`, fora del paquet de l’app):
+  - Tres jugadors automàtics sobre les 1.680 combinacions, comparats amb 12 fitxes. Resultats a `docs/REMICODI-CALIBRATGE.md`.
+  - Amb 8 fitxes, la mitjana d’intents és 9,29 per al principiant, 4,88 per a l’intermedi i 4,70 per a l’avançat. Dins dels 8 intents guanyen el 55 %, el 100 % i el 100 %, respectivament.
+  - Amb 12 fitxes, el principiant només en guanya el 19 %.
+  - Recomanació: mantenir 8 fitxes i 8 intents. No s’ha canviat res.
+- [x] Proves:
+  - Unitàries: 31 noves (`remicodi/codi.test.ts`, `remicodi/desat.test.ts` i `screens/RemicodiAjuda.test.ts`) i casos nous a `shareUrl`.
+  - Navegador: 12 noves a `e2e/remicodi.spec.ts`. Cobreixen col·locar i intercanviar, validar, la combinació repetida, la victòria, la derrota, la recuperació, el canvi de dia, l’atzar, compartir, les pantalles petites, les classificacions i la portada.
+  - S’ha actualitzat `e2e/dia.spec.ts` per la pestanya nova.
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 890). Execució completa de les proves de navegador en escriptori i mòbil: 381 superades i 17 omeses, cap fallada.
+- [x] Captures del joc a 390 × 844, 360 × 640, 768 × 1024 i 1280 × 800, del resultat, de l’ajuda, de les estadístiques i de les classificacions. Captures de la portada abans i després a 1280, 768 i 390: només s’hi afegeix la línia de l’enllaç.
+- [x] Documentació a `docs/REMICODI.md`: regles, interacció, repte diari, classificació, arquitectura i millores futures.
+
+Problemes trobats
+
+- El primer model de principiant, que només recordava una pista, guanyava el 16 % de les partides i no representava un jugador real. Ara recorda les dues últimes.
+- La finestra de resultat superava l’alçada d’un mòbil de 844 px i no quedava centrada. S’ha compactat: distribució en columnes i dades en una fila.
+- El rellotge de la barra i el de la finestra de resultat arrodonien de manera diferent. Ara el resultat fixa el temps de la barra.
+- El navegador de Playwright del projecte no és el preinstal·lat. Les proves s’han executat amb una configuració local temporal, que no s’ha desat.
+- Firebase respon 403 a l’entorn de proves. La publicació real a la classificació i les regles noves s’han de provar després de publicar `firestore.rules`.

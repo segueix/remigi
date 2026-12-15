@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Regles de Firestore del projecte remigi-c37ac: rànquings de la partida del dia,
-// estrelles, Remidoku i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
+// estrelles, Remidoku, RemiCodi i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
 // S'enganxen a la consola: Firestore Database → Reglas → Publicar.
 // Explicació a docs/PARTIDA-DEL-DIA.md i docs/FIREBASE.md (el RemiDoku).
 service cloud.firestore {
@@ -216,6 +216,30 @@ service cloud.firestore {
       allow list: if request.query.limit != null && request.query.limit <= 50;
       allow create: if request.auth != null && request.auth.uid == uid
         && validRemidoku(day, request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // El RemiCodi del dia: un document per compte i dia, creat el mateix dia
+    // (hora de Barcelona) i mai modificat. Només victòries: 1 a 8 intents,
+    // d'1 segon a un dia, i l'índex ha de quadrar amb els intents i el temps
+    // (un intent de menys sempre passa davant). Cap fitxa ni cap intent.
+    function validRemicodi(day, d) {
+      let t = barcelonaNow();
+      let today = string(t.year() * 10000 + t.month() * 100 + t.day());
+      return day == today
+        && d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at'])
+        && validAlias(d.alias)
+        && count(d.tries, 8) && d.tries >= 1
+        && count(d.seconds, 86399) && d.seconds >= 1
+        && d.score is int && d.score == (9 - d.tries) * 100000 - d.seconds
+        && d.at == request.time;
+    }
+
+    match /remicodi/{day}/resultats/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validRemicodi(day, request.resource.data);
       allow update, delete: if false;
     }
 
