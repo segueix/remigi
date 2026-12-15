@@ -1,9 +1,9 @@
-import { useCloudContext, type CloudHandle } from '../cloud/useCloud';
+import type { CloudHandle } from '../cloud/useCloud';
 
 /**
- * «Entra amb Google», a dalt de tot de l'inici (l'únic lloc on s'entra). Amb
- * sessió no surt: la «G» passa a sobre de l'avatar del jugador, i per sortir
- * del compte hi ha l'opció al perfil (`GoogleSignOut`).
+ * «Entra amb Google», a dalt de tot de l'inici, al costat del jugador. Amb
+ * sessió no surt: la «G» passa a l'avatar del jugador. Entrar i sortir del
+ * compte també es fa a Configuració › Compte (`screens/SettingsScreen`).
  */
 export function GoogleHeaderButton({ cloud }: { cloud: CloudHandle }) {
   if (cloud.checking || cloud.user) return null;
@@ -14,26 +14,6 @@ export function GoogleHeaderButton({ cloud }: { cloud: CloudHandle }) {
         Entra<span className="inici-google-llarg"> amb Google</span>
       </span>
     </button>
-  );
-}
-
-/** Al perfil, amb sessió: sortir del compte de Google. */
-export function GoogleSignOut() {
-  const cloud = useCloudContext();
-  if (!cloud?.user) return null;
-  return (
-    <p className="muted small compte-google-sortir">
-      <GoogleMark /> Sincronitzat amb Google.{' '}
-      <button
-        type="button"
-        className="enllac"
-        onClick={() => {
-          if (window.confirm('Vols sortir del compte de Google? El que tens en aquest aparell es queda.')) cloud.signOut();
-        }}
-      >
-        Surt del compte
-      </button>
-    </p>
   );
 }
 

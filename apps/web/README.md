@@ -88,7 +88,8 @@ src/
     ├── LeagueScoreboard.tsx  # la teva taula de la jornada, amb l'acumulat
     ├── MusicScreen.tsx       # la música composta: escoltar, preferides, MP3
     ├── GameScreen.tsx        # la partida, el menú del jugador i el resultat
-    └── StatsScreen.tsx       # historial: habilitat, gràfic i reinici
+    ├── SettingsScreen.tsx    # configuració general: compte, aspecte, partida, so, ajuda i dades
+    └── StatsScreen.tsx       # historial: habilitat, gràfic i partides
 ```
 
 ## La taula de joc
@@ -104,6 +105,32 @@ primera vegada («Jugador»). Dins de la partida, la configuració viu al **men�
 repte i a la lliga, els rivals els posa el mode i el menú no els deixa canviar. L'historial
 es pinta per sobre de la partida, que no es desmunta: en tornar és exactament
 on era.
+
+### La capçalera de l'inici, la configuració i el tutorial
+
+Al faristol de dalt de l'inici hi ha, a l'esquerra, **una sola píndola del
+jugador** (l'avatar, el nom, l'habilitat i el rellotge de l'historial) que obre
+el perfil amb l'historial; si el compte està sincronitzat, la «G» de Google va a
+l'avatar. A la dreta, en la mateixa mida, «Entra amb Google» (només sense
+compte), la **roda de la configuració** i El Tauler. Al mòbil, aquesta barra
+d'eines va en una fila a sobre del nom del joc.
+
+La **configuració és una de sola** (`screens/SettingsScreen.tsx`), amb la roda
+de l'inici, del repte, de la lliga i de l'historial: Compte (nom i Google),
+Aspecte (tema i fitxes), Partida (temps per torn), So (música entre partides i
+Música infinita), Ajuda (tutorial i historial) i Dades (reiniciar el perfil). El
+menú del jugador de la partida en porta la mateixa part de joc
+(`components/SettingsPanel.tsx`). Els controls de so propis de cada joc
+(Tretigis, RemiDoku, RemiCrack, Remigi TV, entre partides) viuen a la seva
+capçalera amb el mateix botó (`components/SoundToggle.tsx`) i les icones
+dibuixades per l'app (`MusicIcon`, `SpeakerIcon`), sense emojis.
+
+**Com es juga** és un tutorial de set passos (`components/Tutorial.tsx`): fer un
+grup i una escala tocant fitxes, triar la jugada que obre amb 30 punts, girar el
+comodí, prémer Avança i, al final, les vuit maneres de jugar, que s'obren amb un
+toc. El bàner va a dalt de la taula mentre no s'ha jugat cap partida i a baix
+després; recorda el pas (`remigi:tutorial`). Les regles completes, en text,
+continuen a peu de l'inici i al menú de la partida.
 
 La partida ocupa **tota la pantalla**, com un joc i no com una pàgina: a dalt la
 tira de jugadors i el torn, al mig la taula de feltre verd —que es queda tot

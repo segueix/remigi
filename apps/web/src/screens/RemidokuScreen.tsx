@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { SoundToggle } from '../components/SoundToggle';
 import { createPortal } from 'react-dom';
 import { COLOR_LABELS } from '@remigi/core';
 import { DausIcon, FlameIcon, HelpIcon, HintIcon, PencilIcon, RankingIcon, RemidokuIcon, ResetIcon, UndoIcon } from '../components/icons';
@@ -392,16 +393,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
         {game && !result && <button type="button" className="secondary rd-desfes" onClick={undo} title="Torna enrere un moviment" disabled={!game.history.length}>
           <UndoIcon /><span>Desfés</span>
         </button>}
-        <button
-          type="button"
-          className="secondary rd-so"
-          aria-pressed={store.sound}
-          aria-label={store.sound ? 'So activat' : 'So desactivat'}
-          title={store.sound ? 'Apaga el so' : 'Engega el so'}
-          onClick={toggleSound}
-        >
-          <span aria-hidden="true">{store.sound ? '🔊' : '🔇'}</span>
-        </button>
+        <SoundToggle kind="effects" on={store.sound} onToggle={toggleSound} label="So" className="secondary rd-so" />
         <button type="button" className="rd-daus" onClick={roll} aria-label="Tauler a l’atzar" title="Juga un tauler a l’atzar">
           <span className="fr-daus-rodo"><DausIcon /></span>
         </button>

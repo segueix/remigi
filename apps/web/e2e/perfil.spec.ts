@@ -198,9 +198,10 @@ test('reiniciar el perfil demana confirmació i torna a començar de zero', asyn
   await page.reload();
   await entraAlJocLliure(page);
 
-  // El reinici viu a l'historial.
+  // El reinici viu a la configuració (la roda de l'historial hi porta).
   await obreMenu(page);
   await page.getByRole('button', { name: 'Historial' }).click();
+  await page.getByRole('button', { name: 'Configuració', exact: true }).click();
   await page.getByRole('button', { name: 'Reinicia el perfil' }).click();
   await expect(page.getByText(/Segur que vols esborrar/)).toBeVisible();
   await page.getByRole('button', { name: 'Sí, esborra’l' }).click();

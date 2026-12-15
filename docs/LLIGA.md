@@ -468,7 +468,7 @@ canvis propis de Remigi:
 - `RETIRED_JINGLES`;
 - la clau de la memòria cau del reproductor, amb la versió i la durada.
 
-**Música infinita** (botó de l'inici, `MusicScreen.tsx`; abans «Música composta») és el registre, com el
+**Música infinita** (Configuració › So, `MusicScreen.tsx`; abans «Música composta») és el registre, com el
 d'El Tauler: de cada peça només es desa la recepta (estil, llavor i, si en té,
 durada i versió), així que
 es poden tornar a **escoltar** en bucle, marcar com a **preferides** o **baixar

@@ -1,0 +1,111 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function obreNet(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('e2e:net')) return;
+    localStorage.clear();
+    localStorage.setItem('e2e:net', '1');
+    localStorage.setItem('remigi:temps-torn', 'cap');
+  });
+  await page.goto('./');
+}
+
+test('la capçalera de l’inici: el jugador obre l’historial, la roda la configuració i no hi ha botons repetits', async ({ page }) => {
+  await obreNet(page);
+  const dock = page.locator('.inici-faristol');
+  // Un sol botó per a l'historial (la píndola del jugador) i un per a la configuració.
+  await expect(dock.getByRole('button', { name: 'Historial', exact: true })).toHaveCount(1);
+  await expect(dock.getByRole('button', { name: 'Configuració', exact: true })).toHaveCount(1);
+  await expect(dock.locator('.player-color.amb-config')).toHaveCount(0);
+  // Cap botó del dock no surt del faristol ni se superposa al nom del joc.
+  const faristol = (await dock.boundingBox())!;
+  const nom = (await dock.locator('.inici-nom h1').boundingBox())!;
+  for (const boto of await dock.locator('.inici-compte button, .inici-dreta button, .inici-dreta a').all()) {
+    const caixa = (await boto.boundingBox())!;
+    expect(caixa.x).toBeGreaterThanOrEqual(faristol.x);
+    expect(caixa.x + caixa.width).toBeLessThanOrEqual(faristol.x + faristol.width + 0.5);
+    const solapa = caixa.x < nom.x + nom.width && caixa.x + caixa.width > nom.x && caixa.y < nom.y + nom.height && caixa.y + caixa.height > nom.y;
+    expect(solapa).toBe(false);
+  }
+
+  await dock.getByRole('button', { name: 'Historial', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /^Historial de / })).toBeVisible();
+  // De l'historial a la configuració, amb la mateixa roda.
+  await page.getByRole('button', { name: 'Configuració', exact: true }).click();
+  const config = page.locator('.configuracio-pantalla');
+  await expect(config.getByRole('heading', { name: 'Configuració' })).toBeVisible();
+  for (const grup of ['Compte', 'Aspecte', 'Partida', 'So', 'Ajuda', 'Dades']) {
+    await expect(config.getByRole('heading', { name: grup, exact: true })).toBeVisible();
+  }
+  // El nom es canvia aquí mateix.
+  await config.getByLabel('El teu nom').fill('Can Nyero');
+  await config.getByRole('button', { name: 'Desa' }).click();
+  await expect(config.locator('.cfg-compte strong')).toHaveText('Can Nyero');
+  // La música entre partides és un interruptor.
+  const musica = config.getByRole('switch', { name: 'Música entre partides' });
+  await expect(musica).toHaveAttribute('aria-checked', 'true');
+  await musica.click();
+  await expect(musica).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('Escape');
+  await expect(config).toHaveCount(0);
+  await expect(page.locator('.inici-jugador strong')).toHaveText('Can Nyero');
+});
+
+test('el tutorial: bàner a dalt per a qui no ha jugat, exercicis amb fitxes i les maneres de jugar', async ({ page }) => {
+  await obreNet(page);
+  const baner = page.getByRole('button', { name: /^Com es juga: / });
+  // A qui no ha jugat mai, el bàner va abans de la partida del dia.
+  const [b, dia] = await Promise.all([baner.boundingBox(), page.locator('.dia-boto').boundingBox()]);
+  expect(b!.y).toBeLessThan(dia!.y);
+  await expect(baner).toContainText('Aprèn a jugar en 1 minut');
+  await baner.click();
+
+  const tuto = page.getByRole('dialog', { name: 'Benvingut al Remigi' });
+  await expect(tuto).toBeVisible();
+  await tuto.getByRole('button', { name: 'Comença' }).click();
+
+  // El grup: una tria dolenta tremola i torna; la bona, «Grup!».
+  const grup = page.getByRole('dialog', { name: 'El grup' });
+  await expect(grup.getByRole('button', { name: 'Salta' })).toBeVisible();
+  for (const name of ['7 vermell', '5 blau', '7 negre']) await grup.getByRole('button', { name }).click();
+  await expect(grup.getByRole('status')).toHaveText('Han de ser el mateix número.');
+  await expect(grup.locator('.tuto-faristol .tile')).toHaveCount(5);
+  for (const name of ['7 vermell', '7 blau', '7 negre']) await grup.getByRole('button', { name }).click();
+  await expect(grup.getByRole('status')).toContainText('Grup!');
+  await grup.getByRole('button', { name: 'Següent' }).click();
+
+  // Es pot tancar a mitges i el bàner diu on t'has quedat.
+  await page.getByRole('button', { name: 'Tanca el tutorial' }).click();
+  await expect(baner).toContainText('Continua el tutorial');
+  await expect(baner).toContainText('Pas 3 de 7');
+  await baner.click();
+  await expect(page.getByRole('dialog', { name: 'L’escala' })).toBeVisible();
+
+  // Els punts de dalt porten a qualsevol pas: l'últim, les maneres de jugar.
+  await page.getByRole('button', { name: 'Pas 7: Maneres de jugar' }).click();
+  const modes = page.getByRole('dialog', { name: 'Maneres de jugar' });
+  await expect(modes.locator('.tuto-mode')).toHaveCount(8);
+  await modes.getByRole('button', { name: /^RemiDoku/ }).click();
+  await expect(modes).toHaveCount(0);
+  await expect(page.locator('.rd-cap')).toBeVisible();
+});
+
+test('la música i el so tenen el mateix botó a totes les seccions', async ({ page }) => {
+  await obreNet(page);
+  await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
+  const tretigis = page.locator('.tretigis-cap');
+  await expect(tretigis.getByRole('button', { name: 'Música', exact: true }).locator('svg.icona')).toBeVisible();
+  await expect(tretigis.getByRole('button', { name: 'Efectes de so', exact: true }).locator('svg.icona')).toBeVisible();
+  await expect(tretigis.locator('.boto-so')).toHaveCount(2);
+  await page.getByRole('button', { name: '← Inici' }).click();
+
+  await page.getByRole('button', { name: 'RemiDoku del dia' }).first().click();
+  const remidoku = page.locator('.rd-cap');
+  const so = remidoku.getByRole('button', { name: 'So', exact: true });
+  await expect(so).toHaveClass(/boto-so/);
+  await expect(so.locator('svg.icona')).toBeVisible();
+  await so.click();
+  await expect(so).toHaveAttribute('aria-pressed', 'false');
+  // Cap emoji de so a les capçaleres.
+  await expect(remidoku).not.toContainText('🔊');
+});
