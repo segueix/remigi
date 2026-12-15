@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { COLOR_LABELS } from '@remigi/core';
+import { DailyIcon, ShareIcon } from '../components/icons';
+import { DausIcon } from './RemiCrackAjudes';
 import { holdUpdates } from '../pwa/updates';
 import { preparePuzzle } from '../remidoku/prepare';
 import { modeShareUrl } from '../ui/shareUrl';
@@ -84,6 +86,7 @@ export function RemidokuScreen(props: Props) {
     };
   }, []);
   const [past, setPast] = useState<string | null>(null);
+  const [rankingRequested, setRankingRequested] = useState(false);
   const [practice, setPractice] = useState<GameSpec>();
   const day = practice?.day ?? past ?? today;
   const choose = useCallback((d: string) => {
@@ -91,7 +94,9 @@ export function RemidokuScreen(props: Props) {
     setPast(d === today ? null : d);
   }, [today]);
   return <DailyGame key={practice ? 'practice-' + practice.seed : day} {...props} today={today} day={day}
-    choose={choose} practice={practice} startPractice={setPractice} />;
+    choose={choose} practice={practice} startPractice={setPractice}
+    rankingRequested={rankingRequested} onRanking={() => { choose(today); setRankingRequested(true); }}
+    onRankingShown={() => setRankingRequested(false)} />;
 }
 
 function Clock({ elapsed }: { elapsed(): number }) {
@@ -111,9 +116,12 @@ interface DailyProps extends Props {
   choose(d: string): void;
   practice?: GameSpec;
   startPractice(spec: GameSpec): void;
+  rankingRequested: boolean;
+  onRanking(): void;
+  onRankingShown(): void;
 }
 
-function DailyGame({ onHome, playerName, today, day, choose, practice, startPractice }: DailyProps) {
+function DailyGame({ onHome, playerName, today, day, choose, practice, startPractice, rankingRequested, onRanking, onRankingShown }: DailyProps) {
   const [store, setStore] = useState(() => loadStore(today));
   const spec = useMemo(() => practice ?? dailySpec(day), [day, practice]);
   const [practiceResult, setPracticeResult] = useState<DailyResult>();
@@ -438,24 +446,48 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
     return () => window.removeEventListener('resize', center);
   }, [result]);
 
+  useLayoutEffect(() => {
+    if (!rankingRequested || mode !== 'daily') return;
+    const ranking = document.getElementById('rd-ranking');
+    if (!ranking) return;
+    if (ranking instanceof HTMLDetailsElement) ranking.open = true;
+    ranking.scrollIntoView({ block: 'start', behavior: 'instant' });
+    onRankingShown();
+  }, [rankingRequested, mode, result, game, onRankingShown]);
+
   if (result) return (
     <section className="rd rd-results">
       <div>{header}{summary}</div>
-      <div ref={resultCard} className="rd-final" role="dialog" aria-label="Trencaclosques resolt">
-        <strong className="rd-final-titol">{result.moves === minimum && !result.hints ? 'Perfecte!' : 'Resolt!'}</strong>
-        {scoreFor(result) !== undefined && <div className="rd-score"><strong>{scoreFor(result)}</strong> punts</div>}
+      <div ref={resultCard} className="rd-final dia-targeta guanyada" role="dialog" aria-label="Trencaclosques resolt">
+        <div className="dia-targeta-cap">
+          <span className="dia-targeta-icona" aria-hidden="true"><DailyIcon /></span>
+          <span><strong>{practice ? 'Remidoku · Partida a l’atzar' : 'Remidoku · Partida del dia'}</strong>
+            <span className="dia-targeta-data">{spec.label}</span></span>
+        </div>
+        <div className="dia-targeta-resultat">
+          <div className="dia-fitxa blava rd-score"><strong>{scoreFor(result) ?? result.moves}</strong><small>{scoreFor(result) !== undefined ? 'punts' : 'moviments'}</small></div>
+          <div className="dia-targeta-text">
+            <strong className="dia-resultat">{result.moves === minimum && !result.hints ? '🏆 Perfecte!' : '🏆 Resolt!'}</strong>
+            <span>{practice ? 'Pràctica · Sense classificació' : day === today ? 'Demà, un repte nou.' : 'Repte completat.'}</span>
+          </div>
+        </div>
         <dl className="rd-final-dades">
           <div><dt>Moviments</dt><dd>{result.moves}</dd></div>
           {minimum !== undefined && <div><dt>Mínim</dt><dd>{minimum}</dd></div>}
           <div><dt>Pistes</dt><dd>{result.hints}</dd></div>
           {result.seconds !== undefined && <div><dt>Temps</dt><dd>{formatTime(result.seconds)}</dd></div>}
         </dl>
-        {practice ? <button type="button" className="primary" onClick={() => startPractice(practiceSpec(today, spec.level))}>Una altra partida</button>
-          : <p className="rd-final-nota">{day === today ? 'Demà, un repte nou.' : 'Repte completat.'}</p>}
-        <button type="button" className="primary" onClick={share}>Comparteix</button>
-        {shareNote && <p role="status">{shareNote}</p>}
+        <div className="rd-resultat-accions">
+          <a className="dia-boto-enllac" href="#rd-ranking" onClick={e => { e.preventDefault(); onRanking(); }}>Classificacions</a>
+          <button type="button" className="rd-daus-resultat" onClick={() => startPractice(practiceSpec(today, 'dificil'))}
+            aria-label="Partida a l’atzar difícil" title="Genera una partida difícil a l’atzar"><DausIcon /><span>Partida a l’atzar<small>Difícil</small></span></button>
+        </div>
+        <div className="dia-compartir">
+          <button type="button" className="dia-compartir-boto" onClick={share}><ShareIcon /> Comparteix</button>
+          {shareNote && <p role="status">{shareNote}</p>}
+        </div>
       </div>
-      {mode === 'daily' && result.minimum !== undefined && <DailyRanking minimum={result.minimum} day={today} result={result} playerName={playerName} />}
+      {mode === 'daily' && result.minimum !== undefined && <div id="rd-ranking"><DailyRanking minimum={result.minimum} day={today} result={result} playerName={playerName} /></div>}
     </section>
   );
 
@@ -614,7 +646,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
           {!openHint ? 'Pista' : openHint.step === 1 ? 'Mostra' : 'Fes-ho'}
         </button>
       </div>
-      {mode === 'daily' && <details className="rd-regles">
+      {mode === 'daily' && <details id="rd-ranking" className="rd-regles">
         <summary>Classificació del dia</summary>
         <DailyRanking day={today} minimum={minimum!} playerName={playerName} />
       </details>}
