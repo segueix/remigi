@@ -1,0 +1,767 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { SoundToggle } from '../components/SoundToggle';
+import { BackIcon, DausIcon, HelpIcon, PencilIcon, RankingIcon, RemicodiIcon, StatsIcon, TrashIcon, UndoIcon } from '../components/icons';
+import { ResultShare, ResultWindow } from '../components/ResultWindow';
+import { dayKey, msUntilNextDay } from '../dia/daily';
+import { holdUpdates } from '../pwa/updates';
+import { modeShareUrl } from '../ui/shareUrl';
+import { gameUrl } from '../ui/gameUrl';
+import {
+  CODE_LENGTH,
+  MAX_TRIES,
+  cycleMark,
+  emptyRow,
+  feedback,
+  formatDuration,
+  gameStatus,
+  guessError,
+  placeTile,
+  removeAt,
+  swapSlots,
+  TILE_COUNT,
+  type Row,
+} from '../remicodi/codi';
+import {
+  dailySpec,
+  dailyStats,
+  loadStore,
+  newPlay,
+  randomSpec,
+  randomStats,
+  recordResult,
+  resultOf,
+  saveStore,
+  secretOf,
+  shareDate,
+  shareText,
+  UNDO_SIZE,
+  type GameSpec,
+  type Play,
+  type RemicodiStore,
+  type Result,
+} from '../remicodi/desat';
+import { formatTime } from '../remidoku/diari';
+import { createRemicodiSound, type RemicodiSound } from '../remicodi/so';
+import { HowToPlay, StatsDialog } from './RemicodiAjuda';
+import { CodeTile, Distribution, Pegs, TileBack, feedbackLabel, tileLabel } from './RemicodiPeces';
+import { useRemicodiPointer, type DragSource, type DropTarget } from './useRemicodiPointer';
+import './Remicodi.css';
+
+interface Props {
+  onHome(): void;
+  /** Obre la classificació del RemiCodi d'avui. */
+  onRanking(): void;
+}
+
+/** Ja s'ha vist «Com es juga» (s'obre sol la primera vegada). */
+export const HELP_KEY = 'remigi:remicodi:ajuda';
+/** Temps entre pista i pista quan apareixen (segons). */
+const PEG_STEP = 0.16;
+
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * El RemiCodi: endevinar el faristol de l'oponent. Un repte al dia, igual per
+ * a tothom, i després partides a l'atzar amb el dau. Tot es desa en aquest
+ * aparell després de cada acció; el núvol només rep el resultat del dia si el
+ * jugador el publica a la classificació.
+ */
+export function RemicodiScreen({ onHome, onRanking }: Props) {
+  const [today, setToday] = useState(() => dayKey());
+  useEffect(() => {
+    let timer: number;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      setToday(dayKey());
+      timer = window.setTimeout(refresh, Math.min(60000, msUntilNextDay() + 50));
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
+  }, []);
+
+  const [store, setStore] = useState(() => loadStore(today));
+  const storeRef = useRef(store);
+  const update = useCallback((fn: (s: RemicodiStore) => RemicodiStore) => {
+    const next = fn(storeRef.current);
+    storeRef.current = next;
+    saveStore(next);
+    setStore(next);
+  }, []);
+  // Canvi de dia: el repte nou (la partida d'ahir a mitges es deixa).
+  const [loadedDay, setLoadedDay] = useState(today);
+  useEffect(() => {
+    if (today === loadedDay) return;
+    const fresh = loadStore(today);
+    storeRef.current = fresh;
+    setStore(fresh);
+    setLoadedDay(today);
+  }, [today, loadedDay]);
+
+  const [kind, setKind] = useState<'diari' | 'atzar'>('diari');
+  /** La darrera partida a l'atzar acabada (el resultat es veu fins que se'n tira una altra). */
+  const [randomDone, setRandomDone] = useState<Result | null>(null);
+  const [help, setHelp] = useState(() => {
+    try {
+      return localStorage.getItem(HELP_KEY) !== '1';
+    } catch {
+      return false;
+    }
+  });
+  const [stats, setStats] = useState(false);
+  const closeHelp = useCallback(() => {
+    setHelp(false);
+    try {
+      localStorage.setItem(HELP_KEY, '1');
+    } catch {
+      // Sense desat, tornarà a sortir la propera vegada.
+    }
+  }, []);
+
+  const [sound] = useState(() => createRemicodiSound(store.sound));
+  useEffect(() => {
+    sound.setEnabled(store.sound);
+  }, [sound, store.sound]);
+  useEffect(() => () => sound.setEnabled(false), [sound]);
+  useEffect(() => holdUpdates(), []);
+
+  const roll = useCallback(() => {
+    const spec = randomSpec(dayKey());
+    update((s) => ({ ...s, random: { ...s.random, play: newPlay(spec) } }));
+    setRandomDone(null);
+    setKind('atzar');
+  }, [update]);
+
+  const daily = loadedDay === today;
+  const dailyDone = store.daily[today] ?? null;
+  let spec: GameSpec;
+  let initial: Play | null;
+  let done: Result | null;
+  if (kind === 'atzar' && (store.random.play || randomDone)) {
+    initial = store.random.play;
+    done = initial ? null : randomDone;
+    spec = initial?.spec ?? randomDone!.spec;
+  } else {
+    spec = dailySpec(today);
+    done = dailyDone;
+    initial = done ? null : store.play ?? newPlay(spec);
+  }
+  const gameKey = spec.kind === 'diari' ? `diari-${spec.day}` : `atzar-${spec.seed}`;
+
+  return (
+    <section className="cd" data-no-app-swipe>
+      <MosaicBackground />
+      {daily && (
+        <CodeGame
+          key={gameKey}
+          spec={spec}
+          initial={initial}
+          done={done}
+          store={store}
+          update={update}
+          today={today}
+          sound={sound}
+          dailyDone={!!dailyDone}
+          onHome={onHome}
+          onRanking={onRanking}
+          onRoll={roll}
+          onDaily={() => setKind('diari')}
+          onRandomDone={setRandomDone}
+          onHelp={() => setHelp(true)}
+          onStats={() => setStats(true)}
+          onStale={() => setToday(dayKey())}
+        />
+      )}
+      {help && <HowToPlay onClose={closeHelp} />}
+      {stats && <StatsDialog store={store} today={today} onClose={() => setStats(false)} />}
+    </section>
+  );
+}
+
+/** El fons: un mosaic de fitxes del Remigi, desenfocat, sota el blau de nit. */
+function MosaicBackground() {
+  const colors = ['#cc0000', '#1d4ed8', '#b58900', '#1c1917'];
+  return (
+    <svg className="cd-fons" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <pattern id="cd-mosaic" width="132" height="92" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+          {Array.from({ length: 8 }, (_, i) => {
+            const x = (i % 4) * 33 + 3;
+            const y = Math.floor(i / 4) * 46 + 3 + (i % 2) * 6;
+            return (
+              <g key={i}>
+                <rect x={x} y={y} width="27" height="36" rx="5" fill="#f3e9cf" />
+                <text x={x + 13.5} y={y + 26} textAnchor="middle" fontSize="20" fontWeight="800" fill={colors[(i + Math.floor(i / 4)) % 4]}>
+                  {(i % 3) + 1}
+                </text>
+              </g>
+            );
+          })}
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#cd-mosaic)" />
+    </svg>
+  );
+}
+
+function Clock({ elapsed, running, fixed }: { elapsed(): number; running: boolean; fixed?: number }) {
+  const [ticking, setSeconds] = useState(() => Math.floor(elapsed() / 1000));
+  const seconds = fixed ?? ticking;
+  useEffect(() => {
+    const tick = () => setSeconds(Math.floor(elapsed() / 1000));
+    tick();
+    if (!running) return;
+    const timer = window.setInterval(tick, 500);
+    return () => window.clearInterval(timer);
+  }, [elapsed, running]);
+  return (
+    <time className="cd-rellotge" aria-label={`Temps de joc: ${formatDuration(seconds)}`}>
+      {formatTime(seconds)}
+    </time>
+  );
+}
+
+interface GameProps {
+  spec: GameSpec;
+  initial: Play | null;
+  done: Result | null;
+  store: RemicodiStore;
+  update(fn: (s: RemicodiStore) => RemicodiStore): void;
+  today: string;
+  sound: RemicodiSound;
+  dailyDone: boolean;
+  onHome(): void;
+  onRanking(): void;
+  onRoll(): void;
+  onDaily(): void;
+  onRandomDone(result: Result): void;
+  onHelp(): void;
+  onStats(): void;
+  onStale(): void;
+}
+
+function CodeGame(props: GameProps) {
+  const { spec, initial, done, store, update, today, sound, dailyDone, onHome, onRanking, onRoll, onDaily, onRandomDone, onHelp, onStats, onStale } = props;
+  const secret = useMemo(() => secretOf(spec), [spec]);
+  const [play, setPlay] = useState<Play>(() => initial ?? { ...newPlay(spec), guesses: done!.guesses, started: true });
+  const [final, setFinal] = useState<Result | null>(done);
+  const [revealed, setRevealed] = useState(!!done);
+  const [showResult, setShowResult] = useState(!!done);
+  const [target, setTarget] = useState<number | null>(null);
+  const [marking, setMarking] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<number | null>(null);
+  const [shake, setShake] = useState(0);
+  const [lifted, setLifted] = useState<DragSource | null>(null);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  const later = (fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  };
+
+  /* ---------- El rellotge: comença amb la primera acció i s'atura amb la pantalla amagada ---------- */
+  const clock = useRef({ ms: initial?.elapsedMs ?? 0, since: null as number | null });
+  const elapsed = useCallback(() => {
+    const { ms, since } = clock.current;
+    return Math.round(ms + (since === null ? 0 : performance.now() - since));
+  }, []);
+  const playing = !final;
+  const latest = useRef(play);
+  latest.current = play;
+  const persist = useCallback(
+    (p: Play) => {
+      const saved: Play = { ...p, elapsedMs: elapsed() };
+      update((s) => (saved.spec.kind === 'diari' ? { ...s, play: saved } : { ...s, random: { ...s.random, play: saved } }));
+    },
+    [update, elapsed],
+  );
+  useEffect(() => {
+    if (!playing) return;
+    const resume = () => {
+      if (document.hidden) {
+        if (clock.current.since !== null) {
+          clock.current = { ms: elapsed(), since: null };
+          persist(latest.current);
+        }
+      } else if (latest.current.started && clock.current.since === null) clock.current.since = performance.now();
+    };
+    const pause = () => {
+      if (clock.current.since === null) return;
+      clock.current = { ms: elapsed(), since: null };
+      persist(latest.current);
+    };
+    if (latest.current.started && !document.hidden) clock.current.since = performance.now();
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pagehide', pause);
+    window.addEventListener('pageshow', resume);
+    return () => {
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('pagehide', pause);
+      window.removeEventListener('pageshow', resume);
+      pause();
+    };
+  }, [playing, elapsed, persist]);
+
+  /** Aplica una acció: es desa a l'instant (amb les anotacions i el temps). */
+  const act = (next: Play) => {
+    if (spec.kind === 'diari' && dayKey() !== spec.day) {
+      onStale();
+      return false;
+    }
+    if (!next.started) {
+      next = { ...next, started: true };
+      if (!document.hidden) clock.current.since = performance.now();
+    }
+    setPlay(next);
+    persist(next);
+    return true;
+  };
+
+  const changeRow = (row: Row, kind: 'place' | 'lift') => {
+    if (final) return;
+    if (row.every((v, i) => v === play.row[i])) return;
+    if (!act({ ...play, row: [...row], undo: [...play.undo, play.row].slice(-UNDO_SIZE) })) return;
+    sound.unlock();
+    if (kind === 'place') sound.place();
+    else sound.lift();
+    setMessage(null);
+    setFresh(null);
+  };
+
+  /* ---------- Les accions del jugador ---------- */
+  const tapRack = (id: number) => {
+    if (final) return;
+    sound.unlock();
+    if (marking) return mark(id);
+    const at = play.row.indexOf(id);
+    if (at >= 0 && target === null) return changeRow(removeAt(play.row, at), 'lift');
+    if (target === null && !play.row.includes(null)) {
+      setMessage('La fila és plena. Toca una fitxa de la fila per treure-la o valida.');
+      return;
+    }
+    changeRow(placeTile(play.row, id, target ?? undefined), 'place');
+    setTarget(null);
+  };
+
+  const tapSlot = (slot: number) => {
+    if (final) return;
+    sound.unlock();
+    const id = play.row[slot];
+    if (id !== null) {
+      setTarget(null);
+      return changeRow(removeAt(play.row, slot), 'lift');
+    }
+    setTarget((t) => (t === slot ? null : slot));
+    setMessage(null);
+  };
+
+  const mark = (id: number) => {
+    if (final) return;
+    act({ ...play, marks: cycleMark(play.marks, id) });
+  };
+
+  const drop = (source: DragSource, to: DropTarget) => {
+    setLifted(null);
+    if (final) return;
+    sound.unlock();
+    if (to === 'rack') {
+      if (source.from === 'slot') changeRow(removeAt(play.row, source.slot), 'lift');
+      return;
+    }
+    if (source.from === 'slot') changeRow(swapSlots(play.row, source.slot, to), 'place');
+    else changeRow(placeTile(play.row, source.id, to), 'place');
+    setTarget(null);
+  };
+
+  const { bind, ghost } = useRemicodiPointer({ onDrop: drop, onLongPress: mark, onDragStart: setLifted });
+
+  const slotKey = (slot: number) => (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (final || play.row[slot] === null) return;
+    const to = e.key === 'ArrowLeft' ? slot - 1 : e.key === 'ArrowRight' ? slot + 1 : -1;
+    if (to < 0 || to >= CODE_LENGTH) return;
+    e.preventDefault();
+    changeRow(swapSlots(play.row, slot, to), 'place');
+    const next = e.currentTarget.parentElement?.children[to] as HTMLElement | undefined;
+    next?.focus();
+  };
+
+  const undo = () => {
+    if (final || !play.undo.length) return;
+    const prev = play.undo[play.undo.length - 1];
+    act({ ...play, row: [...prev], undo: play.undo.slice(0, -1) });
+    sound.lift();
+    setTarget(null);
+    setMessage(null);
+  };
+
+  const clearRow = () => {
+    if (final || play.row.every((v) => v === null)) return;
+    changeRow(emptyRow(), 'lift');
+    setTarget(null);
+  };
+
+  const error = final ? 'acabada' : guessError(play.guesses, play.row, secret);
+  const validate = () => {
+    sound.unlock();
+    if (error === 'repetida') {
+      setMessage('Ja has provat aquesta combinació. Canvia alguna fitxa: no gastes cap intent.');
+      setShake((k) => k + 1);
+      sound.reject();
+      return;
+    }
+    if (error) return;
+    const guess = play.row as number[];
+    const f = feedback(secret, guess);
+    const next: Play = { ...play, guesses: [...play.guesses, guess], row: emptyRow(), undo: [], started: true };
+    const status = gameStatus(secret, next.guesses);
+    const quick = reducedMotion();
+    const pegsTime = quick ? 0 : Math.round((CODE_LENGTH * PEG_STEP + 0.25) * 1000);
+    setFresh(next.guesses.length - 1);
+    setTarget(null);
+    sound.validate();
+    sound.pegs(f, PEG_STEP);
+    if (status === 'jugant') {
+      if (!act(next)) return;
+      setMessage(
+        `Intent ${next.guesses.length}: ${feedbackLabel(f)}. ${
+          next.guesses.length === MAX_TRIES - 1 ? 'Et queda l’últim intent!' : `Et queden ${MAX_TRIES - next.guesses.length} intents.`
+        }`,
+      );
+      return;
+    }
+    // Final: el rellotge s'atura, el resultat es desa i les fitxes de l'oponent es giren.
+    if (spec.kind === 'diari' && dayKey() !== spec.day) {
+      onStale();
+      return;
+    }
+    const seconds = elapsed() / 1000;
+    clock.current = { ms: elapsed(), since: null };
+    const result = resultOf(next, seconds)!;
+    setPlay(next);
+    update((s) => recordResult(s, result));
+    setFinal(result);
+    if (spec.kind === 'atzar') onRandomDone(result);
+    setMessage(result.solved ? 'Has endevinat el faristol de l’oponent!' : 'No l’has endevinat. Mira què amagava l’oponent.');
+    later(() => {
+      setRevealed(true);
+      if (result.solved) sound.win();
+      else sound.lose();
+    }, pegsTime);
+    later(() => setShowResult(true), pegsTime + (quick ? 0 : 1300));
+  };
+
+  /* ---------- El que es mostra ---------- */
+  const tries = play.guesses.length;
+  const activeRow = final ? -1 : tries;
+  const used = new Set(play.row.filter((v): v is number => v !== null));
+  const solved = final?.solved ?? false;
+  const stats = spec.kind === 'diari' ? dailyStats(store.daily, today) : randomStats(store.random);
+  const streak = spec.kind === 'diari' ? dailyStats(store.daily, today).current : 0;
+
+  let status: string;
+  if (message) status = message;
+  else if (marking) status = 'Toca una fitxa del faristol: descartada, probable o sense marca.';
+  else if (target !== null) status = `Tria la fitxa de la casella ${target + 1}.`;
+  else if (!play.row.includes(null)) status = 'Fila completa. Valida-la quan vulguis.';
+  else if (!tries && play.row.every((v) => v === null)) status = 'Toca les fitxes del teu faristol per posar-les a la fila.';
+  else status = `Intent ${tries + 1} de ${MAX_TRIES}.`;
+
+  const modeName = spec.kind === 'diari' ? 'Repte del dia' : 'Partida a l’atzar';
+  const url = modeShareUrl(gameUrl(), 'remicodi');
+
+  return (
+    <>
+      <header className="cd-cap">
+        <button type="button" className="cd-rodo" onClick={onHome} aria-label="Torna a l’inici" title="Inici">
+          <BackIcon />
+        </button>
+        <div className="cd-marca">
+          <h2 className="cd-titol" aria-label="RemiCodi">
+            <RemicodiIcon />
+            <span>
+              Remi<b>Codi</b>
+            </span>
+          </h2>
+          <p className="cd-subtitol">Endevina el faristol de l’oponent</p>
+        </div>
+        <div className="cd-cap-dreta">
+          <button type="button" className="cd-rodo" onClick={onHelp} aria-label="Com es juga" title="Com es juga">
+            <HelpIcon />
+          </button>
+          <button type="button" className="cd-rodo" onClick={onStats} aria-label="Estadístiques i historial" title="Estadístiques i historial">
+            <StatsIcon />
+          </button>
+          <SoundToggle
+            kind="effects"
+            on={store.sound}
+            label="So"
+            className="cd-rodo"
+            onToggle={() => {
+              const on = !store.sound;
+              sound.setEnabled(on);
+              update((s) => ({ ...s, sound: on }));
+              sound.unlock();
+            }}
+          />
+        </div>
+      </header>
+
+      <div className="cd-barra">
+        <span className="cd-mode">
+          <strong>{modeName}</strong>
+          <span>{spec.kind === 'diari' ? shareDate(spec.day) : 'Sense classificació'}</span>
+        </span>
+        {spec.kind === 'atzar' && (
+          <button type="button" className="cd-pindola" onClick={onDaily}>
+            Repte del dia
+          </button>
+        )}
+        {(dailyDone || spec.kind === 'atzar') && (
+          <button type="button" className="cd-daus" onClick={onRoll} aria-label="Partida a l’atzar" title="Juga una partida a l’atzar">
+            <span className="fr-daus-rodo">
+              <DausIcon />
+            </span>
+          </button>
+        )}
+        <span className="cd-comptador" aria-label={`Intents: ${tries} de ${MAX_TRIES}`}>
+          {tries}/{MAX_TRIES}
+        </span>
+        <Clock elapsed={elapsed} running={playing && play.started} fixed={final?.seconds} />
+      </div>
+
+      <div className="cd-oponent-zona">
+        <div
+          className={['cd-oponent', revealed && 'revelat', solved && 'obert'].filter(Boolean).join(' ')}
+          role="group"
+          aria-label={revealed ? `Faristol de l’oponent: ${secret.map(tileLabel).join(', ')}` : 'Faristol de l’oponent, amagat'}
+        >
+          {secret.map((id, i) => (
+            <span key={i} className="cd-amagada" style={{ '--i': i } as CSSProperties}>
+              <span className="cd-gir">
+                <TileBack />
+                {revealed && <CodeTile id={id} className="cd-cara" />}
+              </span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="cd-tauler-marc">
+        <ol className="cd-tauler" aria-label="Intents">
+          {Array.from({ length: MAX_TRIES }, (_, r) => {
+            const guess = play.guesses[r];
+            const active = r === activeRow;
+            const classes = ['cd-fila', active && 'activa', guess && 'feta', fresh === r && 'nova', active && shake ? `sacseja-${shake % 2}` : ''];
+            return (
+              <li key={r} className={classes.filter(Boolean).join(' ')} aria-current={active ? 'step' : undefined}>
+                <span className="cd-num" aria-hidden="true">
+                  {r + 1}
+                </span>
+                <span className="cd-caselles" role={active ? 'group' : undefined} aria-label={active ? `Intent ${r + 1}` : undefined}>
+                  {Array.from({ length: CODE_LENGTH }, (_, s) => {
+                    if (guess)
+                      return (
+                        <span key={s} className="cd-casella" aria-label={tileLabel(guess[s])} role="img">
+                          <CodeTile id={guess[s]} />
+                        </span>
+                      );
+                    if (!active) return <span key={s} className="cd-casella buida" aria-hidden="true" />;
+                    const id = play.row[s];
+                    const lift = lifted?.from === 'slot' && lifted.slot === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        className={['cd-casella', id === null ? 'buida' : 'plena', target === s && 'triada', lift && 'aixecada'].filter(Boolean).join(' ')}
+                        data-casella={s}
+                        aria-label={`Casella ${s + 1}: ${id === null ? 'buida' : tileLabel(id)}`}
+                        aria-pressed={id === null ? target === s : undefined}
+                        aria-description={id === null ? undefined : 'Toca per treure-la; amb les fletxes, canvia-la de lloc'}
+                        onKeyDown={slotKey(s)}
+                        {...bind(id === null ? undefined : { from: 'slot', slot: s, id }, () => tapSlot(s))}
+                      >
+                        {id !== null && <CodeTile id={id} />}
+                      </button>
+                    );
+                  })}
+                </span>
+                {guess ? (
+                  <Pegs f={feedback(secret, guess)} fresh={fresh === r} />
+                ) : (
+                  <span className="cd-pistes buides" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      <p className={['cd-missatge', final && (solved ? 'guanya' : 'perd')].filter(Boolean).join(' ')} role="status">
+        {status}
+      </p>
+
+      <div className="cd-baix">
+        <div
+          className={['cd-faristol', marking && 'anotant', lifted?.from === 'slot' && 'rep'].filter(Boolean).join(' ')}
+          data-faristol
+          role="group"
+          aria-label="El teu faristol"
+        >
+          {Array.from({ length: TILE_COUNT }, (_, id) => {
+            const markState = play.marks[id];
+            const inRow = used.has(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                className={['cd-faristol-fitxa', inRow && 'usada', markState === 'no' && 'descartada', markState === 'si' && 'probable'].filter(Boolean).join(' ')}
+                aria-label={`${tileLabel(id)}${inRow ? ', a la fila' : ''}${markState === 'no' ? ', descartada' : markState === 'si' ? ', probable' : ''}`}
+                disabled={!!final}
+                {...bind(final ? undefined : { from: 'rack', id }, () => tapRack(id), final ? undefined : id)}
+              >
+                <CodeTile id={id} />
+                {markState && (
+                  <span className="cd-marca-fitxa" aria-hidden="true">
+                    {markState === 'no' ? '✕' : '★'}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {final ? (
+          <div className="cd-accions cd-accions-final">
+            <button type="button" className="secondary" onClick={onHome}>
+              <BackIcon /> <span>Inici</span>
+            </button>
+            {!showResult && (
+              <button type="button" className="cd-valida" onClick={() => setShowResult(true)}>
+                Resultat
+              </button>
+            )}
+            <button type="button" className="secondary" onClick={onRoll}>
+              <DausIcon /> <span>A l’atzar</span>
+            </button>
+          </div>
+        ) : (
+          <div className="cd-accions">
+            <button type="button" className="secondary" onClick={undo} disabled={!play.undo.length} title="Desfés l’última acció">
+              <UndoIcon /> <span>Desfés</span>
+            </button>
+            <button type="button" className="secondary" onClick={clearRow} disabled={play.row.every((v) => v === null)} title="Buida la fila">
+              <TrashIcon /> <span>Buida</span>
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              aria-pressed={marking}
+              onClick={() => {
+                setMarking((m) => !m);
+                setMessage(null);
+                setTarget(null);
+              }}
+              title="Anota les fitxes: descartada o probable"
+            >
+              <PencilIcon /> <span>Anota</span>
+            </button>
+            <button type="button" className="cd-valida" onClick={validate} disabled={error === 'incompleta' || error === 'acabada'}>
+              Valida
+            </button>
+          </div>
+        )}
+      </div>
+
+      {createPortal(<div className="cd-fantasma" ref={ghost} aria-hidden="true" />, document.body)}
+
+      {final && showResult && (
+        <div className="cd-capa cd-capa-resultat" onClick={(e) => e.target === e.currentTarget && setShowResult(false)}>
+          <ResultWindow
+            section="remicodi"
+            tone={solved ? 'guanya' : 'neutre'}
+            className="cd-final"
+            dialog="Resultat del RemiCodi"
+            icon={<RemicodiIcon />}
+            kicker="RemiCodi"
+            title={modeName}
+            subtitle={spec.kind === 'diari' ? shareDate(spec.day) : 'Sense classificació'}
+            figure={solved ? final.tries : 'X'}
+            unit={`de ${MAX_TRIES}`}
+            figureColor={solved ? 'blava' : 'negra'}
+            headline={solved ? '🔓 Has endevinat el faristol!' : 'El faristol era aquest'}
+            detail={
+              solved
+                ? `En ${final.tries} ${final.tries === 1 ? 'intent' : 'intents'} i ${formatDuration(final.seconds)}.`
+                : spec.kind === 'diari'
+                  ? 'Demà, un faristol nou.'
+                  : 'Tira el dau i prova’n un altre.'
+            }
+            extra={
+              spec.kind === 'diari' && streak > 0 ? (
+                <span className="cd-final-ratxa">
+                  <span aria-hidden="true">🔥</span> {streak} {streak === 1 ? 'dia' : 'dies seguits'}
+                </span>
+              ) : undefined
+            }
+            stats={[
+              { label: 'Intents', value: `${solved ? final.tries : 'X'}/${MAX_TRIES}` },
+              { label: 'Temps', value: formatTime(final.seconds) },
+              ...(spec.kind === 'diari'
+                ? [
+                    { label: 'Ratxa', value: stats.current },
+                    { label: 'Millor ratxa', value: stats.best },
+                  ]
+                : [{ label: 'Partides', value: stats.played }]),
+              { label: 'Victòries', value: `${stats.winRate} %` },
+            ]}
+            statsClassName="cd-final-dades"
+            actions={
+              <>
+                {spec.kind === 'diari' && (
+                  <button type="button" className="fr-enllac" onClick={onRanking}>
+                    <RankingIcon /> Classificació
+                  </button>
+                )}
+                <button type="button" className="fr-daus" onClick={onRoll} aria-label="Partida a l’atzar" title="Juga una partida a l’atzar">
+                  <span className="fr-daus-rodo">
+                    <DausIcon />
+                  </span>
+                  <span>Partida a l’atzar</span>
+                </button>
+                <button type="button" className="fr-enllac" onClick={onHome}>
+                  Inici
+                </button>
+              </>
+            }
+            share={
+              <ResultShare text={shareText(final, streak, url)} title="RemiCodi · Remigi">
+                Comparteix
+              </ResultShare>
+            }
+          >
+            <div className="cd-final-faristol" role="img" aria-label={`El faristol de l’oponent: ${final.secret.map(tileLabel).join(', ')}`}>
+              {final.secret.map((id, i) => (
+                <CodeTile key={i} id={id} />
+              ))}
+            </div>
+            <Distribution dist={stats.dist} highlight={solved ? final.tries : null} />
+            <button type="button" className="cd-mira" onClick={() => setShowResult(false)}>
+              Mira el tauler
+            </button>
+          </ResultWindow>
+        </div>
+      )}
+    </>
+  );
+}

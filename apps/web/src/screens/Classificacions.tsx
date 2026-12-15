@@ -39,12 +39,14 @@ import { useCloudContext } from '../cloud/useCloud';
 import { previousDay, resultFor, type DailyResult, type DailyState } from '../dia/daily';
 import { loadStore } from '../remidoku/diari';
 import { RankingInfo, RankingTable, type RankLoad } from '../components/RankingTable';
-import { ArrowIcon, BurstIcon, DailyIcon, FallingIcon, RankingIcon, RemidokuIcon, TvIcon } from '../components/icons';
+import { ArrowIcon, BurstIcon, DailyIcon, FallingIcon, RankingIcon, RemicodiIcon, RemidokuIcon, TvIcon } from '../components/icons';
+import { loadStore as loadRemicodi } from '../remicodi/desat';
+import { RemicodiBoard } from './RemicodiBoard';
 import { RemidokuBoard } from './RemidokuBoard';
 import './Classificacions.css';
 
 /** Els jocs que tenen classificació. */
-export type RankingGame = 'dia' | 'remidoku' | 'tretigis' | 'remicrack' | 'tv';
+export type RankingGame = 'dia' | 'remidoku' | 'remicodi' | 'tretigis' | 'remicrack' | 'tv';
 
 /** Cada classificació: el joc i, a la partida del dia i al RemiDoku, el període. */
 export type RankingTab =
@@ -55,6 +57,8 @@ export type RankingTab =
   | 'ratxes'
   | 'remidoku'
   | 'remidoku-ahir'
+  | 'remicodi'
+  | 'remicodi-ahir'
   | 'tretigis'
   | 'remicrack'
   | 'estrelles';
@@ -90,6 +94,15 @@ const GAMES: readonly GameInfo[] = [
     tabs: [
       ['remidoku', 'Avui'],
       ['remidoku-ahir', 'Ahir'],
+    ],
+  },
+  {
+    key: 'remicodi',
+    label: 'RemiCodi',
+    icon: <RemicodiIcon />,
+    tabs: [
+      ['remicodi', 'Avui'],
+      ['remicodi-ahir', 'Ahir'],
     ],
   },
   { key: 'tretigis', label: 'Tretigis', icon: <FallingIcon />, tabs: [['tretigis', 'Rècords']] },
@@ -146,6 +159,12 @@ export function RankingBoard({ today, alias, mine = null, mineYesterday = null, 
   /** Els RemiDoku d'avui i d'ahir jugats en aquest aparell. */
   const [remidokuMine] = useState(() => {
     const store = loadStore(today);
+    return { today: store.daily[today] ?? null, yesterday: store.daily[previousDay(today)] ?? null };
+  });
+
+  /** Els RemiCodi d'avui i d'ahir jugats en aquest aparell (només els del repte del dia). */
+  const [remicodiMine] = useState(() => {
+    const store = loadRemicodi(today);
     return { today: store.daily[today] ?? null, yesterday: store.daily[previousDay(today)] ?? null };
   });
 
@@ -344,6 +363,14 @@ export function RankingBoard({ today, alias, mine = null, mineYesterday = null, 
           today={today}
           alias={alias}
           result={tab === 'remidoku' ? remidokuMine.today : remidokuMine.yesterday}
+        />
+      ) : tab === 'remicodi' || tab === 'remicodi-ahir' ? (
+        <RemicodiBoard
+          key={tab}
+          day={tab === 'remicodi' ? today : previousDay(today)}
+          today={today}
+          alias={alias}
+          result={tab === 'remicodi' ? remicodiMine.today : remicodiMine.yesterday}
         />
       ) : tab === 'tretigis' ? (
         <>

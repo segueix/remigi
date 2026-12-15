@@ -321,6 +321,18 @@ export const RemidokuIcon = () => (
   </Icon>
 );
 
+/** El RemiCodi: un cadenat amb les quatre fitxes amagades del faristol de l'oponent. */
+export const RemicodiIcon = () => (
+  <Icon>
+    <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" />
+    <rect x="4" y="10" width="16" height="11" rx="2.5" />
+    <circle cx="8" cy="15.5" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="10.7" cy="15.5" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="13.3" cy="15.5" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="16" cy="15.5" r="0.9" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
 /** El jeroglífic de la Remigi TV: una lupa sobre una fitxa. */
 export const QuizIcon = () => (
   <Icon>

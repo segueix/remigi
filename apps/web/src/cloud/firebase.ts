@@ -547,3 +547,41 @@ export function fetchRemidokuRanking(day: string): Promise<RawRow[]> {
     return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
   });
 }
+
+/*
+ * El RemiCodi del dia, com el RemiDoku: un document per compte i dia a
+ * `remicodi/{AAAAMMDD}/resultats/{uid}` amb l'àlies, els intents, el temps i
+ * l'índex. Ni el faristol ni els intents no surten mai de l'aparell. Publicar
+ * és voluntari i només es pot fer el mateix dia (ho comproven les regles).
+ */
+export async function publishRemicodi(uid: string, day: string, entry: import('../remicodi/ranking').RemicodiEntry) {
+  const { db } = await load();
+  const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore/lite');
+  const ref = doc(db, 'remicodi', day.replaceAll('-', ''), 'resultats', uid);
+  const created = await runTransaction(db, async (tx) => {
+    if ((await tx.get(ref)).exists()) return false;
+    tx.set(ref, { ...entry, at: serverTimestamp() });
+    return true;
+  });
+  clearRankingCache();
+  return created;
+}
+
+/** El teu resultat del RemiCodi d'un dia, si l'has publicat (les regles només deixen llegir el propi). */
+export async function fetchOwnRemicodi(uid: string, day: string): Promise<RawRow | null> {
+  const { db } = await load();
+  const { doc, getDoc } = await import('firebase/firestore/lite');
+  const snap = await getDoc(doc(db, 'remicodi', day.replaceAll('-', ''), 'resultats', uid));
+  return snap.exists() ? { id: snap.id, data: snap.data() } : null;
+}
+
+/** Els 50 primers del RemiCodi d'un dia (una sola consulta, desada 10 minuts). */
+export function fetchRemicodiRanking(day: string): Promise<RawRow[]> {
+  return cached(`remicodi:${day}`, async () => {
+    const { db } = await load();
+    const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
+    const rows = collection(db, 'remicodi', day.replaceAll('-', ''), 'resultats');
+    const snap = await getDocs(query(rows, orderBy('score', 'desc'), limit(50)));
+    return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  });
+}

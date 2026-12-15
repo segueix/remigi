@@ -108,6 +108,8 @@ const loadRemiCrack = () => import('./screens/RemiCrackScreen');
 const RemiCrackScreen = lazy(() => loadRemiCrack().then((m) => ({ default: m.RemiCrackScreen })));
 /* El Remidoku (en proves) també va en un tros a part: només es baixa si s'obre. */
 const RemidokuScreen = lazy(() => import('./screens/RemidokuScreen').then((m) => ({ default: m.RemidokuScreen })));
+/* El RemiCodi, igual: el motor i la pantalla només es baixen si s'obre. */
+const RemicodiScreen = lazy(() => import('./screens/RemicodiScreen').then((m) => ({ default: m.RemicodiScreen })));
 function prefetchRemiCrack() {
   const go = () => void loadRemiCrack().catch(() => undefined);
   if ('requestIdleCallback' in window) window.requestIdleCallback(go, { timeout: 5000 });
@@ -126,7 +128,8 @@ export type View =
   | 'tv'
   | 'tretigis'
   | 'remicrack'
-  | 'remidoku';
+  | 'remidoku'
+  | 'remicodi';
 
 export const CHALLENGE_KEY = 'remigi:repte';
 export const LEAGUE_KEY = 'remigi:lliga';
@@ -238,7 +241,7 @@ function takeSharedLink(which: SharedMode): boolean {
 export function App() {
   /* Els enllaços compartits obren directament la modalitat que indiquen. */
   const [view, setView] = useState<View>(() =>
-    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : 'home',
+    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : 'home',
   );
   const [openDaily, setOpenDaily] = useState(() => takeSharedLink('dia'));
   const [statsOpen, setStatsOpen] = useState(false);
@@ -265,7 +268,7 @@ export function App() {
   // A l'inici també: Firebase s'ha de tenir carregat abans de tocar «Entra»
   // (Safari a l'iPhone només obre la finestra de Google dins del mateix toc).
   const cloud = useCloud(
-    view === 'home' || view === 'remidoku' || view === 'dia' || view === 'classificacions' || play?.mode === 'dia',
+    view === 'home' || view === 'remidoku' || view === 'remicodi' || view === 'dia' || view === 'classificacions' || play?.mode === 'dia',
   );
   const [rankingVersion, setRankingVersion] = useState(0);
   /* El RemiCrack es baixa en segon pla un cop l'inici ja és a la pantalla (vegeu `prefetchRemiCrack`). */
@@ -970,6 +973,7 @@ export function App() {
           onRemiCrack={() => setView('remicrack')}
           onRemidoku={() => setView('remidoku')}
           onRemidokuRanking={() => openRanking('remidoku')}
+          onRemicodi={() => setView('remicodi')}
         />
       )}
 
@@ -994,6 +998,12 @@ export function App() {
       {!overlay && view === 'remidoku' && (
         <Suspense fallback={<div className="rd-carrega" role="status" aria-label="Carregant el Remidoku" />}>
           <RemidokuScreen playerName={profile.profile.name} onHome={() => goTo('home')} />
+        </Suspense>
+      )}
+
+      {!overlay && view === 'remicodi' && (
+        <Suspense fallback={<div className="cd-carrega" role="status" aria-label="Carregant el RemiCodi" />}>
+          <RemicodiScreen onHome={() => goTo('home')} onRanking={() => openRanking('remicodi')} />
         </Suspense>
       )}
 

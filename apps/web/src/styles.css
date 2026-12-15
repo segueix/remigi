@@ -9992,3 +9992,44 @@ button.amb-icona {
   align-items: center;
   gap: 0.5rem;
 }
+
+/*
+ * El RemiCodi a l'inici: només el nom, en lletra petita i centrat, després
+ * dels altres jocs. Sense bàner ni icona; l'àrea per tocar fa 44 px d'alt.
+ */
+.inici-mes-jocs {
+  display: flex;
+  justify-content: center;
+  margin: 0.6rem 0 0.2rem;
+}
+
+.inici-mes-jocs .inici-remicodi {
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-suau);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.inici-mes-jocs .inici-remicodi:hover,
+.inici-mes-jocs .inici-remicodi:focus-visible {
+  color: var(--text);
+  filter: none;
+  text-decoration-color: currentColor;
+}
+
+/* Mentre es baixa el RemiCodi, el mateix fons de nit de la pantalla. */
+.cd-carrega {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: radial-gradient(120% 75% at 50% 0%, #2c1d6b 0%, #141b4a 46%, #070a1f 100%);
+}
