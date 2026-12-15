@@ -1,4 +1,5 @@
 import { COLORS, COPIES_PER_TILE, JOKER_COUNT, type Tile, type NumberTile } from '@remigi/core';
+import { isTrio as crackTrio, isEscala as crackEscala, type Piece as CrackPiece } from '../remicrack/remicrack';
 
 /**
  * Tretigis: les fitxes del Remigi cauen d'una en una per una graella i es
@@ -262,15 +263,21 @@ export interface BulbLine {
 
 export function findBulbLines(grid: Grid): BulbLine[] {
   const lines = new Map<string, BulbLine>();
-  const compatible = (a: Tile | null | undefined, b: Tile | null | undefined) => {
-    if (a?.kind !== 'number' || b?.kind !== 'number' || isBulb(a) || isBulb(b)) return false;
-    return (a.value === b.value && a.color !== b.color) ||
-      (a.color === b.color && Math.abs(a.value - b.value) === 1);
-  };
+  // Adapta les peces al motor de RemiCrack: la bola conserva el color
+  // i només substitueix el número que correspon a la seva posició.
+  const adapt = (tile: Tile): CrackPiece => tile.kind === 'joker'
+    ? { id: tile.id, kind: 'tile', color: COLORS[0]!, value: 1, special: 'comodi' }
+    : isBulb(tile)
+      ? { id: tile.id, kind: 'tile', color: tile.color, value: 1, special: 'bombeta', wildMax: MAX_NUMBER }
+      : { id: tile.id, kind: 'tile', color: tile.color, value: tile.value };
   const activates = (r: number, c: number, dr: number, dc: number) => {
-    const at = (offset: number) => grid[r + dr * offset]?.[c + dc * offset];
-    return compatible(at(-2), at(-1)) || compatible(at(-1), at(1)) ||
-      compatible(at(1), at(2));
+    for (const start of [-2, -1, 0]) {
+      const tiles = [0, 1, 2].map(i => grid[r + dr * (start + i)]?.[c + dc * (start + i)]);
+      if (tiles.some(t => !t)) continue;
+      const pieces = (tiles as Tile[]).map(adapt);
+      if (crackTrio(pieces) || crackEscala(pieces)) return true;
+    }
+    return false;
   };
   grid.forEach((row, r) => row.forEach((t, c) => {
     if (!isBulb(t)) return;

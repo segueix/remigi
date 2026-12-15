@@ -879,7 +879,7 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
               </p>
               <p className="small">
                 Fitxes de l’1 al {MAX_NUMBER} en quatre colors i algun comodí (★), que fa de qualsevol fitxa. Una
-                línia de quatre (els quatre colors o una escala de quatre) dona 50 punts més. Les boles de Nadal esborren tota la fila o columna quan tenen al costat dos números iguals de colors diferents o dos números consecutius del mateix color; sumen els números eliminats.
+                línia de quatre (els quatre colors o una escala de quatre) dona 50 punts més. Les boles de Nadal esborren tota la fila o columna quan completen un trio de tres colors diferents o una escala del seu color, fent del número que falta segons la seva posició; sumen els números eliminats.
               </p>
               <div className="row tretigis-capa-botons">
                 <button type="button" onClick={start}>
