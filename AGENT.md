@@ -5655,3 +5655,12 @@ Problemes trobats
 - Firebase respon 403 a l’entorn de proves. La pestanya del RemiDoku no s’ha pogut veure amb dades reals. La combinació de files i el càlcul del mínim tenen proves unitàries.
 - L’historial plegat del resum conté les etiquetes dels dies anteriors («Mitjà», «Difícil»). La prova que el tauler a l’atzar no mostra el nivell es limita ara a la línia del mode.
 - El selector dels botons principals de la finestra comuna pintava l’enllaç «Classificació» com un botó ple. Ara queda exclòs i es mostra com una píndola.
+
+### Remigi TV · bàner nou i lloc segons la rellevància · 15 de desembre de 2026
+
+- [x] Bàner propi (`screens/TvBanner.tsx` i `.css`, dades a `tv/banner.ts`). És un plató fosc amb el llum vermell d'antena i un televisor a la dreta. Amb partides, el televisor fa la repetició (una escala on entra l'última fitxa, l'etiqueta «Repetició» i el rètol de l'Èlia i en Grau). Sense partides, mostra la carta d'ajust amb els colors de les fitxes.
+- [x] Diu quantes partides queden per mirar fins al final (també amb una bombolla al televisor) i com va anar la darrera: mena, resultat i precisió. El botó diu «Mira-la», «Mira-les», «Mira» o «Obre». El text visible és la descripció accessible del botó.
+- [x] Lloc: just sota les maneres de jugar quan la TV té revisions, perquè és la continuació de les partides jugades. Mentre no s'ha activat, a peu de la taula, després del RemiCrack i del Tretigis.
+- [x] `isRevision` i els noms de les menes de partida passen a `tv/banner.ts`, compartits amb la pantalla de la TV. Les regles antigues del bàner surten de `styles.css`.
+- [x] 3 proves unitàries noves (`tv/banner.test.ts`). Una prova de navegador nova (amb una partida per revisar, la TV va sota els modes i damunt del RemiCrack) i una d’actualitzada (la TV apagada, a baix de tot).
+- [x] Captures en escriptori i mòbil amb la TV activa i apagada.

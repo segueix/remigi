@@ -33,10 +33,12 @@ les lligues d'escacs d'El Tauler, i un minut de relax entre jornades amb
 música que l'app compon en aquell moment). Tot el detall és a
 [`docs/LLIGA.md`](docs/LLIGA.md).
 
-La **📺 Remigi TV** retransmet partides amb els comentaris de l'Èlia i en
-Grau (veus Matxa): partides en directe entre bots o les teves de l'historial,
-veient tots els faristols com al pòquer per la tele, amb les jugades que s'ha
-deixat cadascú. Detall a [`docs/REMIGI-TV.md`](docs/REMIGI-TV.md).
+La **📺 Remigi TV** retransmet les teves partides de l'historial amb els
+comentaris de l'Èlia i en Grau (veus Matxa), veient tots els faristols com al
+pòquer per la tele, amb les jugades que s'ha deixat cadascú. A l'inici, el
+bàner de la TV puja just sota les maneres de jugar quan tens partides per
+revisar i diu com va anar la darrera. Detall a
+[`docs/REMIGI-TV.md`](docs/REMIGI-TV.md).
 
 El **Tretigis** (botó petit de l'inici) és un joc a banda: les fitxes cauen
 d'una en una i s'han de fer trios i escales de tres, en horitzontal o en

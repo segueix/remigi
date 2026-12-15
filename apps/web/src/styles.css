@@ -7230,82 +7230,6 @@ button.amb-icona {
   padding-block: 0.25rem;
 }
 
-/* ---------- Bàner de la Remigi TV, a peu de l'inici ---------- */
-
-.tv-banner {
-  position: relative;
-  z-index: 1; /* per sobre del feltre de la taula, com la partida del dia */
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  width: 100%;
-  margin: 0.9rem 0;
-  padding: 0.8rem 1rem;
-  border: 1px solid rgb(255 255 255 / 18%);
-  border-radius: 0.9rem;
-  background: linear-gradient(120deg, #1d2b53, #3b1f5c 60%, #6a1f4f);
-  color: #fff;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
-}
-
-.tv-banner:hover,
-.tv-banner:focus-visible {
-  filter: brightness(1.1);
-}
-
-.tv-banner-icona {
-  font-size: 2rem;
-  line-height: 1;
-}
-
-.tv-banner-text {
-  display: grid;
-  gap: 0.15rem;
-  flex: 1;
-  min-width: 0;
-}
-
-.tv-banner-text strong {
-  font-size: 1.1rem;
-}
-
-.tv-banner-text small {
-  opacity: 0.88;
-}
-
-.tv-banner-estrelles {
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  background: rgb(255 214 64 / 18%);
-  color: #ffd640;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.tv-banner-cta {
-  padding: 0.35rem 0.8rem;
-  border-radius: 0.5rem;
-  background: #fff;
-  color: #3b1f5c;
-  font-weight: 700;
-}
-
-@media (max-width: 520px) {
-  .tv-banner {
-    flex-wrap: wrap;
-  }
-
-  .tv-banner-text {
-    flex-basis: calc(100% - 3rem);
-  }
-
-  .tv-banner-estrelles {
-    margin-left: auto;
-  }
-}
-
 .inici-historial {
   display: inline-flex;
   align-items: center;
@@ -7518,15 +7442,6 @@ button.amb-icona {
 .inici-destacats {
   display: grid;
   gap: 0.9rem;
-}
-
-.tv-banner-icona .icona {
-  width: 2.2rem;
-  height: 2.2rem;
-}
-
-.tv-banner-curt {
-  display: none;
 }
 
 @media (min-width: 760px) {
@@ -7764,7 +7679,7 @@ button.amb-icona {
 /* ---------- Inici: els bàners amb el disseny nou (2026-12-05) ---------- */
 
 /*
- * Partida del dia (verd fosc), Remigi TV (lila) i les tres maneres de jugar,
+ * Partida del dia (verd fosc) i les tres maneres de jugar,
  * que mantenen els seus colors de sempre (vermell, blau i or). Tots amb la
  * mateixa estructura: un capçal petit amb icona en un quadrat arrodonit, el
  * títol gran, el text, una línia i el botó amb fletxa. Aquest bloc mana per
@@ -7808,7 +7723,6 @@ button.amb-icona {
 
 /* La fletxa dels botons. */
 .inici .inici-taula .dia-boto-cta .icona,
-.inici .inici-taula .tv-banner-cta .icona,
 .inici .inici-taula .mode-cta .icona {
   flex: none;
   width: 1.15rem;
@@ -8100,172 +8014,6 @@ button.amb-icona {
   }
 }
 
-/* ----- Remigi TV ----- */
-
-.inici .inici-taula .tv-banner {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  flex-wrap: nowrap;
-  gap: 0.9rem;
-  margin: 0;
-  padding: 1.4rem 1.5rem 1.5rem;
-  border: 1px solid #80708f;
-  border-radius: 1.6rem;
-  background: #433850;
-  color: var(--bn-ivori);
-  font-weight: 400;
-  text-align: left;
-  text-shadow: none;
-  box-shadow: 0 5px 0 var(--bn-ombra), 0 10px 24px rgb(0 0 0 / 0.3);
-}
-
-.inici .inici-taula .tv-banner:hover {
-  filter: none;
-  background: #4a3e58;
-}
-
-.inici .inici-taula .tv-banner .bn-cap-icona {
-  background: #62536e;
-  color: #f4e3fb;
-}
-
-.inici .inici-taula .tv-banner .bn-kicker {
-  color: #e4d6ed;
-}
-
-.inici .inici-taula .tv-banner-titol {
-  margin-top: 0.4rem;
-  font-size: 2.15rem;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-}
-
-.inici .inici-taula .tv-banner .tv-banner-text {
-  display: block;
-  flex: none;
-  color: #f0e5f4;
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-.inici .inici-taula .tv-banner-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem 1.4rem;
-  font-size: 0.88rem;
-}
-
-.inici .inici-taula .tv-banner .tv-banner-estrelles {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--bn-ivori);
-  font-weight: 700;
-}
-
-.inici .inici-taula .tv-banner-estrella {
-  color: #f5d490;
-}
-
-.inici .inici-taula .tv-banner-revisions {
-  color: #f0e5f4;
-}
-
-.inici .inici-taula .tv-banner-revisions::before {
-  content: '';
-  display: inline-block;
-  width: 0.25rem;
-  height: 0.25rem;
-  margin-right: 0.6rem;
-  border-radius: 50%;
-  background: #c7b2d1;
-  vertical-align: middle;
-}
-
-.inici .inici-taula .tv-banner .tv-banner-cta {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.85rem 1.25rem;
-  border: 0;
-  border-top: 0;
-  border-radius: 0.7rem;
-  background: #f1e4f6;
-  color: #433850;
-  font-size: 1.05rem;
-  font-weight: 700;
-  text-align: left;
-  box-shadow: none;
-}
-
-.inici .inici-taula .tv-banner .tv-banner-cta > span {
-  flex: 1;
-}
-
-.inici .inici-taula .tv-banner .tv-banner-cta .icona:first-child {
-  width: 0.85rem;
-  height: 0.85rem;
-  fill: currentColor;
-}
-
-/* La línia de sobre del botó; l'espai que sobra, a sobre de les estrelles. */
-.inici .inici-taula .tv-banner-meta {
-  margin-top: auto;
-  padding-bottom: 1.1rem;
-  border-bottom: 1px solid #766781;
-}
-
-/* A l'ordinador, la TV és una franja a tota l'amplada, sota les maneres de jugar. */
-@media (min-width: 760px) {
-  .inici .inici-taula .tv-banner {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'cap text meta cta'
-      'titol text meta cta';
-    align-items: center;
-    gap: 0.35rem 1.6rem;
-    padding: 1.1rem 1.4rem;
-  }
-
-  .inici .inici-taula .tv-banner .bn-cap {
-    grid-area: cap;
-  }
-
-  .inici .inici-taula .tv-banner-titol {
-    grid-area: titol;
-    margin-top: 0;
-    font-size: 1.7rem;
-  }
-
-  .inici .inici-taula .tv-banner .tv-banner-text {
-    grid-area: text;
-    font-size: 0.95rem;
-  }
-
-  .inici .inici-taula .tv-banner-meta {
-    grid-area: meta;
-    flex-direction: column;
-    align-items: flex-start;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .inici .inici-taula .tv-banner-revisions::before {
-    display: none;
-  }
-
-  .inici .inici-taula .tv-banner .tv-banner-cta {
-    grid-area: cta;
-    min-width: 8.5rem;
-  }
-}
-
 /* ----- Les tres maneres de jugar ----- */
 
 .inici .inici-taula .inici-modes-titol {
@@ -8459,56 +8207,6 @@ button.amb-icona {
   .inici .inici-taula .dia-boto .dia-boto-cta {
     min-width: 0;
     padding: 0.7rem 1rem;
-  }
-
-  .inici .inici-taula .tv-banner {
-    gap: 0.55rem;
-    padding: 1rem 1rem 1.1rem;
-    border-radius: 1.2rem;
-  }
-
-  .inici .inici-taula .tv-banner-titol {
-    margin-top: 0.1rem;
-    font-size: 1.6rem;
-  }
-
-  /*
-   * Al mòbil, la TV més baixa perquè les tres maneres de jugar surtin aviat:
-   * sense el text llarg, i les estrelles i el botó en una sola fila.
-   */
-  .inici .inici-taula .tv-banner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'cap cap'
-      'titol titol'
-      'meta cta';
-    align-items: center;
-  }
-
-  .inici .inici-taula .tv-banner .bn-cap {
-    grid-area: cap;
-  }
-
-  .inici .inici-taula .tv-banner-titol {
-    grid-area: titol;
-  }
-
-  .inici .inici-taula .tv-banner .tv-banner-text {
-    display: none;
-  }
-
-  .inici .inici-taula .tv-banner-meta {
-    grid-area: meta;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .inici .inici-taula .tv-banner .tv-banner-cta {
-    grid-area: cta;
-    gap: 1rem;
-    padding: 0.6rem 0.9rem;
   }
 
   .inici .inici-taula .inici-modes-titol {
@@ -10443,7 +10141,6 @@ button.amb-icona {
 @media (prefers-reduced-motion: reduce) {
   .tretigis-gest, .tretigis-gest * { animation: none !important; }
 }
-
 
 /*
  * Mentre es baixa el tros del RemiCrack (codi i `screens/RemiCrack.css`), una

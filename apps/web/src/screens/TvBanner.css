@@ -1,0 +1,562 @@
+/*
+ * El bàner de la Remigi TV a l'inici: un plató fosc amb el llum vermell
+ * d'«en antena» a la cantonada, un focus des de dalt i les ratlles fines d'una
+ * pantalla. A la dreta, un televisor amb la repetició sobre el feltre (o la
+ * carta d'ajust, si la TV encara no s'ha activat). Tot el bàner és un botó.
+ */
+.inici .inici-taula .tv-banner {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'cap tele'
+    'titol tele'
+    'text tele'
+    'meta cta';
+  align-items: center;
+  gap: 0.55rem 1.6rem;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  padding: 1.4rem 1.5rem;
+  border: 1px solid #6b3a48;
+  border-radius: 1.6rem;
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 4px),
+    radial-gradient(60% 90% at 100% 0%, rgb(244 63 94 / 0.38), transparent 65%),
+    radial-gradient(45% 70% at 12% -10%, rgb(255 244 214 / 0.14), transparent 70%),
+    linear-gradient(155deg, #2b1220, #191623 50%, #0f1726);
+  color: #fff6f3;
+  font-weight: 400;
+  text-align: left;
+  text-shadow: none;
+  box-shadow: 0 5px 0 #12080e, 0 10px 24px rgb(0 0 0 / 0.32);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inici .inici-taula .tv-banner:hover {
+  filter: none;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 #12080e, 0 14px 28px rgb(0 0 0 / 0.36);
+}
+
+.inici .inici-taula .tv-banner:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* Sense partides, més apagat: encara no hi ha res en antena. */
+.inici .inici-taula .tv-banner:not(.activa) {
+  border-color: #4a3a4f;
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 4px),
+    radial-gradient(60% 90% at 100% 0%, rgb(244 63 94 / 0.16), transparent 65%),
+    linear-gradient(155deg, #241a25, #191823 55%, #141a24);
+}
+
+.inici .inici-taula .tv-banner .bn-cap {
+  grid-area: cap;
+}
+
+.inici .inici-taula .tv-banner .bn-cap-icona {
+  background: #fb7185;
+  color: #3b0a14;
+}
+
+.inici .inici-taula .tv-banner .bn-kicker {
+  color: #fecdd3;
+}
+
+/* El nom, amb «TV» en una placa vermella com el logotip d'una cadena. */
+.inici .inici-taula .tv-banner-titol {
+  grid-area: titol;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.15rem;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.tv-banner-tv {
+  padding: 0.12rem 0.45rem 0.16rem;
+  border-radius: 0.45rem;
+  background: linear-gradient(180deg, #fb7185, #e11d48);
+  color: #fff;
+  font-size: 0.78em;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 0 #881337, inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+.inici .inici-taula .tv-banner-text {
+  grid-area: text;
+  display: grid;
+  gap: 0.55rem;
+  max-width: 38rem;
+  color: #f3e6ea;
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+
+/* La darrera partida, com un rètol de resultats. */
+.tv-banner-darrera {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.55rem;
+  justify-self: start;
+  padding: 0.3rem 0.7rem 0.3rem 0.35rem;
+  border-radius: 0.55rem;
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.tv-banner-darrera-etiqueta {
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.35rem;
+  background: #fecdd3;
+  color: #4c0519;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Les estrelles i les revisions, sobre la línia del botó. */
+.inici .inici-taula .tv-banner-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  font-size: 0.88rem;
+}
+
+.inici .inici-taula .tv-banner::before {
+  content: '';
+  grid-column: 1 / -1;
+  grid-row: 4;
+  align-self: start;
+  margin-top: -0.35rem;
+  border-top: 1px solid rgb(254 205 211 / 0.2);
+}
+
+.tv-banner-estrelles,
+.tv-banner-revisions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tv-banner-estrelles {
+  border: 1px solid rgb(245 197 24 / 0.38);
+  background: rgb(245 197 24 / 0.1);
+  color: #fff6e6;
+}
+
+.tv-banner-estrella {
+  color: #f5d490;
+}
+
+.tv-banner-revisions {
+  border: 1px solid rgb(254 205 211 / 0.25);
+  background: rgb(255 255 255 / 0.05);
+  color: #fde2e6;
+}
+
+/* El botó: rosa d'antena, amb el triangle de reproduir. */
+.inici .inici-taula .tv-banner-cta {
+  grid-area: cta;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 9.5rem;
+  margin-top: 0.5rem;
+  padding: 0.85rem 1.25rem;
+  border-radius: 0.7rem;
+  background: #fb7185;
+  color: #3b0a14;
+  font-size: 1.05rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 #9f1239;
+}
+
+.inici .inici-taula .tv-banner:hover .tv-banner-cta {
+  background: #fd8a9b;
+}
+
+.inici .inici-taula .tv-banner:not(.activa) .tv-banner-cta {
+  background: #f1e4ea;
+  color: #3b1f2c;
+  box-shadow: 0 3px 0 #8a6f7b;
+}
+
+.inici .inici-taula .tv-banner-cta > span {
+  flex: 1;
+}
+
+.inici .inici-taula .tv-banner-cta .icona {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  stroke-width: 2;
+}
+
+.inici .inici-taula .tv-banner-cta .icona:first-child {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: currentColor;
+}
+
+/* ----- El televisor ----- */
+
+.tv-tele {
+  grid-area: tele;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-self: center;
+  padding-top: 1.1rem;
+  --tele: 1.55rem;
+}
+
+/* Les antenes, en V. */
+.tv-tele-antena {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 3.4rem;
+  height: 1.3rem;
+  transform: translateX(-50%);
+}
+
+.tv-tele-antena::before,
+.tv-tele-antena::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  height: 1.45rem;
+  border-radius: 2px;
+  background: #9ca3af;
+  transform-origin: bottom center;
+}
+
+.tv-tele-antena::before {
+  transform: rotate(-32deg);
+}
+
+.tv-tele-antena::after {
+  transform: rotate(28deg);
+}
+
+.tv-tele-caixa {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.55rem 0.55rem 0.6rem;
+  border-radius: 1rem;
+  background: linear-gradient(160deg, #4a3b35, #2a211d);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    inset 0 0 0 1px #5b4a42,
+    0 5px 0 #160f0c,
+    0 12px 22px rgb(0 0 0 / 0.45);
+  transform: rotate(-2deg);
+}
+
+.tv-tele-pantalla {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--tele) * 5.6);
+  height: calc(var(--tele) * 4.5);
+  /* Lloc per a l'etiqueta de dalt i el rètol de sota. */
+  padding: calc(var(--tele) * 0.8) 0 calc(var(--tele) * 0.85);
+  overflow: hidden;
+  border-radius: 0.7rem / 0.6rem;
+  background: radial-gradient(ellipse at 45% 30%, #2a8c6d, #0b5546 60%, #04312a);
+  box-shadow:
+    inset 0 0 0 2px #0c0a09,
+    inset 0 0 18px 4px rgb(0 0 0 / 0.55);
+}
+
+/* Les ratlles i la lluentor del vidre, per sobre de tot. */
+.tv-tele-pantalla::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.16), transparent 38%),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.14) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+
+/* El llum de la dreta: el botó d'engegar, encès si hi ha partides. */
+.tv-tele-llum {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #57534e;
+}
+
+.tv-banner.activa .tv-tele-llum {
+  background: #4ade80;
+  box-shadow: 0 0 6px 1px rgb(74 222 128 / 0.8);
+}
+
+.tv-tele-rec {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.08rem 0.35rem;
+  border-radius: 0.25rem;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tv-tele-punt {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: #f43f5e;
+  animation: tv-tele-parpelleja 1.4s steps(2, jump-none) infinite;
+}
+
+@keyframes tv-tele-parpelleja {
+  to {
+    opacity: 0.25;
+  }
+}
+
+.tv-tele-taula {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.tv-tele-fila {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+}
+
+.inici .tv-tele-fitxa.tile {
+  width: calc(var(--tele) * 0.9);
+  height: calc(var(--tele) * 1.15);
+  border-radius: 0.22rem;
+  font-size: 0.8rem;
+}
+
+/* La fitxa de la repetició: entra a l'escala, s'il·lumina i torna a començar. */
+.tv-tele-fitxa.entra {
+  animation: tv-tele-entra 4.5s ease-in-out infinite;
+}
+
+@keyframes tv-tele-entra {
+  0%, 15% {
+    opacity: 0;
+    transform: translate(1.2rem, -1.4rem) rotate(14deg) scale(1.2);
+  }
+  35% {
+    opacity: 1;
+    transform: none;
+    box-shadow: 0 0 0 rgb(253 224 71 / 0);
+  }
+  45% {
+    box-shadow: 0 0 12px 3px rgb(253 224 71 / 0.9);
+    filter: brightness(1.2);
+  }
+  60%, 88% {
+    opacity: 1;
+    transform: none;
+    box-shadow: 0 0 0 rgb(253 224 71 / 0);
+    filter: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* El rètol de sota: qui comenta. */
+.tv-tele-rotol {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  left: 0.35rem;
+  padding: 0.12rem 0.35rem;
+  border-left: 3px solid #fb7185;
+  border-radius: 0.2rem;
+  background: rgb(15 10 20 / 0.78);
+  color: #fde2e6;
+  font-size: 0.6rem;
+  line-height: 1.3;
+  animation: tv-tele-rotol 4.5s ease-in-out infinite;
+}
+
+.tv-tele-rotol b {
+  color: #fff;
+}
+
+@keyframes tv-tele-rotol {
+  0%, 30% {
+    transform: translateX(-110%);
+  }
+  40%, 92% {
+    transform: none;
+  }
+  100% {
+    transform: translateX(-110%);
+  }
+}
+
+/* La carta d'ajust amb els quatre colors de les fitxes, quan encara no hi ha res. */
+.tv-tele-carta {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  filter: saturate(0.75) brightness(0.85);
+}
+
+.tv-tele-carta .vermell {
+  background: #c81e1e;
+}
+
+.tv-tele-carta .blau {
+  background: #1d4ed8;
+}
+
+.tv-tele-carta .negre {
+  background: #1c1917;
+}
+
+.tv-tele-carta .taronja {
+  background: #e0a106;
+}
+
+.tv-tele-carta-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.3rem;
+  background: #f5f5f4;
+  color: #1c1917;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%);
+}
+
+/* Quantes partides queden per mirar: una bombolla a la cantonada del televisor. */
+.tv-tele-noves {
+  position: absolute;
+  top: 0.55rem;
+  right: -0.4rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.35rem;
+  border: 2px solid #191623;
+  border-radius: 999px;
+  background: #f43f5e;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-tele-fitxa.entra,
+  .tv-tele-rotol,
+  .tv-tele-punt {
+    animation: none;
+  }
+
+  .inici .inici-taula .tv-banner,
+  .inici .inici-taula .tv-banner:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ----- Mòbil: el televisor més petit, al costat del títol ----- */
+
+@media (max-width: 759px) {
+  .inici .inici-taula .tv-banner {
+    grid-template-areas:
+      'cap tele'
+      'titol tele'
+      'text text'
+      'meta meta'
+      'cta cta';
+    gap: 0.6rem 0.8rem;
+    padding: 1rem 1rem 1.1rem;
+    border-radius: 1.2rem;
+  }
+
+  .inici .inici-taula .tv-banner-titol {
+    font-size: 1.6rem;
+  }
+
+  .inici .inici-taula .tv-banner-text {
+    font-size: 0.92rem;
+  }
+
+  .tv-tele {
+    --tele: 1.15rem;
+    padding-top: 0.8rem;
+  }
+
+  .inici .tv-tele-fitxa.tile {
+    font-size: 0.62rem;
+  }
+
+  .tv-tele-rec {
+    font-size: 0.45rem;
+  }
+
+  .tv-tele-rotol {
+    font-size: 0.5rem;
+  }
+
+  .inici .inici-taula .tv-banner-cta {
+    min-width: 0;
+    margin-top: 0.1rem;
+    padding: 0.7rem 1rem;
+  }
+
+  .inici .inici-taula .tv-banner .bn-kicker {
+    font-size: 0.72rem;
+  }
+
+  .tv-banner-estrelles,
+  .tv-banner-revisions {
+    margin-top: 0.3rem;
+    padding: 0.25rem 0.6rem;
+  }
+}

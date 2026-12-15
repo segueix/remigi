@@ -10,6 +10,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { TileView } from '../components/TileView';
 import { RemiCrackBanner } from './RemiCrackBanner';
 import { RemidokuBanner } from './RemidokuBanner';
+import { TvBanner } from './TvBanner';
 import {
   ArrowIcon,
   ChallengeIcon,
@@ -20,9 +21,7 @@ import {
   FreePlayIcon,
   HistoryIcon,
   LeagueIcon,
-  PlayIcon,
   RankingIcon,
-  TvIcon,
 } from '../components/icons';
 import {
   bestStreak,
@@ -52,6 +51,7 @@ import { ordinal, signed } from '../ui/format';
 import { safeStorage } from '../musica/useMusicPrefs';
 import { loadArchive } from '../tv/archive';
 import { loadStars } from '../tv/stars';
+import { tvSummary } from '../tv/banner';
 
 interface Props {
   profile: PlayerProfile;
@@ -190,14 +190,12 @@ export function HomeScreen({
   const best = bestStreak(daily);
   const played = playedStreak(daily, today);
   const [infoOpen, setInfoOpen] = useState(false);
-  /* La Remigi TV: quantes revisions de partides teves hi ha i les estrelles dels jeroglífics. */
+  /* La Remigi TV: les revisions de partides teves, les pendents, la darrera i les estrelles. */
   const [tv] = useState(() => {
     const store = safeStorage();
-    const revisions = loadArchive(store).filter(
-      (entry) => entry.origin !== 'directe' && entry.data.players.some((player) => player.k === 'human'),
-    );
-    return { revisions: revisions.length, stars: loadStars(store).stars };
+    return tvSummary(loadArchive(store), loadStars(store).stars);
   });
+  const tvActive = tv.revisions > 0;
   const [leagueInfoOpen, setLeagueInfoOpen] = useState(false);
   const difficulty = dailyDifficulty(today);
   const nextIn = countdownText(msUntilNextDay());
@@ -461,40 +459,11 @@ export function HomeScreen({
           </div>
         )}
         {/*
-          * La Remigi TV, sota les maneres de jugar, en una franja: les revisions
-          * de les teves partides amb comentaris, i els jeroglífics que donen
-          * estrelles.
+          * La Remigi TV, sota les maneres de jugar quan ja té partides teves per
+          * tornar a veure: és la continuació del que acabes de jugar. Mentre no
+          * s'ha activat, baixa a peu de la taula (vegeu més avall).
           */}
-        <button type="button" className="tv-banner" onClick={onTv} aria-label="Obre la Remigi TV">
-          <span className="bn-cap">
-            <span className="bn-cap-icona" aria-hidden="true">
-              <TvIcon />
-            </span>
-            <span className="bn-kicker">Repeticions</span>
-          </span>
-          <strong className="tv-banner-titol">Remigi TV</strong>
-          <span className="tv-banner-text">
-            {tv.revisions > 0
-              ? 'Repassa les partides amb l’Èlia i en Grau. Resol els jeroglífics per guanyar estrelles.'
-              : 'S’activarà quan acabis una partida: lliga, partida del dia, repte o lliure.'}
-          </span>
-          <span className="tv-banner-meta">
-            <span className="tv-banner-estrelles" aria-label={`${tv.stars} estrelles`}>
-              <span className="tv-banner-estrella" aria-hidden="true">★</span> {tv.stars}{' '}
-              {tv.stars === 1 ? 'estrella' : 'estrelles'}
-            </span>
-            {tv.revisions > 0 && (
-              <span className="tv-banner-revisions">
-                {tv.revisions} {tv.revisions === 1 ? 'revisió' : 'revisions'}
-              </span>
-            )}
-          </span>
-          <span className="tv-banner-cta" aria-hidden="true">
-            <PlayIcon />
-            <span>{tv.revisions > 0 ? 'Mira' : 'Obre'}</span>
-            <ArrowIcon />
-          </span>
-        </button>
+        {tvActive && <TvBanner summary={tv} onOpen={onTv} />}
         {/* RemiCrack, damunt del Tretigis: el bàner més cridaner de l'inici. */}
         {onRemiCrack && <RemiCrackBanner onPlay={onRemiCrack} />}
         {/*
@@ -567,6 +536,8 @@ export function HomeScreen({
             <ArrowIcon />
           </button>
         </div>
+        {/* La TV encara apagada: a baix de tot, fins que acabis la primera partida. */}
+        {!tvActive && <TvBanner summary={tv} onOpen={onTv} />}
         <span className="marca-taula" aria-hidden="true">
           Remigi
         </span>

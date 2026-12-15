@@ -1,10 +1,33 @@
 # Remigi TV
 
 Partides de Remigi retransmeses amb comentaris, com la **Lliga de llegendes TV**
-d'El Tauler (abans «Stockfish TV»). S'obre amb el bàner de la Remigi TV de la pàgina d'inici (`.tv-banner`): una
-franja a tota l'amplada just sota les tres maneres de jugar (la fila de dalt és
-per a la partida del dia i el RemiDoku del dia). Diu quantes revisions hi ha
-i les estrelles que portes, o que s'activarà quan acabis una partida.
+d'El Tauler (abans «Stockfish TV»). S'obre amb el bàner de la Remigi TV de la pàgina d'inici.
+
+## El bàner de l'inici
+
+El bàner (`screens/TvBanner.tsx` i `TvBanner.css`, amb les dades de
+`tv/banner.ts`) és un plató fosc amb el llum vermell d'«en antena» i, a la
+dreta, un televisor. Tot el bàner és un botó («Obre la Remigi TV»). El text
+visible n'és la descripció accessible.
+
+- **Amb partides teves** (`tvSummary`: revisions de lliga, partida del dia,
+  repte o joc lliure), el televisor fa la repetició: una escala on entra
+  l'última fitxa, l'etiqueta «Repetició» i el rètol de l'Èlia i en Grau. El
+  text diu quantes partides queden per mirar fins al final (les que no tenen
+  `reviewed`), i una bombolla a la cantonada del televisor en porta el compte.
+  La línia «Darrera partida» diu la mena de partida, si la vas guanyar i la
+  precisió («Lliga · guanyada · precisió 86 %»). El botó diu «Mira-la»,
+  «Mira-les» o «Mira».
+- **Sense partides**, el televisor mostra la carta d'ajust amb els quatre
+  colors de les fitxes i «Aviat», i el text diu que s'activarà quan acabis
+  una partida.
+
+**On va.** La fila de dalt és per a la partida del dia i el RemiDoku del dia,
+i a sota hi ha les tres maneres de jugar. Si la TV té revisions, va just sota
+els modes, a tota l'amplada: és la continuació de les partides que acabes de
+jugar. Si encara no s'ha activat, baixa a peu de la taula, després del
+RemiCrack i del Tretigis, perquè no ocupi un lloc destacat sense res per
+veure.
 
 ## Què s'hi pot veure
 
