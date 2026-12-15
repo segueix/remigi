@@ -5630,3 +5630,8 @@ Problemes trobats
 
 - [x] Fitxes sense símbols al tauler, al faristol i als exemples del Remidoku. Pistes amb número negre i vora del color triat.
 - [x] Centrat horitzontal i vertical de la targeta en acabar, en tornar i en girar el dispositiu. Comprovat en cinc mides de pantalla amb una desviació inferior a un píxel.
+
+### RemiCrack · estrelles en rejugar · 15 de desembre de 2026
+
+- [x] La finestra del nivell mostra el millor recompte d’estrelles desat just damunt dels punts necessaris per a cada estrella.
+- [x] Prova de navegador en mòbil i escriptori amb una, dues i tres estrelles, un nivell antic sense registre i un nivell nou.

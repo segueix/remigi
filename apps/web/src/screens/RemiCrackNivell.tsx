@@ -178,6 +178,9 @@ export function RemiCrackNivell({ welcome, info, helps, onClose, onPlay, onResta
           )}
         </div>
       </div>
+      {info.done && info.bestStars > 0 && (
+        <p className="rcn-record">Has aconseguit {info.bestStars} de 3 estrelles</p>
+      )}
       <ol className="rcn-llindars" aria-label="Punts per a cada estrella">
         {thresholds(info.target).map((points, i) => {
           // Amb objectiu, ★ és complir-lo; ★★ i ★★★ van pels punts.
