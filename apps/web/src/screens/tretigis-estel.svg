@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="llum" x2=".8" y2="1">
+      <stop stop-color="#fff"/><stop offset=".38" stop-color="#fff5a8"/>
+      <stop offset=".72" stop-color="#ffca30"/><stop offset="1" stop-color="#ff8b08"/>
+    </linearGradient>
+    <linearGradient id="or" x2=".2" y2="1">
+      <stop stop-color="#ffdb4f"/><stop offset=".42" stop-color="#e98109"/>
+      <stop offset="1" stop-color="#ac4203"/>
+    </linearGradient>
+    <path id="estrella" d="M50 4 63 34 96 37 71 59 78 92 50 75 22 92 29 59 4 37 37 34Z"/>
+  </defs>
+  <g transform="rotate(-10 50 50)">
+    <use href="#estrella" y="4" fill="#9e4504" stroke="#7d3909" stroke-width="3" stroke-linejoin="round"/>
+    <use href="#estrella" fill="url(#llum)" stroke="#ffed88" stroke-width="3" stroke-linejoin="round"/>
+    <path fill="url(#or)" d="M50 51V4L63 34Z M50 51 96 37 71 59Z M50 51 78 92 50 75Z M50 51 22 92 29 59Z M50 51 4 37 37 34Z"/>
+    <path fill="#fff5b4" d="M50 51 37 34 50 4Z M50 51 29 59 4 37Z"/>
+    <path fill="#fff" d="M50 51 47 30 50 4Z M50 51 4 37 28 42Z M50 51 63 34 96 37Z" opacity=".8"/>
+    <path stroke="#ffefa1" stroke-width="1.5" fill="none" d="M22 92 50 51 78 92M4 37 50 51 96 37"/>
+  </g>
+  <path fill="#fffde1" d="M77 3Q78 16 89 17 78 18 77 31 76 18 65 17 76 16 77 3M12 64Q13 72 20 73 13 74 12 82 11 74 4 73 11 72 12 64"/>
+</svg>

@@ -266,3 +266,19 @@ test.describe('a la tauleta', () => {
     expect(1080 - (botons.y + botons.height)).toBeLessThan(120);
   });
 });
+
+test('el Nadal del Tretigis respecta els controls, el moviment reduït i el canvi de mes', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-24T12:00:00Z'));
+  await page.goto('./tretigis/');
+  const snow = page.locator('.tretigis-tauler > .tretigis-neu');
+  await expect(snow).toHaveCSS('pointer-events', 'none');
+  const title = page.locator('.tretigis-cap h2');
+  await expect(title).toBeVisible();
+  expect(await title.evaluate(el => getComputedStyle(el, '::before').backgroundImage)).not.toBe('none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => snow.evaluate(el => getComputedStyle(el, '::before').animationName)).toBe('none');
+  await page.clock.setFixedTime(new Date('2027-01-02T12:00:00Z'));
+  await page.reload();
+  await expect(title).toBeVisible();
+  await expect(page.locator('.tretigis-neu')).toHaveCount(0);
+});
