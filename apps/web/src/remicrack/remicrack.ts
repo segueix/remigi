@@ -53,6 +53,8 @@ export type BulbKind = 'bombeta' | 'llufa' | 'confeti';
 export type StarKind = 'estrella' | 'tortell' | 'cor';
 
 export interface TilePiece {
+  /** Límit de números que pot representar una peça de temporada. */
+  wildMax?: number;
   id: string;
   kind: 'tile';
   color: TileColor;
@@ -316,6 +318,7 @@ export function isTrio(pieces: readonly Piece[]): boolean {
   if (!pieces.every((p) => isMatchable(p))) return false;
   const numbers = pieces.map(numberOf).filter((n): n is number => n !== null);
   if (numbers.some((n) => n !== numbers[0])) return false;
+  if (numbers.length && pieces.some(p => p.kind === 'tile' && isBulb(p) && numbers[0]! > (p.wildMax ?? MAX_NUMBER))) return false;
   const colors = pieces.map(colorOf).filter((c): c is TileColor => c !== null);
   return new Set(colors).size === colors.length;
 }
@@ -332,13 +335,14 @@ export function isEscala(pieces: readonly Piece[]): boolean {
   if (colors.size > 1) return false;
   const values = pieces.map(numberOf);
   const first = values.findIndex((v) => v !== null);
-  if (first < 0) return true;
   return [1, -1].some((step) => {
-    const base = values[first]! - step * first;
-    return values.every((v, i) => {
+    const bases = first < 0 ? Array.from({ length: MAX_NUMBER }, (_, i) => i + 1) : [values[first]! - step * first];
+    return bases.some(base => values.every((v, i) => {
       const want = base + step * i;
-      return want >= 1 && want <= MAX_NUMBER && (v === null || v === want);
-    });
+      const p = pieces[i]!;
+      const max = p.kind === 'tile' && isBulb(p) ? (p.wildMax ?? MAX_NUMBER) : MAX_NUMBER;
+      return want >= 1 && want <= max && (v === null || v === want);
+    }));
   });
 }
 
@@ -1141,7 +1145,7 @@ export function elementPiece(kind: SpawnKind, rng: Rng, numbers: number): Piece 
   if (kind === 'tapada') return { ...tile, hidden: true };
   if (kind === 'gel') return { ...tile, guard: 'gel' };
   if (kind === 'compte') return { ...tile, special: 'compte', count: COUNTDOWN_START };
-  if (kind === 'bombeta' || kind === 'llufa' || kind === 'confeti') return { ...tile, value: BULB_VALUE, special: kind };
+  if (kind === 'bombeta' || kind === 'llufa' || kind === 'confeti') return { ...tile, value: BULB_VALUE, special: kind, wildMax: numbers };
   return { ...tile, special: kind };
 }
 
