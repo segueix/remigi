@@ -5698,7 +5698,8 @@ Problemes trobats
 - [x] Botó de música i so comú (`components/SoundToggle.tsx`, classe `.boto-so`) amb les icones de l'app (corxera refeta amb caps plens i altaveu), ratllades quan estan apagades. Substitueix els emojis ♫, 🔊, 🔇 i 🎵 del Tretigis, el RemiDoku, la Remigi TV i la pantalla entre partides. El RemiCrack ja feia servir les mateixes icones. Icones noves: `SettingsIcon`, `CloudIcon`, `BookIcon` i `ChevronIcon`.
 - [x] Repte i lliga: «Perfil» porta a l'historial i la roda nova a la configuració. L'avatar fora de la partida ja no porta la roda (`PlayerAvatar config={false}`).
 - [x] 6 proves unitàries noves (`components/Tutorial.test.ts`) i 3 proves de navegador noves (`e2e/tutorial.spec.ts`: capçalera sense duplicats ni solapaments, configuració, tutorial i botó de so comú). Proves actualitzades: `modes`, `perfil` i `tretigis`.
-- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 859). Proves de navegador de modes, perfil, Tretigis, TV, inici, dia, torn, tutorial, RemiDoku i joc en escriptori i mòbil: 221 de 221.
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 859). Execució completa de les proves de navegador en escriptori i mòbil: 357 superades i 8 omeses, cap fallada.
+- [x] Al mòbil, el botó «Desa» del nom sortia de la capsa. Ara el camp s'encongeix.
 - [x] Captures abans i després de l'inici a 1280 × 800, 768 × 1024 i 390 × 844, i de la configuració i els set passos del tutorial en escriptori i mòbil.
 
 Problemes trobats
@@ -5706,4 +5707,5 @@ Problemes trobats
 - El navegador de Playwright del projecte (1.56) no és el preinstal·lat a l'entorn. Les proves s'han executat amb una configuració local temporal que apunta a `/opt/pw-browsers/chromium`, que no s'ha desat al repositori.
 - El comodí que es gira era un botó amb una fitxa-botó a dins: el clic quedava a la fitxa desactivada. Ara les fitxes dins de botons són `span` (`StaticTile`).
 - L'animació de salt dels botons del tutorial feia que el botó no estigués mai quiet i no es podia tocar de manera fiable. Ara crida l'atenció amb un anell que batega, sense moure'l.
+- Amb el tutorial obert des de la configuració, Esc tancava les dues finestres. Ara la configuració no es tanca mentre el tutorial és obert.
 - Sense compte de Google no s'ha pogut veure la «G» a l'avatar amb dades reals (Firebase respon 403 a l'entorn de proves). L'estil és el mateix d'abans, només canvia de cantonada.
