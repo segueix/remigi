@@ -22,6 +22,9 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   await expect(final.locator('dd')).toHaveText(['15', '15', '15', /^\d+:\d{2}$/]);
   await expect(page.locator('.rd-resum')).toContainText('Ratxa 1');
   await expect(page.locator('.rd-score')).toContainText('punts');
+  await expect(final).toHaveClass(/dia-targeta/);
+  await expect(final.getByRole('link', { name: 'Classificacions' })).toBeVisible();
+  await expect(final.getByRole('button', { name: 'Partida a l’atzar difícil' })).toBeVisible();
   await expect(page.locator('.rd-jo')).toContainText('Tu');
   await expect(button(page, 'Veure els 50 primers')).toBeVisible();
   await page.goto('./remidoku/');
@@ -163,7 +166,8 @@ test('la pràctica es resol, es pot repetir i no altera la ratxa', async ({ page
   }
   await expect(page.locator('.rd-score')).toBeVisible();
   await expect(page.locator('.rd-classificacio')).toHaveCount(0);
-  await button(page, 'Una altra partida').click();
+  await button(page, 'Partida a l’atzar difícil').click();
+  await expect(page.locator('.rd-resum')).toContainText('Difícil');
   await expect(page.locator('.rd-etiqueta')).toContainText('0 moviments');
   await button(page, 'Torna a avui').click();
   await expect(page.locator('.rd-resum')).toContainText('Ratxa 0');
