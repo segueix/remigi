@@ -335,7 +335,7 @@ export const ELEMENTS: Record<ElementId, ElementInfo> = {
   bombeta: {
     name: 'Bombeta de l’arbre', group: 'nadal', start: [3, 4], spawn: { bombeta: 0.02 },
     text: 'Una bombeta de Nadal de color vermell, blau, groc o negre. Per Nadal, surten en lloc dels daus.',
-    how: 'Fa de qualsevol fitxa del seu color: de qualsevol número, però només d’aquell color.',
+    how: 'Fa de qualsevol fitxa del seu color: de qualsevol número del nivell, però només d’aquell color.',
     tip: 'Encaixa en qualsevol escala del seu color i en qualsevol trio on falti el seu color.',
   },
   estrella: {
@@ -833,7 +833,7 @@ export function placeElements(grid: Grid, cells: Cells, mask: Mask, ids: readonl
         while (placed < count && list.length) {
           const p = take(list)!;
           const before = grid[p.row]![p.col];
-          grid[p.row]![p.col] = { ...tileAt(p), value: 1, special: id };
+          grid[p.row]![p.col] = { ...tileAt(p), value: 1, special: id, wildMax: numbers };
           if (findMatches(grid).length) grid[p.row]![p.col] = before;
           else placed++;
         }
