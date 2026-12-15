@@ -1,15 +1,16 @@
-// Parteix del vídeo original de 60 s. Comença al primer fotograma de les cortines i corregeix només
-// el subtítol incrustat final; la locució i la música no es modifiquen.
+// Retalla fins a la cortina i actualitza el cartell, els subtítols i la locució finals.
 import { spawnSync } from 'node:child_process';
 import { existsSync, statSync, renameSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const source = fileURLToPath(new URL('./media/remicrack-apren-original.mp4', import.meta.url));
-const target = fileURLToPath(new URL('../apps/web/public/remicrack/apren-v4.mp4', import.meta.url));
+// Els darrers 4,5 s amb la veu de l’Èlia i el piano, preparats sense connexió durant la compilació.
+const ending = fileURLToPath(new URL('./media/remicrack-final.flac', import.meta.url));
+const target = fileURLToPath(new URL('../apps/web/public/remicrack/apren-v5.mp4', import.meta.url));
 const tmp = target + '.tmp.mp4';
 const script = fileURLToPath(import.meta.url);
 if (existsSync(target) && statSync(target).size > 0 &&
-    statSync(target).mtimeMs >= Math.max(statSync(source).mtimeMs, statSync(script).mtimeMs)) {
+    statSync(target).mtimeMs >= Math.max(statSync(source).mtimeMs, statSync(ending).mtimeMs, statSync(script).mtimeMs)) {
   console.log('RemiCrack: el vídeo ja està preparat.');
   process.exit(0);
 }
@@ -44,27 +45,34 @@ if (frame < 0 || !Number.isFinite(times[frame])) {
 const cut = times[frame];
 console.log('RemiCrack: primer fotograma de la cortina a ' + cut.toFixed(3) + ' s (retall addicional ' + Math.round((cut - 4.5) * 1000) + ' ms).');
 const duration = 60 - cut;
-// El guió original situa l'última frase a 55,8 s i el dibuix original
-// a 1732 i 1809 px sobre un fotograma de referència de 1920 px d'alçada.
+// El cartell comença al fotograma 1334 de l’original a 24 fps, abans que el subtítol.
+const card = "enable='gte(n," + (1334 - frame) + ")'";
 const enable = "enable='gte(t," + (55.8 - cut).toFixed(6) + ")'";
+const url = 'remigi.cat/remicrack';
 const font = process.env.REMICRACK_FONT ||
   '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
 const face = existsSync(font) ? 'fontfile=' + font.replaceAll('\\', '/').replaceAll(':', '\\\\:') : "font='DejaVu Sans'";
-const draw = (text, y) => [
-  'drawtext=' + face, 'text=' + text, 'fontsize=h*61/1920',
-  'fontcolor=white', 'x=(w-text_w)/2', 'y=h*' + y + '/1920-text_h/2', enable,
+const draw = (text, y, size = 61, when = enable) => [
+  'drawtext=' + face, 'text=' + text, 'fontsize=h*' + size + '/1920',
+  'fontcolor=white', 'x=(w-text_w)/2', 'y=h*' + y + '/1920-text_h/2', when,
 ].join(':');
 const filters = [
+  'drawbox=x=iw/15:y=ih*0.62:w=iw*13/15:h=ih*0.072:color=0x0c2434:t=fill:' + card,
+  draw(url, 1260, 60, card),
   'drawbox=x=0:y=ih*0.875:w=iw:h=ih*0.10:color=0x0c2434:t=fill:' + enable,
   draw('RemiCrack. Juga-hi ara', 1732),
-  draw('a eltauler.cat!', 1809),
+  draw('a ' + url, 1809),
 ].join(',');
+// La nova mescla arrenca a 55,5 s. Enllacem els primers 100 ms de piano.
+const audio = '[0:a]atrim=end=' + (55.6 - cut).toFixed(6) +
+  ',asetpts=PTS-STARTPTS[inici];[inici][1:a]acrossfade=d=0.1[so]';
 const ff = spawnSync(process.env.FFMPEG || 'ffmpeg', [
   '-hide_banner', '-loglevel', 'error', '-y', '-ss', String(cut),
-  '-i', source, '-t', String(duration), '-map', '0:v:0', '-map', '0:a:0',
-  '-vf', filters, '-filter_threads', '2', '-c:v', 'libx264', '-preset', 'veryfast',
-  '-crf', '17', '-threads', '4', '-pix_fmt', 'yuv420p',
-  '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp,
+  '-i', source, '-i', ending, '-t', String(duration),
+  '-filter_complex', audio, '-map', '0:v:0', '-map', '[so]',
+  '-vf', filters, '-filter_threads', '2', '-c:v', 'libx264', '-preset', 'slow',
+  '-crf', '26', '-threads', '4', '-pix_fmt', 'yuv420p',
+  '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', tmp,
 ], { stdio: 'inherit' });
 if (ff.error || ff.status !== 0) {
   rmSync(tmp, { force: true });

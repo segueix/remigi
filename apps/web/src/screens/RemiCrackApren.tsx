@@ -77,7 +77,7 @@ export function VideoLesson({ close }: { close: () => void }) {
           controls
           playsInline
           preload="none"
-          src={base + 'apren-v4.mp4'}
+          src={base + 'apren-v5.mp4'}
           aria-label="RemiCrack amb veu i subtítols en català"
           onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
           onPlaying={() => setPaused(false)}
