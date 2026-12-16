@@ -55,24 +55,28 @@
   background: #17143966;
 }
 .repte-fitxa {
-  background: linear-gradient(145deg, #fffef1, #ffedc5);
-  color: #164ea5;
+  --color-fitxa: var(--pintura, var(--tinta));
+  background:
+    linear-gradient(160deg, #fff5, transparent 46%, #0002),
+    var(--color-fitxa);
+  color: white;
   font: 900 4.5cqi/1 system-ui;
-  text-shadow: none;
-  box-shadow: inset 0 1px white, 0 .45cqi #b18f60, 0 .7cqi .8cqi #0005;
+  text-shadow: 0 .22cqi .3cqi #0009;
+  box-shadow: inset 0 1px #fffa, inset 0 -.3cqi .3cqi #0003,
+    0 .45cqi color-mix(in srgb, var(--color-fitxa), black 42%), 0 .7cqi .8cqi #0006;
 }
-.repte-fitxa:nth-child(3n+2) { color: #c52e38; }
-.repte-fitxa:nth-child(3n) { color: #b86a00; }
-.repte-doku .repte-fitxa:first-child { color: #8038b4; }
+.repte-fitxa.tile-orange {
+  -webkit-text-stroke: .15cqi #8e5100;
+  paint-order: stroke fill;
+  text-shadow: 0 .25cqi .32cqi #673000;
+}
 .repte-glific .repte-art { background: transparent; box-shadow: none; transform: rotate(0); }
 .repte-glific .repte-fitxa { width: 9cqi; height: 13cqi; font-size: 7cqi; transform: rotate(-18deg); }
 .repte-glific .repte-fitxa:last-child { transform: rotate(18deg); }
 .repte-glific .repte-fitxa:nth-child(2) {
   transform: translateY(-2cqi);
   z-index: 1;
-  background: #532039;
-  color: #ffe094;
-  border: 1px dashed;
+  border: 1px dashed #ffe094;
 }
 .repte-codi .repte-art { grid-template-columns: repeat(4, 1fr); transform: rotate(4deg); padding: 1.6cqi; }
 .repte-codi .repte-fitxa { width: 7cqi; height: 10cqi; font-size: 6cqi; }
@@ -80,12 +84,54 @@
 .repte-pistes i { width: 2cqi; height: 2cqi; border-radius: 50%; background: #56efbc; }
 .repte-pistes i:nth-child(2) { background: #ffbf48; }
 .repte-pistes i:last-child { background: #10152b; }
-.repte-crack .repte-art { transform: rotate(6deg); }
-.repte-crack .repte-fitxa:nth-child(n+4):nth-child(-n+6) {
-  background: #fff7ad;
-  box-shadow: 0 0 2cqi #ffe15a, 0 0 4cqi #ffa900;
-  transform: scale(1.13);
+.repte-crack .repte-art {
+  position: relative;
+  isolation: isolate;
+  transform: rotate(-7deg);
+  gap: 1.2cqi 3.2cqi;
+  justify-items: center;
+  background: none;
+  padding: 0;
+  box-shadow: none;
 }
+.repte-crack .repte-art::before {
+  content: '';
+  position: absolute;
+  inset: -12% -30%;
+  z-index: -1;
+  background: repeating-conic-gradient(from 6deg, #fff6a6aa 0deg 5deg, transparent 6deg 18deg);
+  mask-image: radial-gradient(ellipse, black 10%, transparent 70%);
+}
+.repte-crack .repte-fitxa {
+  border-radius: 32%;
+  width: 5.1cqi;
+  height: 5cqi;
+  font-size: 3.6cqi;
+}
+.repte-crack [data-trio] {
+  position: relative;
+  width: 8.3cqi;
+  height: 8.5cqi;
+  font-size: 6.3cqi;
+  background:
+    radial-gradient(ellipse 42% 14% at 38% 12%, #ffffffe6, transparent),
+    linear-gradient(155deg, #fff6, transparent 42%, #0002 80%, #fff4),
+    var(--color-fitxa);
+  box-shadow: inset 0 .2cqi .4cqi #fffd, inset 0 -.7cqi .6cqi #0004,
+    0 0 0 .32cqi #fff9b7, 0 .8cqi 0 #773805, 0 0 2cqi 1cqi #ffdc4a;
+}
+.repte-crack [data-trio]:nth-child(5) { transform: scale(1.14); }
+.repte-crack [data-trio]::after {
+  content: '';
+  position: absolute;
+  width: 3.5cqi;
+  height: 4.6cqi;
+  background: white;
+  top: -1.6cqi;
+  right: -1.4cqi;
+  clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%);
+}
+.repte-crack [data-trio]:nth-child(4)::after { left: -1.5cqi; top: 5cqi; }
 .repte-peu { display: flex; gap: 1cqi; align-items: center; }
 .inici .repte-peu .repte-ranking,
 .inici .repte-juga > span {

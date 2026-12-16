@@ -69,6 +69,11 @@ test('el bàner de l’inici, al costat del RemiCodi, obre el tauler del dia', a
   await expect(dia).toBeVisible();
   const cards = nav.locator('.repte-card');
   await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiGlífic', 'RemiCodi', 'RemiCrack del dia']);
+  const trio = nav.locator('.repte-crack [data-trio]');
+  await expect(trio).toHaveText(['3', '3', '3']);
+  const colors = await trio.evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
+  expect(new Set(colors).size).toBe(3);
+  for (const tile of await trio.all()) await expect(tile).toHaveCSS('color', 'rgb(255, 255, 255)');
   const boxes = await cards.evaluateAll((els) => els.map(el => el.getBoundingClientRect().toJSON()));
   for (const box of boxes) expect(Math.abs(box.width - box.height)).toBeLessThan(2);
   expect(boxes[0].y).toBe(boxes[1].y);
