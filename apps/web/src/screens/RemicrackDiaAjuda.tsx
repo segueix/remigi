@@ -85,7 +85,11 @@ export function HowToPlay({ onClose, onExport }: { onClose(): void; onExport?():
         </li>
         <li>
           <strong>Punts</strong>: cada fitxa esborrada val el seu número (el comodí, {POINTS.joker}). +{POINTS.quartet} per quartet i +{POINTS.extraLine} per
-          cada línia de més d’una mateixa jugada. Una fila de 16 amb un quartet: 36.
+          cada línia de més d’una mateixa jugada. Una fila de 16 amb un quartet suma 36 punts.
+        </li>
+        <li>
+          <strong>Cadenes</strong>. Si la caiguda forma noves combinacions, el valor de les fitxes es multiplica per 1,5, després per 2,
+          per 2,5 i per 3 a partir de la quarta cascada. Amb «Cadenes ×2» arribes a ×6.
         </li>
         <li>
           <strong>Ajudes del dia</strong>: «Canvia-les totes» ×{HELPS.canvi}, «Intercanvi lliure» ×{HELPS.lliure} (dues veïnes sense combinar) i «Cadenes ×2»

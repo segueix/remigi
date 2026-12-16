@@ -2,8 +2,7 @@
  * El so del RemiCrack del dia, sintetitzat (sense fitxers) i suau:
  *
  * - triar o deixar una fitxa: un toc de fusta curt;
- * - una fila que s'esborra: una nota rodona (sinus) amb la seva quinta;
- *   una columna: una nota de campana més clara (triangle) amb la tercera.
+ * - sonar ascendent a les files i descendent a les columnes, amb eco.
  *   Cada pas de la cadena puja un to;
  * - una jugada que no combina: dos tocs greus i curts, sense res més;
  * - el final: una cadència breu.
@@ -72,15 +71,14 @@ export function createRcdSound(enabled: boolean): RcdSound {
     clear(rows, cols, step) {
       const base = 60 + STEPS[Math.min(step, STEPS.length - 1)]!;
       play((t) => {
-        if (rows > 0) {
-          note(base, t, 0.32, 0.05, 'sine');
-          note(base + 7, t + 0.03, 0.28, 0.03, 'sine');
-        }
-        if (cols > 0) {
-          const at = rows > 0 ? t + 0.08 : t;
-          note(base + 12, at, 0.26, 0.035, 'triangle');
-          note(base + 16, at + 0.03, 0.22, 0.02, 'triangle');
-        }
+        const ping = (pitch: number, at: number, direction: number) => {
+          note(pitch, at, 0.34, 0.075, 'sine');
+          note(pitch + direction * 7, at + 0.07, 0.33, 0.045, 'triangle');
+          note(pitch, at + 0.21, 0.26, 0.026, 'sine');
+          note(pitch, at + 0.39, 0.21, 0.012, 'sine');
+        };
+        if (rows > 0) ping(base + 5, t, 1);
+        if (cols > 0) ping(base + 19, t + (rows ? 0.09 : 0), -1);
       });
     },
     reject() {

@@ -180,7 +180,7 @@ describe('puntuació', () => {
     expect(first!.quartets).toBe(1);
     expect(first!.points).toBe(36);
     // Les cascades només sumen el valor de les fitxes.
-    for (const step of out.result.steps.slice(1)) expect(step.points).toBe(step.base);
+    for (const step of out.result.steps.slice(1)) expect(step.points).toBe(Math.round(step.base * Math.min(3, 1 + step.index / 2)));
     expect(out.result.points).toBe(out.result.game.score);
   });
 
@@ -509,7 +509,7 @@ describe('ajudes del dia', () => {
       if (!step.ok) throw new Error(step.why);
       const boosted = k < CHAIN_BOOST.moves;
       expect(step.result.game.record.at(-1)!.boosted).toBe(boosted);
-      for (const s of step.result.steps.slice(1)) expect(s.points).toBe(s.base * (boosted ? CHAIN_BOOST.factor : 1));
+      for (const s of step.result.steps.slice(1)) expect(s.points).toBe(Math.round(s.base * Math.min(3, 1 + s.index / 2) * (boosted ? CHAIN_BOOST.factor : 1)));
       expect(step.result.steps[0]!.points).toBe(step.result.steps[0]!.base + step.result.steps[0]!.bonus);
       game = step.result.game;
     }

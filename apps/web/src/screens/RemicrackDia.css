@@ -7,7 +7,7 @@
 .rcd {
   /* La casella: cap a l'ample (8 caselles) i cap a l'alt (deixant lloc a la capçalera, el faristol i les ajudes). */
   --rcd-cel: min(4.6rem, calc((100vw - 1.2rem - 12px) / 8), calc((100dvh - 15.4rem) / 8.5));
-  --rcd-safata: #1d3557;
+  --rcd-safata: #103547;
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -21,8 +21,12 @@
   overflow: hidden;
   color: #f8fafc;
   background:
-    radial-gradient(80% 50% at 50% 0%, #2c4a7a 0%, transparent 70%),
-    linear-gradient(180deg, #172a4a, #0d1830 70%, #0a1226);
+    radial-gradient(ellipse at 8% 12%, #17bca756, transparent 48%),
+    radial-gradient(ellipse at 96% 78%, #8852ec70, transparent 50%),
+    radial-gradient(ellipse at 12% 100%, #008fb366, transparent 42%),
+    repeating-linear-gradient(45deg, #ffffff06 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(-45deg, #ffffff06 0 1px, transparent 1px 24px),
+    linear-gradient(155deg, #064c55, #082938 50%, #18193e);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -58,6 +62,10 @@
 .rcd .rcd-rodo .icona {
   width: 1.1rem;
   height: 1.1rem;
+}
+
+@media (max-width: 430px) {
+  .rcd .rcd-rodo { width: 2rem; height: 2rem; }
 }
 
 .rcd-cap-dreta {
@@ -173,7 +181,7 @@
   display: grid;
   padding: 6px;
   border-radius: 0.9rem;
-  background: linear-gradient(180deg, #24406a, var(--rcd-safata));
+  background: linear-gradient(180deg, #126561, var(--rcd-safata));
   box-shadow:
     inset 0 2px 0 rgb(255 255 255 / 0.18),
     inset 0 -4px 0 rgb(0 0 0 / 0.3),
@@ -267,7 +275,7 @@
 
 /* 1. Les fitxes de la combinació brillen del seu color (el comodí, amb l'estrella). */
 .rcd-casella.combo .rc-fitxa {
-  animation: rcd-brilla 0.43s ease-out both;
+  animation: rcd-brilla 0.68s ease-out both;
 }
 
 @keyframes rcd-brilla {
@@ -289,11 +297,11 @@
 
 /* 2. La resta de la fila o la columna: un pols blanc suau, amb el número en negre. */
 .rcd-casella.barre:not(.combo) .rc-fitxa {
-  animation: rcd-pols 0.43s ease-out both;
+  animation: rcd-pols 0.68s ease-out both;
 }
 
 .rcd-casella.barre:not(.combo) .rc-num {
-  animation: rcd-negre 0.43s ease-out both;
+  animation: rcd-negre 0.68s ease-out both;
 }
 
 @keyframes rcd-pols {
@@ -329,7 +337,7 @@
   white-space: nowrap;
   pointer-events: none;
   transform: translate(-50%, -50%);
-  animation: rcd-punts 0.43s ease-out both;
+  animation: rcd-punts 0.68s ease-out both;
 }
 
 .rcd-punts.cadena {
@@ -349,7 +357,7 @@
 
 /* 4. Les fitxes cauen amb acceleració; les de l'intercanvi llisquen. */
 .rcd-peca.cau {
-  animation: rcd-cau 0.36s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+  animation: rcd-cau 0.47s cubic-bezier(0.5, 0, 0.9, 0.6) both;
 }
 
 @keyframes rcd-cau {
