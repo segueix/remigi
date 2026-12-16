@@ -776,6 +776,15 @@ export function playSwap(source: Game, a: Pos, b: Pos): Outcome {
   return { ok: true, result: finishMove(game, mask, placed, { n: TOTAL_MOVES - game.movesLeft + 1, kind: 'swap', a, b }) };
 }
 
+function placeRackTile(game: Game, slot: number, at: Pos, tile: TilePiece) {
+  const replaced = game.grid[at.row]![at.col] as TilePiece;
+  const placed = placedGrid(game.grid, at, { ...tile, id: `${tile.id}-t${game.nextId}` });
+  const recovered = toRack(replaced, slot, game.nextId++);
+  game.rack = { ...game.rack, tiles: game.rack.tiles.map((t, i) => (i === slot ? recovered : t)) };
+  game.rackPlays++;
+  return { placed, recovered, replaced };
+}
+
 /**
  * Baixa la fitxa `slot` del faristol a `at`: ha de formar part d'una
  * combinació. La fitxa del tauler va al mateix lloc del faristol abans
@@ -788,11 +797,7 @@ export function playRack(source: Game, slot: number, at: Pos): Outcome {
   if (!tile || !dropLines(source.grid, mask, at, tile)) return { ok: false, why: 'no-combina' };
   const game = clone(source);
   game.actions.push({ t: 'rack', slot, at });
-  const replaced = game.grid[at.row]![at.col] as TilePiece;
-  const placed = placedGrid(game.grid, at, { ...tile, id: `${tile.id}-t${game.nextId}` });
-  const recovered = toRack(replaced, slot, game.nextId++);
-  game.rack = { ...game.rack, tiles: game.rack.tiles.map((t, i) => (i === slot ? recovered : t)) };
-  game.rackPlays++;
+  const { placed, recovered, replaced } = placeRackTile(game, slot, at, tile);
   const result = finishMove(game, mask, placed, {
     n: TOTAL_MOVES - game.movesLeft + 1,
     kind: 'rack',
@@ -855,13 +860,26 @@ export function boostChains(source: Game): Outcome {
   return { ok: true, result: { game, steps: [], placed: game.grid, points: 0, joker: null, adjusted: [], unblocked: false } };
 }
 
-/** Prioritza les jugades que completen més línies i alterna si es demana una altra pista. */
+/** Compara el resultat complet de cada jugada sobre còpies de la mateixa partida.
+ * En cas d'empat es manté la primera opció, també quan es reprèn la partida. */
 export function suggestMove(game: Game): BoardMove | RackDrop | undefined {
+  if (game.finished) return undefined;
   const mask = shapeMask(game.shape);
-  const options = [...boardMoves(game.grid, mask), ...rackDrops(game.grid, mask, game.rack)];
-  options.sort((a, b) => b.lines - a.lines);
-  const previous = game.helpLog.filter(h => h.help === 'pista' && h.move === TOTAL_MOVES - game.movesLeft + 1).length;
-  return options.length ? options[previous % options.length] : undefined;
+  let best: BoardMove | RackDrop | undefined;
+  let max = -1;
+  for (const move of [...boardMoves(game.grid, mask), ...rackDrops(game.grid, mask, game.rack)]) {
+    // La puntuació queda fixada abans de preparar el torn següent.
+    const trial = clone(game);
+    const placed = 'slot' in move
+      ? placeRackTile(trial, move.slot, move.at, trial.rack.tiles[move.slot]!).placed
+      : swappedGrid(trial.grid, move.a, move.b);
+    const points = cascade(trial, placed, mask, trial.boost > 0).reduce((sum, step) => sum + step.points, 0);
+    if (points > max) {
+      best = move;
+      max = points;
+    }
+  }
+  return best;
 }
 
 function useHint(source: Game): Outcome {
