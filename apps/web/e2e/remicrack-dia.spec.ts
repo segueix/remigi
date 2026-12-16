@@ -184,6 +184,21 @@ test('intercanvi lliscant, intercanvi que no combina i represa exacta', async ({
   expect(await rackNames(page)).toEqual(rack);
 });
 
+test('la pista marca el destí, es desa i no gasta jugades', async ({ page }) => {
+  await page.goto('./remicrack-del-dia/');
+  const hint = page.getByRole('button', { name: /^Pista \(/ });
+  await expect(hint).toHaveAccessibleName('Pista (en queden 3 de 3)');
+  await hint.click();
+  await expect(page.locator('.rcd-casella.pista-desti')).toHaveCount(1);
+  await expect(movesLeft(page)).toHaveText('15');
+  await page.reload();
+  await expect(hint).toHaveAccessibleName('Pista (en queden 2 de 3)');
+  await hint.click();
+  await page.locator('.rcd-casella.pista-desti').click();
+  await settle(page);
+  await expect(movesLeft(page)).toHaveText('14');
+});
+
 test('ajudes: «Intercanvi lliure» no gasta jugades, «Canvia-les totes» no toca el faristol', async ({ page }) => {
   await page.goto('./remicrack-del-dia/');
   const game = dailyGame(TODAY);

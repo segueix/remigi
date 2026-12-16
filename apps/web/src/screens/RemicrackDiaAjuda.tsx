@@ -88,11 +88,11 @@ export function HowToPlay({ onClose, onExport }: { onClose(): void; onExport?():
           cada línia de més d’una mateixa jugada. Una fila de 16 amb un quartet suma 36 punts.
         </li>
         <li>
-          <strong>Cadenes</strong>. Si la caiguda forma noves combinacions, el valor de les fitxes es multiplica per 1,5, després per 2,
-          per 2,5 i per 3 a partir de la quarta cascada. Amb «Cadenes ×2» arribes a ×6.
+          <strong>Cadenes</strong>. Si la caiguda forma noves combinacions, la primera cascada val ×2, la segona ×3, la tercera ×4 i les següents ×5. Amb «Cadenes ×2» arribes a ×10.
         </li>
         <li>
-          <strong>Ajudes del dia</strong>: «Canvia-les totes» ×{HELPS.canvi}, «Intercanvi lliure» ×{HELPS.lliure} (dues veïnes sense combinar) i «Cadenes ×2»
+          <strong>Ajudes del dia</strong>: «Pista» ×{HELPS.pista} selecciona una fitxa del tauler o del faristol. Toca la casella verda per jugar-la.
+          «Canvia-les totes» ×{HELPS.canvi}, «Intercanvi lliure» ×{HELPS.lliure} (dues veïnes sense combinar) i «Cadenes ×2»
           ×{HELPS.cadenes} (les cascades de les {CHAIN_BOOST.moves} jugades següents valen el doble). No gasten jugades.
         </li>
       </ul>

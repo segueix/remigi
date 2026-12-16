@@ -228,6 +228,11 @@
   pointer-events: none;
 }
 
+.rcd-casella.pista-desti .rc-fitxa {
+  outline: 3px solid #53ff9a;
+  outline-offset: 1px;
+  box-shadow: 0 0 12px 3px #14ea89bb;
+}
 .rcd-casella.triada .rc-fitxa {
   outline: 3px solid #facc15;
   outline-offset: 1px;
@@ -450,7 +455,7 @@
 }
 
 .rcd .rc-ajudes.rcd-ajudes {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   width: calc(var(--rcd-cel) * 8 + 12px);
   max-width: 100%;
   box-sizing: border-box;

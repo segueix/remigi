@@ -16,7 +16,6 @@
 import type { TileColor } from '@remigi/core';
 import {
   SIZE,
-  chainMultiplier,
   activeRuns,
   applyGravity,
   areAdjacent,
@@ -36,6 +35,7 @@ import { RACK_SIZE, toRack, type Rack } from '../remicrack/faristol';
 import {
   BOARD,
   CHAIN_BOOST,
+  DAILY_MULTIPLIERS,
   COLORS,
   GENERATOR_TRIES,
   HELPS,
@@ -276,6 +276,7 @@ export type Action =
   | { t: 'rack'; slot: number; at: Pos }
   | { t: 'lliure'; a: Pos; b: Pos }
   | { t: 'canvi' }
+  | { t: 'pista' }
   | { t: 'cadenes' };
 
 /** El que queda a l'historial de cada jugada. */
@@ -539,6 +540,7 @@ export interface Step {
 }
 
 export interface PlayResult {
+  hint?: BoardMove | RackDrop;
   game: Game;
   steps: Step[];
   /** El tauler amb la jugada feta, abans d'esborrar res. */
@@ -610,7 +612,7 @@ function cascade(game: Game, start: Grid, mask: Mask, boosted: boolean): Step[] 
     const base = [...cleared.values()].reduce((s, p) => s + pieceValue(grid[p.row]![p.col] as TilePiece), 0);
     const quartets = index === 0 ? countQuartets(combos) : 0;
     const bonus = index === 0 ? POINTS.quartet * quartets + POINTS.extraLine * (lineIds.length - 1) : 0;
-    const multiplier = chainMultiplier(index + 1) * (index > 0 && boosted ? CHAIN_BOOST.factor : 1);
+    const multiplier = DAILY_MULTIPLIERS[Math.min(index, DAILY_MULTIPLIERS.length - 1)]! * (index > 0 && boosted ? CHAIN_BOOST.factor : 1);
     const points = Math.round(base * multiplier) + bonus;
     const before = grid;
     const next = cloneGrid(grid);
@@ -853,6 +855,27 @@ export function boostChains(source: Game): Outcome {
   return { ok: true, result: { game, steps: [], placed: game.grid, points: 0, joker: null, adjusted: [], unblocked: false } };
 }
 
+/** Prioritza les jugades que completen més línies i alterna si es demana una altra pista. */
+export function suggestMove(game: Game): BoardMove | RackDrop | undefined {
+  const mask = shapeMask(game.shape);
+  const options = [...boardMoves(game.grid, mask), ...rackDrops(game.grid, mask, game.rack)];
+  options.sort((a, b) => b.lines - a.lines);
+  const previous = game.helpLog.filter(h => h.help === 'pista' && h.move === TOTAL_MOVES - game.movesLeft + 1).length;
+  return options.length ? options[previous % options.length] : undefined;
+}
+
+function useHint(source: Game): Outcome {
+  if (source.finished) return { ok: false, why: 'acabada' };
+  if (!source.helps.pista) return { ok: false, why: 'sense-usos' };
+  const hint = suggestMove(source);
+  if (!hint) return { ok: false, why: 'sense-moviments' };
+  const game = clone(source);
+  game.actions.push({ t: 'pista' });
+  game.helps.pista--;
+  game.helpLog.push({ help: 'pista', move: TOTAL_MOVES - game.movesLeft + 1 });
+  return { ok: true, result: { game, hint, steps: [], placed: game.grid, points: 0, joker: null, adjusted: [], unblocked: false } };
+}
+
 /** Aplica una acció de l'historial (per reproduir una partida). */
 export function applyAction(game: Game, action: Action): Outcome {
   switch (action.t) {
@@ -864,6 +887,8 @@ export function applyAction(game: Game, action: Action): Outcome {
       return freeSwap(game, action.a, action.b);
     case 'canvi':
       return changeAll(game);
+    case 'pista':
+      return useHint(game);
     case 'cadenes':
       return boostChains(game);
   }
