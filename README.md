@@ -65,6 +65,16 @@ enllaç discret a baix de tot; té l'adreça `eltauler.cat/remigi/remicodi/`.
 Detall a [`docs/REMICODI.md`](docs/REMICODI.md) i el calibratge a
 [`docs/REMICODI-CALIBRATGE.md`](docs/REMICODI-CALIBRATGE.md).
 
+El **RemiCrack del dia** (en proves) és un repte diari independent del camí del
+RemiCrack. Tothom juga el mateix tauler cada dia i té 15 jugades per fer tants punts com pugui. Hi ha
+l’1, el 2 i el 3 en quatre colors i comodins, i el faristol de tres fitxes està
+obert des del principi. Hi ha un sol intent puntuable al dia, entrenament
+il·limitat i una classificació d’avui, d’ahir i de la setmana. A l’inici és l’enllaç discret sota
+«RemiCodi»; té l’adreça `eltauler.cat/remigi/remicrack-del-dia/` (amb
+`noindex` mentre és en proves). Detall a
+[`docs/REMICRACK-DIA.md`](docs/REMICRACK-DIA.md) i la simulació a
+[`docs/REMICRACK-DIA-SIMULACIO.md`](docs/REMICRACK-DIA-SIMULACIO.md).
+
 Sota els tres modes hi ha la **partida del dia**: una partida al dia igual per a
 tothom (mateixa mà, el sac en el mateix ordre i els mateixos rivals). Si
 guanyes, compten les jugades; si no, els punts que et queden a la mà. La ratxa

@@ -65,6 +65,7 @@ import { computeAccuracy, suggestTv, type Accuracy } from '../tv/accuracy';
 import { logGame, updateLoggedGame } from '../state/gameLog';
 import { encodeRecording } from '../tv/recording';
 import { safeStorage } from '../musica/useMusicPrefs';
+import { usePianoMusic } from '../piano/usePianoMusic';
 import { firstPlayerOf, humanMoves } from '../dia/daily';
 import type { GameState } from '@remigi/core';
 
@@ -161,6 +162,8 @@ export function GameScreen({
    * resultat i el desat fan servir aquesta, no la inicial.
    */
   const [currentSetup, setCurrentSetup] = useState(setup);
+  // La música de piano de la partida del dia, la lliga i el repte (la partida lliure no en porta).
+  usePianoMusic(mode === 'dia' || mode === 'lliga' || mode === 'repte' ? mode : null);
   const handle = useGame(setup, resume, resumeOwners, resumeMisses, resumeDraft, resumeDrawnTileId, resumeTv);
   const { game, draft, selectedTileId, error, highlighted, drawnTileId, isHumanTurn } = handle;
   const change = useRecordResult(

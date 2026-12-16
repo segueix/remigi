@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Regles de Firestore del projecte remigi-c37ac: rànquings de la partida del dia,
-// estrelles, Remidoku, RemiCodi i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
+// estrelles, Remidoku, RemiCodi, RemiCrack del dia i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
 // S'enganxen a la consola: Firestore Database → Reglas → Publicar.
 // Explicació a docs/PARTIDA-DEL-DIA.md i docs/FIREBASE.md (el RemiDoku).
 service cloud.firestore {
@@ -241,6 +241,71 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == uid
         && validRemicodi(day, request.resource.data);
       allow update, delete: if false;
+    }
+
+    // El RemiCrack del dia (a part de la classificació del mapa). El dia
+    // d'avui i el dilluns de la setmana, en hora de Barcelona (AAAAMMDD).
+    function rcdToday() {
+      let t = barcelonaNow();
+      return string(t.year() * 10000 + t.month() * 100 + t.day());
+    }
+
+    function rcdMonday() {
+      let t = barcelonaNow();
+      let m = t - duration.value((t.dayOfWeek() - 1) * 86400, 's');
+      return string(m.year() * 10000 + m.month() * 100 + m.day());
+    }
+
+    // Un document per compte i dia, creat el mateix dia i mai modificat: l'àlies
+    // i els punts (0 a 9999). A la mateixa escriptura, la setmana ha de rebre
+    // els mateixos punts per a avui.
+    function validRemicrackDia(day, uid, d) {
+      return day == rcdToday()
+        && d.keys().hasOnly(['alias', 'points', 'at'])
+        && validAlias(d.alias)
+        && count(d.points, 9999)
+        && d.at == request.time
+        && getAfter(/databases/$(database)/documents/remicrackdiaSetmana/$(rcdMonday())/jugadors/$(uid)).data.days[day] == d.points;
+    }
+
+    match /remicrackdia/{day}/resultats/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validRemicrackDia(day, uid, request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // La setmana (de dilluns a diumenge): un resultat per dia i la suma. Només
+    // s'hi pot afegir el dia d'avui, amb els punts del document del dia que es
+    // crea a la mateixa escriptura; els dies d'abans no es poden tocar.
+    function validRemicrackSetmana(week, uid, d) {
+      let today = rcdToday();
+      return week == rcdMonday()
+        && d.keys().hasOnly(['alias', 'days', 'total', 'at'])
+        && validAlias(d.alias)
+        && d.days is map && d.days.size() <= 7
+        && count(d.total, 69993)
+        && d.at == request.time
+        && today in d.days
+        && count(d.days[today], 9999)
+        && !exists(/databases/$(database)/documents/remicrackdia/$(today)/resultats/$(uid))
+        && getAfter(/databases/$(database)/documents/remicrackdia/$(today)/resultats/$(uid)).data.points == d.days[today];
+    }
+
+    match /remicrackdiaSetmana/{week}/jugadors/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validRemicrackSetmana(week, uid, request.resource.data)
+        && request.resource.data.days.keys().hasOnly([rcdToday()])
+        && request.resource.data.total == request.resource.data.days[rcdToday()];
+      allow update: if request.auth != null && request.auth.uid == uid
+        && validRemicrackSetmana(week, uid, request.resource.data)
+        && !(rcdToday() in resource.data.days)
+        && request.resource.data.days.diff(resource.data.days).affectedKeys().hasOnly([rcdToday()])
+        && request.resource.data.total == resource.data.total + request.resource.data.days[rcdToday()];
+      allow delete: if false;
     }
 
     // La fotografia de la classificació de cada dia: tothom la pot llegir;

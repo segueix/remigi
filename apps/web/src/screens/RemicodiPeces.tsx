@@ -1,11 +1,10 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { COLOR_LABELS } from '@remigi/core';
-import { tileOf, type Feedback, type Hint } from '../remicodi/codi';
+import { CODE_COLOR_LABELS, tileOf, type Feedback, type Hint } from '../remicodi/codi';
 
-/** «1 vermell», «2 groc»: el nom de la fitxa per als lectors de pantalla. */
+/** «1 vermell», «2 lila»: el nom de la fitxa per als lectors de pantalla. */
 export function tileLabel(id: number): string {
   const t = tileOf(id);
-  return `${t.n} ${COLOR_LABELS[t.c]}`;
+  return `${t.n} ${CODE_COLOR_LABELS[t.c]}`;
 }
 
 /** «2 al lloc, 1 en un altre lloc, 1 que no hi és». */

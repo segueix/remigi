@@ -1,0 +1,262 @@
+import { expect, test, type Page } from '@playwright/test';
+import { dailyGame } from '../src/remicrackdia/diari';
+import { applyAction, boardMoves, rackDrops, shapeMask, type Action, type Game } from '../src/remicrackdia/motor';
+import { pieceName } from '../src/remicrackdia/noms';
+
+/*
+ * El RemiCrack del dia. El tauler del dia surt del motor (el mateix codi que
+ * fa servir el joc): la prova sap quines jugades valen i quants punts fan, i
+ * comprova que la pantalla diu el mateix.
+ */
+const TODAY = '2026-12-16';
+
+const cell = (page: Page, r: number, c: number) => page.locator(`.rcd-casella[data-fila="${r}"][data-col="${c}"]`);
+const rackTile = (page: Page, slot: number) => page.locator('.rc-faristol-fitxa').nth(slot);
+const score = (page: Page) => page.locator('.rcd-marcador .rcd-xifra strong').first();
+const movesLeft = (page: Page) => page.locator('.rcd-jugades strong');
+const rackNames = (page: Page) => page.locator('.rc-faristol-fitxa').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+
+/** Espera que acabi l'animació de la jugada (el tauler deixa d'estar ocupat). */
+async function settle(page: Page) {
+  await page.waitForTimeout(80);
+  await expect(page.locator('.rcd-tauler:not([aria-busy])')).toBeVisible({ timeout: 20_000 });
+}
+
+/** Fa una acció a la pàgina (tocant) i al motor. */
+async function play(page: Page, game: Game, action: Action): Promise<Game> {
+  if (action.t === 'rack') {
+    await rackTile(page, action.slot).click();
+    await cell(page, action.at.row, action.at.col).click();
+  } else if (action.t === 'swap') {
+    await cell(page, action.a.row, action.a.col).click();
+    await cell(page, action.b.row, action.b.col).click();
+  }
+  await settle(page);
+  const out = applyAction(game, action);
+  if (!out.ok) throw new Error(out.why);
+  return out.result.game;
+}
+
+async function drag(page: Page, from: import('@playwright/test').Locator, to: import('@playwright/test').Locator) {
+  const a = (await from.boundingBox())!;
+  const b = (await to.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 8, a.y + a.height / 2 - 14, { steps: 3 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${TODAY}T12:00:00Z`));
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('e2e:net')) {
+      localStorage.clear();
+      sessionStorage.setItem('e2e:net', '1');
+    }
+    (window as unknown as { shared: unknown }).shared = null;
+    navigator.share = async (data) => {
+      (window as unknown as { shared: unknown }).shared = data;
+    };
+  });
+});
+
+test('l’enllaç discret de l’inici, just sota el RemiCodi, obre el tauler del dia', async ({ page }) => {
+  await page.goto('./');
+  const nav = page.getByRole('navigation', { name: 'Més jocs' });
+  const codi = nav.getByRole('button', { name: 'RemiCodi', exact: true });
+  const dia = nav.getByRole('button', { name: 'RemiCrack del dia', exact: true });
+  await expect(dia).toBeVisible();
+  // El mateix estil, a la seva línia, just a sota i centrat.
+  const [a, b] = [await codi.boundingBox(), await dia.boundingBox()];
+  expect(b!.y).toBeGreaterThan(a!.y + a!.height - 1);
+  expect(Math.abs(a!.x + a!.width / 2 - (b!.x + b!.width / 2))).toBeLessThan(2);
+  expect(await dia.evaluate((el) => getComputedStyle(el).fontSize)).toBe(await codi.evaluate((el) => getComputedStyle(el).fontSize));
+  expect(b!.height).toBeGreaterThanOrEqual(40);
+  // Cap targeta ni bàner del repte nou; l'accés al RemiCrack del mapa continua.
+  await expect(page.locator('.mode-card', { hasText: 'RemiCrack del dia' })).toHaveCount(0);
+  await dia.click();
+  await expect(page.getByRole('heading', { name: 'RemiCrack del dia' })).toBeVisible();
+  await expect(page.getByRole('grid', { name: /Tauler/ })).toBeVisible();
+});
+
+test('la ruta pròpia obre el repte directament i no s’indexa', async ({ page, request }) => {
+  await page.goto('./remicrack-del-dia/');
+  await expect(page.getByRole('heading', { name: 'RemiCrack del dia' })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  const sitemap = await (await request.get('./sitemap.xml')).text();
+  expect(sitemap).not.toContain('remicrack-del-dia');
+});
+
+test('perfil nou: el faristol compacte i actiu, sense instruccions, i la primera jugada pot ser una baixada', async ({ page }) => {
+  await page.goto('./remicrack-del-dia/');
+  let game = dailyGame(TODAY);
+  const mask = shapeMask(game.shape);
+  // Només la fusta i les tres fitxes: cap capçalera, cadenat ni text.
+  const rack = page.getByRole('group', { name: 'Faristol (obert)' });
+  await expect(rack).toBeVisible();
+  await expect(rack.locator('.rc-faristol-cap')).toHaveCount(0);
+  await expect(page.getByText(/surt amb|Faristol$/)).toHaveCount(0);
+  expect(await rackNames(page)).toEqual(game.rack.tiles.map((t) => `Fitxa del faristol: ${pieceName(t)}`));
+  await expect(movesLeft(page)).toHaveText('15');
+
+  // Una baixada que no combina: no canvia res.
+  const bad = game.rack.tiles.flatMap((_, slot) =>
+    [0, 1, 2, 3, 4, 5, 6, 7].flatMap((row) => [0, 1, 2, 3, 4, 5, 6, 7].map((col) => ({ slot, at: { row, col } }))),
+  ).find(({ slot, at }) => mask[at.row]![at.col] && !rackDrops(game.grid, mask, game.rack).some((d) => d.slot === slot && d.at.row === at.row && d.at.col === at.col))!;
+  const before = await rackNames(page);
+  await rackTile(page, bad.slot).click();
+  await expect(rackTile(page, bad.slot)).toHaveAttribute('aria-pressed', 'true');
+  await cell(page, bad.at.row, bad.at.col).click();
+  await page.waitForTimeout(450);
+  await expect(movesLeft(page)).toHaveText('15');
+  await expect(score(page)).toHaveText('0');
+  expect(await rackNames(page)).toEqual(before);
+  // Tornar a tocar la fitxa triada la deixa anar.
+  await rackTile(page, bad.slot).click();
+  await expect(rackTile(page, bad.slot)).toHaveAttribute('aria-pressed', 'false');
+
+  // La primera jugada, des del faristol, amb menys de 30 punts.
+  const drop = rackDrops(game.grid, mask, game.rack)[0]!;
+  const replaced = game.grid[drop.at.row]![drop.at.col]!;
+  const next = await play(page, game, { t: 'rack', slot: drop.slot, at: drop.at });
+  expect(next.score).toBeLessThan(30);
+  await expect(score(page)).toHaveText(String(next.score));
+  await expect(movesLeft(page)).toHaveText('14');
+  // La fitxa del tauler ocupa el mateix lloc del faristol (i no ha puntuat).
+  const names = await rackNames(page);
+  expect(names[drop.slot]).toBe(`Fitxa del faristol: ${pieceName(replaced as never)}`);
+  expect(names).toEqual(next.rack.tiles.map((t) => `Fitxa del faristol: ${pieceName(t)}`));
+  game = next;
+
+  // Una altra baixada seguida, ara arrossegant.
+  const d2 = rackDrops(game.grid, mask, game.rack)[0]!;
+  await drag(page, rackTile(page, d2.slot), cell(page, d2.at.row, d2.at.col));
+  await settle(page);
+  const out = applyAction(game, { t: 'rack', slot: d2.slot, at: d2.at });
+  if (!out.ok) throw new Error(out.why);
+  await expect(score(page)).toHaveText(String(out.result.game.score));
+  await expect(movesLeft(page)).toHaveText('13');
+});
+
+test('intercanvi lliscant, intercanvi que no combina i represa exacta', async ({ page }) => {
+  await page.goto('./remicrack-del-dia/');
+  let game = dailyGame(TODAY);
+  const mask = shapeMask(game.shape);
+  // Dues veïnes que no combinen: tornen al lloc i no gasten cap jugada.
+  const moves = boardMoves(game.grid, mask);
+  const pairs = [0, 1, 2, 3, 4, 5, 6].flatMap((r) => [0, 1, 2, 3, 4, 5, 6].map((c) => ({ a: { row: r, col: c }, b: { row: r, col: c + 1 } })));
+  const dud = pairs.find(({ a, b }) => mask[a.row]![a.col] && mask[b.row]![b.col] && !moves.some((m) => m.a.row === a.row && m.a.col === a.col && m.b.row === b.row && m.b.col === b.col))!;
+  await cell(page, dud.a.row, dud.a.col).click();
+  await cell(page, dud.b.row, dud.b.col).click();
+  await settle(page);
+  await expect(movesLeft(page)).toHaveText('15');
+
+  // Lliscar el dit d'una fitxa a la veïna.
+  const m = moves[0]!;
+  const a = (await cell(page, m.a.row, m.a.col).boundingBox())!;
+  const b = (await cell(page, m.b.row, m.b.col).boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await settle(page);
+  const out = applyAction(game, { t: 'swap', a: m.a, b: m.b });
+  if (!out.ok) throw new Error(out.why);
+  game = out.result.game;
+  await expect(score(page)).toHaveText(String(game.score));
+  await expect(movesLeft(page)).toHaveText('14');
+
+  // Recarregar: la mateixa partida, el mateix tauler i el mateix faristol.
+  const board = await page.locator('.rcd-casella').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  const rack = await rackNames(page);
+  await page.reload();
+  await expect(movesLeft(page)).toHaveText('14');
+  await expect(score(page)).toHaveText(String(game.score));
+  expect(await page.locator('.rcd-casella').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(board);
+  expect(await rackNames(page)).toEqual(rack);
+});
+
+test('ajudes: «Intercanvi lliure» no gasta jugades, «Canvia-les totes» no toca el faristol', async ({ page }) => {
+  await page.goto('./remicrack-del-dia/');
+  const game = dailyGame(TODAY);
+  const mask = shapeMask(game.shape);
+  const lliure = page.getByRole('button', { name: /^Intercanvi lliure/ });
+  await expect(lliure).toHaveAccessibleName('Intercanvi lliure (en queden 3 de 3)');
+  await lliure.click();
+  await expect(lliure).toHaveAttribute('aria-pressed', 'true');
+  const moves = boardMoves(game.grid, mask);
+  const pairs = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((r) => [0, 1, 2, 3, 4, 5, 6].map((c) => ({ a: { row: r, col: c }, b: { row: r, col: c + 1 } })));
+  const dud = pairs.find(({ a, b }) => mask[a.row]![a.col] && mask[b.row]![b.col] && !moves.some((m) => m.a.row === a.row && m.a.col === a.col && m.b.row === b.row && m.b.col === b.col))!;
+  const la = await cell(page, dud.a.row, dud.a.col).getAttribute('aria-label');
+  await cell(page, dud.a.row, dud.a.col).click();
+  await cell(page, dud.b.row, dud.b.col).click();
+  await settle(page);
+  await expect(movesLeft(page)).toHaveText('15');
+  await expect(lliure).toHaveAccessibleName('Intercanvi lliure (en queden 2 de 3)');
+  expect((await cell(page, dud.b.row, dud.b.col).getAttribute('aria-label'))!.split(': ')[1]).toBe(la!.split(': ')[1]);
+
+  const rack = await rackNames(page);
+  await page.getByRole('button', { name: /^Canvia-les totes/ }).click();
+  await expect(page.getByRole('button', { name: /^Canvia-les totes/ })).toHaveAccessibleName('Canvia-les totes (en queden 0 de 1)');
+  expect(await rackNames(page)).toEqual(rack);
+  await expect(movesLeft(page)).toHaveText('15');
+  await expect(score(page)).toHaveText('0');
+});
+
+test('una partida sencera: un sol intent al dia, el resultat i l’entrenament', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./remicrack-del-dia/');
+  let game = dailyGame(TODAY);
+  const mask = shapeMask(game.shape);
+  let i = 0;
+  while (!game.finished) {
+    // Una de cada tres, des del faristol (també la darrera).
+    const drops = rackDrops(game.grid, mask, game.rack);
+    const useRack = drops.length > 0 && (i % 3 === 0 || game.movesLeft === 1);
+    const mv = boardMoves(game.grid, mask)[0];
+    const action: Action = useRack || !mv ? { t: 'rack', slot: drops[0]!.slot, at: drops[0]!.at } : { t: 'swap', a: mv.a, b: mv.b };
+    game = await play(page, game, action);
+    if (game.movesLeft === 3) await expect(page.getByText('Últimes 3 jugades')).toBeVisible();
+    i++;
+  }
+  const result = page.getByRole('dialog', { name: 'Resultat del RemiCrack del dia' });
+  await expect(result).toBeVisible();
+  await expect(result).toContainText(`${game.score} punts en 15 jugades`);
+  for (const name of ['Classificació', 'Partida a l’atzar', 'Inici', 'Comparteix']) await expect(result.getByRole('button', { name })).toBeVisible();
+  await expect(result).toContainText('Millor jugada');
+  await expect(result).toContainText('Cadena més llarga');
+
+  // Recarregar no dona cap altre intent: torna el resultat.
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'Resultat del RemiCrack del dia' })).toContainText(`${game.score} punts`);
+  await expect(movesLeft(page)).toHaveText('0');
+
+  // Entrenament: un altre tauler, sense classificació; el resultat del dia es queda.
+  await page.getByRole('button', { name: 'Partida a l’atzar' }).click();
+  await expect(page.getByText('Entrenament · sense classificació')).toBeVisible();
+  await expect(movesLeft(page)).toHaveText('15');
+  await page.getByRole('button', { name: 'Repte del dia' }).click();
+  await expect(movesLeft(page)).toHaveText('0');
+  await expect(score(page)).toHaveText(String(game.score));
+});
+
+test('el tauler, el faristol i les ajudes caben sense desplaçar la pàgina', async ({ page }) => {
+  for (const size of [
+    { width: 360, height: 640 },
+    { width: 390, height: 844 },
+    { width: 820, height: 1180 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto('./remicrack-del-dia/');
+    await expect(page.locator('.rcd-tauler')).toBeVisible();
+    const box = await page.locator('.rcd-ajudes').boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(size.height);
+    const board = await page.locator('.rcd-tauler').boundingBox();
+    expect(board!.x).toBeGreaterThanOrEqual(0);
+    expect(board!.x + board!.width).toBeLessThanOrEqual(size.width);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
+  }
+});

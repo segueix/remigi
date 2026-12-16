@@ -23,7 +23,7 @@ import {
   type LeagueState,
 } from './lliga/league';
 import type { LeagueHome } from './lliga/localitats';
-import { loadRadio } from './musica/musica';
+import { forgetComposedMusic } from './musica/musica';
 import {
   abandonChallenge,
   addGame,
@@ -71,7 +71,6 @@ import { modeFromSharePath, type SharedMode } from './ui/shareUrl';
 import { ClassificacionsScreen, type RankingTab } from './screens/Classificacions';
 import { readRecord as readTretigisRecord } from './tretigis/record';
 import { isInstalledRemiCrack } from './pwa/install';
-import { MusicScreen } from './screens/MusicScreen';
 import { RepteScreen } from './screens/RepteScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { StatsScreen } from './screens/StatsScreen';
@@ -110,6 +109,8 @@ const RemiCrackScreen = lazy(() => loadRemiCrack().then((m) => ({ default: m.Rem
 const RemidokuScreen = lazy(() => import('./screens/RemidokuScreen').then((m) => ({ default: m.RemidokuScreen })));
 /* El RemiCodi, igual: el motor i la pantalla només es baixen si s'obre. */
 const RemicodiScreen = lazy(() => import('./screens/RemicodiScreen').then((m) => ({ default: m.RemicodiScreen })));
+/* El RemiCrack del dia (en proves), també a part: el repte diari amb el faristol, independent del camí. */
+const RemicrackDiaScreen = lazy(() => import('./screens/RemicrackDiaScreen').then((m) => ({ default: m.RemicrackDiaScreen })));
 function prefetchRemiCrack() {
   const go = () => void loadRemiCrack().catch(() => undefined);
   if ('requestIdleCallback' in window) window.requestIdleCallback(go, { timeout: 5000 });
@@ -124,12 +125,12 @@ export type View =
   | 'lliga'
   | 'dia'
   | 'classificacions'
-  | 'musica'
   | 'tv'
   | 'tretigis'
   | 'remicrack'
   | 'remidoku'
-  | 'remicodi';
+  | 'remicodi'
+  | 'remicrackdia';
 
 export const CHALLENGE_KEY = 'remigi:repte';
 export const LEAGUE_KEY = 'remigi:lliga';
@@ -239,9 +240,17 @@ function takeSharedLink(which: SharedMode): boolean {
 }
 
 export function App() {
+  /* Les peces de música no es desen: s'esborren les que s'havien desat abans. */
+  useEffect(() => {
+    try {
+      forgetComposedMusic(window.localStorage);
+    } catch {
+      // Sense emmagatzematge no hi ha res a esborrar.
+    }
+  }, []);
   /* Els enllaços compartits obren directament la modalitat que indiquen. */
   const [view, setView] = useState<View>(() =>
-    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : 'home',
+    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remicrackdia') ? 'remicrackdia' : 'home',
   );
   const [openDaily, setOpenDaily] = useState(() => takeSharedLink('dia'));
   const [statsOpen, setStatsOpen] = useState(false);
@@ -401,8 +410,6 @@ export function App() {
     const player = profile.profile;
     if (!current || isDone(current) || !player) return;
     const session = challengeSession(current);
-    // El compositor de la música d'entre partides es baixa mentre es juga.
-    void loadRadio().catch(() => {});
     const label = `Repte · partida ${current.games.length + 1} de ${current.config.games} · ${signed(challengeTotal(current))} punts`;
     const saved = await savedGames.load('repte');
     if (saved && saved.setup.session === session) {
@@ -493,8 +500,6 @@ export function App() {
     const season = league.get()?.season;
     const player = profile.profile;
     if (!season || isFinished(season) || !player) return;
-    // El compositor de la música d'entre jornades es baixa mentre es juga.
-    void loadRadio().catch(() => {});
     const session = leagueSession(season);
     const label = `${season.name} · jornada ${season.played + 1}/${season.config.rounds}`;
     const saved = await savedGames.load('lliga');
@@ -974,6 +979,7 @@ export function App() {
           onRemidoku={() => setView('remidoku')}
           onRemidokuRanking={() => openRanking('remidoku')}
           onRemicodi={() => setView('remicodi')}
+          onRemicrackDia={() => setView('remicrackdia')}
         />
       )}
 
@@ -1001,13 +1007,18 @@ export function App() {
         </Suspense>
       )}
 
+      {!overlay && view === 'remicrackdia' && (
+        <Suspense fallback={<div className="rcd-carrega" role="status" aria-label="Carregant el RemiCrack del dia" />}>
+          <RemicrackDiaScreen onHome={() => goTo('home')} onRanking={() => openRanking('rcd-avui')} />
+        </Suspense>
+      )}
+
       {!overlay && view === 'remicodi' && (
         <Suspense fallback={<div className="cd-carrega" role="status" aria-label="Carregant el RemiCodi" />}>
           <RemicodiScreen onHome={() => goTo('home')} onRanking={() => openRanking('remicodi')} tileStyle={tileStyle} onTileStyle={setTileStyle} />
         </Suspense>
       )}
 
-      {!overlay && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}
 
       {!overlay && view === 'tv' && (
         <TvScreen
@@ -1100,7 +1111,6 @@ export function App() {
           onBack={() => setSettingsOpen(false)}
           tileStyle={tileStyle}
           onTileStyle={setTileStyle}
-          onMusic={() => goTo('musica')}
           onTutorial={() => setTutorialOpen(true)}
           onHistory={openHistory}
         />

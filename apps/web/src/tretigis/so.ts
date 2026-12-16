@@ -1,14 +1,19 @@
 /**
- * El so del Tretigis: la música de piano sense fi (vegeu `musica.ts`) i els
- * efectes (deixar anar una fitxa de cop, moure'n una, eliminar un grup).
+ * El so del Tretigis: la música de piano sense fi i els efectes (deixar anar
+ * una fitxa de cop, moure'n una, eliminar un grup).
  *
- * Fa servir les gravacions del piano de la Remigi TV (`public/tv/piano/`).
+ * La música és la de tots els jocs (`piano/motor.ts`): piano de cua, una peça
+ * nova cada partida, per a l'edat triada a la configuració, amb el tempo lligat
+ * a la velocitat de caiguda (`tempoFor`). Els efectes fan servir les
+ * gravacions del piano de la Remigi TV (`public/tv/piano/`).
  * El context d'àudio es crea en el primer gest de la persona (els navegadors
  * no deixen sonar res abans). Sense Web Audio, no sona res i no passa res.
  */
 import { sfx } from '../remicrack/so';
 import { PIANO_SAMPLE_FILES } from '../tv/piano';
-import { STEPS_PER_BAR, clearArpeggio, composeBar, tempoFor } from './musica';
+import { currentMusicPrefs } from '../musica/useMusicPrefs';
+import { pianoEngine } from '../piano/motor';
+import { clearArpeggio, tempoFor } from './musica';
 
 /** Què sona: la música i els efectes, cadascun per separat. Es desa al dispositiu. */
 export interface SoundSettings {
@@ -40,10 +45,6 @@ interface LoadedSample {
   buffer: AudioBuffer;
 }
 
-/** Quant s'avança a programar notes (en segons) i cada quant es mira. */
-const LOOKAHEAD = 0.5;
-const TICK_MS = 120;
-const MUSIC_VOLUME = 0.32;
 const EFFECTS_VOLUME = 0.6;
 
 export interface TretigisSound {
@@ -51,8 +52,8 @@ export interface TretigisSound {
   unlock(): void;
   /** Engega la música (si està activada), al tempo del ritme de caiguda. */
   startMusic(): void;
-  /** Atura la música (pausa o final), amb una baixada suau. */
-  stopMusic(): void;
+  /** Atura la música: en pausa es queda on és; al final, s'esvaeix (i la partida següent en tindrà una de nova). */
+  stopMusic(pause?: boolean): void;
   /** El ritme de caiguda actual, en mil·lisegons: la música hi ajusta el tempo. */
   setFallMs(ms: number): void;
   hardDrop(): void;
@@ -67,19 +68,13 @@ export interface TretigisSound {
 export function createTretigisSound(baseUrl = `${import.meta.env.BASE_URL}tv/piano/`): TretigisSound {
   let context: AudioContext | null = null;
   let master: GainNode | null = null;
-  let musicBus: GainNode | null = null;
   let samples: LoadedSample[] = [];
   let loading: Promise<void> | null = null;
   let settings = readSoundSettings();
   let playing = false;
   let fallMs = 1000;
-  let timer: ReturnType<typeof setInterval> | null = null;
-  /* On va la música: el pas absolut (sense fi) i quan sona el següent. */
-  let step = 0;
-  let nextTime = 0;
-  let bar = -1;
-  let barNotes: ReturnType<typeof composeBar> = [];
-  const seed = Math.floor(Math.random() * 2 ** 31);
+  /** Cada partida, una peça nova (la pausa no en comença cap). */
+  let game = 0;
 
   function ensureContext(): AudioContext | null {
     if (context) {
@@ -99,9 +94,6 @@ export function createTretigisSound(baseUrl = `${import.meta.env.BASE_URL}tv/pia
     master = context.createGain();
     master.gain.value = 1;
     master.connect(context.destination);
-    musicBus = context.createGain();
-    musicBus.gain.value = MUSIC_VOLUME;
-    musicBus.connect(master);
     loadSamples();
     return context;
   }
@@ -172,53 +164,29 @@ export function createTretigisSound(baseUrl = `${import.meta.env.BASE_URL}tv/pia
     }
   }
 
-  /** Programa les notes que toquen dins de la finestra que ve. */
-  function tick() {
-    if (!context || !musicBus || !playing) return;
-    // Si la pestanya s'ha adormit, no s'intenta recuperar el temps perdut.
-    if (nextTime < context.currentTime) nextTime = context.currentTime + 0.05;
-    while (nextTime < context.currentTime + LOOKAHEAD) {
-      const stepSec = 60 / tempoFor(fallMs) / 2;
-      const thisBar = Math.floor(step / STEPS_PER_BAR);
-      if (thisBar !== bar) {
-        bar = thisBar;
-        barNotes = composeBar(seed, bar);
-      }
-      const inBar = step % STEPS_PER_BAR;
-      for (const n of barNotes) {
-        if (n.step === inBar) note(n.midi, nextTime, n.len * stepSec * 0.95, n.vel, musicBus);
-      }
-      step += 1;
-      nextTime += stepSec;
-    }
-  }
-
+  /** Comença (o reprèn després de la pausa) la música de la partida. */
   function startMusic() {
-    if (playing || !settings.music) return;
-    const ctx = ensureContext();
-    if (!ctx || !musicBus) return;
+    if (!settings.music) return;
+    const prefs = currentMusicPrefs();
+    const engine = pianoEngine();
+    engine.hold('tretigis-pausa', false);
+    engine.claim({ joc: 'tretigis', edat: prefs.edat, volume: prefs.volume, tempo: tempoFor(fallMs), variant: String(game) });
+    engine.setTempo(tempoFor(fallMs));
     playing = true;
-    musicBus.gain.cancelScheduledValues(ctx.currentTime);
-    musicBus.gain.setValueAtTime(MUSIC_VOLUME, ctx.currentTime);
-    // Torna a començar al principi del compàs on era: la música continua on es va deixar.
-    step -= step % STEPS_PER_BAR;
-    nextTime = ctx.currentTime + 0.08;
-    tick();
-    timer = setInterval(tick, TICK_MS);
   }
 
-  function stopMusic() {
-    if (timer) clearInterval(timer);
-    timer = null;
+  /** Atura la música: en pausa es queda on és; si no, s'esvaeix. */
+  function stopMusic(pause = false) {
     if (!playing) return;
-    playing = false;
-    if (context && musicBus) {
-      // Les notes ja programades s'esvaeixen; després es torna a obrir el volum.
-      const now = context.currentTime;
-      musicBus.gain.cancelScheduledValues(now);
-      musicBus.gain.setValueAtTime(musicBus.gain.value, now);
-      musicBus.gain.linearRampToValueAtTime(0, now + 0.4);
+    const engine = pianoEngine();
+    if (pause) {
+      engine.hold('tretigis-pausa', true);
+      return;
     }
+    playing = false;
+    game++;
+    engine.hold('tretigis-pausa', false);
+    engine.release('tretigis');
   }
 
   function effect(play: (ctx: AudioContext, out: AudioNode, now: number) => void) {
@@ -239,6 +207,7 @@ export function createTretigisSound(baseUrl = `${import.meta.env.BASE_URL}tv/pia
     stopMusic,
     setFallMs(ms) {
       fallMs = ms;
+      if (playing) pianoEngine().setTempo(tempoFor(ms));
     },
     /** Un cop sec i greu: la fitxa que cau de cop. */
     hardDrop() {

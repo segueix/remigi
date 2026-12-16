@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SoundToggle } from '../components/SoundToggle';
+import { useMusicPrefs } from '../musica/useMusicPrefs';
 import type { Tile, TileColor } from '@remigi/core';
 import { Bulb } from './RemiCrackPeces';
 import { Espurnes } from './RemiCrackEspurnes';
@@ -636,10 +637,13 @@ export function TretigisScreen({ onHome, playerName, onRanking }: Props) {
 
   /* La música sona mentre es juga; en pausa o en acabar, s'atura. */
   const musicOn = (s.phase === 'falling' || s.phase === 'resolving') && soundSettings.music;
+  const musicPaused = s.phase === 'paused' && soundSettings.music;
+  // Si es canvia l'edat de la música a la configuració, la peça següent ja és per a la nova.
+  const [musicPrefs] = useMusicPrefs();
   useEffect(() => {
     if (musicOn) sound.current?.startMusic();
-    else sound.current?.stopMusic();
-  }, [musicOn]);
+    else sound.current?.stopMusic(musicPaused);
+  }, [musicOn, musicPaused, musicPrefs.edat]);
 
   /* Res no queda corrent (ni sonant) en sortir. */
   useEffect(

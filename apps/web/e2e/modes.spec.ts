@@ -300,7 +300,7 @@ test('una temporada sencera de lliga: jornades, classificació i temporada segü
   expect(perfil).toMatchObject({ rating: 1100, gamesPlayed: 0 });
 });
 
-test('entre jornades: un minut de relax amb música composta, i la jornada següent comença sola', async ({ page }) => {
+test('entre jornades: un minut de relax amb el piano de la lliga, i la jornada següent comença sola', async ({ page }) => {
   await page.clock.install();
   await obreNet(page);
   await page.getByRole('button', { name: 'Lliga', exact: true }).click();
@@ -309,11 +309,10 @@ test('entre jornades: un minut de relax amb música composta, i la jornada segü
   await page.getByRole('button', { name: 'Juga la jornada 1' }).click();
   await acabaLaPartida(page, '.interludi');
 
-  // La música es compon en aquell moment i queda al registre.
-  await expect(page.locator('.interludi-musica')).toContainText('Sona:', { timeout: 15_000 });
-  await expect
-    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('remigi:musica-registre') ?? '[]').length))
-    .toBe(1);
+  // El piano de cua de la lliga (compost en aquell moment) continua durant la pausa.
+  await expect(page.locator('.interludi-musica')).toContainText('Sona: piano · Èpic-New Age', { timeout: 15_000 });
+  // Les peces no es desen: cap clau de música a part de les preferències.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'remigi:musica' && (k.includes('musica') || k.includes('piano'))))).toEqual([]);
 
   // Amb l'app amagada, el compte enrere no corre.
   const rivals = await page.locator('.interludi-rival-text strong').allTextContents();
@@ -341,15 +340,6 @@ test('entre jornades: un minut de relax amb música composta, i la jornada segü
   await page.clock.runFor(61_000);
   await expect(page.locator('.player .player-nom')).toHaveText(['Jugador', ...rivals]);
   await expect(page.locator('.nivell-mode')).toContainText('jornada 2/3');
-
-  // La peça que ha sonat es pot tornar a escoltar des de «Música infinita» (a la configuració).
-  await obreMenu(page);
-  await inici(page).click();
-  await page.locator('.inici-faristol').getByRole('button', { name: 'Configuració', exact: true }).click();
-  await page.getByRole('button', { name: /^Música infinita/ }).click();
-  await expect(page.locator('.musica-peca')).toHaveCount(1);
-  await page.locator('.musica-peca').getByRole('button', { name: 'Marca com a preferida' }).click();
-  await expect(page.locator('.musica-peca').getByRole('button', { name: 'Treu de les preferides' })).toBeVisible();
 });
 
 test('la música entre jornades es pot silenciar i ho recorda', async ({ page }) => {

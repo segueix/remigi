@@ -5838,3 +5838,176 @@ Problemes trobats
 
 - A l’ordinador, la data amb la mida allargava la barra i el rellotge baixava sol a una segona fila. Ara el mode ocupa una fila sencera i l’interruptor, el comptador i el rellotge van junts a sota.
 - A 360 × 640, amb 10 o 12 fitxes, el tauler és petit (caselles de 23 px d’alt), perquè el faristol necessita tres files. Es pot jugar, però és la mida més justa.
+
+### Música de piano de cua a tots els jocs, per joc i per edat · 16 de desembre de 2026
+
+Demanat pel jugador: portar la generació de piano New Age de l'Skagenerator a la partida del dia, la lliga, el repte, el RemiDoku, el Tretigis i el RemiCrack. Calien melodies especialitzades per a cada joc i per a tres franges d'edat (20–40, 41–60 i més de 61). A la configuració hi havia d'haver música i tres retrats rodons sense rètol (un adolescent, un adult i un ancià); el que es toca és el que sona. Les peces havien de ser noves cada vegada i infinites, tocades només amb el piano de cua. Les decisions són a [docs/MUSICA-PIANO.md](docs/MUSICA-PIANO.md).
+
+- [x] Mostres del piano de cua (`apps/web/public/piano-cua/`, 2,4 MB): el Grand Piano de GeneralUser GS 2.0.3, el banc i la versió de l'Skagenerator, tocat amb `spessasynth_core`. Té 24 notes i dues dinàmiques. L'eina és `tools/mostres-piano-cua.mjs` i la llicència és a `LLICENCIA.txt`.
+- [x] `piano/compositor.ts`: port a TypeScript de `piano-newage.js` (Relax i Èpic) parametritzat per `Estil`. Té quatre harmonies (new age, èpica, clàssica i moderna), sis jocs de ritmes i textures noves (vals, Alberti, ostinato i acords plens). Conserva el tema que torna, el pedal sincopat i la continuïtat entre fragments. Només piano: les octaves substitueixen el sintetitzador.
+- [x] `piano/perfils.ts`: els 18 estils, cadascun amb el nom i el motiu.
+- [x] `piano/motor.ts`: Web Audio a 32 kHz, una llavor nova cada vegada (sense repetir les 500 darreres) i composició sense fi amb avançada. Una sola peça alhora, que continua sense tall si la pantalla següent és del mateix joc. Té reverberació generada, panoràmic per registre, aturades (`hold`) i tempo imposat.
+- [x] On sona:
+  - `GameScreen`: la partida del dia, la lliga i el repte.
+  - `interlude.tsx`: la pausa entre partides, que continua la música de la partida, en lloc de `radioambient`.
+  - El RemiDoku, amb un botó de música nou.
+  - El Tretigis (`so.ts`): el tempo segueix la caiguda i la pausa no comença cap peça nova. El compositor antic (`composeBar`) s'ha tret.
+  - El RemiCrack: comença amb la melodia del capítol (`chapterPianoStart`). La nadala del camí al desembre no canvia.
+- [x] Configuració → So:
+  - L'interruptor «Música» (abans, «Música entre partides»).
+  - `AgePicker` (`components/AgeAvatars.tsx`): tres retrats SVG rodons, sense rètol, en un `radiogroup`.
+  - Fora dels jocs, el retrat que es toca fa sonar una mostra.
+  - `MusicPrefs.edat` (per defecte `adult`); `useMusicPrefs` avisa tota l'app quan canvia.
+- [x] Proves:
+  - Unitàries: `piano/piano.test.ts` (12 proves) i les preferències amb l'edat.
+  - Navegador: els retrats i la tria (`tutorial.spec.ts`) i el piano de la lliga a la pausa (`modes.spec.ts`).
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 904).
+- [x] Proves de navegador en escriptori i mòbil:
+  - `tutorial`, `modes`, `tretigis`, `remidoku` i `dia`: 84 superades.
+  - `remicrack`, `remicrack-apren`, `remicrack-app`, `joc`, `campio` i `perfil`: 174 superades i 6 omeses.
+  - No s'ha fet l'execució completa de totes les proves.
+- [x] Captura de la configuració a 390 × 844 i a 1280 × 900. També s'han fet mostres d'àudio dels 18 estils, renderitzades fora de línia amb el mateix piano.
+
+Problemes trobats
+
+- El navegador de Playwright del projecte no és el preinstal·lat a l'entorn. Les proves s'han executat amb una configuració local temporal que apunta a `/opt/pw-browsers/chromium` i que no s'ha desat.
+- Amb l'acord sus4, la tríada tancada no trobava tres notes separades al registre mitjà i donava notes buides. Ara la separació mínima és d'un to i, si no n'hi ha prou, s'hi afegeix l'octava.
+- Les peces de l'interludi ja no es desen al registre de «Música infinita», que continua guardant les peces d'abans.
+
+### Música de piano per edats a la Remigi TV i retrats de dona i home · 16 de desembre de 2026
+
+Demanat pel jugador: tres estils de melodia per edats també per a la Remigi TV. A més, cada retrat d'edat havia de tenir una dona i un home, partits pel mig o separats per una diagonal. Les decisions són a [docs/MUSICA-PIANO.md](docs/MUSICA-PIANO.md) i a [docs/REMIGI-TV.md](docs/REMIGI-TV.md#música).
+
+- [x] `piano/perfils.ts`: el joc `tv` amb tres estils. Ara n'hi ha 21 (7 × 3).
+  - 20–40 anys, «Lo-fi de retransmissió»: harmonia moderna en bucle, ostinato suau i síncopes, 68–80 ppm.
+  - 41–60 anys, «Lounge new age»: maj7 i m9 oberts o arpegiats a poc a poc, notes llargues, 60–72 ppm.
+  - 61 anys o més, «Piano de saló»: harmonia clàssica, de vegades en vals, frases que tornen, 58–72 ppm.
+  - Tots tres deixen sentir les veus: `dinamica` 10, `velocitat` 46, energia baixa i plana, cap textura de pols i melodia una mica per sobre del registre de la veu parlada.
+- [x] `TvScreen.tsx`: `usePianoMusic('tv', …)` substitueix `createPianoPlayer`. Sona a un 60 % del volum general (`TV_MUSIC_SHARE`). `tv/piano.ts` es manté perquè el Tretigis en fa servir les gravacions per als efectes; `createPianoPlayer` i `composePiano` ja no els fa servir cap pantalla.
+- [x] `components/AgeAvatars.tsx`: cada retrat porta una dona (a dalt a l'esquerra) i un home (a baix a la dreta) de la mateixa edat, separats per una diagonal blanca i amb fons de colors diferents. Les dones són noves: una noia amb cabell llarg i auriculars, una dona amb melena i arracades i una dona gran amb monyo, ulleres i perles. Els retalls fan servir `useId`. Els botons passen de 3,9 a 4,4 rem.
+- [x] Proves: `piano.test.ts` (13 proves) compta els 21 estils i comprova que la TV té menys notes i més suaus que la partida del dia i cap textura de pols.
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 905 i 7 omeses).
+- [x] Proves de navegador `tutorial`, `tv` i `modes` en escriptori i mòbil: 50 superades. Una prova temporal (no desada) ha comprovat que la TV baixa les mostres del piano de cua i comença una peça nova amb una llavor nova.
+- [x] Captura de Configuració → So al mòbil i a l'escriptori. També s'han fet mostres d'àudio dels tres estils de la TV, renderitzades fora de línia.
+
+Problemes trobats
+
+- El navegador de Playwright del projecte no és el preinstal·lat a l'entorn. Les proves s'han executat amb una configuració local temporal que apunta a `/opt/pw-browsers/chromium` i que no s'ha desat.
+- No s'ha fet l'execució completa de totes les proves de navegador.
+
+### RemiCodi amb el lila i pistes agrupades, un sol repte, i música que no es desa · 16 de desembre de 2026
+
+Demanat pel jugador: al RemiCodi, 10 fitxes amb el lila (l'1 i el 2 de cada color), 4 fitxes amagades, 8 intents, pistes agrupades per número, copiar qualsevol jugada anterior amb un toc per modificar-la, mantenir les anotacions manuals i un únic repte diari puntuable per a tothom. A la música, que la persona no hi tingui accés i que no es guardin les melodies creades.
+
+- [x] Motor (`remicodi/codi.ts`):
+  - `CODE_COLORS` amb el lila (`purple`, «lila»), `TILE_COUNT` = 10 (5 colors × 2 números) i 5.040 faristols.
+  - Desapareixen `TILE_OPTIONS`, `TileCount` i `isTileCount`.
+  - `feedback` dona les pistes agrupades i `groupedHints` les ordena (verds, blaus i la resta) per al so i per compartir.
+  - L'ordre dels faristols diaris té una llavor nova (`remicodi:faristols:v2`).
+- [x] Desat (`remicodi/desat.ts`): clau nova `remigi:remicodi:v2`, i `GameSpec` sense mida.
+  - Del `v1` (`migrateLegacy`) només es conserven el so i el resultat del repte de cada dia (`previous`): la ratxa i les estadístiques continuen.
+  - El text per compartir porta les pistes agrupades (🟩 i després 🟦).
+  - L'historial exportat és la versió 2, amb les regles noves.
+  - Desapareix `sizeStats`.
+- [x] Pantalla:
+  - A la dreta de cada intent, dues pistes en números (`Clues`): verd, de traç continu, per a les que són al lloc, i blau, de traç de guions, per a les d'un altre lloc. Un zero queda apagat. Les fitxes ja no porten marc.
+  - Tocar un intent validat el copia a la fila activa (`copyGuess`, es pot desfer), i el missatge ho recorda.
+  - El faristol té dues files de cinc.
+  - Desapareixen el selector de mida, la mida de la barra i la taula «Per mida».
+  - «Com es juga» té un exemple nou amb el lila (2 al lloc i 1 en un altre lloc) i el pas de copiar.
+  - La classificació accepta el repte del dia (n'hi ha un de sol).
+- [x] Calibratge (`tools/remicodi-calibratge.ts`, amb pistes agrupades o per fitxa, uns 16 s):
+
+  | Configuració | Principiant | Intermedi | Avançat |
+  | --- | --- | --- | --- |
+  | El joc (10 fitxes, agrupades) | 13,14 intents (33,2 %) | 5,44 | 5,25 |
+  | 8 fitxes, agrupades | 9,16 (55,9 %) | 4,86 | 4,70 |
+  | 10 fitxes, marc per fitxa | 5,43 (88,1 %) | 4,28 | 3,83 |
+- [x] Música:
+  - S'han tret «Música infinita» (`MusicScreen.tsx`, la vista `musica` i l'enllaç de Configuració → So), el registre de peces, les preferides, el MP3 i el compositor `radioambient.js`, que només feia servir aquesta pantalla.
+  - El piano ja no desa les llavors: `freshSeed` només en recorda 50 a la memòria de la sessió.
+  - En obrir l'app, `forgetComposedMusic` esborra les claus on es desaven peces (`remigi:musica-registre`, `-vistes`, `-darrer` i `remigi:piano-llavors`). Només queda `remigi:musica` (sí/no, volum i edat).
+- [x] Proves:
+  - Unitàries: el motor amb 10 fitxes i el lila, les pistes agrupades, el desat `v2` i el pas del `v1`, l'exemple de l'ajuda, les preferències de la música i l'esborrat, i la llavor sense desar.
+  - Navegador: `remicodi.spec.ts` comprova les pistes en números, copiar i desfer, el lila en dues files de cinc, que no hi ha selector de mida i la ratxa amb el desat vell. `modes.spec.ts` comprova que no es desa cap peça, i `tutorial.spec.ts`, que no hi ha «Música infinita».
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 890 i 7 omeses; n'han sortit les del registre de música i de les mides).
+- [x] Execució completa de les proves de navegador en escriptori i mòbil: 388 superades i 18 omeses, cap fallada.
+- [x] Captures del RemiCodi a 390 × 844, 360 × 640 i 1280 × 800 amb tres intents, una anotació i una còpia, i de «Com es juga».
+
+Problemes trobats
+
+- El primer dia de les regles noves, qui ja hagués publicat el repte d'abans no pot publicar el nou: Firestore admet un document per compte i dia, i les regles no canvien.
+- A 360 × 640 les pistes fan uns 16 px de diàmetre. Es llegeixen, però són justes.
+- El navegador de Playwright del projecte no és el preinstal·lat a l'entorn. Les proves s'han executat amb una configuració local temporal que apunta a `/opt/pw-browsers/chromium` i que no s'ha desat.
+
+### RemiCodi: tornen els marcs a cada fitxa, amb el botó ✓ i el consell de les tres verdes · 16 de desembre de 2026
+
+Demanat pel jugador: preferia els marcs verd, blau i vermell a cada fitxa que les pistes agrupades, i va preguntar si quan ja en tens tres al lloc es fa pesat anar provant la quarta d'una en una. Es manté la resta de l'entrega anterior: 10 fitxes amb el lila, 8 intents, copiar un intent, les anotacions manuals i un sol repte diari.
+
+- [x] Motor (`remicodi/codi.ts`):
+  - Cada fitxa torna a tenir el seu marc (`tileHints`). Desapareix `groupedHints`.
+  - Nova `knownGreens(secret, guesses)`: les fitxes que ja han tingut marc verd en algun intent, cadascuna a la seva casella, i la resta buides.
+- [x] Pantalla:
+  - Les fitxes dels intents validats tornen a portar el marc (`cd-marc`), dins del botó que copia l'intent. Desapareix `Clues`.
+  - Botó ✓ a la dreta de la fila activa, amb forma de casella i marc verd, només quan hi ha alguna verda coneguda. Posa les verdes a la fila (es pot desfer) i queda apagat si la fila ja les té. Les altres files hi guarden un espai buit, perquè el tauler no canviï d'amplada.
+  - Al tauler gran de l'ordinador, l'espai entre fitxes i entre files creix amb la mida de les fitxes perquè els marcs no es toquin. La fila copiable ja no hereta l'espai de la fila (`gap: inherit`).
+  - «Com es juga»: l'exemple torna als tres marcs, d'un en un, i hi ha dos passos nous: copiar o posar les verdes, i el consell «amb tres al lloc, aparta-les i juga quatre fitxes noves alhora». Les regles ho expliquen també.
+- [x] Desat: el text per compartir torna a portar el marc de cada fitxa en ordre, i l'historial exportat diu `hints: 'per fitxa'`. La clau (`v2`) i la llavor dels faristols diaris no canvien.
+- [x] Calibratge (`tools/remicodi-calibratge.ts`): el joc torna a ser el marc per fitxa (principiant 5,43 intents i 88,1 % amb 8; intermedi 4,28; avançat 3,83). Es conserven les pistes agrupades amb 10 i amb 8 fitxes per comparar.
+- [x] Documentació: `docs/REMICODI.md` (regles, pantalla, botó ✓, secció «Quan en tens tres al lloc», calibratge i dificultat) i `docs/REMICODI-CALIBRATGE.md` regenerat.
+- [x] Proves:
+  - Unitàries: `knownGreens` (junta les verdes de tots els intents i no diu res que els marcs no hagin dit), compartir per fitxa i l'exemple de l'ajuda.
+  - Navegador: el marc a cada fitxa, en ordre; copiar i desfer; el botó ✓ (no hi és sense verdes, posa les de tots els intents, queda apagat i es pot desfer); i els passos de l'ajuda.
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 891 i 7 omeses).
+- [x] Proves de navegador en escriptori i mòbil: 33 del RemiCodi superades (1 omesa). L'execució completa es va aturar pel límit de temps quan en faltaven unes poques de `tv.spec.ts` i `tutorial.spec.ts`. Fins aleshores, 382 superades, 18 omeses i cap fallada; aquests dos fitxers s'han tornat a executar a part (22 superades).
+- [x] Captures a 390 × 844, 360 × 640 i 1280 × 800 amb tres intents (l'últim amb tres al lloc), amb el botó ✓ premut i del consell de «Com es juga».
+
+Problemes trobats
+
+- El consell de les tres verdes es basa en un càlcul fet a mà (amb sis candidates, 3,5 intents de mitjana d'una en una i uns 2 jugant-ne quatre alhora), no en el simulador.
+- Les proves de navegador s'han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`, que no s'ha desat.
+
+### RemiCrack del dia (en proves) · 16 de desembre de 2026
+
+Demanat pel jugador, amb una especificació completa: un repte diari, el mateix per a tothom, independent del camí del RemiCrack. Té 15 jugades per fer tants punts com es pugui, el faristol compacte de tres fitxes obert des de la primera jugada, i una classificació pròpia. Queda en proves: la ruta porta `noindex` i no és al `sitemap.xml`; la fusió i la publicació esperen les proves de joc. Regles i detalls: [docs/REMICRACK-DIA.md](docs/REMICRACK-DIA.md).
+
+- [x] Motor pur (`apps/web/src/remicrackdia/`):
+  - `regles.ts`: tots els paràmetres, també els comodins `JOKERS` (2 · 48 · 2 · 1).
+  - `motor.ts`: les combinacions amb comodí, les línies senceres que s’esborren, la gravetat per trams, les previsions, el faristol, la conversió del comodí, el desbloqueig, les ajudes i `replay`.
+  - `diari.ts`: la forma i les llavors del dia, i les partides d’entrenament.
+  - `desat.ts`: el desat per accions, un intent, l’historial i compartir.
+  - `ranking.ts`: el dia i la setmana, amb els empats.
+  - `so.ts` i `noms.ts`.
+  - Es reutilitzen les peces, la graella, `familyLayout`, `applyGravity`, `createRng`, `Faristol` (`compact`) i `useGridSwipe` del RemiCrack. El mapa no canvia.
+- [x] Pantalla:
+  - `RemicrackDiaScreen.tsx`: intercanvi per arrossegar o toc i toc, baixada del faristol per toc o arrossegant, i la seqüència brillantor → pols blanc → punts → caiguda, amb una nota per pas.
+  - `RemicrackDiaAjuda.tsx`: «Com es juga», amb exemples i la baixada de l’historial.
+  - `RemicrackDia.css`: el comodí lila amb estrella, el moviment reduït i la mida segons la pantalla.
+  - Resultat amb `ResultWindow` (secció `remicrackdia`, les quatre dades més petites perquè «Quartets» hi càpiga a 390 px) i entrenament il·limitat.
+- [x] Accés:
+  - L’enllaç «RemiCrack del dia» a l’inici, sota «RemiCodi», amb el mateix estil (`.inici-mes-jocs` en columna).
+  - La ruta `/remicrack-del-dia/` (`vite.config.ts`, `sw.js`, `shareUrl.ts`), amb `noindex`.
+- [x] Classificació:
+  - Pestanyes «Avui», «Ahir» i «Setmana» a Classificacions (`RemicrackDiaBoard.tsx`), i publicació voluntària amb Google.
+  - Col·leccions `remicrackdia/{dia}/resultats` i `remicrackdiaSetmana/{dilluns}/jugadors` (`firestore.rules`, `cloud/firebase.ts`). No calen índexs nous.
+  - `firebase.json` per a l’emulador i `tools/remicrack-dia-regles.mjs`: 20 comprovacions superades.
+- [x] Simulació (`tools/remicrack-dia-simulacio.ts`, 42 dies, `docs/REMICRACK-DIA-SIMULACIO.md`):
+  - Amb un comodí cada 48, la millor jugada visible fa 903,8 punts de mitjana i a l’atzar, 477,4.
+  - Amb 32 la puntuació puja un 2,4 % i amb 64 baixa un 1,2 %; es manté 48.
+  - Sempre hi ha una baixada possible i no hi ha hagut cap desbloqueig.
+- [x] Proves:
+  - Unitàries: 31 del motor (`motor.test.ts`) i 13 del dia, el desat i la classificació (`diari.test.ts`).
+  - Navegador: `remicrack-dia.spec.ts`, set proves × escriptori i mòbil.
+  - `shareUrl.test.ts` amb la ruta nova, i `dia.spec.ts` amb la pestanya nova de la classificació.
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 935 i 7 omeses).
+- [x] Execució completa de les proves de navegador en escriptori i mòbil: 402 superades, 18 omeses i 2 fallades. Les dues fallades (`dia.spec.ts`, la llista de pestanyes de la classificació) eren per la pestanya nova: s’hi ha afegit «RemiCrack del dia» i els seus períodes, la de «RemiCrack» es busca pel nom exacte, i ara passen.
+- [x] Captures a `docs/remicrack-dia/` (360 × 640, 390 × 844, 820 × 1180 i 1440 × 900, l’inici, una baixada del faristol, les darreres jugades i el resultat).
+- [x] Documentació: `docs/REMICRACK-DIA.md`, `docs/REMICRACK-DIA-SIMULACIO.md` i la secció del RemiCrack del dia a `docs/FIREBASE.md`.
+
+Problemes trobats
+
+- Les regles noves de Firestore no són a la consola. Fins que es publiquin, la classificació del RemiCrack del dia dona `permission-denied`; el joc funciona igual.
+- L’emulador ha provat les regles amb escriptures per lots, no la transacció del client (`publishRemicrackDia`).
+- L’intent únic és local: esborrar les dades del navegador permet tornar a jugar el repte, però no tornar a publicar.
+- Les proves de navegador s’han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`, que no s’ha desat.
+- A la integració contínua de la PR, la prova dels 21 estils del piano (`piano.test.ts`) va superar el límit de 5 s (5,7 s). Ara té un límit propi de 30 s, i la prova no canvia.

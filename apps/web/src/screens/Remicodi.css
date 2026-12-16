@@ -281,6 +281,7 @@
 .cd-t-blue { --tinta: #1d4ed8; }
 .cd-t-orange { --tinta: #b58900; }
 .cd-t-black { --tinta: #1c1917; }
+.cd-t-purple { --tinta: #7b3fc4; }
 
 /*
  * Fitxes de color (l'interruptor «Color», el mateix aspecte de la resta de
@@ -315,6 +316,11 @@
 
 .cd-color .cd-t-black {
   --pintura: #2a2522;
+}
+
+/* El lila, el cinquè color del RemiCodi (el mateix to que el dau). */
+.cd-color .cd-t-purple {
+  --pintura: #8b5cf6;
 }
 
 /* El revers: crema, amb «RemiCodi» en dues línies (com el títol) i un filet daurat per dins. */
@@ -456,7 +462,7 @@
 
 .cd-tauler {
   --sep: 0.2rem;
-  --h: max(1.2rem, min(3.3rem, calc((100cqh - 1rem - 7 * var(--sep)) / 8 - 0.35rem), calc((100cqw - 4.6rem) / 3.12)));
+  --h: max(1.2rem, min(3.3rem, calc((100cqh - 1rem - 7 * var(--sep)) / 8 - 0.35rem), calc((100cqw - 5.4rem) / 3.75)));
   --w: calc(var(--h) * 0.78);
   display: grid;
   grid-template-rows: repeat(8, minmax(0, 1fr));
@@ -479,10 +485,10 @@
 
 .cd-fila {
   display: grid;
-  grid-template-columns: 1rem auto;
+  grid-template-columns: 1rem auto auto;
   align-items: center;
   gap: 0.5rem;
-  padding: 0 0.9rem 0 0.4rem;
+  padding: 0 0.6rem 0 0.4rem;
   border-radius: 0.55rem;
   transition: background 0.2s ease, box-shadow 0.2s ease;
 }
@@ -656,6 +662,84 @@
 .cd-mostra-marc.marc-blau { border-style: dashed; }
 .cd-mostra-marc.marc-vermell { border-style: dotted; border-width: 0.2rem; }
 
+/*
+ * ---------- El botó ✓ (Verdes) ----------
+ * A la dreta de la fila activa, amb forma de casella i marc verd: posa a la
+ * fila les fitxes que ja han tingut marc verd. Les altres files hi tenen un
+ * espai buit de la mateixa mida, perquè el tauler no canviï d'amplada.
+ */
+.cd .cd-costat {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--w) * 0.8);
+  height: calc(var(--h) * 0.8);
+  min-height: 0;
+  padding: 0;
+}
+
+.cd .cd-verdes {
+  border: max(2px, calc(var(--h) * 0.055)) solid var(--marc);
+  border-radius: 24% / 19%;
+  background: rgb(0 22 12 / 0.55);
+  box-shadow: 0 0 10px var(--marc-llum);
+  color: var(--marc);
+  font-size: max(0.8rem, calc(var(--h) * 0.42));
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  animation: cd-marc 0.34s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.cd .cd-verdes:hover:not(:disabled) {
+  background: rgb(92 240 138 / 0.16);
+}
+
+.cd .cd-verdes:focus-visible {
+  outline: 2px solid var(--or);
+  outline-offset: 2px;
+}
+
+.cd .cd-verdes:active:not(:disabled) {
+  scale: 0.94;
+}
+
+.cd .cd-verdes:disabled {
+  opacity: 0.35;
+  box-shadow: none;
+  cursor: default;
+}
+
+/*
+ * Copiar un intent: tota la fila validada és un botó. Un toc en posa les
+ * fitxes a la fila activa per canviar-ne les que calgui.
+ */
+.cd .cd-copia {
+  display: flex;
+  min-height: 0;
+  margin: -0.15rem;
+  padding: 0.15rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  cursor: copy;
+}
+
+.cd .cd-copia:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.cd .cd-copia:focus-visible {
+  outline: 2px solid var(--or);
+  outline-offset: 1px;
+}
+
+.cd .cd-copia:active {
+  scale: 0.97;
+}
+
 /* ---------- El missatge ---------- */
 
 .cd-missatge {
@@ -679,48 +763,6 @@
   font-weight: 700;
 }
 
-/* La mida del joc (8, 10 o 12 fitxes), al lloc del missatge abans de començar. */
-.cd-missatge.tria > [role='status'] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.cd-mida {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--cd-suau);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.cd-mida > span {
-  margin-right: 0.15rem;
-}
-
-.cd .cd-mida button {
-  min-width: 2.75rem;
-  min-height: 2.1rem;
-  padding: 0.15rem 0.6rem;
-  border: 1px solid rgb(242 201 76 / 0.4);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.07);
-  color: #f6e7b0;
-  font-size: 0.9rem;
-  font-weight: 900;
-  box-shadow: none;
-}
-
-.cd .cd-mida button[aria-checked='true'] {
-  border-color: var(--or);
-  background: linear-gradient(180deg, var(--or-clar), var(--or) 60%, #c99a2e);
-  color: #231a00;
-}
-
 /* ---------- El teu faristol i els botons ---------- */
 
 .cd-baix {
@@ -734,9 +776,9 @@
   --w: calc(var(--h) * 0.78);
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, var(--w));
+  grid-template-columns: repeat(5, var(--w));
   justify-content: center;
-  gap: 0.5rem 0.75rem;
+  gap: 0.5rem 0.6rem;
   padding: 0.55rem 0.9rem 0.8rem;
   border: 1px solid var(--fusta-vora, #4a2e15);
   border-radius: 0.8rem;
@@ -746,18 +788,6 @@
     linear-gradient(180deg, var(--fusta-1, #a8713d), var(--fusta-2, #875730) 55%, var(--fusta-3, #674120));
   box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.35), 0 6px 14px rgb(0 0 0 / 0.4);
   transition: box-shadow 0.15s ease;
-}
-
-/* Amb 10 o 12 fitxes, el faristol té tres files (els 1, els 2 i els 3) i les fitxes s'encongeixen. */
-.cd-faristol[data-fitxes='10'],
-.cd-faristol[data-fitxes='12'] {
-  --h: clamp(2.1rem, min(5.4dvh, 13vw), 3rem);
-  gap: 0.4rem 0.75rem;
-}
-
-/* Amb 10, els dos 3 (vermell i blau) van centrats a la tercera fila. */
-.cd-faristol[data-fitxes='10'] .cd-faristol-fitxa:nth-child(9) {
-  grid-column: 2;
 }
 
 .cd-faristol.anotant {
@@ -1045,6 +1075,15 @@ html.cd-arrossegant * {
   animation: cd-marc 0.34s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 
+/* El pas de copiar: tota la fila de l'intent es ressalta com un botó. */
+.cd-exemple-fila.copia {
+  margin: -0.15rem;
+  padding: 0.15rem;
+  border-radius: 0.45rem;
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: 0 0 0 2px var(--or);
+}
+
 .cd-exemple-text {
   min-height: 2.6em;
   margin: 0.15rem 0 0;
@@ -1242,43 +1281,6 @@ html.cd-arrossegant * {
   background: var(--marc);
 }
 
-.cd-mides {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.cd-mides th,
-.cd-mides td {
-  padding: 0.3rem 0.35rem;
-  text-align: center;
-}
-
-.cd-mides thead th {
-  color: var(--cd-suau);
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
-.cd-mides tbody tr {
-  background: rgb(255 255 255 / 0.05);
-}
-
-.cd-mides tbody tr + tr {
-  border-top: 2px solid transparent;
-}
-
-.cd-mides tbody tr.triada th {
-  color: var(--or);
-}
-
-.cd-mides-nota {
-  margin: 0.3rem 0 0;
-  color: var(--cd-suau);
-  font-size: 0.72rem;
-}
-
 .cd-historial small {
   color: var(--cd-suau);
   font-size: 0.68rem;
@@ -1412,19 +1414,13 @@ html.cd-arrossegant * {
 
   .cd-faristol {
     --h: clamp(2.1rem, 6.2dvh, 2.8rem);
-    gap: 0.4rem 0.7rem;
+    gap: 0.4rem 0.55rem;
     padding: 0.45rem 0.8rem 0.6rem;
   }
 
   .cd-oponent {
     --h: clamp(2rem, 6dvh, 2.6rem);
     padding: 0.35rem 0.7rem 0.55rem;
-  }
-
-  .cd-faristol[data-fitxes='10'],
-  .cd-faristol[data-fitxes='12'] {
-    --h: clamp(1.9rem, 4.6dvh, 2.4rem);
-    gap: 0.3rem 0.7rem;
   }
 }
 
@@ -1520,12 +1516,13 @@ html.cd-arrossegant * {
 
   .cd-tauler {
     --sep: 0.35rem;
-    --h: max(1.2rem, min(7rem, calc((100cqh - 1.2rem - 7 * var(--sep)) / 8 - 0.45rem), calc((100cqw - 5rem) / 3.12)));
+    /* Les fitxes deixen lloc als marcs: a la mida gran, sense que es toquin entre files ni entre fitxes. */
+    --h: max(1.2rem, min(7rem, calc(((100cqh - 1.2rem - 7 * var(--sep)) / 8 - 0.45rem) * 0.88), calc((100cqw - 6rem) / 4.25)));
     padding: 0.6rem 0.8rem;
   }
 
   .cd-caselles {
-    gap: 0.75rem;
+    gap: max(0.75rem, calc(var(--h) * 0.16));
   }
 
   .cd-num {
@@ -1536,12 +1533,6 @@ html.cd-arrossegant * {
     --h: clamp(3rem, 8dvh, 4.3rem);
     gap: 0.8rem 0.9rem;
     padding: 0.9rem 1rem 1.1rem;
-  }
-
-  .cd-faristol[data-fitxes='10'],
-  .cd-faristol[data-fitxes='12'] {
-    --h: clamp(2.8rem, 6.6dvh, 3.9rem);
-    gap: 0.65rem 0.9rem;
   }
 
   .cd-accions {

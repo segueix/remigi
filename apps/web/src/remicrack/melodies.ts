@@ -1,7 +1,7 @@
 /**
  * Les melodies de piano dels capítols de RemiCrack: cada títol de capítol té
- * la seva, i sona a les partides (i al camí fora de Nadal) amb el piano de
- * `nadala.ts`.
+ * la seva. A les partides (i al camí fora de Nadal) obre la música de piano de
+ * cua (`chapterPianoStart` i `piano/motor.ts`), que la desenvolupa sense fi.
  *
  * - **La història** (`STORY_TUNES`, una per capítol de la història): escrites
  *   a mà, de 8 compassos, cadascuna amb el seu caràcter (els trios, a notes
@@ -22,6 +22,7 @@
 import type { ThemeId } from './fons';
 import { STORY, titleOf, type ChapterTitle } from './capitols';
 import type { Accompaniment, Note, Song } from './nadala';
+import type { Inici } from '../piano/compositor';
 
 export type Mode = 'major' | 'menor' | 'harmonica' | 'doria';
 
@@ -258,4 +259,37 @@ export function chapterSong(chapter: number): Song {
   const song = tuneToSong(id, chapterTune(c));
   songs.set(id, song);
   return song;
+}
+
+/**
+ * El punt de partida de la música de piano d'un capítol (`piano/motor.ts`): la
+ * peça comença al to, el mode, el compàs i el tempo de la melodia del capítol,
+ * i el seu motiu és el dels dos primers compassos (ritme i graus). A partir
+ * d'aquí el compositor la desenvolupa sense fi.
+ */
+export function chapterPianoStart(chapter: number): Inici {
+  const tune = chapterTune(chapter);
+  const bars = tune.melody.split('|').slice(0, 2).map((bar) => bar.trim().split(/\s+/));
+  const cells: number[][] = [];
+  const degrees: number[] = [];
+  for (const bar of bars) {
+    const cell: number[] = [];
+    for (const token of bar) {
+      const [d, len] = token.split('/');
+      const beats = len ? Number(len) : 1;
+      if (d === 'r') cell.push(-beats);
+      else {
+        cell.push(beats);
+        degrees.push(Number(d));
+      }
+    }
+    cells.push(cell);
+  }
+  const fits = cells.length === 2 && cells.every((c) => Math.abs(c.reduce((s, x) => s + Math.abs(x), 0) - tune.beats) < 1e-6) && degrees.length >= 2;
+  return {
+    key: { tonic: ((tune.key % 12) + 12) % 12, mode: tune.mode === 'major' ? 'major' : 'minor' },
+    meter: tune.beats,
+    bpm: tune.tempo,
+    ...(fits ? { motif: { cells, degrees } } : {}),
+  };
 }

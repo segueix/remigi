@@ -25,7 +25,7 @@ import {
   VoiceIcon,
   TvIcon,
 } from '../components/icons';
-import { createPianoPlayer, type PianoPlayer } from '../tv/piano';
+import { usePianoMusic } from '../piano/usePianoMusic';
 import { safeStorage, useMusicPrefs } from '../musica/useMusicPrefs';
 import {
   addToArchive,
@@ -85,6 +85,9 @@ import { replayStates, type Recording } from '../tv/recording';
 import { createAnnouncer, fetchAudioLocally, prepareSummaryVoices, type Announcer, type VoiceMode } from '../tv/veus';
 import { setVarietySalt } from '../tv/variety';
 import { reusableVoices } from '../tv/voiceStore';
+
+/** La música de la TV, a una part del volum dels jocs: sota les veus dels comentaristes. */
+const TV_MUSIC_SHARE = 0.6;
 
 /**
  * La Remigi TV: partides de Remigi retransmeses amb comentaris, com la Lliga
@@ -1164,28 +1167,16 @@ function TvViewer({
   }, [playing, position, current, ensureStep, voice, state, plan, shown, jump, source, shouldOffer, offerLineAt, solutionLineAt, repeatedAt, commentsAt, context.focusId]);
 
   /*
-   * La música de fons: sempre una melodia relaxant de piano, composta de nou
-   * per a cada retransmissió (vegeu `tv/piano.ts`), a volum baix perquè les
-   * veus es sentin.
+   * La música de fons: el piano de cua de tots els jocs (`piano/motor.ts`),
+   * amb l'estil de la Remigi TV per a l'edat triada a la configuració (poques
+   * notes i dinàmica suau). Una peça nova per a cada retransmissió, sense fi,
+   * a un volum més baix que als jocs perquè les veus es sentin.
    */
-  const piano = useRef<PianoPlayer | null>(null);
-  useEffect(() => {
-    piano.current ??= createPianoPlayer();
-    const player = piano.current;
-    if (!musicPrefs.on) {
-      player.stop();
-      return;
-    }
-    void player.play(Math.floor(Math.random() * 2 ** 31) + 1, Math.round(Math.max(10, musicPrefs.volume) * 0.35));
-    return () => player.stop();
-    // El volum no torna a compondre: només encendre o apagar.
-  }, [musicPrefs.on]);
+  usePianoMusic('tv', { volume: Math.round(musicPrefs.volume * TV_MUSIC_SHARE) });
 
   useEffect(
     () => () => {
       announcer.current?.cancel();
-      piano.current?.dispose();
-      piano.current = null;
     },
     [],
   );

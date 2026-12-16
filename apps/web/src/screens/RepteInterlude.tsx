@@ -47,7 +47,7 @@ interface Props {
  */
 export function RepteInterlude({ state, playerName, onPlayNow, onChallenge, onHome }: Props) {
   const countdown = useInterludeCountdown(onPlayNow);
-  const music = useInterludeMusic(countdown.elapsed);
+  const music = useInterludeMusic('repte');
   const current = state.current;
   if (!current) return null;
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   CODE_COLORS,
+  CODE_COLOR_LABELS,
+  TILE_COUNT,
   allCodes,
   codeAt,
   codeCount,
@@ -13,8 +15,8 @@ import {
   feedback,
   formatDuration,
   gameStatus,
+  knownGreens,
   tileHints,
-  TILE_OPTIONS,
   guessError,
   isCode,
   placeTile,
@@ -48,22 +50,27 @@ function reference(secret: readonly number[], guess: readonly number[]) {
 }
 
 describe('les fitxes', () => {
-  it('són els 4 colors del Remigi amb l’1 i el 2, agrupades per número', () => {
-    const tiles = Array.from({ length: 8 }, (_, i) => tileOf(i));
-    expect(tiles.slice(0, 4).map((t) => t.n)).toEqual([1, 1, 1, 1]);
-    expect(tiles.slice(4).map((t) => t.n)).toEqual([2, 2, 2, 2]);
-    expect(tiles.slice(0, 4).map((t) => t.c)).toEqual(CODE_COLORS);
-    expect(new Set(tiles.map((t) => `${t.c}${t.n}`)).size).toBe(8);
+  it('són 10: els 4 colors del Remigi i el lila, amb l’1 i el 2, agrupades per número', () => {
+    expect(TILE_COUNT).toBe(10);
+    expect(CODE_COLORS).toEqual(['red', 'blue', 'orange', 'black', 'purple']);
+    expect(CODE_COLOR_LABELS.purple).toBe('lila');
+    const tiles = Array.from({ length: TILE_COUNT }, (_, i) => tileOf(i));
+    expect(tiles.slice(0, 5).map((t) => t.n)).toEqual([1, 1, 1, 1, 1]);
+    expect(tiles.slice(5).map((t) => t.n)).toEqual([2, 2, 2, 2, 2]);
+    expect(tiles.slice(0, 5).map((t) => t.c)).toEqual(CODE_COLORS);
+    expect(tiles[4]).toEqual({ c: 'purple', n: 1 });
+    expect(tiles[9]).toEqual({ c: 'purple', n: 2 });
+    expect(new Set(tiles.map((t) => `${t.c}${t.n}`)).size).toBe(10);
   });
 });
 
 describe('les combinacions', () => {
-  it('hi ha 1.680 faristols de 4 fitxes diferents d’entre 8 (i 11.880 amb 12)', () => {
+  it('hi ha 5.040 faristols de 4 fitxes diferents d’entre 10 (1.680 amb 8)', () => {
     const codes = allCodes();
-    expect(codes).toHaveLength(1680);
-    expect(codeCount()).toBe(1680);
-    expect(codeCount(12, 4)).toBe(11880);
-    expect(new Set(codes.map((c) => c.join())).size).toBe(1680);
+    expect(codes).toHaveLength(5040);
+    expect(codeCount()).toBe(5040);
+    expect(codeCount(8, 4)).toBe(1680);
+    expect(new Set(codes.map((c) => c.join())).size).toBe(5040);
     expect(codes.every((c) => isCode(c))).toBe(true);
   });
 
@@ -72,21 +79,22 @@ describe('les combinacions', () => {
       expect(codeIndex(code)).toBe(i);
       expect(codeAt(i)).toEqual(code);
     });
-    expect(codeAt(1680)).toEqual(codeAt(0));
-    expect(codeAt(-1)).toEqual(codeAt(1679));
+    expect(codeAt(5040)).toEqual(codeAt(0));
+    expect(codeAt(-1)).toEqual(codeAt(5039));
   });
 
   it('rebutja combinacions mal formades', () => {
     expect(isCode([0, 1, 2])).toBe(false);
     expect(isCode([0, 1, 2, 2])).toBe(false);
-    expect(isCode([0, 1, 2, 8])).toBe(false);
+    expect(isCode([0, 1, 2, 10])).toBe(false);
+    expect(isCode([9, 4, 2, 8])).toBe(true);
     expect(isCode([0, 1, 2, 1.5])).toBe(false);
     expect(isCode('0123')).toBe(false);
     expect(isCode([7, 6, 5, 4])).toBe(true);
   });
 });
 
-describe('els marcs de les fitxes', () => {
+describe('les pistes', () => {
   it('casos coneguts, fitxa per fitxa', () => {
     expect(tileHints([0, 1, 2, 3], [0, 1, 2, 3])).toEqual(['green', 'green', 'green', 'green']);
     expect(tileHints([0, 1, 2, 3], [3, 2, 1, 0])).toEqual(['blue', 'blue', 'blue', 'blue']);
@@ -97,18 +105,18 @@ describe('els marcs de les fitxes', () => {
 
   it('el recompte coincideix amb el clàssic en totes les parelles d’una mostra gran', () => {
     const codes = allCodes();
-    for (let a = 0; a < codes.length; a += 7) {
-      for (let b = 0; b < codes.length; b += 11) {
+    for (let a = 0; a < codes.length; a += 29) {
+      for (let b = 0; b < codes.length; b += 31) {
         expect(feedback(codes[a], codes[b])).toEqual(reference(codes[a], codes[b]));
       }
     }
   });
 
-  it('cada marc correspon a la fitxa del seu lloc i sempre n’hi ha quatre', () => {
+  it('cada pista correspon a una fitxa i sempre n’hi ha quatre', () => {
     const codes = allCodes();
     const wrong: string[] = [];
-    for (let a = 0; a < codes.length; a += 13) {
-      for (let b = 0; b < codes.length; b += 3) {
+    for (let a = 0; a < codes.length; a += 41) {
+      for (let b = 0; b < codes.length; b += 7) {
         const secret = codes[a];
         const guess = codes[b];
         const hints = tileHints(secret, guess);
@@ -128,23 +136,38 @@ describe('els marcs de les fitxes', () => {
   });
 });
 
-describe('les tres mides del joc', () => {
-  it('10 fitxes afegeixen el 3 vermell i el 3 blau; 12, els quatre 3', () => {
-    expect(TILE_OPTIONS).toEqual([8, 10, 12]);
-    expect([8, 9].map(tileOf)).toEqual([{ c: 'red', n: 3 }, { c: 'blue', n: 3 }]);
-    expect([10, 11].map(tileOf)).toEqual([{ c: 'orange', n: 3 }, { c: 'black', n: 3 }]);
-    expect(codeCount(10)).toBe(5040);
+describe('les verdes conegudes (botó ✓)', () => {
+  it('posa cada fitxa amb marc verd a la seva casella i deixa buides les altres', () => {
+    const secret = [0, 6, 4, 8];
+    expect(knownGreens(secret, [])).toEqual([null, null, null, null]);
+    expect(knownGreens(secret, [[0, 4, 7, 8]])).toEqual([0, null, null, 8]);
+    // Junta les verdes de tots els intents, encara que surtin en intents diferents.
+    expect(knownGreens(secret, [[0, 4, 7, 8], [1, 6, 2, 3]])).toEqual([0, 6, null, 8]);
   });
 
-  it('cada mida té el seu faristol del dia, vàlid i determinista; el de 8 no canvia', () => {
-    for (const tiles of TILE_OPTIONS) {
-      const code = dailyCode('2026-12-16', tiles);
-      expect(isCode(code, tiles)).toBe(true);
-      expect(dailyCode('2026-12-16', tiles)).toEqual(code);
-      expect(isCode(seedCode(1234, tiles), tiles)).toBe(true);
+  it('no diu res que els marcs no hagin dit: només hi surten fitxes amb marc verd', () => {
+    const codes = allCodes();
+    for (let a = 0; a < codes.length; a += 97) {
+      const secret = codes[a];
+      const guesses = [codes[(a * 7) % codes.length], codes[(a * 13 + 5) % codes.length]];
+      const row = knownGreens(secret, guesses);
+      row.forEach((id, i) => {
+        const green = guesses.some((g) => g[i] === secret[i]);
+        expect(id).toBe(green ? secret[i] : null);
+      });
     }
-    expect(dailyCode('2026-12-16', 8)).toEqual(dailyCode('2026-12-16'));
-    expect(new Set(dailyCodeOrder(12)).size).toBe(11_880);
+  });
+});
+
+describe('el lila i altres mides', () => {
+  it('el lila compta com qualsevol altre color', () => {
+    expect(feedback([4, 9, 0, 1], [9, 4, 0, 2])).toEqual({ green: 1, blue: 2, red: 1 });
+  });
+
+  it('el simulador pot provar altres mides amb la seva pròpia llavor', () => {
+    expect(isCode(dailyCode('2026-12-17', 8), 8)).toBe(true);
+    expect(isCode(seedCode(1234, 12), 12)).toBe(true);
+    expect(new Set(dailyCodeOrder(8)).size).toBe(1680);
   });
 });
 
@@ -156,9 +179,9 @@ describe('el faristol de cada dia', () => {
     expect(codeDayNumber('2027-01-01')).toBe(17);
   });
 
-  it('no es repeteix en 1.680 dies seguits i dos dies seguits no s’assemblen gaire', () => {
+  it('no es repeteix en 5.040 dies seguits i dos dies seguits no s’assemblen gaire', () => {
     const order = dailyCodeOrder();
-    expect(new Set(order).size).toBe(1680);
+    expect(new Set(order).size).toBe(5040);
     const seen = new Set<string>();
     let day = '2026-12-15';
     let prev: number[] | null = null;
@@ -167,15 +190,15 @@ describe('el faristol de cada dia', () => {
       date.setUTCDate(date.getUTCDate() + 1);
       return date.toISOString().slice(0, 10);
     };
-    for (let i = 0; i < 1680; i++) {
+    for (let i = 0; i < 5040; i++) {
       const code = dailyCode(day);
       seen.add(code.join());
       if (prev) expect(feedback(prev, code).green).toBeLessThanOrEqual(2);
       prev = code;
       day = next(day);
     }
-    expect(seen.size).toBe(1680);
-    // El cicle torna a començar al cap de 1.680 dies.
+    expect(seen.size).toBe(5040);
+    // El cicle torna a començar al cap de 5.040 dies.
     expect(dailyCode(day)).toEqual(dailyCode('2026-12-15'));
   });
 

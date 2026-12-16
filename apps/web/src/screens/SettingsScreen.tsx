@@ -13,8 +13,6 @@ interface Props {
   onBack(): void;
   tileStyle: TileStyle;
   onTileStyle(style: TileStyle): void;
-  /** Obre la música infinita. */
-  onMusic?(): void;
   /** Obre el tutorial de com es juga. */
   onTutorial?(): void;
   /** Obre el perfil amb l'historial. */
@@ -27,7 +25,7 @@ interface Props {
  * les dades. S'obre amb la roda de l'inici, del repte i de la lliga; a la
  * partida, el menú del jugador en porta la mateixa part de joc.
  */
-export function SettingsScreen({ handle, onBack, tileStyle, onTileStyle, onMusic, onTutorial, onHistory }: Props) {
+export function SettingsScreen({ handle, onBack, tileStyle, onTileStyle, onTutorial, onHistory }: Props) {
   /* Amb el tutorial obert a sobre, Esc només tanca el tutorial. */
   useEscapeToClose(() => {
     if (!document.querySelector('.tuto')) onBack();
@@ -106,7 +104,7 @@ export function SettingsScreen({ handle, onBack, tileStyle, onTileStyle, onMusic
         )}
       </SettingsGroup>
 
-      <SettingsPanel tileStyle={tileStyle} onTileStyle={onTileStyle} onMusic={onMusic} />
+      <SettingsPanel tileStyle={tileStyle} onTileStyle={onTileStyle} preview />
 
       <SettingsGroup title="Ajuda">
         {onTutorial && (

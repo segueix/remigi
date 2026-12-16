@@ -348,3 +348,11 @@
     padding: 0.3rem 0.4rem;
   }
 }
+
+.rk-joc-remicrackdia {
+  --rk-joc: #6d28d9;
+}
+
+:root[data-theme='dark'] .rk-joc-remicrackdia {
+  --rk-joc: #a78bfa;
+}

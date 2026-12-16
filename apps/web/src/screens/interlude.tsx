@@ -1,20 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { SoundToggle } from '../components/SoundToggle';
 import { resyncCountdown, startCountdown, tickCountdown } from '../lliga/countdown';
-import {
-  composeNew,
-  jinglePlayer,
-  pauseMusic,
-  registerPiece,
-  resumeMusic,
-  stopMusic,
-} from '../musica/musica';
-import { safeStorage, useMusicPrefs } from '../musica/useMusicPrefs';
+import { useMusicPrefs } from '../musica/useMusicPrefs';
+import { perfilDe } from '../piano/perfils';
+import { usePianoMusic, usePianoNow } from '../piano/usePianoMusic';
 
 /**
  * Les peces comunes de les pantalles de relax entre partides (la lliga i el
  * repte): el compte enrere (30 segons al repte, un minut a la lliga) i la
- * música composta en aquell moment, com a les lligues ràpides d'El Tauler.
+ * música de piano del joc, composta en aquell moment.
  */
 
 /** Els segons de relax entre partida i partida del repte. */
@@ -22,12 +16,6 @@ export const INTERLUDE_SECONDS = 30;
 
 /** Entre jornada i jornada de la lliga, un minut. */
 export const LEAGUE_INTERLUDE_SECONDS = 60;
-
-/**
- * La música dura una mica més que el descans (32 s per a 30, 64 s per a 60),
- * perquè no se senti repetir-se abans no comenci la partida.
- */
-export const musicSecondsFor = (seconds: number) => Math.round(seconds * 1.07);
 
 /**
  * El compte enrere: només corre amb l'app a la vista (amb la pestanya amagada
@@ -47,14 +35,10 @@ export function useInterludeCountdown(onDone: () => void, seconds: number = INTE
     let done = false;
     const onVisibility = () => {
       clock.current = resyncCountdown(clock.current, performance.now());
-      if (document.hidden) pauseMusic();
-      else resumeMusic();
     };
     document.addEventListener('visibilitychange', onVisibility);
     const timer = setInterval(() => {
       const hidden = document.hidden;
-      if (hidden) pauseMusic();
-      else resumeMusic();
       clock.current = tickCountdown(clock.current, performance.now(), hidden);
       setLeft(clock.current.left);
       if (clock.current.left <= 0 && !done) {
@@ -77,49 +61,18 @@ export function useInterludeCountdown(onDone: () => void, seconds: number = INTE
 }
 
 /**
- * La música: una peça nova cada vegada (`composeNew`), en bucle fins que
- * comença la partida o se surt. Si generar-la triga una mica, comença pel punt
- * on va el compte enrere: el bucle no té final que s'hagi de fer coincidir.
+ * La música: el piano del joc (la lliga o el repte), el mateix que sonava a la
+ * partida, que continua sense tall durant la pausa (vegeu `piano/motor.ts`).
+ * Cada peça és nova i no s'acaba mai; es compon per a l'edat triada a la
+ * configuració.
  */
-export function useInterludeMusic(elapsed: () => number, seconds: number = INTERLUDE_SECONDS) {
+export function useInterludeMusic(joc: 'lliga' | 'repte') {
   const [music, setMusic] = useMusicPrefs();
-  const [playing, setPlaying] = useState<string | null>(null);
   const musicOn = music.on && music.volume > 0;
-  const volume = useRef(music.volume);
-  volume.current = music.volume;
-  const elapsedRef = useRef(elapsed);
-  elapsedRef.current = elapsed;
-
-  useEffect(() => {
-    if (!musicOn) return;
-    let cancelled = false;
-    void jinglePlayer()
-      .then(({ R, player }) => {
-        if (cancelled || !player.supported()) return;
-        const store = safeStorage();
-        const spec = composeNew(R, store, Math.random, musicSecondsFor(seconds));
-        return player
-          .play(spec, { volume: volume.current, startedAt: () => elapsedRef.current() })
-          .then((ok) => {
-            if (!ok) return;
-            if (cancelled) {
-              player.stop(true);
-              return;
-            }
-            registerPiece(store, spec);
-            setPlaying(R.jingleTitle(spec));
-          });
-      })
-      .catch(() => {
-        // Sense àudio (o sense el compositor), la pausa es fa igual en silenci.
-      });
-    return () => {
-      cancelled = true;
-      stopMusic(true);
-      setPlaying(null);
-    };
-  }, [musicOn, seconds]);
-
+  const { edat } = usePianoMusic(joc);
+  const now = usePianoNow(musicOn);
+  const perfil = perfilDe(joc, edat);
+  const playing = now && now.joc === joc && now.info ? `piano · ${perfil.nom} · ${now.info.key}` : null;
   return {
     musicOn,
     playing,
@@ -152,7 +105,7 @@ export function InterludeMusic({
       <SoundToggle kind="music" on={musicOn} onToggle={toggle} label={musicOn ? 'Silencia' : 'Posa música'} className="secondary" />
       {musicOn ? (
         playing ? (
-          <span title="Peça composta ara mateix per l’app: cada vegada n’és una de nova">Sona: {playing}</span>
+          <span title="Piano de cua compost ara mateix per l’app: cada vegada és una peça nova i no s’acaba mai">Sona: {playing}</span>
         ) : (
           <span className="muted">Component la música…</span>
         )

@@ -585,3 +585,62 @@ export function fetchRemicodiRanking(day: string): Promise<RawRow[]> {
     return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
   });
 }
+
+/*
+ * El RemiCrack del dia, a part de la classificació del mapa: un document per
+ * compte i dia a `remicrackdia/{AAAAMMDD}/resultats/{uid}` (àlies i punts) i
+ * un per compte i setmana a `remicrackdiaSetmana/{dillunsAAAAMMDD}/jugadors/{uid}`
+ * (els punts de cada dia i la suma). Els dos s'escriuen a la mateixa
+ * transacció: el del dia només es crea (mai se sobreescriu) i a la setmana
+ * només s'hi pot afegir el dia d'avui amb els mateixos punts (ho comproven les
+ * regles). Publicar és voluntari i només es pot fer el mateix dia.
+ */
+export async function publishRemicrackDia(uid: string, day: string, name: string, points: number) {
+  const { db } = await load();
+  const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore/lite');
+  const { rcdEntry, weekEntry, weekStart, parseWeekEntry } = await import('../remicrackdia/ranking');
+  const dayRef = doc(db, 'remicrackdia', day.replaceAll('-', ''), 'resultats', uid);
+  const weekRef = doc(db, 'remicrackdiaSetmana', weekStart(day).replaceAll('-', ''), 'jugadors', uid);
+  const entry = rcdEntry(name, points);
+  const created = await runTransaction(db, async (tx) => {
+    if ((await tx.get(dayRef)).exists()) return false;
+    const weekSnap = await tx.get(weekRef);
+    const previous = weekSnap.exists() ? parseWeekEntry(weekSnap.data()) : null;
+    const week = weekEntry(name, day, points, previous);
+    tx.set(dayRef, { ...entry, at: serverTimestamp() });
+    tx.set(weekRef, { ...week, at: serverTimestamp() });
+    return true;
+  });
+  clearRankingCache();
+  return created;
+}
+
+/** El teu resultat del RemiCrack del dia, si l'has publicat (les regles només deixen llegir el propi). */
+export async function fetchOwnRemicrackDia(uid: string, day: string): Promise<RawRow | null> {
+  const { db } = await load();
+  const { doc, getDoc } = await import('firebase/firestore/lite');
+  const snap = await getDoc(doc(db, 'remicrackdia', day.replaceAll('-', ''), 'resultats', uid));
+  return snap.exists() ? { id: snap.id, data: snap.data() } : null;
+}
+
+/** Els 50 primers del RemiCrack del dia d'un dia (una sola consulta, desada 10 minuts). */
+export function fetchRemicrackDiaRanking(day: string): Promise<RawRow[]> {
+  return cached(`remicrackdia:${day}`, async () => {
+    const { db } = await load();
+    const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
+    const rows = collection(db, 'remicrackdia', day.replaceAll('-', ''), 'resultats');
+    const snap = await getDocs(query(rows, orderBy('points', 'desc'), limit(50)));
+    return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  });
+}
+
+/** Els 50 primers de la setmana (de dilluns a diumenge) del RemiCrack del dia. */
+export function fetchRemicrackDiaWeek(monday: string): Promise<RawRow[]> {
+  return cached(`remicrackdiaSetmana:${monday}`, async () => {
+    const { db } = await load();
+    const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
+    const rows = collection(db, 'remicrackdiaSetmana', monday.replaceAll('-', ''), 'jugadors');
+    const snap = await getDocs(query(rows, orderBy('total', 'desc'), limit(50)));
+    return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  });
+}

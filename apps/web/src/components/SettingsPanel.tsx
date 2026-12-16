@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useMusicPrefs } from '../musica/useMusicPrefs';
+import { pianoEngine } from '../piano/motor';
+import type { Edat } from '../piano/perfils';
+import { AgePicker } from './AgeAvatars';
 import { THEME_OPTIONS, useTheme, type ThemeChoice } from '../state/theme';
 import type { TileStyle } from '../state/useTileStyle';
 import { TURN_OPTIONS, useTurnSeconds } from '../state/useTurnSeconds';
-import { ChevronIcon, MusicIcon } from './icons';
 import { ColorShape } from './TileView';
 import './Settings.css';
 
@@ -12,8 +14,11 @@ const THEME_LABELS: Record<ThemeChoice, string> = { auto: 'Automàtic', light: '
 interface Props {
   tileStyle: TileStyle;
   onTileStyle(style: TileStyle): void;
-  /** Obre la música infinita (només a la configuració general). */
-  onMusic?(): void;
+  /**
+   * Fora dels jocs (la configuració general): en tocar un retrat, sona una
+   * mostra de la música per a aquella edat mentre la pantalla és oberta.
+   */
+  preview?: boolean;
 }
 
 /** Un grup de la configuració: el títol petit a sobre i les files en una capsa. */
@@ -52,14 +57,32 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange(next: bo
  * La configuració de l'aparell, la mateixa a tot arreu: a la pantalla de
  * Configuració (roda de l'inici, del repte i de la lliga) i al menú del
  * jugador dins la partida. Aspecte, temps per torn i música entre partides.
- * Tot s'aplica de seguida, també a la partida que jugues ara. Els controls
+ * Tot s'aplica de seguida, també a la partida que jugues ara (la música
+ * canvia a la peça de la nova edat al moment). Els controls
  * propis d'un joc (la música del Tretigis, el so del RemiDoku…) viuen a la
  * capçalera de cada joc, amb el mateix botó.
  */
-export function SettingsPanel({ tileStyle, onTileStyle, onMusic }: Props) {
+export function SettingsPanel({ tileStyle, onTileStyle, preview }: Props) {
   const [theme, setTheme] = useTheme();
   const [turnSeconds, setTurnSeconds] = useTurnSeconds();
   const [music, setMusic] = useMusicPrefs();
+  const previewing = useRef(false);
+  useEffect(
+    () => () => {
+      if (previewing.current) pianoEngine().release('dia');
+    },
+    [],
+  );
+  const chooseAge = (edat: Edat) => {
+    const next = { ...music, edat, on: true, volume: music.volume > 0 ? music.volume : 60 };
+    setMusic(next);
+    // Si no sona cap joc, una mostra (la de la partida del dia) per sentir com és.
+    const engine = pianoEngine();
+    if (preview && (previewing.current || !engine.playing())) {
+      previewing.current = true;
+      engine.claim({ joc: 'dia', edat, volume: next.volume, variant: 'mostra' });
+    }
+  };
   return (
     <section className="cfg" aria-label="Configuració">
       <SettingsGroup title="Aspecte">
@@ -124,25 +147,22 @@ export function SettingsPanel({ tileStyle, onTileStyle, onMusic }: Props) {
       </SettingsGroup>
 
       <SettingsGroup title="So">
-        <SettingsRow label="Música entre partides" hint="Al repte, a la lliga i a la Remigi TV">
+        <SettingsRow label="Música">
           <Switch
-            label="Música entre partides"
+            label="Música"
             on={music.on}
-            onChange={(on) => setMusic({ ...music, on, volume: music.volume > 0 ? music.volume : 60 })}
+            onChange={(on) => {
+              setMusic({ ...music, on, volume: music.volume > 0 ? music.volume : 60 });
+              if (!on && previewing.current) {
+                previewing.current = false;
+                pianoEngine().release('dia');
+              }
+            }}
           />
         </SettingsRow>
-        {onMusic && (
-          <button type="button" className="cfg-fila cfg-enllac" onClick={onMusic}>
-            <span className="cfg-icona" aria-hidden="true">
-              <MusicIcon />
-            </span>
-            <span className="cfg-nom">
-              <strong>Música infinita</strong>
-              <small>Les peces que l’app ha compost per a tu</small>
-            </span>
-            <ChevronIcon />
-          </button>
-        )}
+        <div className="cfg-fila cfg-fila-edats">
+          <AgePicker value={music.edat} onChange={chooseAge} />
+        </div>
       </SettingsGroup>
     </section>
   );

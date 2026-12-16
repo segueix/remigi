@@ -307,20 +307,27 @@ cent»).
 
 ## Música
 
-Sempre **melodies relaxants només de piano** (`tv/piano.ts`), compostes de nou
-per a cada retransmissió a partir d'una llavor: tonalitat major tranquil·la,
-52–66 ppm, setze compassos amb forma A A′ B A sobre progressions amables
-(I–V–vi–IV, I–vi–IV–V…), la mà esquerra en arpegis suaus i la dreta cantant
-notes de l'acord i passos de l'escala. El so és el **mateix piano que
-l'Skagenerator**: el piano vertical gravat «Upright Nr1» de la VSCO 2 CE
-(llicència CC0), 22 gravacions de Do2 a Do7 (cada Do i Sol, dinàmiques mf i f)
-a `apps/web/public/tv/piano/`, generades amb `node tools/mostres-piano.mjs`
-(cal `ffmpeg`). Cada nota fa sonar la gravació més propera afinada a l'altura
-que toca (la forta a partir de 0,7 d'intensitat), amb l'apagador en aixecar el
-dit i una reverberació suau, en un bucle circular, al 35 % del volum de
-«Música infinita». Les gravacions (~1 MB) es baixen el primer cop que sona la
-música i el service worker les desa; si no es poden carregar, no sona res.
-Segueix la mateixa preferència de música (sí/no).
+Des del 16 de desembre de 2026, la música de la TV és el **piano de cua** de
+tots els jocs (`piano/motor.ts`), amb un estil propi per a cada franja d'edat
+triada a **Configuració → So** (vegeu [MUSICA-PIANO.md](MUSICA-PIANO.md)):
+
+- **20–40 anys, «Lo-fi de retransmissió»**: un bucle de quatre acords amb un
+  ostinato suau i una melodia sincopada que entra i surt, 68–80 ppm.
+- **41–60 anys, «Lounge new age»**: acords maj7 i m9 oberts o arpegiats a poc
+  a poc i notes llargues, 60–72 ppm.
+- **61 anys o més, «Piano de saló»**: tríades i la dominant que resol, de
+  vegades en vals, i frases que tornen, 58–72 ppm.
+
+Els tres estils deixen sentir les veus: poques notes, dinàmica molt suau,
+energia baixa i plana i cap textura de pols. La melodia queda una mica per
+sobre del registre de la veu parlada. Cada retransmissió comença una peça
+nova, que no s'acaba, a un 60 % del volum general (`TV_MUSIC_SHARE` a
+`TvScreen.tsx`). Segueix la mateixa preferència de música (sí/no).
+
+Abans sonava el piano vertical «Upright Nr1» de la VSCO 2 CE (`tv/piano.ts`),
+amb setze compassos en bucle iguals per a tothom. Aquelles gravacions
+(`apps/web/public/tv/piano/`, `node tools/mostres-piano.mjs`) les continua
+fent servir el Tretigis per als efectes.
 
 ## Controls
 

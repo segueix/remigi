@@ -3,10 +3,11 @@ import { createRng, shuffleInPlace, type TileColor } from '@remigi/core';
 /*
  * El motor del RemiCodi: endevinar el faristol de l'oponent.
  *
- * L'oponent amaga 4 fitxes ordenades d'entre 8 (els quatre colors del Remigi
- * amb l'1 i el 2), sense repetir-ne cap: 8 · 7 · 6 · 5 = 1.680 faristols
- * possibles. En validar un intent, cada fitxa rep un marc: verd si és al
- * seu lloc, blau si l'oponent la té en un altre lloc i vermell si no la té.
+ * L'oponent amaga 4 fitxes ordenades d'entre 10 (els quatre colors del
+ * Remigi i el lila, amb l'1 i el 2), sense repetir-ne cap:
+ * 10 · 9 · 8 · 7 = 5.040 faristols possibles. En validar un intent, cada
+ * fitxa rep un marc: verd si és al seu lloc, blau si l'oponent la té en un
+ * altre lloc i vermell si no la té.
  *
  * Tot és pur i sense navegador: el fan servir la pantalla, les proves i el
  * simulador de calibratge (`tools/remicodi-calibratge.ts`), que no va al
@@ -16,23 +17,18 @@ import { createRng, shuffleInPlace, type TileColor } from '@remigi/core';
 
 /** Fitxes amagades al faristol de l'oponent. */
 export const CODE_LENGTH = 4;
-/** Fitxes diferents del joc per defecte: 4 colors × 2 números. */
-export const TILE_COUNT = 8;
-/**
- * Les mides del joc que es poden triar: 8 fitxes (els 1 i els 2), 10 (a més,
- * el 3 vermell i el 3 blau) i 12 (els 1, els 2 i els 3 dels quatre colors).
- * Les fitxes sempre van per números: primer els 1, després els 2 i els 3.
- */
-export const TILE_OPTIONS = [8, 10, 12] as const;
-export type TileCount = (typeof TILE_OPTIONS)[number];
-
-export function isTileCount(value: unknown): value is TileCount {
-  return TILE_OPTIONS.includes(value as TileCount);
-}
 /** Intents per partida. */
 export const MAX_TRIES = 8;
-/** Ordre dels colors al faristol del jugador (el mateix de les fitxes del Remigi). */
-export const CODE_COLORS: readonly TileColor[] = ['red', 'blue', 'orange', 'black'];
+/** Els colors del RemiCodi: els quatre del Remigi i el lila. */
+export type CodeColor = TileColor | 'purple';
+/** Ordre dels colors al faristol del jugador (el dels colors del Remigi i, al final, el lila). */
+export const CODE_COLORS: readonly CodeColor[] = ['red', 'blue', 'orange', 'black', 'purple'];
+/** El nom de cada color, per als lectors de pantalla. */
+export const CODE_COLOR_LABELS: Record<CodeColor, string> = { red: 'vermell', blue: 'blau', orange: 'groc', black: 'negre', purple: 'lila' };
+/** Números de cada color: l'1 i el 2. */
+export const CODE_NUMBERS = 2;
+/** Fitxes diferents del joc: 5 colors × 2 números. */
+export const TILE_COUNT = CODE_COLORS.length * CODE_NUMBERS;
 
 /** Un faristol: els identificadors de les fitxes, d'esquerra a dreta. */
 export type Code = readonly number[];
@@ -40,12 +36,12 @@ export type Code = readonly number[];
 export type Row = readonly (number | null)[];
 
 export interface CodeTile {
-  c: TileColor;
+  c: CodeColor;
   n: number;
 }
 
 /**
- * La fitxa d'un identificador: les quatre primeres són els 1 i les quatre
+ * La fitxa d'un identificador: les cinc primeres són els 1 i les cinc
  * següents els 2, cada grup en l'ordre de `CODE_COLORS` (com les dues files
  * del faristol del jugador).
  */
@@ -70,11 +66,22 @@ export interface Feedback {
   red: number;
 }
 
-/** El recompte dels marcs d'un intent (per al missatge, el so i les estadístiques). */
+/** El recompte dels marcs d'un intent (per al missatge i les estadístiques). */
 export function feedback(secret: Code, guess: Code): Feedback {
   const f: Feedback = { green: 0, blue: 0, red: 0 };
   for (const h of tileHints(secret, guess)) f[h]++;
   return f;
+}
+
+/**
+ * Les fitxes que ja han tingut marc verd en algun intent, cadascuna a la seva
+ * casella, i la resta de caselles buides: el que posa el botó «Verdes» a la
+ * fila activa. No diu res que els marcs no hagin dit ja.
+ */
+export function knownGreens(secret: Code, guesses: readonly Code[]): (number | null)[] {
+  const row = emptyRow(secret.length);
+  for (const guess of guesses) guess.forEach((id, i) => secret[i] === id && (row[i] = id));
+  return row;
 }
 
 /** Totes les combinacions sense repetició, en ordre lexicogràfic. */
@@ -171,18 +178,19 @@ export function hashText(text: string): number {
 const dailyOrders = new Map<number, number[]>();
 
 /**
- * L'ordre dels faristols diaris: totes les combinacions (1.680 amb 8 fitxes)
- * barrejades amb una llavor fixa per a cada mida. Cada dia en treu la
- * següent, de manera que cap faristol es repeteix fins al cap de 1.680 dies
- * (més de quatre anys; amb més fitxes, encara més) i dos dies seguits
- * mai no comparteixen més de dues fitxes al mateix lloc (vegeu `spreadOrder`).
+ * L'ordre dels faristols diaris: totes les combinacions (5.040 amb 10 fitxes)
+ * barrejades amb una llavor fixa. Cada dia en treu la següent, de manera que
+ * cap faristol es repeteix fins al cap de 5.040 dies (més de tretze anys) i
+ * dos dies seguits mai no comparteixen més de dues fitxes al mateix lloc
+ * (vegeu `spreadOrder`). Des del 16 de desembre de 2026 (10 fitxes amb el
+ * lila) la llavor és la `v2`; altres mides, per al simulador, en tenen una de
+ * pròpia.
  */
 export function dailyCodeOrder(tiles: number = TILE_COUNT): readonly number[] {
   let order = dailyOrders.get(tiles);
   if (!order) {
     order = Array.from({ length: codeCount(tiles) }, (_, i) => i);
-    // La llavor de 8 fitxes és la de sempre: els faristols ja jugats no canvien.
-    shuffleInPlace(order, createRng(hashText(tiles === TILE_COUNT ? 'remicodi:faristols:v1' : `remicodi:faristols:v1:${tiles}`)));
+    shuffleInPlace(order, createRng(hashText(tiles === TILE_COUNT ? 'remicodi:faristols:v2' : `remicodi:faristols:v2:${tiles}`)));
     order = spreadOrder(order, tiles);
     dailyOrders.set(tiles, order);
   }
