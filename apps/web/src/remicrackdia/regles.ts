@@ -11,7 +11,7 @@ import type { TileColor } from '@remigi/core';
 import type { Family } from '../remicrack/nivells';
 
 /** La versió de les regles: entra a la llavor del tauler de cada dia. */
-export const RULES_VERSION = 'rcd-1';
+export const RULES_VERSION = 'rcd-2';
 
 /** El tauler: 8 × 8, i dins seu la forma del dia. */
 export const BOARD = 8;

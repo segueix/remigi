@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { usePianoMusic } from '../piano/usePianoMusic';
+import { useMusicPrefs } from '../musica/useMusicPrefs';
 import { SoundToggle } from '../components/SoundToggle';
 import { BackIcon, DausIcon, HelpIcon, PencilIcon, RankingIcon, RemicodiIcon, StatsIcon, TrashIcon, UndoIcon } from '../components/icons';
 import { ResultShare, ResultWindow } from '../components/ResultWindow';
@@ -315,6 +317,9 @@ interface GameProps {
 }
 
 function CodeGame(props: GameProps) {
+  usePianoMusic('remidoku');
+  const [music, setMusic] = useMusicPrefs();
+  const toggleMusic = () => setMusic({ ...music, on: !music.on, volume: music.volume > 0 ? music.volume : 60 });
   const { spec, initial, done, store, update, today, sound, dailyDone, onHome, onRanking, onRoll, onDaily, onRandomDone, onHelp, onStats, onStale, tileStyle, onTileStyle } = props;
   const secret = useMemo(() => secretOf(spec), [spec]);
   const rules = rulesOf(spec);
@@ -650,6 +655,7 @@ function CodeGame(props: GameProps) {
           <button type="button" className="cd-rodo" onClick={onStats} aria-label="Estadístiques i historial" title="Estadístiques i historial">
             <StatsIcon />
           </button>
+          <SoundToggle kind="music" on={music.on && music.volume > 0} onToggle={toggleMusic} className="cd-rodo" />
           <SoundToggle
             kind="effects"
             on={store.sound}

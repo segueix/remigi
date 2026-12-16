@@ -16,6 +16,7 @@
 import type { TileColor } from '@remigi/core';
 import {
   SIZE,
+  chainMultiplier,
   activeRuns,
   applyGravity,
   areAdjacent,
@@ -525,6 +526,7 @@ export interface Step {
   combo: Pos[];
   /** Totes les caselles que s'esborren (la unió de les línies). */
   cleared: Pos[];
+  multiplier: number;
   /** El valor de les fitxes esborrades. */
   base: number;
   /** Quartets i línies de més (només a la jugada directa). */
@@ -608,7 +610,8 @@ function cascade(game: Game, start: Grid, mask: Mask, boosted: boolean): Step[] 
     const base = [...cleared.values()].reduce((s, p) => s + pieceValue(grid[p.row]![p.col] as TilePiece), 0);
     const quartets = index === 0 ? countQuartets(combos) : 0;
     const bonus = index === 0 ? POINTS.quartet * quartets + POINTS.extraLine * (lineIds.length - 1) : 0;
-    const points = index === 0 ? base + bonus : base * (boosted ? CHAIN_BOOST.factor : 1);
+    const multiplier = chainMultiplier(index + 1) * (index > 0 && boosted ? CHAIN_BOOST.factor : 1);
+    const points = Math.round(base * multiplier) + bonus;
     const before = grid;
     const next = cloneGrid(grid);
     for (const p of cleared.values()) next[p.row]![p.col] = null;
@@ -623,6 +626,7 @@ function cascade(game: Game, start: Grid, mask: Mask, boosted: boolean): Step[] 
       base,
       bonus,
       quartets,
+      multiplier,
       points,
       after: fallen,
       entered,
