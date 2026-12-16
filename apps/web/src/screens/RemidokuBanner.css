@@ -46,7 +46,7 @@
   background: #10152b88;
   box-shadow: 0 1cqi 2cqi #0005, inset 0 0 0 1px #ffdf9855;
 }
-.repte-fitxa, .repte-buit {
+.repte-fitxa {
   display: grid;
   place-items: center;
   width: 5.7cqi;
@@ -80,10 +80,13 @@
 }
 .repte-codi .repte-art { grid-template-columns: repeat(4, 1fr); transform: rotate(4deg); padding: 1.6cqi; }
 .repte-codi .repte-fitxa { width: 7cqi; height: 10cqi; font-size: 6cqi; }
-.repte-pistes { grid-column: 1/-1; display: flex; justify-content: center; gap: 2cqi; padding-top: 1cqi; }
-.repte-pistes i { width: 2cqi; height: 2cqi; border-radius: 50%; background: #56efbc; }
-.repte-pistes i:nth-child(2) { background: #ffbf48; }
-.repte-pistes i:last-child { background: #10152b; }
+.repte-secret {
+  justify-self: center;
+  font: 900 6.4cqi/1 system-ui;
+  color: #fff;
+  text-shadow: 0 .35cqi .2cqi #05163b, 0 0 1.4cqi #8beaff;
+  padding-bottom: .45cqi;
+}
 .repte-crack .repte-art {
   position: relative;
   isolation: isolate;

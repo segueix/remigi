@@ -13,24 +13,24 @@ type Mode = keyof typeof reptes;
 
 function Miniatura({ mode }: { mode: Mode }) {
   const values = {
-    doku: ['1', '2', '', '', '3', '4', '3', '4', '5'],
+    doku: ['1', '2', '3', '1', '2', '3', '1', '2', '3'],
     glific: ['7', '?', '7'],
-    codi: ['?', '?', '?', '?'],
+    codi: ['2', '1', '3', '2'],
     crack: ['1', '2', '1', '3', '3', '3', '2', '1', '2'],
   }[mode];
   const colors = {
-    doku: ['blue', 'red', '', '', 'black', 'orange', 'blue', 'red', 'orange'],
+    doku: ['blue', 'blue', 'blue', 'red', 'red', 'red', 'orange', 'orange', 'orange'],
     glific: ['blue', 'black', 'red'],
     codi: ['red', 'blue', 'orange', 'black'],
     crack: ['black', 'orange', 'blue', 'red', 'blue', 'orange', 'blue', 'red', 'black'],
   }[mode];
   return (
     <span className="repte-art" aria-hidden="true">
+      {mode === 'codi' && values.map((_, i) => <span key={`secret-${i}`} className="repte-secret">?</span>)}
       {values.map((n, i) => (
-        <span key={i} className={n ? `repte-fitxa tile-${colors[i]}` : 'repte-buit'}
+        <span key={i} className={`repte-fitxa tile-${colors[i]}`}
           data-trio={mode === 'crack' && i >= 3 && i <= 5 ? '' : undefined}>{n}</span>
       ))}
-      {mode === 'codi' && <span className="repte-pistes"><i /><i /><i /><i /></span>}
     </span>
   );
 }
