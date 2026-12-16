@@ -4,15 +4,15 @@ import {
   MAX_SECONDS,
   MAX_TRIES,
   dailyCode,
-  tileHints,
   formatDuration,
   gameStatus,
   isCode,
   seedCode,
+  groupedHints,
+  feedback,
   TILE_COUNT,
-  TILE_OPTIONS,
-  isTileCount,
-  type TileCount,
+  CODE_COLORS,
+  CODE_NUMBERS,
   type Mark,
 } from './codi';
 
@@ -26,9 +26,17 @@ import {
  * el del dia, de la data; el de l'atzar, d'una llavor. Una llavor compartida
  * podrà servir més endavant per als desafiaments entre amics sense canviar
  * res d'aquí.
+ *
+ * Des del 16 de desembre de 2026 el joc és un de sol (10 fitxes amb el lila i
+ * pistes agrupades) i es desa a `remigi:remicodi:v2`. Del desat d'abans
+ * (`v1`, amb 8, 10 o 12 fitxes i un marc per fitxa) només se'n conserven el
+ * so i els resultats del repte de cada dia (`previous`), perquè la ratxa i
+ * les estadístiques continuïn.
  */
 
-export const STORE_KEY = 'remigi:remicodi:v1';
+export const STORE_KEY = 'remigi:remicodi:v2';
+/** El desat de les regles d'abans (no s'hi escriu). */
+export const LEGACY_STORE_KEY = 'remigi:remicodi:v1';
 /** Resultats guardats a l'historial (els més recents). */
 export const LOG_SIZE = 300;
 /** Passos de «Desfés» que es conserven. */
@@ -42,8 +50,6 @@ export interface GameSpec {
   day: string;
   /** La llavor del faristol a l'atzar (0 al repte del dia). */
   seed: number;
-  /** Les fitxes del joc: 8, 10 o 12 (les partides desades abans eren de 8). */
-  tiles: TileCount;
 }
 
 export interface Play {
@@ -79,12 +85,19 @@ export interface RandomStats {
   dist: number[];
 }
 
+/** Un repte del dia jugat amb les regles d'abans: només compta per a la ratxa i les estadístiques. */
+export interface PastDay {
+  solved: boolean;
+  tries: number;
+  seconds: number;
+}
+
 export interface RemicodiStore {
   sound: boolean;
-  /** La mida triada per a les partides noves (8, 10 o 12 fitxes). */
-  tiles: TileCount;
   /** El resultat del repte de cada dia. */
   daily: Record<string, Result>;
+  /** Els reptes del dia jugats amb les regles d'abans (8, 10 o 12 fitxes i un marc per fitxa). */
+  previous: Record<string, PastDay>;
   /** El repte d'avui a mitges. */
   play: Play | null;
   random: RandomStats & { play: Play | null };
@@ -92,12 +105,12 @@ export interface RemicodiStore {
   log: Result[];
 }
 
-export function dailySpec(day: string, tiles: TileCount = TILE_COUNT): GameSpec {
-  return { kind: 'diari', day, seed: 0, tiles };
+export function dailySpec(day: string): GameSpec {
+  return { kind: 'diari', day, seed: 0 };
 }
 
-export function randomSpec(day: string, tiles: TileCount = TILE_COUNT, seed = randomSeed()): GameSpec {
-  return { kind: 'atzar', day, seed: seed >>> 0, tiles };
+export function randomSpec(day: string, seed = randomSeed()): GameSpec {
+  return { kind: 'atzar', day, seed: seed >>> 0 };
 }
 
 function randomSeed(): number {
@@ -105,7 +118,7 @@ function randomSeed(): number {
 }
 
 export function secretOf(spec: GameSpec): number[] {
-  return spec.kind === 'diari' ? dailyCode(spec.day, spec.tiles) : seedCode(spec.seed, spec.tiles);
+  return spec.kind === 'diari' ? dailyCode(spec.day) : seedCode(spec.seed);
 }
 
 export function newPlay(spec: GameSpec): Play {
@@ -113,7 +126,7 @@ export function newPlay(spec: GameSpec): Play {
 }
 
 export function emptyStore(): RemicodiStore {
-  return { sound: true, tiles: TILE_COUNT, daily: {}, play: null, random: { played: 0, won: 0, dist: new Array(MAX_TRIES).fill(0), play: null }, log: [] };
+  return { sound: true, daily: {}, previous: {}, play: null, random: { played: 0, won: 0, dist: new Array(MAX_TRIES).fill(0), play: null }, log: [] };
 }
 
 /* ---------- Validació del que es llegeix ---------- */
@@ -124,11 +137,10 @@ const count = (n: unknown, max = Number.MAX_SAFE_INTEGER): n is number => Number
 function parseSpec(raw: unknown): GameSpec | null {
   const s = raw as GameSpec | null;
   if (!s || (s.kind !== 'diari' && s.kind !== 'atzar') || !dateKey(s.day) || !count(s.seed, 0xffffffff)) return null;
-  if (s.tiles !== undefined && !isTileCount(s.tiles)) return null;
-  return { kind: s.kind, day: s.day, seed: s.kind === 'diari' ? 0 : s.seed, tiles: s.tiles ?? TILE_COUNT };
+  return { kind: s.kind, day: s.day, seed: s.kind === 'diari' ? 0 : s.seed };
 }
 
-function parseRow(raw: unknown, size: number): (number | null)[] | null {
+function parseRow(raw: unknown, size = TILE_COUNT): (number | null)[] | null {
   if (!Array.isArray(raw) || raw.length !== CODE_LENGTH) return null;
   const tiles = raw.filter((v) => v !== null);
   if (!tiles.every((v) => count(v, size - 1)) || new Set(tiles).size !== tiles.length) return null;
@@ -139,16 +151,16 @@ export function parsePlay(raw: unknown): Play | null {
   const p = raw as Play | null;
   const spec = parseSpec(p?.spec);
   if (!p || !spec) return null;
-  const row = parseRow(p.row, spec.tiles);
-  if (!row || !Array.isArray(p.guesses) || !p.guesses.every((g) => isCode(g, spec.tiles))) return null;
+  const row = parseRow(p.row);
+  if (!row || !Array.isArray(p.guesses) || !p.guesses.every((g) => isCode(g))) return null;
   // Una partida acabada ja és un resultat: no es reprèn.
   if (gameStatus(secretOf(spec), p.guesses) !== 'jugant') return null;
   const marks: Record<number, Mark> = {};
   for (const [k, v] of Object.entries(p.marks ?? {})) {
     const id = Number(k);
-    if (String(id) === k && count(id, spec.tiles - 1) && (v === 'no' || v === 'si')) marks[id] = v;
+    if (String(id) === k && count(id, TILE_COUNT - 1) && (v === 'no' || v === 'si')) marks[id] = v;
   }
-  const undo = Array.isArray(p.undo) ? p.undo.map((r) => parseRow(r, spec.tiles)).filter((r): r is (number | null)[] => r !== null).slice(-UNDO_SIZE) : [];
+  const undo = Array.isArray(p.undo) ? p.undo.map((r) => parseRow(r)).filter((r): r is (number | null)[] => r !== null).slice(-UNDO_SIZE) : [];
   return {
     spec,
     guesses: p.guesses.map((g) => [...g]),
@@ -164,7 +176,7 @@ export function parseResult(raw: unknown): Result | null {
   const r = raw as Result | null;
   const spec = parseSpec(r?.spec);
   if (!r || !spec || typeof r.solved !== 'boolean' || !count(r.tries, MAX_TRIES) || r.tries < 1 || !count(r.seconds, MAX_SECONDS)) return null;
-  if (!Array.isArray(r.guesses) || !r.guesses.every((g) => isCode(g, spec.tiles)) || r.guesses.length !== r.tries) return null;
+  if (!Array.isArray(r.guesses) || !r.guesses.every((g) => isCode(g)) || r.guesses.length !== r.tries) return null;
   const secret = secretOf(spec);
   const status = gameStatus(secret, r.guesses);
   if (status === 'jugant' || (status === 'guanyada') !== r.solved) return null;
@@ -177,7 +189,7 @@ export function parseStore(raw: string | null, today: string): RemicodiStore {
   try {
     const data = JSON.parse(raw ?? '{}') as Partial<RemicodiStore>;
     out.sound = data.sound !== false;
-    if (isTileCount(data.tiles)) out.tiles = data.tiles;
+    out.previous = parsePrevious(data.previous);
     for (const [day, value] of Object.entries(data.daily ?? {})) {
       const result = parseResult(value);
       if (result && result.spec.kind === 'diari' && result.spec.day === day) out.daily[day] = result;
@@ -197,9 +209,38 @@ export function parseStore(raw: string | null, today: string): RemicodiStore {
   return out;
 }
 
+function parsePrevious(raw: unknown): Record<string, PastDay> {
+  const out: Record<string, PastDay> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [day, value] of Object.entries(raw as Record<string, PastDay>)) {
+    if (!dateKey(day) || !value || typeof value.solved !== 'boolean' || !count(value.tries, MAX_TRIES) || value.tries < 1 || !count(value.seconds, MAX_SECONDS)) continue;
+    out[day] = { solved: value.solved, tries: value.tries, seconds: value.seconds };
+  }
+  return out;
+}
+
+/**
+ * El desat d'abans (`v1`), passat a les regles noves: el so i el resultat del
+ * repte de cada dia (per a la ratxa). Les partides a mitges, les partides a
+ * l'atzar i l'historial eren d'unes altres regles i no es conserven.
+ */
+export function migrateLegacy(raw: string | null): RemicodiStore {
+  const out = emptyStore();
+  try {
+    const data = JSON.parse(raw ?? '{}') as { sound?: unknown; daily?: Record<string, PastDay> };
+    out.sound = data.sound !== false;
+    out.previous = parsePrevious(data.daily);
+  } catch {
+    // Sense dades llegibles es comença de zero.
+  }
+  return out;
+}
+
 export function loadStore(today: string): RemicodiStore {
   try {
-    return parseStore(localStorage.getItem(STORE_KEY), today);
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw === null) return migrateLegacy(localStorage.getItem(LEGACY_STORE_KEY));
+    return parseStore(raw, today);
   } catch {
     return emptyStore();
   }
@@ -260,8 +301,12 @@ export interface Stats {
   best: number;
 }
 
-/** Les estadístiques del repte del dia: ratxa de dies resolts seguits. */
-export function dailyStats(daily: RemicodiStore['daily'], today: string): Stats {
+/**
+ * Les estadístiques del repte del dia: ratxa de dies resolts seguits. Hi
+ * compten també els reptes jugats amb les regles d'abans (`previous`).
+ */
+export function dailyStats(played: RemicodiStore['daily'], today: string, previous: RemicodiStore['previous'] = {}): Stats {
+  const daily: Record<string, PastDay> = { ...previous, ...played };
   const days = Object.keys(daily).filter((d) => d <= today).sort();
   const dist = new Array(MAX_TRIES).fill(0);
   let won = 0, best = 0, run = 0, last = '';
@@ -304,41 +349,18 @@ export function shareDate(day: string): string {
 }
 
 /**
- * El text per compartir: el marc de cada fitxa de cada intent en emojis, en
- * ordre, sense cap fitxa (no revela el faristol), el temps, la ratxa i l'enllaç.
+ * El text per compartir: les pistes agrupades de cada intent en emojis
+ * (primer els verds, després els blaus), sense cap fitxa (no revela el
+ * faristol), el temps, la ratxa i l'enllaç.
  */
 export function shareText(result: Result, streak: number, url: string): string {
-  const size = result.spec.tiles === TILE_COUNT ? '' : ` · ${result.spec.tiles} fitxes`;
-  const title = (result.spec.kind === 'diari' ? `🔐 RemiCodi · ${shareDate(result.spec.day)}` : '🔐 RemiCodi · Partida a l’atzar') + size;
+  const title = result.spec.kind === 'diari' ? `🔐 RemiCodi · ${shareDate(result.spec.day)}` : '🔐 RemiCodi · Partida a l’atzar';
   const score = `🎯 ${result.solved ? result.tries : 'X'}/${MAX_TRIES} · ${formatDuration(result.seconds)}`;
-  const rows = result.guesses.map((g) => tileHints(result.secret, g).map((h) => HINT_EMOJI[h]).join(''));
+  const rows = result.guesses.map((g) => groupedHints(feedback(result.secret, g)).map((h) => HINT_EMOJI[h]).join(''));
   const lines = [title, score, '', ...rows, ''];
   if (result.spec.kind === 'diari' && streak > 0) lines.push(`🔥 ${streak} ${streak === 1 ? 'dia' : 'dies seguits'}`);
   lines.push(`Em superes? ${url}`);
   return lines.join('\n');
-}
-
-export interface SizeStats {
-  tiles: TileCount;
-  played: number;
-  won: number;
-  /** Mitjana d'intents de les victòries (null si no n'hi ha cap). */
-  meanTries: number | null;
-  /** Mitjana de segons de les victòries. */
-  meanSeconds: number | null;
-}
-
-/**
- * La comparativa de les tres mides amb totes les partides acabades (repte del
- * dia i atzar): per triar amb dades quina mida convé.
- */
-export function sizeStats(log: readonly Result[]): SizeStats[] {
-  return TILE_OPTIONS.map((tiles) => {
-    const games = log.filter((r) => r.spec.tiles === tiles);
-    const wins = games.filter((r) => r.solved);
-    const mean = (f: (r: Result) => number) => (wins.length ? wins.reduce((a, r) => a + f(r), 0) / wins.length : null);
-    return { tiles, played: games.length, won: wins.length, meanTries: mean((r) => r.tries), meanSeconds: mean((r) => r.seconds) };
-  });
 }
 
 /* ---------- Historial ---------- */
@@ -347,11 +369,11 @@ export function sizeStats(log: readonly Result[]): SizeStats[] {
 export function historyData(store: RemicodiStore, today: string) {
   return {
     joc: 'RemiCodi',
-    version: 1,
+    version: 2,
     exported: new Date().toISOString(),
     today,
-    rules: { tiles: store.tiles, tileOptions: [...TILE_OPTIONS], length: CODE_LENGTH, maxTries: MAX_TRIES },
-    daily: dailyStats(store.daily, today),
+    rules: { tiles: TILE_COUNT, colors: [...CODE_COLORS], numbers: CODE_NUMBERS, length: CODE_LENGTH, maxTries: MAX_TRIES, hints: 'agrupades' },
+    daily: dailyStats(store.daily, today, store.previous),
     random: randomStats(store.random),
     games: store.log,
   };

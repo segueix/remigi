@@ -4737,81 +4737,11 @@ button.secondary.reset-nivell {
   }
 }
 
-/* ---------- Música composta ---------- */
+/* ---------- Extres de l'inici ---------- */
 
 .inici-extres {
   justify-content: center;
   margin: 0 0 1.25rem;
-}
-
-.musica-volum {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.8rem;
-}
-
-.musica-volum input {
-  flex: 1;
-  min-width: 10rem;
-  min-height: 2.75rem;
-  accent-color: var(--accent);
-}
-
-.musica-llista {
-  margin: 0.4rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.musica-peca {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem 0.8rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--vora);
-}
-
-.musica-peca-titol {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.3;
-}
-
-.musica-peca-accions {
-  display: flex;
-  gap: 0.35rem;
-}
-
-.musica-peca-accions button {
-  min-height: 2.75rem;
-  padding: 0.4rem 0.7rem;
-}
-
-.musica-estat {
-  margin: 0.5rem 0 0;
-}
-
-.musica-arxiu {
-  margin-top: 1rem;
-}
-
-.musica-arxiu summary {
-  min-height: 2.75rem;
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.musica-arxiu h4 {
-  margin: 0.8rem 0 0;
-  color: var(--text-suau);
-  font-size: 0.9rem;
 }
 
 /* El marcador del repte a la pantalla de relax: total, victòries i rècord. */

@@ -23,7 +23,7 @@ import {
   type LeagueState,
 } from './lliga/league';
 import type { LeagueHome } from './lliga/localitats';
-import { loadRadio } from './musica/musica';
+import { forgetComposedMusic } from './musica/musica';
 import {
   abandonChallenge,
   addGame,
@@ -71,7 +71,6 @@ import { modeFromSharePath, type SharedMode } from './ui/shareUrl';
 import { ClassificacionsScreen, type RankingTab } from './screens/Classificacions';
 import { readRecord as readTretigisRecord } from './tretigis/record';
 import { isInstalledRemiCrack } from './pwa/install';
-import { MusicScreen } from './screens/MusicScreen';
 import { RepteScreen } from './screens/RepteScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { StatsScreen } from './screens/StatsScreen';
@@ -124,7 +123,6 @@ export type View =
   | 'lliga'
   | 'dia'
   | 'classificacions'
-  | 'musica'
   | 'tv'
   | 'tretigis'
   | 'remicrack'
@@ -239,6 +237,14 @@ function takeSharedLink(which: SharedMode): boolean {
 }
 
 export function App() {
+  /* Les peces de música no es desen: s'esborren les que s'havien desat abans. */
+  useEffect(() => {
+    try {
+      forgetComposedMusic(window.localStorage);
+    } catch {
+      // Sense emmagatzematge no hi ha res a esborrar.
+    }
+  }, []);
   /* Els enllaços compartits obren directament la modalitat que indiquen. */
   const [view, setView] = useState<View>(() =>
     takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : 'home',
@@ -401,8 +407,6 @@ export function App() {
     const player = profile.profile;
     if (!current || isDone(current) || !player) return;
     const session = challengeSession(current);
-    // El compositor de la música d'entre partides es baixa mentre es juga.
-    void loadRadio().catch(() => {});
     const label = `Repte · partida ${current.games.length + 1} de ${current.config.games} · ${signed(challengeTotal(current))} punts`;
     const saved = await savedGames.load('repte');
     if (saved && saved.setup.session === session) {
@@ -493,8 +497,6 @@ export function App() {
     const season = league.get()?.season;
     const player = profile.profile;
     if (!season || isFinished(season) || !player) return;
-    // El compositor de la música d'entre jornades es baixa mentre es juga.
-    void loadRadio().catch(() => {});
     const session = leagueSession(season);
     const label = `${season.name} · jornada ${season.played + 1}/${season.config.rounds}`;
     const saved = await savedGames.load('lliga');
@@ -1007,7 +1009,6 @@ export function App() {
         </Suspense>
       )}
 
-      {!overlay && view === 'musica' && <MusicScreen onHome={() => goTo('home')} />}
 
       {!overlay && view === 'tv' && (
         <TvScreen
@@ -1100,7 +1101,6 @@ export function App() {
           onBack={() => setSettingsOpen(false)}
           tileStyle={tileStyle}
           onTileStyle={setTileStyle}
-          onMusic={() => goTo('musica')}
           onTutorial={() => setTutorialOpen(true)}
           onHistory={openHistory}
         />

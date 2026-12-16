@@ -41,7 +41,6 @@ import { loadStore } from '../remidoku/diari';
 import { RankingInfo, RankingTable, type RankLoad } from '../components/RankingTable';
 import { ArrowIcon, BurstIcon, DailyIcon, FallingIcon, RankingIcon, RemicodiIcon, RemidokuIcon, TvIcon } from '../components/icons';
 import { loadStore as loadRemicodi, type Result as RemicodiResult } from '../remicodi/desat';
-import { TILE_COUNT as REMICODI_TILES } from '../remicodi/codi';
 import { RemicodiBoard } from './RemicodiBoard';
 import { RemidokuBoard } from './RemidokuBoard';
 import './Classificacions.css';
@@ -166,9 +165,7 @@ export function RankingBoard({ today, alias, mine = null, mineYesterday = null, 
   /** Els RemiCodi d'avui i d'ahir jugats en aquest aparell (només els del repte del dia). */
   const [remicodiMine] = useState(() => {
     const store = loadRemicodi(today);
-    // La classificació és la del repte de 8 fitxes: els de 10 i 12 no s'hi poden publicar.
-    const ranked = (r: RemicodiResult | undefined) => (r && r.spec.tiles === REMICODI_TILES ? r : null);
-    return { today: ranked(store.daily[today]), yesterday: ranked(store.daily[previousDay(today)]) };
+    return { today: store.daily[today] ?? null, yesterday: store.daily[previousDay(today)] ?? null };
   });
 
   useEffect(() => {

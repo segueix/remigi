@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { composeFragment, createState, type Fragment } from './compositor';
 import { EDATS, JOCS, PERFILS, perfilDe, type Edat, type Joc } from './perfils';
-import { LAYERS, SAMPLE_NOTES, SEEDS_KEY, freshSeed, nearestSample, voiceFor } from './motor';
+import { LAYERS, SAMPLE_NOTES, freshSeed, nearestSample, voiceFor } from './motor';
 import { chapterPianoStart, chapterTune } from '../remicrack/melodies';
 
 function piece(joc: Joc, edat: Edat, seed: number, count: number): Fragment[] {
   const state = createState(perfilDe(joc, edat).estil, seed);
   return Array.from({ length: count }, () => composeFragment(state));
-}
-
-function memoryStore() {
-  const data = new Map<string, string>();
-  return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
 }
 
 describe('el compositor de piano', () => {
@@ -133,15 +128,15 @@ describe('el compositor de piano', () => {
 });
 
 describe('el reproductor', () => {
-  it('cada vegada una llavor nova, que no repeteix les darreres', () => {
-    const store = memoryStore();
+  it('cada vegada una llavor nova, que no repeteix les darreres i no es desa enlloc', () => {
+    const recent: number[] = [];
     const seeds = [0.1, 0.1, 0.2, 0.1, 0.1, 0.3];
     let i = 0;
     const random = () => seeds[i++ % seeds.length];
-    const a = freshSeed(store, random);
-    const b = freshSeed(store, random);
+    const a = freshSeed(recent, random);
+    const b = freshSeed(recent, random);
     expect(b).not.toBe(a);
-    expect(JSON.parse(store.getItem(SEEDS_KEY)!)).toEqual([a, b]);
+    expect(recent).toEqual([a, b]);
   });
 
   it('tria la mostra més propera i la dinàmica segons la força', () => {

@@ -5894,3 +5894,48 @@ Problemes trobats
 
 - El navegador de Playwright del projecte no és el preinstal·lat a l'entorn. Les proves s'han executat amb una configuració local temporal que apunta a `/opt/pw-browsers/chromium` i que no s'ha desat.
 - No s'ha fet l'execució completa de totes les proves de navegador.
+
+### RemiCodi amb el lila i pistes agrupades, un sol repte, i música que no es desa · 16 de desembre de 2026
+
+Demanat pel jugador: al RemiCodi, 10 fitxes amb el lila (l'1 i el 2 de cada color), 4 fitxes amagades, 8 intents, pistes agrupades per número, copiar qualsevol jugada anterior amb un toc per modificar-la, mantenir les anotacions manuals i un únic repte diari puntuable per a tothom. A la música, que la persona no hi tingui accés i que no es guardin les melodies creades.
+
+- [x] Motor (`remicodi/codi.ts`):
+  - `CODE_COLORS` amb el lila (`purple`, «lila»), `TILE_COUNT` = 10 (5 colors × 2 números) i 5.040 faristols.
+  - Desapareixen `TILE_OPTIONS`, `TileCount` i `isTileCount`.
+  - `feedback` dona les pistes agrupades i `groupedHints` les ordena (verds, blaus i la resta) per al so i per compartir.
+  - L'ordre dels faristols diaris té una llavor nova (`remicodi:faristols:v2`).
+- [x] Desat (`remicodi/desat.ts`): clau nova `remigi:remicodi:v2`, i `GameSpec` sense mida.
+  - Del `v1` (`migrateLegacy`) només es conserven el so i el resultat del repte de cada dia (`previous`): la ratxa i les estadístiques continuen.
+  - El text per compartir porta les pistes agrupades (🟩 i després 🟦).
+  - L'historial exportat és la versió 2, amb les regles noves.
+  - Desapareix `sizeStats`.
+- [x] Pantalla:
+  - A la dreta de cada intent, dues pistes en números (`Clues`): verd, de traç continu, per a les que són al lloc, i blau, de traç de guions, per a les d'un altre lloc. Un zero queda apagat. Les fitxes ja no porten marc.
+  - Tocar un intent validat el copia a la fila activa (`copyGuess`, es pot desfer), i el missatge ho recorda.
+  - El faristol té dues files de cinc.
+  - Desapareixen el selector de mida, la mida de la barra i la taula «Per mida».
+  - «Com es juga» té un exemple nou amb el lila (2 al lloc i 1 en un altre lloc) i el pas de copiar.
+  - La classificació accepta el repte del dia (n'hi ha un de sol).
+- [x] Calibratge (`tools/remicodi-calibratge.ts`, amb pistes agrupades o per fitxa, uns 16 s):
+
+  | Configuració | Principiant | Intermedi | Avançat |
+  | --- | --- | --- | --- |
+  | El joc (10 fitxes, agrupades) | 13,14 intents (33,2 %) | 5,44 | 5,25 |
+  | 8 fitxes, agrupades | 9,16 (55,9 %) | 4,86 | 4,70 |
+  | 10 fitxes, marc per fitxa | 5,43 (88,1 %) | 4,28 | 3,83 |
+- [x] Música:
+  - S'han tret «Música infinita» (`MusicScreen.tsx`, la vista `musica` i l'enllaç de Configuració → So), el registre de peces, les preferides, el MP3 i el compositor `radioambient.js`, que només feia servir aquesta pantalla.
+  - El piano ja no desa les llavors: `freshSeed` només en recorda 50 a la memòria de la sessió.
+  - En obrir l'app, `forgetComposedMusic` esborra les claus on es desaven peces (`remigi:musica-registre`, `-vistes`, `-darrer` i `remigi:piano-llavors`). Només queda `remigi:musica` (sí/no, volum i edat).
+- [x] Proves:
+  - Unitàries: el motor amb 10 fitxes i el lila, les pistes agrupades, el desat `v2` i el pas del `v1`, l'exemple de l'ajuda, les preferències de la música i l'esborrat, i la llavor sense desar.
+  - Navegador: `remicodi.spec.ts` comprova les pistes en números, copiar i desfer, el lila en dues files de cinc, que no hi ha selector de mida i la ratxa amb el desat vell. `modes.spec.ts` comprova que no es desa cap peça, i `tutorial.spec.ts`, que no hi ha «Música infinita».
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 890 i 7 omeses; n'han sortit les del registre de música i de les mides).
+- [x] Execució completa de les proves de navegador en escriptori i mòbil: 388 superades i 18 omeses, cap fallada.
+- [x] Captures del RemiCodi a 390 × 844, 360 × 640 i 1280 × 800 amb tres intents, una anotació i una còpia, i de «Com es juga».
+
+Problemes trobats
+
+- El primer dia de les regles noves, qui ja hagués publicat el repte d'abans no pot publicar el nou: Firestore admet un document per compte i dia, i les regles no canvien.
+- A 360 × 640 les pistes fan uns 16 px de diàmetre. Es llegeixen, però són justes.
+- El navegador de Playwright del projecte no és el preinstal·lat a l'entorn. Les proves s'han executat amb una configuració local temporal que apunta a `/opt/pw-browsers/chromium` i que no s'ha desat.

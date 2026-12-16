@@ -52,6 +52,8 @@ test('la capçalera de l’inici: el jugador obre l’historial, la roda la conf
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:musica') ?? '{}').edat)).toBe('gran');
   const musica = config.getByRole('switch', { name: 'Música' });
   await expect(musica).toHaveAttribute('aria-checked', 'true');
+  // No hi ha accés a les peces compostes: no es desen.
+  await expect(config.getByText('Música infinita')).toHaveCount(0);
   await musica.click();
   await expect(musica).toHaveAttribute('aria-checked', 'false');
   await page.keyboard.press('Escape');

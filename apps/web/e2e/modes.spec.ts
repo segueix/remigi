@@ -311,7 +311,8 @@ test('entre jornades: un minut de relax amb el piano de la lliga, i la jornada s
 
   // El piano de cua de la lliga (compost en aquell moment) continua durant la pausa.
   await expect(page.locator('.interludi-musica')).toContainText('Sona: piano · Èpic-New Age', { timeout: 15_000 });
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:piano-llavors') ?? '[]').length)).toBeGreaterThan(0);
+  // Les peces no es desen: cap clau de música a part de les preferències.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'remigi:musica' && (k.includes('musica') || k.includes('piano'))))).toEqual([]);
 
   // Amb l'app amagada, el compte enrere no corre.
   const rivals = await page.locator('.interludi-rival-text strong').allTextContents();

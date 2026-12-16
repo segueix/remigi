@@ -18,9 +18,15 @@ una peça de **piano de cua sol**. L'app la compon al moment, no s'acaba mai i
 | Hook | `apps/web/src/piano/usePianoMusic.ts` | `usePianoMusic(joc, opcions)` fa sonar la música mentre la pantalla és oberta. `usePianoNow()` diu què sona. |
 | Preferències | `musica.ts` (`MusicPrefs.edat`) i `useMusicPrefs.ts` | Interruptor, volum i edat (`jove`, `adult` o `gran`; per defecte, `adult`). Quan canvien, tota l'app se n'assabenta al moment. |
 
-- **Sempre nova**: cada peça parteix d'una llavor nova (`crypto`). L'app no
-  repeteix cap de les 500 darreres llavors d'aquest aparell
-  (`remigi:piano-llavors`). La llavor determina tota la peça.
+- **Sempre nova**: cada peça parteix d'una llavor nova (`crypto`), que no
+  repeteix cap de les 50 darreres de la sessió. La llavor determina tota la
+  peça.
+- **No es desa**: des del 16 de desembre de 2026, cap peça ni cap llavor es
+  guarda a l'aparell, i no hi ha cap pantalla per tornar-les a escoltar (s'ha
+  tret «Música infinita»). En obrir l'app s'esborren les que s'havien desat
+  abans (`forgetComposedMusic`: `remigi:musica-registre`,
+  `remigi:musica-vistes`, `remigi:musica-darrer` i `remigi:piano-llavors`).
+  Només es guarden les preferències (`remigi:musica`: sí/no, volum i edat).
 - **Infinita**: el compositor no té final. La peça evoluciona amb onades
   d'energia, canvis de textura, modulacions i, a la lliga, un tema que torna.
 - **Només piano**: no hi ha pad, sintetitzadors ni percussió. Al generador
@@ -126,7 +132,8 @@ cada mig compàs (`pedal: 'mig'`), perquè les notes no es barregin.
   - Que la Remigi TV té menys notes i més suaus que la partida del dia i
     cap textura de pols.
   - L'inici del RemiCrack.
-  - Les llavors noves i la tria de mostra i de dinàmica.
-- `musica.test.ts` comprova les preferències amb l'edat.
+  - Les llavors noves (sense desar-les) i la tria de mostra i de dinàmica.
+- `musica.test.ts` comprova les preferències amb l'edat i que s'esborren les peces desades abans.
 - `e2e/tutorial.spec.ts` comprova els tres retrats sense rètol i la tria.
-- `e2e/modes.spec.ts` comprova que el piano de la lliga sona a la pausa.
+- `e2e/modes.spec.ts` comprova que el piano de la lliga sona a la pausa i que no es desa cap peça.
+- `e2e/tutorial.spec.ts` comprova que a la configuració no hi ha «Música infinita».

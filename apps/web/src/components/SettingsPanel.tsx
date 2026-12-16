@@ -6,7 +6,6 @@ import { AgePicker } from './AgeAvatars';
 import { THEME_OPTIONS, useTheme, type ThemeChoice } from '../state/theme';
 import type { TileStyle } from '../state/useTileStyle';
 import { TURN_OPTIONS, useTurnSeconds } from '../state/useTurnSeconds';
-import { ChevronIcon, MusicIcon } from './icons';
 import { ColorShape } from './TileView';
 import './Settings.css';
 
@@ -15,8 +14,6 @@ const THEME_LABELS: Record<ThemeChoice, string> = { auto: 'Automàtic', light: '
 interface Props {
   tileStyle: TileStyle;
   onTileStyle(style: TileStyle): void;
-  /** Obre la música infinita (només a la configuració general). */
-  onMusic?(): void;
   /**
    * Fora dels jocs (la configuració general): en tocar un retrat, sona una
    * mostra de la música per a aquella edat mentre la pantalla és oberta.
@@ -65,7 +62,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange(next: bo
  * propis d'un joc (la música del Tretigis, el so del RemiDoku…) viuen a la
  * capçalera de cada joc, amb el mateix botó.
  */
-export function SettingsPanel({ tileStyle, onTileStyle, onMusic, preview }: Props) {
+export function SettingsPanel({ tileStyle, onTileStyle, preview }: Props) {
   const [theme, setTheme] = useTheme();
   const [turnSeconds, setTurnSeconds] = useTurnSeconds();
   const [music, setMusic] = useMusicPrefs();
@@ -166,18 +163,6 @@ export function SettingsPanel({ tileStyle, onTileStyle, onMusic, preview }: Prop
         <div className="cfg-fila cfg-fila-edats">
           <AgePicker value={music.edat} onChange={chooseAge} />
         </div>
-        {onMusic && (
-          <button type="button" className="cfg-fila cfg-enllac" onClick={onMusic}>
-            <span className="cfg-icona" aria-hidden="true">
-              <MusicIcon />
-            </span>
-            <span className="cfg-nom">
-              <strong>Música infinita</strong>
-              <small>Les peces que l’app ha compost per a tu</small>
-            </span>
-            <ChevronIcon />
-          </button>
-        )}
       </SettingsGroup>
     </section>
   );

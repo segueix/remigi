@@ -28,8 +28,8 @@ export const SAMPLE_NOTES: readonly number[] = Array.from({ length: 24 }, (_, i)
 export const LAYERS = { p: 46, f: 104 } as const;
 type Layer = keyof typeof LAYERS;
 
-export const SEEDS_KEY = 'remigi:piano-llavors';
-const SEEDS_MAX = 500;
+/** Llavors recents d'aquesta sessió (només a la memòria: no es desa cap peça). */
+const RECENT_MAX = 50;
 
 /** La mostra més propera (en semitons) a una nota. */
 export function nearestSample(midi: number): number {
@@ -47,24 +47,21 @@ export function voiceFor(velocity: number, loud: boolean): { layer: Layer; gain:
   return { layer, gain };
 }
 
-/** Una llavor nova que no hagi sonat fa poc en aquest aparell. */
-export function freshSeed(store: Pick<Storage, 'getItem' | 'setItem'> | null, random: () => number = defaultRandom): number {
-  let used: number[] = [];
-  try {
-    const raw: unknown = JSON.parse(store?.getItem(SEEDS_KEY) ?? '[]');
-    if (Array.isArray(raw)) used = raw.filter((x): x is number => typeof x === 'number');
-  } catch {
-    used = [];
-  }
+/**
+ * Una llavor nova per a cada peça, que no repeteix cap de les darreres
+ * d'aquesta sessió. No es desa enlloc: les melodies que l'app compon no es
+ * guarden i no es poden tornar a escoltar (amb 2.147 milions de llavors, la
+ * probabilitat de repetir-ne una és ínfima).
+ */
+export function freshSeed(recent: number[], random: () => number = defaultRandom): number {
   let seed = 1 + Math.floor(random() * 2147483646);
-  for (let k = 0; k < 20 && used.includes(seed); k++) seed = 1 + Math.floor(random() * 2147483646);
-  try {
-    store?.setItem(SEEDS_KEY, JSON.stringify([...used, seed].slice(-SEEDS_MAX)));
-  } catch {
-    // Sense emmagatzematge, també és nova (la probabilitat de repetir-la és ínfima).
-  }
+  for (let k = 0; k < 20 && recent.includes(seed); k++) seed = 1 + Math.floor(random() * 2147483646);
+  recent.push(seed);
+  if (recent.length > RECENT_MAX) recent.shift();
   return seed;
 }
+
+const recentSeeds: number[] = [];
 
 function defaultRandom(): number {
   try {
@@ -73,14 +70,6 @@ function defaultRandom(): number {
     return a[0] / 4294967296;
   } catch {
     return Math.random();
-  }
-}
-
-function safeStore(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
   }
 }
 
@@ -346,7 +335,7 @@ function createEngine(baseUrl: string) {
     }
     if (piece) fadeOut(piece);
     const estil = perfilDe(req.joc, req.edat).estil;
-    const state = createState(estil, freshSeed(safeStore()), req.inici ?? {});
+    const state = createState(estil, freshSeed(recentSeeds), req.inici ?? {});
     if (req.tempo) state.tempo = Math.max(estil.bpm[0], Math.min(estil.bpm[1], req.tempo));
     const bus = c.createGain();
     bus.gain.setValueAtTime(0, c.currentTime);

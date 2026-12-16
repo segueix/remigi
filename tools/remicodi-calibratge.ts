@@ -1,8 +1,9 @@
 /**
  * El calibratge del RemiCodi: tres jugadors automàtics proven tots els
- * faristols possibles i comparen la configuració del joc (8 fitxes, 4
- * posicions) amb les de 10 (més el 3 vermell i el 3 blau) i 12 fitxes (els
- * números de l'1 al 3): les tres mides que el jugador pot triar.
+ * faristols possibles. Compara la configuració del joc (10 fitxes, els cinc
+ * colors amb el lila, l'1 i el 2, i pistes agrupades) amb les d'abans:
+ * 8 fitxes amb pistes agrupades (la primera versió) i 10 fitxes amb un marc
+ * per fitxa.
  *
  *     npx tsx tools/remicodi-calibratge.ts            (escriu docs/REMICODI-CALIBRATGE.md)
  *     npx tsx tools/remicodi-calibratge.ts --sense-escriure
@@ -10,21 +11,22 @@
  * No va al paquet del jugador: només importa el motor pur
  * (`apps/web/src/remicodi/codi.ts`), igual que les proves.
  *
- * Cada intent rep un marc per fitxa: verd (al lloc), blau (en un altre lloc)
- * o vermell (no hi és), com al joc.
+ * - Pistes agrupades (el joc): quantes fitxes són al seu lloc i quantes en un
+ *   altre lloc, sense dir quines.
+ * - Marc per fitxa (la versió anterior): verd, blau o vermell per a cada fitxa.
  *
  * Els jugadors no tenen límit d'intents (en fan fins a encertar, com a molt
  * 30): així la mateixa simulació diu què passaria amb 6, 7, 8 o 10 intents.
  *
- * - Principiant (elemental): només recorda els marcs dels dos darrers intents. Tria a
+ * - Principiant (elemental): només recorda les pistes dels dos darrers intents. Tria a
  *   l'atzar un faristol que hi encaixi i que no hagi provat abans.
  * - Intermedi: descarta totes les combinacions incompatibles amb les pistes i
  *   en tria una de les que queden, a l'atzar.
- * - Avançat: tria l'intent que dona més informació (l'entropia dels marcs
+ * - Avançat: tria l'intent que dona més informació (l'entropia de les pistes
  *   sobre les combinacions possibles); en cas d'empat, una de possible.
  *
  * Amb 8 fitxes es juguen els 1.680 faristols (els aleatoris, tres cops cada
- * un). Amb 10 i 12, els 5.040 i els 11.880 una vegada; l'avançat avalua com a molt 700
+ * un). Amb 10, els 5.040 una vegada; l'avançat avalua com a molt 700
  * candidats per torn (una mostra fixa) perquè la simulació acabi en segons.
  */
 import { writeFileSync } from 'node:fs';
@@ -33,38 +35,47 @@ import { allCodes, codeCount, CODE_LENGTH, MAX_TRIES } from '../apps/web/src/rem
 
 const LIMIT = 30;
 
+type Pistes = 'agrupades' | 'per fitxa';
+
 interface Config {
   name: string;
   tiles: number;
+  pistes: Pistes;
   codes: number[][];
-  /** Els marcs d'un intent `b` contra el secret `a` (per índex), en base 3: 2 verd, 1 blau, 0 vermell. */
+  /**
+   * Les pistes d'un intent `b` contra el secret `a` (per índex). Agrupades:
+   * verds × 5 + blaus. Per fitxa: els marcs en base 3 (2 verd, 1 blau, 0 vermell).
+   */
   fb(a: number, b: number): number;
+  /** Les pistes de l'encert. */
+  win: number;
 }
 
-function makeConfig(name: string, tiles: number): Config {
+function makeConfig(name: string, tiles: number, pistes: Pistes): Config {
   const codes = allCodes(tiles, CODE_LENGTH);
   const n = codes.length;
   // Una taula de posició de cada fitxa per combinació: el recompte és O(4).
   const pos = new Int8Array(n * tiles).fill(-1);
   codes.forEach((c, i) => c.forEach((t, p) => (pos[i * tiles + t] = p)));
   const raw = (a: number, b: number) => {
-    let f = 0;
+    let f = 0, green = 0, blue = 0;
     const cb = codes[b];
     for (let p = 0; p < CODE_LENGTH; p++) {
       const at = pos[a * tiles + cb[p]];
       f = f * 3 + (at < 0 ? 0 : at === p ? 2 : 1);
+      if (at === p) green++;
+      else if (at >= 0) blue++;
     }
-    return f;
+    return pistes === 'agrupades' ? green * (CODE_LENGTH + 1) + blue : f;
   };
+  const win = pistes === 'agrupades' ? CODE_LENGTH * (CODE_LENGTH + 1) : 3 ** CODE_LENGTH - 1;
   if (n <= 2000) {
     const table = new Uint8Array(n * n);
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) table[a * n + b] = raw(a, b);
-    return { name, tiles, codes, fb: (a, b) => table[a * n + b] };
+    return { name, tiles, pistes, codes, fb: (a, b) => table[a * n + b], win };
   }
-  return { name, tiles, codes, fb: raw };
+  return { name, tiles, pistes, codes, fb: raw, win };
 }
-
-const WIN = 3 ** CODE_LENGTH - 1;
 
 type Strategy = (cfg: Config, secret: number, rng: Rng) => number;
 
@@ -89,7 +100,7 @@ const beginner: Strategy = (cfg, secret, rng) => {
     }
     tried.add(guess);
     const f = cfg.fb(secret, guess);
-    if (f === WIN) return turn;
+    if (f === cfg.win) return turn;
     recent = [...recent, [guess, f] as [number, number]].slice(-MEMORY);
   }
   return LIMIT + 1;
@@ -101,7 +112,7 @@ const intermediate: Strategy = (cfg, secret, rng) => {
   for (let turn = 1; turn <= LIMIT; turn++) {
     const guess = candidates[Math.floor(rng() * candidates.length)];
     const f = cfg.fb(secret, guess);
-    if (f === WIN) return turn;
+    if (f === cfg.win) return turn;
     candidates = candidates.filter((c) => c !== guess && cfg.fb(c, guess) === f);
   }
   return LIMIT + 1;
@@ -159,7 +170,7 @@ function advancedFor(cfg: Config): Strategy {
       // El primer intent: totes les combinacions són equivalents per simetria.
       const guess = turn === 1 ? 0 : pick(key, candidates);
       const f = c.fb(secret, guess);
-      if (f === WIN) return turn;
+      if (f === cfg.win) return turn;
       candidates = candidates.filter((x) => x !== guess && c.fb(x, guess) === f);
       key += `${guess}:${f};`;
     }
@@ -177,7 +188,7 @@ interface Summary {
 
 function run(cfg: Config, name: string, strategy: Strategy, repeats: number): Summary {
   const dist = new Array(LIMIT + 2).fill(0);
-  const rng = createRng(0x2c0d1 + cfg.tiles);
+  const rng = createRng(0x2c0d1 + cfg.tiles + (cfg.pistes === 'agrupades' ? 100 : 0));
   let total = 0, games = 0;
   for (let r = 0; r < repeats; r++) {
     for (let s = 0; s < cfg.codes.length; s++) {
@@ -196,7 +207,7 @@ const num = (x: number) => x.toFixed(2).replace('.', ',');
 
 function report(cfg: Config, rows: Summary[]): string {
   const lines = [
-    `### ${cfg.name}, ${codeCount(cfg.tiles, CODE_LENGTH).toLocaleString('ca')} combinacions`,
+    `### ${cfg.name}, ${codeCount(cfg.tiles, CODE_LENGTH).toLocaleString('ca')} combinacions, pistes ${cfg.pistes}`,
     '',
     '| Jugador | Partides | Mitjana d’intents | Victòries amb 8 | En ≤ 4 | En ≤ 5 | En ≤ 6 | En ≤ 7 | En ≤ 10 |',
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
@@ -219,33 +230,37 @@ function report(cfg: Config, rows: Summary[]): string {
 const started = Date.now();
 const out: string[] = [];
 const results: Record<string, Summary[]> = {};
-for (const [name, tiles, repeats] of [['8 fitxes', 8, 3], ['10 fitxes', 10, 1], ['12 fitxes', 12, 1]] as const) {
-  const cfg = makeConfig(name, tiles);
+const CONFIGS = [
+  ['joc', '10 fitxes amb el lila (el joc)', 10, 'agrupades', 1],
+  ['abans8', '8 fitxes (la primera versió)', 8, 'agrupades', 3],
+  ['perfitxa', '10 fitxes amb marc per fitxa (la versió anterior)', 10, 'per fitxa', 1],
+] as const;
+for (const [key, name, tiles, pistes, repeats] of CONFIGS) {
+  const cfg = makeConfig(name, tiles, pistes);
   const rows = [
     run(cfg, 'Principiant', beginner, repeats),
     run(cfg, 'Intermedi', intermediate, repeats),
     run(cfg, 'Avançat', advancedFor(cfg), 1),
   ];
-  results[tiles] = rows;
+  results[key] = rows;
   out.push(report(cfg, rows));
-  console.error(`${tiles} fitxes fet en ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  console.error(`${name} fet en ${((Date.now() - started) / 1000).toFixed(1)} s`);
 }
 
-const [b8, i8, a8] = results[8];
-const [b10, i10, a10] = results[10];
-const [b12, i12, a12] = results[12];
+const [b, i, a] = results.joc;
+const [b8, i8, a8] = results.abans8;
+const [bt, it, at] = results.perfitxa;
 const doc = `# RemiCodi · Calibratge
 
-Fitxer generat per \`tools/remicodi-calibratge.ts\` (no l’editis a mà). Llavors fixes: el mateix codi dona el mateix resultat. Cada intent rep un marc per fitxa: verd (al lloc), blau (en un altre lloc) o vermell (no hi és).
+Fitxer generat per \`tools/remicodi-calibratge.ts\` (no l’editis a mà). Llavors fixes: el mateix codi dona el mateix resultat. El joc fa servir 10 fitxes (vermell, blau, groc, negre i lila, amb l’1 i el 2), 4 fitxes amagades, ${MAX_TRIES} intents i pistes agrupades: quantes fitxes són al seu lloc i quantes en un altre lloc, sense dir quines.
 
 ${out.join('\n')}
 ## Lectura
 
-- Amb 8 fitxes, el jugador intermedi resol de mitjana en ${num(i8.mean)} intents i guanya el ${pct(i8.within(8))} de les partides amb 8 intents; l’avançat, en ${num(a8.mean)} (${pct(a8.within(8))}); el principiant, en ${num(b8.mean)} (${pct(b8.within(8))}).
-- Diferència entre estratègies (8 fitxes): principiant − intermedi = ${num(b8.mean - i8.mean)} intents; intermedi − avançat = ${num(i8.mean - a8.mean)} intents.
-- Amb 10 fitxes, l’intermedi necessita ${num(i10.mean)} intents (${pct(i10.within(8))} de victòries amb 8) i l’avançat ${num(a10.mean)} (${pct(a10.within(8))}); el principiant, ${num(b10.mean)} (${pct(b10.within(8))}).
-- Amb 12 fitxes, l’intermedi necessita ${num(i12.mean)} intents (${pct(i12.within(8))} de victòries amb 8) i l’avançat ${num(a12.mean)} (${pct(a12.within(8))}); el principiant, ${num(b12.mean)} (${pct(b12.within(8))}).
-- Amb 6 intents i 8 fitxes guanyarien el ${pct(b8.within(6))} (principiant), el ${pct(i8.within(6))} (intermedi) i el ${pct(a8.within(6))} (avançat).
+- Amb la configuració del joc, el jugador intermedi resol de mitjana en ${num(i.mean)} intents i guanya el ${pct(i.within(MAX_TRIES))} de les partides amb ${MAX_TRIES} intents; l’avançat, en ${num(a.mean)} (${pct(a.within(MAX_TRIES))}); el principiant, en ${num(b.mean)} (${pct(b.within(MAX_TRIES))}).
+- Diferència entre estratègies: principiant − intermedi = ${num(b.mean - i.mean)} intents; intermedi − avançat = ${num(i.mean - a.mean)} intents.
+- Amb 8 fitxes i pistes agrupades (la primera versió): principiant ${num(b8.mean)} (${pct(b8.within(MAX_TRIES))}), intermedi ${num(i8.mean)} (${pct(i8.within(MAX_TRIES))}) i avançat ${num(a8.mean)} (${pct(a8.within(MAX_TRIES))}).
+- Amb 10 fitxes i un marc per fitxa (la versió anterior): principiant ${num(bt.mean)} (${pct(bt.within(MAX_TRIES))}), intermedi ${num(it.mean)} (${pct(it.within(MAX_TRIES))}) i avançat ${num(at.mean)} (${pct(at.within(MAX_TRIES))}).
 `;
 
 if (process.argv.includes('--sense-escriure')) console.log(doc);

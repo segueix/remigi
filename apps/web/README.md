@@ -34,8 +34,7 @@ src/
 │   ├── elTaulerHome.ts       # llegeix on jugues a la lliga d'escacs d'El Tauler
 │   └── LocationDialog.tsx    # «On jugues?»
 ├── musica/
-│   ├── radioambient.js (.d.ts) # compositor i sintetitzador de música (còpia d'El Tauler)
-│   ├── musica.ts             # peça nova sense repeticions, registre, MP3
+│   ├── musica.ts             # preferències de la música; les peces no es desen
 │   ├── musica.test.ts
 │   └── useMusicPrefs.ts      # música sí/no, volum i edat (es manté al dia a tota l'app)
 ├── piano/                    # la música de piano de cua dels jocs (docs/MUSICA-PIANO.md)
@@ -92,7 +91,6 @@ src/
     ├── LligaScreen.tsx       # temporada, classificació, escalada i palmarès
     ├── LeagueInterlude.tsx   # 30 s de relax amb música entre jornades
     ├── LeagueScoreboard.tsx  # la teva taula de la jornada, amb l'acumulat
-    ├── MusicScreen.tsx       # la música composta: escoltar, preferides, MP3
     ├── GameScreen.tsx        # la partida, el menú del jugador i el resultat
     ├── SettingsScreen.tsx    # configuració general: compte, aspecte, partida, so, ajuda i dades
     └── StatsScreen.tsx       # historial: habilitat, gràfic i partides
@@ -124,7 +122,7 @@ d'eines va en una fila a sobre del nom del joc.
 La **configuració és una de sola** (`screens/SettingsScreen.tsx`), amb la roda
 de l'inici, del repte, de la lliga i de l'historial: Compte (nom i Google),
 Aspecte (tema i fitxes), Partida (temps per torn), So (música, amb els tres
-retrats rodons per triar l'edat, cadascun amb una dona i un home partits per una diagonal, i Música infinita), Ajuda (tutorial i historial) i Dades (reiniciar el perfil). El
+retrats rodons per triar l'edat, cadascun amb una dona i un home partits per una diagonal; les peces no es desen), Ajuda (tutorial i historial) i Dades (reiniciar el perfil). El
 menú del jugador de la partida en porta la mateixa part de joc
 (`components/SettingsPanel.tsx`). Els controls de so propis de cada joc
 (Tretigis, RemiDoku, RemiCodi, RemiCrack, Remigi TV, entre partides) viuen a la seva

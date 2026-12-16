@@ -17,12 +17,12 @@ import {
   gameStatus,
   guessError,
   placeTile,
+  groupedHints,
   removeAt,
+  sameRow,
   swapSlots,
-  tileHints,
-  TILE_OPTIONS,
+  TILE_COUNT,
   type Row,
-  type TileCount,
 } from '../remicodi/codi';
 import {
   dailySpec,
@@ -47,7 +47,7 @@ import { formatTime } from '../remidoku/diari';
 import { createRemicodiSound, type RemicodiSound } from '../remicodi/so';
 import { HowToPlay, StatsDialog } from './RemicodiAjuda';
 import type { TileStyle } from '../state/useTileStyle';
-import { CodeTile, Distribution, HINT_CLASS, HINT_LABEL, TileBack, feedbackLabel, tileLabel } from './RemicodiPeces';
+import { Clues, CodeTile, Distribution, TileBack, feedbackLabel, tileLabel } from './RemicodiPeces';
 import { useRemicodiPointer, type DragSource, type DropTarget } from './useRemicodiPointer';
 import './Remicodi.css';
 
@@ -62,7 +62,7 @@ interface Props {
 
 /** Ja s'ha vist «Com es juga» (s'obre sol la primera vegada). */
 export const HELP_KEY = 'remigi:remicodi:ajuda';
-/** Temps entre el marc d'una fitxa i el de la següent quan apareixen (segons). */
+/** Temps entre una nota de les pistes i la següent quan apareixen (segons). */
 const MARK_STEP = 0.18;
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -138,28 +138,10 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
   useEffect(() => holdUpdates(), []);
 
   const roll = useCallback(() => {
-    update((s) => ({ ...s, random: { ...s.random, play: newPlay(randomSpec(dayKey(), s.tiles)) } }));
+    update((s) => ({ ...s, random: { ...s.random, play: newPlay(randomSpec(dayKey())) } }));
     setRandomDone(null);
     setKind('atzar');
   }, [update]);
-
-  /**
-   * Canvia la mida del joc (8, 10 o 12 fitxes). Només es pot fer abans de la
-   * primera acció d'una partida: la partida que encara no ha començat es torna
-   * a treure amb la mida nova, i la tria queda per a les següents.
-   */
-  const chooseTiles = useCallback(
-    (tiles: TileCount) => {
-      update((s) => {
-        const next = { ...s, tiles };
-        if (kind === 'atzar' && s.random.play && !s.random.play.started) {
-          next.random = { ...s.random, play: newPlay(randomSpec(dayKey(), tiles)) };
-        } else if (kind === 'diari' && (!s.play || !s.play.started)) next.play = null;
-        return next;
-      });
-    },
-    [kind, update],
-  );
 
   const daily = loadedDay === today;
   const dailyDone = store.daily[today] ?? null;
@@ -172,10 +154,10 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
     spec = initial?.spec ?? randomDone!.spec;
   } else {
     done = dailyDone;
-    initial = done ? null : store.play ?? newPlay(dailySpec(today, store.tiles));
+    initial = done ? null : store.play ?? newPlay(dailySpec(today));
     spec = initial?.spec ?? dailyDone!.spec;
   }
-  const gameKey = spec.kind === 'diari' ? `diari-${spec.day}-${spec.tiles}` : `atzar-${spec.seed}`;
+  const gameKey = spec.kind === 'diari' ? `diari-${spec.day}` : `atzar-${spec.seed}`;
 
   return (
     <section className={tileStyle === 'invers' ? 'cd cd-color' : 'cd'} data-no-app-swipe>
@@ -201,7 +183,6 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
           onStale={() => setToday(dayKey())}
           tileStyle={tileStyle}
           onTileStyle={onTileStyle}
-          onTiles={chooseTiles}
         />
       )}
       {help && <HowToPlay onClose={closeHelp} />}
@@ -272,12 +253,10 @@ interface GameProps {
   onStale(): void;
   tileStyle: TileStyle;
   onTileStyle(style: TileStyle): void;
-  /** Tria la mida del joc (només abans de començar la partida). */
-  onTiles(tiles: TileCount): void;
 }
 
 function CodeGame(props: GameProps) {
-  const { spec, initial, done, store, update, today, sound, dailyDone, onHome, onRanking, onRoll, onDaily, onRandomDone, onHelp, onStats, onStale, tileStyle, onTileStyle, onTiles } = props;
+  const { spec, initial, done, store, update, today, sound, dailyDone, onHome, onRanking, onRoll, onDaily, onRandomDone, onHelp, onStats, onStale, tileStyle, onTileStyle } = props;
   const secret = useMemo(() => secretOf(spec), [spec]);
   const [play, setPlay] = useState<Play>(() => initial ?? { ...newPlay(spec), guesses: done!.guesses, started: true });
   const [final, setFinal] = useState<Result | null>(done);
@@ -430,6 +409,24 @@ function CodeGame(props: GameProps) {
     setMessage(null);
   };
 
+  /**
+   * Copia un intent anterior a la fila activa: les seves fitxes, en el mateix
+   * ordre, per canviar-ne només les que calgui (es pot desfer).
+   */
+  const copyGuess = (r: number) => {
+    if (final) return;
+    sound.unlock();
+    const guess = play.guesses[r];
+    if (!guess) return;
+    setTarget(null);
+    if (sameRow(guess, play.row)) {
+      setMessage(`La fila ja és l’intent ${r + 1}. Canvia-hi alguna fitxa abans de validar.`);
+      return;
+    }
+    changeRow(guess, 'place');
+    setMessage(`Has copiat l’intent ${r + 1}. Canvia les fitxes que vulguis i valida.`);
+  };
+
   const clearRow = () => {
     if (final || play.row.every((v) => v === null)) return;
     changeRow(emptyRow(), 'lift');
@@ -455,7 +452,7 @@ function CodeGame(props: GameProps) {
     setFresh(next.guesses.length - 1);
     setTarget(null);
     sound.validate();
-    sound.marks(tileHints(secret, guess), MARK_STEP);
+    sound.marks(groupedHints(f), MARK_STEP);
     if (status === 'jugant') {
       if (!act(next)) return;
       setMessage(
@@ -491,11 +488,8 @@ function CodeGame(props: GameProps) {
   const activeRow = final ? -1 : tries;
   const used = new Set(play.row.filter((v): v is number => v !== null));
   const solved = final?.solved ?? false;
-  const stats = spec.kind === 'diari' ? dailyStats(store.daily, today) : randomStats(store.random);
-  const streak = spec.kind === 'diari' ? dailyStats(store.daily, today).current : 0;
-
-  /** La partida encara no ha començat: es pot canviar la mida. */
-  const pristine = !final && !play.started && tries === 0;
+  const stats = spec.kind === 'diari' ? dailyStats(store.daily, today, store.previous) : randomStats(store.random);
+  const streak = spec.kind === 'diari' ? stats.current : 0;
 
   let status: string;
   if (message) status = message;
@@ -503,6 +497,7 @@ function CodeGame(props: GameProps) {
   else if (target !== null) status = `Tria la fitxa de la casella ${target + 1}.`;
   else if (!play.row.includes(null)) status = 'Fila completa. Valida-la quan vulguis.';
   else if (!tries && play.row.every((v) => v === null)) status = 'Toca les fitxes del teu faristol per posar-les a la fila.';
+  else if (tries && play.row.every((v) => v === null)) status = `Intent ${tries + 1} de ${MAX_TRIES}. Toca un intent anterior per copiar-lo.`;
   else status = `Intent ${tries + 1} de ${MAX_TRIES}.`;
 
   const modeName = spec.kind === 'diari' ? 'Repte del dia' : 'Partida a l’atzar';
@@ -549,7 +544,7 @@ function CodeGame(props: GameProps) {
         <span className="cd-mode">
           <strong>{modeName}</strong>
           <span>
-            {spec.kind === 'diari' ? shareDate(spec.day) : 'Sense classificació'} · {spec.tiles} fitxes
+            {spec.kind === 'diari' ? shareDate(spec.day) : 'Sense classificació'}
           </span>
         </span>
         <button
@@ -609,9 +604,40 @@ function CodeGame(props: GameProps) {
         <ol className="cd-tauler" aria-label="Intents">
           {Array.from({ length: MAX_TRIES }, (_, r) => {
             const guess = play.guesses[r];
-            const hints = guess ? tileHints(secret, guess) : null;
             const active = r === activeRow;
             const classes = ['cd-fila', active && 'activa', guess && 'feta', fresh === r && 'nova', active && shake ? `sacseja-${shake % 2}` : ''];
+            if (guess) {
+              const f = feedback(secret, guess);
+              const tiles = guess.map((id, s) => (
+                <span key={s} className="cd-casella" aria-hidden="true">
+                  <CodeTile id={id} />
+                </span>
+              ));
+              const label = `Intent ${r + 1}: ${guess.map(tileLabel).join(', ')}. ${feedbackLabel(f)}`;
+              return (
+                <li key={r} className={classes.filter(Boolean).join(' ')}>
+                  <span className="cd-num" aria-hidden="true">
+                    {r + 1}
+                  </span>
+                  {final ? (
+                    <span className="cd-caselles" role="img" aria-label={label}>
+                      {tiles}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="cd-caselles cd-copia"
+                      onClick={() => copyGuess(r)}
+                      aria-label={`${label}. Toca per copiar-lo a la fila.`}
+                      title="Copia aquest intent a la fila per modificar-lo"
+                    >
+                      {tiles}
+                    </button>
+                  )}
+                  <Clues feedback={f} />
+                </li>
+              );
+            }
             return (
               <li key={r} className={classes.filter(Boolean).join(' ')} aria-current={active ? 'step' : undefined}>
                 <span className="cd-num" aria-hidden="true">
@@ -619,18 +645,6 @@ function CodeGame(props: GameProps) {
                 </span>
                 <span className="cd-caselles" role={active ? 'group' : undefined} aria-label={active ? `Intent ${r + 1}` : undefined}>
                   {Array.from({ length: CODE_LENGTH }, (_, s) => {
-                    if (hints)
-                      return (
-                        <span
-                          key={s}
-                          className={`cd-casella cd-marc ${HINT_CLASS[hints[s]]}`}
-                          style={{ '--i': s } as CSSProperties}
-                          aria-label={`${tileLabel(guess[s])}: ${HINT_LABEL[hints[s]]}`}
-                          role="img"
-                        >
-                          <CodeTile id={guess[s]} />
-                        </span>
-                      );
                     if (!active) return <span key={s} className="cd-casella buida" aria-hidden="true" />;
                     const id = play.row[s];
                     const lift = lifted?.from === 'slot' && lifted.slot === s;
@@ -651,24 +665,14 @@ function CodeGame(props: GameProps) {
                     );
                   })}
                 </span>
+                <Clues />
               </li>
             );
           })}
         </ol>
       </div>
 
-      <div className={['cd-missatge', final && (solved ? 'guanya' : 'perd'), pristine && 'tria'].filter(Boolean).join(' ')}>
-        {/* Abans de la primera acció es pot triar la mida del joc; després queda fixada fins a la partida següent. */}
-        {pristine && (
-          <div className="cd-mida" role="radiogroup" aria-label="Fitxes del joc">
-            <span aria-hidden="true">Fitxes</span>
-            {TILE_OPTIONS.map((t) => (
-              <button key={t} type="button" role="radio" aria-checked={spec.tiles === t} aria-label={`${t} fitxes`} onClick={() => onTiles(t)}>
-                {t}
-              </button>
-            ))}
-          </div>
-        )}
+      <div className={['cd-missatge', final && (solved ? 'guanya' : 'perd')].filter(Boolean).join(' ')}>
         <span role="status">{status}</span>
       </div>
 
@@ -676,11 +680,10 @@ function CodeGame(props: GameProps) {
         <div
           className={['cd-faristol', marking && 'anotant', lifted?.from === 'slot' && 'rep'].filter(Boolean).join(' ')}
           data-faristol
-          data-fitxes={spec.tiles}
           role="group"
           aria-label="El teu faristol"
         >
-          {Array.from({ length: spec.tiles }, (_, id) => {
+          {Array.from({ length: TILE_COUNT }, (_, id) => {
             const markState = play.marks[id];
             const inRow = used.has(id);
             return (
