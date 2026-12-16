@@ -32,11 +32,14 @@ export function CodeTile({ id, className }: { id: number; className?: string }) 
   );
 }
 
-/** La part del darrere d'una fitxa de l'oponent: violeta, amb el filet daurat. */
+/** La part del darrere d'una fitxa de l'oponent: crema, amb «RemiCodi» i un filet daurat. */
 export function TileBack() {
   return (
     <span className="cd-fitxa cd-dors" aria-hidden="true">
-      <i />
+      <i>
+        Remi
+        <b>Codi</b>
+      </i>
     </span>
   );
 }

@@ -12,6 +12,7 @@ import {
   resultOf,
   secretOf,
   shareText,
+  sizeStats,
   emptyStore,
   type Play,
   type Result,
@@ -71,7 +72,7 @@ describe('el desat', () => {
   });
 
   it('les partides a l’atzar van a part i no compten per a la ratxa', () => {
-    const spec = randomSpec(today, 99);
+    const spec = randomSpec(today, 8, 99);
     const secret = secretOf(spec);
     const result = resultOf({ ...newPlay(spec), guesses: [secret] }, 20)!;
     const store = recordResult(emptyStore(), result);
@@ -127,7 +128,7 @@ describe('l’historial', () => {
   it('s’exporta amb les regles, les estadístiques i les partides', () => {
     const store = recordResult(emptyStore(), won(today));
     const data = historyData(store, today);
-    expect(data.rules).toEqual({ tiles: 8, length: 4, maxTries: 8 });
+    expect(data.rules).toEqual({ tiles: 8, tileOptions: [8, 10, 12], length: 4, maxTries: 8 });
     expect(data.games).toHaveLength(1);
     expect(JSON.parse(JSON.stringify(data)).daily.won).toBe(1);
   });
@@ -149,5 +150,49 @@ describe('la classificació', () => {
     expect(ranked.map((r) => [r.id, r.rank])).toEqual([['b', 1], ['d', 1], ['a', 3], ['c', 4]]);
     const top = remicodiTopRanking([doc('a', 4, 300)], 'jo', won(today, 6, 50), 'Jo', 10);
     expect(top.at(-1)).toMatchObject({ you: true, gap: true, place: 0 });
+  });
+});
+
+describe('la mida del joc (8, 10 o 12 fitxes)', () => {
+  it('les partides desades abans de poder triar la mida són de 8 fitxes', () => {
+    const old = { spec: { kind: 'diari', day: today, seed: 0 }, guesses: [], row: [null, null, null, null], marks: {}, undo: [], elapsedMs: 0, started: true };
+    const store = parseStore(JSON.stringify({ play: old }), today);
+    expect(store.tiles).toBe(8);
+    expect(store.play?.spec.tiles).toBe(8);
+  });
+
+  it('es recorda la mida triada i les partides de 12 fitxes accepten les fitxes de l’1 al 3', () => {
+    const spec = dailySpec(today, 12);
+    const play: Play = { ...newPlay(spec), row: [8, 11, null, null], marks: { 10: 'no' }, started: true };
+    const store = parseStore(JSON.stringify({ ...emptyStore(), tiles: 12, play }), today);
+    expect(store.tiles).toBe(12);
+    expect(store.play).toMatchObject({ row: [8, 11, null, null], marks: { 10: 'no' } });
+    expect(secretOf(spec)).toEqual(dailyCode(today, 12));
+    // Una mida que no existeix es descarta.
+    expect(parseStore(JSON.stringify({ tiles: 9 }), today).tiles).toBe(8);
+    expect(parseStore(JSON.stringify({ play: { ...play, spec: { ...spec, tiles: 9 } } }), today).play).toBeNull();
+  });
+
+  it('una fitxa de 10 no és vàlida en una partida de 8', () => {
+    const play: Play = { ...newPlay(dailySpec(today)), row: [9, null, null, null], started: true };
+    expect(parseStore(JSON.stringify({ play }), today).play).toBeNull();
+  });
+
+  it('el text per compartir diu la mida quan no és la de 8', () => {
+    const secret = dailyCode(today, 10);
+    const result = resultOf({ ...newPlay(dailySpec(today, 10)), guesses: [secret] }, 40)!;
+    expect(shareText(result, 1, 'u')).toContain('🔐 RemiCodi · 15/12/2026 · 10 fitxes');
+    expect(shareText(won(today, 4, 102), 1, 'u')).not.toContain('fitxes');
+  });
+
+  it('les estadístiques per mida comparen partides, victòries, intents i temps', () => {
+    const secret = dailyCode(today, 12);
+    const win12 = resultOf({ ...newPlay(dailySpec(today, 12)), guesses: [...misses(secret, 4), secret] }, 120)!;
+    const stats = sizeStats([won(today, 4, 100), won(today, 2, 60), lost(today), win12]);
+    expect(stats).toEqual([
+      { tiles: 8, played: 3, won: 2, meanTries: 3, meanSeconds: 80 },
+      { tiles: 10, played: 0, won: 0, meanTries: null, meanSeconds: null },
+      { tiles: 12, played: 1, won: 1, meanTries: 5, meanSeconds: 120 },
+    ]);
   });
 });

@@ -20,8 +20,9 @@ import {
   removeAt,
   swapSlots,
   tileHints,
-  TILE_COUNT,
+  TILE_OPTIONS,
   type Row,
+  type TileCount,
 } from '../remicodi/codi';
 import {
   dailySpec,
@@ -137,11 +138,28 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
   useEffect(() => holdUpdates(), []);
 
   const roll = useCallback(() => {
-    const spec = randomSpec(dayKey());
-    update((s) => ({ ...s, random: { ...s.random, play: newPlay(spec) } }));
+    update((s) => ({ ...s, random: { ...s.random, play: newPlay(randomSpec(dayKey(), s.tiles)) } }));
     setRandomDone(null);
     setKind('atzar');
   }, [update]);
+
+  /**
+   * Canvia la mida del joc (8, 10 o 12 fitxes). Només es pot fer abans de la
+   * primera acció d'una partida: la partida que encara no ha començat es torna
+   * a treure amb la mida nova, i la tria queda per a les següents.
+   */
+  const chooseTiles = useCallback(
+    (tiles: TileCount) => {
+      update((s) => {
+        const next = { ...s, tiles };
+        if (kind === 'atzar' && s.random.play && !s.random.play.started) {
+          next.random = { ...s.random, play: newPlay(randomSpec(dayKey(), tiles)) };
+        } else if (kind === 'diari' && (!s.play || !s.play.started)) next.play = null;
+        return next;
+      });
+    },
+    [kind, update],
+  );
 
   const daily = loadedDay === today;
   const dailyDone = store.daily[today] ?? null;
@@ -153,11 +171,11 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
     done = initial ? null : randomDone;
     spec = initial?.spec ?? randomDone!.spec;
   } else {
-    spec = dailySpec(today);
     done = dailyDone;
-    initial = done ? null : store.play ?? newPlay(spec);
+    initial = done ? null : store.play ?? newPlay(dailySpec(today, store.tiles));
+    spec = initial?.spec ?? dailyDone!.spec;
   }
-  const gameKey = spec.kind === 'diari' ? `diari-${spec.day}` : `atzar-${spec.seed}`;
+  const gameKey = spec.kind === 'diari' ? `diari-${spec.day}-${spec.tiles}` : `atzar-${spec.seed}`;
 
   return (
     <section className={tileStyle === 'invers' ? 'cd cd-color' : 'cd'} data-no-app-swipe>
@@ -183,6 +201,7 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
           onStale={() => setToday(dayKey())}
           tileStyle={tileStyle}
           onTileStyle={onTileStyle}
+          onTiles={chooseTiles}
         />
       )}
       {help && <HowToPlay onClose={closeHelp} />}
@@ -253,10 +272,12 @@ interface GameProps {
   onStale(): void;
   tileStyle: TileStyle;
   onTileStyle(style: TileStyle): void;
+  /** Tria la mida del joc (només abans de començar la partida). */
+  onTiles(tiles: TileCount): void;
 }
 
 function CodeGame(props: GameProps) {
-  const { spec, initial, done, store, update, today, sound, dailyDone, onHome, onRanking, onRoll, onDaily, onRandomDone, onHelp, onStats, onStale, tileStyle, onTileStyle } = props;
+  const { spec, initial, done, store, update, today, sound, dailyDone, onHome, onRanking, onRoll, onDaily, onRandomDone, onHelp, onStats, onStale, tileStyle, onTileStyle, onTiles } = props;
   const secret = useMemo(() => secretOf(spec), [spec]);
   const [play, setPlay] = useState<Play>(() => initial ?? { ...newPlay(spec), guesses: done!.guesses, started: true });
   const [final, setFinal] = useState<Result | null>(done);
@@ -473,6 +494,9 @@ function CodeGame(props: GameProps) {
   const stats = spec.kind === 'diari' ? dailyStats(store.daily, today) : randomStats(store.random);
   const streak = spec.kind === 'diari' ? dailyStats(store.daily, today).current : 0;
 
+  /** La partida encara no ha començat: es pot canviar la mida. */
+  const pristine = !final && !play.started && tries === 0;
+
   let status: string;
   if (message) status = message;
   else if (marking) status = 'Toca una fitxa del faristol: descartada, probable o sense marca.';
@@ -524,7 +548,9 @@ function CodeGame(props: GameProps) {
       <div className="cd-barra">
         <span className="cd-mode">
           <strong>{modeName}</strong>
-          <span>{spec.kind === 'diari' ? shareDate(spec.day) : 'Sense classificació'}</span>
+          <span>
+            {spec.kind === 'diari' ? shareDate(spec.day) : 'Sense classificació'} · {spec.tiles} fitxes
+          </span>
         </span>
         <button
           type="button"
@@ -631,18 +657,30 @@ function CodeGame(props: GameProps) {
         </ol>
       </div>
 
-      <p className={['cd-missatge', final && (solved ? 'guanya' : 'perd')].filter(Boolean).join(' ')} role="status">
-        {status}
-      </p>
+      <div className={['cd-missatge', final && (solved ? 'guanya' : 'perd'), pristine && 'tria'].filter(Boolean).join(' ')}>
+        {/* Abans de la primera acció es pot triar la mida del joc; després queda fixada fins a la partida següent. */}
+        {pristine && (
+          <div className="cd-mida" role="radiogroup" aria-label="Fitxes del joc">
+            <span aria-hidden="true">Fitxes</span>
+            {TILE_OPTIONS.map((t) => (
+              <button key={t} type="button" role="radio" aria-checked={spec.tiles === t} aria-label={`${t} fitxes`} onClick={() => onTiles(t)}>
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
+        <span role="status">{status}</span>
+      </div>
 
       <div className="cd-baix">
         <div
           className={['cd-faristol', marking && 'anotant', lifted?.from === 'slot' && 'rep'].filter(Boolean).join(' ')}
           data-faristol
+          data-fitxes={spec.tiles}
           role="group"
           aria-label="El teu faristol"
         >
-          {Array.from({ length: TILE_COUNT }, (_, id) => {
+          {Array.from({ length: spec.tiles }, (_, id) => {
             const markState = play.marks[id];
             const inRow = used.has(id);
             return (

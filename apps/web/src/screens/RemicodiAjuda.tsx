@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MAX_TRIES, formatDuration, tileHints, type Hint } from '../remicodi/codi';
-import { dailyStats, exportHistory, randomStats, shareDate, type RemicodiStore } from '../remicodi/desat';
+import { dailyStats, exportHistory, randomStats, shareDate, sizeStats, type RemicodiStore } from '../remicodi/desat';
 import { CodeTile, Distribution, HINT_CLASS, HINT_LABEL, HintSample, Modal, tileLabel } from './RemicodiPeces';
 
 /*
@@ -92,6 +92,7 @@ export function HowToPlay({ onClose }: { onClose(): void }) {
         <li>Toca una fitxa per posar-la a la primera casella lliure, o tria abans la casella. Arrossega-les per moure-les o intercanviar-les; toca-les a la fila per treure-les.</li>
         <li>Mantén premuda una fitxa del faristol (o activa «Anota») per marcar-la com a descartada o probable. Les marques només t’ajuden a recordar.</li>
         <li>Valida quan la fila sigui completa. Una combinació ja provada no gasta cap intent.</li>
+        <li>Abans de començar una partida pots triar 8, 10 o 12 fitxes: com més fitxes, més difícil.</li>
         <li>El repte del dia és igual per a tothom. A la classificació passa davant qui fa menys intents i, amb els mateixos, menys temps. Després, el dau et dona partides a l’atzar.</li>
       </ul>
       <button type="button" className="cd-ajuda-som-hi" onClick={onClose}>
@@ -121,12 +122,39 @@ export function StatsDialog({ store, today, onClose }: { store: RemicodiStore; t
         <div><dt>Victòries</dt><dd>{random.winRate} %</dd></div>
       </dl>
       {random.played > 0 && <Distribution dist={random.dist} />}
+      <h3>Per mida</h3>
+      <table className="cd-mides">
+        <thead>
+          <tr>
+            <th scope="col">Fitxes</th>
+            <th scope="col">Jugades</th>
+            <th scope="col">Victòries</th>
+            <th scope="col">Intents</th>
+            <th scope="col">Temps</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sizeStats(store.log).map((m) => (
+            <tr key={m.tiles} className={m.tiles === store.tiles ? 'triada' : undefined}>
+              <th scope="row">{m.tiles}</th>
+              <td>{m.played}</td>
+              <td>{m.played ? `${Math.round((100 * m.won) / m.played)} %` : '–'}</td>
+              <td>{m.meanTries === null ? '–' : m.meanTries.toFixed(1).replace('.', ',')}</td>
+              <td>{m.meanSeconds === null ? '–' : formatDuration(m.meanSeconds)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="cd-mides-nota">Intents i temps: la mitjana de les victòries.</p>
       <h3>Últimes partides</h3>
       {store.log.length ? (
         <ol className="cd-historial">
           {store.log.slice(0, 12).map((r, i) => (
             <li key={i}>
-              <span>{r.spec.kind === 'diari' ? shareDate(r.spec.day) : 'A l’atzar'}</span>
+              <span>
+                {r.spec.kind === 'diari' ? shareDate(r.spec.day) : 'A l’atzar'}
+                <small> · {r.spec.tiles}</small>
+              </span>
               <span className="cd-historial-pistes" aria-hidden="true">
                 {r.guesses.map((g, j) => (
                   <span key={j}>

@@ -385,3 +385,38 @@ test('a l’ordinador el faristol va a l’esquerra i el tauler és més gran', 
   // Sense desplaçament.
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
 });
+
+test('la mida del joc: 8, 10 o 12 fitxes abans de començar, i el revers crema amb «RemiCodi»', async ({ page }) => {
+  await page.goto('./remicodi/');
+  // El revers de les fitxes amagades porta el nom del joc.
+  await expect(page.locator('.cd-oponent .cd-dors').first()).toHaveText('RemiCodi');
+  const sizes = page.getByRole('radiogroup', { name: 'Fitxes del joc' });
+  await expect(sizes.getByRole('radio', { name: '8 fitxes' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.cd-faristol-fitxa')).toHaveCount(8);
+  await sizes.getByRole('radio', { name: '10 fitxes' }).click();
+  await expect(page.locator('.cd-faristol-fitxa')).toHaveCount(10);
+  await expect(page.getByLabel('3 blau', { exact: true })).toBeVisible();
+  await sizes.getByRole('radio', { name: '12 fitxes' }).click();
+  await expect(page.locator('.cd-faristol-fitxa')).toHaveCount(12);
+  await expect(page.locator('.cd-mode')).toContainText('12 fitxes');
+  // En començar, la mida queda fixada: el selector desapareix i es recupera igual.
+  const secret = dailyCode(TODAY, 12);
+  await rackTile(page, secret[0]).click();
+  await expect(page.getByRole('radiogroup', { name: 'Fitxes del joc' })).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.cd-faristol-fitxa')).toHaveCount(12);
+  await expect(slot(page, 0)).toHaveAccessibleName(/Casella 1: [123] /);
+  for (const id of secret.slice(1)) await rackTile(page, id).click();
+  await validate(page).click();
+  const result = page.getByRole('dialog', { name: 'Resultat del RemiCodi' });
+  await expect(result).toBeVisible({ timeout: 10_000 });
+  await result.getByRole('button', { name: /Comparteix/ }).click();
+  const shared = (await page.evaluate(() => (window as unknown as { shared: { text: string } }).shared)) as { text: string };
+  expect(shared.text).toContain('🔐 RemiCodi · 15/12/2026 · 12 fitxes');
+  // Les estadístiques comparen les mides.
+  await result.getByRole('button', { name: 'Mira el tauler' }).click();
+  await page.getByRole('button', { name: 'Estadístiques i historial' }).click();
+  const row12 = page.locator('.cd-mides tbody tr').nth(2);
+  await expect(row12).toContainText('12');
+  await expect(row12).toContainText('100 %');
+});

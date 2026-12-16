@@ -1,7 +1,8 @@
 /**
  * El calibratge del RemiCodi: tres jugadors automàtics proven tots els
  * faristols possibles i comparen la configuració del joc (8 fitxes, 4
- * posicions) amb la de 12 fitxes (els números de l'1 al 3).
+ * posicions) amb les de 10 (més el 3 vermell i el 3 blau) i 12 fitxes (els
+ * números de l'1 al 3): les tres mides que el jugador pot triar.
  *
  *     npx tsx tools/remicodi-calibratge.ts            (escriu docs/REMICODI-CALIBRATGE.md)
  *     npx tsx tools/remicodi-calibratge.ts --sense-escriure
@@ -23,7 +24,7 @@
  *   sobre les combinacions possibles); en cas d'empat, una de possible.
  *
  * Amb 8 fitxes es juguen els 1.680 faristols (els aleatoris, tres cops cada
- * un). Amb 12, els 11.880 una vegada; l'avançat avalua com a molt 700
+ * un). Amb 10 i 12, els 5.040 i els 11.880 una vegada; l'avançat avalua com a molt 700
  * candidats per torn (una mostra fixa) perquè la simulació acabi en segons.
  */
 import { writeFileSync } from 'node:fs';
@@ -195,7 +196,7 @@ const num = (x: number) => x.toFixed(2).replace('.', ',');
 
 function report(cfg: Config, rows: Summary[]): string {
   const lines = [
-    `### ${cfg.name}: ${cfg.tiles} fitxes, ${codeCount(cfg.tiles, CODE_LENGTH).toLocaleString('ca')} combinacions`,
+    `### ${cfg.name}, ${codeCount(cfg.tiles, CODE_LENGTH).toLocaleString('ca')} combinacions`,
     '',
     '| Jugador | Partides | Mitjana d’intents | Victòries amb 8 | En ≤ 4 | En ≤ 5 | En ≤ 6 | En ≤ 7 | En ≤ 10 |',
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
@@ -218,7 +219,7 @@ function report(cfg: Config, rows: Summary[]): string {
 const started = Date.now();
 const out: string[] = [];
 const results: Record<string, Summary[]> = {};
-for (const [name, tiles, repeats] of [['Configuració del joc', 8, 3], ['Alternativa', 12, 1]] as const) {
+for (const [name, tiles, repeats] of [['8 fitxes', 8, 3], ['10 fitxes', 10, 1], ['12 fitxes', 12, 1]] as const) {
   const cfg = makeConfig(name, tiles);
   const rows = [
     run(cfg, 'Principiant', beginner, repeats),
@@ -231,6 +232,7 @@ for (const [name, tiles, repeats] of [['Configuració del joc', 8, 3], ['Alterna
 }
 
 const [b8, i8, a8] = results[8];
+const [b10, i10, a10] = results[10];
 const [b12, i12, a12] = results[12];
 const doc = `# RemiCodi · Calibratge
 
@@ -241,6 +243,7 @@ ${out.join('\n')}
 
 - Amb 8 fitxes, el jugador intermedi resol de mitjana en ${num(i8.mean)} intents i guanya el ${pct(i8.within(8))} de les partides amb 8 intents; l’avançat, en ${num(a8.mean)} (${pct(a8.within(8))}); el principiant, en ${num(b8.mean)} (${pct(b8.within(8))}).
 - Diferència entre estratègies (8 fitxes): principiant − intermedi = ${num(b8.mean - i8.mean)} intents; intermedi − avançat = ${num(i8.mean - a8.mean)} intents.
+- Amb 10 fitxes, l’intermedi necessita ${num(i10.mean)} intents (${pct(i10.within(8))} de victòries amb 8) i l’avançat ${num(a10.mean)} (${pct(a10.within(8))}); el principiant, ${num(b10.mean)} (${pct(b10.within(8))}).
 - Amb 12 fitxes, l’intermedi necessita ${num(i12.mean)} intents (${pct(i12.within(8))} de victòries amb 8) i l’avançat ${num(a12.mean)} (${pct(a12.within(8))}); el principiant, ${num(b12.mean)} (${pct(b12.within(8))}).
 - Amb 6 intents i 8 fitxes guanyarien el ${pct(b8.within(6))} (principiant), el ${pct(i8.within(6))} (intermedi) i el ${pct(a8.within(6))} (avançat).
 `;

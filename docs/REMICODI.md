@@ -4,7 +4,12 @@
 
 ## Regles
 
-- El faristol de l’oponent té **4 fitxes ordenades** d’entre les **8** del joc: els quatre colors del Remigi (vermell, blau, groc i negre) amb l’1 i el 2. No n’hi ha cap de repetida: hi ha 8 · 7 · 6 · 5 = **1.680** faristols possibles.
+- El faristol de l’oponent té **4 fitxes ordenades** d’entre les del joc, sense cap de repetida. Abans de començar cada partida es tria la mida:
+  - **8 fitxes** (per defecte): els quatre colors del Remigi (vermell, blau, groc i negre) amb l’1 i el 2. Hi ha 8 · 7 · 6 · 5 = **1.680** faristols possibles.
+  - **10 fitxes**: a més, el 3 vermell i el 3 blau. **5.040** faristols.
+  - **12 fitxes**: els quatre colors amb l’1, el 2 i el 3. **11.880** faristols.
+
+  El selector («Fitxes 8 · 10 · 12») ocupa el lloc del missatge fins a la primera acció. Després la mida queda fixada fins a la partida següent, i la tria es recorda per a les partides noves. Cada mida té el seu faristol del dia (el de 8 és el mateix d’abans) i la mida es veu a la barra.
 - Hi ha **8 intents**. Cada intent és una fila de quatre fitxes diferents.
 - Després de validar, **cada fitxa de l’intent rep un marc**:
   - **verd** (traç continu): la fitxa és al seu lloc;
@@ -20,7 +25,7 @@ Tota la pantalla, sense desplaçament vertical (el tauler agafa l’espai que qu
 
 1. **Capçalera**: tornar a l’inici, el nom «RemiCodi» amb el subtítol «Endevina el faristol de l’oponent», «Com es juga», les estadístiques i l’historial, i el so.
 2. **Barra**: el mode (repte del dia o partida a l’atzar), l’interruptor «Color» de l’aspecte de les fitxes, el dau (quan el repte del dia ja és acabat), el comptador d’intents i un rellotge discret.
-3. **El faristol de l’oponent**, de fusta i en perspectiva, amb les quatre fitxes del revés (violetes amb filet daurat). En acabar, giren una rere l’altra amb una animació 3D (`rotateY`). Si s’ha endevinat, una llum daurada fa de pany que s’obre. Les fitxes no són a la pàgina fins que es giren.
+3. **El faristol de l’oponent**, de fusta i en perspectiva, amb les quatre fitxes del revés: de crema, amb «Remi» i «Codi» en dues línies (com el títol) i un filet daurat. En acabar, giren una rere l’altra amb una animació 3D (`rotateY`). Si s’ha endevinat, una llum daurada fa de pany que s’obre. Les fitxes no són a la pàgina fins que es giren.
 4. **El tauler** (feltre verd amb detalls daurats): les vuit files, l’activa ressaltada amb el filet daurat, i el marc de cada fitxa dels intents validats. Els marcs apareixen d’un en un, d’esquerra a dreta.
 5. **El missatge**: què fer, o el recompte dels marcs de l’últim intent dit en paraules.
 6. **El teu faristol**, de fusta com el del Remigi, amb les 8 fitxes en dues files de quatre (els 1 a dalt i els 2 a baix, cada fila en l’ordre dels colors). Les que són a la fila queden atenuades.
@@ -85,7 +90,7 @@ L’enllaç surt de `modeShareUrl(gameUrl(), 'remicodi')`, el sistema central d�
 
 ## Classificació
 
-A la pantalla de les classificacions hi ha la pestanya RemiCodi (Avui i Ahir). Ordre: faristol endevinat, menys intents i, amb els mateixos, menys temps; quatre intents sempre van davant de cinc. Les derrotes només compten a les estadístiques personals. Publicar és voluntari, amb Google, i segueix el model del RemiDoku: un document per compte i dia, cap escriptura durant la partida i una sola consulta de 50 files (desada 10 minuts). Detalls i canvis de la consola a [FIREBASE.md](FIREBASE.md#el-document-del-remicodi).
+A la pantalla de les classificacions hi ha la pestanya RemiCodi (Avui i Ahir). Ordre: faristol endevinat, menys intents i, amb els mateixos, menys temps; quatre intents sempre van davant de cinc. Les derrotes només compten a les estadístiques personals. Només s’hi pot publicar el repte de **8 fitxes**: els de 10 i 12 són per provar les mides i no es barregen amb els altres (el document de Firestore no canvia). Publicar és voluntari, amb Google, i segueix el model del RemiDoku: un document per compte i dia, cap escriptura durant la partida i una sola consulta de 50 files (desada 10 minuts). Detalls i canvis de la consola a [FIREBASE.md](FIREBASE.md#el-document-del-remicodi).
 
 ## Calibratge
 
@@ -101,13 +106,19 @@ Tres jugadors automàtics juguen tots els faristols possibles, sense límit d’
 - **Intermedi**: descarta totes les combinacions incompatibles i en tria una de les que queden.
 - **Avançat**: tria l’intent que dona més informació (entropia dels marcs).
 
-Amb els marcs per fitxa (des del 16 de desembre de 2026):
+Amb els marcs per fitxa (des del 16 de desembre de 2026). La taula completa de les tres mides, amb 10 fitxes inclosa, és a [REMICODI-CALIBRATGE.md](REMICODI-CALIBRATGE.md):
 
 | 8 fitxes (1.680 faristols) | Mitjana | Victòries amb 8 | En ≤ 4 | En ≤ 5 | En ≤ 6 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Principiant | 3,89 | 99,9 % | 78,7 % | 88,2 % | 94,5 % |
 | Intermedi | 3,55 | 100 % | 93,0 % | 100 % | 100 % |
 | Avançat | 3,40 | 100 % | 99,7 % | 100 % | 100 % |
+
+| 10 fitxes (5.040 faristols) | Mitjana | Victòries amb 8 | En ≤ 4 | En ≤ 5 | En ≤ 6 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Principiant | 5,43 | 88,1 % | 46,4 % | 60,4 % | 69,6 % |
+| Intermedi | 4,28 | 100 % | 64,8 % | 89,8 % | 98,0 % |
+| Avançat | 3,83 | 100 % | 90,8 % | 100 % | 100 % |
 
 | 12 fitxes (11.880 faristols) | Mitjana | Victòries amb 8 | En ≤ 4 | En ≤ 5 | En ≤ 6 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -117,7 +128,7 @@ Amb els marcs per fitxa (des del 16 de desembre de 2026):
 
 Amb les pistes agrupades d’abans, amb 8 fitxes, el principiant necessitava 9,29 intents (55,4 % de victòries), l’intermedi 4,88 i l’avançat 4,70.
 
-**Lectura.** Saber a quina fitxa correspon cada marc dona molta més informació: amb 8 fitxes gairebé tothom guanya (fins i tot el principiant, el 99,9 %) i la partida es resol en 3 o 4 intents. La configuració de 8 fitxes i 8 intents es manté tal com és fins que es decideixi. Si es vol recuperar el repte, l’opció que les simulacions justifiquen és **12 fitxes (els números de l’1 al 3) amb 8 intents**: l’intermedi resol en uns 5 intents (99,2 %), el principiant en guanya dos de cada tres i la diferència entre estratègies torna a premiar la deducció. Reduir els intents amb 8 fitxes (per exemple, a 6) gairebé no canvia res: el principiant encara en guanyaria el 94,5 %.
+**Lectura.** Saber a quina fitxa correspon cada marc dona molta més informació: amb 8 fitxes gairebé tothom guanya (fins i tot el principiant, el 99,9 %) i la partida es resol en 3 o 4 intents. Per decidir-ho jugant, el joc deixa triar 8, 10 o 12 fitxes, i les estadístiques («Per mida») comparen les partides, les victòries i la mitjana d’intents i de temps de cada mida. Amb 10 fitxes, el principiant en guanya el 88 % i l’intermedi resol en 4,3 intents. Si es vol recuperar el repte, l’opció que les simulacions justifiquen és **12 fitxes (els números de l’1 al 3) amb 8 intents**: l’intermedi resol en uns 5 intents (99,2 %), el principiant en guanya dos de cada tres i la diferència entre estratègies torna a premiar la deducció. Reduir els intents amb 8 fitxes (per exemple, a 6) gairebé no canvia res: el principiant encara en guanyaria el 94,5 %.
 
 ## Arquitectura
 

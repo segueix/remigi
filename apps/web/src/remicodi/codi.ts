@@ -16,8 +16,19 @@ import { createRng, shuffleInPlace, type TileColor } from '@remigi/core';
 
 /** Fitxes amagades al faristol de l'oponent. */
 export const CODE_LENGTH = 4;
-/** Fitxes diferents del joc: 4 colors × 2 números. */
+/** Fitxes diferents del joc per defecte: 4 colors × 2 números. */
 export const TILE_COUNT = 8;
+/**
+ * Les mides del joc que es poden triar: 8 fitxes (els 1 i els 2), 10 (a més,
+ * el 3 vermell i el 3 blau) i 12 (els 1, els 2 i els 3 dels quatre colors).
+ * Les fitxes sempre van per números: primer els 1, després els 2 i els 3.
+ */
+export const TILE_OPTIONS = [8, 10, 12] as const;
+export type TileCount = (typeof TILE_OPTIONS)[number];
+
+export function isTileCount(value: unknown): value is TileCount {
+  return TILE_OPTIONS.includes(value as TileCount);
+}
 /** Intents per partida. */
 export const MAX_TRIES = 8;
 /** Ordre dels colors al faristol del jugador (el mateix de les fitxes del Remigi). */
@@ -157,21 +168,25 @@ export function hashText(text: string): number {
   return hash >>> 0;
 }
 
-let dailyOrder: number[] | null = null;
+const dailyOrders = new Map<number, number[]>();
 
 /**
- * L'ordre dels faristols diaris: les 1.680 combinacions barrejades amb una
- * llavor fixa. Cada dia en treu la següent, de manera que cap faristol es
- * repeteix fins al cap de 1.680 dies (més de quatre anys) i dos dies seguits
+ * L'ordre dels faristols diaris: totes les combinacions (1.680 amb 8 fitxes)
+ * barrejades amb una llavor fixa per a cada mida. Cada dia en treu la
+ * següent, de manera que cap faristol es repeteix fins al cap de 1.680 dies
+ * (més de quatre anys; amb més fitxes, encara més) i dos dies seguits
  * mai no comparteixen més de dues fitxes al mateix lloc (vegeu `spreadOrder`).
  */
-export function dailyCodeOrder(): readonly number[] {
-  if (!dailyOrder) {
-    const order = Array.from({ length: codeCount() }, (_, i) => i);
-    shuffleInPlace(order, createRng(hashText('remicodi:faristols:v1')));
-    dailyOrder = spreadOrder(order);
+export function dailyCodeOrder(tiles: number = TILE_COUNT): readonly number[] {
+  let order = dailyOrders.get(tiles);
+  if (!order) {
+    order = Array.from({ length: codeCount(tiles) }, (_, i) => i);
+    // La llavor de 8 fitxes és la de sempre: els faristols ja jugats no canvien.
+    shuffleInPlace(order, createRng(hashText(tiles === TILE_COUNT ? 'remicodi:faristols:v1' : `remicodi:faristols:v1:${tiles}`)));
+    order = spreadOrder(order, tiles);
+    dailyOrders.set(tiles, order);
   }
-  return dailyOrder;
+  return order;
 }
 
 /**
@@ -180,10 +195,10 @@ export function dailyCodeOrder(): readonly number[] {
  * següent s'assembla massa a l'anterior, s'intercanvia amb el primer posterior
  * que no ho faci. Així es manté que no n'hi ha cap de repetit.
  */
-function spreadOrder(order: number[]): number[] {
+function spreadOrder(order: number[], tiles: number): number[] {
   for (let i = 1; i < order.length; i++) {
-    const prev = codeAt(order[i - 1]);
-    const close = (index: number) => feedback(prev, codeAt(index)).green > 2;
+    const prev = codeAt(order[i - 1], tiles);
+    const close = (index: number) => feedback(prev, codeAt(index, tiles)).green > 2;
     if (!close(order[i])) continue;
     for (let j = i + 1; j < order.length; j++) {
       if (!close(order[j])) {
@@ -196,15 +211,15 @@ function spreadOrder(order: number[]): number[] {
 }
 
 /** El faristol de l'oponent d'un dia (data de Barcelona, `AAAA-MM-DD`): el mateix per a tothom. */
-export function dailyCode(day: string): number[] {
-  const order = dailyCodeOrder();
+export function dailyCode(day: string, tiles: number = TILE_COUNT): number[] {
+  const order = dailyCodeOrder(tiles);
   const n = codeDayNumber(day);
-  return codeAt(order[((n % order.length) + order.length) % order.length]);
+  return codeAt(order[((n % order.length) + order.length) % order.length], tiles);
 }
 
 /** El faristol d'una llavor (partides a l'atzar i, més endavant, reptes compartits). */
-export function seedCode(seed: number): number[] {
-  return codeAt(hashText(`remicodi:llavor:${seed >>> 0}`) % codeCount());
+export function seedCode(seed: number, tiles: number = TILE_COUNT): number[] {
+  return codeAt(hashText(`remicodi:llavor:${seed >>> 0}`) % codeCount(tiles), tiles);
 }
 
 /* ---------- La fila activa ---------- */

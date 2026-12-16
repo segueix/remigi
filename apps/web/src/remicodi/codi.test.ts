@@ -14,6 +14,7 @@ import {
   formatDuration,
   gameStatus,
   tileHints,
+  TILE_OPTIONS,
   guessError,
   isCode,
   placeTile,
@@ -124,6 +125,26 @@ describe('els marcs de les fitxes', () => {
       }
     }
     expect(wrong).toEqual([]);
+  });
+});
+
+describe('les tres mides del joc', () => {
+  it('10 fitxes afegeixen el 3 vermell i el 3 blau; 12, els quatre 3', () => {
+    expect(TILE_OPTIONS).toEqual([8, 10, 12]);
+    expect([8, 9].map(tileOf)).toEqual([{ c: 'red', n: 3 }, { c: 'blue', n: 3 }]);
+    expect([10, 11].map(tileOf)).toEqual([{ c: 'orange', n: 3 }, { c: 'black', n: 3 }]);
+    expect(codeCount(10)).toBe(5040);
+  });
+
+  it('cada mida té el seu faristol del dia, vàlid i determinista; el de 8 no canvia', () => {
+    for (const tiles of TILE_OPTIONS) {
+      const code = dailyCode('2026-12-16', tiles);
+      expect(isCode(code, tiles)).toBe(true);
+      expect(dailyCode('2026-12-16', tiles)).toEqual(code);
+      expect(isCode(seedCode(1234, tiles), tiles)).toBe(true);
+    }
+    expect(dailyCode('2026-12-16', 8)).toEqual(dailyCode('2026-12-16'));
+    expect(new Set(dailyCodeOrder(12)).size).toBe(11_880);
   });
 });
 
