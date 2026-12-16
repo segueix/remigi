@@ -655,25 +655,20 @@
   animation-name: remicrack-roda-amunt;
 }
 
-/* El motiu: les peces del trio o l'escala parpellegen en blanc amb el número negre, totes al mateix ritme. */
-.remicrack-cel.motiu > .rc-fitxa {
-  animation: remicrack-motiu calc(0.5s * var(--rc-temps, 1)) step-end infinite;
+/*
+ * El motiu: les peces del trio o l'escala s'aixequen una mica i s'il·luminen a poc a poc, totes al mateix ritme,
+ * sense perdre el color ni el número. Abans parpellejaven de cop entre el blanc i un fons buit (una variable que no
+ * existia): les peces semblaven desaparèixer just després de l'intercanvi i la pantalla gran s'enlluernava.
+ * Només es mouen la posició i l'opacitat del reflex, que no costen de dibuixar.
+ */
+.remicrack-cel.motiu > :is(.rc-fitxa, .rc-dau) {
+  outline: 3px solid #fff6b0;
+  outline-offset: 1px;
+  animation: remicrack-motiu calc(0.5s * var(--rc-temps, 1)) ease-in-out infinite;
 }
 
-.remicrack-cel.motiu > .rc-fitxa .rc-num {
-  animation: remicrack-motiu-num calc(0.5s * var(--rc-temps, 1)) step-end infinite;
-}
-
-.remicrack-cel.motiu > .rc-fitxa .tile-forma {
-  animation: remicrack-motiu-forma 0.5s step-end infinite;
-}
-
-.remicrack-cel.motiu > .rc-dau {
-  animation: remicrack-motiu-dau calc(0.5s * var(--rc-temps, 1)) step-end infinite;
-}
-
-.remicrack-cel.motiu > .rc-orange .rc-num {
-  animation-name: remicrack-motiu-num-groc;
+.remicrack-cel.motiu > :is(.rc-fitxa, .rc-dau)::after {
+  animation: remicrack-motiu-llum calc(0.5s * var(--rc-temps, 1)) ease-in-out infinite;
 }
 
 /* El dau que esclata: un esclat més gran que les fitxes. */
@@ -697,8 +692,8 @@
 .rc-raig-fila {
   width: calc(var(--rc-cel) * var(--llarg, 9));
   height: var(--rc-cel);
-  background: linear-gradient(90deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.9) var(--origen, 50%), rgb(255 255 255 / 0.2));
-  box-shadow: 0 0 14px 4px rgb(253 224 71 / 0.75);
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.68) var(--origen, 50%), rgb(255 255 255 / 0.1));
+  box-shadow: 0 0 10px 2px rgb(253 224 71 / 0.5);
   transform-origin: var(--origen, 50%) center;
   animation-name: remicrack-raig-fila;
 }
@@ -706,8 +701,8 @@
 .rc-raig-columna {
   width: var(--rc-cel);
   height: calc(var(--rc-cel) * var(--llarg, 9));
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.9) var(--origen, 50%), rgb(255 255 255 / 0.2));
-  box-shadow: 0 0 14px 4px rgb(253 224 71 / 0.75);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.68) var(--origen, 50%), rgb(255 255 255 / 0.1));
+  box-shadow: 0 0 10px 2px rgb(253 224 71 / 0.5);
   transform-origin: center var(--origen, 50%);
   animation-name: remicrack-raig-columna;
 }
@@ -728,7 +723,7 @@
   inset: 45% 0;
   background: #fffef1;
   border-radius: 100%;
-  box-shadow: 0 0 5px 2px #fff, 0 0 12px 4px #ffbd23;
+  box-shadow: 0 0 4px 1px #fff, 0 0 9px 3px #ffbd23b3;
 }
 .rc-raig-columna::before { inset: 0 45%; }
 .rc-raig-dau::before { box-shadow: 0 0 5px 2px #fff, 0 0 14px 5px #985aff; }
@@ -886,10 +881,13 @@
   inset: -2px;
 }
 
-/* El parpelleig del motiu ja il·lumina la peça: sense la respiració al damunt. */
-.remicrack-cel.motiu > ::after,
+/* En esclatar, el reflex fa de llum: s'encén i s'apaga mentre la peça s'infla (sense filtres, que costen de pintar). */
 .remicrack-cel.esclata > ::after {
-  animation: none;
+  animation: remicrack-esclata-llum calc(0.68s * var(--rc-ona, 1)) ease-out var(--retard, 0ms) forwards;
+}
+
+.remicrack-cel.impacte > ::after {
+  animation: remicrack-esclata-llum calc(0.38s * var(--rc-ona, 1)) ease-out var(--retard, 0ms) forwards;
 }
 
 .rc-desglossament {
@@ -6025,7 +6023,7 @@ h4.rcn-desada { margin: 0; }
 }
 @keyframes remicrack-esclata {
   0% { transform: scale(1); }
-  17% { transform: scale(1.09); filter: brightness(1.65); }
+  17% { transform: scale(1.09); }
   36% { transform: scale(.74) rotate(6deg); opacity: .8; }
   68%, 100% { transform: scale(.08) rotate(22deg); opacity: 0; }
 }
@@ -6090,52 +6088,23 @@ h4.rcn-desada { margin: 0; }
   }
 }
 @keyframes remicrack-motiu {
-  0% {
-    background: #fff;
-    color: #111;
-    box-shadow: 0 0 0 3px #fde047, 0 0 16px 4px rgb(255 255 255 / 0.9);
+  0%, 100% {
+    outline-color: #fff6b0;
+    transform: translateY(-4%) scale(1.05);
   }
   50% {
-    background: var(--rc-fons);
-    color: #fff;
-    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25), inset 0 2px 0 rgb(255 255 255 / 0.35), 0 2px 4px rgb(0 0 0 / 0.35);
+    outline-color: rgb(255 246 176 / 0.3);
+    transform: none;
   }
 }
-@keyframes remicrack-motiu-num {
-  0% {
-    text-shadow: none;
-  }
-  50% {
-    text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
-  }
+@keyframes remicrack-motiu-llum {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 0.1; }
 }
-@keyframes remicrack-motiu-num-groc {
-  0% {
-    -webkit-text-stroke: 0 transparent;
-    text-shadow: none;
-  }
-  50% {
-    -webkit-text-stroke: 1.5px #5b3a00;
-    text-shadow: 0 1px 0 #5b3a00;
-  }
-}
-@keyframes remicrack-motiu-forma {
-  0% {
-    fill: #111;
-  }
-  50% {
-    fill: #fff;
-  }
-}
-@keyframes remicrack-motiu-dau {
-  0% {
-    box-shadow: 0 0 0 3px #fde047, 0 0 16px 4px rgb(255 255 255 / 0.9);
-    filter: invert(1);
-  }
-  50% {
-    box-shadow: none;
-    filter: none;
-  }
+@keyframes remicrack-esclata-llum {
+  0% { opacity: 0; }
+  17% { opacity: 0.85; }
+  45%, 100% { opacity: 0; }
 }
 @keyframes remicrack-boom {
   0% {
@@ -6570,7 +6539,8 @@ h4.rcn-desada { margin: 0; }
   .remicrack-embolcall .rc-estrella-gran,
   .remicrack-embolcall .rc-llufa-vol,
   .remicrack-cel.xoca > *, .remicrack-cel.nega > *,
-  .remicrack-cel.motiu > *, .remicrack-cel.motiu .rc-num, .remicrack-cel.motiu .tile-forma,
+  .remicrack-cel.motiu > :is(.rc-fitxa, .rc-dau), .remicrack-cel.motiu > :is(.rc-fitxa, .rc-dau)::after,
+  .remicrack-cel.esclata > ::after, .remicrack-cel.impacte > ::after,
   .remicrack-punts.rc-cadena, .remicrack-punts.rc-estrella-punts { animation: none; }
   .remicrack-cel.motiu > * { outline: 3px solid #fff3a3; }
   .remicrack-cel.nega > * { outline: 3px solid #ff7364; }
@@ -6583,7 +6553,7 @@ h4.rcn-desada { margin: 0; }
   animation: rc-impacte calc(.38s * var(--rc-ona, 1)) ease-out var(--retard) both;
 }
 @keyframes rc-impacte {
-  28% { filter: brightness(1.65); transform: scale(.89); }
+  28% { transform: scale(.89); }
   60% { transform: scale(1.04); }
 }
 @media (prefers-reduced-motion: reduce) {

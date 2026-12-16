@@ -1035,15 +1035,24 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 - **Intercanvi**: les fitxes llisquen fins a la casella veïna; el dau **roda**
   com un cub (gira 90° en la direcció del moviment i queda al davant la cara
   nova, un número més). Dos daus junts xoquen. Una jugada que no val fa
-  tremolar les dues peces.
+  tremolar les dues peces. Des del 16 de desembre del 2026, el càlcul de la
+  jugada espera que s'hagi pintat l'inici del lliscament, i les peces només
+  canvien de casella quan el lliscament s'ha acabat de debò (no quan ha passat
+  el temps previst): a les tauletes, el càlcul aturava el navegador i el motiu
+  començava amb les peces a mig camí. Després, un respir de 0,12 s abans del
+  motiu.
 - **Ordre de cada pas**: primer parpellegen les peces que han fet la jugada,
   després el raig de la línia surt de la combinació cap als dos costats i,
   quan ja s'ha netejat, surt del dau el raig perpendicular (lila). En una
   cadena, el rètol «Cadena N · punts ×M» és lila i més gran.
 - **Motiu**: abans d'esborrar cada pas, les peces del trio o l'escala (o els
-  dos daus junts) **parpellegen en blanc amb el número negre**, totes al
-  mateix ritme (cada 0,5 s): 1 s en el primer pas i 2 s en cada pas de
-  **reacció en cadena**, amb el rètol «Reacció en cadena: pas N, punts ×M». Després el raig
+  dos daus junts) **s'aixequen una mica i s'il·luminen** (marc clar i el reflex
+  de la fitxa que s'encén i s'apaga a poc a poc), sense perdre el color ni el
+  número, totes al mateix ritme (cada 0,5 s): 1 s en el primer pas i 2 s en cada pas de
+  **reacció en cadena**, amb el rètol «Reacció en cadena: pas N, punts ×M». Fins al
+  16 de desembre del 2026 parpellejaven de cop entre el blanc i un fons buit
+  (una variable de color que no existia): semblava que les peces desapareixien
+  i, a la pantalla gran de la tauleta, el blanc enlluernava. Després el raig
   recorre la línia i les peces esclaten; els daus fan una explosió més gran.
   Des del 13 de desembre del 2026, una mica més lent perquè es vegi: cada
   peça esclata en 0,68 s (abans 0,52) amb un anell d'espurnes que s'obre al
@@ -1052,6 +1061,13 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   0,52 s (abans 0,42). L'esclat de cada peça sona a «poc» rodó amb un espetec
   petit; el dau, amb un cop sord i trossos que cauen; la bombeta, a vidre que
   es trenca. En mode lleuger i amb menys moviment, sense espurnes.
+  Des del 16 de desembre del 2026:
+  - Tot el ritme visual va un 13 % més lent (`FX_TIME` 1,3, abans 1,15).
+  - Entre la caiguda d'un pas i el motiu del següent hi ha 0,16 s més.
+  - La llum de les peces que esclaten (i de les que rep l'impacte) és el seu
+    reflex que s'encén, no un filtre de brillantor, que costava de pintar a les
+    tauletes.
+  - Els raigs són més suaus (centre blanc al 68 %, abans al 90 %, i menys halo).
 - **Estrelles**: la barra va fins a les 3 estrelles (×1,6 l'objectiu), amb
   una marca a cada llindar i els valors a sota (★ objectiu, ★★ ×1,25, ★★★
   ×1,6), marcats quan s'assoleixen. Una línia
