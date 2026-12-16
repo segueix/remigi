@@ -1,9 +1,9 @@
 /**
  * El calibratge del RemiCodi: tres jugadors automàtics proven tots els
  * faristols possibles. Compara la configuració del joc (10 fitxes, els cinc
- * colors amb el lila, l'1 i el 2, i pistes agrupades) amb les d'abans:
- * 8 fitxes amb pistes agrupades (la primera versió) i 10 fitxes amb un marc
- * per fitxa.
+ * colors amb el lila, l'1 i el 2, i un marc per fitxa) amb les pistes
+ * agrupades: amb 10 fitxes (provades i descartades el 16 de desembre de 2026)
+ * i amb 8 (la primera versió).
  *
  *     npx tsx tools/remicodi-calibratge.ts            (escriu docs/REMICODI-CALIBRATGE.md)
  *     npx tsx tools/remicodi-calibratge.ts --sense-escriure
@@ -11,9 +11,9 @@
  * No va al paquet del jugador: només importa el motor pur
  * (`apps/web/src/remicodi/codi.ts`), igual que les proves.
  *
- * - Pistes agrupades (el joc): quantes fitxes són al seu lloc i quantes en un
- *   altre lloc, sense dir quines.
- * - Marc per fitxa (la versió anterior): verd, blau o vermell per a cada fitxa.
+ * - Marc per fitxa (el joc): verd, blau o vermell per a cada fitxa.
+ * - Pistes agrupades: quantes fitxes són al seu lloc i quantes en un altre
+ *   lloc, sense dir quines.
  *
  * Els jugadors no tenen límit d'intents (en fan fins a encertar, com a molt
  * 30): així la mateixa simulació diu què passaria amb 6, 7, 8 o 10 intents.
@@ -231,9 +231,9 @@ const started = Date.now();
 const out: string[] = [];
 const results: Record<string, Summary[]> = {};
 const CONFIGS = [
-  ['joc', '10 fitxes amb el lila (el joc)', 10, 'agrupades', 1],
-  ['abans8', '8 fitxes (la primera versió)', 8, 'agrupades', 3],
-  ['perfitxa', '10 fitxes amb marc per fitxa (la versió anterior)', 10, 'per fitxa', 1],
+  ['joc', '10 fitxes amb el lila i un marc per fitxa (el joc)', 10, 'per fitxa', 1],
+  ['agrupades', '10 fitxes amb pistes agrupades (descartades)', 10, 'agrupades', 1],
+  ['abans8', '8 fitxes amb pistes agrupades (la primera versió)', 8, 'agrupades', 3],
 ] as const;
 for (const [key, name, tiles, pistes, repeats] of CONFIGS) {
   const cfg = makeConfig(name, tiles, pistes);
@@ -249,18 +249,18 @@ for (const [key, name, tiles, pistes, repeats] of CONFIGS) {
 
 const [b, i, a] = results.joc;
 const [b8, i8, a8] = results.abans8;
-const [bt, it, at] = results.perfitxa;
+const [bg, ig, ag] = results.agrupades;
 const doc = `# RemiCodi · Calibratge
 
-Fitxer generat per \`tools/remicodi-calibratge.ts\` (no l’editis a mà). Llavors fixes: el mateix codi dona el mateix resultat. El joc fa servir 10 fitxes (vermell, blau, groc, negre i lila, amb l’1 i el 2), 4 fitxes amagades, ${MAX_TRIES} intents i pistes agrupades: quantes fitxes són al seu lloc i quantes en un altre lloc, sense dir quines.
+Fitxer generat per \`tools/remicodi-calibratge.ts\` (no l’editis a mà). Llavors fixes: el mateix codi dona el mateix resultat. El joc fa servir 10 fitxes (vermell, blau, groc, negre i lila, amb l’1 i el 2), 4 fitxes amagades, ${MAX_TRIES} intents i un marc per fitxa: verd si és al seu lloc, blau si és en un altre lloc i vermell si no hi és.
 
 ${out.join('\n')}
 ## Lectura
 
 - Amb la configuració del joc, el jugador intermedi resol de mitjana en ${num(i.mean)} intents i guanya el ${pct(i.within(MAX_TRIES))} de les partides amb ${MAX_TRIES} intents; l’avançat, en ${num(a.mean)} (${pct(a.within(MAX_TRIES))}); el principiant, en ${num(b.mean)} (${pct(b.within(MAX_TRIES))}).
 - Diferència entre estratègies: principiant − intermedi = ${num(b.mean - i.mean)} intents; intermedi − avançat = ${num(i.mean - a.mean)} intents.
+- Amb 10 fitxes i pistes agrupades (descartades): principiant ${num(bg.mean)} (${pct(bg.within(MAX_TRIES))}), intermedi ${num(ig.mean)} (${pct(ig.within(MAX_TRIES))}) i avançat ${num(ag.mean)} (${pct(ag.within(MAX_TRIES))}).
 - Amb 8 fitxes i pistes agrupades (la primera versió): principiant ${num(b8.mean)} (${pct(b8.within(MAX_TRIES))}), intermedi ${num(i8.mean)} (${pct(i8.within(MAX_TRIES))}) i avançat ${num(a8.mean)} (${pct(a8.within(MAX_TRIES))}).
-- Amb 10 fitxes i un marc per fitxa (la versió anterior): principiant ${num(bt.mean)} (${pct(bt.within(MAX_TRIES))}), intermedi ${num(it.mean)} (${pct(it.within(MAX_TRIES))}) i avançat ${num(at.mean)} (${pct(at.within(MAX_TRIES))}).
 `;
 
 if (process.argv.includes('--sense-escriure')) console.log(doc);

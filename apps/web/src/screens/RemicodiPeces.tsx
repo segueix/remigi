@@ -12,33 +12,10 @@ export function feedbackLabel(f: Feedback): string {
   return `${f.green} al lloc, ${f.blue} en un altre lloc, ${f.red} que no ${f.red === 1 ? 'hi és' : 'hi són'}`;
 }
 
-/** La classe de cada pista: verd (al lloc), blau (en un altre lloc) i vermell (no hi és). */
+/** La classe del marc de cada pista: verd (al lloc), blau (en un altre lloc) i vermell (no hi és). */
 export const HINT_CLASS: Record<Hint, string> = { green: 'marc-verd', blue: 'marc-blau', red: 'marc-vermell' };
-
-/**
- * Les pistes agrupades d'un intent: quantes fitxes són al seu lloc (verd) i
- * quantes en un altre lloc (blau), en números. No diuen quines. Sense
- * `feedback`, el lloc buit de la fila que encara no s'ha validat.
- */
-export function Clues({ feedback }: { feedback?: Feedback }) {
-  if (!feedback)
-    return (
-      <span className="cd-pistes buides" aria-hidden="true">
-        <i className="cd-pista" />
-        <i className="cd-pista" />
-      </span>
-    );
-  return (
-    <span className="cd-pistes" role="img" aria-label={feedbackLabel(feedback)}>
-      <i className={['cd-pista', HINT_CLASS.green, feedback.green === 0 && 'zero'].filter(Boolean).join(' ')} style={{ '--i': 0 } as CSSProperties}>
-        {feedback.green}
-      </i>
-      <i className={['cd-pista', HINT_CLASS.blue, feedback.blue === 0 && 'zero'].filter(Boolean).join(' ')} style={{ '--i': 1 } as CSSProperties}>
-        {feedback.blue}
-      </i>
-    </span>
-  );
-}
+/** El marc dit en paraules, per als lectors de pantalla. */
+export const HINT_LABEL: Record<Hint, string> = { green: 'al seu lloc', blue: 'en un altre lloc', red: 'no hi és' };
 
 /**
  * Una fitxa del RemiCodi, amb gruix i sense cap forma geomètrica. Segons
@@ -66,7 +43,7 @@ export function TileBack() {
   );
 }
 
-/** Una mostra petita d'una pista, per a la llegenda i l'historial. */
+/** Una mostra petita d'un marc, per a la llegenda i l'historial. */
 export function HintSample({ hint, className }: { hint: Hint; className?: string }) {
   return <i className={['cd-mostra-marc', HINT_CLASS[hint], className].filter(Boolean).join(' ')} aria-hidden="true" />;
 }

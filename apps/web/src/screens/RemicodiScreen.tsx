@@ -17,10 +17,11 @@ import {
   gameStatus,
   guessError,
   placeTile,
-  groupedHints,
+  knownGreens,
   removeAt,
   sameRow,
   swapSlots,
+  tileHints,
   TILE_COUNT,
   type Row,
 } from '../remicodi/codi';
@@ -47,7 +48,7 @@ import { formatTime } from '../remidoku/diari';
 import { createRemicodiSound, type RemicodiSound } from '../remicodi/so';
 import { HowToPlay, StatsDialog } from './RemicodiAjuda';
 import type { TileStyle } from '../state/useTileStyle';
-import { Clues, CodeTile, Distribution, TileBack, feedbackLabel, tileLabel } from './RemicodiPeces';
+import { CodeTile, Distribution, HINT_CLASS, HINT_LABEL, TileBack, feedbackLabel, tileLabel } from './RemicodiPeces';
 import { useRemicodiPointer, type DragSource, type DropTarget } from './useRemicodiPointer';
 import './Remicodi.css';
 
@@ -62,7 +63,7 @@ interface Props {
 
 /** Ja s'ha vist «Com es juga» (s'obre sol la primera vegada). */
 export const HELP_KEY = 'remigi:remicodi:ajuda';
-/** Temps entre una nota de les pistes i la següent quan apareixen (segons). */
+/** Temps entre el marc d'una fitxa i el de la següent quan apareixen (segons). */
 const MARK_STEP = 0.18;
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -427,6 +428,23 @@ function CodeGame(props: GameProps) {
     setMessage(`Has copiat l’intent ${r + 1}. Canvia les fitxes que vulguis i valida.`);
   };
 
+  /** Les fitxes que ja han tingut marc verd, a la seva casella (per al botó «Verdes»). */
+  const greens = knownGreens(secret, play.guesses);
+  const hasGreens = greens.some((v) => v !== null);
+
+  /**
+   * Posa a la fila activa les fitxes que ja han tingut marc verd, cadascuna a
+   * la seva casella, i deixa buides les altres (es pot desfer).
+   */
+  const placeGreens = () => {
+    if (final) return;
+    sound.unlock();
+    setTarget(null);
+    changeRow(greens, 'place');
+    const n = greens.filter((v) => v !== null).length;
+    setMessage(`Hi has posat ${n === 1 ? 'la fitxa que ja és' : `les ${n} fitxes que ja són`} al seu lloc. Omple la resta i valida.`);
+  };
+
   const clearRow = () => {
     if (final || play.row.every((v) => v === null)) return;
     changeRow(emptyRow(), 'lift');
@@ -452,7 +470,7 @@ function CodeGame(props: GameProps) {
     setFresh(next.guesses.length - 1);
     setTarget(null);
     sound.validate();
-    sound.marks(groupedHints(f), MARK_STEP);
+    sound.marks(tileHints(secret, guess), MARK_STEP);
     if (status === 'jugant') {
       if (!act(next)) return;
       setMessage(
@@ -497,7 +515,8 @@ function CodeGame(props: GameProps) {
   else if (target !== null) status = `Tria la fitxa de la casella ${target + 1}.`;
   else if (!play.row.includes(null)) status = 'Fila completa. Valida-la quan vulguis.';
   else if (!tries && play.row.every((v) => v === null)) status = 'Toca les fitxes del teu faristol per posar-les a la fila.';
-  else if (tries && play.row.every((v) => v === null)) status = `Intent ${tries + 1} de ${MAX_TRIES}. Toca un intent anterior per copiar-lo.`;
+  else if (tries && play.row.every((v) => v === null))
+    status = `Intent ${tries + 1} de ${MAX_TRIES}. Toca un intent anterior per copiar-lo${hasGreens ? ' o ✓ per posar-hi les verdes' : ''}.`;
   else status = `Intent ${tries + 1} de ${MAX_TRIES}.`;
 
   const modeName = spec.kind === 'diari' ? 'Repte del dia' : 'Partida a l’atzar';
@@ -607,13 +626,13 @@ function CodeGame(props: GameProps) {
             const active = r === activeRow;
             const classes = ['cd-fila', active && 'activa', guess && 'feta', fresh === r && 'nova', active && shake ? `sacseja-${shake % 2}` : ''];
             if (guess) {
-              const f = feedback(secret, guess);
+              const hints = tileHints(secret, guess);
               const tiles = guess.map((id, s) => (
-                <span key={s} className="cd-casella" aria-hidden="true">
+                <span key={s} className={`cd-casella cd-marc ${HINT_CLASS[hints[s]]}`} style={{ '--i': s } as CSSProperties} aria-hidden="true">
                   <CodeTile id={id} />
                 </span>
               ));
-              const label = `Intent ${r + 1}: ${guess.map(tileLabel).join(', ')}. ${feedbackLabel(f)}`;
+              const label = `Intent ${r + 1}: ${guess.map((id, s) => `${tileLabel(id)}, ${HINT_LABEL[hints[s]]}`).join('; ')}`;
               return (
                 <li key={r} className={classes.filter(Boolean).join(' ')}>
                   <span className="cd-num" aria-hidden="true">
@@ -634,7 +653,7 @@ function CodeGame(props: GameProps) {
                       {tiles}
                     </button>
                   )}
-                  <Clues feedback={f} />
+                  <span className="cd-costat" aria-hidden="true" />
                 </li>
               );
             }
@@ -665,7 +684,20 @@ function CodeGame(props: GameProps) {
                     );
                   })}
                 </span>
-                <Clues />
+                {active && hasGreens ? (
+                  <button
+                    type="button"
+                    className="cd-costat cd-verdes marc-verd"
+                    onClick={placeGreens}
+                    disabled={sameRow(greens, play.row)}
+                    aria-label="Verdes: posa a la fila les fitxes que ja són al seu lloc"
+                    title="Posa a la fila les fitxes que ja són al seu lloc"
+                  >
+                    <span aria-hidden="true">✓</span>
+                  </button>
+                ) : (
+                  <span className="cd-costat" aria-hidden="true" />
+                )}
               </li>
             );
           })}

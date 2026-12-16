@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allCodes, dailyCode, feedback, groupedHints } from './codi';
+import { allCodes, dailyCode, tileHints } from './codi';
 import {
   dailySpec,
   dailyStats,
@@ -101,7 +101,7 @@ describe('les estadístiques del repte', () => {
 });
 
 describe('compartir', () => {
-  it('mostra les pistes agrupades en emojis (verds i després blaus) i no revela cap fitxa del faristol', () => {
+  it('mostra el marc de cada fitxa en emojis, en ordre, i no revela cap fitxa del faristol', () => {
     const result = won(today, 4, 102);
     const text = shareText(result, 6, 'https://remigi.cat/remicodi/');
     expect(text).toContain('🔐 RemiCodi · 15/12/2026');
@@ -112,10 +112,8 @@ describe('compartir', () => {
     const rows = text.split('\n').filter((l) => /^[🟩🟦🟥]+$/u.test(l));
     expect(rows).toHaveLength(4);
     rows.forEach((line, i) => {
-      const hints = groupedHints(feedback(result.secret, result.guesses[i]));
+      const hints = tileHints(result.secret, result.guesses[i]);
       expect(line).toBe(hints.map((h) => ({ green: '🟩', blue: '🟦', red: '🟥' })[h]).join(''));
-      // Agrupades: primer els verds, després els blaus i al final les que no hi són.
-      expect(line).toMatch(/^🟩*🟦*🟥*$/u);
     });
     // Cap número ni cap color de fitxa, ni la mida.
     expect(text).not.toMatch(/vermell|blau|groc|negre|lila|fitxes/);
@@ -130,7 +128,7 @@ describe('l’historial', () => {
   it('s’exporta amb les regles, les estadístiques i les partides', () => {
     const store = recordResult(emptyStore(), won(today));
     const data = historyData(store, today);
-    expect(data.rules).toEqual({ tiles: 10, colors: ['red', 'blue', 'orange', 'black', 'purple'], numbers: 2, length: 4, maxTries: 8, hints: 'agrupades' });
+    expect(data.rules).toEqual({ tiles: 10, colors: ['red', 'blue', 'orange', 'black', 'purple'], numbers: 2, length: 4, maxTries: 8, hints: 'per fitxa' });
     expect(data.version).toBe(2);
     expect(data.games).toHaveLength(1);
     expect(JSON.parse(JSON.stringify(data)).daily.won).toBe(1);

@@ -15,7 +15,7 @@ import {
   feedback,
   formatDuration,
   gameStatus,
-  groupedHints,
+  knownGreens,
   tileHints,
   guessError,
   isCode,
@@ -136,15 +136,30 @@ describe('les pistes', () => {
   });
 });
 
-describe('les pistes agrupades', () => {
-  it('només diuen quantes, no quines: intents diferents poden tenir les mateixes pistes', () => {
-    const secret = [0, 1, 2, 3];
-    expect(feedback(secret, [0, 2, 5, 6])).toEqual({ green: 1, blue: 1, red: 2 });
-    expect(feedback(secret, [5, 0, 2, 7])).toEqual({ green: 1, blue: 1, red: 2 });
-    expect(groupedHints(feedback(secret, [0, 2, 5, 6]))).toEqual(groupedHints(feedback(secret, [5, 0, 2, 7])));
-    expect(groupedHints({ green: 1, blue: 2, red: 1 })).toEqual(['green', 'blue', 'blue', 'red']);
+describe('les verdes conegudes (botó ✓)', () => {
+  it('posa cada fitxa amb marc verd a la seva casella i deixa buides les altres', () => {
+    const secret = [0, 6, 4, 8];
+    expect(knownGreens(secret, [])).toEqual([null, null, null, null]);
+    expect(knownGreens(secret, [[0, 4, 7, 8]])).toEqual([0, null, null, 8]);
+    // Junta les verdes de tots els intents, encara que surtin en intents diferents.
+    expect(knownGreens(secret, [[0, 4, 7, 8], [1, 6, 2, 3]])).toEqual([0, 6, null, 8]);
   });
 
+  it('no diu res que els marcs no hagin dit: només hi surten fitxes amb marc verd', () => {
+    const codes = allCodes();
+    for (let a = 0; a < codes.length; a += 97) {
+      const secret = codes[a];
+      const guesses = [codes[(a * 7) % codes.length], codes[(a * 13 + 5) % codes.length]];
+      const row = knownGreens(secret, guesses);
+      row.forEach((id, i) => {
+        const green = guesses.some((g) => g[i] === secret[i]);
+        expect(id).toBe(green ? secret[i] : null);
+      });
+    }
+  });
+});
+
+describe('el lila i altres mides', () => {
   it('el lila compta com qualsevol altre color', () => {
     expect(feedback([4, 9, 0, 1], [9, 4, 0, 2])).toEqual({ green: 1, blue: 2, red: 1 });
   });

@@ -8,8 +8,7 @@ import {
   gameStatus,
   isCode,
   seedCode,
-  groupedHints,
-  feedback,
+  tileHints,
   TILE_COUNT,
   CODE_COLORS,
   CODE_NUMBERS,
@@ -28,7 +27,7 @@ import {
  * res d'aquí.
  *
  * Des del 16 de desembre de 2026 el joc és un de sol (10 fitxes amb el lila i
- * pistes agrupades) i es desa a `remigi:remicodi:v2`. Del desat d'abans
+ * un marc per fitxa) i es desa a `remigi:remicodi:v2`. Del desat d'abans
  * (`v1`, amb 8, 10 o 12 fitxes i un marc per fitxa) només se'n conserven el
  * so i els resultats del repte de cada dia (`previous`), perquè la ratxa i
  * les estadístiques continuïn.
@@ -349,14 +348,13 @@ export function shareDate(day: string): string {
 }
 
 /**
- * El text per compartir: les pistes agrupades de cada intent en emojis
- * (primer els verds, després els blaus), sense cap fitxa (no revela el
- * faristol), el temps, la ratxa i l'enllaç.
+ * El text per compartir: el marc de cada fitxa de cada intent en emojis, en
+ * ordre, sense cap fitxa (no revela el faristol), el temps, la ratxa i l'enllaç.
  */
 export function shareText(result: Result, streak: number, url: string): string {
   const title = result.spec.kind === 'diari' ? `🔐 RemiCodi · ${shareDate(result.spec.day)}` : '🔐 RemiCodi · Partida a l’atzar';
   const score = `🎯 ${result.solved ? result.tries : 'X'}/${MAX_TRIES} · ${formatDuration(result.seconds)}`;
-  const rows = result.guesses.map((g) => groupedHints(feedback(result.secret, g)).map((h) => HINT_EMOJI[h]).join(''));
+  const rows = result.guesses.map((g) => tileHints(result.secret, g).map((h) => HINT_EMOJI[h]).join(''));
   const lines = [title, score, '', ...rows, ''];
   if (result.spec.kind === 'diari' && streak > 0) lines.push(`🔥 ${streak} ${streak === 1 ? 'dia' : 'dies seguits'}`);
   lines.push(`Em superes? ${url}`);
@@ -372,7 +370,7 @@ export function historyData(store: RemicodiStore, today: string) {
     version: 2,
     exported: new Date().toISOString(),
     today,
-    rules: { tiles: TILE_COUNT, colors: [...CODE_COLORS], numbers: CODE_NUMBERS, length: CODE_LENGTH, maxTries: MAX_TRIES, hints: 'agrupades' },
+    rules: { tiles: TILE_COUNT, colors: [...CODE_COLORS], numbers: CODE_NUMBERS, length: CODE_LENGTH, maxTries: MAX_TRIES, hints: 'per fitxa' },
     daily: dailyStats(store.daily, today, store.previous),
     random: randomStats(store.random),
     games: store.log,

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { allCodes, dailyCode, feedback } from '../src/remicodi/codi';
+import { allCodes, dailyCode, feedback, knownGreens, tileHints } from '../src/remicodi/codi';
 
 /*
  * El RemiCodi: endevinar el faristol de l'oponent. El faristol del dia surt
@@ -65,16 +65,19 @@ test('l’enllaç discret de l’inici obre el RemiCodi, amb «Com es juga» la 
   await expect(help).toBeVisible();
   await expect(help).toContainText('L’oponent amaga 4 fitxes');
   await expect(help).toContainText('de les 10 del teu faristol');
-  // Les pistes van agrupades, en números: 2 al lloc i 1 en un altre lloc.
+  // Un marc a cada fitxa: verd al seu lloc, blau en un altre lloc i vermell si no hi és.
   await help.getByRole('button', { name: 'Pas 3 de l’exemple' }).click();
-  await expect(help).toContainText('Blau: quantes té l’oponent en un altre lloc. Aquí, 1.');
-  await expect(help.getByRole('img', { name: '2 al lloc, 1 en un altre lloc, 1 que no hi és' })).toBeVisible();
-  await expect(help.locator('.cd-pista.marc-verd')).toHaveText('2');
-  await expect(help.locator('.cd-pista.marc-blau')).toHaveText('1');
-  // El lila també hi és.
-  await expect(help.getByLabel('1 lila', { exact: true })).toBeVisible();
+  await expect(help).toContainText('Marc blau: l’oponent la té, però en un altre lloc.');
   await help.getByRole('button', { name: 'Pas 5 de l’exemple' }).click();
+  await expect(help.locator('.cd-exemple .cd-marc')).toHaveCount(4);
+  await expect(help.getByLabel('1 vermell: al seu lloc', { exact: true })).toBeVisible();
+  // El lila també hi és.
+  await expect(help.getByLabel('1 lila: en un altre lloc', { exact: true })).toBeVisible();
+  await expect(help.getByLabel('2 groc: no hi és', { exact: true })).toBeVisible();
   await expect(help).toContainText('copiar-lo');
+  // El consell per quan ja en tens tres al lloc.
+  await help.getByRole('button', { name: 'Pas 6 de l’exemple' }).click();
+  await expect(help).toContainText('juga quatre fitxes noves alhora');
   await help.getByRole('button', { name: 'Som-hi!' }).click();
   await expect(help).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'RemiCodi' })).toBeVisible();
@@ -128,20 +131,20 @@ test('col·locar, triar casella, arrossegar, intercanviar, retirar, desfer i bui
   await expect(validate(page)).toBeDisabled();
 });
 
-test('pistes agrupades en números, copiar un intent anterior i la combinació repetida sense gastar cap intent', async ({ page }) => {
+test('un marc a cada fitxa, copiar un intent anterior i la combinació repetida sense gastar cap intent', async ({ page }) => {
   await page.goto('./remicodi/');
-  // Un intent amb alguna fitxa al lloc i alguna en un altre lloc (si n'hi ha cap).
+  // Un intent amb alguna fitxa al lloc i alguna en un altre lloc.
   const guess = MISSES.find((c) => feedback(SECRET, c).green === 1 && feedback(SECRET, c).blue === 1)!;
-  const f = feedback(SECRET, guess);
+  const hints = tileHints(SECRET, guess);
   await play(page, guess);
   const first = rows(page).nth(0);
   await expect(first).toHaveClass(/feta/);
-  // Les pistes no diuen a quina fitxa corresponen: cap marc a les fitxes, només els números.
-  await expect(first.locator('.cd-marc')).toHaveCount(0);
-  const clues = first.getByRole('img', { name: `${f.green} al lloc, ${f.blue} en un altre lloc, ${f.red} que no ${f.red === 1 ? 'hi és' : 'hi són'}` });
-  await expect(clues).toBeVisible();
-  await expect(clues.locator('.marc-verd')).toHaveText(String(f.green));
-  await expect(clues.locator('.marc-blau')).toHaveText(String(f.blue));
+  // Cada fitxa porta el seu marc, en ordre.
+  const marks = first.locator('.cd-marc');
+  await expect(marks).toHaveCount(4);
+  const cls = { green: /marc-verd/, blue: /marc-blau/, red: /marc-vermell/ } as const;
+  for (let i = 0; i < 4; i++) await expect(marks.nth(i)).toHaveClass(cls[hints[i]]);
+  await expect(first.getByRole('button', { name: /Toca per copiar-lo/ })).toHaveAccessibleName(/^Intent 1: (?=.*al seu lloc)(?=.*en un altre lloc)(?=.*no hi és)/);
   await expect(page.getByLabel('Intents: 1 de 8')).toBeVisible();
   // Un toc a l'intent validat el copia a la fila activa, en el mateix ordre.
   await first.getByRole('button', { name: /Toca per copiar-lo a la fila/ }).click();
@@ -163,6 +166,37 @@ test('pistes agrupades en números, copiar un intent anterior i la combinació r
   await rackTile(page, other).click();
   await validate(page).click();
   await expect(page.getByLabel('Intents: 2 de 8')).toBeVisible();
+});
+
+test('el botó ✓ posa a la fila les fitxes que ja són al seu lloc, de tots els intents', async ({ page }) => {
+  await page.goto('./remicodi/');
+  const greenAt = (c: readonly number[]) => c.flatMap((id, i) => (id === SECRET[i] ? [i] : []));
+  const none = MISSES.find((c) => greenAt(c).length === 0)!;
+  const a = MISSES.find((c) => greenAt(c).length === 1)!;
+  const b = MISSES.find((c) => greenAt(c).length === 1 && greenAt(c)[0] !== greenAt(a)[0])!;
+  const greens = page.getByRole('button', { name: /^Verdes/ });
+  // Sense cap marc verd, no hi és.
+  await play(page, none);
+  await expect(greens).toHaveCount(0);
+  await play(page, a);
+  await play(page, b);
+  await expect(greens).toBeVisible();
+  // Una fitxa a la fila: el ✓ la substitueix per les verdes.
+  await rackTile(page, none[0]).click();
+  await greens.click();
+  const expected = knownGreens(SECRET, [none, a, b]);
+  expect(expected.filter((v) => v !== null)).toHaveLength(2);
+  for (let i = 0; i < 4; i++) {
+    await expect(slot(page, i)).toHaveAccessibleName(expected[i] === null ? `Casella ${i + 1}: buida` : /^Casella \d: [12] /);
+  }
+  await expect(page.locator('.cd-missatge')).toContainText('Hi has posat les 2 fitxes que ja són al seu lloc');
+  // Ja hi són: el botó queda apagat fins que la fila canviï.
+  await expect(greens).toBeDisabled();
+  // Es pot desfer.
+  await page.getByRole('button', { name: 'Desfés' }).click();
+  await expect(slot(page, 0)).toHaveAccessibleName(/^Casella 1: [12] /);
+  await expect(greens).toBeEnabled();
+  await expect(page.getByLabel('Intents: 3 de 8')).toBeVisible();
 });
 
 test('victòria: el faristol es gira, el resultat surt centrat i es comparteix sense revelar-lo', async ({ page }) => {

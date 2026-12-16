@@ -1,26 +1,33 @@
 import { useEffect, useState } from 'react';
-import { MAX_TRIES, TILE_COUNT, feedback, formatDuration, groupedHints, tileHints, type Hint } from '../remicodi/codi';
+import { MAX_TRIES, TILE_COUNT, formatDuration, tileHints, type Hint } from '../remicodi/codi';
 import { dailyStats, exportHistory, randomStats, shareDate, type RemicodiStore } from '../remicodi/desat';
-import { Clues, CodeTile, Distribution, HintSample, Modal, tileLabel } from './RemicodiPeces';
+import { CodeTile, Distribution, HINT_CLASS, HINT_LABEL, HintSample, Modal, tileLabel } from './RemicodiPeces';
 
 /*
  * L'exemple de «Com es juga», amb un faristol fictici: 1 vermell, 2 blau,
- * 1 lila i 2 negre. L'intent 1 vermell, 1 lila, 2 groc, 2 negre té 2 fitxes
- * al seu lloc (el 1 vermell i el 2 negre), 1 en un altre lloc (el 1 lila) i
- * 1 que no hi és (el 2 groc). El joc només diu els números: «2» en verd i
- * «1» en blau. Les pistes es calculen amb el mateix motor del joc (i una
- * prova ho comprova).
+ * 1 lila i 2 negre. L'intent 1 vermell, 1 lila, 2 groc, 2 negre dona marc
+ * verd al 1 vermell i al 2 negre (al seu lloc), blau al 1 lila (hi és, però en
+ * un altre lloc) i vermell al 2 groc (no hi és). Els marcs es calculen amb el
+ * mateix motor del joc (i una prova ho comprova).
  */
 export const EXAMPLE_SECRET = [0, 6, 4, 8] as const;
 export const EXAMPLE_GUESS = [0, 4, 7, 8] as const;
 
-const STEPS: readonly { focus: Hint | 'copia' | null; text: string }[] = [
-  { focus: null, text: 'Proves quatre fitxes i, en validar, reps les pistes agrupades, en números.' },
-  { focus: 'green', text: 'Verd: quantes fitxes són al seu lloc. Aquí, 2. No et diu quines!' },
-  { focus: 'blue', text: 'Blau: quantes té l’oponent en un altre lloc. Aquí, 1.' },
-  { focus: 'red', text: 'La que queda no hi és. Les teves anotacions t’ajuden a recordar-ho.' },
-  { focus: 'copia', text: 'Toca un intent anterior per copiar-lo a la fila i canvia només les fitxes que vulguis.' },
+/**
+ * Els passos de l'exemple: els tres marcs, d'un en un; copiar un intent o
+ * posar-hi les verdes; i el consell per quan ja en tens tres al lloc.
+ */
+const STEPS: readonly { pos: number | 'copia' | 'consell' | null; text: string }[] = [
+  { pos: null, text: 'Proves quatre fitxes i, en validar, cada una rep un marc.' },
+  { pos: 0, text: 'Marc verd: la fitxa és al seu lloc.' },
+  { pos: 1, text: 'Marc blau: l’oponent la té, però en un altre lloc.' },
+  { pos: 2, text: 'Marc vermell: l’oponent no la té.' },
+  { pos: 'copia', text: 'Toca un intent anterior per copiar-lo, o ✓ per posar a la fila només les verdes.' },
+  { pos: 'consell', text: 'Consell: amb tres al lloc, no busquis la quarta d’una en una. Aparta-les i juga quatre fitxes noves alhora: sabràs quina falta.' },
 ];
+
+/** Quants marcs de l'intent es veuen a cada pas de l'exemple (dels passos de copiar en endavant, tots). */
+const shownAt = (step: number) => (typeof STEPS[step].pos === 'string' ? 4 : step);
 
 /** «Com es juga»: l'exemple animat (pas a pas, o tot de cop amb moviment reduït) i les regles en poques línies. */
 export function HowToPlay({ onClose }: { onClose(): void }) {
@@ -31,10 +38,10 @@ export function HowToPlay({ onClose }: { onClose(): void }) {
     const timer = window.setInterval(() => setStep((s) => (s + 1) % STEPS.length), 2800);
     return () => window.clearInterval(timer);
   }, [auto]);
-  // Només per a l'exemple: aquí es veu quina fitxa correspon a cada pista. Al joc, no.
   const hints = tileHints(EXAMPLE_SECRET, EXAMPLE_GUESS);
   const current = STEPS[step];
-  const focus = current.focus;
+  const focus = typeof current.pos === 'number' ? current.pos : null;
+  const focusHint: Hint | null = focus === null ? null : hints[focus];
   return (
     <Modal label="Com es juga" onClose={onClose} className="cd-ajuda">
       <h3>Com es juga</h3>
@@ -46,19 +53,22 @@ export function HowToPlay({ onClose }: { onClose(): void }) {
         <div className="cd-exemple-fila">
           <span className="cd-exemple-nom">Amagat</span>
           {EXAMPLE_SECRET.map((id, i) => (
-            <span key={i} className={['cd-exemple-casella', (focus === 'green' || focus === 'blue') && EXAMPLE_GUESS.some((g, j) => g === id && hints[j] === focus) && 'focus'].filter(Boolean).join(' ')}>
+            <span key={i} className={['cd-exemple-casella', focus !== null && focusHint !== 'red' && id === EXAMPLE_GUESS[focus] && 'focus'].filter(Boolean).join(' ')}>
               <CodeTile id={id} />
             </span>
           ))}
         </div>
-        <div className={['cd-exemple-fila', focus === 'copia' && 'copia'].filter(Boolean).join(' ')}>
+        <div className={['cd-exemple-fila', current.pos === 'copia' && 'copia'].filter(Boolean).join(' ')}>
           <span className="cd-exemple-nom">Intent</span>
           {EXAMPLE_GUESS.map((id, i) => (
-            <span key={i} className={['cd-exemple-casella', focus !== null && focus !== 'copia' && hints[i] === focus && 'focus'].filter(Boolean).join(' ')} aria-label={tileLabel(id)}>
+            <span
+              key={i}
+              className={['cd-exemple-casella', i < shownAt(step) && `cd-marc ${HINT_CLASS[hints[i]]}`, focus === i && 'focus'].filter(Boolean).join(' ')}
+              aria-label={i < shownAt(step) ? `${tileLabel(id)}: ${HINT_LABEL[hints[i]]}` : tileLabel(id)}
+            >
               <CodeTile id={id} />
             </span>
           ))}
-          {step > 0 && <Clues feedback={feedback(EXAMPLE_SECRET, EXAMPLE_GUESS)} />}
         </div>
         <p className="cd-exemple-text" aria-live="polite">
           {current.text}
@@ -79,12 +89,14 @@ export function HowToPlay({ onClose }: { onClose(): void }) {
         </div>
       </div>
       <ul className="cd-llegenda">
-        <li><HintSample hint="green" /> Quantes són al seu lloc</li>
-        <li><HintSample hint="blue" /> Quantes són en un altre lloc</li>
+        <li><HintSample hint="green" /> Al seu lloc</li>
+        <li><HintSample hint="blue" /> En un altre lloc</li>
+        <li><HintSample hint="red" /> No hi és</li>
       </ul>
       <ul className="cd-regles">
         <li>Toca una fitxa per posar-la a la primera casella lliure, o tria abans la casella. Arrossega-les per moure-les o intercanviar-les; toca-les a la fila per treure-les.</li>
-        <li>Toca un intent anterior per copiar-lo a la fila i modificar-lo.</li>
+        <li>Toca un intent anterior per copiar-lo a la fila i modificar-lo. El botó ✓ al costat de la fila hi posa només les fitxes que ja són al seu lloc.</li>
+        <li>Quan en tens tres al lloc, buscar la quarta d’una en una pot gastar molts intents. Sovint és millor apartar-les i jugar quatre fitxes noves alhora: la que s’encengui és la que falta.</li>
         <li>Mantén premuda una fitxa del faristol (o activa «Anota») per marcar-la com a descartada o probable. Les marques només t’ajuden a recordar i es conserven tota la partida.</li>
         <li>Valida quan la fila sigui completa. Una combinació ja provada no gasta cap intent.</li>
         <li>Hi ha un sol repte al dia, igual per a tothom, i és el que puntua a la classificació: passa davant qui fa menys intents i, amb els mateixos, menys temps. Després, el dau et dona partides a l’atzar, sense classificació.</li>
@@ -125,7 +137,7 @@ export function StatsDialog({ store, today, onClose }: { store: RemicodiStore; t
               <span className="cd-historial-pistes" aria-hidden="true">
                 {r.guesses.map((g, j) => (
                   <span key={j}>
-                    {groupedHints(feedback(r.secret, g)).map((h, k) => (
+                    {tileHints(r.secret, g).map((h, k) => (
                       <HintSample key={k} hint={h} />
                     ))}
                   </span>

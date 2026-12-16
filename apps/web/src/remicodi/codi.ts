@@ -5,9 +5,9 @@ import { createRng, shuffleInPlace, type TileColor } from '@remigi/core';
  *
  * L'oponent amaga 4 fitxes ordenades d'entre 10 (els quatre colors del
  * Remigi i el lila, amb l'1 i el 2), sense repetir-ne cap:
- * 10 · 9 · 8 · 7 = 5.040 faristols possibles. En validar un intent, les
- * pistes van agrupades: quantes fitxes són al seu lloc (verd) i quantes té
- * l'oponent en un altre lloc (blau), sense dir quines.
+ * 10 · 9 · 8 · 7 = 5.040 faristols possibles. En validar un intent, cada
+ * fitxa rep un marc: verd si és al seu lloc, blau si l'oponent la té en un
+ * altre lloc i vermell si no la té.
  *
  * Tot és pur i sense navegador: el fan servir la pantalla, les proves i el
  * simulador de calibratge (`tools/remicodi-calibratge.ts`), que no va al
@@ -49,28 +49,24 @@ export function tileOf(id: number): CodeTile {
   return { c: CODE_COLORS[id % CODE_COLORS.length], n: Math.floor(id / CODE_COLORS.length) + 1 };
 }
 
-/** Què passa amb cada fitxa d'un intent: al lloc, en un altre lloc o absent. */
+/** El marc d'una fitxa validada: al lloc, en un altre lloc o absent. */
 export type Hint = 'green' | 'blue' | 'red';
 
-/**
- * Què passa amb cada fitxa d'un intent, en el mateix ordre. El joc no ho
- * mostra (les pistes van agrupades); serveix per comptar-les.
- */
+/** El marc de cada fitxa d'un intent, en el mateix ordre que les fitxes. */
 export function tileHints(secret: Code, guess: Code): Hint[] {
   return guess.map((id, i) => (secret[i] === id ? 'green' : secret.includes(id) ? 'blue' : 'red'));
 }
 
-/** Les pistes agrupades d'un intent. */
 export interface Feedback {
-  /** Fitxes al seu lloc (verd). */
+  /** Fitxes al seu lloc (marc verd). */
   green: number;
-  /** Fitxes que l'oponent té en un altre lloc (blau). */
+  /** Fitxes que l'oponent té en un altre lloc (marc blau). */
   blue: number;
-  /** Fitxes que l'oponent no té. */
+  /** Fitxes que l'oponent no té (marc vermell). */
   red: number;
 }
 
-/** Les pistes agrupades: quantes fitxes al seu lloc, en un altre lloc i que no hi són. */
+/** El recompte dels marcs d'un intent (per al missatge i les estadístiques). */
 export function feedback(secret: Code, guess: Code): Feedback {
   const f: Feedback = { green: 0, blue: 0, red: 0 };
   for (const h of tileHints(secret, guess)) f[h]++;
@@ -78,12 +74,14 @@ export function feedback(secret: Code, guess: Code): Feedback {
 }
 
 /**
- * Les pistes en ordre fix (primer els verds, després els blaus i al final
- * les que no hi són): no diuen a quina fitxa corresponen. Per al so i per
- * compartir.
+ * Les fitxes que ja han tingut marc verd en algun intent, cadascuna a la seva
+ * casella, i la resta de caselles buides: el que posa el botó «Verdes» a la
+ * fila activa. No diu res que els marcs no hagin dit ja.
  */
-export function groupedHints(f: Feedback): Hint[] {
-  return [...Array<Hint>(f.green).fill('green'), ...Array<Hint>(f.blue).fill('blue'), ...Array<Hint>(f.red).fill('red')];
+export function knownGreens(secret: Code, guesses: readonly Code[]): (number | null)[] {
+  const row = emptyRow(secret.length);
+  for (const guess of guesses) guess.forEach((id, i) => secret[i] === id && (row[i] = id));
+  return row;
 }
 
 /** Totes les combinacions sense repetició, en ordre lexicogràfic. */

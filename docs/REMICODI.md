@@ -4,16 +4,17 @@
 
 ## Regles
 
-Des del 16 de desembre de 2026 hi ha un sol joc (abans es podia triar 8, 10 o 12 fitxes i cada fitxa rebia un marc):
+Des del 16 de desembre de 2026 hi ha un sol joc (abans es podia triar 8, 10 o 12 fitxes). Aquell mateix dia es van provar les pistes agrupades (només el nombre de verds i de blaus, sense dir quines) i es van descartar: amb 10 fitxes eren massa difícils per a molta gent (vegeu el calibratge).
 
 - El joc té **10 fitxes**: els quatre colors del Remigi (vermell, blau, groc i negre) i el **lila**, amb l’1 i el 2.
 - El faristol de l’oponent té **4 fitxes amagades i ordenades**, sense cap de repetida. Hi ha 10 · 9 · 8 · 7 = **5.040** faristols possibles.
 - Hi ha **8 intents**. Cada intent és una fila de quatre fitxes diferents.
-- Després de validar, l’intent rep les **pistes agrupades**, en números, a la dreta de la fila:
-  - **verd** (cercle continu): quantes fitxes són al seu lloc;
-  - **blau** (cercle de guions): quantes té l’oponent en un altre lloc.
+- Després de validar, **cada fitxa rep un marc**:
+  - **verd** (traç continu): és al seu lloc;
+  - **blau** (traç de guions): l’oponent la té, però en un altre lloc;
+  - **vermell** (traç de punts): l’oponent no la té.
 
-  Les pistes **no diuen quines fitxes són**: cal deduir-ho. La resta no hi és. Un zero queda apagat. El traç també els distingeix, per a qui no distingeix els colors.
+  El traç també els distingeix, per a qui no distingeix els colors.
 - La partida s’acaba amb 4 al lloc (faristol endevinat) o quan s’esgoten els intents.
 - No es pot validar una fila incompleta. Una combinació ja provada es rebutja amb un avís i **no gasta cap intent**. Mai no es valida sola en posar la quarta fitxa. Els intents validats no es poden tocar.
 
@@ -24,8 +25,8 @@ Tota la pantalla, sense desplaçament vertical (el tauler agafa l’espai que qu
 1. **Capçalera**: tornar a l’inici, el nom «RemiCodi» amb el subtítol «Endevina el faristol de l’oponent», «Com es juga», les estadístiques i l’historial, i el so.
 2. **Barra**: el mode (repte del dia, amb la data, o partida a l’atzar), l’interruptor «Color» de l’aspecte de les fitxes, el dau (quan el repte del dia ja és acabat), el comptador d’intents i un rellotge discret.
 3. **El faristol de l’oponent**, de fusta i en perspectiva, amb les quatre fitxes del revés: de crema, amb «Remi» i «Codi» en dues línies (com el títol) i un filet daurat. En acabar, giren una rere l’altra amb una animació 3D (`rotateY`). Si s’ha endevinat, una llum daurada fa de pany que s’obre. Les fitxes no són a la pàgina fins que es giren.
-4. **El tauler** (feltre verd amb detalls daurats): les vuit files, l’activa ressaltada amb el filet daurat, i a la dreta de cada intent validat les dues pistes en números (verd i blau). Les pistes apareixen una rere l’altra. Les files que encara no s’han jugat en guarden el lloc amb dos cercles buits.
-5. **El missatge**: què fer, o les pistes de l’últim intent dites en paraules.
+4. **El tauler** (feltre verd amb detalls daurats): les vuit files, l’activa ressaltada amb el filet daurat, i les fitxes dels intents validats amb el seu marc. Els marcs apareixen d’un en un, d’esquerra a dreta. A la dreta de la fila activa, quan ja hi ha alguna fitxa amb marc verd, hi ha el **botó ✓** (amb forma de casella i marc verd); les altres files hi guarden un espai buit de la mateixa mida.
+5. **El missatge**: què fer, o el recompte dels marcs de l’últim intent dit en paraules.
 6. **El teu faristol**, de fusta com el del Remigi, amb les 10 fitxes en dues files de cinc (els 1 a dalt i els 2 a baix, cada fila en l’ordre vermell, blau, groc, negre i lila). Les que són a la fila queden atenuades.
 7. **Botons**: «Desfés», «Buida», «Anota» i «Valida».
 
@@ -33,7 +34,7 @@ Les fitxes són les del Remigi, amb gruix, dibuixades amb CSS i sense les formes
 
 El fons de la pantalla és blau petroli amb siluetes de fitxes molt suaus (només el contorn, sense números ni colors).
 
-**A l’ordinador** (amplada de 900 px o més), la columna de l’esquerra porta la barra, el faristol de l’oponent, el missatge i el teu faristol amb els botons; el tauler ocupa tota l’alçada de la dreta. A 1280 × 800, cada casella dels intents fa uns 60 × 77 px, i les pistes, uns 46 px de diàmetre.
+**A l’ordinador** (amplada de 900 px o més), la columna de l’esquerra porta la barra, el faristol de l’oponent, el missatge i el teu faristol amb els botons; el tauler ocupa tota l’alçada de la dreta. Al tauler gran, l’espai entre fitxes i entre files creix amb la mida de les fitxes perquè els marcs no es toquin.
 
 ## Interacció
 
@@ -46,6 +47,7 @@ El fons de la pantalla és blau petroli amb siluetes de fitxes molt suaus (nomé
 | Arrossegar entre caselles de la fila | Les intercanvia (o la mou, si l’altra és buida). |
 | Arrossegar de la fila al faristol | La retorna al faristol. |
 | Tocar un intent validat | El **copia** a la fila activa, en el mateix ordre, per canviar-ne només les fitxes que calgui. Es pot desfer. |
+| Botó ✓ (a la dreta de la fila activa) | Hi posa **només les fitxes que ja han tingut marc verd**, de tots els intents, cadascuna a la seva casella, i deixa buides les altres. No diu res que els marcs no hagin dit. Es pot desfer; queda apagat si la fila ja les té. |
 | Fletxes ← → sobre una fitxa de la fila | La canvia de lloc amb la del costat (teclat). |
 | Mantenir premuda una fitxa del faristol, o botó dret | Anotació: sense marca → descartada (✕) → probable (★) → sense marca. |
 | «Anota» | El mateix amb un toc normal (l’alternativa accessible a la pulsació llarga). |
@@ -53,6 +55,12 @@ El fons de la pantalla és blau petroli amb siluetes de fitxes molt suaus (nomé
 | «Buida» | Retorna totes les fitxes de la fila al faristol. |
 
 Les anotacions no bloquegen cap fitxa ni canvien les regles. El joc no descarta res sol: les anotacions són del jugador, es conserven tota la partida (també en copiar un intent) i es desen amb ella.
+
+### Quan en tens tres al lloc
+
+Amb tres fitxes al lloc, per a la casella que falta queden c candidates (les 10 menys les tres verdes i les que ja han sortit amb marc vermell; sovint unes 6). Provar-les d’una en una costa (c + 1) / 2 intents de mitjana i c en el pitjor cas: 3,5 i 6 amb sis candidates. Si s’aparten les verdes i es juguen quatre candidates alhora (una a la casella que falta i les altres tres en les altres caselles), la que surt amb marc verd o blau és la que falta: amb sis candidates costa 2 intents de mitjana i 3 en el pitjor cas (càlcul fet a mà, amb la casella que falta a l’atzar).
+
+El joc no ho fa pel jugador: «Com es juga» ho explica (l’últim pas de l’exemple i una línia de les regles), el botó ✓ estalvia tornar a col·locar les verdes, i la classificació, que ordena per intents, premia qui ho fa. No es marquen soles les fitxes descartades ni hi ha cap pista extra: faria el repte més fàcil, i les anotacions són del jugador.
 
 ## Repte del dia
 
@@ -71,16 +79,16 @@ Acabat el repte del dia, el dau (el mateix botó rodó i lila del RemiDoku i del
 
 La finestra de resultats comuna (`ResultWindow`, secció `remicodi`, sempre centrada) mostra el faristol revelat, els intents, el temps, la ratxa i la millor ratxa, el percentatge de victòries i la distribució dels intents de les victòries. Botons: Classificació (només el repte del dia), Partida a l’atzar, Inici i Comparteix. «Mira el tauler» la tanca per veure les files; «Resultat» la torna a obrir.
 
-El text per compartir porta les pistes agrupades de cada intent (primer els verds, després els blaus i al final les que no hi són), sense cap fitxa:
+El text per compartir porta el marc de cada fitxa de cada intent, en ordre, sense cap fitxa:
 
 ```
-🔐 RemiCodi · 17/12/2026
+🔐 RemiCodi · 16/12/2026
 🎯 5/8 · 3 min 42 s
 
-🟦🟦🟥🟥
-🟩🟦🟦🟥
-🟩🟦🟦🟦
-🟩🟩🟦🟦
+🟥🟦🟥🟦
+🟦🟩🟥🟦
+🟩🟩🟥🟦
+🟩🟩🟩🟥
 🟩🟩🟩🟩
 
 🔥 6 dies seguits
@@ -109,22 +117,24 @@ Tres jugadors automàtics juguen tots els faristols possibles, sense límit d’
 
 | Configuració | Principiant | Intermedi | Avançat |
 | --- | ---: | ---: | ---: |
-| **El joc**: 10 fitxes amb el lila, pistes agrupades | 13,14 intents (33,2 % amb 8) | 5,44 (100 %) | 5,25 (100 %) |
+| **El joc**: 10 fitxes amb el lila, marc per fitxa | 5,43 intents (88,1 % amb 8) | 4,28 (100 %) | 3,83 (100 %) |
+| 10 fitxes, pistes agrupades (provades i descartades) | 13,14 (33,2 %) | 5,44 (100 %) | 5,25 (100 %) |
 | 8 fitxes, pistes agrupades (la primera versió) | 9,16 (55,9 %) | 4,86 (100 %) | 4,70 (100 %) |
-| 10 fitxes, marc per fitxa (la versió anterior) | 5,43 (88,1 %) | 4,28 (100 %) | 3,83 (100 %) |
 
-**Lectura.** Amb les pistes agrupades i el lila, el repte torna a demanar deducció: l’intermedi resol en 5,44 intents (el 87,6 % en 6 o menys) i encara guanya sempre amb 8. Qui només recorda les dues últimes pistes en guanya un de cada tres: les anotacions i copiar un intent anterior hi ajuden. Amb el marc per fitxa i les mateixes fitxes, l’intermedi resolia en 4,28 i el principiant guanyava el 88 %.
+**Lectura.** Amb el marc per fitxa, gairebé tothom endevina el faristol i el repte és fer-ho en pocs intents, com al Wordle: l’intermedi resol en 4,28 intents de mitjana (repartits entre 3 i 6) i la classificació, que ordena per intents i temps, continua separant. Amb les pistes agrupades i les mateixes 10 fitxes, qui només recorda les dues últimes pistes en guanyava un de cada tres, i la diferència entre l’intermedi i l’avançat gairebé desapareixia (0,19 intents). El principiant del simulador és pessimista: una persona amb les anotacions, la còpia d’intents i el botó ✓ ho fa millor.
+
+Si calgués més dificultat, és millor treure intents que tornar a les pistes agrupades: amb el marc per fitxa, el principiant guanya el 79,1 % amb 7 intents i el 69,6 % amb 6, i l’intermedi, el 100 % i el 98,0 %.
 
 ## Arquitectura
 
 | Fitxer | Què hi ha |
 | --- | --- |
-| `apps/web/src/remicodi/codi.ts` | El motor pur: les 10 fitxes amb el lila, les pistes agrupades (`feedback`, `groupedHints`), combinacions, faristol de cada dia i de cada llavor, la fila activa, validar, anotacions i índex. |
+| `apps/web/src/remicodi/codi.ts` | El motor pur: les 10 fitxes amb el lila, els marcs (`tileHints`, `feedback`), les verdes conegudes (`knownGreens`), combinacions, faristol de cada dia i de cada llavor, la fila activa, validar, anotacions i índex. |
 | `apps/web/src/remicodi/desat.ts` | Desat local (`v2`, i el pas del `v1`), estadístiques, ratxa, text per compartir i historial (JSON). |
 | `apps/web/src/remicodi/ranking.ts` | El document de la classificació i l’ordre. |
 | `apps/web/src/remicodi/so.ts` | Els sons, sintetitzats amb Web Audio. |
 | `apps/web/src/screens/RemicodiScreen.tsx` | La pantalla (es baixa a part, amb `lazy`). |
-| `apps/web/src/screens/RemicodiPeces.tsx`, `RemicodiAjuda.tsx` | Les fitxes, les pistes (`Clues`), «Com es juga» i les estadístiques. |
+| `apps/web/src/screens/RemicodiPeces.tsx`, `RemicodiAjuda.tsx` | Les fitxes, els marcs, «Com es juga» i les estadístiques. |
 | `apps/web/src/screens/useRemicodiPointer.ts` | Tocar, arrossegar i mantenir premut. |
 | `apps/web/src/screens/RemicodiBoard.tsx` | La classificació (a la pantalla de les classificacions). |
 | `apps/web/remicodi/index.html` | L’entrada directa `/remicodi/` amb el títol, la descripció i l’Open Graph propis. |
@@ -133,7 +143,7 @@ Cada partida es descriu amb un `GameSpec` (`{ kind, day, seed }`) i el faristol 
 
 ## Animacions i so
 
-Toc de fusta en posar i treure, el clac mecànic d’un pany en validar, les pistes que apareixen una rere l’altra amb notes d’un acord (més encerts, acord més ple), el pany que s’obre i una cadència curta en endevinar-lo, i una baixada suau en perdre. Tot va amb transformacions CSS i cap animació no bloqueja el joc. Amb «moviment reduït», les animacions es redueixen a l’instant. El so es pot apagar a la capçalera i es recorda.
+Toc de fusta en posar i treure, el clac mecànic d’un pany en validar, els marcs que apareixen d’un en un amb notes d’un acord (més encerts, acord més ple), el pany que s’obre i una cadència curta en endevinar-lo, i una baixada suau en perdre. Tot va amb transformacions CSS i cap animació no bloqueja el joc. Amb «moviment reduït», les animacions es redueixen a l’instant. El so es pot apagar a la capçalera i es recorda.
 
 ## Millores futures
 
@@ -141,4 +151,4 @@ Toc de fusta en posar i treure, el clac mecànic d’un pany en validar, les pis
 - **Lliga privada i puntuació combinada** amb els altres reptes diaris (RemiDoku i partida del dia). No s’ha implementat cap infraestructura nova per això.
 - **Bàner a la portada**: descartat expressament; només hi ha l’enllaç discret.
 - **Imatge pròpia per compartir** (Open Graph) quan hi hagi la il·lustració del RemiCodi.
-- **Ajustar la dificultat** amb les dades reals: si el repte resulta massa difícil, 9 intents; si és massa fàcil, 12 fitxes.
+- **Ajustar la dificultat** amb les dades reals: si el repte resulta massa fàcil, 7 intents (vegeu el calibratge); si és massa difícil, 9.

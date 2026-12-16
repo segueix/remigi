@@ -5939,3 +5939,30 @@ Problemes trobats
 - El primer dia de les regles noves, qui ja hagués publicat el repte d'abans no pot publicar el nou: Firestore admet un document per compte i dia, i les regles no canvien.
 - A 360 × 640 les pistes fan uns 16 px de diàmetre. Es llegeixen, però són justes.
 - El navegador de Playwright del projecte no és el preinstal·lat a l'entorn. Les proves s'han executat amb una configuració local temporal que apunta a `/opt/pw-browsers/chromium` i que no s'ha desat.
+
+### RemiCodi: tornen els marcs a cada fitxa, amb el botó ✓ i el consell de les tres verdes · 16 de desembre de 2026
+
+Demanat pel jugador: preferia els marcs verd, blau i vermell a cada fitxa que les pistes agrupades, i va preguntar si quan ja en tens tres al lloc es fa pesat anar provant la quarta d'una en una. Es manté la resta de l'entrega anterior: 10 fitxes amb el lila, 8 intents, copiar un intent, les anotacions manuals i un sol repte diari.
+
+- [x] Motor (`remicodi/codi.ts`):
+  - Cada fitxa torna a tenir el seu marc (`tileHints`). Desapareix `groupedHints`.
+  - Nova `knownGreens(secret, guesses)`: les fitxes que ja han tingut marc verd en algun intent, cadascuna a la seva casella, i la resta buides.
+- [x] Pantalla:
+  - Les fitxes dels intents validats tornen a portar el marc (`cd-marc`), dins del botó que copia l'intent. Desapareix `Clues`.
+  - Botó ✓ a la dreta de la fila activa, amb forma de casella i marc verd, només quan hi ha alguna verda coneguda. Posa les verdes a la fila (es pot desfer) i queda apagat si la fila ja les té. Les altres files hi guarden un espai buit, perquè el tauler no canviï d'amplada.
+  - Al tauler gran de l'ordinador, l'espai entre fitxes i entre files creix amb la mida de les fitxes perquè els marcs no es toquin. La fila copiable ja no hereta l'espai de la fila (`gap: inherit`).
+  - «Com es juga»: l'exemple torna als tres marcs, d'un en un, i hi ha dos passos nous: copiar o posar les verdes, i el consell «amb tres al lloc, aparta-les i juga quatre fitxes noves alhora». Les regles ho expliquen també.
+- [x] Desat: el text per compartir torna a portar el marc de cada fitxa en ordre, i l'historial exportat diu `hints: 'per fitxa'`. La clau (`v2`) i la llavor dels faristols diaris no canvien.
+- [x] Calibratge (`tools/remicodi-calibratge.ts`): el joc torna a ser el marc per fitxa (principiant 5,43 intents i 88,1 % amb 8; intermedi 4,28; avançat 3,83). Es conserven les pistes agrupades amb 10 i amb 8 fitxes per comparar.
+- [x] Documentació: `docs/REMICODI.md` (regles, pantalla, botó ✓, secció «Quan en tens tres al lloc», calibratge i dificultat) i `docs/REMICODI-CALIBRATGE.md` regenerat.
+- [x] Proves:
+  - Unitàries: `knownGreens` (junta les verdes de tots els intents i no diu res que els marcs no hagin dit), compartir per fitxa i l'exemple de l'ajuda.
+  - Navegador: el marc a cada fitxa, en ordre; copiar i desfer; el botó ✓ (no hi és sense verdes, posa les de tots els intents, queda apagat i es pot desfer); i els passos de l'ajuda.
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 891 i 7 omeses).
+- [x] Proves de navegador en escriptori i mòbil: 33 del RemiCodi superades (1 omesa). L'execució completa es va aturar pel límit de temps quan en faltaven unes poques de `tv.spec.ts` i `tutorial.spec.ts`. Fins aleshores, 382 superades, 18 omeses i cap fallada; aquests dos fitxers s'han tornat a executar a part (22 superades).
+- [x] Captures a 390 × 844, 360 × 640 i 1280 × 800 amb tres intents (l'últim amb tres al lloc), amb el botó ✓ premut i del consell de «Com es juga».
+
+Problemes trobats
+
+- El consell de les tres verdes es basa en un càlcul fet a mà (amb sis candidates, 3,5 intents de mitjana d'una en una i uns 2 jugant-ne quatre alhora), no en el simulador.
+- Les proves de navegador s'han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`, que no s'ha desat.
