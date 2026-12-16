@@ -18,6 +18,7 @@
     "test:e2e": "npm run test:e2e -w @remigi/web --",
     "remiglific:valida": "tsx tools/remiglific-valida.ts",
     "remiglific:genera": "tsx tools/remiglific-genera.ts",
+    "remiglific:uneix": "tsx tools/remiglific-uneix.ts",
     "recalibra": "tsx tools/recalibra-remicrack.ts && node --import tsx tools/comprova-remicrack.ts"
   }
 }

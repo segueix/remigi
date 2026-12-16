@@ -16,7 +16,7 @@ import {
   withResult,
   type Result,
 } from './desat';
-import { boardCode, indexOfCode, maskOf, ALL_TILES } from './fitxes';
+import { boardCode, indexOfCode, indexOfId, maskOf, ALL_TILES } from './fitxes';
 import {
   applyMove,
   askHint,
@@ -37,9 +37,13 @@ import {
 } from './partida';
 import { glyphScore, remiglificEntry, remiglificRanking } from './ranking';
 import { createSolver } from './solver';
-import { canonicalKey, verifyGame } from './verificacio';
+import { canonicalKey, playableBeyondPair, verifyGame } from './verificacio';
 
 const RAW = JSON.parse(readFileSync(new URL('./cataleg/RemiGlific-365.json', import.meta.url), 'utf8')) as {
+  version: number;
+  games: CatalogRecord[];
+};
+const RAW2 = JSON.parse(readFileSync(new URL('./cataleg/RemiGlific-v2.json', import.meta.url), 'utf8')) as {
   version: number;
   games: CatalogRecord[];
 };
@@ -139,6 +143,34 @@ describe('catàleg', () => {
     expect(keys.size).toBe(365);
   }, 60_000);
 
+  it('al catàleg 2 el jugador no pot baixar mai més de dues fitxes, i cap problema no repeteix el catàleg 1', () => {
+    const solver = createSolver();
+    const catalog = parseCatalog(RAW2);
+    expect(catalog.version).toBe(2);
+    expect(catalog.games).toHaveLength(365);
+    const before = new Set(parseCatalog(RAW).games.map(canonicalKey));
+    const keys = new Set<string>();
+    for (const game of catalog.games) {
+      const check = verifyGame(game, solver, { strictRack: true });
+      expect(check.problems, `registre ${game.id}`).toEqual([]);
+      const key = canonicalKey(game);
+      expect(before.has(key), `registre ${game.id}`).toBe(false);
+      keys.add(key);
+    }
+    expect(keys.size).toBe(365);
+  }, 120_000);
+
+  it('detecta quan el jugador podria baixar tres fitxes o més', () => {
+    const solver = createSolver();
+    const g = game1();
+    // El faristol de la partida 1 del catàleg 1 ja té l'escala B1 B2 B3.
+    const board = maskOf(g.states[0].board.flat().map((t) => indexOfId(t.id)));
+    const rack = g.states[0].player.map((t) => indexOfId(t.id));
+    expect(playableBeyondPair(solver, board, rack)).not.toBeNull();
+    expect(verifyGame(g, solver).problems).toEqual([]);
+    expect(verifyGame(g, solver, { strictRack: true }).problems.join(' ')).toMatch(/pas 1: es poden baixar \d fitxes/);
+  });
+
   it('el cercador tracta bé el bit 31 (el N8)', () => {
     const solver = createSolver();
     const n6n7n8 = maskOf(['N6', 'N7', 'N8'].map(indexOfCode));
@@ -156,19 +188,20 @@ describe('catàleg', () => {
     expect(bad({ player: 'B1N1B2B3B5V8' })).toThrowError(/Registre 1: hi ha fitxes repetides/);
     expect(bad({ board: 'V8B8G8N8 G1G2G4 V5V6V7 N3N4N5 B6G6N6 V1V2V3' })).toThrowError(/no és una combinació legal/);
     expect(bad({ steps: FIRST.steps.slice(0, 6) })).toThrowError(/calen 7 passos/);
-    expect(() => parseCatalog({ version: 2, games: [FIRST] })).toThrowError(CatalogError);
+    expect(() => parseCatalog({ version: 3, games: [FIRST] })).toThrowError(CatalogError);
     expect(() => parseCatalog({ version: 1, games: [{ ...FIRST, id: 2 }] })).toThrowError(/s'esperava l'id 1/);
   });
 });
 
 describe('calendari', () => {
-  it('el 16 de desembre de 2026 és el dia 1 i després del 365 torna a l’1', () => {
+  it('el 16 de desembre de 2026 és el dia 1 del catàleg 1 i l’endemà comença el 2, que després del 365 torna a l’1', () => {
     expect(challengeFor('2026-12-16')).toEqual({ day: '2026-12-16', version: 1, id: 1 });
-    expect(challengeFor('2026-12-17').id).toBe(2);
-    expect(challengeFor('2027-12-15').id).toBe(365);
-    expect(challengeFor('2027-12-16').id).toBe(1);
-    // Abans de començar, mòdul positiu.
-    expect(challengeFor('2026-12-15').id).toBe(365);
+    expect(challengeFor('2026-12-17')).toEqual({ day: '2026-12-17', version: 2, id: 1 });
+    expect(challengeFor('2026-12-18')).toEqual({ day: '2026-12-18', version: 2, id: 2 });
+    expect(challengeFor('2027-12-16')).toEqual({ day: '2027-12-16', version: 2, id: 365 });
+    expect(challengeFor('2027-12-17').id).toBe(1);
+    // Abans de començar, el primer catàleg, en mòdul positiu.
+    expect(challengeFor('2026-12-15')).toEqual({ day: '2026-12-15', version: 1, id: 365 });
   });
 
   it('compta dies de calendari, també amb els canvis d’hora', () => {
@@ -184,10 +217,10 @@ describe('calendari', () => {
 
   it('un catàleg nou entra en vigor sense canviar els dies anteriors', () => {
     const load = async () => null;
-    const calendar: CatalogEntry[] = [...CALENDAR, { version: 2, from: '2027-06-01', size: 100, load }];
-    expect(challengeFor('2027-05-31', calendar)).toEqual(challengeFor('2027-05-31'));
-    expect(challengeFor('2027-06-01', calendar)).toEqual({ day: '2027-06-01', version: 2, id: 1 });
-    expect(challengeFor('2027-09-09', calendar).id).toBe(1);
+    const calendar: CatalogEntry[] = [...CALENDAR, { version: 3, from: '2028-06-01', size: 100, load }];
+    expect(challengeFor('2028-05-31', calendar)).toEqual(challengeFor('2028-05-31'));
+    expect(challengeFor('2028-06-01', calendar)).toEqual({ day: '2028-06-01', version: 3, id: 1 });
+    expect(challengeFor('2028-09-09', calendar).id).toBe(1);
   });
 
   it('els rivals depenen del dia i del seient, i són els mateixos a tots els aparells', () => {

@@ -53,6 +53,12 @@ export const STEP_COUNT = 7;
 export const START_COUNTS = { board: 20, player: 6, botA: 3, botB: 3 } as const;
 export const END_COUNTS = { board: 30, player: 0, botA: 1, botB: 1 } as const;
 export const INITIAL_MELDS = 6;
+/**
+ * Les versions de catàleg que es coneixen. Totes tenen el mateix format; la 2
+ * afegeix una condició que comprova el validador (el jugador no pot baixar
+ * mai tres fitxes o més, vegeu `verificacio.ts`).
+ */
+export const KNOWN_VERSIONS: readonly number[] = [1, 2];
 
 export interface RefState {
   board: Meld[];
@@ -214,20 +220,21 @@ function code(tile: NumberTile): string {
 }
 
 /**
- * Llegeix i comprova un catàleg sencer: `version` 1 i els registres
+ * Llegeix i comprova un catàleg sencer: una `version` coneguda i els registres
  * numerats de l'1 en endavant, sense salts. Retorna les partides
  * reconstruïdes, en ordre d'id.
  */
 export function parseCatalog(raw: unknown): { version: number; games: ReferenceGame[] } {
   const file = raw as Partial<CatalogFile> | null;
   if (!file || typeof file !== 'object') throw new CatalogError(null, null, 'el fitxer no és un objecte JSON');
-  if (file.version !== 1) throw new CatalogError(null, null, `versió desconeguda (${String(file.version)})`);
+  const version = file.version;
+  if (typeof version !== 'number' || !KNOWN_VERSIONS.includes(version)) throw new CatalogError(null, null, `versió desconeguda (${String(version)})`);
   if (!Array.isArray(file.games) || file.games.length === 0) throw new CatalogError(null, null, 'no hi ha cap partida');
   const games = file.games.map((record, i) => {
     if (record?.id !== i + 1) throw new CatalogError(typeof record?.id === 'number' ? record.id : null, null, `s'esperava l'id ${i + 1} a la posició ${i + 1}`);
     return reconstruct(record);
   });
-  return { version: file.version, games };
+  return { version, games };
 }
 
 /** Les fitxes que juga cada actor al llarg de la partida, en ordre. */

@@ -25,6 +25,7 @@ En proves. És un enigma diari, el mateix per a tothom: hi ha una taula plena i 
 
 - Es guanya en confirmar la tercera jugada. No hi ha manera de perdre.
 - A cada torn s'han d'afegir exactament dues fitxes del faristol de l'inici d'aquell torn. La taula es pot reorganitzar lliurement.
+- Des del catàleg 2 (17 de desembre de 2026), dues fitxes és el màxim que es pot baixar. El faristol no conté mai cap combinació sencera, i cap grup de tres fitxes o més no entra a la taula, encara que es reorganitzi. Al catàleg 1 no era així: en 269 de les 365 partides el faristol ja tenia una escala o un grup (a la primera, B1 B2 B3), i en 358 es podien baixar tres fitxes o més. Demanar-ne només dues semblava una limitació arbitrària.
 - Un **grup** són 3 o 4 fitxes del mateix número, de colors diferents. Una **escala** són 3 o més números seguits del mateix color, en ordre creixent. El 8 i l'1 no són consecutius.
 - Mentre es juga s'admeten combinacions incompletes, marcades en vermell.
 - Al faristol només es poden tornar les fitxes baixades aquest torn. Si ja n'hi ha dues de baixades, no en pot baixar cap més. Per canviar la parella, primer cal tornar-ne una al faristol.
@@ -81,19 +82,20 @@ En carregar-la, es valida contra les fitxes de referència del pas (`parsePlay`)
 
 - El dia es calcula amb `dayKey` (zona `Europe/Madrid`).
 - Cada catàleg té una data d'entrada en vigor, que és el seu dia 1 (`calendari.ts`). L'id del dia és la diferència en dies civils des d'aquella data, en mòdul positiu de la mida, més 1.
-  - El 16 de desembre de 2026 és el dia 1 del catàleg 1, i el 15 de desembre de 2027 és el 365.
+  - El 16 de desembre de 2026 és el dia 1 del catàleg 1, i és l'únic dia que es juga.
+  - El 17 de desembre de 2026 és el dia 1 del catàleg 2 (`RemiGlific-v2.json`), i el 16 de desembre de 2027 és el 365.
   - Després del 365, el compte torna a l'1.
   - El canvi d'hora no hi influeix, perquè es compten dates i no hores.
 - El catàleg es baixa a part, només en obrir el RemiGlífic (`import()` dinàmic): el paquet de l'inici no creix.
 
 ### Afegir un catàleg futur
 
-1. Genera'l i valida'l (vegeu més avall). Desa'l a `apps/web/src/remiglific/cataleg/`, per exemple com a `RemiGlific-v2.json`, amb `"version": 2`, i amb els ids de l'1 a N sense salts.
-2. A `apps/web/src/remiglific/cataleg.ts`, `parseCatalog` només accepta `version` 1: fes que accepti la versió nova.
+1. Genera'l i valida'l (vegeu més avall). Desa'l a `apps/web/src/remiglific/cataleg/`, per exemple com a `RemiGlific-v3.json`, amb `"version": 3`, i amb els ids de l'1 a N sense salts.
+2. A `apps/web/src/remiglific/cataleg.ts`, afegeix la versió nova a `KNOWN_VERSIONS` (ara hi ha l'1 i el 2).
 3. Afegeix una entrada al final de `CALENDAR`, amb la data posterior a la de l'últim:
 
    ```ts
-   { version: 2, from: '2027-12-16', size: 365, load: () => import('./cataleg/RemiGlific-v2.json').then((m) => m.default) },
+   { version: 3, from: '2027-12-17', size: 365, load: () => import('./cataleg/RemiGlific-v3.json').then((m) => m.default) },
    ```
 
 4. Els dies anteriors al `from` continuen amb el catàleg que tenien. Els resultats s'identifiquen per la data, i una partida a mitges porta la versió i l'id: no canvia de repte si s'actualitza l'app.
@@ -132,7 +134,8 @@ Funciona fora del navegador (`tools/remiglific-valida.ts`). Reconstrueix cada pa
 - la parella no es limita a allargar una sola combinació;
 - es conserven les 32 fitxes i cada robot juga només les seves;
 - el final és 30, 0, 1, 1;
-- cap partida no és el mateix problema que una altra amb els colors intercanviats o la numeració invertida (48 transformacions, `canonicalKey`).
+- cap partida no és el mateix problema que una altra amb els colors intercanviats o la numeració invertida (48 transformacions, `canonicalKey`);
+- des de la versió 2 (`STRICT_RACK_FROM_VERSION`), a l'inici de cada torn no es poden baixar tres fitxes o més: es proven tots els grups de 3, 4, 5 i 6 fitxes del faristol amb la taula (`playableBeyondPair`).
 
 Si alguna cosa falla, diu el registre i el pas i acaba amb el codi 1.
 

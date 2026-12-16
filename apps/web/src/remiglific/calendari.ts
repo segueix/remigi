@@ -34,6 +34,13 @@ export const CALENDAR: readonly CatalogEntry[] = [
     size: 365,
     load: () => import('./cataleg/RemiGlific-365.json').then((m) => m.default),
   },
+  {
+    // Des d'aquesta versió el jugador no pot baixar mai més de dues fitxes per torn.
+    version: 2,
+    from: '2026-12-17',
+    size: 365,
+    load: () => import('./cataleg/RemiGlific-v2.json').then((m) => m.default),
+  },
 ];
 
 export interface DayChallenge {

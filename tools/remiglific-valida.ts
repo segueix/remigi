@@ -10,6 +10,9 @@
  * comprova que es conserven les 32 fitxes, que cada robot juga només les
  * seves, que el final és 30, 0, 1, 1, i que no hi ha dues partides que siguin
  * el mateix problema amb els colors intercanviats o la numeració invertida.
+ * Des de la versió 2, també que el jugador no pugui baixar mai tres fitxes o
+ * més (ni una combinació del faristol ni cap grup de tres o més que entri a
+ * la taula).
  *
  * Si alguna cosa falla, diu el registre i el pas i acaba amb el codi 1.
  */
@@ -17,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CatalogError, parseCatalog } from '../apps/web/src/remiglific/cataleg';
 import { createSolver } from '../apps/web/src/remiglific/solver';
-import { canonicalKey, verifyGame } from '../apps/web/src/remiglific/verificacio';
+import { STRICT_RACK_FROM_VERSION, canonicalKey, verifyGame } from '../apps/web/src/remiglific/verificacio';
 
 const DEFAULT = fileURLToPath(new URL('../apps/web/src/remiglific/cataleg/RemiGlific-365.json', import.meta.url));
 const path = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? DEFAULT;
@@ -43,6 +46,7 @@ try {
 }
 
 const solver = createSolver();
+const strictRack = catalog.version >= STRICT_RACK_FROM_VERSION;
 let humanTurns = 0;
 let robotSteps = 0;
 let pairs = 0;
@@ -52,7 +56,7 @@ const seen = new Map<string, number>();
 const turnPairs = [0, 0, 0];
 
 for (const game of catalog.games) {
-  const check = verifyGame(game, solver);
+  const check = verifyGame(game, solver, { strictRack });
   humanTurns += check.turns.length;
   robotSteps += check.robotSteps;
   simpleAdds += check.robotSimpleAdds;
@@ -70,7 +74,7 @@ for (const game of catalog.games) {
 const n = catalog.games.length;
 const seconds = ((performance.now() - started) / 1000).toFixed(1);
 console.log(`Catàleg: ${path}`);
-console.log(`Versió ${catalog.version} · ${n} partides`);
+console.log(`Versió ${catalog.version} · ${n} partides${strictRack ? ' · mai més de dues fitxes per torn' : ''}`);
 console.log(`Torns humans: ${humanTurns.toLocaleString('ca')} (esperats ${(3 * n).toLocaleString('ca')})`);
 console.log(`Intervencions automàtiques: ${robotSteps.toLocaleString('ca')} (esperades ${(4 * n).toLocaleString('ca')})`);
 console.log(`Parelles examinades: ${pairs.toLocaleString('ca')} (${turnPairs.join(' + ')}; esperades ${(22 * n).toLocaleString('ca')})`);
