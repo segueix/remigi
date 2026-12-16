@@ -39,16 +39,18 @@ import { useCloudContext } from '../cloud/useCloud';
 import { previousDay, resultFor, type DailyResult, type DailyState } from '../dia/daily';
 import { loadStore } from '../remidoku/diari';
 import { RankingInfo, RankingTable, type RankLoad } from '../components/RankingTable';
-import { ArrowIcon, BurstIcon, DailyIcon, FallingIcon, RankingIcon, RemicodiIcon, RemidokuIcon, TvIcon } from '../components/icons';
+import { ArrowIcon, BurstIcon, DailyIcon, FallingIcon, RankingIcon, RemicodiIcon, RemidokuIcon, RemiglificIcon, TvIcon } from '../components/icons';
 import { loadStore as loadRemicodi, type Result as RemicodiResult } from '../remicodi/desat';
 import { RemicodiBoard } from './RemicodiBoard';
+import { RemiglificBoard } from './RemiglificBoard';
+import { loadStore as loadRemiglific } from '../remiglific/desat';
 import { RemicrackDiaBoard } from './RemicrackDiaBoard';
 import { loadStore as loadRemicrackDia } from '../remicrackdia/desat';
 import { RemidokuBoard } from './RemidokuBoard';
 import './Classificacions.css';
 
 /** Els jocs que tenen classificació. */
-export type RankingGame = 'dia' | 'remidoku' | 'remicodi' | 'remicrackdia' | 'tretigis' | 'remicrack' | 'tv';
+export type RankingGame = 'dia' | 'remidoku' | 'remicodi' | 'remiglific' | 'remicrackdia' | 'tretigis' | 'remicrack' | 'tv';
 
 /** Cada classificació: el joc i, a la partida del dia i al RemiDoku, el període. */
 export type RankingTab =
@@ -61,6 +63,8 @@ export type RankingTab =
   | 'remidoku-ahir'
   | 'remicodi'
   | 'remicodi-ahir'
+  | 'remiglific'
+  | 'remiglific-ahir'
   | 'rcd-avui'
   | 'rcd-ahir'
   | 'rcd-setmana'
@@ -108,6 +112,15 @@ const GAMES: readonly GameInfo[] = [
     tabs: [
       ['remicodi', 'Avui'],
       ['remicodi-ahir', 'Ahir'],
+    ],
+  },
+  {
+    key: 'remiglific',
+    label: 'RemiGlífic',
+    icon: <RemiglificIcon />,
+    tabs: [
+      ['remiglific', 'Avui'],
+      ['remiglific-ahir', 'Ahir'],
     ],
   },
   {
@@ -181,6 +194,12 @@ export function RankingBoard({ today, alias, mine = null, mineYesterday = null, 
   const [remicodiMine] = useState(() => {
     const store = loadRemicodi(today);
     return { today: store.daily[today] ?? null, yesterday: store.daily[previousDay(today)] ?? null };
+  });
+
+  /** Els RemiGlífic d'avui i d'ahir resolts en aquest aparell. */
+  const [remiglificMine] = useState(() => {
+    const store = loadRemiglific(today);
+    return { today: store.results[today] ?? null, yesterday: store.results[previousDay(today)] ?? null };
   });
 
   /** Els RemiCrack del dia d'avui i d'ahir jugats en aquest aparell (només el repte, no els entrenaments). */
@@ -392,6 +411,14 @@ export function RankingBoard({ today, alias, mine = null, mineYesterday = null, 
           today={today}
           alias={alias}
           result={tab === 'remicodi' ? remicodiMine.today : remicodiMine.yesterday}
+        />
+      ) : tab === 'remiglific' || tab === 'remiglific-ahir' ? (
+        <RemiglificBoard
+          key={tab}
+          day={tab === 'remiglific' ? today : previousDay(today)}
+          today={today}
+          alias={alias}
+          result={tab === 'remiglific' ? remiglificMine.today : remiglificMine.yesterday}
         />
       ) : tab === 'rcd-avui' || tab === 'rcd-ahir' || tab === 'rcd-setmana' ? (
         <RemicrackDiaBoard

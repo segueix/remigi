@@ -1,0 +1,375 @@
+/*
+ * El RemiGlífic: la mateixa partida de sempre (feltre, fitxes, faristol de
+ * fusta i botons), amb una capçalera curta, els dos rivals i un tauler una
+ * mica més compacte perquè hi càpiguen de 20 a 30 fitxes sense retallar-ne
+ * cap. Tot va dins de `.rg` per no tocar cap altra pantalla.
+ */
+
+.rg {
+  position: relative;
+}
+
+.rg-carregant {
+  display: grid;
+  place-items: center;
+}
+
+.rg-error {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: center;
+  text-align: center;
+}
+
+/* ---------- Capçalera ---------- */
+
+.rg-cap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.rg-titol {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.7rem;
+}
+
+.rg-titol strong {
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+}
+
+.rg-jugada {
+  color: var(--text-suau);
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rg-cap-accions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.rg-boto-rodo {
+  display: inline-grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--vora);
+  border-radius: 50%;
+  background: var(--superficie);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.rg-altre-dia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+  align-items: baseline;
+  margin: 0.35rem 0 0;
+  padding: 0.3rem 0.7rem;
+  border: 1px dashed var(--vora);
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-suau);
+}
+
+/* ---------- Rivals ---------- */
+
+.rg-rivals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.rg-rival {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.55rem 0.18rem 0.2rem;
+  border: 1px solid var(--vora);
+  border-radius: 999px;
+  background: var(--superficie);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.rg-rival.actiu {
+  border-color: var(--marc);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--marc) 40%, transparent);
+}
+
+.rg-rival-avatar {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.rg-rival-nom {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.rg-rival-fitxes {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* Les fitxes del rival, tapades: el revers de fusta clara amb el filet del seu color. */
+.rg-revers {
+  width: 0.62rem;
+  height: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--marc) 70%, #3b2a14);
+  border-radius: 0.15rem;
+  background: linear-gradient(180deg, #f6ead0, #d9c39a);
+}
+
+.rg-rival-compte {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.rg-estat {
+  margin-left: auto;
+  color: var(--text-suau);
+  font-weight: 600;
+}
+
+/* ---------- Tauler i faristol ---------- */
+
+.rg .board {
+  --fitxa-ampla: 2.75rem;
+  --fitxa-alta: 3.55rem;
+  --fitxa-lletra: 1.45rem;
+  margin-top: 0.4rem;
+  padding: 0.6rem;
+}
+
+.rg .error-slot {
+  min-height: 1.3rem;
+  font-size: 0.9rem;
+}
+
+.rg-faristol {
+  position: relative;
+}
+
+/* «0 de 2», discret, a dalt a la dreta del faristol. */
+.rg-parella {
+  position: absolute;
+  top: 0;
+  right: 0.2rem;
+  z-index: 1;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  color: var(--text-suau);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rg-parella.completa {
+  background: var(--accent-taula);
+  color: #062e20;
+}
+
+.rg .rack {
+  min-height: 4.3rem;
+}
+
+.rg-pista {
+  position: relative;
+}
+
+.rg-pista.oberta {
+  border-color: var(--robada);
+}
+
+.rg-pista-compte {
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.rg-silueta {
+  margin: 0.4rem 0 0;
+}
+
+.rg-silueta-accions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+}
+
+/* Mentre juguen els robots no es pot tocar res, i es nota. */
+.rg-robots .rack,
+.rg-robots .rg-botons {
+  opacity: 0.72;
+  transition: opacity 0.2s;
+}
+
+/* Les combinacions de la taula entren suaus quan les canvia un robot. */
+.rg .board .tile.highlighted {
+  animation-duration: 1.2s;
+}
+
+/* ---------- Finestres ---------- */
+
+.rg-capa {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  box-sizing: border-box;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: rgb(4 10 8 / 0.6);
+  backdrop-filter: blur(3px);
+  animation: rg-apareix 0.2s ease-out;
+}
+
+.rg-capa > .fr,
+.rg-dialeg {
+  width: min(26rem, 100%);
+  margin: auto;
+}
+
+.rg-dialeg {
+  position: relative;
+  box-sizing: border-box;
+  padding: 1.1rem 1.1rem 1rem;
+  border: 1px solid var(--vora);
+  border-radius: 1rem;
+  background: var(--superficie);
+  color: var(--text);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.4);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.rg-dialeg .tanca {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+}
+
+.rg-dialeg h2 {
+  margin: 0.2rem 0 0.6rem;
+  font-size: 1.25rem;
+}
+
+.rg-dialeg ul {
+  margin: 0.4rem 0 0.8rem;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.rg-objectiu {
+  margin: 0;
+  font-weight: 700;
+}
+
+.rg-capa .fr .rg-final-dades {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.rg-capa .fr .rg-final-dades > div {
+  min-width: 0;
+  padding: 0.4rem 0.15rem;
+}
+
+.rg-capa .fr .rg-final-dades dt {
+  font-size: 0.58rem;
+  line-height: 1.15;
+}
+
+.rg-capa .fr .rg-final-dades dd {
+  font-size: 0.95rem;
+}
+
+.rg-final-ratxa {
+  display: block;
+  margin-top: 0.2rem;
+  font-weight: 700;
+}
+
+@keyframes rg-apareix {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Mides ---------- */
+
+@media (max-width: 42rem) {
+  .rg .board {
+    --fitxa-ampla: 2.3rem;
+    --fitxa-alta: 3rem;
+    --fitxa-lletra: 1.22rem;
+    padding: 0.45rem;
+  }
+
+  .rg-rival-nom {
+    max-width: 6.5rem;
+  }
+
+  .rg-estat {
+    flex-basis: 100%;
+    margin-left: 0;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 23rem) {
+  .rg .board {
+    --fitxa-ampla: 2.05rem;
+    --fitxa-alta: 2.7rem;
+    --fitxa-lletra: 1.1rem;
+  }
+
+  .rg-rival-fitxes {
+    display: none;
+  }
+}
+
+/* A l'ordinador gran, una mica més de fitxa (hi ha lloc de sobres). */
+@media (min-width: 64rem) and (min-height: 44rem) {
+  .rg .board {
+    --fitxa-ampla: 3rem;
+    --fitxa-alta: 3.9rem;
+    --fitxa-lletra: 1.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg .board .tile.highlighted,
+  .rg-capa,
+  .rg-rival {
+    animation: none;
+    transition: none;
+  }
+}

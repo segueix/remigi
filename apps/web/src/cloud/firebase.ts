@@ -587,6 +587,47 @@ export function fetchRemicodiRanking(day: string): Promise<RawRow[]> {
 }
 
 /*
+ * El RemiGlífic del dia, com el RemiCodi: un document per compte i dia a
+ * `remiglific/{AAAAMMDD}/resultats/{uid}` amb l'àlies, les pistes, els
+ * moviments, el temps i l'índex. Ni el tauler, ni els faristols, ni la
+ * solució no surten mai de l'aparell. Publicar és voluntari; es pot fer el
+ * mateix dia o, si el repte es va acabar després de mitjanit, l'endemà (ho
+ * comproven les regles). La transacció només crea: un segon intent (per
+ * exemple, després d'una connexió fallida) no duplica res.
+ */
+export async function publishRemiglific(uid: string, day: string, entry: import('../remiglific/ranking').RemiglificEntry) {
+  const { db } = await load();
+  const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore/lite');
+  const ref = doc(db, 'remiglific', day.replaceAll('-', ''), 'resultats', uid);
+  const created = await runTransaction(db, async (tx) => {
+    if ((await tx.get(ref)).exists()) return false;
+    tx.set(ref, { ...entry, at: serverTimestamp() });
+    return true;
+  });
+  clearRankingCache();
+  return created;
+}
+
+/** El teu resultat del RemiGlífic d'un dia, si l'has publicat (les regles només deixen llegir el propi). */
+export async function fetchOwnRemiglific(uid: string, day: string): Promise<RawRow | null> {
+  const { db } = await load();
+  const { doc, getDoc } = await import('firebase/firestore/lite');
+  const snap = await getDoc(doc(db, 'remiglific', day.replaceAll('-', ''), 'resultats', uid));
+  return snap.exists() ? { id: snap.id, data: snap.data() } : null;
+}
+
+/** Els 50 primers del RemiGlífic d'un dia (una sola consulta, desada 10 minuts). */
+export function fetchRemiglificRanking(day: string): Promise<RawRow[]> {
+  return cached(`remiglific:${day}`, async () => {
+    const { db } = await load();
+    const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
+    const rows = collection(db, 'remiglific', day.replaceAll('-', ''), 'resultats');
+    const snap = await getDocs(query(rows, orderBy('score', 'desc'), limit(50)));
+    return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  });
+}
+
+/*
  * El RemiCrack del dia, a part de la classificació del mapa: un document per
  * compte i dia a `remicrackdia/{AAAAMMDD}/resultats/{uid}` (àlies i punts) i
  * un per compte i setmana a `remicrackdiaSetmana/{dillunsAAAAMMDD}/jugadors/{uid}`

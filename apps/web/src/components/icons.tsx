@@ -333,6 +333,16 @@ export const RemicodiIcon = () => (
   </Icon>
 );
 
+/** El RemiGlífic: dues fitxes que entren a la taula, amb l'interrogant del jeroglífic. */
+export const RemiglificIcon = () => (
+  <Icon>
+    <rect x="3" y="9" width="7" height="10" rx="1.5" />
+    <rect x="14" y="9" width="7" height="10" rx="1.5" />
+    <path d="M10.2 5.2a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4" />
+    <circle cx="12" cy="10.6" r="0.6" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
 /** El jeroglífic de la Remigi TV: una lupa sobre una fitxa. */
 export const QuizIcon = () => (
   <Icon>

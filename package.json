@@ -16,6 +16,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "simulate": "npm run simulate -w @remigi/core --",
     "test:e2e": "npm run test:e2e -w @remigi/web --",
+    "remiglific:valida": "tsx tools/remiglific-valida.ts",
+    "remiglific:genera": "tsx tools/remiglific-genera.ts",
     "recalibra": "tsx tools/recalibra-remicrack.ts && node --import tsx tools/comprova-remicrack.ts"
   }
 }

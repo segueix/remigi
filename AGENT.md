@@ -6043,3 +6043,52 @@ Problemes trobats
 - La prova «elements: el nivell 4 estrena el comodí» falla de tant en tant en mòbil (1 de 3 en una tanda, 0 de 8 en la següent). No toca cap animació: és la pantalla d’entrada del nivell.
 - No s’ha provat en una tauleta física. La simulació alenteix la CPU, però no la targeta gràfica.
 - Les proves de navegador s’han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`, que no s’ha desat.
+
+### RemiGlífic (en proves) · 16 de desembre de 2026
+
+Demanat pel jugador, amb una especificació completa i un catàleg de 365 partides: un enigma diari en què cal buidar el faristol en tres jugades de dues fitxes, amb una sola parella possible a cada jugada, i dos robots que hi intervenen entre jugada i jugada. La branca queda a punt de revisar. La fusió, la publicació i els canvis al Firebase de producció queden per més endavant. Regles i detalls: [docs/REMIGLIFIC.md](docs/REMIGLIFIC.md).
+
+- [x] Lògica pura (`apps/web/src/remiglific/`):
+  - `fitxes.ts`: les 32 fitxes, els codis del catàleg (V, B, G, N) i les màscares de 32 bits (bit 31 sense signe).
+  - `solver.ts`: el cercador exacte de les 124 combinacions, amb memòria cau per conjunt.
+  - `cataleg.ts`: llegeix el catàleg, reconstrueix els vuit estats i rebutja els catàlegs corruptes, indicant el registre i el pas.
+  - `verificacio.ts`: una sola parella vàlida per torn, sense aportacions independents ni simples prolongacions, i la forma canònica (24 permutacions de colors × inversió de números).
+  - `calendari.ts`: el 16-12-2026 és el dia 1, el càlcul es fa en mòdul positiu sobre dates civils, permet catàlegs futurs amb data d'entrada en vigor, i fixa els rivals per data.
+  - `partida.ts`: dues fitxes per torn, només tornen al faristol les baixades aquest torn, desfer, confirmar, els robots que porten la taula a la referència, les pistes, els moviments i la validació del desat.
+  - `desat.ts`: el desat per acció, un resultat per dia, la mitjanit, la ratxa i el text compartit sense la solució.
+  - `ranking.ts` i `so.ts`.
+  - El catàleg és a `cataleg/RemiGlific-365.json` i es baixa a part.
+- [x] Pantalla:
+  - `RemiglificScreen.tsx`: arrossegar o tocar, «0 de 2», Desfés, Pista (dos nivells), Confirma/Acaba, els robots animats amb la fitxa que entra destacada, el rellotge actiu i el `ResultWindow` (secció `remiglific`).
+  - `RemiglificAjuda.tsx`: «Com es juga», que només s'obre si es demana.
+  - `Remiglific.css`.
+- [x] Accés:
+  - Només el nom «RemiGlífic», petit, al costat del RemiCodi (`.inici-mes-jocs-fila`), o a sota en pantalles de menys de 22rem.
+  - La ruta `/remiglific/` (`vite.config.ts`, `sw.js`, `shareUrl.ts`, `App.tsx`, càrrega diferida), amb `noindex` i fora del `sitemap.xml`.
+- [x] Classificació:
+  - «Avui» i «Ahir» a Classificacions (`RemiglificBoard.tsx`). L'ordre és pistes, moviments i temps, i quan coincideixen tots tres hi ha empat.
+  - `remiglific/{dia}/resultats/{uid}` a `firestore.rules` i `cloud/firebase.ts`. Es pot publicar avui o l'endemà, sense tauler ni faristols.
+  - Si la connexió falla, el resultat queda pendent i es torna a publicar. No calen índexs.
+  - `tools/remiglific-regles.mjs`, amb l'emulador: 21 de 21.
+- [x] Eines:
+  - `npm run remiglific:valida`: 365 partides, 1.095 torns humans, 1.460 intervencions i 8.030 parelles. Les 1.460 intervencions dels robots només allarguen una combinació, i no hi ha cap problema repetit.
+  - `npm run remiglific:genera`: generador amb llavor, reproduïble. Amb la llavor 7, 8 partides superen el validador.
+- [x] Proves:
+  - Unitàries: 24 (`remiglific.test.ts`), més `shareUrl.test.ts`.
+  - Navegador: `remiglific.spec.ts`, amb 12 proves en escriptori i mòbil, més mòbil estret, tauleta i escriptori amb mides fixes. `dia.spec.ts` inclou la pestanya nova.
+- [x] `npm run typecheck` i `npm test` en verd: core 176 proves; web 959, més 7 omeses.
+- [x] `npm run build` correcte.
+- [x] Execució completa de les proves de navegador en escriptori i mòbil: 428 superades, 22 omeses i 2 fallades.
+  - Les dues fallades eren la mateixa prova de `remicrack-dia.spec.ts`. Comprovava que «RemiCrack del dia» estava centrat sota «RemiCodi», però ara està centrat sota la fila «RemiCodi · RemiGlífic».
+  - La prova ara compara amb el centre de la fila. Després, `remicrack-dia`, `remiglific`, `remicodi` i `inici` passen: 75 superades, 5 omeses.
+- [x] Captures de comprovació en 360 × 640, 820 × 1180 i 1440 × 900. Al mòbil, la taula, el faristol i els botons hi caben sense desplaçar la pàgina.
+- [x] Documentació: `docs/REMIGLIFIC.md`, la secció del RemiGlífic a `docs/FIREBASE.md` i el `README.md`.
+
+Problemes trobats
+
+- En tornar al repte d'ahir amb «Acaba’l», la pantalla es muntava un instant amb la partida carregada del dia d'avui i podia desar una partida nova sobre la d'ahir. Ara no es mostra res fins que la partida carregada és la del dia triat (`RemiglificScreen.tsx`). La prova de navegador «a mig repte d’ahir» ho comprova.
+- El generador omplia el `Map` de la memòria cau (amb un límit d'uns 16 milions d'entrades) quan generava moltes partides seguides. Ara buida la memòria cau quan arriba a 4 milions de conjunts.
+- Al principi, el generador triava qualsevol repartiment vàlid i les solucions de referència movien fins a 10 fitxes de la taula. Ara tria el repartiment que en mou menys i limita la solució a 2, 4 i 5 fitxes per jugada. Cada partida tarda uns 10 s, i una sèrie de 365, aproximadament una hora.
+- La dificultat percebuda no s'ha mesurat amb jugadors. La validesa matemàtica de les 365 partides sí que està comprovada.
+- Les regles noves de Firestore no són a la consola. Fins que es publiquin, publicar i llegir la classificació del RemiGlífic donen `permission-denied`, però el joc funciona igual.
+- Les proves de navegador s'han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`. No s'ha desat.
