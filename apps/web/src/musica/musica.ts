@@ -1,3 +1,4 @@
+import { EDATS, type Edat } from '../piano/perfils';
 import type { JinglePlayer, JingleSpec, JingleStyle, RadioAmbient } from './radioambient';
 
 /**
@@ -32,13 +33,15 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>;
 /* ---------- Preferències ---------- */
 
 export interface MusicPrefs {
-  /** Sona música a la pantalla entre jornades de la lliga. */
+  /** Sona la música de piano als jocs (i entre partides). */
   on: boolean;
   /** Volum, de 0 a 100. */
   volume: number;
+  /** Per a quina franja d'edat es compon la música (vegeu `piano/perfils.ts`). */
+  edat: Edat;
 }
 
-export const DEFAULT_MUSIC: MusicPrefs = { on: true, volume: 60 };
+export const DEFAULT_MUSIC: MusicPrefs = { on: true, volume: 60, edat: 'adult' };
 
 export function parseMusicPrefs(raw: string | null): MusicPrefs {
   try {
@@ -48,6 +51,7 @@ export function parseMusicPrefs(raw: string | null): MusicPrefs {
     return {
       on: typeof value.on === 'boolean' ? value.on : DEFAULT_MUSIC.on,
       volume: Number.isFinite(volume) ? Math.max(0, Math.min(100, Math.round(volume))) : DEFAULT_MUSIC.volume,
+      edat: EDATS.includes(value.edat as Edat) ? (value.edat as Edat) : DEFAULT_MUSIC.edat,
     };
   } catch {
     return { ...DEFAULT_MUSIC };

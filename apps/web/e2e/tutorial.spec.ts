@@ -41,8 +41,16 @@ test('la capçalera de l’inici: el jugador obre l’historial, la roda la conf
   await config.getByLabel('El teu nom').fill('Can Nyero');
   await config.getByRole('button', { name: 'Desa' }).click();
   await expect(config.locator('.cfg-compte strong')).toHaveText('Can Nyero');
-  // La música entre partides és un interruptor.
-  const musica = config.getByRole('switch', { name: 'Música entre partides' });
+  // La música: un interruptor i tres retrats rodons (sense rètol); el que es toca és el que sona.
+  const edats = config.getByRole('radiogroup', { name: 'Per a quina edat es compon la música' });
+  await expect(edats.getByRole('radio')).toHaveCount(3);
+  await expect(edats.locator('.cfg-edat svg.avatar-edat')).toHaveCount(3);
+  await expect(edats).toHaveText('');
+  await expect(edats.getByRole('radio', { name: '41–60 anys' })).toHaveAttribute('aria-checked', 'true');
+  await edats.getByRole('radio', { name: '61 anys o més' }).click();
+  await expect(edats.getByRole('radio', { name: '61 anys o més' })).toHaveAttribute('aria-checked', 'true');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:musica') ?? '{}').edat)).toBe('gran');
+  const musica = config.getByRole('switch', { name: 'Música' });
   await expect(musica).toHaveAttribute('aria-checked', 'true');
   await musica.click();
   await expect(musica).toHaveAttribute('aria-checked', 'false');

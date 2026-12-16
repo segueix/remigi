@@ -106,7 +106,7 @@ export function SettingsScreen({ handle, onBack, tileStyle, onTileStyle, onMusic
         )}
       </SettingsGroup>
 
-      <SettingsPanel tileStyle={tileStyle} onTileStyle={onTileStyle} onMusic={onMusic} />
+      <SettingsPanel tileStyle={tileStyle} onTileStyle={onTileStyle} onMusic={onMusic} preview />
 
       <SettingsGroup title="Ajuda">
         {onTutorial && (

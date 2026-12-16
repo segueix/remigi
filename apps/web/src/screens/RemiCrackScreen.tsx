@@ -42,7 +42,9 @@ import {
 import { ELEMENTS, isChristmasDate, seasonOf, type ElementId } from '../remicrack/elements';
 import { firstVisit, rememberVisit, Guide, VideoLesson, VideoLink } from './RemiCrackApren';
 import { CAROL, pauseForVideo, musicOn, musicVolume, setMusicOn, setMusicVolume, startSong, stopSong } from '../remicrack/nadala';
-import { chapterSong } from '../remicrack/melodies';
+import { chapterPianoStart, chapterSong } from '../remicrack/melodies';
+import { pianoEngine } from '../piano/motor';
+import { usePianoMusic } from '../piano/usePianoMusic';
 import { chapterOfLevel } from '../remicrack/capitols';
 import { FESTA } from '../remicrack/festes';
 import { afterLevel, type Progress } from '../remicrack/dificultat';
@@ -210,7 +212,11 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   useEffect(() => {
     if (!lesson) return;
     pauseForVideo(true);
-    return () => pauseForVideo(false);
+    pianoEngine().hold('remicrack-video', true);
+    return () => {
+      pauseForVideo(false);
+      pianoEngine().hold('remicrack-video', false);
+    };
   }, [lesson]);
   const video = lesson && <VideoLesson close={() => setLesson(false)} />;
   const [help, setHelp] = useState(false);
@@ -1178,11 +1184,15 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     animate(result, null, { grid: result.placed, opening });
   };
 
-  // La música (es pot silenciar): per Nadal, la nadala al camí; a les partides (i al camí la resta de l'any), la melodia del títol del capítol.
-  const tune = view === 'mapa' && christmas ? CAROL : chapterSong(chapterOfLevel(view === 'mapa' ? progress.level : state.current.level));
+  // La música (es pot silenciar): per Nadal, la nadala al camí; a les partides (i al camí la resta de l'any), el piano de cua
+  // (piano/motor.ts) que comença amb la melodia del títol del capítol i la desenvolupa sense fi, per a l'edat de la configuració.
+  const musicChapter = chapterOfLevel(view === 'mapa' ? progress.level : state.current.level);
+  const tune = view === 'mapa' && christmas ? CAROL : chapterSong(musicChapter);
+  const pianoStart = useMemo(() => chapterPianoStart(musicChapter), [musicChapter]);
+  usePianoMusic('remicrack', { on: music && tune !== CAROL, volume, inici: pianoStart, variant: tune.id });
   useEffect(() => {
-    if (!music) return;
-    startSong(tune);
+    if (music && tune === CAROL) startSong(CAROL);
+    else stopSong();
   }, [music, tune]);
   useEffect(() => () => stopSong(), []);
   useEffect(() => {

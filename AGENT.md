@@ -5838,3 +5838,38 @@ Problemes trobats
 
 - A l’ordinador, la data amb la mida allargava la barra i el rellotge baixava sol a una segona fila. Ara el mode ocupa una fila sencera i l’interruptor, el comptador i el rellotge van junts a sota.
 - A 360 × 640, amb 10 o 12 fitxes, el tauler és petit (caselles de 23 px d’alt), perquè el faristol necessita tres files. Es pot jugar, però és la mida més justa.
+
+### Música de piano de cua a tots els jocs, per joc i per edat · 16 de desembre de 2026
+
+Demanat pel jugador: portar la generació de piano New Age de l'Skagenerator a la partida del dia, la lliga, el repte, el RemiDoku, el Tretigis i el RemiCrack. Calien melodies especialitzades per a cada joc i per a tres franges d'edat (20–40, 41–60 i més de 61). A la configuració hi havia d'haver música i tres retrats rodons sense rètol (un adolescent, un adult i un ancià); el que es toca és el que sona. Les peces havien de ser noves cada vegada i infinites, tocades només amb el piano de cua. Les decisions són a [docs/MUSICA-PIANO.md](docs/MUSICA-PIANO.md).
+
+- [x] Mostres del piano de cua (`apps/web/public/piano-cua/`, 2,4 MB): el Grand Piano de GeneralUser GS 2.0.3, el banc i la versió de l'Skagenerator, tocat amb `spessasynth_core`. Té 24 notes i dues dinàmiques. L'eina és `tools/mostres-piano-cua.mjs` i la llicència és a `LLICENCIA.txt`.
+- [x] `piano/compositor.ts`: port a TypeScript de `piano-newage.js` (Relax i Èpic) parametritzat per `Estil`. Té quatre harmonies (new age, èpica, clàssica i moderna), sis jocs de ritmes i textures noves (vals, Alberti, ostinato i acords plens). Conserva el tema que torna, el pedal sincopat i la continuïtat entre fragments. Només piano: les octaves substitueixen el sintetitzador.
+- [x] `piano/perfils.ts`: els 18 estils, cadascun amb el nom i el motiu.
+- [x] `piano/motor.ts`: Web Audio a 32 kHz, una llavor nova cada vegada (sense repetir les 500 darreres) i composició sense fi amb avançada. Una sola peça alhora, que continua sense tall si la pantalla següent és del mateix joc. Té reverberació generada, panoràmic per registre, aturades (`hold`) i tempo imposat.
+- [x] On sona:
+  - `GameScreen`: la partida del dia, la lliga i el repte.
+  - `interlude.tsx`: la pausa entre partides, que continua la música de la partida, en lloc de `radioambient`.
+  - El RemiDoku, amb un botó de música nou.
+  - El Tretigis (`so.ts`): el tempo segueix la caiguda i la pausa no comença cap peça nova. El compositor antic (`composeBar`) s'ha tret.
+  - El RemiCrack: comença amb la melodia del capítol (`chapterPianoStart`). La nadala del camí al desembre no canvia.
+- [x] Configuració → So:
+  - L'interruptor «Música» (abans, «Música entre partides»).
+  - `AgePicker` (`components/AgeAvatars.tsx`): tres retrats SVG rodons, sense rètol, en un `radiogroup`.
+  - Fora dels jocs, el retrat que es toca fa sonar una mostra.
+  - `MusicPrefs.edat` (per defecte `adult`); `useMusicPrefs` avisa tota l'app quan canvia.
+- [x] Proves:
+  - Unitàries: `piano/piano.test.ts` (12 proves) i les preferències amb l'edat.
+  - Navegador: els retrats i la tria (`tutorial.spec.ts`) i el piano de la lliga a la pausa (`modes.spec.ts`).
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 904).
+- [x] Proves de navegador en escriptori i mòbil:
+  - `tutorial`, `modes`, `tretigis`, `remidoku` i `dia`: 84 superades.
+  - `remicrack`, `remicrack-apren`, `remicrack-app`, `joc`, `campio` i `perfil`: 174 superades i 6 omeses.
+  - No s'ha fet l'execució completa de totes les proves.
+- [x] Captura de la configuració a 390 × 844 i a 1280 × 900. També s'han fet mostres d'àudio dels 18 estils, renderitzades fora de línia amb el mateix piano.
+
+Problemes trobats
+
+- El navegador de Playwright del projecte no és el preinstal·lat a l'entorn. Les proves s'han executat amb una configuració local temporal que apunta a `/opt/pw-browsers/chromium` i que no s'ha desat.
+- Amb l'acord sus4, la tríada tancada no trobava tres notes separades al registre mitjà i donava notes buides. Ara la separació mínima és d'un to i, si no n'hi ha prou, s'hi afegeix l'octava.
+- Les peces de l'interludi ja no es desen al registre de «Música infinita», que continua guardant les peces d'abans.

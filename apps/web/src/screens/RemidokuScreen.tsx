@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { SoundToggle } from '../components/SoundToggle';
+import { useMusicPrefs } from '../musica/useMusicPrefs';
+import { usePianoMusic } from '../piano/usePianoMusic';
 import { createPortal } from 'react-dom';
 import { COLOR_LABELS } from '@remigi/core';
 import { DausIcon, FlameIcon, HelpIcon, HintIcon, PencilIcon, RankingIcon, RemidokuIcon, ResetIcon, UndoIcon } from '../components/icons';
@@ -70,6 +72,8 @@ function RdTile({ tile }: { tile: RTile }) {
 const tileLabel = (t: RTile) => `${t.n} ${COLOR_LABELS[t.c]}`;
 
 export function RemidokuScreen(props: Props) {
+  // La música de piano del RemiDoku: minimalista, per pensar (vegeu piano/perfils.ts).
+  usePianoMusic('remidoku');
   const [today, setToday] = useState(() => dayKey());
   useEffect(() => {
     let timer: number;
@@ -125,6 +129,8 @@ interface DailyProps extends Props {
 }
 
 function DailyGame({ onHome, playerName, today, day, choose, practice, startPractice, rankingRequested, onRanking, onRankingShown }: DailyProps) {
+  const [music, setMusic] = useMusicPrefs();
+  const toggleMusic = () => setMusic({ ...music, on: !music.on, volume: music.volume > 0 ? music.volume : 60 });
   const [store, setStore] = useState(() => loadStore(today));
   const spec = useMemo(() => practice ?? dailySpec(day), [day, practice]);
   const [practiceResult, setPracticeResult] = useState<DailyResult>();
@@ -393,6 +399,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
         {game && !result && <button type="button" className="secondary rd-desfes" onClick={undo} title="Torna enrere un moviment" disabled={!game.history.length}>
           <UndoIcon /><span>Desfés</span>
         </button>}
+        <SoundToggle kind="music" on={music.on && music.volume > 0} onToggle={toggleMusic} className="secondary rd-so" />
         <SoundToggle kind="effects" on={store.sound} onToggle={toggleSound} label="So" className="secondary rd-so" />
         <button type="button" className="rd-daus" onClick={roll} aria-label="Tauler a l’atzar" title="Juga un tauler a l’atzar">
           <span className="fr-daus-rodo"><DausIcon /></span>

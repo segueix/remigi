@@ -54,7 +54,7 @@ interface Props {
  */
 export function LeagueInterlude({ season, playerName, home, onPlayNow, onStandings, onHome }: Props) {
   const countdown = useInterludeCountdown(onPlayNow, LEAGUE_INTERLUDE_SECONDS);
-  const music = useInterludeMusic(countdown.elapsed, LEAGUE_INTERLUDE_SECONDS);
+  const music = useInterludeMusic('lliga');
 
   const round = season.played; // jornada que s'acaba de jugar (des d'1)
   const mine = season.results.find((result) => result.round === round - 1 && result.ids.includes(YOU));

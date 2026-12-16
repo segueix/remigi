@@ -91,8 +91,10 @@ describe('el registre de peces', () => {
   });
 
   it('les preferències i el nom del fitxer', () => {
-    expect(parseMusicPrefs(null)).toEqual({ on: true, volume: 60 });
-    expect(parseMusicPrefs('{"on":false,"volume":250}')).toEqual({ on: false, volume: 100 });
+    expect(parseMusicPrefs(null)).toEqual({ on: true, volume: 60, edat: 'adult' });
+    expect(parseMusicPrefs('{"on":false,"volume":250}')).toEqual({ on: false, volume: 100, edat: 'adult' });
+    expect(parseMusicPrefs('{"on":true,"volume":40,"edat":"gran"}')).toEqual({ on: true, volume: 40, edat: 'gran' });
+    expect(parseMusicPrefs('{"edat":"nen"}').edat).toBe('adult');
     expect(mp3FileName('Rumba de la classificació · la menor · flauta')).toBe(
       'Remigi - Rumba de la classificacio - la menor - flauta.mp3',
     );
