@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { usePianoMusic } from '../piano/usePianoMusic';
+import { useMusicPrefs } from '../musica/useMusicPrefs';
 import { SoundToggle } from '../components/SoundToggle';
 import { BackIcon, DausIcon, HelpIcon, RankingIcon, BurstIcon } from '../components/icons';
 import { ResultShare, ResultWindow } from '../components/ResultWindow';
@@ -42,7 +44,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(re
 const key = (p: Pos) => `${p.row}-${p.col}`;
 
 /** Els temps de l'animació d'una eliminació (ms). */
-const TIMES = { swap: 150, glow: 430, fall: 360, settle: 120 };
+const TIMES = { swap: 150, glow: 680, fall: 470, settle: 120 };
 const QUICK = { swap: 0, glow: 160, fall: 0, settle: 0 };
 
 
@@ -171,6 +173,9 @@ interface View {
 }
 
 function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRanking, onHelp, onTrain, onDaily, onStale }: GameProps) {
+  usePianoMusic('remicrack');
+  const [music, setMusic] = useMusicPrefs();
+  const toggleMusic = () => setMusic({ ...music, on: !music.on, volume: music.volume > 0 ? music.volume : 60 });
   const [game, setGame] = useState(initial);
   const gameRef = useRef(game);
   gameRef.current = game;
@@ -232,7 +237,8 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
           grid: step.before,
           marks,
           moves: {},
-          popup: { text: `+${step.points}`, row: center.row, col: center.col, chain: step.index > 0 },
+          popup: { text: step.index ? `×${String(step.multiplier).replace('.', ',')}  +${step.points}` : `+${step.points}`,
+            row: center.row, col: Math.max(1.5, Math.min(5.5, center.col)), chain: step.index > 0 },
         });
         sound.clear(rows, step.lines.length - rows, step.index);
         await wait(t.glow);
@@ -474,6 +480,7 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
           <button type="button" className="rcd-rodo" onClick={onRanking} aria-label="Classificació" title="Classificació">
             <RankingIcon />
           </button>
+          <SoundToggle kind="music" on={music.on && music.volume > 0} onToggle={toggleMusic} className="rcd-rodo" />
           <SoundToggle kind="effects" on={store.sound} onToggle={() => update((s) => ({ ...s, sound: !s.sound }))} className="rcd-rodo" />
         </div>
       </header>

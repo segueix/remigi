@@ -2,16 +2,14 @@
  * Els paràmetres del RemiCrack del dia, junts per ajustar-los fàcilment. Les
  * regles completes i el perquè de cada valor: `docs/REMICRACK-DIA.md`.
  *
- * Canviar qualsevol valor que afecti el tauler, les reposicions o la
- * puntuació obliga a pujar `RULES_VERSION`: la versió entra a la llavor del
- * dia i a l'historial, i les partides desades amb una altra versió no es
- * barregen amb les noves.
+ * Puja RULES_VERSION quan canviï la puntuació. Si canvien el tauler o les
+ * reposicions, versiona també BOARD_VERSION a diari.ts i migra les partides.
  */
 import type { TileColor } from '@remigi/core';
 import type { Family } from '../remicrack/nivells';
 
-/** La versió de les regles: entra a la llavor del tauler de cada dia. */
-export const RULES_VERSION = 'rcd-1';
+/** La versió de les regles: identifica la puntuació a l’historial. */
+export const RULES_VERSION = 'rcd-2';
 
 /** El tauler: 8 × 8, i dins seu la forma del dia. */
 export const BOARD = 8;

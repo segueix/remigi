@@ -134,6 +134,16 @@
   background: #201840;
   color: #ffdf89;
 }
+.inici .repte-peu .repte-juga:hover:not(:disabled) { filter: none; }
+.repte-ranking::before {
+  content: '';
+  position: absolute;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
 .repte-peu svg { width: 1.1em; height: 1.1em; }
 .repte-card:has(.repte-juga:focus-visible) { outline: 3px solid #ffe393; outline-offset: 2px; }
 @media (hover: hover) {
