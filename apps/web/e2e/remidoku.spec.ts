@@ -223,10 +223,10 @@ test('retira una fitxa tocant-la i recupera-la amb la fletxa superior', async ({
   await expect(a.locator('.tile-red')).toHaveCSS('color', color);
 });
 
-test('el bàner de l’inici obre el RemiDoku del dia i la seva classificació, al costat de la de la partida del dia', async ({ page }) => {
+test('el bàner de l’inici obre el RemiDoku del dia i la seva classificació, sota la partida del dia', async ({ page }) => {
   await page.goto('./');
   const banner = page.locator('.rd-banner');
-  await expect(banner).toContainText('RemiDoku del dia');
+  await expect(banner).toContainText('RemiDoku');
   await expect(banner).toContainText('Dilluns · Mitjà · 5×5');
   await expect(banner.getByRole('button', { name: 'RemiDoku del dia' })).toHaveText('Juga');
   await banner.getByRole('button', { name: 'Classificació del RemiDoku' }).click();

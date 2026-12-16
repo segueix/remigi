@@ -1,5 +1,5 @@
 /**
- * El repte de cada dia: la data (hora de Barcelona) i la versió de les regles
+ * El repte de cada dia: la data (hora de Barcelona) i la versió del tauler
  * donen la forma, el tauler, les reposicions i el faristol inicial. Cap
  * ajust segons el jugador, el nivell del mapa o els intents previs.
  *
@@ -11,7 +11,10 @@
 import { createRng, nextRandom } from '../remicrack/remicrack';
 import type { Family } from '../remicrack/nivells';
 import { createGame, type Game } from './motor';
-import { RULES_VERSION, SHAPES } from './regles';
+import { SHAPES } from './regles';
+
+// Els canvis només de puntuació no han de moure les fitxes de les partides desades.
+const BOARD_VERSION = 'rcd-1';
 
 /** El primer dia del repte (el dia 1 de la rotació de les formes). */
 export const FIRST_DAY = '2026-12-14';
@@ -36,7 +39,7 @@ export const dayIndex = (day: string) => Math.round((parse(day) - parse(FIRST_DA
 
 /** La barreja de les formes d'una volta de set dies. */
 function cycleOrder(cycle: number): Family[] {
-  const rng = createRng(hashText(`${RULES_VERSION}:formes:${cycle}`));
+  const rng = createRng(hashText(`${BOARD_VERSION}:formes:${cycle}`));
   const order = [...SHAPES];
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(nextRandom(rng) * (i + 1));
@@ -69,7 +72,7 @@ export function dailyShape(day: string): Family {
 
 /** Les llavors del repte d'un dia: el tauler i les reposicions, i el faristol (independent). */
 export function dailySeeds(day: string): { seed: number; rackSeed: number } {
-  return { seed: hashText(`${RULES_VERSION}:tauler:${day}`), rackSeed: hashText(`${RULES_VERSION}:faristol:${day}`) };
+  return { seed: hashText(`${BOARD_VERSION}:tauler:${day}`), rackSeed: hashText(`${BOARD_VERSION}:faristol:${day}`) };
 }
 
 /** La partida del repte d'un dia (la mateixa per a tothom). */
@@ -84,5 +87,5 @@ export function dailyGame(day: string): Game {
 export function trainingGame(day: string, random: () => number = Math.random): Game {
   const seed = Math.floor(random() * 2 ** 32) >>> 0;
   const shape = SHAPES[Math.floor(random() * SHAPES.length)]!;
-  return createGame({ kind: 'entrenament', day, shape, seed, rackSeed: hashText(`${RULES_VERSION}:faristol:${seed}`) });
+  return createGame({ kind: 'entrenament', day, shape, seed, rackSeed: hashText(`${BOARD_VERSION}:faristol:${seed}`) });
 }

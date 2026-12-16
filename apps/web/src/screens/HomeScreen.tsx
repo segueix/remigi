@@ -9,7 +9,7 @@ import { GoogleHeaderButton, GoogleMark } from '../components/GoogleAccount';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { TileView } from '../components/TileView';
 import { RemiCrackBanner } from './RemiCrackBanner';
-import { RemidokuBanner } from './RemidokuBanner';
+import { RemidokuBanner, RepteBanner } from './RemidokuBanner';
 import { TvBanner } from './TvBanner';
 import {
   ArrowIcon,
@@ -92,15 +92,15 @@ interface Props {
   tretigisRecord: number;
   /** Obre RemiCrack (el bàner de damunt del Tretigis). */
   onRemiCrack?(): void;
-  /** Obre el RemiDoku del dia (el bàner del costat de la partida del dia). */
+  /** Obre el RemiDoku des de la graella de reptes. */
   onRemidoku?(): void;
   /** La classificació del RemiDoku d'avui (a la pantalla de les classificacions). */
   onRemidokuRanking?(): void;
-  /** Obre el RemiCodi (un enllaç discret a baix de tot, després dels jocs). */
+  /** Obre el RemiCodi des de la graella de reptes. */
   onRemicodi?(): void;
-  /** Obre el RemiCrack del dia (en proves): el mateix enllaç discret, just sota el RemiCodi. */
+  /** Obre el RemiCrack del dia des de la graella de reptes. */
   onRemicrackDia?(): void;
-  /** Obre el RemiGlífic (en proves): el mateix enllaç discret, al costat del RemiCodi. */
+  /** Obre el RemiGlífic des de la graella de reptes. */
   onRemiglific?(): void;
 }
 
@@ -298,8 +298,7 @@ export function HomeScreen({
 
       {/* La taula de joc: la partida del dia i, a sota, les tres maneres de jugar. */}
       <div className="inici-taula">
-        {/* A qui no ha jugat mai, el tutorial va primer; després, a peu de la taula. */}
-        {newbie && <TutorialBanner onOpen={onTutorial} />}
+        {/* A qui no ha jugat mai, el tutorial va sota els reptes; després, a peu de la taula. */}
         {/*
           * La partida del dia, en un bàner damunt dels tres modes: una al dia, igual
           * per a tothom. Tot el bàner porta a la partida (el botó principal
@@ -396,12 +395,14 @@ export function HomeScreen({
             </div>
           )}
         </div>
-        {/*
-          * El RemiDoku del dia, al costat de la partida del dia (al mòbil, a
-          * sota): el trencaclosques d'avui, igual per a tothom.
-          */}
-        {onRemidoku && <RemidokuBanner today={today} onPlay={onRemidoku} onRanking={onRemidokuRanking} />}
         </div>
+        <nav className="reptes-dia" aria-label="Reptes del dia">
+          {onRemidoku && <RemidokuBanner today={today} onPlay={onRemidoku} onRanking={onRemidokuRanking} />}
+          {onRemiglific && <RepteBanner mode="glific" onPlay={onRemiglific} />}
+          {onRemicodi && <RepteBanner mode="codi" onPlay={onRemicodi} />}
+          {onRemicrackDia && <RepteBanner mode="crack" onPlay={onRemicrackDia} />}
+        </nav>
+        {newbie && <TutorialBanner onOpen={onTutorial} />}
         <p className="inici-modes-titol">Altres maneres de jugar</p>
         <div className="inici-modes">
           <button type="button" className="mode-card mode-lliure" onClick={onFree} aria-label="Joc lliure">
@@ -570,33 +571,7 @@ export function HomeScreen({
       </div>
 
 
-      {/*
-        * El RemiCodi, el RemiGlífic i el RemiCrack del dia: només el nom, petit i centrat, després dels altres jocs
-        * (sense bàner). El RemiGlífic va al costat del RemiCodi, o a sota si la pantalla és estreta.
-        */}
-      {(onRemicodi || onRemicrackDia || onRemiglific) && (
-        <nav className="inici-mes-jocs" aria-label="Més jocs">
-          {(onRemicodi || onRemiglific) && (
-            <span className="inici-mes-jocs-fila">
-              {onRemicodi && (
-                <button type="button" className="inici-remicodi" onClick={onRemicodi}>
-                  RemiCodi
-                </button>
-              )}
-              {onRemiglific && (
-                <button type="button" className="inici-remicodi" onClick={onRemiglific}>
-                  RemiGlífic
-                </button>
-              )}
-            </span>
-          )}
-          {onRemicrackDia && (
-            <button type="button" className="inici-remicodi" onClick={onRemicrackDia}>
-              RemiCrack del dia
-            </button>
-          )}
-        </nav>
-      )}
+
 
       {/* Les regles completes, en text (també per als cercadors): el tutorial n'és la versió tocant fitxes. */}
       <ComEsJuga />

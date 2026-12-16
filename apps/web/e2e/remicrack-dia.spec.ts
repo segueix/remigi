@@ -61,21 +61,22 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('l’enllaç discret de l’inici, just sota el RemiCodi, obre el tauler del dia', async ({ page }) => {
+test('el bàner de l’inici, al costat del RemiCodi, obre el tauler del dia', async ({ page }) => {
   await page.goto('./');
-  const nav = page.getByRole('navigation', { name: 'Més jocs' });
+  const nav = page.getByRole('navigation', { name: 'Reptes del dia' });
   const codi = nav.getByRole('button', { name: 'RemiCodi', exact: true });
   const dia = nav.getByRole('button', { name: 'RemiCrack del dia', exact: true });
   await expect(dia).toBeVisible();
-  // El mateix estil, a la seva línia, just a sota i centrat sota la fila del RemiCodi (i el RemiGlífic).
-  const row = nav.locator('.inici-mes-jocs-fila');
-  const [a, b, r] = [await codi.boundingBox(), await dia.boundingBox(), await row.boundingBox()];
-  expect(b!.y).toBeGreaterThan(a!.y + a!.height - 1);
-  expect(Math.abs(r!.x + r!.width / 2 - (b!.x + b!.width / 2))).toBeLessThan(2);
-  expect(await dia.evaluate((el) => getComputedStyle(el).fontSize)).toBe(await codi.evaluate((el) => getComputedStyle(el).fontSize));
-  expect(b!.height).toBeGreaterThanOrEqual(40);
-  // Cap targeta ni bàner del repte nou; l'accés al RemiCrack del mapa continua.
-  await expect(page.locator('.mode-card', { hasText: 'RemiCrack del dia' })).toHaveCount(0);
+  const cards = nav.locator('.repte-card');
+  await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiGlífic', 'RemiCodi', 'RemiCrack del dia']);
+  const boxes = await cards.evaluateAll((els) => els.map(el => el.getBoundingClientRect().toJSON()));
+  for (const box of boxes) expect(Math.abs(box.width - box.height)).toBeLessThan(2);
+  expect(boxes[0].y).toBe(boxes[1].y);
+  expect(boxes[2].y).toBe(boxes[3].y);
+  expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
+  expect(boxes[3].x).toBeGreaterThan(boxes[2].x);
+  await expect(codi).toBeVisible();
+  await expect(page.locator('.inici-mes-jocs')).toHaveCount(0);
   await dia.click();
   await expect(page.getByRole('heading', { name: 'RemiCrack del dia' })).toBeVisible();
   await expect(page.getByRole('grid', { name: /Tauler/ })).toBeVisible();

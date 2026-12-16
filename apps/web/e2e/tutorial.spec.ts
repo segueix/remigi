@@ -61,12 +61,11 @@ test('la capçalera de l’inici: el jugador obre l’historial, la roda la conf
   await expect(page.locator('.inici-jugador strong')).toHaveText('Can Nyero');
 });
 
-test('el tutorial: bàner a dalt per a qui no ha jugat, exercicis amb fitxes i les maneres de jugar', async ({ page }) => {
+test('el tutorial: bàner sota els reptes per a qui no ha jugat, exercicis amb fitxes i les maneres de jugar', async ({ page }) => {
   await obreNet(page);
   const baner = page.getByRole('button', { name: /^Com es juga: / });
-  // A qui no ha jugat mai, el bàner va abans de la partida del dia.
-  const [b, dia] = await Promise.all([baner.boundingBox(), page.locator('.dia-boto').boundingBox()]);
-  expect(b!.y).toBeLessThan(dia!.y);
+  const [b, reptes] = await Promise.all([baner.boundingBox(), page.locator('.reptes-dia').boundingBox()]);
+  expect(b!.y).toBeGreaterThanOrEqual(reptes!.y + reptes!.height - 1);
   await expect(baner).toContainText('Aprèn a jugar en 1 minut');
   await baner.click();
 

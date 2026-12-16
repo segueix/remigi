@@ -47,7 +47,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('l’enllaç discret de l’inici obre el RemiCodi, amb «Com es juga» la primera vegada', async ({ page }) => {
+test('el bàner de l’inici obre el RemiCodi, amb «Com es juga» la primera vegada', async ({ page }) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('e2e:ajuda')) return;
     sessionStorage.setItem('e2e:ajuda', '1');
@@ -56,8 +56,7 @@ test('l’enllaç discret de l’inici obre el RemiCodi, amb «Com es juga» la 
   await page.goto('./');
   const link = page.getByRole('button', { name: 'RemiCodi', exact: true });
   await expect(link).toBeVisible();
-  // Petit i sense bàner: cap targeta del RemiCodi a l'inici.
-  await expect(page.locator('.mode-card', { hasText: 'RemiCodi' })).toHaveCount(0);
+  await expect(page.locator('.reptes-dia .repte-card')).toHaveCount(4);
   const box = (await link.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
   await link.click();
