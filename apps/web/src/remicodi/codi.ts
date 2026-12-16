@@ -64,7 +64,7 @@ export const CURRENT_RULES: RulesVersion = 3;
  * reptes de 10 i de 15 fitxes. S'ha d'ajustar abans de publicar, a un dia
  * posterior a la publicació i a les regles noves de Firestore.
  */
-export const RULES_V3_FROM = '2027-01-01';
+export const RULES_V3_FROM = '2026-12-17';
 
 /** Les regles del repte d'un dia. */
 export function dailyRulesVersion(day: string): RulesVersion {

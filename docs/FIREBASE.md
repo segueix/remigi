@@ -122,7 +122,7 @@ Un intent de menys sempre passa davant (100.000 és més que qualsevol temps), i
 function validRemicodi(day, d) {
   let t = barcelonaNow();
   let today = string(t.year() * 10000 + t.month() * 100 + t.day());
-  let v3 = day >= '20270101';
+  let v3 = day >= '20261217';
   return day == today
     && (v3
       ? d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at', 'rules']) && d.rules == 3
@@ -152,15 +152,15 @@ match /remicodi/{day}/resultats/{uid} {
 
 Sense les regles noves, el RemiCodi funciona igual al dispositiu (partida, ratxa, estadístiques i historial); només publicar i llegir la classificació dona `permission-denied`.
 
-### Canvi pendent: el RemiCodi de 15 fitxes (no publicat)
+### El RemiCodi de 15 fitxes: regles pendents de publicar a la consola
 
-> **Estat: només al repositori.** Les regles de producció no s’han tocat. Cal publicar-les **abans** del primer dia de 15 fitxes.
+> **Estat:** l’app activa les 15 fitxes el **17 de desembre de 2026**. Les regles de `firestore.rules` s’han de publicar a la consola **abans de la mitjanit del 16 al 17** (hora de Barcelona). Es poden publicar ja: els documents d’avui (10 fitxes, sense `rules`) continuen sent acceptats.
 
-El RemiCodi passa a 15 fitxes amb la regla de les descobertes el dia `RULES_V3_FROM` de [`codi.ts`](../apps/web/src/remicodi/codi.ts) (ara, `2027-01-01`). Perquè cap classificació no barregi reptes de 10 i de 15 fitxes, els documents d’aquells dies porten `rules: 3` i `validRemicodi` ho exigeix des de la data equivalent (`'20270101'`); els dies d’abans, el camp continua prohibit. Una app sense actualitzar, doncs, no pot publicar un repte de 10 fitxes en un dia de 15 (li dona `permission-denied`), i l’app nova només llegeix els documents de les regles del dia.
+El RemiCodi passa a 15 fitxes amb la regla de les descobertes el dia `RULES_V3_FROM` de [`codi.ts`](../apps/web/src/remicodi/codi.ts) (el `2026-12-17`). Perquè cap classificació no barregi reptes de 10 i de 15 fitxes, els documents d’aquells dies porten `rules: 3` i `validRemicodi` ho exigeix des de la data equivalent (`'20261217'`); els dies d’abans, el camp continua prohibit. Una app sense actualitzar, doncs, no pot publicar un repte de 10 fitxes en un dia de 15 (li dona `permission-denied`), i l’app nova només llegeix els documents de les regles del dia.
 
-Passos, quan es decideixi publicar:
+Passos:
 
-1. Fixa la data definitiva a **dos llocs que han de coincidir**: `RULES_V3_FROM` a `apps/web/src/remicodi/codi.ts` (`AAAA-MM-DD`) i `day >= 'AAAAMMDD'` a `validRemicodi` de [`firestore.rules`](../firestore.rules). Ha de ser posterior a la publicació de l’app i de les regles.
+1. La data és a **dos llocs que han de coincidir**: `RULES_V3_FROM` a `apps/web/src/remicodi/codi.ts` (`2026-12-17`) i `day >= '20261217'` a `validRemicodi` de [`firestore.rules`](../firestore.rules) (i `ACTIVATION` a la prova de l’emulador).
 2. Passa la prova amb l’emulador (cal Java): [`tools/remicodi-regles.mjs`](../tools/remicodi-regles.mjs) comprova que avui un document de 10 fitxes s’accepta i un amb `rules: 3` no, i, amb la data d’activació substituïda per la d’avui, que `rules: 3` s’accepta i que sense `rules`, amb `rules: 2`, amb un `score` que no quadra, amb un camp de més o sobreescrivint, es rebutja. El 16 de desembre de 2026 van passar els 9 casos.
 
    ```bash
@@ -168,7 +168,9 @@ Passos, quan es decideixi publicar:
    ```
 
 3. **Firestore Database → Reglas**: substitueix `validRemicodi` per la del repositori (o enganxa el fitxer sencer si la consola no té canvis propis) i prem **Publicar**. No cal cap índex nou: la classificació continua sent `orderBy('score', 'desc')` i `limit(50)`, i el filtre de `rules` es fa al dispositiu.
-4. Publica l’app (abans del dia d’activació). Fins aquell dia, tothom continua jugant el repte de 10 fitxes.
+4. L’app es publica sola en fusionar a `main` (GitHub Pages). Fins a la mitjanit, tothom continua jugant el repte de 10 fitxes.
+
+Si les regles no es publiquen a temps, el joc funciona igual al dispositiu, però publicar i llegir la classificació del RemiCodi dels dies de 15 fitxes donen `permission-denied` (les regles antigues no accepten el camp `rules`).
 
 ## El RemiCrack del dia
 

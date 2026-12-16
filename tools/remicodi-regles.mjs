@@ -20,7 +20,7 @@ const { doc, setDoc, serverTimestamp } = require('firebase/firestore');
 
 const bcn = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const T = bcn(new Date()).replaceAll('-', '');
-const ACTIVATION = '20270101';
+const ACTIVATION = '20261217';
 console.log('avui', T, 'activació', ACTIVATION);
 
 const original = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');

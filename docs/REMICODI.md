@@ -4,7 +4,7 @@
 
 ## Regles
 
-Des del dia `RULES_V3_FROM` (ara, l’**1 de gener de 2027**; s’ha d’ajustar abans de publicar) el repte és de **15 fitxes amb la regla de les descobertes** (regles de la versió 3). Fins al dia abans, el repte continua sent el de 10 fitxes (versió 2, [més avall](#les-regles-de-10-fitxes-versió-2)). Tothom canvia a la mateixa mitjanit de Barcelona.
+Des del dia `RULES_V3_FROM` (el **17 de desembre de 2026**) el repte és de **15 fitxes amb la regla de les descobertes** (regles de la versió 3). Fins al dia abans, el repte continua sent el de 10 fitxes (versió 2, [més avall](#les-regles-de-10-fitxes-versió-2)). Tothom canvia a la mateixa mitjanit de Barcelona.
 
 - El joc té **15 fitxes**: els quatre colors del Remigi (vermell, blau, groc i negre) i el **lila**, de l’**1 al 3**.
 - El faristol de l’oponent té **4 fitxes amagades i ordenades**, sense cap de repetida: 15 · 14 · 13 · 12 = **32.760** faristols possibles.
@@ -41,7 +41,7 @@ Les regles són funcions pures compartides (`apps/web/src/remicodi/regles.ts`): 
 
 ### Les regles de 10 fitxes (versió 2)
 
-Del 16 de desembre de 2026 fins al dia abans de `RULES_V3_FROM`: **10 fitxes** (els cinc colors, amb l’1 i el 2), 4 amagades (**5.040** faristols), 8 intents, un marc per fitxa i **cap obligació**. Abans del 16 de desembre es podia triar 8, 10 o 12 fitxes; aquell dia també es van provar i descartar les pistes agrupades. Cada partida porta la versió de les regles amb què es va començar (`spec.rules`) i no es reinterpreta mai: una partida de 10 fitxes es reprèn, es mostra i es valida amb les seves regles.
+El 16 de desembre de 2026 (el dia abans de `RULES_V3_FROM`): **10 fitxes** (els cinc colors, amb l’1 i el 2), 4 amagades (**5.040** faristols), 8 intents, un marc per fitxa i **cap obligació**. Abans del 16 de desembre es podia triar 8, 10 o 12 fitxes; aquell dia també es van provar i descartar les pistes agrupades. Cada partida porta la versió de les regles amb què es va començar (`spec.rules`) i no es reinterpreta mai: una partida de 10 fitxes es reprèn, es mostra i es valida amb les seves regles.
 
 ## Pantalla
 

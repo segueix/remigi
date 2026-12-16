@@ -288,7 +288,7 @@ test('a les pantalles petites, a la tauleta i a l’ordinador tot hi cap sense d
 });
 
 test.describe('abans de l’activació', () => {
-  const BEFORE = addDays(RULES_V3_FROM, -10);
+  const BEFORE = addDays(RULES_V3_FROM, -1);
 
   test('el mode de prova (?regles=15) juga les regles noves sense tocar el repte del dia', async ({ page }) => {
     await setDay(page, BEFORE);
