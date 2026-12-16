@@ -1,41 +1,42 @@
 # RemiCodi · Calibratge
 
-Fitxer generat per `tools/remicodi-calibratge.ts` (no l’editis a mà). Llavors fixes: el mateix codi dona el mateix resultat.
+Fitxer generat per `tools/remicodi-calibratge.ts` (no l’editis a mà). Llavors fixes: el mateix codi dona el mateix resultat. Cada intent rep un marc per fitxa: verd (al lloc), blau (en un altre lloc) o vermell (no hi és).
 
 ### Configuració del joc: 8 fitxes, 1.680 combinacions
 
-| Jugador | Partides | Mitjana d’intents | Victòries amb 8 | En ≤ 6 | En ≤ 7 | En ≤ 8 | En ≤ 10 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Principiant | 5.040 | 9,29 | 55,4 % | 36,2 % | 46,4 % | 55,4 % | 69,2 % |
-| Intermedi | 5.040 | 4,88 | 100,0 % | 97,0 % | 99,9 % | 100,0 % | 100,0 % |
-| Avançat | 1.680 | 4,70 | 100,0 % | 99,9 % | 100,0 % | 100,0 % | 100,0 % |
+| Jugador | Partides | Mitjana d’intents | Victòries amb 8 | En ≤ 4 | En ≤ 5 | En ≤ 6 | En ≤ 7 | En ≤ 10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Principiant | 5.040 | 3,89 | 99,9 % | 78,7 % | 88,2 % | 94,5 % | 98,9 % | 100,0 % |
+| Intermedi | 5.040 | 3,55 | 100,0 % | 93,0 % | 100,0 % | 100,0 % | 100,0 % | 100,0 % |
+| Avançat | 1.680 | 3,40 | 100,0 % | 99,7 % | 100,0 % | 100,0 % | 100,0 % | 100,0 % |
 
 Distribució (percentatge de partides resoltes en cada intent; «>8» no es resol amb 8 intents):
 
 | Jugador | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | >8 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Principiant | 0,1 % | 0,6 % | 6,0 % | 8,9 % | 10,0 % | 10,5 % | 10,2 % | 9,0 % | 44,6 % |
-| Intermedi | 0,2 % | 0,6 % | 5,4 % | 25,7 % | 44,8 % | 20,4 % | 2,9 % | 0,1 % | 0,0 % |
-| Avançat | 0,1 % | 0,2 % | 4,2 % | 31,5 % | 53,9 % | 10,2 % | 0,1 % | 0,0 % | 0,0 % |
+| Principiant | 0,1 % | 4,5 % | 41,6 % | 32,4 % | 9,5 % | 6,3 % | 4,4 % | 1,0 % | 0,1 % |
+| Intermedi | 0,1 % | 4,8 % | 41,5 % | 46,6 % | 7,0 % | 0,0 % | 0,0 % | 0,0 % | 0,0 % |
+| Avançat | 0,1 % | 1,2 % | 58,0 % | 40,5 % | 0,3 % | 0,0 % | 0,0 % | 0,0 % | 0,0 % |
 
 ### Alternativa: 12 fitxes, 11.880 combinacions
 
-| Jugador | Partides | Mitjana d’intents | Victòries amb 8 | En ≤ 6 | En ≤ 7 | En ≤ 8 | En ≤ 10 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Principiant | 11.880 | 16,81 | 19,3 % | 10,0 % | 14,4 % | 19,3 % | 29,4 % |
-| Intermedi | 11.880 | 6,10 | 98,4 % | 64,8 % | 91,0 % | 98,4 % | 100,0 % |
-| Avançat | 11.880 | 5,83 | 100,0 % | 82,2 % | 99,1 % | 100,0 % | 100,0 % |
+| Jugador | Partides | Mitjana d’intents | Victòries amb 8 | En ≤ 4 | En ≤ 5 | En ≤ 6 | En ≤ 7 | En ≤ 10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Principiant | 11.880 | 7,15 | 65,7 % | 24,1 % | 38,1 % | 48,0 % | 56,9 % | 83,1 % |
+| Intermedi | 11.880 | 5,02 | 99,2 % | 34,6 % | 71,1 % | 88,2 % | 96,2 % | 100,0 % |
+| Avançat | 11.880 | 4,30 | 100,0 % | 63,4 % | 99,7 % | 100,0 % | 100,0 % | 100,0 % |
 
 Distribució (percentatge de partides resoltes en cada intent; «>8» no es resol amb 8 intents):
 
 | Jugador | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | >8 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Principiant | 0,0 % | 0,1 % | 0,8 % | 2,0 % | 3,2 % | 3,9 % | 4,4 % | 4,9 % | 80,7 % |
-| Intermedi | 0,0 % | 0,1 % | 1,0 % | 5,6 % | 20,7 % | 37,3 % | 26,2 % | 7,4 % | 1,6 % |
-| Avançat | 0,0 % | 0,0 % | 0,6 % | 4,5 % | 24,9 % | 52,2 % | 16,9 % | 0,9 % | 0,0 % |
+| Principiant | 0,0 % | 0,5 % | 7,4 % | 16,2 % | 14,0 % | 9,9 % | 8,9 % | 8,7 % | 34,3 % |
+| Intermedi | 0,0 % | 0,6 % | 7,1 % | 26,9 % | 36,4 % | 17,1 % | 8,0 % | 3,1 % | 0,8 % |
+| Avançat | 0,0 % | 0,1 % | 6,5 % | 56,8 % | 36,3 % | 0,3 % | 0,0 % | 0,0 % | 0,0 % |
 
 ## Lectura
 
-- Amb 8 fitxes, el jugador intermedi resol de mitjana en 4,88 intents i guanya el 100,0 % de les partides amb 8 intents; l’avançat, en 4,70 (100,0 %); el principiant, en 9,29 (55,4 %).
-- Diferència entre estratègies (8 fitxes): principiant − intermedi = 4,41 intents; intermedi − avançat = 0,18 intents.
-- Amb 12 fitxes, l’intermedi necessita 6,10 intents (98,4 % de victòries amb 8) i l’avançat 5,83 (100,0 %); el principiant, 16,81 (19,3 %).
+- Amb 8 fitxes, el jugador intermedi resol de mitjana en 3,55 intents i guanya el 100,0 % de les partides amb 8 intents; l’avançat, en 3,40 (100,0 %); el principiant, en 3,89 (99,9 %).
+- Diferència entre estratègies (8 fitxes): principiant − intermedi = 0,33 intents; intermedi − avançat = 0,16 intents.
+- Amb 12 fitxes, l’intermedi necessita 5,02 intents (99,2 % de victòries amb 8) i l’avançat 4,30 (100,0 %); el principiant, 7,15 (65,7 %).
+- Amb 6 intents i 8 fitxes guanyarien el 94,5 % (principiant), el 100,0 % (intermedi) i el 100,0 % (avançat).

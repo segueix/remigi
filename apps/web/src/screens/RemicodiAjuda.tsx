@@ -1,25 +1,28 @@
 import { useEffect, useState } from 'react';
-import { MAX_TRIES, feedback, feedbackPegs, formatDuration } from '../remicodi/codi';
+import { MAX_TRIES, formatDuration, tileHints, type Hint } from '../remicodi/codi';
 import { dailyStats, exportHistory, randomStats, shareDate, type RemicodiStore } from '../remicodi/desat';
-import { CodeTile, Distribution, Modal, Peg, Pegs, tileLabel } from './RemicodiPeces';
+import { CodeTile, Distribution, HINT_CLASS, HINT_LABEL, HintSample, Modal, tileLabel } from './RemicodiPeces';
 
 /*
  * L'exemple de «Com es juga», amb un faristol fictici: 1 vermell, 2 blau,
- * 1 groc i 2 negre. L'intent 1 vermell, 1 groc, 2 vermell, 2 negre dona dues
- * verdes (el 1 vermell i el 2 negre), una taronja (el 1 groc, que hi és però
- * en un altre lloc) i una grisa (el 2 vermell, que no hi és). Les pistes es
- * calculen amb el mateix motor del joc (i una prova ho comprova).
+ * 1 groc i 2 negre. L'intent 1 vermell, 1 groc, 2 vermell, 2 negre dona marc
+ * verd al 1 vermell i al 2 negre (al seu lloc), blau al 1 groc (hi és, però en
+ * un altre lloc) i vermell al 2 vermell (no hi és). Els marcs es calculen amb
+ * el mateix motor del joc (i una prova ho comprova).
  */
 export const EXAMPLE_SECRET = [0, 5, 2, 7] as const;
 export const EXAMPLE_GUESS = [0, 2, 4, 7] as const;
 
-const STEPS: readonly { pos: number | null; kind?: 'green' | 'orange' | 'grey'; text: string }[] = [
-  { pos: null, text: 'Proves quatre fitxes i l’oponent et respon amb quatre pistes.' },
-  { pos: 0, kind: 'green', text: 'Verda: fitxa i lloc correctes.' },
-  { pos: 1, kind: 'orange', text: 'Taronja: la fitxa hi és, però en un altre lloc.' },
-  { pos: 2, kind: 'grey', text: 'Grisa: aquesta fitxa no hi és.' },
-  { pos: null, text: 'Les pistes van agrupades: no diuen quina fitxa és quina. Dedueix-ho!' },
+const STEPS: readonly { pos: number | null; text: string }[] = [
+  { pos: null, text: 'Proves quatre fitxes i, en validar, cada una rep un marc.' },
+  { pos: 0, text: 'Marc verd: la fitxa és al seu lloc.' },
+  { pos: 1, text: 'Marc blau: l’oponent la té, però en un altre lloc.' },
+  { pos: 2, text: 'Marc vermell: l’oponent no la té.' },
+  { pos: null, text: 'Amb els marcs, endevina el faristol en els intents que et queden.' },
 ];
+
+/** Quants marcs de l'intent es veuen a cada pas de l'exemple (l'últim, tots). */
+const shownAt = (step: number) => (step === STEPS.length - 1 ? 4 : step);
 
 /** «Com es juga»: l'exemple animat (pas a pas, o tot de cop amb moviment reduït) i les regles en poques línies. */
 export function HowToPlay({ onClose }: { onClose(): void }) {
@@ -30,9 +33,10 @@ export function HowToPlay({ onClose }: { onClose(): void }) {
     const timer = window.setInterval(() => setStep((s) => (s + 1) % STEPS.length), 2600);
     return () => window.clearInterval(timer);
   }, [auto]);
-  const f = feedback(EXAMPLE_SECRET, EXAMPLE_GUESS);
+  const hints = tileHints(EXAMPLE_SECRET, EXAMPLE_GUESS);
   const current = STEPS[step];
   const focus = current.pos;
+  const focusHint: Hint | null = focus === null ? null : hints[focus];
   return (
     <Modal label="Com es juga" onClose={onClose} className="cd-ajuda">
       <h3>Com es juga</h3>
@@ -44,7 +48,7 @@ export function HowToPlay({ onClose }: { onClose(): void }) {
         <div className="cd-exemple-fila">
           <span className="cd-exemple-nom">Amagat</span>
           {EXAMPLE_SECRET.map((id, i) => (
-            <span key={i} className={['cd-exemple-casella', focus !== null && STEPS[step].kind !== 'grey' && EXAMPLE_SECRET[i] === EXAMPLE_GUESS[focus] ? 'focus' : ''].join(' ')}>
+            <span key={i} className={['cd-exemple-casella', focus !== null && focusHint !== 'red' && EXAMPLE_SECRET[i] === EXAMPLE_GUESS[focus] ? 'focus' : ''].join(' ')}>
               <CodeTile id={id} />
             </span>
           ))}
@@ -52,11 +56,14 @@ export function HowToPlay({ onClose }: { onClose(): void }) {
         <div className="cd-exemple-fila">
           <span className="cd-exemple-nom">Intent</span>
           {EXAMPLE_GUESS.map((id, i) => (
-            <span key={i} className={['cd-exemple-casella', focus === i ? `focus ${STEPS[step].kind}` : ''].join(' ')} aria-label={tileLabel(id)}>
+            <span
+              key={i}
+              className={['cd-exemple-casella', i < shownAt(step) && `cd-marc ${HINT_CLASS[hints[i]]}`, focus === i && 'focus'].filter(Boolean).join(' ')}
+              aria-label={i < shownAt(step) ? `${tileLabel(id)}: ${HINT_LABEL[hints[i]]}` : tileLabel(id)}
+            >
               <CodeTile id={id} />
             </span>
           ))}
-          <Pegs f={f} className={step === STEPS.length - 1 ? 'destaca' : undefined} />
         </div>
         <p className="cd-exemple-text" aria-live="polite">
           {current.text}
@@ -77,9 +84,9 @@ export function HowToPlay({ onClose }: { onClose(): void }) {
         </div>
       </div>
       <ul className="cd-llegenda">
-        <li><Peg kind="green" /> Fitxa i lloc correctes</li>
-        <li><Peg kind="orange" /> Hi és, en un altre lloc</li>
-        <li><Peg kind="grey" /> No hi és</li>
+        <li><HintSample hint="green" /> Al seu lloc</li>
+        <li><HintSample hint="blue" /> En un altre lloc</li>
+        <li><HintSample hint="red" /> No hi és</li>
       </ul>
       <ul className="cd-regles">
         <li>Toca una fitxa per posar-la a la primera casella lliure, o tria abans la casella. Arrossega-les per moure-les o intercanviar-les; toca-les a la fila per treure-les.</li>
@@ -123,8 +130,8 @@ export function StatsDialog({ store, today, onClose }: { store: RemicodiStore; t
               <span className="cd-historial-pistes" aria-hidden="true">
                 {r.guesses.map((g, j) => (
                   <span key={j}>
-                    {feedbackPegs(feedback(r.secret, g)).map((p, k) => (
-                      <Peg key={k} kind={p} />
+                    {tileHints(r.secret, g).map((h, k) => (
+                      <HintSample key={k} hint={h} />
                     ))}
                   </span>
                 ))}

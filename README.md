@@ -57,8 +57,8 @@ per moviments i temps (també a la pantalla de classificacions, just després de
 i el document de Firebase a [`docs/FIREBASE.md`](docs/FIREBASE.md).
 
 El **RemiCodi** és un joc de deducció: cal endevinar les quatre fitxes amagades
-del faristol de l'oponent i el seu ordre, en vuit intents, amb pistes verdes,
-taronges i grises. Un repte al dia igual per a tothom, partides a l'atzar amb el
+del faristol de l'oponent i el seu ordre, en vuit intents. Cada fitxa validada
+rep un marc verd (al lloc), blau (en un altre lloc) o vermell (no hi és). Un repte al dia igual per a tothom, partides a l'atzar amb el
 dau i classificació voluntària per intents i temps. A l'inici només hi ha un
 enllaç discret a baix de tot; té l'adreça `eltauler.cat/remigi/remicodi/`.
 Detall a [`docs/REMICODI.md`](docs/REMICODI.md) i el calibratge a

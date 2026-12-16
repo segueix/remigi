@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { allCodes, dailyCode, feedback } from '../src/remicodi/codi';
+import { allCodes, dailyCode, tileHints, tileOf } from '../src/remicodi/codi';
 
 /*
  * El RemiCodi: endevinar el faristol de l'oponent. El faristol del dia surt
@@ -64,9 +64,14 @@ test('l’enllaç discret de l’inici obre el RemiCodi, amb «Com es juga» la 
   const help = page.getByRole('dialog', { name: 'Com es juga' });
   await expect(help).toBeVisible();
   await expect(help).toContainText('L’oponent amaga 4 fitxes');
-  await expect(help.getByRole('img', { name: '2 al lloc, 1 fora de lloc, 1 absent' })).toBeVisible();
   await help.getByRole('button', { name: 'Pas 3 de l’exemple' }).click();
-  await expect(help).toContainText('Taronja: la fitxa hi és, però en un altre lloc.');
+  await expect(help).toContainText('Marc blau: l’oponent la té, però en un altre lloc.');
+  await expect(help.getByLabel('1 groc: en un altre lloc')).toHaveClass(/marc-blau/);
+  // L'últim pas mostra els quatre marcs: verd, blau, vermell i verd.
+  await help.getByRole('button', { name: 'Pas 5 de l’exemple' }).click();
+  await expect(help.getByLabel('1 vermell: al seu lloc')).toHaveClass(/marc-verd/);
+  await expect(help.getByLabel('2 vermell: no hi és')).toHaveClass(/marc-vermell/);
+  await expect(help.getByLabel('2 negre: al seu lloc')).toHaveClass(/marc-verd/);
   await help.getByRole('button', { name: 'Som-hi!' }).click();
   await expect(help).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'RemiCodi' })).toBeVisible();
@@ -120,17 +125,25 @@ test('col·locar, triar casella, arrossegar, intercanviar, retirar, desfer i bui
   await expect(validate(page)).toBeDisabled();
 });
 
-test('les pistes, els intents immutables i la combinació repetida sense gastar cap intent', async ({ page }) => {
+test('els marcs de cada fitxa, els intents immutables i la combinació repetida sense gastar cap intent', async ({ page }) => {
   await page.goto('./remicodi/');
   const guess = MISSES[0];
-  const f = feedback(SECRET, guess);
+  const hints = tileHints(SECRET, guess);
   await play(page, guess);
   const first = rows(page).nth(0);
   await expect(first).toHaveClass(/feta/);
-  await expect(first.getByRole('img', { name: `${f.green} al lloc, ${f.orange} fora de lloc, ${f.grey} ${f.grey === 1 ? 'absent' : 'absents'}` })).toBeVisible();
-  // Les pistes van agrupades i en ordre: verdes, taronges, grises.
-  const kinds = await first.locator('.cd-pista').evaluateAll((els) => els.map((e) => e.className.replace('cd-pista ', '')));
-  expect(kinds).toEqual([...Array(f.green).fill('cd-p-verd'), ...Array(f.orange).fill('cd-p-taronja'), ...Array(f.grey).fill('cd-p-gris')]);
+  // Cada fitxa porta el seu marc: verd al lloc, blau en un altre lloc, vermell si no hi és.
+  const cells = first.locator('.cd-casella');
+  const CLASS = { green: 'marc-verd', blue: 'marc-blau', red: 'marc-vermell' } as const;
+  const WORDS = { green: 'al seu lloc', blue: 'en un altre lloc', red: 'no hi és' } as const;
+  const COLORS = { red: 'vermell', blue: 'blau', orange: 'groc', black: 'negre' } as const;
+  for (let i = 0; i < 4; i++) {
+    const t = tileOf(guess[i]);
+    await expect(cells.nth(i)).toHaveClass(new RegExp(CLASS[hints[i]]));
+    await expect(cells.nth(i)).toHaveAccessibleName(`${t.n} ${COLORS[t.c]}: ${WORDS[hints[i]]}`);
+  }
+  // Ja no hi ha els quatre marcadors de la dreta.
+  await expect(page.locator('.cd-pistes')).toHaveCount(0);
   // Les caselles d'un intent validat no es poden tocar.
   await expect(first.locator('button')).toHaveCount(0);
   await expect(page.getByLabel('Intents: 1 de 8')).toBeVisible();
@@ -169,11 +182,11 @@ test('victòria: el faristol es gira, el resultat surt centrat i es comparteix s
   const shared = (await page.evaluate(() => (window as unknown as { shared: { text: string } }).shared)) as { text: string };
   expect(shared.text).toContain('🔐 RemiCodi · 15/12/2026');
   expect(shared.text).toMatch(/🎯 3\/8 · \d+ s/);
-  expect(shared.text).toContain('🟢🟢🟢🟢');
+  expect(shared.text).toContain('🟩🟩🟩🟩');
   expect(shared.text).toContain('🔥 1 dia');
   expect(shared.text).toContain('Em superes? https://eltauler.cat/remigi/remicodi/');
   expect(shared.text).not.toMatch(/vermell|blau|groc|negre/);
-  expect(shared.text.split('\n').filter((l) => /^[🟢🟠⚪]+$/u.test(l))).toHaveLength(3);
+  expect(shared.text.split('\n').filter((l) => /^[🟩🟦🟥]{4}$/u.test(l))).toHaveLength(3);
 
   // No es pot tornar a jugar: el resultat continua fins al canvi de dia.
   await page.reload();
@@ -339,4 +352,36 @@ test('la ruta directa té el seu títol, la descripció i l’Open Graph', async
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', 'https://eltauler.cat/remigi/remicodi/');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://eltauler.cat/remigi/remicodi/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
+});
+
+test('l’interruptor «Color» canvia l’aspecte de les fitxes a l’instant i ho recorda', async ({ page }) => {
+  await page.goto('./remicodi/');
+  const toggle = page.getByRole('switch', { name: /color/i });
+  await expect(toggle).toBeVisible();
+  // Com a la resta de l'app: per defecte, fitxes de color amb el número blanc.
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.cd')).toHaveClass(/cd-color/);
+  const tile = rackTile(page, 0).locator('.cd-fitxa');
+  const colored = await tile.evaluate((el) => getComputedStyle(el).color);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('.cd')).not.toHaveClass(/cd-color/);
+  // Crema amb el número del color: el número canvia de color.
+  await expect.poll(() => tile.evaluate((el) => getComputedStyle(el).color)).not.toBe(colored);
+  expect(await page.evaluate(() => localStorage.getItem('remigi:fitxes'))).toBe('classic');
+  await page.reload();
+  await expect(page.getByRole('switch', { name: /color/i })).toHaveAttribute('aria-checked', 'false');
+});
+
+test('a l’ordinador el faristol va a l’esquerra i el tauler és més gran', async ({ page }, info) => {
+  test.skip(info.project.name !== 'escriptori', 'Només a l’escriptori');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('./remicodi/');
+  const rack = (await page.locator('.cd-faristol').boundingBox())!;
+  const board = (await page.locator('.cd-tauler').boundingBox())!;
+  expect(rack.x + rack.width).toBeLessThan(board.x);
+  const cell = (await slot(page, 0).boundingBox())!;
+  expect(cell.height).toBeGreaterThan(56);
+  // Sense desplaçament.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
 });

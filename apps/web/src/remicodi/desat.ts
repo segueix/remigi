@@ -4,8 +4,7 @@ import {
   MAX_SECONDS,
   MAX_TRIES,
   dailyCode,
-  feedback,
-  feedbackPegs,
+  tileHints,
   formatDuration,
   gameStatus,
   isCode,
@@ -287,7 +286,7 @@ export function randomStats(random: RandomStats): Stats {
 
 /* ---------- Compartir ---------- */
 
-const PEG_EMOJI = { green: '🟢', orange: '🟠', grey: '⚪' } as const;
+const HINT_EMOJI = { green: '🟩', blue: '🟦', red: '🟥' } as const;
 
 /** «15/12/2026». */
 export function shareDate(day: string): string {
@@ -296,13 +295,13 @@ export function shareDate(day: string): string {
 }
 
 /**
- * El text per compartir: les pistes de cada intent en emojis, sense cap
- * fitxa (no revela el faristol), el temps, la ratxa i l'enllaç.
+ * El text per compartir: el marc de cada fitxa de cada intent en emojis, en
+ * ordre, sense cap fitxa (no revela el faristol), el temps, la ratxa i l'enllaç.
  */
 export function shareText(result: Result, streak: number, url: string): string {
   const title = result.spec.kind === 'diari' ? `🔐 RemiCodi · ${shareDate(result.spec.day)}` : '🔐 RemiCodi · Partida a l’atzar';
   const score = `🎯 ${result.solved ? result.tries : 'X'}/${MAX_TRIES} · ${formatDuration(result.seconds)}`;
-  const rows = result.guesses.map((g) => feedbackPegs(feedback(result.secret, g)).map((p) => PEG_EMOJI[p]).join(''));
+  const rows = result.guesses.map((g) => tileHints(result.secret, g).map((h) => HINT_EMOJI[h]).join(''));
   const lines = [title, score, '', ...rows, ''];
   if (result.spec.kind === 'diari' && streak > 0) lines.push(`🔥 ${streak} ${streak === 1 ? 'dia' : 'dies seguits'}`);
   lines.push(`Em superes? ${url}`);

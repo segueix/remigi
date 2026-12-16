@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allCodes, dailyCode, feedback } from './codi';
+import { allCodes, dailyCode, tileHints } from './codi';
 import {
   dailySpec,
   dailyStats,
@@ -100,19 +100,19 @@ describe('les estadístiques del repte', () => {
 });
 
 describe('compartir', () => {
-  it('mostra les pistes en emojis i no revela cap fitxa del faristol', () => {
+  it('mostra el marc de cada fitxa en emojis i no revela cap fitxa del faristol', () => {
     const result = won(today, 4, 102);
     const text = shareText(result, 6, 'https://remigi.cat/remicodi/');
     expect(text).toContain('🔐 RemiCodi · 15/12/2026');
     expect(text).toContain('🎯 4/8 · 1 min 42 s');
-    expect(text).toContain('🟢🟢🟢🟢');
+    expect(text).toContain('🟩🟩🟩🟩');
     expect(text).toContain('🔥 6 dies seguits');
     expect(text).toContain('Em superes? https://remigi.cat/remicodi/');
-    const rows = text.split('\n').filter((l) => /^[🟢🟠⚪]+$/u.test(l));
+    const rows = text.split('\n').filter((l) => /^[🟩🟦🟥]+$/u.test(l));
     expect(rows).toHaveLength(4);
     rows.forEach((line, i) => {
-      const f = feedback(result.secret, result.guesses[i]);
-      expect(line).toBe('🟢'.repeat(f.green) + '🟠'.repeat(f.orange) + '⚪'.repeat(f.grey));
+      const marks = tileHints(result.secret, result.guesses[i]);
+      expect(line).toBe(marks.map((h) => ({ green: '🟩', blue: '🟦', red: '🟥' })[h]).join(''));
     });
     // Cap número ni cap color de fitxa.
     expect(text).not.toMatch(/vermell|blau|groc|negre/);

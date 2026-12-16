@@ -1,13 +1,13 @@
-import type { Feedback } from './codi';
+import type { Hint } from './codi';
 
 /**
  * El so del RemiCodi, sintetitzat (sense fitxers), com el del RemiDoku:
  *
  * - posar o treure una fitxa: un toc de fusta curt;
  * - validar: el clac mecànic d'un pany;
- * - les pistes, una per una i al ritme de la seva aparició: les verdes, notes
- *   altes d'un acord major; les taronges, la nota del mig; les grises, un toc
- *   greu i apagat. Com més encerts, més ple és l'acord;
+ * - els marcs, fitxa per fitxa i al ritme de la seva aparició: els verds,
+ *   notes altes d'un acord major; els blaus, la nota del mig; els vermells, un
+ *   toc greu i apagat. Com més encerts, més ple és l'acord;
  * - una combinació repetida: dos tocs suaus, sense gastar cap intent;
  * - endevinar el faristol: el pany que s'obre i una cadència curta;
  * - perdre: una baixada suau, sense estridències.
@@ -19,7 +19,7 @@ export interface RemicodiSound {
   place(): void;
   lift(): void;
   validate(): void;
-  pegs(f: Feedback, step: number): void;
+  marks(hints: readonly Hint[], step: number): void;
   reject(): void;
   win(): void;
   lose(): void;
@@ -109,14 +109,16 @@ export function createRemicodiSound(enabled: boolean): RemicodiSound {
         click(t + 0.07, 0.6, 2400);
       });
     },
-    pegs(f, step) {
-      // C major: les verdes pugen per l'acord, les taronges fan la quinta, les grises un toc greu.
+    marks(hints, step) {
+      // Do major, fitxa per fitxa: els verds pugen per l'acord, els blaus fan la quinta i els vermells un toc greu.
       const greens = [72, 76, 79, 84];
       play((t) => {
-        let i = 0;
-        for (let g = 0; g < f.green; g++, i++) note(greens[g], t + i * step, 0.5, 0.06);
-        for (let o = 0; o < f.orange; o++, i++) note(67, t + i * step, 0.35, 0.045);
-        for (let x = 0; x < f.grey; x++, i++) note(48, t + i * step, 0.16, 0.03, 'sine');
+        let g = 0;
+        hints.forEach((h, i) => {
+          if (h === 'green') note(greens[g++], t + i * step, 0.5, 0.06);
+          else if (h === 'blue') note(67, t + i * step, 0.35, 0.045);
+          else note(48, t + i * step, 0.16, 0.03, 'sine');
+        });
       });
     },
     reject() {

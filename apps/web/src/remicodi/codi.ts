@@ -5,8 +5,8 @@ import { createRng, shuffleInPlace, type TileColor } from '@remigi/core';
  *
  * L'oponent amaga 4 fitxes ordenades d'entre 8 (els quatre colors del Remigi
  * amb l'1 i el 2), sense repetir-ne cap: 8 · 7 · 6 · 5 = 1.680 faristols
- * possibles. Cada intent rep quatre pistes agrupades (verdes, taronges i
- * grises) que no diuen a quina fitxa corresponen.
+ * possibles. En validar un intent, cada fitxa rep un marc: verd si és al
+ * seu lloc, blau si l'oponent la té en un altre lloc i vermell si no la té.
  *
  * Tot és pur i sense navegador: el fan servir la pantalla, les proves i el
  * simulador de calibratge (`tools/remicodi-calibratge.ts`), que no va al
@@ -42,38 +42,28 @@ export function tileOf(id: number): CodeTile {
   return { c: CODE_COLORS[id % CODE_COLORS.length], n: Math.floor(id / CODE_COLORS.length) + 1 };
 }
 
+/** El marc d'una fitxa validada: al lloc, en un altre lloc o absent. */
+export type Hint = 'green' | 'blue' | 'red';
+
+/** El marc de cada fitxa d'un intent, en el mateix ordre que les fitxes. */
+export function tileHints(secret: Code, guess: Code): Hint[] {
+  return guess.map((id, i) => (secret[i] === id ? 'green' : secret.includes(id) ? 'blue' : 'red'));
+}
+
 export interface Feedback {
-  /** Fitxa i posició correctes. */
+  /** Fitxes al seu lloc (marc verd). */
   green: number;
-  /** Fitxa que hi és, en un altre lloc. */
-  orange: number;
-  /** Fitxa que no hi és. */
-  grey: number;
+  /** Fitxes que l'oponent té en un altre lloc (marc blau). */
+  blue: number;
+  /** Fitxes que l'oponent no té (marc vermell). */
+  red: number;
 }
 
-/** Les pistes d'un intent. Com que no hi ha repeticions, n'hi ha prou amb comptar. */
+/** El recompte dels marcs d'un intent (per al missatge, el so i les estadístiques). */
 export function feedback(secret: Code, guess: Code): Feedback {
-  let green = 0;
-  let common = 0;
-  for (let i = 0; i < guess.length; i++) {
-    if (guess[i] === secret[i]) green++;
-    if (secret.includes(guess[i])) common++;
-  }
-  return { green, orange: common - green, grey: guess.length - common };
-}
-
-/** Les pistes com un nombre petit (per agrupar en el simulador): verdes × 10 + taronges. */
-export function feedbackKey(f: Feedback): number {
-  return f.green * 10 + f.orange;
-}
-
-/** Les pistes sempre en el mateix ordre: verdes, taronges i grises. */
-export function feedbackPegs(f: Feedback): ('green' | 'orange' | 'grey')[] {
-  return [
-    ...Array<'green'>(f.green).fill('green'),
-    ...Array<'orange'>(f.orange).fill('orange'),
-    ...Array<'grey'>(f.grey).fill('grey'),
-  ];
+  const f: Feedback = { green: 0, blue: 0, red: 0 };
+  for (const h of tileHints(secret, guess)) f[h]++;
+  return f;
 }
 
 /** Totes les combinacions sense repetició, en ordre lexicogràfic. */
