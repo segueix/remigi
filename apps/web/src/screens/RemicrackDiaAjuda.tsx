@@ -55,7 +55,7 @@ function Dialog({ label, onClose, children }: { label: string; onClose(): void; 
 }
 
 /** «Com es juga»: les regles en poques línies, amb exemples. És l'única explicació del faristol. */
-export function HowToPlay({ onClose, onExport }: { onClose(): void; onExport?(): void }) {
+export function HowToPlay({ onClose, onExport, legacy }: { legacy?: boolean; onClose(): void; onExport?(): void }) {
   return (
     <Dialog label="Com es juga" onClose={onClose}>
       <h3>Com es juga</h3>
@@ -84,8 +84,13 @@ export function HowToPlay({ onClose, onExport }: { onClose(): void; onExport?():
           <Example tiles={[tile(3, 'red'), tile(3, 'blue'), tile(3, 'orange')]} label="El 3 groc del faristol completa un trio amb el 3 vermell i el 3 blau" />
         </li>
         <li>
-          <strong>Punts</strong>: cada fitxa esborrada val el seu número (el comodí, {POINTS.joker}). +{POINTS.quartet} per quartet i +{POINTS.extraLine} per
-          cada línia de més d’una mateixa jugada. Una fila de 16 amb un quartet suma 36 punts.
+          <strong>Punts</strong>. {legacy ? (
+            <>Aquesta partida conserva la puntuació anterior. Cada fitxa val el seu número, el comodí val 2 i la jugada directa suma 20 per quartet i 10 per línia addicional.</>
+          ) : (
+            <>L’1 val 5, el 2 i el comodí en valen 10 i el 3 en val 15. Suma {POINTS.line} punts per línia.
+          A la jugada inicial, dues línies multipliquen el total per 2, tres per 3,5 i quatre per 5. Després suma {POINTS.quartet} per quartet.
+          Una fila que suma 16 amb un quartet dona 140 punts.</>
+          )}
         </li>
         <li>
           <strong>Cadenes</strong>. Si la caiguda forma noves combinacions, la primera cascada val ×2, la segona ×3, la tercera ×4 i les següents ×5. Amb «Cadenes ×2» arribes a ×10.

@@ -22,9 +22,10 @@ export const LOG_SIZE = 200;
 /** Accions màximes d'una partida: 15 jugades i les ajudes (i marge). */
 const MAX_ACTIONS = 40;
 /** Punts màxims raonables d'una partida (també a les regles de Firestore). */
-export const MAX_POINTS = 9999;
+export const MAX_POINTS = 9_999_999;
 
 export interface SavedPlay {
+  version?: string;
   start: NewGame;
   actions: Action[];
 }
@@ -118,7 +119,7 @@ export function parsePlay(raw: unknown): SavedPlay | null {
   if (!p || !start || !Array.isArray(p.actions) || p.actions.length > MAX_ACTIONS) return null;
   const actions = p.actions.map(parseAction);
   if (actions.some((a) => !a)) return null;
-  return { start, actions: actions as Action[] };
+  return { start, version: p.version === RULES_VERSION ? RULES_VERSION : 'rcd-3', actions: actions as Action[] };
 }
 
 /**
@@ -127,6 +128,7 @@ export function parsePlay(raw: unknown): SavedPlay | null {
  */
 export function restore(play: SavedPlay): Game {
   let game = createGame(play.start);
+  if (play.version && play.version !== RULES_VERSION) game.version = 'rcd-3';
   for (const action of play.actions) {
     const out = applyAction(game, action);
     if (out.ok) game = out.result.game;
@@ -136,6 +138,7 @@ export function restore(play: SavedPlay): Game {
 
 /** La partida, per desar. */
 export const savedPlay = (game: Game): SavedPlay => ({
+  version: game.version,
   start: { kind: game.kind, day: game.day, seed: game.seed, rackSeed: game.rackSeed, shape: game.shape },
   actions: game.actions.map((a) => ({ ...a })),
 });

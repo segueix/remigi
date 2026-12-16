@@ -123,11 +123,11 @@ test('perfil nou: el faristol compacte i actiu, sense instruccions, i la primera
   await rackTile(page, bad.slot).click();
   await expect(rackTile(page, bad.slot)).toHaveAttribute('aria-pressed', 'false');
 
-  // La primera jugada, des del faristol, amb menys de 30 punts.
+  // La primera jugada, des del faristol, amb la bonificació de línia.
   const drop = rackDrops(game.grid, mask, game.rack)[0]!;
   const replaced = game.grid[drop.at.row]![drop.at.col]!;
   const next = await play(page, game, { t: 'rack', slot: drop.slot, at: drop.at });
-  expect(next.score).toBeLessThan(30);
+  expect(next.score).toBeGreaterThan(40);
   await expect(score(page)).toHaveText(String(next.score));
   await expect(movesLeft(page)).toHaveText('14');
   // La fitxa del tauler ocupa el mateix lloc del faristol (i no ha puntuat).

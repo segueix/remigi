@@ -17,6 +17,7 @@ import type { TileColor } from '@remigi/core';
 import {
   SIZE,
   activeRuns,
+  lineMultiplier,
   applyGravity,
   areAdjacent,
   cloneGrid,
@@ -54,8 +55,8 @@ export type { Grid, Mask, Pos, Rng, TilePiece };
 
 export const isJoker = (p: TilePiece | null | undefined): boolean => p?.special === 'comodi';
 
-/** Els punts d'una fitxa: el seu número; el comodí, 2 fixos. */
-export const pieceValue = (p: TilePiece): number => (isJoker(p) ? POINTS.joker : p.value);
+/** Els punts d'una fitxa: cinc vegades el número. El comodí equival a un 2. */
+export const pieceValue = (p: TilePiece): number => (isJoker(p) ? POINTS.joker : p.value * POINTS.factor);
 
 const pick = (rng: Rng, n: number) => Math.floor(nextRandom(rng) * n);
 
@@ -528,7 +529,7 @@ export interface Step {
   /** Totes les caselles que s'esborren (la unió de les línies). */
   cleared: Pos[];
   multiplier: number;
-  /** El valor de les fitxes esborrades. */
+  /** Valor de les fitxes i les línies abans del multiplicador. */
   base: number;
   /** Quartets i línies de més (només a la jugada directa). */
   bonus: number;
@@ -567,10 +568,8 @@ function takeFromColumn(game: Game, col: number): TilePiece {
 
 /**
  * Omple els forats de la capçalera de cada tram, de baix a dalt: la primera
- * fitxa que entra en una columna és la de la previsió. Les que no s'han
- * ensenyat es «calmen» un cop (si farien combinació d'entrada, se'n tria una
- * altra) perquè les caigudes no decideixin la partida. Cada fitxa que entra
- * compta per als comodins.
+ * fitxa que entra en una columna és la de la previsió. Només les partides anteriors a rcd-4
+ * tornen a sortejar les fitxes amagades que ja formarien una combinació.
  */
 function refill(game: Game, grid: Grid, mask: Mask): Entered[] {
   const entered: Entered[] = [];
@@ -583,7 +582,7 @@ function refill(game: Game, grid: Grid, mask: Mask): Entered[] {
         const pos = { row: from + k, col };
         let tile = takeFromColumn(game, col);
         grid[pos.row]![pos.col] = tile;
-        if (!first && closesCombo(grid, mask, pos)) {
+        if (game.version === 'rcd-3' && !first && closesCombo(grid, mask, pos)) {
           tile = randomTile(game.aux, tile.id);
           grid[pos.row]![pos.col] = tile;
         }
@@ -609,10 +608,14 @@ function cascade(game: Game, start: Grid, mask: Mask, boosted: boolean): Step[] 
     for (const line of lineIds) for (const p of lineCells(line)) if (isActive(mask, p) && grid[p.row]![p.col]) cleared.set(key(p), p);
     const combo = new Map<number, Pos>();
     for (const c of combos) for (const p of c.cells) combo.set(key(p), p);
-    const base = [...cleared.values()].reduce((s, p) => s + pieceValue(grid[p.row]![p.col] as TilePiece), 0);
+    const legacy = game.version === 'rcd-3';
+    const value = [...cleared.values()].reduce((s, p) => s + pieceValue(grid[p.row]![p.col] as TilePiece), 0);
     const quartets = index === 0 ? countQuartets(combos) : 0;
-    const bonus = index === 0 ? POINTS.quartet * quartets + POINTS.extraLine * (lineIds.length - 1) : 0;
-    const multiplier = DAILY_MULTIPLIERS[Math.min(index, DAILY_MULTIPLIERS.length - 1)]! * (index > 0 && boosted ? CHAIN_BOOST.factor : 1);
+    const base = legacy ? value / POINTS.factor : value + POINTS.line * lineIds.length;
+    const bonus = POINTS.quartet * quartets + (legacy && index === 0 ? 10 * (lineIds.length - 1) : 0);
+    const multiplier = index === 0
+      ? (legacy ? 1 : lineMultiplier(lineIds.length))
+      : DAILY_MULTIPLIERS[Math.min(index, DAILY_MULTIPLIERS.length - 1)]! * (boosted ? CHAIN_BOOST.factor : 1);
     const points = Math.round(base * multiplier) + bonus;
     const before = grid;
     const next = cloneGrid(grid);
