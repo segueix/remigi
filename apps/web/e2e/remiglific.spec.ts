@@ -1,0 +1,377 @@
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { reconstruct, type CatalogFile } from '../src/remiglific/cataleg';
+import { STORE_KEY, emptyStore, withPlay } from '../src/remiglific/desat';
+import { ALL_TILES, codeOfTile, indexOfCode } from '../src/remiglific/fitxes';
+import { applyMove, confirm, draftOf, newPlay, robotStep, type Play } from '../src/remiglific/partida';
+
+/*
+ * El RemiGlífic al navegador. El 16 de desembre de 2026 és el dia 1 del
+ * calendari: el repte és el registre 1 del catàleg, i les proves en coneixen
+ * la solució de referència (la mateixa que fan servir les proves unitàries).
+ *
+ *   Taula: V8B8G8N8 G1G2G3G4 V5V6V7 N3N4N5 B6G6N6 V1V2V3
+ *   Faristol: B1 N1 B2 B3 B5 G7
+ *   Jugada 1: G1 surt de l'escala groga i fa grup amb B1 i N1.
+ *   Jugada 2: B2 i B3 fan escala amb el B1; G1 i N1 tornen a les escales.
+ *   Jugada 3: B5 i G7 (B4B5B6, G1…G7 i N1…N6).
+ */
+const TODAY = '2026-12-16';
+const CATALOG = JSON.parse(readFileSync(new URL('../src/remiglific/cataleg/RemiGlific-365.json', import.meta.url), 'utf8')) as CatalogFile;
+const GAME1 = reconstruct(CATALOG.games[0]);
+
+const idOf = (code: string) => ALL_TILES[indexOfCode(code)].id;
+type Step = [string, 'new' | 'rack' | string];
+const TURN1: Step[] = [['G1', 'new'], ['B1', 'G1'], ['N1', 'G1']];
+const TURN2: Step[] = [['G1', 'G2'], ['N1', 'N2'], ['B2', 'B1'], ['B3', 'B1']];
+const TURN3: Step[] = [['B4', 'new'], ['B5', 'B4'], ['B6', 'B4'], ['G6', 'G5'], ['G7', 'G5'], ['N6', 'N5']];
+
+/** La fitxa a la taula o al faristol (no la del panell de la pista). */
+const tile = (page: Page, code: string) => page.locator(`.rg :is(.board, .rack) [data-tile="${idOf(code)}"]`).first();
+const button = (page: Page, name: string) => page.locator('.rg-botons').getByRole('button', { name, exact: true });
+const turnLabel = (page: Page) => page.locator('.rg-jugada');
+const notice = (page: Page) => page.locator('.rg-avis');
+const rackTiles = (page: Page) => page.locator('.rg .rack .tile');
+
+/** La taula tal com es veu, en codis del catàleg i ordenada (cada jugada i entre elles). */
+async function boardCodes(page: Page): Promise<string> {
+  const melds = await page.locator('.rg .board .meld').evaluateAll((els) =>
+    els.map((el) => [...el.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile')!)),
+  );
+  const code = (id: string) => codeOfTile(ALL_TILES.find((t) => t.id === id)!);
+  return melds.map((m) => m.map(code).sort().join('')).sort().join(' ');
+}
+
+/** Toca la fitxa i després el destí: una jugada nova, el faristol o la jugada on hi ha una altra fitxa. */
+async function move(page: Page, [from, to]: Step, how: 'click' | 'tap' = 'click') {
+  const press = (l: Locator) => (how === 'tap' ? l.tap() : l.click());
+  await press(tile(page, from));
+  if (to === 'new') await press(page.locator('.rg .new-meld'));
+  else if (to === 'rack') await press(page.locator('.rg .return-tile'));
+  else await press(page.locator(`.rg .board [data-tile="${idOf(to)}"]`).first());
+}
+
+async function moves(page: Page, list: Step[], how: 'click' | 'tap' = 'click') {
+  for (const step of list) await move(page, step, how);
+}
+
+/** Arrossega amb el ratolí, com al RemiCodi. */
+async function drag(page: Page, from: Locator, to: Locator) {
+  const a = (await from.boundingBox())!;
+  const b = (await to.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 10, a.y + a.height / 2 + 10, { steps: 3 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
+  await page.mouse.up();
+}
+
+/** Espera que els dos robots hagin jugat i torni a ser el teu torn. */
+async function waitTurn(page: Page, n: number) {
+  await expect(turnLabel(page)).toHaveText(`Jugada ${n} de 3`, { timeout: 15_000 });
+  await expect(page.locator('.rg-estat')).toHaveText('Et toca: posa dues fitxes.', { timeout: 15_000 });
+}
+
+async function open(page: Page) {
+  await page.goto('./remiglific/');
+  await expect(page.getByRole('region', { name: 'RemiGlífic' })).toBeVisible();
+  await expect(rackTiles(page)).toHaveCount(6);
+}
+
+async function solve(page: Page, how: 'click' | 'tap' = 'click') {
+  await moves(page, TURN1, how);
+  await button(page, 'Confirma').click();
+  await waitTurn(page, 2);
+  await moves(page, TURN2, how);
+  await button(page, 'Confirma').click();
+  await waitTurn(page, 3);
+  await moves(page, TURN3, how);
+  await button(page, 'Acaba').click();
+}
+
+const result = (page: Page) => page.getByRole('dialog', { name: 'Resultat del RemiGlífic' });
+
+function cleanStart(page: Page, iso = `${TODAY}T12:00:00Z`) {
+  return Promise.all([
+    page.clock.setFixedTime(new Date(iso)),
+    page.addInitScript(() => {
+      if (!sessionStorage.getItem('e2e:net')) {
+        localStorage.clear();
+        sessionStorage.setItem('e2e:net', '1');
+      }
+      (window as unknown as { shared: unknown }).shared = null;
+      navigator.share = async (data) => {
+        (window as unknown as { shared: unknown }).shared = data;
+      };
+    }),
+  ]);
+}
+
+test.beforeEach(async ({ page }) => {
+  await cleanStart(page);
+});
+
+test('l’enllaç discret de l’inici obre directament el repte, sense ajuda automàtica', async ({ page }) => {
+  await page.goto('./');
+  const link = page.getByRole('navigation', { name: 'Més jocs' }).getByRole('button', { name: 'RemiGlífic', exact: true });
+  await expect(link).toBeVisible();
+  // Només el nom, com el RemiCodi: cap targeta ni bàner.
+  await expect(page.locator('.mode-card', { hasText: 'RemiGlífic' })).toHaveCount(0);
+  const codi = page.getByRole('button', { name: 'RemiCodi', exact: true });
+  const [a, b] = [(await link.boundingBox())!, (await codi.boundingBox())!];
+  expect(Math.abs(a.height - b.height)).toBeLessThan(2);
+  // Al costat del RemiCodi, o just a sota si la pantalla és estreta.
+  expect(Math.abs(a.y - b.y) < 2 || a.y > b.y).toBe(true);
+  // La Partida del dia continua sent a l'inici.
+  await expect(page.getByRole('button', { name: /Partida del dia/ }).first()).toBeVisible();
+
+  await link.click();
+  await expect(page.getByRole('region', { name: 'RemiGlífic' })).toBeVisible();
+  await expect(turnLabel(page)).toHaveText('Jugada 1 de 3');
+  await expect(page.getByRole('dialog', { name: 'Com es juga' })).toHaveCount(0);
+  await expect(page.locator('.rg-parella')).toHaveText('0 de 2');
+  await expect(await boardCodes(page)).toBe('B6G6N6 B8G8N8V8 G1G2G3G4 N3N4N5 V1V2V3 V5V6V7');
+  // Els rivals, amb tres fitxes tapades cadascun.
+  await expect(page.locator('.rg-rival')).toHaveCount(2);
+  await expect(page.locator('.rg-rival').first().locator('.rg-revers')).toHaveCount(3);
+  // Enrere torna a l'inici.
+  await page.getByRole('button', { name: 'Torna a l’inici' }).click();
+  await expect(link).toBeVisible();
+});
+
+test('la solució de referència guanya: resultat, compartir sense revelar l’enigma', async ({ page }) => {
+  await open(page);
+  await solve(page);
+  const dialog = result(page);
+  await expect(dialog).toBeVisible({ timeout: 10_000 });
+  await expect(dialog).toContainText('Has guanyat!');
+  await expect(dialog).toContainText('Moviments');
+  await expect(dialog.locator('.rg-final-dades')).toContainText('13');
+  await expect(dialog.getByRole('button', { name: 'Classificació' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Inici' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Comparteix' }).click();
+  const shared = await page.evaluate(() => (window as unknown as { shared: { text: string } }).shared);
+  expect(shared.text).toContain('RemiGlífic');
+  expect(shared.text).not.toMatch(/\b[VBGN][1-8]\b/);
+  expect(shared.text).not.toMatch(/vermell|blau|groc|negre/);
+  // Un sol resultat per dia: tornar-hi mostra el tauler resolt i el mateix resultat.
+  await page.reload();
+  await expect(turnLabel(page)).toHaveText('Jeroglífic resolt');
+  const store = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
+  expect(Object.keys(store.results)).toEqual([TODAY]);
+  expect(store.results[TODAY]).toMatchObject({ id: 1, hints: 0, moves: 13 });
+});
+
+test('una distribució alternativa també val, i els robots tornen a la de referència', async ({ page }) => {
+  await open(page);
+  await moves(page, [...TURN1, ['V8', 'V5']]);
+  await button(page, 'Confirma').click();
+  await expect(notice(page)).toBeEmpty();
+  await waitTurn(page, 2);
+  // Els robots han portat la taula a l'estat de referència: el V8 torna amb els vuits.
+  expect(await boardCodes(page)).toBe(
+    'B1G1N1 B6G6N6 B8G8N8V8 G2G3G4G5 N2N3N4N5 V1V2V3 V5V6V7',
+  );
+  await expect(rackTiles(page)).toHaveCount(4);
+});
+
+test('una tercera fitxa i una fitxa antiga es rebutgen; desfer recula pas a pas', async ({ page }) => {
+  await open(page);
+  await moves(page, TURN1);
+  await expect(page.locator('.rg-parella')).toHaveText('2 de 2');
+  // Una tercera fitxa del faristol: no entra.
+  await move(page, ['B2', 'V1']);
+  await expect(notice(page)).toContainText('Ja tens dues fitxes a la taula');
+  await expect(rackTiles(page)).toHaveCount(4);
+  // Una fitxa que ja era a la taula no pot anar al faristol.
+  await move(page, ['V1', 'rack']);
+  await expect(notice(page)).toContainText('només pots tornar al faristol les que acabes de baixar');
+  // Les baixades aquest torn sí que hi tornen.
+  await move(page, ['N1', 'rack']);
+  await expect(rackTiles(page)).toHaveCount(5);
+  // Desfés: el N1 torna a la taula, i després el B1 i el G1 fins a l'inici del torn.
+  await button(page, 'Desfés').click();
+  await expect(rackTiles(page)).toHaveCount(4);
+  for (let i = 0; i < 3; i++) await button(page, 'Desfés').click();
+  await expect(rackTiles(page)).toHaveCount(6);
+  expect(await boardCodes(page)).toBe('B6G6N6 B8G8N8V8 G1G2G3G4 N3N4N5 V1V2V3 V5V6V7');
+  await expect(button(page, 'Desfés')).toBeDisabled();
+  // Confirmar sense dues fitxes no gasta el torn.
+  await button(page, 'Confirma').click();
+  await expect(notice(page)).toContainText('Cal baixar dues fitxes del faristol');
+  await expect(turnLabel(page)).toHaveText('Jugada 1 de 3');
+});
+
+test('una combinació que no val no es pot confirmar i no revela la parella', async ({ page }) => {
+  await open(page);
+  await moves(page, [['B5', 'new'], ['G7', 'B5']]);
+  await button(page, 'Confirma').click();
+  await expect(notice(page)).toContainText('Hi ha combinacions que no valen');
+  await expect(notice(page)).not.toContainText('B1');
+  await expect(turnLabel(page)).toHaveText('Jugada 1 de 3');
+});
+
+test('dues pistes progressives per torn, comptades un sol cop', async ({ page }) => {
+  await open(page);
+  const hint = page.locator('.rg-botons .rg-pista');
+  await hint.click();
+  const panel = page.getByRole('region', { name: 'Pista' });
+  await expect(panel).toBeVisible();
+  // La forma amb dos buits: on aniran les dues fitxes, sense dir quines són.
+  await expect(panel.locator('.quiz-buit')).toHaveCount(2);
+  await expect(hint).toHaveAccessibleName('Pista (1 de 2 consultades)');
+  await panel.getByRole('button', { name: /Segona pista/ }).click();
+  await expect(hint).toHaveAccessibleName('Pista (2 de 2 consultades)');
+  // Les fitxes de la taula que convé moure queden marcades (el G1).
+  await expect(page.locator(`.rg .board [data-tile="${idOf('G1')}"]`)).toHaveAttribute('aria-label', /recol·locava/);
+  // Tancar-la i tornar-la a obrir no torna a comptar.
+  await hint.click();
+  await hint.click();
+  await expect(hint).toHaveAccessibleName('Pista (2 de 2 consultades)');
+  await solve(page);
+  await expect(result(page)).toBeVisible({ timeout: 10_000 });
+  const store = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
+  expect(store.results[TODAY].hints).toBe(2);
+});
+
+test('doble confirmació: només compta una jugada', async ({ page }) => {
+  await open(page);
+  await moves(page, TURN1);
+  await button(page, 'Confirma').dblclick();
+  await waitTurn(page, 2);
+  await expect(rackTiles(page)).toHaveCount(4);
+  await expect(notice(page)).toBeEmpty();
+  const store = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
+  expect(store.plays[TODAY].step).toBe(3);
+  expect(store.plays[TODAY].moves).toBe(3);
+});
+
+/** La partida desada just després que el robot A hagi jugat (pas 2), com la deixaria l'app. */
+function playBetweenAandB(): Play {
+  let p = newPlay(GAME1, TODAY, 1);
+  for (const [from, to] of TURN1) {
+    const board = draftOf(p)!.board;
+    const destination =
+      to === 'new' ? { kind: 'new' as const } : { kind: 'meld' as const, index: board.findIndex((m) => m.some((t) => t.id === idOf(to))) };
+    p = applyMove(p, idOf(from), destination).play;
+  }
+  return robotStep(confirm({ ...p, started: true, elapsedMs: 20_000 }), GAME1);
+}
+
+test('represa entre A i B: B juga un sol cop i torna el teu torn', async ({ page }) => {
+  const play = playBetweenAandB();
+  expect(play.step).toBe(2);
+  await page.addInitScript(
+    ([key, value]) => {
+      if (sessionStorage.getItem('e2e:represa')) return;
+      sessionStorage.setItem('e2e:represa', '1');
+      localStorage.setItem(key, value);
+    },
+    [STORE_KEY, JSON.stringify(withPlay(emptyStore(), play))],
+  );
+  await page.goto('./remiglific/');
+  await waitTurn(page, 2);
+  // A no ha tornat a jugar: li queden dues fitxes; B n'ha jugat una.
+  await expect(page.locator('.rg-rival').nth(0).locator('.rg-revers')).toHaveCount(2);
+  await expect(page.locator('.rg-rival').nth(1).locator('.rg-revers')).toHaveCount(2);
+  expect(await boardCodes(page)).toBe('B1G1N1 B6G6N6 B8G8N8V8 G2G3G4G5 N2N3N4N5 V1V2V3 V5V6V7');
+  const store = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
+  expect(store.plays[TODAY].step).toBe(3);
+  // I es pot acabar normalment.
+  await moves(page, TURN2);
+  await button(page, 'Confirma').click();
+  await waitTurn(page, 3);
+});
+
+test('si passa mitjanit a mig repte, s’acaba el del dia original', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T22:58:00Z')); // 23:58 a Barcelona
+  await open(page);
+  await moves(page, TURN1);
+  await button(page, 'Confirma').click();
+  await waitTurn(page, 2);
+  // Passa mitjanit (17 de desembre a Barcelona).
+  await page.clock.setFixedTime(new Date('2026-12-16T23:02:00Z'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(turnLabel(page)).toHaveText('Jugada 2 de 3');
+  await expect(page.locator('.rg-altre-dia')).toContainText('compta per a aquell dia');
+  await moves(page, TURN2);
+  await button(page, 'Confirma').click();
+  await waitTurn(page, 3);
+  await moves(page, TURN3);
+  await button(page, 'Acaba').click();
+  await expect(result(page)).toContainText('repte 1');
+  const store = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
+  expect(Object.keys(store.results)).toEqual([TODAY]);
+  // L'endemà, el repte nou (el 2) comença de zero.
+  await page.reload();
+  await expect(turnLabel(page)).toHaveText('Jugada 1 de 3');
+  expect(await boardCodes(page)).not.toBe('B6G6N6 B8G8N8V8 G1G2G3G4 N3N4N5 V1V2V3 V5V6V7');
+  await expect(page.locator('.rg-altre-dia')).toHaveCount(0);
+});
+
+test('a mig repte d’ahir, l’app el proposa acabar', async ({ page }) => {
+  await open(page);
+  await moves(page, TURN1);
+  await button(page, 'Confirma').click();
+  await waitTurn(page, 2);
+  await page.clock.setFixedTime(new Date('2026-12-17T12:00:00Z'));
+  await page.reload();
+  // El d'ahir s'obre per acabar-lo, amb el camí cap al d'avui.
+  await expect(turnLabel(page)).toHaveText('Jugada 2 de 3');
+  await page.locator('.rg-altre-dia').getByRole('button', { name: 'Ves al d’avui' }).click();
+  await expect(turnLabel(page)).toHaveText('Jugada 1 de 3');
+  await page.locator('.rg-altre-dia').getByRole('button', { name: 'Acaba’l' }).click();
+  await expect(turnLabel(page)).toHaveText('Jugada 2 de 3');
+});
+
+test('dos dispositius veuen el mateix repte i els mateixos rivals', async ({ browser }: { browser: Browser }) => {
+  const look = async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.clock.setFixedTime(new Date(`${TODAY}T08:00:00Z`));
+    await open(page);
+    const seen = { board: await boardCodes(page), rivals: await page.locator('.rg-rival-nom').allTextContents(), rack: await rackTiles(page).count() };
+    await context.close();
+    return seen;
+  };
+  const [a, b] = await Promise.all([look(), look()]);
+  expect(a).toEqual(b);
+  expect(a.board).toBe('B6G6N6 B8G8N8V8 G1G2G3G4 N3N4N5 V1V2V3 V5V6V7');
+});
+
+test('amb el ratolí: arrossegar crea una jugada nova i hi afegeix fitxes', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'el ratolí només a l’escriptori');
+  await open(page);
+  await drag(page, tile(page, 'G1'), page.locator('.rg .new-meld'));
+  await drag(page, tile(page, 'B1'), page.locator(`.rg .board [data-tile="${idOf('G1')}"]`));
+  await drag(page, tile(page, 'N1'), page.locator(`.rg .board [data-tile="${idOf('G1')}"]`));
+  expect(await boardCodes(page)).toContain('B1G1N1');
+  await expect(page.locator('.rg-parella')).toHaveText('2 de 2');
+  await button(page, 'Confirma').click();
+  await waitTurn(page, 2);
+});
+
+for (const [name, viewport, touch] of [
+  ['mòbil estret', { width: 320, height: 640 }, true],
+  ['tauleta', { width: 820, height: 1180 }, true],
+  ['escriptori', { width: 1440, height: 900 }, false],
+] as const) {
+  test.describe(name, () => {
+    test.use({ viewport, hasTouch: touch, isMobile: touch && viewport.width < 500 });
+
+    test(`${name}: tot hi cap i es pot jugar ${touch ? 'amb el dit' : 'amb el ratolí'}`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'escriptori', 'la mida ja la fixa la prova');
+      await open(page);
+      const width = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(width).toBeLessThanOrEqual(viewport.width);
+      for (const label of ['Desfés', 'Pista', 'Confirma']) await expect(button(page, label)).toBeInViewport();
+      await expect(rackTiles(page).last()).toBeInViewport();
+      await expect(page.locator('.rg .board .meld')).toHaveCount(6);
+      const size = (await tile(page, 'B1').boundingBox())!;
+      expect(size.width).toBeGreaterThanOrEqual(22);
+      await solve(page, touch ? 'tap' : 'click');
+      await expect(result(page)).toBeVisible({ timeout: 10_000 });
+      await expect(result(page).getByRole('button', { name: 'Comparteix' })).toBeInViewport();
+    });
+  });
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { allCodes, dailyCode, tileHints } from './codi';
+import { RULES, RULES_V3_FROM, allCodes, dailyCode, tileHints, type Rules } from './codi';
+import { cluesOf, isLegalRow, knowledgeOf } from './regles';
 import {
   dailySpec,
   dailyStats,
@@ -22,22 +23,31 @@ import { remicodiEntry, remicodiRanking, remicodiTopRanking } from './ranking';
 const today = '2026-12-15';
 
 /** Intents que no encerten (i diferents entre ells). */
-const misses = (secret: number[], n: number) => allCodes().filter((c) => c.join() !== secret.join()).slice(0, n);
+/** Intents que no encerten, diferents entre ells i legals amb les regles de la partida. */
+function misses(secret: number[], n: number, rules: Rules = RULES[2]): number[][] {
+  const out: number[][] = [];
+  for (const c of allCodes(rules.tiles)) {
+    if (out.length === n) break;
+    if (c.join() === secret.join()) continue;
+    if (isLegalRow(knowledgeOf(cluesOf(secret, out), rules), c)) out.push(c);
+  }
+  return out;
+}
 
 function won(day: string, tries = 3, seconds = 100): Result {
-  const secret = dailyCode(day);
+  const secret = secretOf(dailySpec(day));
   const play: Play = { ...newPlay(dailySpec(day)), guesses: [...misses(secret, tries - 1), secret] };
   return resultOf(play, seconds, `${day}T10:00:00Z`)!;
 }
 
 function lost(day: string): Result {
-  const secret = dailyCode(day);
+  const secret = secretOf(dailySpec(day));
   return resultOf({ ...newPlay(dailySpec(day)), guesses: misses(secret, 8) }, 300)!;
 }
 
 describe('el desat', () => {
   it('recupera exactament la partida d’avui, amb la fila, les anotacions i el «Desfés»', () => {
-    const secret = dailyCode(today);
+    const secret = secretOf(dailySpec(today));
     const play: Play = {
       ...newPlay(dailySpec(today)),
       guesses: misses(secret, 2),
@@ -128,8 +138,13 @@ describe('l’historial', () => {
   it('s’exporta amb les regles, les estadístiques i les partides', () => {
     const store = recordResult(emptyStore(), won(today));
     const data = historyData(store, today);
-    expect(data.rules).toEqual({ tiles: 10, colors: ['red', 'blue', 'orange', 'black', 'purple'], numbers: 2, length: 4, maxTries: 8, hints: 'per fitxa' });
-    expect(data.version).toBe(2);
+    const colors = ['red', 'blue', 'orange', 'black', 'purple'];
+    expect(data.rules).toEqual([
+      { version: 2, tiles: 10, colors, numbers: 2, length: 4, maxTries: 8, hints: 'per fitxa', deduction: false },
+      { version: 3, tiles: 15, colors, numbers: 3, length: 4, maxTries: 8, hints: 'per fitxa', deduction: true },
+    ]);
+    expect(data.version).toBe(3);
+    expect(data.games[0].spec.rules).toBe(2);
     expect(data.games).toHaveLength(1);
     expect(JSON.parse(JSON.stringify(data)).daily.won).toBe(1);
   });
@@ -184,5 +199,81 @@ describe('les regles d’abans (8, 10 o 12 fitxes i un marc per fitxa)', () => {
   it('descarta els resultats d’abans mal formats', () => {
     const store = migrateLegacy(v1({ '2026-12-14': { solved: 'sí', tries: 3, seconds: 9 }, malament: old('2026-12-13', true, 3), '2026-12-12': { solved: true, tries: 12, seconds: 9 } }));
     expect(store.previous).toEqual({});
+  });
+});
+
+describe('les regles de 15 fitxes (versió 3)', () => {
+  const day3 = RULES_V3_FROM;
+  const v3 = RULES[3];
+
+  it('el repte del dia canvia de regles el mateix dia per a tothom', () => {
+    expect(dailySpec(today).rules).toBe(2);
+    expect(dailySpec(day3).rules).toBe(3);
+    expect(secretOf(dailySpec(today)).every((id) => id < 10)).toBe(true);
+    expect(secretOf(dailySpec(day3))).toEqual(dailyCode(day3, 15));
+    // El dau fa servir les regles del dia, o les que se li demanin (el mode de prova).
+    expect(randomSpec(today, 7).rules).toBe(2);
+    expect(randomSpec(today, 7, 3).rules).toBe(3);
+    expect(secretOf(randomSpec(today, 7, 3)).length).toBe(4);
+  });
+
+  it('el desat de la versió 2 (sense «rules») es llegeix amb les regles de 10 fitxes', () => {
+    const play = { ...newPlay(dailySpec(today)), guesses: misses(secretOf(dailySpec(today)), 2), started: true };
+    const { rules: _drop, ...oldSpec } = play.spec;
+    const raw = JSON.stringify({ ...emptyStore(), play: { ...play, spec: oldSpec } });
+    const parsed = parseStore(raw, today).play!;
+    expect(parsed.spec.rules).toBe(2);
+    expect(parsed.guesses).toEqual(play.guesses);
+    // Amb 10 fitxes no hi ha regla de deducció: qualsevol intent sense repetir és vàlid.
+    const free = { ...play, guesses: [[0, 1, 2, 3], [0, 1, 2, 4]] };
+    expect(parseStore(JSON.stringify({ ...emptyStore(), play: free }), today).play?.guesses).toHaveLength(2);
+  });
+
+  it('un repte de 15 fitxes es desa i es reprèn igual, amb la fila passada per les regles', () => {
+    const spec = dailySpec(day3);
+    const secret = secretOf(spec);
+    const guesses = misses(secret, 3, v3);
+    const k = knowledgeOf(cluesOf(secret, guesses), v3);
+    const play: Play = { ...newPlay(spec), guesses, row: [null, null, null, null], started: true };
+    const parsed = parseStore(JSON.stringify({ ...emptyStore(), play }), day3).play!;
+    expect(parsed.spec.rules).toBe(3);
+    expect(parsed.guesses).toEqual(guesses);
+    // Les verdes que no es poden deixar fora tornen al seu lloc.
+    for (const [id, slot] of Object.entries(k.greenSlot)) if (k.discovered.length !== 3) expect(parsed.row[slot]).toBe(Number(id));
+  });
+
+  it('descarta un desat amb un intent que les regles no permeten', () => {
+    const spec = dailySpec(day3);
+    const secret = secretOf(spec);
+    // Un intent amb una fitxa vermella de l'intent anterior.
+    const first = misses(secret, 1, v3)[0];
+    const red = first.find((id) => !secret.includes(id));
+    if (red === undefined) return;
+    const fresh = Array.from({ length: 15 }, (_, i) => i).filter((i) => !first.includes(i) && !secret.includes(i));
+    const bad = [red, ...fresh.slice(0, 3)];
+    const play = { ...newPlay(spec), guesses: [first, bad], started: true };
+    expect(parseStore(JSON.stringify({ ...emptyStore(), play }), day3).play).toBeNull();
+    const result = { ...resultOf({ ...newPlay(spec), guesses: [first, secret] }, 30, 'x')!, guesses: [first, bad, secret], tries: 3 };
+    expect(parseStore(JSON.stringify({ ...emptyStore(), daily: { [day3]: result } }), day3).daily).toEqual({});
+  });
+
+  it('un repte a mitges amb unes regles que no són les del dia no es reprèn', () => {
+    const play = { ...newPlay({ ...dailySpec(today), rules: 3 as const }), started: true };
+    expect(parseStore(JSON.stringify({ ...emptyStore(), play }), today).play).toBeNull();
+  });
+
+  it('la classificació no barreja reptes de 10 i de 15 fitxes', () => {
+    const doc = (id: string, tries: number, rules?: 3) => ({ id, data: { alias: id, tries, seconds: 60, score: (9 - tries) * 100_000 - 60, ...(rules ? { rules } : {}) } });
+    const rows = [doc('deu', 4), doc('quinze', 5, 3)];
+    expect(remicodiRanking(rows).map((r) => r.id)).toEqual(['deu']);
+    expect(remicodiRanking(rows, 3).map((r) => r.id)).toEqual(['quinze']);
+    const spec = dailySpec(day3);
+    const secret = secretOf(spec);
+    const mine = resultOf({ ...newPlay(spec), guesses: [...misses(secret, 2, v3), secret] }, 50, 'x')!;
+    expect(remicodiEntry('Jo', mine, 3)).toMatchObject({ rules: 3, tries: 3 });
+    expect(remicodiEntry('Jo', won(today), 2)).not.toHaveProperty('rules');
+    // El resultat propi de 15 fitxes no surt a la classificació de 10 (ni al revés).
+    expect(remicodiTopRanking([], 'jo', mine, 'Jo', 10, undefined, 2).some((r) => r.you)).toBe(false);
+    expect(remicodiTopRanking([], 'jo', mine, 'Jo', 10, undefined, 3).some((r) => r.you)).toBe(true);
   });
 });

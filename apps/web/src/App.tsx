@@ -111,6 +111,8 @@ const RemidokuScreen = lazy(() => import('./screens/RemidokuScreen').then((m) =>
 const RemicodiScreen = lazy(() => import('./screens/RemicodiScreen').then((m) => ({ default: m.RemicodiScreen })));
 /* El RemiCrack del dia (en proves), també a part: el repte diari amb el faristol, independent del camí. */
 const RemicrackDiaScreen = lazy(() => import('./screens/RemicrackDiaScreen').then((m) => ({ default: m.RemicrackDiaScreen })));
+/* El RemiGlífic (en proves), també a part: la pantalla i el catàleg de partides només es baixen si s'obre. */
+const RemiglificScreen = lazy(() => import('./screens/RemiglificScreen').then((m) => ({ default: m.RemiglificScreen })));
 function prefetchRemiCrack() {
   const go = () => void loadRemiCrack().catch(() => undefined);
   if ('requestIdleCallback' in window) window.requestIdleCallback(go, { timeout: 5000 });
@@ -130,7 +132,8 @@ export type View =
   | 'remicrack'
   | 'remidoku'
   | 'remicodi'
-  | 'remicrackdia';
+  | 'remicrackdia'
+  | 'remiglific';
 
 export const CHALLENGE_KEY = 'remigi:repte';
 export const LEAGUE_KEY = 'remigi:lliga';
@@ -250,7 +253,7 @@ export function App() {
   }, []);
   /* Els enllaços compartits obren directament la modalitat que indiquen. */
   const [view, setView] = useState<View>(() =>
-    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remicrackdia') ? 'remicrackdia' : 'home',
+    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
   );
   const [openDaily, setOpenDaily] = useState(() => takeSharedLink('dia'));
   const [statsOpen, setStatsOpen] = useState(false);
@@ -894,7 +897,7 @@ export function App() {
     setSettingsOpen(false);
     setStatsOpen(true);
   };
-  const classes = [inGame && !overlay ? 'app app-joc' : view === 'tv' && !overlay ? 'app app-tv' : 'app'];
+  const classes = [(inGame || view === 'remiglific') && !overlay ? 'app app-joc' : view === 'tv' && !overlay ? 'app app-tv' : 'app'];
   if (tileStyle === 'invers') classes.push('fitxes-inverses');
 
   function clearTransferUrl() {
@@ -980,6 +983,7 @@ export function App() {
           onRemidokuRanking={() => openRanking('remidoku')}
           onRemicodi={() => setView('remicodi')}
           onRemicrackDia={() => setView('remicrackdia')}
+          onRemiglific={() => setView('remiglific')}
         />
       )}
 
@@ -1010,6 +1014,12 @@ export function App() {
       {!overlay && view === 'remicrackdia' && (
         <Suspense fallback={<div className="rcd-carrega" role="status" aria-label="Carregant el RemiCrack del dia" />}>
           <RemicrackDiaScreen onHome={() => goTo('home')} onRanking={() => openRanking('rcd-avui')} />
+        </Suspense>
+      )}
+
+      {!overlay && view === 'remiglific' && (
+        <Suspense fallback={<div className="rg-carrega" role="status" aria-label="Carregant el RemiGlífic" />}>
+          <RemiglificScreen onHome={() => goTo('home')} onRanking={() => openRanking('remiglific')} />
         </Suspense>
       )}
 

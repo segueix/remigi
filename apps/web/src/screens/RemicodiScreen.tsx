@@ -12,19 +12,37 @@ import {
   MAX_TRIES,
   cycleMark,
   emptyRow,
+  dailyRulesVersion,
   feedback,
   formatDuration,
   gameStatus,
-  guessError,
   placeTile,
-  knownGreens,
   removeAt,
   sameRow,
   swapSlots,
   tileHints,
-  TILE_COUNT,
   type Row,
 } from '../remicodi/codi';
+import {
+  THREE_KNOWN_TEXT,
+  autoSlot,
+  canOmit,
+  changeIssue,
+  cluesOf,
+  greensRow,
+  isGreen,
+  isLocked,
+  issueText,
+  knowledgeOf,
+  removalIssue,
+  requirementText,
+  rowIssue,
+  sanitizeRow,
+  startRow,
+  tileState,
+  validationError,
+  type RuleIssue,
+} from '../remicodi/regles';
 import {
   dailySpec,
   dailyStats,
@@ -34,6 +52,7 @@ import {
   randomStats,
   recordResult,
   resultOf,
+  rulesOf,
   saveStore,
   secretOf,
   shareDate,
@@ -63,8 +82,38 @@ interface Props {
 
 /** Ja s'ha vist «Com es juga» (s'obre sol la primera vegada). */
 export const HELP_KEY = 'remigi:remicodi:ajuda';
+/** Ja s'ha vist «Com es juga» de les regles de 15 fitxes (surt sol una vegada més quan arriben). */
+export const HELP_KEY_V3 = 'remigi:remicodi:ajuda:v3';
 /** Temps entre el marc d'una fitxa i el de la següent quan apareixen (segons). */
 const MARK_STEP = 0.18;
+
+/**
+ * El mode de prova de les regles de 15 fitxes: s'obre amb `?regles=15` (i es
+ * tanca amb `?regles=10`) i dura tota la sessió del navegador. Les partides
+ * del dau fan servir les regles noves; el repte del dia, la classificació i el
+ * núvol no canvien.
+ */
+export const TRIAL_KEY = 'remigi:remicodi:prova';
+
+function readTrial(): boolean {
+  try {
+    const param = new URLSearchParams(window.location.search).get('regles');
+    if (param === '15') sessionStorage.setItem(TRIAL_KEY, '1');
+    else if (param === '10') sessionStorage.removeItem(TRIAL_KEY);
+    return sessionStorage.getItem(TRIAL_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Els senyals de l'estat automàtic de les fitxes del faristol (no depenen només del color). */
+const STATE_SIGN: Record<'verda' | 'blava' | 'nova', string> = { verda: '✓', blava: '↔', nova: '•' };
+const STATE_LABEL: Record<'verda' | 'blava' | 'vermella' | 'nova', string> = {
+  verda: 'verda, ja saps on va',
+  blava: 'blava, la té en un altre lloc',
+  vermella: 'vermella, no la té',
+  nova: 'nova, encara no l’has provada',
+};
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -93,7 +142,15 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
     };
   }, []);
 
-  const [store, setStore] = useState(() => loadStore(today));
+  /* Mode de prova: només té sentit mentre el repte del dia encara és de 10 fitxes. */
+  const [trial] = useState(() => readTrial() && dailyRulesVersion(dayKey()) !== 3);
+  const [store, setStore] = useState(() => {
+    const s = loadStore(today);
+    if (!trial || s.random.play?.spec.rules === 3) return s;
+    const next = { ...s, random: { ...s.random, play: newPlay(randomSpec(today, undefined, 3)) } };
+    saveStore(next);
+    return next;
+  });
   const storeRef = useRef(store);
   const update = useCallback((fn: (s: RemicodiStore) => RemicodiStore) => {
     const next = fn(storeRef.current);
@@ -111,12 +168,13 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
     setLoadedDay(today);
   }, [today, loadedDay]);
 
-  const [kind, setKind] = useState<'diari' | 'atzar'>('diari');
+  const [kind, setKind] = useState<'diari' | 'atzar'>(trial ? 'atzar' : 'diari');
   /** La darrera partida a l'atzar acabada (el resultat es veu fins que se'n tira una altra). */
   const [randomDone, setRandomDone] = useState<Result | null>(null);
+  const helpKey = trial || dailyRulesVersion(today) === 3 ? HELP_KEY_V3 : HELP_KEY;
   const [help, setHelp] = useState(() => {
     try {
-      return localStorage.getItem(HELP_KEY) !== '1';
+      return localStorage.getItem(helpKey) !== '1';
     } catch {
       return false;
     }
@@ -125,11 +183,11 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
   const closeHelp = useCallback(() => {
     setHelp(false);
     try {
-      localStorage.setItem(HELP_KEY, '1');
+      localStorage.setItem(helpKey, '1');
     } catch {
       // Sense desat, tornarà a sortir la propera vegada.
     }
-  }, []);
+  }, [helpKey]);
 
   const [sound] = useState(() => createRemicodiSound(store.sound));
   useEffect(() => {
@@ -139,10 +197,10 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
   useEffect(() => holdUpdates(), []);
 
   const roll = useCallback(() => {
-    update((s) => ({ ...s, random: { ...s.random, play: newPlay(randomSpec(dayKey())) } }));
+    update((s) => ({ ...s, random: { ...s.random, play: newPlay(randomSpec(dayKey(), undefined, trial ? 3 : undefined)) } }));
     setRandomDone(null);
     setKind('atzar');
-  }, [update]);
+  }, [update, trial]);
 
   const daily = loadedDay === today;
   const dailyDone = store.daily[today] ?? null;
@@ -186,7 +244,7 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
           onTileStyle={onTileStyle}
         />
       )}
-      {help && <HowToPlay onClose={closeHelp} />}
+      {help && <HowToPlay rules={spec.rules} onClose={closeHelp} />}
       {stats && <StatsDialog store={store} today={today} onClose={() => setStats(false)} />}
     </section>
   );
@@ -259,6 +317,7 @@ interface GameProps {
 function CodeGame(props: GameProps) {
   const { spec, initial, done, store, update, today, sound, dailyDone, onHome, onRanking, onRoll, onDaily, onRandomDone, onHelp, onStats, onStale, tileStyle, onTileStyle } = props;
   const secret = useMemo(() => secretOf(spec), [spec]);
+  const rules = rulesOf(spec);
   const [play, setPlay] = useState<Play>(() => initial ?? { ...newPlay(spec), guesses: done!.guesses, started: true });
   const [final, setFinal] = useState<Result | null>(done);
   const [revealed, setRevealed] = useState(!!done);
@@ -333,15 +392,30 @@ function CodeGame(props: GameProps) {
     return true;
   };
 
+  /** El que se sap de les pistes visibles (mai del faristol amagat): decideix què es pot fer. */
+  const knowledge = useMemo(() => knowledgeOf(cluesOf(secret, play.guesses), rules), [secret, play.guesses, rules]);
+
+  /** Una acció no permesa: un missatge breu i res més (no gasta cap intent). */
+  const refuse = (issue: RuleIssue) => {
+    setMessage(issueText(knowledge, issue));
+    sound.reject();
+  };
+
   const changeRow = (row: Row, kind: 'place' | 'lift') => {
-    if (final) return;
-    if (row.every((v, i) => v === play.row[i])) return;
+    if (final) return false;
+    if (row.every((v, i) => v === play.row[i])) return false;
+    const issue = changeIssue(knowledge, row);
+    if (issue) {
+      refuse(issue);
+      return false;
+    }
     if (!act({ ...play, row: [...row], undo: [...play.undo, play.row].slice(-UNDO_SIZE) })) return;
     sound.unlock();
     if (kind === 'place') sound.place();
     else sound.lift();
     setMessage(null);
     setFresh(null);
+    return true;
   };
 
   /* ---------- Les accions del jugador ---------- */
@@ -350,12 +424,19 @@ function CodeGame(props: GameProps) {
     sound.unlock();
     if (marking) return mark(id);
     const at = play.row.indexOf(id);
-    if (at >= 0 && target === null) return changeRow(removeAt(play.row, at), 'lift');
-    if (target === null && !play.row.includes(null)) {
+    if (at >= 0 && target === null) {
+      const issue = removalIssue(knowledge, id);
+      if (issue) return refuse(issue);
+      changeRow(removeAt(play.row, at), 'lift');
+      return;
+    }
+    if (knowledge.active && knowledge.absent.includes(id)) return refuse({ kind: 'vermella', id });
+    const slot = target ?? autoSlot(knowledge, play.row, id);
+    if (slot < 0) {
       setMessage('La fila és plena. Toca una fitxa de la fila per treure-la o valida.');
       return;
     }
-    changeRow(placeTile(play.row, id, target ?? undefined), 'place');
+    changeRow(placeTile(play.row, id, slot), 'place');
     setTarget(null);
   };
 
@@ -365,7 +446,10 @@ function CodeGame(props: GameProps) {
     const id = play.row[slot];
     if (id !== null) {
       setTarget(null);
-      return changeRow(removeAt(play.row, slot), 'lift');
+      const issue = removalIssue(knowledge, id);
+      if (issue) return refuse(issue);
+      changeRow(removeAt(play.row, slot), 'lift');
+      return;
     }
     setTarget((t) => (t === slot ? null : slot));
     setMessage(null);
@@ -403,8 +487,9 @@ function CodeGame(props: GameProps) {
 
   const undo = () => {
     if (final || !play.undo.length) return;
-    const prev = play.undo[play.undo.length - 1];
-    act({ ...play, row: [...prev], undo: play.undo.slice(0, -1) });
+    // Les files de «Desfés» són de la fila activa d'aquest intent: ja complien les regles.
+    const prev = sanitizeRow(knowledge, play.undo[play.undo.length - 1]);
+    act({ ...play, row: prev, undo: play.undo.slice(0, -1) });
     sound.lift();
     setTarget(null);
     setMessage(null);
@@ -420,16 +505,23 @@ function CodeGame(props: GameProps) {
     const guess = play.guesses[r];
     if (!guess) return;
     setTarget(null);
-    if (sameRow(guess, play.row)) {
-      setMessage(`La fila ja és l’intent ${r + 1}. Canvia-hi alguna fitxa abans de validar.`);
+    // Només es copien les fitxes que encara poden anar a la seva casella (les vermelles i les blaves repetides es queden fora).
+    const copy = sanitizeRow(knowledge, guess);
+    const left = guess.filter((id, s) => copy[s] !== id).length;
+    if (sameRow(copy, play.row)) {
+      setMessage(`La fila ja és ${left ? 'el que es pot copiar de ' : ''}l’intent ${r + 1}. Canvia-hi alguna fitxa abans de validar.`);
       return;
     }
-    changeRow(guess, 'place');
-    setMessage(`Has copiat l’intent ${r + 1}. Canvia les fitxes que vulguis i valida.`);
+    if (!changeRow(copy, 'place')) return;
+    setMessage(
+      left
+        ? `Has copiat l’intent ${r + 1} sense ${left === 1 ? 'la fitxa que no pot tornar' : `les ${left} fitxes que no poden tornar`} a la mateixa casella. Completa la fila i valida.`
+        : `Has copiat l’intent ${r + 1}. Canvia les fitxes que vulguis i valida.`,
+    );
   };
 
   /** Les fitxes que ja han tingut marc verd, a la seva casella (per al botó «Verdes»). */
-  const greens = knownGreens(secret, play.guesses);
+  const greens = greensRow(knowledge);
   const hasGreens = greens.some((v) => v !== null);
 
   /**
@@ -440,20 +532,29 @@ function CodeGame(props: GameProps) {
     if (final) return;
     sound.unlock();
     setTarget(null);
-    changeRow(greens, 'place');
+    if (!changeRow(greens, 'place')) return;
     const n = greens.filter((v) => v !== null).length;
     setMessage(`Hi has posat ${n === 1 ? 'la fitxa que ja és' : `les ${n} fitxes que ja són`} al seu lloc. Omple la resta i valida.`);
   };
 
+  /** Buida la fila: les verdes que no es poden deixar fora es queden al seu lloc. */
+  const cleared = sanitizeRow(knowledge, emptyRow());
   const clearRow = () => {
-    if (final || play.row.every((v) => v === null)) return;
-    changeRow(emptyRow(), 'lift');
+    if (final || sameRow(play.row, cleared)) return;
+    changeRow(cleared, 'lift');
     setTarget(null);
   };
 
-  const error = final ? 'acabada' : guessError(play.guesses, play.row, secret);
+  const error = final ? 'acabada' : validationError(rules, secret, play.guesses, play.row);
   const validate = () => {
     sound.unlock();
+    if (error === 'regla') {
+      const issue = rowIssue(knowledge, play.row);
+      if (issue) setMessage(issueText(knowledge, issue));
+      setShake((k) => k + 1);
+      sound.reject();
+      return;
+    }
     if (error === 'repetida') {
       setMessage('Ja has provat aquesta combinació. Canvia alguna fitxa: no gastes cap intent.');
       setShake((k) => k + 1);
@@ -463,7 +564,10 @@ function CodeGame(props: GameProps) {
     if (error) return;
     const guess = play.row as number[];
     const f = feedback(secret, guess);
-    const next: Play = { ...play, guesses: [...play.guesses, guess], row: emptyRow(), undo: [], started: true };
+    const nextKnowledge = knowledgeOf(cluesOf(secret, [...play.guesses, guess]), rules);
+    // La fila següent ja porta les verdes al seu lloc (no es valida mai sola).
+    const next: Play = { ...play, guesses: [...play.guesses, guess], row: startRow(nextKnowledge), undo: [], started: true };
+    const threeNow = nextKnowledge.active && knowledge.discovered.length < 3 && nextKnowledge.discovered.length === 3 && canOmit(nextKnowledge);
     const status = gameStatus(secret, next.guesses);
     const quick = reducedMotion();
     const pegsTime = quick ? 0 : Math.round((CODE_LENGTH * MARK_STEP + 0.3) * 1000);
@@ -476,7 +580,7 @@ function CodeGame(props: GameProps) {
       setMessage(
         `Intent ${next.guesses.length}: ${feedbackLabel(f)}. ${
           next.guesses.length === MAX_TRIES - 1 ? 'Et queda l’últim intent!' : `Et queden ${MAX_TRIES - next.guesses.length} intents.`
-        }`,
+        }${threeNow ? ` ${THREE_KNOWN_TEXT}` : ''}`,
       );
       return;
     }
@@ -513,13 +617,15 @@ function CodeGame(props: GameProps) {
   if (message) status = message;
   else if (marking) status = 'Toca una fitxa del faristol: descartada, probable o sense marca.';
   else if (target !== null) status = `Tria la fitxa de la casella ${target + 1}.`;
-  else if (!play.row.includes(null)) status = 'Fila completa. Valida-la quan vulguis.';
+  else if (!play.row.includes(null)) status = error === 'regla' ? `${issueText(knowledge, rowIssue(knowledge, play.row)!)}` : 'Fila completa. Valida-la quan vulguis.';
   else if (!tries && play.row.every((v) => v === null)) status = 'Toca les fitxes del teu faristol per posar-les a la fila.';
+  else if (requirementText(knowledge)) status = `Intent ${tries + 1} de ${MAX_TRIES}. ${requirementText(knowledge)}`;
   else if (tries && play.row.every((v) => v === null))
     status = `Intent ${tries + 1} de ${MAX_TRIES}. Toca un intent anterior per copiar-lo${hasGreens ? ' o ✓ per posar-hi les verdes' : ''}.`;
   else status = `Intent ${tries + 1} de ${MAX_TRIES}.`;
 
-  const modeName = spec.kind === 'diari' ? 'Repte del dia' : 'Partida a l’atzar';
+  const trialGame = spec.kind === 'atzar' && spec.rules === 3 && dailyRulesVersion(today) !== 3;
+  const modeName = spec.kind === 'diari' ? 'Repte del dia' : trialGame ? 'Prova de 15 fitxes' : 'Partida a l’atzar';
   const url = modeShareUrl(gameUrl(), 'remicodi');
 
   return (
@@ -563,7 +669,7 @@ function CodeGame(props: GameProps) {
         <span className="cd-mode">
           <strong>{modeName}</strong>
           <span>
-            {spec.kind === 'diari' ? shareDate(spec.day) : 'Sense classificació'}
+            {spec.kind === 'diari' ? shareDate(spec.day) : trialGame ? 'Regles noves · sense classificació' : 'Sense classificació'}
           </span>
         </span>
         <button
@@ -667,19 +773,26 @@ function CodeGame(props: GameProps) {
                     if (!active) return <span key={s} className="cd-casella buida" aria-hidden="true" />;
                     const id = play.row[s];
                     const lift = lifted?.from === 'slot' && lifted.slot === s;
+                    const green = id !== null && knowledge.active && isGreen(knowledge, id);
+                    const locked = id !== null && isLocked(knowledge, id);
                     return (
                       <button
                         key={s}
                         type="button"
-                        className={['cd-casella', id === null ? 'buida' : 'plena', target === s && 'triada', lift && 'aixecada'].filter(Boolean).join(' ')}
+                        className={['cd-casella', id === null ? 'buida' : 'plena', target === s && 'triada', lift && 'aixecada', green && 'verda', locked && 'fixa'].filter(Boolean).join(' ')}
                         data-casella={s}
-                        aria-label={`Casella ${s + 1}: ${id === null ? 'buida' : tileLabel(id)}`}
+                        aria-label={`Casella ${s + 1}: ${id === null ? 'buida' : `${tileLabel(id)}${locked ? ', verda, fixa' : green ? ', verda' : ''}`}`}
                         aria-pressed={id === null ? target === s : undefined}
-                        aria-description={id === null ? undefined : 'Toca per treure-la; amb les fletxes, canvia-la de lloc'}
+                        aria-description={id === null ? undefined : locked ? 'Ja és al seu lloc' : 'Toca per treure-la; amb les fletxes, canvia-la de lloc'}
                         onKeyDown={slotKey(s)}
                         {...bind(id === null ? undefined : { from: 'slot', slot: s, id }, () => tapSlot(s))}
                       >
                         {id !== null && <CodeTile id={id} />}
+                        {green && (
+                          <span className="cd-senyal-casella" aria-hidden="true">
+                            ✓
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -711,23 +824,42 @@ function CodeGame(props: GameProps) {
       <div className="cd-baix">
         <div
           className={['cd-faristol', marking && 'anotant', lifted?.from === 'slot' && 'rep'].filter(Boolean).join(' ')}
+          data-files={rules.numbers}
           data-faristol
           role="group"
           aria-label="El teu faristol"
         >
-          {Array.from({ length: TILE_COUNT }, (_, id) => {
+          {Array.from({ length: rules.tiles }, (_, id) => {
             const markState = play.marks[id];
             const inRow = used.has(id);
+            // L'estat que donen les pistes (automàtic), separat de les anotacions del jugador.
+            const state = knowledge.active && tries ? tileState(knowledge, id) : null;
+            const red = state === 'vermella';
             return (
               <button
                 key={id}
                 type="button"
-                className={['cd-faristol-fitxa', inRow && 'usada', markState === 'no' && 'descartada', markState === 'si' && 'probable'].filter(Boolean).join(' ')}
-                aria-label={`${tileLabel(id)}${inRow ? ', a la fila' : ''}${markState === 'no' ? ', descartada' : markState === 'si' ? ', probable' : ''}`}
+                className={[
+                  'cd-faristol-fitxa',
+                  inRow && 'usada',
+                  markState === 'no' && 'descartada',
+                  markState === 'si' && 'probable',
+                  state && `estat-${state}`,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                data-estat={state ?? undefined}
+                aria-label={`${tileLabel(id)}${inRow ? ', a la fila' : ''}${state ? `, ${STATE_LABEL[state]}` : ''}${markState === 'no' ? ', marcada com a descartada' : markState === 'si' ? ', marcada com a probable' : ''}`}
+                aria-disabled={red || undefined}
                 disabled={!!final}
                 {...bind(final ? undefined : { from: 'rack', id }, () => tapRack(id), final ? undefined : id)}
               >
                 <CodeTile id={id} />
+                {state && state !== 'vermella' && (
+                  <span className={`cd-senyal cd-senyal-${state}`} aria-hidden="true">
+                    {STATE_SIGN[state]}
+                  </span>
+                )}
                 {markState && (
                   <span className="cd-marca-fitxa" aria-hidden="true">
                     {markState === 'no' ? '✕' : '★'}
@@ -757,7 +889,7 @@ function CodeGame(props: GameProps) {
             <button type="button" className="secondary" onClick={undo} disabled={!play.undo.length} title="Desfés l’última acció">
               <UndoIcon /> <span>Desfés</span>
             </button>
-            <button type="button" className="secondary" onClick={clearRow} disabled={play.row.every((v) => v === null)} title="Buida la fila">
+            <button type="button" className="secondary" onClick={clearRow} disabled={sameRow(play.row, cleared)} title="Buida la fila">
               <TrashIcon /> <span>Buida</span>
             </button>
             <button

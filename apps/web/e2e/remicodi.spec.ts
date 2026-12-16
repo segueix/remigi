@@ -7,9 +7,9 @@ import { allCodes, dailyCode, feedback, knownGreens, tileHints } from '../src/re
  * cal endevinar sense mirar res de la pàgina.
  */
 const TODAY = '2026-12-15';
-const SECRET = dailyCode(TODAY);
+const SECRET = dailyCode(TODAY, 10);
 /** Intents que no encerten (diferents entre ells). */
-const MISSES = allCodes().filter((c) => c.join() !== SECRET.join());
+const MISSES = allCodes(10).filter((c) => c.join() !== SECRET.join());
 
 const rackTile = (page: Page, id: number) => page.locator('.cd-faristol-fitxa').nth(id);
 const slot = (page: Page, i: number) => page.locator(`[data-casella="${i}"]`);
@@ -461,5 +461,5 @@ test('les regles d’abans: la ratxa continua i el desat vell no es toca', async
   const result = page.getByRole('dialog', { name: 'Resultat del RemiCodi' });
   await expect(result.locator('.cd-final-ratxa')).toContainText('2 dies seguits');
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem('remigi:remicodi:v1')))!).tiles).toBe(12);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicodi:v2')!).sound)).toBe(false);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicodi:v3')!).sound)).toBe(false);
 });

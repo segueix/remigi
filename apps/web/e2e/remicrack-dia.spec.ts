@@ -67,10 +67,11 @@ test('l’enllaç discret de l’inici, just sota el RemiCodi, obre el tauler de
   const codi = nav.getByRole('button', { name: 'RemiCodi', exact: true });
   const dia = nav.getByRole('button', { name: 'RemiCrack del dia', exact: true });
   await expect(dia).toBeVisible();
-  // El mateix estil, a la seva línia, just a sota i centrat.
-  const [a, b] = [await codi.boundingBox(), await dia.boundingBox()];
+  // El mateix estil, a la seva línia, just a sota i centrat sota la fila del RemiCodi (i el RemiGlífic).
+  const row = nav.locator('.inici-mes-jocs-fila');
+  const [a, b, r] = [await codi.boundingBox(), await dia.boundingBox(), await row.boundingBox()];
   expect(b!.y).toBeGreaterThan(a!.y + a!.height - 1);
-  expect(Math.abs(a!.x + a!.width / 2 - (b!.x + b!.width / 2))).toBeLessThan(2);
+  expect(Math.abs(r!.x + r!.width / 2 - (b!.x + b!.width / 2))).toBeLessThan(2);
   expect(await dia.evaluate((el) => getComputedStyle(el).fontSize)).toBe(await codi.evaluate((el) => getComputedStyle(el).fontSize));
   expect(b!.height).toBeGreaterThanOrEqual(40);
   // Cap targeta ni bàner del repte nou; l'accés al RemiCrack del mapa continua.

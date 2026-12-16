@@ -21,6 +21,7 @@ El codi que hi parla és a `apps/web/src/cloud/firebase.ts`. El SDK es baixa a d
 | `remicodi/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiCodi del dia (vegeu [El document del RemiCodi](#el-document-del-remicodi)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
 | `remicrackdia/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiCrack del dia: `alias`, `points`, `at` (vegeu [El RemiCrack del dia](#el-remicrack-del-dia)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
 | `remicrackdiaSetmana/{dillunsAAAAMMDD}/jugadors/{uid}` | La setmana del RemiCrack del dia: `alias`, `days` (punts de cada dia), `total`, `at` | Llista pública (≤ 50); el document sencer, el jugador | El jugador: només hi afegeix el dia d’avui |
+| `remiglific/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiGlífic: `alias`, `hints`, `moves`, `seconds`, `score`, `at` (vegeu [El RemiGlífic](#el-remiglífic)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop (avui o l’endemà) |
 
 Al rànquing només surt l’àlies, mai el nom ni el correu del compte de Google. Qualsevol altra ruta està tancada.
 
@@ -113,6 +114,7 @@ remicodi / 20261215 / resultats / {uid}
 | `seconds` | enter | Temps de joc (només amb la pantalla visible) | 1–86.399 |
 | `score` | enter | Índex per ordenar: `(9 − tries) × 100.000 − seconds` | Ha de quadrar exactament amb `tries` i `seconds` |
 | `at` | marca de temps | Hora del servidor en publicar | `request.time` |
+| `rules` | enter | Només els dies de 15 fitxes (des de `RULES_V3_FROM`): `3` | Obligatori i igual a 3 aquells dies; prohibit els altres |
 
 Un intent de menys sempre passa davant (100.000 és més que qualsevol temps), i amb els mateixos intents passa davant qui ha trigat menys. La classificació llegeix els 50 primers amb `orderBy('score', 'desc')` i `limit(50)`, una sola consulta que es desa 10 minuts al dispositiu; publicar és una transacció (una lectura i una escriptura) i no s’escriu res durant la partida. El càlcul és a `apps/web/src/remicodi/codi.ts` (`codeScore`) i la validació local, a `apps/web/src/remicodi/ranking.ts`.
 
@@ -120,8 +122,11 @@ Un intent de menys sempre passa davant (100.000 és més que qualsevol temps), i
 function validRemicodi(day, d) {
   let t = barcelonaNow();
   let today = string(t.year() * 10000 + t.month() * 100 + t.day());
+  let v3 = day >= '20261217';
   return day == today
-    && d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at'])
+    && (v3
+      ? d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at', 'rules']) && d.rules == 3
+      : d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at']))
     && validAlias(d.alias)
     && count(d.tries, 8) && d.tries >= 1
     && count(d.seconds, 86399) && d.seconds >= 1
@@ -146,6 +151,26 @@ match /remicodi/{day}/resultats/{uid} {
 4. Comprova-ho a la zona de proves amb la mateixa taula de sota, canviant la ruta per `remicodi/{avui}/resultats/{uid}` i els camps pels d’aquesta taula (per exemple, `tries: 4`, `seconds: 102`, `score: 499898`). Ha de ser **denegat**: `tries: 9`, un `score` que no quadri, un camp de més (per exemple `secret` o `guesses`) i la col·lecció d’ahir.
 
 Sense les regles noves, el RemiCodi funciona igual al dispositiu (partida, ratxa, estadístiques i historial); només publicar i llegir la classificació dona `permission-denied`.
+
+### El RemiCodi de 15 fitxes: regles pendents de publicar a la consola
+
+> **Estat:** l’app activa les 15 fitxes el **17 de desembre de 2026**. Les regles de `firestore.rules` s’han de publicar a la consola **abans de la mitjanit del 16 al 17** (hora de Barcelona). Es poden publicar ja: els documents d’avui (10 fitxes, sense `rules`) continuen sent acceptats.
+
+El RemiCodi passa a 15 fitxes amb la regla de les descobertes el dia `RULES_V3_FROM` de [`codi.ts`](../apps/web/src/remicodi/codi.ts) (el `2026-12-17`). Perquè cap classificació no barregi reptes de 10 i de 15 fitxes, els documents d’aquells dies porten `rules: 3` i `validRemicodi` ho exigeix des de la data equivalent (`'20261217'`); els dies d’abans, el camp continua prohibit. Una app sense actualitzar, doncs, no pot publicar un repte de 10 fitxes en un dia de 15 (li dona `permission-denied`), i l’app nova només llegeix els documents de les regles del dia.
+
+Passos:
+
+1. La data és a **dos llocs que han de coincidir**: `RULES_V3_FROM` a `apps/web/src/remicodi/codi.ts` (`2026-12-17`) i `day >= '20261217'` a `validRemicodi` de [`firestore.rules`](../firestore.rules) (i `ACTIVATION` a la prova de l’emulador).
+2. Passa la prova amb l’emulador (cal Java): [`tools/remicodi-regles.mjs`](../tools/remicodi-regles.mjs) comprova que avui un document de 10 fitxes s’accepta i un amb `rules: 3` no, i, amb la data d’activació substituïda per la d’avui, que `rules: 3` s’accepta i que sense `rules`, amb `rules: 2`, amb un `score` que no quadra, amb un camp de més o sobreescrivint, es rebutja. El 16 de desembre de 2026 van passar els 9 casos.
+
+   ```bash
+   firebase emulators:exec --only firestore --project remigi-proves "node tools/remicodi-regles.mjs"
+   ```
+
+3. **Firestore Database → Reglas**: substitueix `validRemicodi` per la del repositori (o enganxa el fitxer sencer si la consola no té canvis propis) i prem **Publicar**. No cal cap índex nou: la classificació continua sent `orderBy('score', 'desc')` i `limit(50)`, i el filtre de `rules` es fa al dispositiu.
+4. L’app es publica sola en fusionar a `main` (GitHub Pages). Fins a la mitjanit, tothom continua jugant el repte de 10 fitxes.
+
+Si les regles no es publiquen a temps, el joc funciona igual al dispositiu, però publicar i llegir la classificació del RemiCodi dels dies de 15 fitxes donen `permission-denied` (les regles antigues no accepten el camp `rules`).
 
 ## El RemiCrack del dia
 
@@ -175,6 +200,53 @@ Sense les regles noves, el repte es juga igual al dispositiu (partida, desat, re
 
 [`tools/remicrack-dia-regles.mjs`](../tools/remicrack-dia-regles.mjs) prova 20 casos amb l’emulador de Firestore (cal Java; la configuració és a [`firebase.json`](../firebase.json)): publicar avui, no tornar a publicar ni modificar, no publicar ahir, punts diferents entre el dia i la setmana, suma falsa, el dia sense la setmana i al revés, més de 9.999 punts, claus de més, un altre compte, esborrar o canviar un dia d’abans, afegir avui a una setmana començada, les llistes amb i sense límit, els `get`, i que el RemiCodi continua igual. Les instruccions són a la capçalera del fitxer. El 16 de desembre de 2026 van passar tots 20.
 
+## El RemiGlífic
+
+En proves. Té una classificació pròpia per dia («Avui» i «Ahir»), separada de la resta. Les regles del joc són a [REMIGLIFIC.md](REMIGLIFIC.md).
+
+```text
+remiglific / 20261216 / resultats / {uid}   { alias: "Anna", hints: 0, moves: 13, seconds: 154, score: 698699845, at }
+```
+
+| Camp | Tipus | Què és | Límits que comproven les regles |
+| --- | --- | --- | --- |
+| `alias` | text | El nom públic del jugador a Remigi | `validAlias` |
+| `hints` | enter | Pistes consultades (dos nivells per jugada) | 0–6 |
+| `moves` | enter | Moviments que quedaven en confirmar les tres jugades | 6–999 |
+| `seconds` | enter | Temps actiu (sense segon pla ni torns dels robots) | 1–86.399 |
+| `score` | enter | `(6 − hints) × 100.000.000 + (999 − moves) × 100.000 + (99.999 − seconds)` | Ha de quadrar exactament |
+| `at` | marca de temps | Hora del servidor en publicar | `request.time` |
+
+- Ordre: menys pistes, després menys moviments i després menys temps. Amb els tres valors iguals, l’índex és el mateix i els jugadors comparteixen posició (`remiglificRanking` a `apps/web/src/remiglific/ranking.ts`).
+- El dia del document ha de ser el d’avui o el d’ahir, en hora de Barcelona. Així, un repte començat abans de mitjanit i acabat després es pot publicar al seu dia.
+- Mai no s’hi desen el tauler, els faristols ni la solució: les regles només admeten aquestes sis claus.
+- Publicar és una transacció que només crea. Un segon intent veu que el document ja existeix i no escriu res. Si falla la connexió, el resultat queda al dispositiu (`pendingPublish`) i es torna a provar en obrir la classificació.
+- La classificació llegeix els 50 primers amb `orderBy('score', 'desc')` i `limit(50)`, i els desa 10 minuts al dispositiu.
+
+### Què s’ha d’actualitzar a Firebase per al RemiGlífic
+
+**Pendent abans de publicar-lo** (no s’ha fet en aquest canvi):
+
+1. **Firestore Database → Reglas**: afegeix `rgDay`, `validRemiglific` i el `match /remiglific/{day}/resultats/{uid}`, tal com són a [`firestore.rules`](../firestore.rules) (just després del RemiCodi). Fan servir `validAlias`, `count` i `barcelonaNow`, que ja hi són. Prem **Publicar**.
+2. **Índexs**: cap. L’ordre per un sol camp d’una col·lecció el fa Firestore sol.
+3. **Authentication**: res de nou.
+
+Sense les regles noves, el RemiGlífic es juga igual al dispositiu (partida, desat, resultat i ratxa). Només publicar i llegir la classificació donen `permission-denied`, i el resultat queda pendent de publicar.
+
+### Provar les regles del RemiGlífic amb l’emulador
+
+[`tools/remiglific-regles.mjs`](../tools/remiglific-regles.mjs) prova 21 casos amb l’emulador:
+
+- publicar avui i publicar ahir;
+- un segon intent amb la transacció de l’app, que no duplica res, i la prohibició de sobreescriure;
+- casos que s’han de rebutjar: abans d’ahir, 7 pistes, menys de 6 moviments, 0 segons, un índex que no quadra, una clau de més (el tauler), un altre compte, sense compte i una hora que no és la del servidor;
+- un resultat correcte després de tots aquests intents;
+- la prohibició d’esborrar;
+- les llistes amb límit de 50, sense límit i amb límit de 51, i els `get` del document propi i d’un altre;
+- que el RemiCodi continua igual.
+
+Les instruccions són a la capçalera del fitxer. El 16 de desembre de 2026 van passar tots 21. No s’ha escrit res a producció.
+
 ## Posar al dia la consola
 
 1. Entra a la [consola de Firebase](https://console.firebase.google.com/) i obre el projecte **remigi-c37ac**.
@@ -182,7 +254,7 @@ Sense les regles noves, el repte es juga igual al dispositiu (partida, desat, re
 3. **Authentication → Configuración → Dominios autorizados**: `segueix.github.io`, `eltauler.cat` i `localhost`.
 4. **Firestore Database → Reglas**. Compara-les amb [`firestore.rules`](../firestore.rules):
    - Si la resta coincideix, enganxa el fitxer sencer i prem **Publicar**.
-   - Si a la consola hi ha canvis que no són al repositori, afegeix-hi només el que falti del RemiDoku (`changeHour`, `barcelonaNow`, `validRemidoku` i el `match /remidoku/...`), del RemiCodi (`validRemicodi` i el `match /remicodi/...`) i del RemiCrack del dia (vegeu [a dalt](#el-remicrack-del-dia)). Ha d’anar abans del `match /{document=**}` final, que ho tanca tot.
+   - Si a la consola hi ha canvis que no són al repositori, afegeix-hi només el que falti del RemiDoku (`changeHour`, `barcelonaNow`, `validRemidoku` i el `match /remidoku/...`), del RemiCodi (`validRemicodi` i el `match /remicodi/...`) i del RemiCrack del dia (vegeu [a dalt](#el-remicrack-del-dia)) i del RemiGlífic (vegeu [a dalt](#el-remiglífic)). Ha d’anar abans del `match /{document=**}` final, que ho tanca tot.
 5. **Firestore Database → Índices**: no cal crear-ne cap per al RemiDoku. L’únic compost és el de `jugadors` (`lastDay` ascendent, `streak` descendent), que ja hi ha de ser.
 
 Les regles noves s’apliquen en un minut, més o menys. Sense elles, la partida, la ratxa i el resultat del RemiDoku continuen funcionant al dispositiu, però publicar i llegir la classificació dona `permission-denied`.

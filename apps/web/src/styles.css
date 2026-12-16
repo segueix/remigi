@@ -9934,6 +9934,21 @@ button.amb-icona {
   margin: 0.6rem 0 0.2rem;
 }
 
+/* El RemiCodi i el RemiGlífic, l'un al costat de l'altre; a la pantalla estreta, l'un sota l'altre. */
+.inici-mes-jocs-fila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 1.4rem;
+}
+
+@media (max-width: 22rem) {
+  .inici-mes-jocs-fila {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
 .inici-mes-jocs .inici-remicodi {
   min-height: 2.75rem;
   padding: 0.4rem 1rem;
@@ -9955,6 +9970,14 @@ button.amb-icona {
   color: var(--text);
   filter: none;
   text-decoration-color: currentColor;
+}
+
+/* Mentre es baixa el RemiGlífic, el fons de la partida. */
+.rg-carrega {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--fons);
 }
 
 /* Mentre es baixa el RemiCrack del dia, el fons blau de la pantalla. */

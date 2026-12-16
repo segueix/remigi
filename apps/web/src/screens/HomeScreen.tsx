@@ -100,6 +100,8 @@ interface Props {
   onRemicodi?(): void;
   /** Obre el RemiCrack del dia (en proves): el mateix enllaç discret, just sota el RemiCodi. */
   onRemicrackDia?(): void;
+  /** Obre el RemiGlífic (en proves): el mateix enllaç discret, al costat del RemiCodi. */
+  onRemiglific?(): void;
 }
 
 /** Les fitxes en ventall del faristol de l'inici: un grup de tres 13, com al Rummikub. */
@@ -164,6 +166,7 @@ export function HomeScreen({
   onRemidokuRanking,
   onRemicodi,
   onRemicrackDia,
+  onRemiglific,
   tretigisRecord,
 }: Props) {
   const calibrating = profile.adaptiveCalibrating === true;
@@ -567,13 +570,25 @@ export function HomeScreen({
       </div>
 
 
-      {/* El RemiCodi i el RemiCrack del dia: només el nom, petit i centrat, un a cada línia, després dels altres jocs (sense bàner). */}
-      {(onRemicodi || onRemicrackDia) && (
+      {/*
+        * El RemiCodi, el RemiGlífic i el RemiCrack del dia: només el nom, petit i centrat, després dels altres jocs
+        * (sense bàner). El RemiGlífic va al costat del RemiCodi, o a sota si la pantalla és estreta.
+        */}
+      {(onRemicodi || onRemicrackDia || onRemiglific) && (
         <nav className="inici-mes-jocs" aria-label="Més jocs">
-          {onRemicodi && (
-            <button type="button" className="inici-remicodi" onClick={onRemicodi}>
-              RemiCodi
-            </button>
+          {(onRemicodi || onRemiglific) && (
+            <span className="inici-mes-jocs-fila">
+              {onRemicodi && (
+                <button type="button" className="inici-remicodi" onClick={onRemicodi}>
+                  RemiCodi
+                </button>
+              )}
+              {onRemiglific && (
+                <button type="button" className="inici-remicodi" onClick={onRemiglific}>
+                  RemiGlífic
+                </button>
+              )}
+            </span>
           )}
           {onRemicrackDia && (
             <button type="button" className="inici-remicodi" onClick={onRemicrackDia}>
