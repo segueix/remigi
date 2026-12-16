@@ -16,7 +16,6 @@
 import type { TileColor } from '@remigi/core';
 import {
   SIZE,
-  chainMultiplier,
   activeRuns,
   applyGravity,
   areAdjacent,
@@ -36,6 +35,7 @@ import { RACK_SIZE, toRack, type Rack } from '../remicrack/faristol';
 import {
   BOARD,
   CHAIN_BOOST,
+  DAILY_MULTIPLIERS,
   COLORS,
   GENERATOR_TRIES,
   HELPS,
@@ -276,6 +276,7 @@ export type Action =
   | { t: 'rack'; slot: number; at: Pos }
   | { t: 'lliure'; a: Pos; b: Pos }
   | { t: 'canvi' }
+  | { t: 'pista' }
   | { t: 'cadenes' };
 
 /** El que queda a l'historial de cada jugada. */
@@ -539,6 +540,7 @@ export interface Step {
 }
 
 export interface PlayResult {
+  hint?: BoardMove | RackDrop;
   game: Game;
   steps: Step[];
   /** El tauler amb la jugada feta, abans d'esborrar res. */
@@ -610,7 +612,7 @@ function cascade(game: Game, start: Grid, mask: Mask, boosted: boolean): Step[] 
     const base = [...cleared.values()].reduce((s, p) => s + pieceValue(grid[p.row]![p.col] as TilePiece), 0);
     const quartets = index === 0 ? countQuartets(combos) : 0;
     const bonus = index === 0 ? POINTS.quartet * quartets + POINTS.extraLine * (lineIds.length - 1) : 0;
-    const multiplier = chainMultiplier(index + 1) * (index > 0 && boosted ? CHAIN_BOOST.factor : 1);
+    const multiplier = DAILY_MULTIPLIERS[Math.min(index, DAILY_MULTIPLIERS.length - 1)]! * (index > 0 && boosted ? CHAIN_BOOST.factor : 1);
     const points = Math.round(base * multiplier) + bonus;
     const before = grid;
     const next = cloneGrid(grid);
@@ -774,6 +776,15 @@ export function playSwap(source: Game, a: Pos, b: Pos): Outcome {
   return { ok: true, result: finishMove(game, mask, placed, { n: TOTAL_MOVES - game.movesLeft + 1, kind: 'swap', a, b }) };
 }
 
+function placeRackTile(game: Game, slot: number, at: Pos, tile: TilePiece) {
+  const replaced = game.grid[at.row]![at.col] as TilePiece;
+  const placed = placedGrid(game.grid, at, { ...tile, id: `${tile.id}-t${game.nextId}` });
+  const recovered = toRack(replaced, slot, game.nextId++);
+  game.rack = { ...game.rack, tiles: game.rack.tiles.map((t, i) => (i === slot ? recovered : t)) };
+  game.rackPlays++;
+  return { placed, recovered, replaced };
+}
+
 /**
  * Baixa la fitxa `slot` del faristol a `at`: ha de formar part d'una
  * combinació. La fitxa del tauler va al mateix lloc del faristol abans
@@ -786,11 +797,7 @@ export function playRack(source: Game, slot: number, at: Pos): Outcome {
   if (!tile || !dropLines(source.grid, mask, at, tile)) return { ok: false, why: 'no-combina' };
   const game = clone(source);
   game.actions.push({ t: 'rack', slot, at });
-  const replaced = game.grid[at.row]![at.col] as TilePiece;
-  const placed = placedGrid(game.grid, at, { ...tile, id: `${tile.id}-t${game.nextId}` });
-  const recovered = toRack(replaced, slot, game.nextId++);
-  game.rack = { ...game.rack, tiles: game.rack.tiles.map((t, i) => (i === slot ? recovered : t)) };
-  game.rackPlays++;
+  const { placed, recovered, replaced } = placeRackTile(game, slot, at, tile);
   const result = finishMove(game, mask, placed, {
     n: TOTAL_MOVES - game.movesLeft + 1,
     kind: 'rack',
@@ -853,6 +860,40 @@ export function boostChains(source: Game): Outcome {
   return { ok: true, result: { game, steps: [], placed: game.grid, points: 0, joker: null, adjusted: [], unblocked: false } };
 }
 
+/** Compara el resultat complet de cada jugada sobre còpies de la mateixa partida.
+ * En cas d'empat es manté la primera opció, també quan es reprèn la partida. */
+export function suggestMove(game: Game): BoardMove | RackDrop | undefined {
+  if (game.finished) return undefined;
+  const mask = shapeMask(game.shape);
+  let best: BoardMove | RackDrop | undefined;
+  let max = -1;
+  for (const move of [...boardMoves(game.grid, mask), ...rackDrops(game.grid, mask, game.rack)]) {
+    // La puntuació queda fixada abans de preparar el torn següent.
+    const trial = clone(game);
+    const placed = 'slot' in move
+      ? placeRackTile(trial, move.slot, move.at, trial.rack.tiles[move.slot]!).placed
+      : swappedGrid(trial.grid, move.a, move.b);
+    const points = cascade(trial, placed, mask, trial.boost > 0).reduce((sum, step) => sum + step.points, 0);
+    if (points > max) {
+      best = move;
+      max = points;
+    }
+  }
+  return best;
+}
+
+function useHint(source: Game): Outcome {
+  if (source.finished) return { ok: false, why: 'acabada' };
+  if (!source.helps.pista) return { ok: false, why: 'sense-usos' };
+  const hint = suggestMove(source);
+  if (!hint) return { ok: false, why: 'sense-moviments' };
+  const game = clone(source);
+  game.actions.push({ t: 'pista' });
+  game.helps.pista--;
+  game.helpLog.push({ help: 'pista', move: TOTAL_MOVES - game.movesLeft + 1 });
+  return { ok: true, result: { game, hint, steps: [], placed: game.grid, points: 0, joker: null, adjusted: [], unblocked: false } };
+}
+
 /** Aplica una acció de l'historial (per reproduir una partida). */
 export function applyAction(game: Game, action: Action): Outcome {
   switch (action.t) {
@@ -864,6 +905,8 @@ export function applyAction(game: Game, action: Action): Outcome {
       return freeSwap(game, action.a, action.b);
     case 'canvi':
       return changeAll(game);
+    case 'pista':
+      return useHint(game);
     case 'cadenes':
       return boostChains(game);
   }

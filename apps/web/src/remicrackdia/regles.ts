@@ -9,7 +9,7 @@ import type { TileColor } from '@remigi/core';
 import type { Family } from '../remicrack/nivells';
 
 /** La versió de les regles: identifica la puntuació a l’historial. */
-export const RULES_VERSION = 'rcd-2';
+export const RULES_VERSION = 'rcd-3';
 
 /** El tauler: 8 × 8, i dins seu la forma del dia. */
 export const BOARD = 8;
@@ -37,8 +37,11 @@ export const LAST_MOVES = 3;
 export const JOKERS = { start: 2, every: 48, max: 2, pending: 1 } as const;
 
 /** Les ajudes del dia, iguals per a tothom. */
-export const HELPS = { canvi: 1, lliure: 3, cadenes: 1 } as const;
+export const HELPS = { pista: 3, canvi: 1, lliure: 3, cadenes: 1 } as const;
 export type HelpId = keyof typeof HELPS;
+
+/** Jugada directa i cascades successives del repte diari. */
+export const DAILY_MULTIPLIERS = [1, 2, 3, 4, 5] as const;
 
 /** «Cadenes ×2»: durant les 4 jugades vàlides següents, els punts de les cascades es dupliquen. */
 export const CHAIN_BOOST = { moves: 4, factor: 2 } as const;

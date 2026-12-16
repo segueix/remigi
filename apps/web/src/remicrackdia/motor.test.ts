@@ -21,6 +21,7 @@ import {
   replay,
   shapeMask,
   sumOf,
+  suggestMove,
   type Action,
   type Game,
   type Grid,
@@ -180,7 +181,7 @@ describe('puntuació', () => {
     expect(first!.quartets).toBe(1);
     expect(first!.points).toBe(36);
     // Les cascades només sumen el valor de les fitxes.
-    for (const step of out.result.steps.slice(1)) expect(step.points).toBe(Math.round(step.base * Math.min(3, 1 + step.index / 2)));
+    for (const step of out.result.steps.slice(1)) expect(step.points).toBe(Math.round(step.base * Math.min(5, 1 + step.index)));
     expect(out.result.points).toBe(out.result.game.score);
   });
 
@@ -509,7 +510,7 @@ describe('ajudes del dia', () => {
       if (!step.ok) throw new Error(step.why);
       const boosted = k < CHAIN_BOOST.moves;
       expect(step.result.game.record.at(-1)!.boosted).toBe(boosted);
-      for (const s of step.result.steps.slice(1)) expect(s.points).toBe(Math.round(s.base * Math.min(3, 1 + s.index / 2) * (boosted ? CHAIN_BOOST.factor : 1)));
+      for (const s of step.result.steps.slice(1)) expect(s.points).toBe(Math.round(s.base * Math.min(5, 1 + s.index) * (boosted ? CHAIN_BOOST.factor : 1)));
       expect(step.result.steps[0]!.points).toBe(step.result.steps[0]!.base + step.result.steps[0]!.bonus);
       game = step.result.game;
     }
@@ -557,4 +558,45 @@ describe('determinisme', () => {
       }
     }
   });
+});
+
+test('tres pistes legals sense gastar jugades, també en reprendre', () => {
+  const begin = start({ seed: 5 });
+  let game = createGame(begin);
+  for (let i = 0; i < 3; i++) {
+    const out = applyAction(game, { t: 'pista' });
+    if (!out.ok || !out.result.hint) throw new Error('Falta la pista');
+    const h = out.result.hint;
+    expect(('slot' in h ? playRack(game, h.slot, h.at) : playSwap(game, h.a, h.b)).ok).toBe(true);
+    expect(out.result.game.grid).toEqual(game.grid);
+    game = out.result.game;
+    expect(game.helps.pista).toBe(2 - i);
+    expect(game.movesLeft).toBe(TOTAL_MOVES);
+    expect(game.score).toBe(0);
+  }
+  expect(applyAction(game, { t: 'pista' })).toEqual({ ok: false, why: 'sense-usos' });
+  expect(replay(begin, game.actions)).toEqual(game);
+});
+
+test('la pista maximitza la puntuació real del torn amb i sense Cadenes ×2', () => {
+  for (const seed of [1, 5, 12, 35]) {
+    const initial = createGame(start({ seed }));
+    const boost = boostChains(initial);
+    if (!boost.ok) throw new Error(boost.why);
+    for (const game of [initial, boost.result.game]) {
+      const before = JSON.stringify(game);
+      const h = suggestMove(game);
+      if (!h) throw new Error('Falta la pista');
+      expect(JSON.stringify(game)).toBe(before);
+      const mask = shapeMask(game.shape);
+      const options = [
+        ...boardMoves(game.grid, mask).map(m => playSwap(game, m.a, m.b)),
+        ...rackDrops(game.grid, mask, game.rack).map(m => playRack(game, m.slot, m.at)),
+      ];
+      const best = Math.max(...options.map(o => o.ok ? o.result.game.score : -1));
+      const chosen = 'slot' in h ? playRack(game, h.slot, h.at) : playSwap(game, h.a, h.b);
+      if (!chosen.ok) throw new Error(chosen.why);
+      expect(chosen.result.game.score).toBe(best);
+    }
+  }
 });

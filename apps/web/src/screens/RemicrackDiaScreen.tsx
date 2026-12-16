@@ -49,8 +49,8 @@ const QUICK = { swap: 0, glow: 160, fall: 0, settle: 0 };
 
 
 /** Les icones de les ajudes del mapa que fan el mateix (només la icona). */
-const HELP_ICON = { canvi: 'noves', lliure: 'canvi', cadenes: 'cadenes' } as const;
-const HELP_NAME: Record<HelpId, string> = { canvi: 'Canvia-les totes', lliure: 'Intercanvi lliure', cadenes: 'Cadenes ×2' };
+const HELP_ICON = { pista: 'pista', canvi: 'noves', lliure: 'canvi', cadenes: 'cadenes' } as const;
+const HELP_NAME: Record<HelpId, string> = { pista: 'Pista', canvi: 'Canvia-les totes', lliure: 'Intercanvi lliure', cadenes: 'Cadenes ×2' };
 
 /**
  * El RemiCrack del dia: un repte diari, igual per a tothom, independent del
@@ -161,7 +161,7 @@ interface GameProps {
   onStale(): void;
 }
 
-type Sel = { kind: 'board'; pos: Pos } | { kind: 'rack'; slot: number } | null;
+type Sel = (({ kind: 'board'; pos: Pos } | { kind: 'rack'; slot: number }) & { target?: Pos }) | null;
 
 interface View {
   grid: Grid;
@@ -439,6 +439,16 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
   const pickHelp = (id: HelpId) => {
     if (!live || busy.current) return;
     sound.unlock();
+    if (id === 'pista') {
+      const out = act({ t: 'pista' });
+      const hint = out?.ok ? out.result.hint : undefined;
+      if (hint) {
+        setTool(null);
+        setSel('slot' in hint ? { kind: 'rack', slot: hint.slot, target: hint.at } : { kind: 'board', pos: hint.a, target: hint.b });
+        sound.tap();
+      }
+      return;
+    }
     if (id === 'lliure') {
       setSel(null);
       setTool((t) => (t === 'lliure' ? null : 'lliure'));
@@ -493,7 +503,7 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
         <span className="rcd-estat" role="status">
           {tool === 'lliure'
             ? 'Intercanvi lliure: dues fitxes veïnes'
-            : note ?? (game.finished ? 'Partida acabada' : last ? `Últimes ${LAST_MOVES} jugades` : game.boost > 0 ? `Cadenes ×2 · ${game.boost}` : '')}
+            : sel?.target ? 'Toca la fitxa marcada en verd' : note ?? (game.finished ? 'Partida acabada' : last ? `Últimes ${LAST_MOVES} jugades` : game.boost > 0 ? `Cadenes ×2 · ${game.boost}` : '')}
         </span>
         <span className={last ? 'rcd-xifra rcd-jugades darreres' : 'rcd-xifra rcd-jugades'} aria-label={`Jugades que queden: ${game.movesLeft} de ${TOTAL_MOVES}`}>
           <strong>{game.movesLeft}</strong>
@@ -527,6 +537,7 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
                 const cls = [
                   'rcd-casella',
                   marks[k],
+                  sel?.target && key(sel.target) === k && 'pista-desti',
                   selKey === k && 'triada',
                   jokerFlash === k && 'comodi-nou',
                   shake.includes(k) && 'error',
@@ -575,7 +586,7 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
         </div>
 
         <div className="rc-ajudes rcd-ajudes" role="group" aria-label="Ajudes del dia">
-          {(['canvi', 'lliure', 'cadenes'] as const).map((id) => {
+          {(['pista', 'canvi', 'lliure', 'cadenes'] as const).map((id) => {
             const left = game.helps[id];
             const active = (id === 'lliure' && tool === 'lliure') || (id === 'cadenes' && game.boost > 0);
             return (
@@ -584,7 +595,7 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
                 type="button"
                 className={active ? 'rc-ajuda-boto rcd-ajuda activa' : 'rc-ajuda-boto rcd-ajuda'}
                 data-ajuda={HELP_ICON[id]}
-                aria-pressed={id === 'canvi' ? undefined : active}
+                aria-pressed={id === 'canvi' || id === 'pista' ? undefined : active}
                 aria-label={
                   id === 'cadenes' && game.boost > 0
                     ? `${HELP_NAME[id]}: activa, ${game.boost === 1 ? 'queda 1 jugada' : `queden ${game.boost} jugades`}`

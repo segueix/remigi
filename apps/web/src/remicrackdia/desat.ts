@@ -12,7 +12,7 @@
  * toquen el resultat del dia ni les ajudes del repte.
  */
 import type { Family } from '../remicrack/nivells';
-import { SHAPES, RULES_VERSION, TOTAL_MOVES, HELPS, JOKERS, POINTS, CHAIN_BOOST, MOVES } from './regles';
+import { DAILY_MULTIPLIERS, SHAPES, RULES_VERSION, TOTAL_MOVES, HELPS, JOKERS, POINTS, CHAIN_BOOST, MOVES } from './regles';
 import { applyAction, createGame, type Action, type Game, type MoveRecord, type NewGame, type PieceInfo, type Pos } from './motor';
 import { dailySeeds, dailyShape } from './diari';
 
@@ -94,6 +94,7 @@ function parseAction(raw: unknown): Action | null {
       return isPos(a.a) && isPos(a.b) ? { t: a.t, a: { row: a.a.row, col: a.a.col }, b: { row: a.b.row, col: a.b.col } } : null;
     case 'rack':
       return count(a.slot, 2) && isPos(a.at) ? { t: 'rack', slot: a.slot, at: { row: a.at.row, col: a.at.col } } : null;
+    case 'pista':
     case 'canvi':
     case 'cadenes':
       return { t: a.t };
@@ -288,7 +289,7 @@ export function historyData(store: RcdStore, today: string) {
     version: RULES_VERSION,
     exported: new Date().toISOString(),
     today,
-    rules: { moves: MOVES, jokers: JOKERS, helps: HELPS, points: POINTS, chainBoost: CHAIN_BOOST, shapes: SHAPES },
+    rules: { moves: MOVES, jokers: JOKERS, helps: HELPS, points: POINTS, multipliers: DAILY_MULTIPLIERS, chainBoost: CHAIN_BOOST, shapes: SHAPES },
     training: { played: store.training.played, best: store.training.best },
     games: store.log,
   };
