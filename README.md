@@ -58,8 +58,11 @@ i el document de Firebase a [`docs/FIREBASE.md`](docs/FIREBASE.md).
 
 El **RemiCodi** és un joc de deducció: cal endevinar les quatre fitxes amagades
 del faristol de l'oponent i el seu ordre, en vuit intents. Cada fitxa validada
-rep un marc verd (al lloc), blau (en un altre lloc) o vermell (no hi és). Abans de
-cada partida es pot triar entre 8, 10 o 12 fitxes. Un repte al dia igual per a tothom, partides a l'atzar amb el
+rep un marc verd (al lloc), blau (en un altre lloc) o vermell (no hi és). Ara es
+juga amb 10 fitxes; des del dia d'activació de les regles noves (`RULES_V3_FROM`),
+amb 15 fitxes (cinc colors, de l'1 al 3) i la regla de les descobertes: les
+fitxes verdes o blaves s'han de tornar a jugar, amb l'excepció de les tres. Es
+poden provar abans amb `/remicodi/?regles=15`. Un repte al dia igual per a tothom, partides a l'atzar amb el
 dau i classificació voluntària per intents i temps. A l'inici només hi ha un
 enllaç discret a baix de tot; té l'adreça `eltauler.cat/remigi/remicodi/`.
 Detall a [`docs/REMICODI.md`](docs/REMICODI.md) i el calibratge a

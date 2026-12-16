@@ -114,6 +114,7 @@ remicodi / 20261215 / resultats / {uid}
 | `seconds` | enter | Temps de joc (només amb la pantalla visible) | 1–86.399 |
 | `score` | enter | Índex per ordenar: `(9 − tries) × 100.000 − seconds` | Ha de quadrar exactament amb `tries` i `seconds` |
 | `at` | marca de temps | Hora del servidor en publicar | `request.time` |
+| `rules` | enter | Només els dies de 15 fitxes (des de `RULES_V3_FROM`): `3` | Obligatori i igual a 3 aquells dies; prohibit els altres |
 
 Un intent de menys sempre passa davant (100.000 és més que qualsevol temps), i amb els mateixos intents passa davant qui ha trigat menys. La classificació llegeix els 50 primers amb `orderBy('score', 'desc')` i `limit(50)`, una sola consulta que es desa 10 minuts al dispositiu; publicar és una transacció (una lectura i una escriptura) i no s’escriu res durant la partida. El càlcul és a `apps/web/src/remicodi/codi.ts` (`codeScore`) i la validació local, a `apps/web/src/remicodi/ranking.ts`.
 
@@ -121,8 +122,11 @@ Un intent de menys sempre passa davant (100.000 és més que qualsevol temps), i
 function validRemicodi(day, d) {
   let t = barcelonaNow();
   let today = string(t.year() * 10000 + t.month() * 100 + t.day());
+  let v3 = day >= '20270101';
   return day == today
-    && d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at'])
+    && (v3
+      ? d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at', 'rules']) && d.rules == 3
+      : d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at']))
     && validAlias(d.alias)
     && count(d.tries, 8) && d.tries >= 1
     && count(d.seconds, 86399) && d.seconds >= 1
@@ -147,6 +151,24 @@ match /remicodi/{day}/resultats/{uid} {
 4. Comprova-ho a la zona de proves amb la mateixa taula de sota, canviant la ruta per `remicodi/{avui}/resultats/{uid}` i els camps pels d’aquesta taula (per exemple, `tries: 4`, `seconds: 102`, `score: 499898`). Ha de ser **denegat**: `tries: 9`, un `score` que no quadri, un camp de més (per exemple `secret` o `guesses`) i la col·lecció d’ahir.
 
 Sense les regles noves, el RemiCodi funciona igual al dispositiu (partida, ratxa, estadístiques i historial); només publicar i llegir la classificació dona `permission-denied`.
+
+### Canvi pendent: el RemiCodi de 15 fitxes (no publicat)
+
+> **Estat: només al repositori.** Les regles de producció no s’han tocat. Cal publicar-les **abans** del primer dia de 15 fitxes.
+
+El RemiCodi passa a 15 fitxes amb la regla de les descobertes el dia `RULES_V3_FROM` de [`codi.ts`](../apps/web/src/remicodi/codi.ts) (ara, `2027-01-01`). Perquè cap classificació no barregi reptes de 10 i de 15 fitxes, els documents d’aquells dies porten `rules: 3` i `validRemicodi` ho exigeix des de la data equivalent (`'20270101'`); els dies d’abans, el camp continua prohibit. Una app sense actualitzar, doncs, no pot publicar un repte de 10 fitxes en un dia de 15 (li dona `permission-denied`), i l’app nova només llegeix els documents de les regles del dia.
+
+Passos, quan es decideixi publicar:
+
+1. Fixa la data definitiva a **dos llocs que han de coincidir**: `RULES_V3_FROM` a `apps/web/src/remicodi/codi.ts` (`AAAA-MM-DD`) i `day >= 'AAAAMMDD'` a `validRemicodi` de [`firestore.rules`](../firestore.rules). Ha de ser posterior a la publicació de l’app i de les regles.
+2. Passa la prova amb l’emulador (cal Java): [`tools/remicodi-regles.mjs`](../tools/remicodi-regles.mjs) comprova que avui un document de 10 fitxes s’accepta i un amb `rules: 3` no, i, amb la data d’activació substituïda per la d’avui, que `rules: 3` s’accepta i que sense `rules`, amb `rules: 2`, amb un `score` que no quadra, amb un camp de més o sobreescrivint, es rebutja. El 16 de desembre de 2026 van passar els 9 casos.
+
+   ```bash
+   firebase emulators:exec --only firestore --project remigi-proves "node tools/remicodi-regles.mjs"
+   ```
+
+3. **Firestore Database → Reglas**: substitueix `validRemicodi` per la del repositori (o enganxa el fitxer sencer si la consola no té canvis propis) i prem **Publicar**. No cal cap índex nou: la classificació continua sent `orderBy('score', 'desc')` i `limit(50)`, i el filtre de `rules` es fa al dispositiu.
+4. Publica l’app (abans del dia d’activació). Fins aquell dia, tothom continua jugant el repte de 10 fitxes.
 
 ## El RemiCrack del dia
 

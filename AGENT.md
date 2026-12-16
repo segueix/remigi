@@ -6092,3 +6092,56 @@ Problemes trobats
 - La dificultat percebuda no s'ha mesurat amb jugadors. La validesa matemàtica de les 365 partides sí que està comprovada.
 - Les regles noves de Firestore no són a la consola. Fins que es publiquin, publicar i llegir la classificació del RemiGlífic donen `permission-denied`, però el joc funciona igual.
 - Les proves de navegador s'han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`. No s'ha desat.
+
+### RemiCodi de 15 fitxes amb la regla de les descobertes (en branca, sense activar) · 16 de desembre de 2026
+
+Encàrrec: «Millora remicodi», amb l’especificació de les 15 fitxes. La fusió, la publicació i el canvi de les regles de Firebase a producció queden per més endavant.
+
+- [x] Motor (`apps/web/src/remicodi/codi.ts`):
+  - `CODE_NUMBERS = 3` i `TILE_COUNT` derivat (15). `CODE_LENGTH = 4` i `MAX_TRIES = 8`.
+  - Regles amb versió (`RULES`): la 2, de 10 fitxes i sense obligacions, i la 3, de 15 i amb la regla.
+  - `RULES_V3_FROM = '2027-01-01'` i `dailyRulesVersion(day)`: tothom hi canvia a la mateixa mitjanit. **La data s'ha d'ajustar abans de publicar.**
+  - Les identitats de les 10 fitxes no canvien (els tresos s'afegeixen al final).
+  - Les 15 fitxes tenen un ordre diari i una llavor nous (`v3`). Els reptes i les llavors de 10 fitxes són idèntics als d'abans: comprovat amb 6.000 dies i 2.000 llavors, i fixat en una prova.
+  - `tileName`.
+- [x] La regla, en funcions pures (`apps/web/src/remicodi/regles.ts`):
+  - `knowledgeOf` a partir de les pistes visibles (mai del faristol), `minDiscovered`, `canOmit`, `placementIssue`, `changeIssue`, `rowIssue`, `validationError`, `startRow`, `autoSlot`, `sanitizeRow` i `tileState`.
+  - Els missatges en català i el text «Ja en saps tres…».
+- [x] Desat i classificació:
+  - `GameSpec.rules`. El desat `remigi:remicodi:v3` llegeix el v2 sencer (com a regles 2) i continua migrant el v1.
+  - Es descarten els intents il·legals. La fila i el «Desfés» passen per la regla, i no es reprèn un repte amb unes regles que no són les del seu dia.
+  - L'historial té `version: 3` i les regles de cada versió.
+  - Els documents dels dies de 15 fitxes porten `rules: 3`. La classificació només llegeix els de les regles del dia.
+  - `firestore.rules` (només al repositori): `rules: 3` és obligatori des del `'20270101'` i està prohibit abans. `tools/remicodi-regles.mjs`, amb l'emulador: 9 de 9.
+- [x] Pantalla (`RemicodiScreen.tsx`, `RemicodiAjuda.tsx`, `RemicodiPeces.tsx` i `Remicodi.css`):
+  - Faristol de 3 × 5.
+  - Tocar, arrossegar, intercanviar, copiar, ✓, buidar i desfer passen per la regla, amb un missatge breu si l'acció no es pot fer.
+  - Després de validar, les verdes ja són a la fila nova. Són fixes amb 1, 2 o 4 descobertes; amb 3 es poden retirar.
+  - Senyals al faristol: ✓ verda, ↔ blava ressaltada, un punt per a les noves, ratlla i enfosquit per a les vermelles i una ratlla daurada per a les que són a la fila. Les anotacions es mantenen a part.
+  - El missatge d'estat diu què demana la fila.
+  - «Com es juga» nou, amb l'exemple animat de l'excepció de les tres. Surt sol una vegada (`remigi:remicodi:ajuda:v3`). El de 10 fitxes es manté per als reptes d'abans.
+- [x] Mode de prova `?regles=15`, sense tocar el repte del dia: partides a l'atzar de 15 fitxes, dura la sessió i es tanca amb `?regles=10`.
+- [x] Calibratge (`tools/remicodi-calibratge.ts`, en 3 min 20 s): els 32.760 faristols, i cada intent es comprova amb el validador.
+  - La referència dona exactament 1, 44, 491, 2.571, 8.126, 15.259, 6.268 i 0 (mitjana 5,73584, màxim 7).
+  - Intermedi: 6,22 (89,8 % amb 8). Principiant: 6,23 (89,8 %). Principiant sense la regla: 9,81 (41,4 %). Joc de 10: intermedi 4,28 i principiant 5,46.
+  - `docs/REMICODI-CALIBRATGE.md`, regenerat.
+- [x] Proves:
+  - Unitàries: `regles.test.ts` (19), i `codi.test.ts`, `desat.test.ts` i `RemicodiAjuda.test.ts` al dia.
+  - Navegador: `remicodi15.spec.ts`, amb 11 proves en escriptori i mòbil, i `remicodi.spec.ts` fixat a 10 fitxes.
+- [x] `npm run typecheck` i `npm test` en verd: core 176; web 989, més 7 omeses. `npm run build` correcte.
+- [x] Totes les proves de navegador: 449 superades, 23 omeses i 2 fallades.
+  - Les dues fallades (`actualitzacio.spec.ts` i la portada de `remicrack.spec.ts`, a l'escriptori) s'han executat mentre el calibratge ocupava el processador. Soles, passen totes dues (4 de 4).
+- [x] Captures a 360 × 640, 768 × 1024 i 1280 × 800: tot hi cap sense desplaçament.
+- [x] Documentació: `docs/REMICODI.md`, `docs/FIREBASE.md` (el canvi pendent) i `README.md`.
+
+Problemes trobats
+
+- La primera versió del calibratge tardava més d'una hora: el principiant revisava els 32.760 codis amb el validador complet a cada torn. Ara la legalitat es calcula un cop per torn i les màscares de bits descarten els candidats impossibles abans de calcular els marcs. El resultat és el mateix i tarda 3 min 20 s.
+- Amb alguns faristols, triar sempre la primera fila legal en ordre lexicogràfic porta a la solució abans del vuitè intent. La prova de navegador de la derrota fa servir un dia en què aquest recorregut falla vuit vegades. Que es pot perdre ho mostra el calibratge (el principiant no resol el 10,2 %).
+- El repte de 15 fitxes és més difícil que el de 10: un jugador intermedi perd un de cada deu. Cal revisar les dades reals després de l'activació.
+- Pendent, fora d'aquesta branca:
+  - Fixar `RULES_V3_FROM` i la data de `validRemicodi`, totes dues iguals.
+  - Publicar les regles de Firestore abans d'aquell dia.
+  - Publicar l'app.
+  - Fusionar la branca.
+- Les proves de navegador s'han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`. No s'ha desat.

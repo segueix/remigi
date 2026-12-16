@@ -3,11 +3,17 @@ import { createRng, shuffleInPlace, type TileColor } from '@remigi/core';
 /*
  * El motor del RemiCodi: endevinar el faristol de l'oponent.
  *
- * L'oponent amaga 4 fitxes ordenades d'entre 10 (els quatre colors del
- * Remigi i el lila, amb l'1 i el 2), sense repetir-ne cap:
- * 10 · 9 · 8 · 7 = 5.040 faristols possibles. En validar un intent, cada
+ * L'oponent amaga 4 fitxes ordenades d'entre 15 (els quatre colors del
+ * Remigi i el lila, de l'1 al 3), sense repetir-ne cap:
+ * 15 · 14 · 13 · 12 = 32.760 faristols possibles. En validar un intent, cada
  * fitxa rep un marc: verd si és al seu lloc, blau si l'oponent la té en un
- * altre lloc i vermell si no la té.
+ * altre lloc i vermell si no la té. Amb les regles de 15 fitxes, les fitxes
+ * descobertes (verdes o blaves) s'han de tornar a jugar: vegeu `regles.ts`.
+ *
+ * Les regles tenen versió (`RulesVersion`): la 2 (10 fitxes, sense
+ * obligacions) és la dels reptes fins al dia abans de `RULES_V3_FROM`, i la 3
+ * (15 fitxes i la regla de deducció), la d'aquell dia endavant. Una partida
+ * porta sempre la versió amb què es va començar i no es reinterpreta mai.
  *
  * Tot és pur i sense navegador: el fan servir la pantalla, les proves i el
  * simulador de calibratge (`tools/remicodi-calibratge.ts`), que no va al
@@ -25,10 +31,45 @@ export type CodeColor = TileColor | 'purple';
 export const CODE_COLORS: readonly CodeColor[] = ['red', 'blue', 'orange', 'black', 'purple'];
 /** El nom de cada color, per als lectors de pantalla. */
 export const CODE_COLOR_LABELS: Record<CodeColor, string> = { red: 'vermell', blue: 'blau', orange: 'groc', black: 'negre', purple: 'lila' };
-/** Números de cada color: l'1 i el 2. */
-export const CODE_NUMBERS = 2;
-/** Fitxes diferents del joc: 5 colors × 2 números. */
+/** Números de cada color: de l'1 al 3. */
+export const CODE_NUMBERS = 3;
+/** Fitxes diferents del joc: 5 colors × 3 números. */
 export const TILE_COUNT = CODE_COLORS.length * CODE_NUMBERS;
+
+/* ---------- Les versions de les regles ---------- */
+
+export type RulesVersion = 2 | 3;
+
+export interface Rules {
+  version: RulesVersion;
+  /** Números de cada color. */
+  numbers: number;
+  /** Fitxes diferents (5 colors × `numbers`). */
+  tiles: number;
+  /** Les fitxes descobertes s'han de tornar a jugar (`regles.ts`). */
+  deduction: boolean;
+}
+
+/** Les regles de cada versió: la 2, de 10 fitxes i sense obligacions; la 3, de 15 i amb la regla de deducció. */
+export const RULES: Readonly<Record<RulesVersion, Rules>> = {
+  2: { version: 2, numbers: 2, tiles: CODE_COLORS.length * 2, deduction: false },
+  3: { version: 3, numbers: CODE_NUMBERS, tiles: TILE_COUNT, deduction: true },
+};
+/** Les regles de les partides noves (també les de prova i les del dau un cop activades). */
+export const CURRENT_RULES: RulesVersion = 3;
+
+/**
+ * El primer dia del repte amb les regles de 15 fitxes (data de Barcelona).
+ * Tothom hi canvia a la mateixa mitjanit: cap classificació no barreja
+ * reptes de 10 i de 15 fitxes. S'ha d'ajustar abans de publicar, a un dia
+ * posterior a la publicació i a les regles noves de Firestore.
+ */
+export const RULES_V3_FROM = '2027-01-01';
+
+/** Les regles del repte d'un dia. */
+export function dailyRulesVersion(day: string): RulesVersion {
+  return day >= RULES_V3_FROM ? 3 : 2;
+}
 
 /** Un faristol: els identificadors de les fitxes, d'esquerra a dreta. */
 export type Code = readonly number[];
@@ -41,12 +82,19 @@ export interface CodeTile {
 }
 
 /**
- * La fitxa d'un identificador: les cinc primeres són els 1 i les cinc
- * següents els 2, cada grup en l'ordre de `CODE_COLORS` (com les dues files
- * del faristol del jugador).
+ * La fitxa d'un identificador: les cinc primeres són els 1, les cinc
+ * següents els 2 i les cinc darreres els 3, cada grup en l'ordre de
+ * `CODE_COLORS` (com les files del faristol del jugador). Les identitats de
+ * les 10 fitxes d'abans no canvien: els tresos s'hi afegeixen al final.
  */
 export function tileOf(id: number): CodeTile {
   return { c: CODE_COLORS[id % CODE_COLORS.length], n: Math.floor(id / CODE_COLORS.length) + 1 };
+}
+
+/** «1 vermell», «3 lila»: el nom d'una fitxa (missatges i lectors de pantalla). */
+export function tileName(id: number): string {
+  const t = tileOf(id);
+  return `${t.n} ${CODE_COLOR_LABELS[t.c]}`;
 }
 
 /** El marc d'una fitxa validada: al lloc, en un altre lloc o absent. */
@@ -177,20 +225,32 @@ export function hashText(text: string): number {
 
 const dailyOrders = new Map<number, number[]>();
 
+/** La llavor de l'ordre dels faristols: `v2` per a les 10 fitxes (no canvia), `v3` per a les 15. */
+function orderSeed(tiles: number): string {
+  if (tiles === RULES[2].tiles) return 'remicodi:faristols:v2';
+  if (tiles === RULES[3].tiles) return 'remicodi:faristols:v3';
+  return `remicodi:faristols:v2:${tiles}`;
+}
+
+/** El dia 0 de cada ordre: el primer RemiCodi (10 fitxes) o el primer dia de les 15. */
+function orderStart(tiles: number): string {
+  return tiles === RULES[3].tiles ? RULES_V3_FROM : FIRST_CODE_DAY;
+}
+
 /**
- * L'ordre dels faristols diaris: totes les combinacions (5.040 amb 10 fitxes)
- * barrejades amb una llavor fixa. Cada dia en treu la següent, de manera que
- * cap faristol es repeteix fins al cap de 5.040 dies (més de tretze anys) i
+ * L'ordre dels faristols diaris: totes les combinacions (5.040 amb 10 fitxes,
+ * 32.760 amb 15) barrejades amb una llavor fixa. Cada dia en treu la
+ * següent, de manera que cap faristol es repeteix fins que s'acaba la llista i
  * dos dies seguits mai no comparteixen més de dues fitxes al mateix lloc
- * (vegeu `spreadOrder`). Des del 16 de desembre de 2026 (10 fitxes amb el
- * lila) la llavor és la `v2`; altres mides, per al simulador, en tenen una de
- * pròpia.
+ * (vegeu `spreadOrder`). Les 10 fitxes conserven la llavor `v2` (els reptes
+ * d'abans no canvien); les 15 en tenen una de nova (`v3`) i comencen a
+ * `RULES_V3_FROM`. Altres mides, per al simulador, en tenen una de pròpia.
  */
 export function dailyCodeOrder(tiles: number = TILE_COUNT): readonly number[] {
   let order = dailyOrders.get(tiles);
   if (!order) {
     order = Array.from({ length: codeCount(tiles) }, (_, i) => i);
-    shuffleInPlace(order, createRng(hashText(tiles === TILE_COUNT ? 'remicodi:faristols:v2' : `remicodi:faristols:v2:${tiles}`)));
+    shuffleInPlace(order, createRng(hashText(orderSeed(tiles))));
     order = spreadOrder(order, tiles);
     dailyOrders.set(tiles, order);
   }
@@ -221,13 +281,14 @@ function spreadOrder(order: number[], tiles: number): number[] {
 /** El faristol de l'oponent d'un dia (data de Barcelona, `AAAA-MM-DD`): el mateix per a tothom. */
 export function dailyCode(day: string, tiles: number = TILE_COUNT): number[] {
   const order = dailyCodeOrder(tiles);
-  const n = codeDayNumber(day);
+  const n = Math.round((dayUtc(day) - dayUtc(orderStart(tiles))) / 86_400_000);
   return codeAt(order[((n % order.length) + order.length) % order.length], tiles);
 }
 
 /** El faristol d'una llavor (partides a l'atzar i, més endavant, reptes compartits). */
 export function seedCode(seed: number, tiles: number = TILE_COUNT): number[] {
-  return codeAt(hashText(`remicodi:llavor:${seed >>> 0}`) % codeCount(tiles), tiles);
+  const tag = tiles === RULES[3].tiles ? 'remicodi:llavor:v3' : 'remicodi:llavor';
+  return codeAt(hashText(`${tag}:${seed >>> 0}`) % codeCount(tiles), tiles);
 }
 
 /* ---------- La fila activa ---------- */

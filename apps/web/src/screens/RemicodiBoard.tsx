@@ -3,7 +3,7 @@ import { RankingInfo, RankingTable, type RankLoad } from '../components/RankingT
 import { fetchOwnRemicodi, fetchRemicodiRanking, publishRemicodi } from '../cloud/firebase';
 import { RANKING_SIZE, cleanAlias } from '../cloud/ranking';
 import { useCloudContext } from '../cloud/useCloud';
-import { MAX_TRIES, formatDuration } from '../remicodi/codi';
+import { MAX_TRIES, dailyRulesVersion, formatDuration } from '../remicodi/codi';
 import type { Result } from '../remicodi/desat';
 import { remicodiEntry, remicodiTopRanking, type RemicodiEntry } from '../remicodi/ranking';
 import { formatTime } from '../remidoku/diari';
@@ -32,6 +32,7 @@ export function RemicodiBoard({ day, today, alias, result = null }: Props) {
   const [note, setNote] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [mine] = useState(result);
+  const rules = dailyRulesVersion(day);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,7 +43,7 @@ export function RemicodiBoard({ day, today, alias, result = null }: Props) {
         const rows = await fetchRemicodiRanking(day);
         const own = uid && !rows.some((row) => row.id === uid) ? await fetchOwnRemicodi(uid, day).catch(() => null) : null;
         const isPublished = uid !== null && (own !== null || rows.some((row) => row.id === uid));
-        const ranked = remicodiTopRanking(rows, uid, mine, alias, RANKING_SIZE, own);
+        const ranked = remicodiTopRanking(rows, uid, mine, alias, RANKING_SIZE, own, rules);
         if (cancelled) return;
         setLoad({ state: 'fet', rows: ranked });
         setPublished(isPublished);
@@ -53,12 +54,14 @@ export function RemicodiBoard({ day, today, alias, result = null }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [day, uid, alias, mine, version]);
+  }, [day, uid, alias, mine, version, rules]);
 
+  /** Només es pot publicar un resultat jugat amb les regles del dia (no un de 10 fitxes en un dia de 15). */
+  const canPublish = !!mine?.solved && mine.spec.rules === rules;
   const publish = () => {
-    if (!uid || !mine?.solved) return;
+    if (!uid || !mine || !canPublish) return;
     setNote('Un moment…');
-    void publishRemicodi(uid, day, remicodiEntry(alias, mine))
+    void publishRemicodi(uid, day, remicodiEntry(alias, mine, rules))
       .then((created) => {
         setNote(created ? 'Resultat publicat.' : 'Ja havies publicat aquest resultat.');
         setVersion((v) => v + 1);
@@ -83,7 +86,7 @@ export function RemicodiBoard({ day, today, alias, result = null }: Props) {
         label={(e) => `${e.tries} ${e.tries === 1 ? 'intent' : 'intents'} en ${formatDuration(e.seconds)}`}
         onRetry={() => setVersion((v) => v + 1)}
       />
-      {isToday && mine?.solved && (
+      {isToday && canPublish && (
         <div className="rk-accions">
           {uid && published === false && (
             <button type="button" onClick={publish} disabled={note === 'Un moment…'}>
@@ -103,10 +106,10 @@ export function RemicodiBoard({ day, today, alias, result = null }: Props) {
         </p>
       )}
       <RankingInfo>
-        🔐 {isToday ? 'El RemiCodi d’avui' : 'El RemiCodi d’aquell dia'}, el mateix faristol per a tothom. Passa davant qui
-        l’endevina en menys intents i, amb els mateixos, en menys temps. Les partides perdudes i les de l’atzar no hi
-        compten, ni les dels reptes de 10 i 12 fitxes: només el de 8. Per sortir-hi cal entrar amb Google i publicar el
-        resultat.
+        🔐 {isToday ? 'El RemiCodi d’avui' : 'El RemiCodi d’aquell dia'}, el mateix faristol per a tothom
+        ({rules === 3 ? '15 fitxes' : '10 fitxes'}). Passa davant qui l’endevina en menys intents i, amb els mateixos, en
+        menys temps. Les partides perdudes i les de l’atzar no hi compten. Per sortir-hi cal entrar amb Google i publicar
+        el resultat.
       </RankingInfo>
     </>
   );

@@ -3,17 +3,19 @@ import {
   CODE_LENGTH,
   MAX_SECONDS,
   MAX_TRIES,
+  RULES,
   dailyCode,
+  dailyRulesVersion,
   formatDuration,
   gameStatus,
   isCode,
   seedCode,
   tileHints,
-  TILE_COUNT,
   CODE_COLORS,
-  CODE_NUMBERS,
   type Mark,
+  type RulesVersion,
 } from './codi';
+import { cluesOf, isLegalRow, knowledgeOf, sanitizeRow } from './regles';
 
 /*
  * El desat local del RemiCodi: la partida en curs (es desa després de cada
@@ -26,15 +28,22 @@ import {
  * podrà servir més endavant per als desafiaments entre amics sense canviar
  * res d'aquí.
  *
- * Des del 16 de desembre de 2026 el joc és un de sol (10 fitxes amb el lila i
- * un marc per fitxa) i es desa a `remigi:remicodi:v2`. Del desat d'abans
- * (`v1`, amb 8, 10 o 12 fitxes i un marc per fitxa) només se'n conserven el
- * so i els resultats del repte de cada dia (`previous`), perquè la ratxa i
- * les estadístiques continuïn.
+ * Cada partida porta la versió de les regles amb què es va començar
+ * (`GameSpec.rules`): la 2 (10 fitxes) o la 3 (15 fitxes i la regla de
+ * deducció). Una partida no es reinterpreta mai amb unes altres regles.
+ *
+ * Des de les regles de 15 fitxes es desa a `remigi:remicodi:v3`. El desat
+ * `v2` (16 de desembre de 2026, 10 fitxes) es passa sencer al nou: tot el que
+ * no porta versió de regles és de la 2. Del desat `v1` (8, 10 o 12 fitxes)
+ * només se'n conserven el so i els resultats del repte de cada dia
+ * (`previous`), perquè la ratxa i les estadístiques continuïn. Els desats
+ * vells no es toquen.
  */
 
-export const STORE_KEY = 'remigi:remicodi:v2';
-/** El desat de les regles d'abans (no s'hi escriu). */
+export const STORE_KEY = 'remigi:remicodi:v3';
+/** El desat de les 10 fitxes (no s'hi escriu més). */
+export const V2_STORE_KEY = 'remigi:remicodi:v2';
+/** El desat de les regles d'abans de les 10 fitxes (no s'hi escriu). */
 export const LEGACY_STORE_KEY = 'remigi:remicodi:v1';
 /** Resultats guardats a l'historial (els més recents). */
 export const LOG_SIZE = 300;
@@ -49,6 +58,8 @@ export interface GameSpec {
   day: string;
   /** La llavor del faristol a l'atzar (0 al repte del dia). */
   seed: number;
+  /** Les regles de la partida (2: 10 fitxes; 3: 15 fitxes i la regla de deducció). */
+  rules: RulesVersion;
 }
 
 export interface Play {
@@ -104,20 +115,34 @@ export interface RemicodiStore {
   log: Result[];
 }
 
+/** El repte d'un dia, amb les regles d'aquell dia. */
 export function dailySpec(day: string): GameSpec {
-  return { kind: 'diari', day, seed: 0 };
+  return { kind: 'diari', day, seed: 0, rules: dailyRulesVersion(day) };
 }
 
-export function randomSpec(day: string, seed = randomSeed()): GameSpec {
-  return { kind: 'atzar', day, seed: seed >>> 0 };
+/** Una partida a l'atzar: amb les regles del dia, o les que es demanin (la prova de les regles noves). */
+export function randomSpec(day: string, seed = randomSeed(), rules: RulesVersion = dailyRulesVersion(day)): GameSpec {
+  return { kind: 'atzar', day, seed: seed >>> 0, rules };
 }
+
+/** Les regles d'una partida. */
+export const rulesOf = (spec: Pick<GameSpec, 'rules'>) => RULES[spec.rules];
 
 function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
 
 export function secretOf(spec: GameSpec): number[] {
-  return spec.kind === 'diari' ? dailyCode(spec.day) : seedCode(spec.seed);
+  const tiles = rulesOf(spec).tiles;
+  return spec.kind === 'diari' ? dailyCode(spec.day, tiles) : seedCode(spec.seed, tiles);
+}
+
+/** Els intents segueixen les regles de la partida, un per un (només amb les pistes que es veien en cada moment). */
+export function legalGuesses(spec: GameSpec, guesses: readonly number[][]): boolean {
+  const rules = rulesOf(spec);
+  if (!rules.deduction) return true;
+  const secret = secretOf(spec);
+  return guesses.every((g, i) => isLegalRow(knowledgeOf(cluesOf(secret, guesses.slice(0, i)), rules), g));
 }
 
 export function newPlay(spec: GameSpec): Play {
@@ -133,13 +158,15 @@ export function emptyStore(): RemicodiStore {
 const dateKey = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const count = (n: unknown, max = Number.MAX_SAFE_INTEGER): n is number => Number.isSafeInteger(n) && (n as number) >= 0 && (n as number) <= max;
 
+/** Una especificació desada. Sense versió de regles, és de les 10 fitxes (la 2): així es va desar. */
 function parseSpec(raw: unknown): GameSpec | null {
-  const s = raw as GameSpec | null;
+  const s = raw as Partial<GameSpec> | null;
   if (!s || (s.kind !== 'diari' && s.kind !== 'atzar') || !dateKey(s.day) || !count(s.seed, 0xffffffff)) return null;
-  return { kind: s.kind, day: s.day, seed: s.kind === 'diari' ? 0 : s.seed };
+  if (s.rules !== undefined && s.rules !== 2 && s.rules !== 3) return null;
+  return { kind: s.kind, day: s.day, seed: s.kind === 'diari' ? 0 : s.seed, rules: s.rules ?? 2 };
 }
 
-function parseRow(raw: unknown, size = TILE_COUNT): (number | null)[] | null {
+function parseRow(raw: unknown, size: number): (number | null)[] | null {
   if (!Array.isArray(raw) || raw.length !== CODE_LENGTH) return null;
   const tiles = raw.filter((v) => v !== null);
   if (!tiles.every((v) => count(v, size - 1)) || new Set(tiles).size !== tiles.length) return null;
@@ -150,20 +177,26 @@ export function parsePlay(raw: unknown): Play | null {
   const p = raw as Play | null;
   const spec = parseSpec(p?.spec);
   if (!p || !spec) return null;
-  const row = parseRow(p.row);
-  if (!row || !Array.isArray(p.guesses) || !p.guesses.every((g) => isCode(g))) return null;
-  // Una partida acabada ja és un resultat: no es reprèn.
-  if (gameStatus(secretOf(spec), p.guesses) !== 'jugant') return null;
+  // Un repte a mitges amb unes regles que no són les del seu dia (una data d'activació canviada) no es reprèn.
+  if (spec.kind === 'diari' && spec.rules !== dailyRulesVersion(spec.day)) return null;
+  const rules = rulesOf(spec);
+  const row = parseRow(p.row, rules.tiles);
+  if (!row || !Array.isArray(p.guesses) || !p.guesses.every((g) => isCode(g, rules.tiles))) return null;
+  // Una partida acabada ja és un resultat: no es reprèn. Uns intents que les regles no permeten, tampoc.
+  const secret = secretOf(spec);
+  if (gameStatus(secret, p.guesses) !== 'jugant' || !legalGuesses(spec, p.guesses)) return null;
   const marks: Record<number, Mark> = {};
   for (const [k, v] of Object.entries(p.marks ?? {})) {
     const id = Number(k);
-    if (String(id) === k && count(id, TILE_COUNT - 1) && (v === 'no' || v === 'si')) marks[id] = v;
+    if (String(id) === k && count(id, rules.tiles - 1) && (v === 'no' || v === 'si')) marks[id] = v;
   }
-  const undo = Array.isArray(p.undo) ? p.undo.map((r) => parseRow(r)).filter((r): r is (number | null)[] => r !== null).slice(-UNDO_SIZE) : [];
+  // La fila a mig fer, passada per les regles (per exemple, una verda que s'havia apartat continua fora).
+  const k = knowledgeOf(cluesOf(secret, p.guesses), rules);
+  const undo = Array.isArray(p.undo) ? p.undo.map((r) => parseRow(r, rules.tiles)).filter((r): r is (number | null)[] => r !== null).map((r) => sanitizeRow(k, r)).slice(-UNDO_SIZE) : [];
   return {
     spec,
     guesses: p.guesses.map((g) => [...g]),
-    row,
+    row: sanitizeRow(k, row),
     marks,
     undo,
     elapsedMs: count(p.elapsedMs, MAX_SECONDS * 1000) ? p.elapsedMs : 0,
@@ -175,7 +208,9 @@ export function parseResult(raw: unknown): Result | null {
   const r = raw as Result | null;
   const spec = parseSpec(r?.spec);
   if (!r || !spec || typeof r.solved !== 'boolean' || !count(r.tries, MAX_TRIES) || r.tries < 1 || !count(r.seconds, MAX_SECONDS)) return null;
-  if (!Array.isArray(r.guesses) || !r.guesses.every((g) => isCode(g)) || r.guesses.length !== r.tries) return null;
+  const tiles = rulesOf(spec).tiles;
+  if (!Array.isArray(r.guesses) || !r.guesses.every((g) => isCode(g, tiles)) || r.guesses.length !== r.tries) return null;
+  if (!legalGuesses(spec, r.guesses)) return null;
   const secret = secretOf(spec);
   const status = gameStatus(secret, r.guesses);
   if (status === 'jugant' || (status === 'guanyada') !== r.solved) return null;
@@ -235,11 +270,17 @@ export function migrateLegacy(raw: string | null): RemicodiStore {
   return out;
 }
 
+/**
+ * Llegeix el desat: el `v3` o, si encara no n'hi ha, el `v2` sencer (tot de
+ * les regles de 10 fitxes) o el que es pugui aprofitar del `v1`.
+ */
 export function loadStore(today: string): RemicodiStore {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw === null) return migrateLegacy(localStorage.getItem(LEGACY_STORE_KEY));
-    return parseStore(raw, today);
+    if (raw !== null) return parseStore(raw, today);
+    const v2 = localStorage.getItem(V2_STORE_KEY);
+    if (v2 !== null) return parseStore(v2, today);
+    return migrateLegacy(localStorage.getItem(LEGACY_STORE_KEY));
   } catch {
     return emptyStore();
   }
@@ -367,10 +408,20 @@ export function shareText(result: Result, streak: number, url: string): string {
 export function historyData(store: RemicodiStore, today: string) {
   return {
     joc: 'RemiCodi',
-    version: 2,
+    version: 3,
     exported: new Date().toISOString(),
     today,
-    rules: { tiles: TILE_COUNT, colors: [...CODE_COLORS], numbers: CODE_NUMBERS, length: CODE_LENGTH, maxTries: MAX_TRIES, hints: 'per fitxa' },
+    // Cada partida de `games` porta la versió de les regles a `spec.rules`.
+    rules: Object.values(RULES).map((r) => ({
+      version: r.version,
+      tiles: r.tiles,
+      colors: [...CODE_COLORS],
+      numbers: r.numbers,
+      length: CODE_LENGTH,
+      maxTries: MAX_TRIES,
+      hints: 'per fitxa',
+      deduction: r.deduction,
+    })),
     daily: dailyStats(store.daily, today, store.previous),
     random: randomStats(store.random),
     games: store.log,

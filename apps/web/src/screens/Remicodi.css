@@ -1558,3 +1558,114 @@ html.cd-arrossegant * {
     transition-delay: 0s !important;
   }
 }
+
+/*
+ * ---------- Les regles de 15 fitxes: senyals del faristol i de la fila ----------
+ * L'estat que donen les pistes (verda, blava, vermella, nova) va a la cantonada
+ * de baix a l'esquerra, amb un símbol; les anotacions del jugador (✕ i ★), a
+ * la de dalt a la dreta. Cap senyal depèn només del color.
+ */
+.cd-faristol[data-files='3'] {
+  --h: clamp(2rem, min(5.6dvh, 13vw), 3.1rem);
+  gap: 0.4rem 0.6rem;
+  padding-block: 0.45rem 0.65rem;
+}
+
+.cd-senyal,
+.cd-senyal-casella {
+  position: absolute;
+  bottom: -0.35rem;
+  left: -0.35rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.cd-senyal-verda,
+.cd-senyal-casella {
+  background: #138a3f;
+}
+
+.cd-senyal-blava {
+  background: #1d5fae;
+}
+
+.cd-senyal-nova {
+  min-width: 0.55rem;
+  height: 0.55rem;
+  bottom: -0.18rem;
+  left: calc(50% - 0.275rem);
+  border-width: 1px;
+  background: rgb(255 255 255 / 0.85);
+  color: transparent;
+  font-size: 0;
+}
+
+.cd-faristol-fitxa.estat-verda .cd-fitxa {
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 2px #5cf08a, 0 0.32em 0.5em rgb(0 0 0 / 0.45);
+}
+
+/* Les blaves es ressalten: s'han de fer servir, però en una casella nova. */
+.cd-faristol-fitxa.estat-blava .cd-fitxa {
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 2px #6cb4ff, 0 0 12px rgb(108 180 255 / 0.7), 0 0.32em 0.5em rgb(0 0 0 / 0.45);
+}
+
+/* Les vermelles, enfosquides i ratllades: no es poden jugar. */
+.cd .cd-faristol-fitxa.estat-vermella {
+  cursor: not-allowed;
+}
+
+.cd-faristol-fitxa.estat-vermella .cd-fitxa {
+  opacity: 0.6;
+  filter: grayscale(0.85) brightness(0.7);
+}
+
+.cd-faristol-fitxa.estat-vermella::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 46% -4% auto;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  rotate: -35deg;
+  pointer-events: none;
+}
+
+/* A la fila activa: una ratlla a sota, a més de la fitxa més apagada. */
+.cd-faristol-fitxa.usada::after {
+  content: '';
+  position: absolute;
+  inset: auto 20% -0.3rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--or);
+}
+
+.cd-faristol-fitxa.usada.descartada::after {
+  inset: 45% -6% auto;
+}
+
+/* A la fila activa, les verdes porten el seu senyal; les fixes no es poden moure. */
+.cd .cd-casella {
+  position: relative;
+}
+
+.cd-fila.activa .cd-casella.verda .cd-fitxa {
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 2px #5cf08a, 0 0.32em 0.5em rgb(0 0 0 / 0.45);
+}
+
+.cd-casella:not(.fixa) .cd-senyal-casella {
+  border-style: dashed;
+  background: rgb(19 138 63 / 0.75);
+}

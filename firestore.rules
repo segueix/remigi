@@ -223,11 +223,18 @@ service cloud.firestore {
     // (hora de Barcelona) i mai modificat. Només victòries: 1 a 8 intents,
     // d'1 segon a un dia, i l'índex ha de quadrar amb els intents i el temps
     // (un intent de menys sempre passa davant). Cap fitxa ni cap intent.
+    // Des del dia de les regles de 15 fitxes (RULES_V3_FROM a
+    // apps/web/src/remicodi/codi.ts, aquí en AAAAMMDD), el document porta
+    // `rules: 3` i cap altre dia l'admet: una app sense actualitzar no pot
+    // barrejar un repte de 10 fitxes a la classificació d'un dia de 15.
     function validRemicodi(day, d) {
       let t = barcelonaNow();
       let today = string(t.year() * 10000 + t.month() * 100 + t.day());
+      let v3 = day >= '20270101';
       return day == today
-        && d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at'])
+        && (v3
+          ? d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at', 'rules']) && d.rules == 3
+          : d.keys().hasOnly(['alias', 'tries', 'seconds', 'score', 'at']))
         && validAlias(d.alias)
         && count(d.tries, 8) && d.tries >= 1
         && count(d.seconds, 86399) && d.seconds >= 1

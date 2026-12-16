@@ -4,10 +4,10 @@
 
 ## Regles
 
-Des del 16 de desembre de 2026 hi ha un sol joc (abans es podia triar 8, 10 o 12 fitxes). Aquell mateix dia es van provar les pistes agrupades (només el nombre de verds i de blaus, sense dir quines) i es van descartar: amb 10 fitxes eren massa difícils per a molta gent (vegeu el calibratge).
+Des del dia `RULES_V3_FROM` (ara, l’**1 de gener de 2027**; s’ha d’ajustar abans de publicar) el repte és de **15 fitxes amb la regla de les descobertes** (regles de la versió 3). Fins al dia abans, el repte continua sent el de 10 fitxes (versió 2, [més avall](#les-regles-de-10-fitxes-versió-2)). Tothom canvia a la mateixa mitjanit de Barcelona.
 
-- El joc té **10 fitxes**: els quatre colors del Remigi (vermell, blau, groc i negre) i el **lila**, amb l’1 i el 2.
-- El faristol de l’oponent té **4 fitxes amagades i ordenades**, sense cap de repetida. Hi ha 10 · 9 · 8 · 7 = **5.040** faristols possibles.
+- El joc té **15 fitxes**: els quatre colors del Remigi (vermell, blau, groc i negre) i el **lila**, de l’**1 al 3**.
+- El faristol de l’oponent té **4 fitxes amagades i ordenades**, sense cap de repetida: 15 · 14 · 13 · 12 = **32.760** faristols possibles.
 - Hi ha **8 intents**. Cada intent és una fila de quatre fitxes diferents.
 - Després de validar, **cada fitxa rep un marc**:
   - **verd** (traç continu): és al seu lloc;
@@ -15,8 +15,33 @@ Des del 16 de desembre de 2026 hi ha un sol joc (abans es podia triar 8, 10 o 12
   - **vermell** (traç de punts): l’oponent no la té.
 
   El traç també els distingeix, per a qui no distingeix els colors.
-- La partida s’acaba amb 4 al lloc (faristol endevinat) o quan s’esgoten els intents.
-- No es pot validar una fila incompleta. Una combinació ja provada es rebutja amb un avís i **no gasta cap intent**. Mai no es valida sola en posar la quarta fitxa. Els intents validats no es poden tocar.
+- Es guanya amb quatre verdes. Si la vuitena fila no les té, el faristol es revela.
+- No es pot validar una fila incompleta, una fila que no compleix la regla ni una combinació ja provada: es rebutja amb un missatge i **no gasta cap intent**. Mai no es valida sola. Els intents validats no es poden tocar.
+
+### La regla de les descobertes
+
+Una fitxa **descoberta** és la que ha tingut marc verd o blau en alguna fila validada. Cada fitxa compta una sola vegada, encara que passi de blava a verda. La fila següent les ha de portar:
+
+| Descobertes | La fila següent |
+| --- | --- |
+| 0 | Sense obligació. |
+| 1 | La descoberta i tres fitxes noves. |
+| 2 | Les dues i dues fitxes noves. |
+| 3 | Dues descobertes i dues de noves, **o** les tres i una de nova. Si només queda una fitxa nova, les tres i aquella. |
+| 4 | Les quatre, en l’ordre bo. |
+
+- Una **fitxa nova** és una que encara no s’ha provat mai. Les **vermelles** queden descartades: no es poden tornar a jugar.
+- **L’excepció de les tres**: amb tres descobertes se’n pot deixar fora qualsevol, fins i tot una verda, per provar dues fitxes noves. L’omesa continua descoberta, i l’obligació es torna a calcular amb tot l’historial (si l’intent d’exploració en descobreix una altra, ja en són quatre i cal tornar-les a fer servir totes).
+- Una **verda**, si es fa servir, va a la seva casella. Una **blava** no pot tornar a cap casella on ja ha estat blava (quan es torna verda, mana la casella verda).
+- Una fila d’exploració que compleix la regla **s’accepta encara que no pugui ser la solució** (per exemple, apartar una verda per provar una fitxa nova a la seva casella). La regla només mira els intents validats i els seus marcs: mai el faristol amagat. Amb les mateixes pistes, les accions permeses són les mateixes sigui quin sigui el faristol (ho comprova una prova).
+
+Exemple (faristol 1 vermell, 2 blau, 3 groc i 1 negre): «1 vermell, 2 blau, 3 groc, 1 lila» dona tres verdes. Llavors «1 vermell, 2 blau, 2 lila, 1 negre» és legal (aparta el 3 groc i prova dues fitxes noves) i «1 vermell, 2 blau, 3 groc, 1 negre» guanya. Si es comença amb «2 blau, 1 vermell, 1 lila, 2 negre», a la fila següent el 2 blau no pot anar a la casella 1 ni l’1 vermell a la 2.
+
+Les regles són funcions pures compartides (`apps/web/src/remicodi/regles.ts`): les fan servir la pantalla, la restauració de partides, les proves i el simulador.
+
+### Les regles de 10 fitxes (versió 2)
+
+Del 16 de desembre de 2026 fins al dia abans de `RULES_V3_FROM`: **10 fitxes** (els cinc colors, amb l’1 i el 2), 4 amagades (**5.040** faristols), 8 intents, un marc per fitxa i **cap obligació**. Abans del 16 de desembre es podia triar 8, 10 o 12 fitxes; aquell dia també es van provar i descartar les pistes agrupades. Cada partida porta la versió de les regles amb què es va començar (`spec.rules`) i no es reinterpreta mai: una partida de 10 fitxes es reprèn, es mostra i es valida amb les seves regles.
 
 ## Pantalla
 
@@ -26,8 +51,15 @@ Tota la pantalla, sense desplaçament vertical (el tauler agafa l’espai que qu
 2. **Barra**: el mode (repte del dia, amb la data, o partida a l’atzar), l’interruptor «Color» de l’aspecte de les fitxes, el dau (quan el repte del dia ja és acabat), el comptador d’intents i un rellotge discret.
 3. **El faristol de l’oponent**, de fusta i en perspectiva, amb les quatre fitxes del revés: de crema, amb «Remi» i «Codi» en dues línies (com el títol) i un filet daurat. En acabar, giren una rere l’altra amb una animació 3D (`rotateY`). Si s’ha endevinat, una llum daurada fa de pany que s’obre. Les fitxes no són a la pàgina fins que es giren.
 4. **El tauler** (feltre verd amb detalls daurats): les vuit files, l’activa ressaltada amb el filet daurat, i les fitxes dels intents validats amb el seu marc. Els marcs apareixen d’un en un, d’esquerra a dreta. A la dreta de la fila activa, quan ja hi ha alguna fitxa amb marc verd, hi ha el **botó ✓** (amb forma de casella i marc verd); les altres files hi guarden un espai buit de la mateixa mida.
-5. **El missatge**: què fer, o el recompte dels marcs de l’últim intent dit en paraules.
-6. **El teu faristol**, de fusta com el del Remigi, amb les 10 fitxes en dues files de cinc (els 1 a dalt i els 2 a baix, cada fila en l’ordre vermell, blau, groc, negre i lila). Les que són a la fila queden atenuades.
+5. **El missatge**: què fer, què demana la regla per a la fila activa («Fes servir la descoberta i tres fitxes noves»), per què no es pot fer una acció, o el recompte dels marcs de l’últim intent dit en paraules. La primera vegada que se’n descobreixen tres: «Ja en saps tres. Pots deixar-ne una fora per provar dues fitxes noves.»
+6. **El teu faristol**, de fusta com el del Remigi, amb les 15 fitxes en **tres files de cinc** (els uns, els dosos i els tresos) i una columna per color, en l’ordre vermell, blau, groc, negre i lila (amb les regles de 10 fitxes, dues files). Senyals que no depenen només del color, a la cantonada de baix a l’esquerra:
+   - **✓** sobre un cercle verd: verda (ja saps on va);
+   - **↔** sobre un cercle blau, i la fitxa ressaltada amb una llum blava: blava (s’ha de tornar a jugar, en una casella nova);
+   - un **punt** blanc: nova (encara no l’has provada);
+   - enfosquida i **ratllada**: vermella (no es pot jugar; el toc explica per què);
+   - a la fila activa: atenuada i amb una ratlla daurada a sota.
+
+   Les anotacions del jugador (✕ i ★) van a la cantonada de dalt a la dreta i no es barregen amb aquests senyals. A la fila activa, les verdes porten un ✓ (de traç continu si són fixes, de guions si es poden retirar).
 7. **Botons**: «Desfés», «Buida», «Anota» i «Valida».
 
 Les fitxes són les del Remigi, amb gruix, dibuixades amb CSS i sense les formes geomètriques del racó. El lila és el del dau (`#8b5cf6`), i amb les fitxes de crema el número és lila fosc (`#7b3fc4`). L’interruptor «Color» de la barra canvia a l’instant entre fitxes **de color amb el número blanc** (el groc, amb el número gairebé negre), com a la resta de l’app, i fitxes **de crema amb el número del color**. La bola de l’interruptor és una fitxa petita que mostra l’aspecte triat. És la mateixa preferència de la configuració general (`remigi:fitxes`): canviar-la aquí la canvia a tota l’app.
@@ -40,32 +72,34 @@ El fons de la pantalla és blau petroli amb siluetes de fitxes molt suaus (nomé
 
 | Gest | Què fa |
 | --- | --- |
-| Tocar una fitxa del faristol | La posa a la primera casella lliure (o a la casella triada abans). Si ja és a la fila, la treu. |
+| Tocar una fitxa del faristol | La posa a la primera casella lliure on pot anar (una verda, a la seva; o a la casella triada abans). Si ja és a la fila, la treu. |
 | Tocar una casella buida | La tria (o deixa de triar-la) per a la fitxa següent. |
 | Tocar una fitxa de la fila | La retorna al faristol. |
 | Arrossegar del faristol a una casella | La hi posa (la que hi havia torna al faristol). |
 | Arrossegar entre caselles de la fila | Les intercanvia (o la mou, si l’altra és buida). |
 | Arrossegar de la fila al faristol | La retorna al faristol. |
-| Tocar un intent validat | El **copia** a la fila activa, en el mateix ordre, per canviar-ne només les fitxes que calgui. Es pot desfer. |
+| Tocar un intent validat | El **copia** a la fila activa, en el mateix ordre, per canviar-ne només les fitxes que calgui. Les que no poden tornar a la mateixa casella (vermelles i blaves) es queden fora, i el missatge ho diu. Es pot desfer. |
 | Botó ✓ (a la dreta de la fila activa) | Hi posa **només les fitxes que ja han tingut marc verd**, de tots els intents, cadascuna a la seva casella, i deixa buides les altres. No diu res que els marcs no hagin dit. Es pot desfer; queda apagat si la fila ja les té. |
 | Fletxes ← → sobre una fitxa de la fila | La canvia de lloc amb la del costat (teclat). |
 | Mantenir premuda una fitxa del faristol, o botó dret | Anotació: sense marca → descartada (✕) → probable (★) → sense marca. |
 | «Anota» | El mateix amb un toc normal (l’alternativa accessible a la pulsació llarga). |
 | «Desfés» | Recula l’últim canvi de la fila activa (es desa, també en recarregar). |
-| «Buida» | Retorna totes les fitxes de la fila al faristol. |
+| «Buida» | Retorna les fitxes de la fila al faristol (les verdes fixes es queden al seu lloc). |
+
+**Totes les accions respecten la regla** (tocar, arrossegar, intercanviar, copiar, ✓, buidar i desfer): si una acció no es pot fer, la fila no canvia i un missatge breu diu per què. En validar, la fila següent ja porta les verdes al seu lloc. Amb una, dues o quatre descobertes, les verdes són **fixes**; amb tres, es poden retirar (tocant-les o arrossegant-les) i tornar a posar. El joc no col·loca mai les blaves sol ni enumera les solucions possibles.
 
 Les anotacions no bloquegen cap fitxa ni canvien les regles. El joc no descarta res sol: les anotacions són del jugador, es conserven tota la partida (també en copiar un intent) i es desen amb ella.
 
 ### Quan en tens tres al lloc
 
-Amb tres fitxes al lloc, per a la casella que falta queden c candidates (les 10 menys les tres verdes i les que ja han sortit amb marc vermell; sovint unes 6). Provar-les d’una en una costa (c + 1) / 2 intents de mitjana i c en el pitjor cas: 3,5 i 6 amb sis candidates. Si s’aparten les verdes i es juguen quatre candidates alhora (una a la casella que falta i les altres tres en les altres caselles), la que surt amb marc verd o blau és la que falta: amb sis candidates costa 2 intents de mitjana i 3 en el pitjor cas (càlcul fet a mà, amb la casella que falta a l’atzar).
-
-El joc no ho fa pel jugador: «Com es juga» ho explica (l’últim pas de l’exemple i una línia de les regles), el botó ✓ estalvia tornar a col·locar les verdes, i la classificació, que ordena per intents, premia qui ho fa. No es marquen soles les fitxes descartades ni hi ha cap pista extra: faria el repte més fàcil, i les anotacions són del jugador.
+Amb les regles de 15 fitxes, això és l’excepció de les tres (vegeu la regla): es pot apartar una descoberta, fins i tot una verda, i provar dues fitxes noves alhora. «Com es juga» ho mostra amb un exemple animat. Amb les regles de 10 fitxes, el consell de «Com es juga» continua sent apartar les verdes i jugar quatre fitxes noves alhora.
 
 ## Repte del dia
 
-- Hi ha **un sol repte puntuable al dia**, el mateix per a tothom i sense servidor. El faristol surt de la data de Barcelona (`dayKey`): les 5.040 combinacions es barregen un cop amb una llavor fixa (`dailyCodeOrder`, llavor `remicodi:faristols:v2`) i cada dia en pren la següent. Cap faristol no es repeteix fins al cap de 5.040 dies, i dos dies seguits no comparteixen mai més de dues fitxes al mateix lloc.
-- Es desa després de cada acció a `localStorage` (`remigi:remicodi:v2`): intents, fila, anotacions, «Desfés» i temps. En tornar es reprèn exactament on era. No es pot reiniciar.
+- Hi ha **un sol repte puntuable al dia**, el mateix per a tothom i sense servidor. El faristol surt de la data de Barcelona (`dayKey`): les combinacions es barregen un cop amb una llavor fixa (`dailyCodeOrder`) i cada dia en pren la següent. Les 15 fitxes tenen una llavor nova (`remicodi:faristols:v3`, 32.760 faristols, comptats des de `RULES_V3_FROM`); les 10 fitxes conserven la `v2` (5.040 faristols, des del 15 de desembre de 2026), de manera que els reptes d’abans no canvien (una prova ho fixa). Cap faristol no es repeteix fins que s’acaba la llista, i dos dies seguits no comparteixen mai més de dues fitxes al mateix lloc.
+- Les regles del repte depenen del dia (`dailyRulesVersion`): no hi ha selector de dificultat i no es pot tenir un segon resultat del mateix dia.
+- Es desa després de cada acció a `localStorage` (`remigi:remicodi:v3`): intents, fila, anotacions, «Desfés», temps i la versió de les regles de cada partida (`spec.rules`). En tornar es reprèn exactament on era, amb la fila passada per la regla (una verda apartada amb l’excepció de les tres continua fora). No es pot reiniciar. Un desat amb intents que la regla no permet es descarta, i un repte a mitges amb unes regles que no són les del seu dia no es reprèn.
+- **El desat v2** (`remigi:remicodi:v2`, sense `rules`) es llegeix sencer amb les regles de 10 fitxes si encara no hi ha el v3, i a partir d’aquí es desa a `v3`. El v2 no es toca.
 - El rellotge comença amb la primera acció i s’atura quan la pantalla queda amagada.
 - El resultat es veu fins al canvi de dia (mitjanit de Barcelona, també amb l’app oberta).
 - Ratxa: dies seguits amb el faristol endevinat. Una derrota o un dia sense jugar la tornen a zero.
@@ -73,7 +107,11 @@ El joc no ho fa pel jugador: «Com es juga» ho explica (l’últim pas de l’e
 
 ## Partides a l’atzar
 
-Acabat el repte del dia, el dau (el mateix botó rodó i lila del RemiDoku i del RemiCrack) obre partides il·limitades amb una llavor a l’atzar (`seedCode`). Tenen les mateixes regles, no compten per a la classificació ni per a la ratxa i tenen estadístiques a part. «Repte del dia» hi torna.
+Acabat el repte del dia, el dau (el mateix botó rodó i lila del RemiDoku i del RemiCrack) obre partides il·limitades amb una llavor a l’atzar (`seedCode`). Tenen les regles del dia en què es tiren, no compten per a la classificació ni per a la ratxa i tenen estadístiques a part. «Repte del dia» hi torna.
+
+## Provar les regles noves abans de l’activació
+
+`/remicodi/?regles=15` obre el **mode de prova**: una partida a l’atzar amb les regles de 15 fitxes (la barra diu «Prova de 15 fitxes · Regles noves · sense classificació»), i el dau en tira més amb les mateixes regles. El mode dura tota la sessió del navegador (`sessionStorage`, `remigi:remicodi:prova`) i `?regles=10` el tanca. El repte del dia, la ratxa, la classificació i el núvol no canvien: el repte continua sent el de 10 fitxes fins a `RULES_V3_FROM`. Les partides de prova compten a les estadístiques de les partides a l’atzar d’aquest aparell. Un cop activades les regles, el paràmetre no fa res. «Com es juga» de les regles noves surt sol una vegada (`remigi:remicodi:ajuda:v3`).
 
 ## Resultat i compartir
 
@@ -99,39 +137,39 @@ L’enllaç surt de `modeShareUrl(gameUrl(), 'remicodi')`, el sistema central d�
 
 ## Classificació
 
-A la pantalla de les classificacions hi ha la pestanya RemiCodi (Avui i Ahir). Ordre: faristol endevinat, menys intents i, amb els mateixos, menys temps; quatre intents sempre van davant de cinc. Les derrotes només compten a les estadístiques personals. Com que hi ha un sol repte al dia, tothom juga el mateix faristol i amb les mateixes regles. El document de Firestore i les regles no canvien. El dia del canvi de regles (el primer dia que s’obri la versió nova), qui ja hagués publicat el repte d’abans no pot publicar el nou (cada compte en té un per dia). Publicar és voluntari, amb Google, i segueix el model del RemiDoku: un document per compte i dia, cap escriptura durant la partida i una sola consulta de 50 files (desada 10 minuts). Detalls i canvis de la consola a [FIREBASE.md](FIREBASE.md#el-document-del-remicodi).
+A la pantalla de les classificacions hi ha la pestanya RemiCodi (Avui i Ahir). Ordre: faristol endevinat, menys intents i, amb els mateixos, menys temps; quatre intents sempre van davant de cinc. Les derrotes només compten a les estadístiques personals. Com que hi ha un sol repte al dia, tothom juga el mateix faristol i amb les mateixes regles. Els documents dels dies de 15 fitxes porten `rules: 3` i la classificació només llegeix els de les regles del dia (`remicodiRanking(rows, rules)`), de manera que mai no es barregen reptes de 10 i de 15 fitxes. Un resultat propi només es publica si és de les regles del dia. Cal publicar les regles noves de Firestore abans de `RULES_V3_FROM` (vegeu FIREBASE.md). Publicar és voluntari, amb Google, i segueix el model del RemiDoku: un document per compte i dia, cap escriptura durant la partida i una sola consulta de 50 files (desada 10 minuts). Detalls i canvis de la consola a [FIREBASE.md](FIREBASE.md#el-document-del-remicodi).
 
 ## Calibratge
 
-El simulador és `tools/remicodi-calibratge.ts` (no va al paquet del jugador) i escriu [REMICODI-CALIBRATGE.md](REMICODI-CALIBRATGE.md):
+El simulador és `tools/remicodi-calibratge.ts` (no va al paquet del jugador) i escriu [REMICODI-CALIBRATGE.md](REMICODI-CALIBRATGE.md), amb els resultats complets:
 
 ```bash
 npx tsx tools/remicodi-calibratge.ts
 ```
 
-Tres jugadors automàtics juguen tots els faristols possibles, sense límit d’intents (així es veu què passaria amb 6, 7, 8 o 10):
+Juga els **32.760 faristols** fora del navegador amb el motor de regles del joc, i comprova cada intent amb el validador (`isLegalRow`): si un jugador automàtic fes una fila il·legal, l’script s’aturaria.
 
-- **Principiant** (elemental): només recorda les pistes dels dos últims intents i tria a l’atzar un faristol que hi encaixi.
-- **Intermedi**: descarta totes les combinacions incompatibles i en tria una de les que queden.
-- **Avançat**: tria l’intent que dona més informació (entropia de les pistes).
+- **Referència** (la de l’especificació): comença amb 1 vermell, 1 blau, 1 groc i 1 negre; tria l’intent que minimitza la suma dels quadrats dels grups de candidats, i amb tres descobertes considera també files d’exploració (dues descobertes i dues fitxes noves). Dona exactament la distribució esperada: **1, 44, 491, 2.571, 8.126, 15.259, 6.268 i 0** partides resoltes en 1 a 8 intents, **mitjana 5,73584** i màxim 7.
+- **Intermedi**: tria un candidat a l’atzar (un candidat sempre compleix la regla).
+- **Principiant**: només recorda les pistes dels dos últims intents i tria a l’atzar una fila que hi encaixi i que el joc accepti.
 
-| Configuració | Principiant | Intermedi | Avançat |
+| Configuració | Referència | Intermedi | Principiant |
 | --- | ---: | ---: | ---: |
-| **El joc**: 10 fitxes amb el lila, marc per fitxa | 5,43 intents (88,1 % amb 8) | 4,28 (100 %) | 3,83 (100 %) |
-| 10 fitxes, pistes agrupades (provades i descartades) | 13,14 (33,2 %) | 5,44 (100 %) | 5,25 (100 %) |
-| 8 fitxes, pistes agrupades (la primera versió) | 9,16 (55,9 %) | 4,86 (100 %) | 4,70 (100 %) |
+| **El joc**: 15 fitxes amb la regla (32.760 faristols) | 5,74 intents (100 % amb 8, màxim 7) | 6,22 (89,8 %) | 6,23 (89,8 %) |
+| 15 fitxes amb la regla però sense l’excepció de les tres | 6,22 (89,7 %, màxim 12) | — | — |
+| 15 fitxes sense la regla | — | — | 9,81 (41,4 %) |
+| El joc d’abans: 10 fitxes sense la regla (5.040 faristols) | — | 4,28 (100 %) | 5,46 (88,0 %) |
 
-**Lectura.** Amb el marc per fitxa, gairebé tothom endevina el faristol i el repte és fer-ho en pocs intents, com al Wordle: l’intermedi resol en 4,28 intents de mitjana (repartits entre 3 i 6) i la classificació, que ordena per intents i temps, continua separant. Amb les pistes agrupades i les mateixes 10 fitxes, qui només recorda les dues últimes pistes en guanyava un de cada tres, i la diferència entre l’intermedi i l’avançat gairebé desapareixia (0,19 intents). El principiant del simulador és pessimista: una persona amb les anotacions, la còpia d’intents i el botó ✓ ho fa millor.
-
-Si calgués més dificultat, és millor treure intents que tornar a les pistes agrupades: amb el marc per fitxa, el principiant guanya el 79,1 % amb 7 intents i el 69,6 % amb 6, i l’intermedi, el 100 % i el 98,0 %.
+**Lectura.** El repte de 15 fitxes és clarament més difícil que el de 10: l’intermedi passa de 4,28 a 6,22 intents de mitjana i d’endevinar-los tots a perdre’n un de cada deu. La regla ajuda qui juga de pressa (el principiant passa d’un 41,4 % a un 89,8 % de victòries) i l’excepció de les tres és el que separa la referència (5,74, sempre en 7 o menys) de jugar només entre candidats (6,22 i un màxim de 12). Es pot perdre amb jugades legals (el principiant no resol el 10,2 % dels faristols). La regla, però, deixa poc marge: amb alguns faristols, triar sempre la primera fila legal en ordre lexicogràfic porta a la solució abans del vuitè intent. Per això la prova de navegador de la derrota fa servir un dia en què aquest recorregut falla vuit vegades. Són jugadors automàtics: una persona amb les anotacions i els senyals del faristol pot fer-ho diferent, i cal mirar les dades reals després de l’activació.
 
 ## Arquitectura
 
 | Fitxer | Què hi ha |
 | --- | --- |
-| `apps/web/src/remicodi/codi.ts` | El motor pur: les 10 fitxes amb el lila, els marcs (`tileHints`, `feedback`), les verdes conegudes (`knownGreens`), combinacions, faristol de cada dia i de cada llavor, la fila activa, validar, anotacions i índex. |
-| `apps/web/src/remicodi/desat.ts` | Desat local (`v2`, i el pas del `v1`), estadístiques, ratxa, text per compartir i historial (JSON). |
-| `apps/web/src/remicodi/ranking.ts` | El document de la classificació i l’ordre. |
+| `apps/web/src/remicodi/codi.ts` | El motor pur: les versions de les regles (`RULES`, `RULES_V3_FROM`, `dailyRulesVersion`), les 15 fitxes (`CODE_NUMBERS = 3`, `TILE_COUNT` derivat), els marcs (`tileHints`, `feedback`), combinacions, faristol de cada dia i de cada llavor, la fila activa, validar, anotacions i índex. `CODE_LENGTH = 4` i `MAX_TRIES = 8`. |
+| `apps/web/src/remicodi/regles.ts` | La regla de les descobertes, pura: què se sap de les pistes (`knowledgeOf`), on pot anar cada fitxa (`placementIssue`), què demana la fila (`rowIssue`, `validationError`), la fila nova amb les verdes (`startRow`), la fila passada per la regla (`sanitizeRow`), l’estat de cada fitxa (`tileState`) i els missatges. |
+| `apps/web/src/remicodi/desat.ts` | Desat local (`v3`, la lectura del `v2` i el pas del `v1`), estadístiques, ratxa, text per compartir i historial (JSON, amb les regles de cada versió). |
+| `apps/web/src/remicodi/ranking.ts` | El document de la classificació (amb `rules: 3` els dies de 15 fitxes) i l’ordre. |
 | `apps/web/src/remicodi/so.ts` | Els sons, sintetitzats amb Web Audio. |
 | `apps/web/src/screens/RemicodiScreen.tsx` | La pantalla (es baixa a part, amb `lazy`). |
 | `apps/web/src/screens/RemicodiPeces.tsx`, `RemicodiAjuda.tsx` | Les fitxes, els marcs, «Com es juga» i les estadístiques. |
@@ -139,7 +177,7 @@ Si calgués més dificultat, és millor treure intents que tornar a les pistes a
 | `apps/web/src/screens/RemicodiBoard.tsx` | La classificació (a la pantalla de les classificacions). |
 | `apps/web/remicodi/index.html` | L’entrada directa `/remicodi/` amb el títol, la descripció i l’Open Graph propis. |
 
-Cada partida es descriu amb un `GameSpec` (`{ kind, day, seed }`) i el faristol en surt sempre d’aquí (`secretOf`). És el punt d’entrada pensat per a les llavors compartides i els desafiaments entre amics.
+Cada partida es descriu amb un `GameSpec` (`{ kind, day, seed, rules }`) i el faristol en surt sempre d’aquí (`secretOf`). És el punt d’entrada pensat per a les llavors compartides i els desafiaments entre amics.
 
 ## Animacions i so
 
@@ -151,4 +189,4 @@ Toc de fusta en posar i treure, el clac mecànic d’un pany en validar, els mar
 - **Lliga privada i puntuació combinada** amb els altres reptes diaris (RemiDoku i partida del dia). No s’ha implementat cap infraestructura nova per això.
 - **Bàner a la portada**: descartat expressament; només hi ha l’enllaç discret.
 - **Imatge pròpia per compartir** (Open Graph) quan hi hagi la il·lustració del RemiCodi.
-- **Ajustar la dificultat** amb les dades reals: si el repte resulta massa fàcil, 7 intents (vegeu el calibratge); si és massa difícil, 9.
+- **Ajustar la dificultat** amb les dades reals del repte de 15 fitxes (vegeu el calibratge).
