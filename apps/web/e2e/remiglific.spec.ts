@@ -111,17 +111,16 @@ test.beforeEach(async ({ page }) => {
   await cleanStart(page);
 });
 
-test('l’enllaç discret de l’inici obre directament el repte, sense ajuda automàtica', async ({ page }) => {
+test('el bàner de l’inici obre directament el repte, sense ajuda automàtica', async ({ page }) => {
   await page.goto('./');
-  const link = page.getByRole('navigation', { name: 'Més jocs' }).getByRole('button', { name: 'RemiGlífic', exact: true });
+  const link = page.getByRole('navigation', { name: 'Reptes del dia' }).getByRole('button', { name: 'RemiGlífic', exact: true });
   await expect(link).toBeVisible();
-  // Només el nom, com el RemiCodi: cap targeta ni bàner.
-  await expect(page.locator('.mode-card', { hasText: 'RemiGlífic' })).toHaveCount(0);
+  await expect(page.locator('.reptes-dia .repte-card')).toHaveCount(4);
   const codi = page.getByRole('button', { name: 'RemiCodi', exact: true });
   const [a, b] = [(await link.boundingBox())!, (await codi.boundingBox())!];
   expect(Math.abs(a.height - b.height)).toBeLessThan(2);
-  // Al costat del RemiCodi, o just a sota si la pantalla és estreta.
-  expect(Math.abs(a.y - b.y) < 2 || a.y > b.y).toBe(true);
+  expect(a.y).toBeLessThan(b.y);
+  expect(a.x).toBeGreaterThan(b.x);
   // La Partida del dia continua sent a l'inici.
   await expect(page.getByRole('button', { name: /Partida del dia/ }).first()).toBeVisible();
 

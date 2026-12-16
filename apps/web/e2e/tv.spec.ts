@@ -320,14 +320,9 @@ test('a l’inici, la partida del dia i el RemiDoku del dia comparteixen fila; l
   const lloc = (await banner.boundingBox())!;
   const modes = (await page.locator('.inici-modes').boundingBox())!;
   const tretigis = (await page.locator('.tretigis-banner').boundingBox())!;
-  if (page.viewportSize()!.width >= 760) {
-    // A l'ordinador, de costat i de la mateixa mida: la partida del dia a l'esquerra.
-    expect(remidoku.x).toBeGreaterThan(dia.x + dia.width - 1);
-    expect(Math.abs(remidoku.y - dia.y)).toBeLessThan(2);
-    expect(Math.abs(remidoku.width - dia.width)).toBeLessThan(2);
-  } else {
-    expect(remidoku.y).toBeGreaterThan(dia.y + dia.height - 1);
-  }
+  expect(remidoku.y).toBeGreaterThan(dia.y + dia.height - 1);
+  expect(Math.abs(remidoku.x - dia.x)).toBeLessThan(2);
+  expect(remidoku.width).toBeLessThan(dia.width / 2);
   expect(dia.y + dia.height).toBeLessThan(modes.y + 1);
   expect(remidoku.y + remidoku.height).toBeLessThan(modes.y + 1);
   // Mentre no hi ha res per veure, la TV va després dels jocs, a tota l'amplada.
