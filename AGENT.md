@@ -6010,3 +6010,4 @@ Problemes trobats
 - L’emulador ha provat les regles amb escriptures per lots, no la transacció del client (`publishRemicrackDia`).
 - L’intent únic és local: esborrar les dades del navegador permet tornar a jugar el repte, però no tornar a publicar.
 - Les proves de navegador s’han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`, que no s’ha desat.
+- A la integració contínua de la PR, la prova dels 21 estils del piano (`piano.test.ts`) va superar el límit de 5 s (5,7 s). Ara té un límit propi de 30 s, i la prova no canvia.

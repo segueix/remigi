@@ -17,6 +17,7 @@ describe('el compositor de piano', () => {
     expect(a).not.toEqual(b);
   });
 
+  // Compon 21 estils × 24 fragments: als servidors de la integració contínua triga més de 5 s.
   it('els 21 estils componen sense fi notes vàlides, dins del piano i del seu registre', () => {
     for (const joc of JOCS)
       for (const edat of EDATS) {
@@ -34,7 +35,7 @@ describe('el compositor de piano', () => {
           }
         }
       }
-  });
+  }, 30_000);
 
   it('la melodia continua d’un fragment al següent (comença a prop de l’última nota)', () => {
     const fragments = piece('remicrack', 'adult', 99, 12);
