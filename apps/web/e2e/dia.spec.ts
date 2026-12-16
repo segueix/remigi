@@ -120,7 +120,7 @@ test('el bàner explica com funciona i porta a les classificacions de tots els j
   // A dalt, el joc; a sota, el període (només quan n'hi ha més d'un).
   const jocs = page.getByRole('tablist', { name: 'Joc' });
   const periodes = page.getByRole('tablist', { name: 'Període' });
-  await expect(jocs.getByRole('tab')).toHaveText(['Partida del dia', 'RemiDoku', 'RemiCodi', 'Tretigis', 'RemiCrack', 'Remigi TV']);
+  await expect(jocs.getByRole('tab')).toHaveText(['Partida del dia', 'RemiDoku', 'RemiCodi', 'RemiCrack del dia', 'Tretigis', 'RemiCrack', 'Remigi TV']);
   await expect(jocs.getByRole('tab', { name: 'Partida del dia' })).toHaveAttribute('aria-selected', 'true');
   await expect(periodes.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'Setmana', 'Mes', 'Ratxes']);
   await expect(periodes.getByRole('tab', { name: 'Avui' })).toHaveAttribute('aria-selected', 'true');
@@ -133,8 +133,11 @@ test('el bàner explica com funciona i porta a les classificacions de tots els j
   await expect(page.locator('.dia-ranking-nota')).toContainText('RemiDoku d’avui');
   await periodes.getByRole('tab', { name: 'Ahir' }).click();
   await expect(page.locator('.dia-ranking-nota')).toContainText('RemiDoku d’aquell dia');
+  // El RemiCrack del dia: avui, ahir i la setmana.
+  await jocs.getByRole('tab', { name: 'RemiCrack del dia' }).click();
+  await expect(periodes.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'Setmana']);
   // La del RemiCrack diu a quin nivell és cadascú (un sol període: sense selector).
-  await jocs.getByRole('tab', { name: 'RemiCrack' }).click();
+  await jocs.getByRole('tab', { name: 'RemiCrack', exact: true }).click();
   await expect(periodes).toHaveCount(0);
   await expect(page.locator('.dia-ranking-nota')).toContainText('nivell on és cada jugador');
   // La classificació d'estrelles explica que es guanyen amb els jeroglífics de la TV.

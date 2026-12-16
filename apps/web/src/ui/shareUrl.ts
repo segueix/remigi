@@ -1,4 +1,4 @@
-const SHARE_PATHS = { dia: 'partida-del-dia', tretigis: 'tretigis', remicrack: 'remicrack', remidoku: 'remidoku', remicodi: 'remicodi' } as const;
+const SHARE_PATHS = { dia: 'partida-del-dia', tretigis: 'tretigis', remicrack: 'remicrack', remidoku: 'remidoku', remicodi: 'remicodi', remicrackdia: 'remicrack-del-dia' } as const;
 
 export type SharedMode = keyof typeof SHARE_PATHS;
 

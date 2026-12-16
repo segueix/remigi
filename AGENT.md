@@ -5966,3 +5966,47 @@ Problemes trobats
 
 - El consell de les tres verdes es basa en un càlcul fet a mà (amb sis candidates, 3,5 intents de mitjana d'una en una i uns 2 jugant-ne quatre alhora), no en el simulador.
 - Les proves de navegador s'han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`, que no s'ha desat.
+
+### RemiCrack del dia (en proves) · 16 de desembre de 2026
+
+Demanat pel jugador, amb una especificació completa: un repte diari, el mateix per a tothom, independent del camí del RemiCrack. Té 15 jugades per fer tants punts com es pugui, el faristol compacte de tres fitxes obert des de la primera jugada, i una classificació pròpia. Queda en proves: la ruta porta `noindex` i no és al `sitemap.xml`; la fusió i la publicació esperen les proves de joc. Regles i detalls: [docs/REMICRACK-DIA.md](docs/REMICRACK-DIA.md).
+
+- [x] Motor pur (`apps/web/src/remicrackdia/`):
+  - `regles.ts`: tots els paràmetres, també els comodins `JOKERS` (2 · 48 · 2 · 1).
+  - `motor.ts`: les combinacions amb comodí, les línies senceres que s’esborren, la gravetat per trams, les previsions, el faristol, la conversió del comodí, el desbloqueig, les ajudes i `replay`.
+  - `diari.ts`: la forma i les llavors del dia, i les partides d’entrenament.
+  - `desat.ts`: el desat per accions, un intent, l’historial i compartir.
+  - `ranking.ts`: el dia i la setmana, amb els empats.
+  - `so.ts` i `noms.ts`.
+  - Es reutilitzen les peces, la graella, `familyLayout`, `applyGravity`, `createRng`, `Faristol` (`compact`) i `useGridSwipe` del RemiCrack. El mapa no canvia.
+- [x] Pantalla:
+  - `RemicrackDiaScreen.tsx`: intercanvi per arrossegar o toc i toc, baixada del faristol per toc o arrossegant, i la seqüència brillantor → pols blanc → punts → caiguda, amb una nota per pas.
+  - `RemicrackDiaAjuda.tsx`: «Com es juga», amb exemples i la baixada de l’historial.
+  - `RemicrackDia.css`: el comodí lila amb estrella, el moviment reduït i la mida segons la pantalla.
+  - Resultat amb `ResultWindow` (secció `remicrackdia`, les quatre dades més petites perquè «Quartets» hi càpiga a 390 px) i entrenament il·limitat.
+- [x] Accés:
+  - L’enllaç «RemiCrack del dia» a l’inici, sota «RemiCodi», amb el mateix estil (`.inici-mes-jocs` en columna).
+  - La ruta `/remicrack-del-dia/` (`vite.config.ts`, `sw.js`, `shareUrl.ts`), amb `noindex`.
+- [x] Classificació:
+  - Pestanyes «Avui», «Ahir» i «Setmana» a Classificacions (`RemicrackDiaBoard.tsx`), i publicació voluntària amb Google.
+  - Col·leccions `remicrackdia/{dia}/resultats` i `remicrackdiaSetmana/{dilluns}/jugadors` (`firestore.rules`, `cloud/firebase.ts`). No calen índexs nous.
+  - `firebase.json` per a l’emulador i `tools/remicrack-dia-regles.mjs`: 20 comprovacions superades.
+- [x] Simulació (`tools/remicrack-dia-simulacio.ts`, 42 dies, `docs/REMICRACK-DIA-SIMULACIO.md`):
+  - Amb un comodí cada 48, la millor jugada visible fa 903,8 punts de mitjana i a l’atzar, 477,4.
+  - Amb 32 la puntuació puja un 2,4 % i amb 64 baixa un 1,2 %; es manté 48.
+  - Sempre hi ha una baixada possible i no hi ha hagut cap desbloqueig.
+- [x] Proves:
+  - Unitàries: 31 del motor (`motor.test.ts`) i 13 del dia, el desat i la classificació (`diari.test.ts`).
+  - Navegador: `remicrack-dia.spec.ts`, set proves × escriptori i mòbil.
+  - `shareUrl.test.ts` amb la ruta nova, i `dia.spec.ts` amb la pestanya nova de la classificació.
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 935 i 7 omeses).
+- [x] Execució completa de les proves de navegador en escriptori i mòbil: 402 superades, 18 omeses i 2 fallades. Les dues fallades (`dia.spec.ts`, la llista de pestanyes de la classificació) eren per la pestanya nova: s’hi ha afegit «RemiCrack del dia» i els seus períodes, la de «RemiCrack» es busca pel nom exacte, i ara passen.
+- [x] Captures a `docs/remicrack-dia/` (360 × 640, 390 × 844, 820 × 1180 i 1440 × 900, l’inici, una baixada del faristol, les darreres jugades i el resultat).
+- [x] Documentació: `docs/REMICRACK-DIA.md`, `docs/REMICRACK-DIA-SIMULACIO.md` i la secció del RemiCrack del dia a `docs/FIREBASE.md`.
+
+Problemes trobats
+
+- Les regles noves de Firestore no són a la consola. Fins que es publiquin, la classificació del RemiCrack del dia dona `permission-denied`; el joc funciona igual.
+- L’emulador ha provat les regles amb escriptures per lots, no la transacció del client (`publishRemicrackDia`).
+- L’intent únic és local: esborrar les dades del navegador permet tornar a jugar el repte, però no tornar a publicar.
+- Les proves de navegador s’han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`, que no s’ha desat.

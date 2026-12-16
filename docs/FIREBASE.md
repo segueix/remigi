@@ -19,6 +19,8 @@ El codi que hi parla és a `apps/web/src/cloud/firebase.ts`. El SDK es baixa a d
 | `perfils/{uid}` | Nom, nivell i lliga en curs | Només el jugador | El jugador |
 | `remidoku/{AAAAMMDD}/indexos/{uid}` | Resultat publicat del RemiDoku del dia (vegeu a sota) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
 | `remicodi/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiCodi del dia (vegeu [El document del RemiCodi](#el-document-del-remicodi)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
+| `remicrackdia/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiCrack del dia: `alias`, `points`, `at` (vegeu [El RemiCrack del dia](#el-remicrack-del-dia)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
+| `remicrackdiaSetmana/{dillunsAAAAMMDD}/jugadors/{uid}` | La setmana del RemiCrack del dia: `alias`, `days` (punts de cada dia), `total`, `at` | Llista pública (≤ 50); el document sencer, el jugador | El jugador: només hi afegeix el dia d’avui |
 
 Al rànquing només surt l’àlies, mai el nom ni el correu del compte de Google. Qualsevol altra ruta està tancada.
 
@@ -145,6 +147,34 @@ match /remicodi/{day}/resultats/{uid} {
 
 Sense les regles noves, el RemiCodi funciona igual al dispositiu (partida, ratxa, estadístiques i historial); només publicar i llegir la classificació dona `permission-denied`.
 
+## El RemiCrack del dia
+
+En proves. Un repte diari a part del camí del RemiCrack, amb la seva classificació (Avui, Ahir i Setmana), separada de la del mapa (`remicrackNivells`). Les regles del joc: [REMICRACK-DIA.md](REMICRACK-DIA.md).
+
+```text
+remicrackdia / 20261216 / resultats / {uid}         { alias: "Anna", points: 412, at }
+remicrackdiaSetmana / 20261214 / jugadors / {uid}   { alias: "Anna", days: { "20261214": 380, "20261216": 412 }, total: 792, at }
+```
+
+- Ordre per punts, de més a menys. Els empats comparteixen posició (no hi ha desempat per temps).
+- Publicar és voluntari i només el mateix dia (hora de Barcelona). Una sola transacció escriu el document del dia (només es crea) i el de la setmana (es crea amb avui o s’hi afegeix avui). Les regles comproven que els dos porten els mateixos punts (`getAfter`), que la setmana és la del dilluns d’avui, que no es toca cap dia d’abans i que `total` és la suma.
+- Punts de 0 a 9.999 per dia (`MAX_POINTS` a `apps/web/src/remicrackdia/desat.ts`).
+- La classificació llegeix els 50 primers amb `orderBy('points', 'desc')` (dia) o `orderBy('total', 'desc')` (setmana) i `limit(50)`, desats 10 minuts.
+
+### Què s’ha d’actualitzar a Firebase per al RemiCrack del dia
+
+**Pendent abans de publicar-lo** (no s’ha fet en aquest canvi):
+
+1. **Firestore Database → Reglas**: afegeix `rcdToday`, `rcdMonday`, `validRemicrackDia`, `validRemicrackSetmana` i els dos `match` (`/remicrackdia/...` i `/remicrackdiaSetmana/...`), tal com són a [`firestore.rules`](../firestore.rules), just abans de `match /classificacio/{day}`. Fan servir `validAlias`, `count` i `barcelonaNow`, que ja hi són. Prem **Publicar**.
+2. **Índexs**: cap de nou. L’ordre per un sol camp d’una col·lecció (`points`, `total`) el fa Firestore sol. Si la consola en demanés un (un enllaç a l’error de la consulta), s’ha d’afegir també a [`firestore.indexes.json`](../firestore.indexes.json).
+3. **Authentication**: res de nou.
+
+Sense les regles noves, el repte es juga igual al dispositiu (partida, desat, resultat, entrenaments i historial); només publicar i llegir la classificació dona `permission-denied`.
+
+### Provar les regles amb l’emulador
+
+[`tools/remicrack-dia-regles.mjs`](../tools/remicrack-dia-regles.mjs) prova 20 casos amb l’emulador de Firestore (cal Java; la configuració és a [`firebase.json`](../firebase.json)): publicar avui, no tornar a publicar ni modificar, no publicar ahir, punts diferents entre el dia i la setmana, suma falsa, el dia sense la setmana i al revés, més de 9.999 punts, claus de més, un altre compte, esborrar o canviar un dia d’abans, afegir avui a una setmana començada, les llistes amb i sense límit, els `get`, i que el RemiCodi continua igual. Les instruccions són a la capçalera del fitxer. El 16 de desembre de 2026 van passar tots 20.
+
 ## Posar al dia la consola
 
 1. Entra a la [consola de Firebase](https://console.firebase.google.com/) i obre el projecte **remigi-c37ac**.
@@ -152,7 +182,7 @@ Sense les regles noves, el RemiCodi funciona igual al dispositiu (partida, ratxa
 3. **Authentication → Configuración → Dominios autorizados**: `segueix.github.io`, `eltauler.cat` i `localhost`.
 4. **Firestore Database → Reglas**. Compara-les amb [`firestore.rules`](../firestore.rules):
    - Si la resta coincideix, enganxa el fitxer sencer i prem **Publicar**.
-   - Si a la consola hi ha canvis que no són al repositori, afegeix-hi només el que falti del RemiDoku (`changeHour`, `barcelonaNow`, `validRemidoku` i el `match /remidoku/...`) i del RemiCodi (`validRemicodi` i el `match /remicodi/...`). Ha d’anar abans del `match /{document=**}` final, que ho tanca tot.
+   - Si a la consola hi ha canvis que no són al repositori, afegeix-hi només el que falti del RemiDoku (`changeHour`, `barcelonaNow`, `validRemidoku` i el `match /remidoku/...`), del RemiCodi (`validRemicodi` i el `match /remicodi/...`) i del RemiCrack del dia (vegeu [a dalt](#el-remicrack-del-dia)). Ha d’anar abans del `match /{document=**}` final, que ho tanca tot.
 5. **Firestore Database → Índices**: no cal crear-ne cap per al RemiDoku. L’únic compost és el de `jugadors` (`lastDay` ascendent, `streak` descendent), que ja hi ha de ser.
 
 Les regles noves s’apliquen en un minut, més o menys. Sense elles, la partida, la ratxa i el resultat del RemiDoku continuen funcionant al dispositiu, però publicar i llegir la classificació dona `permission-denied`.

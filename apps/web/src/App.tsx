@@ -109,6 +109,8 @@ const RemiCrackScreen = lazy(() => loadRemiCrack().then((m) => ({ default: m.Rem
 const RemidokuScreen = lazy(() => import('./screens/RemidokuScreen').then((m) => ({ default: m.RemidokuScreen })));
 /* El RemiCodi, igual: el motor i la pantalla només es baixen si s'obre. */
 const RemicodiScreen = lazy(() => import('./screens/RemicodiScreen').then((m) => ({ default: m.RemicodiScreen })));
+/* El RemiCrack del dia (en proves), també a part: el repte diari amb el faristol, independent del camí. */
+const RemicrackDiaScreen = lazy(() => import('./screens/RemicrackDiaScreen').then((m) => ({ default: m.RemicrackDiaScreen })));
 function prefetchRemiCrack() {
   const go = () => void loadRemiCrack().catch(() => undefined);
   if ('requestIdleCallback' in window) window.requestIdleCallback(go, { timeout: 5000 });
@@ -127,7 +129,8 @@ export type View =
   | 'tretigis'
   | 'remicrack'
   | 'remidoku'
-  | 'remicodi';
+  | 'remicodi'
+  | 'remicrackdia';
 
 export const CHALLENGE_KEY = 'remigi:repte';
 export const LEAGUE_KEY = 'remigi:lliga';
@@ -247,7 +250,7 @@ export function App() {
   }, []);
   /* Els enllaços compartits obren directament la modalitat que indiquen. */
   const [view, setView] = useState<View>(() =>
-    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : 'home',
+    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remicrackdia') ? 'remicrackdia' : 'home',
   );
   const [openDaily, setOpenDaily] = useState(() => takeSharedLink('dia'));
   const [statsOpen, setStatsOpen] = useState(false);
@@ -976,6 +979,7 @@ export function App() {
           onRemidoku={() => setView('remidoku')}
           onRemidokuRanking={() => openRanking('remidoku')}
           onRemicodi={() => setView('remicodi')}
+          onRemicrackDia={() => setView('remicrackdia')}
         />
       )}
 
@@ -1000,6 +1004,12 @@ export function App() {
       {!overlay && view === 'remidoku' && (
         <Suspense fallback={<div className="rd-carrega" role="status" aria-label="Carregant el Remidoku" />}>
           <RemidokuScreen playerName={profile.profile.name} onHome={() => goTo('home')} />
+        </Suspense>
+      )}
+
+      {!overlay && view === 'remicrackdia' && (
+        <Suspense fallback={<div className="rcd-carrega" role="status" aria-label="Carregant el RemiCrack del dia" />}>
+          <RemicrackDiaScreen onHome={() => goTo('home')} onRanking={() => openRanking('rcd-avui')} />
         </Suspense>
       )}
 

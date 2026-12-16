@@ -42,11 +42,13 @@ import { RankingInfo, RankingTable, type RankLoad } from '../components/RankingT
 import { ArrowIcon, BurstIcon, DailyIcon, FallingIcon, RankingIcon, RemicodiIcon, RemidokuIcon, TvIcon } from '../components/icons';
 import { loadStore as loadRemicodi, type Result as RemicodiResult } from '../remicodi/desat';
 import { RemicodiBoard } from './RemicodiBoard';
+import { RemicrackDiaBoard } from './RemicrackDiaBoard';
+import { loadStore as loadRemicrackDia } from '../remicrackdia/desat';
 import { RemidokuBoard } from './RemidokuBoard';
 import './Classificacions.css';
 
 /** Els jocs que tenen classificació. */
-export type RankingGame = 'dia' | 'remidoku' | 'remicodi' | 'tretigis' | 'remicrack' | 'tv';
+export type RankingGame = 'dia' | 'remidoku' | 'remicodi' | 'remicrackdia' | 'tretigis' | 'remicrack' | 'tv';
 
 /** Cada classificació: el joc i, a la partida del dia i al RemiDoku, el període. */
 export type RankingTab =
@@ -59,6 +61,9 @@ export type RankingTab =
   | 'remidoku-ahir'
   | 'remicodi'
   | 'remicodi-ahir'
+  | 'rcd-avui'
+  | 'rcd-ahir'
+  | 'rcd-setmana'
   | 'tretigis'
   | 'remicrack'
   | 'estrelles';
@@ -103,6 +108,16 @@ const GAMES: readonly GameInfo[] = [
     tabs: [
       ['remicodi', 'Avui'],
       ['remicodi-ahir', 'Ahir'],
+    ],
+  },
+  {
+    key: 'remicrackdia',
+    label: 'RemiCrack del dia',
+    icon: <BurstIcon />,
+    tabs: [
+      ['rcd-avui', 'Avui'],
+      ['rcd-ahir', 'Ahir'],
+      ['rcd-setmana', 'Setmana'],
     ],
   },
   { key: 'tretigis', label: 'Tretigis', icon: <FallingIcon />, tabs: [['tretigis', 'Rècords']] },
@@ -165,6 +180,12 @@ export function RankingBoard({ today, alias, mine = null, mineYesterday = null, 
   /** Els RemiCodi d'avui i d'ahir jugats en aquest aparell (només els del repte del dia). */
   const [remicodiMine] = useState(() => {
     const store = loadRemicodi(today);
+    return { today: store.daily[today] ?? null, yesterday: store.daily[previousDay(today)] ?? null };
+  });
+
+  /** Els RemiCrack del dia d'avui i d'ahir jugats en aquest aparell (només el repte, no els entrenaments). */
+  const [rcdMine] = useState(() => {
+    const store = loadRemicrackDia(today);
     return { today: store.daily[today] ?? null, yesterday: store.daily[previousDay(today)] ?? null };
   });
 
@@ -371,6 +392,15 @@ export function RankingBoard({ today, alias, mine = null, mineYesterday = null, 
           today={today}
           alias={alias}
           result={tab === 'remicodi' ? remicodiMine.today : remicodiMine.yesterday}
+        />
+      ) : tab === 'rcd-avui' || tab === 'rcd-ahir' || tab === 'rcd-setmana' ? (
+        <RemicrackDiaBoard
+          key={tab}
+          period={tab === 'rcd-avui' ? 'avui' : tab === 'rcd-ahir' ? 'ahir' : 'setmana'}
+          day={tab === 'rcd-ahir' ? previousDay(today) : today}
+          today={today}
+          alias={alias}
+          result={tab === 'rcd-ahir' ? rcdMine.yesterday : rcdMine.today}
         />
       ) : tab === 'tretigis' ? (
         <>

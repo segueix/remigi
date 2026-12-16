@@ -9929,7 +9929,8 @@ button.amb-icona {
  */
 .inici-mes-jocs {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   margin: 0.6rem 0 0.2rem;
 }
 
@@ -9954,6 +9955,14 @@ button.amb-icona {
   color: var(--text);
   filter: none;
   text-decoration-color: currentColor;
+}
+
+/* Mentre es baixa el RemiCrack del dia, el fons blau de la pantalla. */
+.rcd-carrega {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: linear-gradient(180deg, #172a4a, #0d1830 70%, #0a1226);
 }
 
 /* Mentre es baixa el RemiCodi, el mateix fons de nit de la pantalla. */
