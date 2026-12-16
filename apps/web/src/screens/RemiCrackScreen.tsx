@@ -188,8 +188,11 @@ interface Props {
  * que hi ha. Regles: `docs/REMICRACK.md`.
  */
 // Només el ritme visual. La resposta al gest conserva la durada original.
-const FX_TIME = 1.15;
+const FX_TIME = 1.3;
 const chainRate = (chain: number) => chain > 2 ? 0.8 : 1;
+/** Un respir entre l'intercanvi i el parpelleig, i entre la caiguda d'un pas i el següent de la cadena. */
+const SETTLE_MS = 120;
+const STEP_REST_MS = 160;
 
 export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [progress, setProgress] = useState<Progress>(readProgress);
@@ -345,10 +348,52 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     timers.current.add(id);
   }, []);
 
+  /** Els fotogrames demanats (`afterPaint`) i una generació que canvia en aturar-ho tot. */
+  const frames = useRef(new Set<number>());
+  const generation = useRef(0);
+
   const clearTimers = useCallback(() => {
     timers.current.forEach(clearTimeout);
     timers.current.clear();
+    frames.current.forEach(cancelAnimationFrame);
+    frames.current.clear();
+    generation.current += 1;
   }, []);
+
+  /** Després que el navegador hagi pintat el fotograma que ve (el primer del lliscament, per exemple). */
+  const afterPaint = useCallback((fn: () => void) => {
+    const id = requestAnimationFrame(() => {
+      frames.current.delete(id);
+      later(fn, 0);
+    });
+    frames.current.add(id);
+  }, [later]);
+
+  /**
+   * Quan les dues peces de l'intercanvi han acabat de lliscar de debò, i no abans de `minMs`.
+   * A les tauletes el càlcul de la jugada pot aturar el navegador i el lliscament es pinta tard:
+   * si només comptéssim el temps, les peces canviarien de casella i començaria el parpelleig a mig camí.
+   */
+  const afterSlide = useCallback((fn: () => void, minMs: number) => {
+    const gen = generation.current;
+    let done = false;
+    const go = () => {
+      if (done || gen !== generation.current) return;
+      done = true;
+      fn();
+    };
+    const wait = new Promise<void>((resolve) => later(resolve, Math.max(0, minMs)));
+    afterPaint(() => {
+      const cells = document.querySelectorAll('.remicrack-tauler .remicrack-cel.mou, .remicrack-tauler .remicrack-cel.xoca');
+      const slides = [...cells]
+        .flatMap((el) => el.getAnimations?.({ subtree: true }) ?? [])
+        // Els reflexos que no s'acaben mai no compten.
+        .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)));
+      void Promise.all([wait, ...slides.map((a) => a.finished.catch(() => undefined))]).then(go, go);
+    });
+    // Si el navegador no diu res, no ens quedem aturats.
+    later(go, Math.max(0, minMs) + 700);
+  }, [later, afterPaint]);
 
   const persist = useCallback(() => {
     const c = state.current;
@@ -592,133 +637,136 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
 
       const slow = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       const pace = slow ? FX_TIME : 0.3;
-      let at = 0;
 
+      // 2–4. Els passos, quan les peces ja són al seu lloc.
+      const steps = (start: number) => {
+        let at = start;
+        for (const [stepIndex, step] of result.steps.entries()) {
+          // 2. El motiu: primer, les peces que han fet la jugada parpellegen (més estona en les reaccions en cadena).
+          const motiuMs = step.matched.length ? (step.chain > 1 ? MOTIU_CHAIN_MS : MOTIU_MS) * pace : 0;
+          if (motiuMs > 0) {
+            later(() => {
+              c.motiu = new Set(step.matched.map(key));
+              c.chain = step.chain;
+              c.banner =
+                step.chain > 1
+                  ? `Cadena ${step.chain} · punts ×${fmtMult(step.multiplier)}`
+                  : stepIndex === 0 && place?.opening != null
+                    ? `Has obert el faristol! · ${place.opening}`
+                    : null;
+              if (step.chain > 1) sfx.chain(step.chain, 0);
+              for (let t = 0; t < motiuMs - 50; t += BLINK_MS * pace) sfx.blink(step.chain, t / 1000);
+              render();
+            }, at);
+            at += motiuMs;
+          }
+
+          // 3. Després, el raig de la línia i, quan s'ha netejat, el raig perpendicular de cada dau.
+          const timeline = clearTimeline(step, mask);
+          // Les cadenes llargues, una mica més àgils.
+          const speed = pace * chainRate(step.chain);
+          later(() => {
+            c.motiu = new Set();
+            c.chain = step.chain;
+            c.impacts = new Map([...timeline.impacts].map(([k, d]) => [k, d * speed]));
+            c.clearing = new Map([...timeline.clearing].map(([k, d]) => [k, d * speed]));
+            c.lines = timeline.rays.map((l) => ({ ...l, delay: l.delay * speed }));
+            c.blasts = timeline.blasts.map((b) => ({ ...b, delay: b.delay * speed }));
+            const extra = [
+              step.moves && step.moves > 0 && `+${step.moves} moviments`,
+              step.label,
+            ].filter(Boolean);
+            c.banner = step.star
+              ? `★ +${fmt(step.points)} · ${step.starKind === 'tortell' ? 'Tortell de Reis' : step.starKind === 'cor' ? 'Cor de Sant Valentí' : 'Estrella de Nadal'}`
+              : step.points > 0
+                ? `+${fmt(step.points)}${step.multiplier > 1 ? ` · ×${fmtMult(step.multiplier)}` : ''}${
+                    step.dice > 0 ? ` · ${step.dice === 1 ? '1 dau' : `${step.dice} daus`}` : ''
+                  }${step.construction ? ' · creu!' : ''}${extra.length ? ` · ${extra.join(' · ')}` : ''}`
+                : extra.length
+                  ? extra.join(' · ')
+                  : null;
+            c.burst = Boolean(step.star);
+            c.burstAt = (timeline.starAt ?? 0) * speed;
+            c.burstPos = step.star ?? undefined;
+            c.burstKind = step.star ? (step.starKind ?? 'estrella') : undefined;
+            c.burstMs = (STAR_GROW_MS + STAR_SHRINK_MS) * speed;
+            playClear(c, step, STAR_GROW_MS * speed);
+            render();
+          }, at);
+          at += timeline.total * speed + 60;
+
+          // 4. Les peces cauen i els punts se sumen.
+          later(() => {
+            const before = new Set(c.grid.flatMap((row) => row.flatMap((p) => (p ? [p.id] : []))));
+            const starsBefore = starsOf(c);
+            const objectiveBefore = c.objectiveDone;
+            c.impacts = new Map();
+            c.clearing = new Map();
+            c.lines = [];
+            c.blasts = [];
+            c.burst = false;
+            c.grid = step.grid;
+            if (step.cells) c.cells = step.cells;
+            if (step.moves) c.movesLeft = Math.max(0, c.movesLeft + step.moves);
+            c.fresh = new Set(step.grid.flatMap((row) => row.flatMap((p) => (p && !before.has(p.id) ? [p.id] : []))));
+            c.score += step.points;
+            c.objectiveDone += progressBy[stepIndex] ?? 0;
+            // L'objectiu del Remigi complert: el rètol ho diu (★), però el nivell continua fins als moviments o les 3 estrelles.
+            if (c.objective && objectiveBefore < c.objective.amount && c.objectiveDone >= c.objective.amount) c.banner = '★ Objectiu complert!';
+            c.stats = {
+              ...c.stats,
+              lines: c.stats.lines + step.lines.length,
+              dice: c.stats.dice + step.dice,
+              maxChain: Math.max(c.stats.maxChain, step.chain),
+              pieces: c.stats.pieces + step.removed.length,
+            };
+            sfx.land((FALL_MS * pace * 0.8) / 1000);
+            sfx.score(0);
+            const starsNow = starsOf(c);
+            if (starsNow > starsBefore) sfx.star(starsNow, 0.15);
+            render();
+          }, at);
+          at += FALL_MS * pace + 80 + (stepIndex < result.steps.length - 1 ? STEP_REST_MS * pace : 0);
+        }
+
+        later(() => {
+          c.grid = result.grid;
+          c.cells = pending.current?.cells ?? c.cells;
+          c.movesLeft = pending.current?.movesLeft ?? c.movesLeft;
+          c.score = pending.current?.score ?? c.score;
+          c.stats = pending.current?.stats ?? c.stats;
+          c.objectiveDone = pending.current?.objectiveDone ?? c.objectiveDone;
+          pending.current = null;
+          c.fresh = new Set();
+          c.motiu = new Set();
+          c.banner = null;
+          c.chain = 0;
+          c.phase = 'playing';
+          if (c.movesLeft <= 0) finish(starsOf(c) >= 1);
+          // Amb les 3 estrelles ja no hi ha res més a guanyar: s'acaba sol i els moviments que queden sumen.
+          else if (starsOf(c) === 3) finish(true);
+          else {
+            if (c.movesLeft <= 3) sfxMore.alerta(c.movesLeft);
+            persist();
+          }
+          render();
+        }, at);
+      };
+
+      // 1. L'intercanvi: fins que les peces no han acabat de lliscar no canvien de casella ni comença res més.
       if (swap) {
         if (swap.started === undefined) startSwap(swap);
         else render();
         const elapsed = swap.started === undefined ? 0 : performance.now() - swap.started;
-        at = Math.max(0, SWAP_MS * (slow ? 1 : 0.3) - elapsed);
-        later(() => {
+        afterSlide(() => {
           c.moving = new Map();
           c.grid = swap.grid;
           render();
-        }, at);
-        at += 8;
-      }
-
-      for (const [stepIndex, step] of result.steps.entries()) {
-        // 2. El motiu: primer, les peces que han fet la jugada parpellegen (més estona en les reaccions en cadena).
-        const motiuMs = step.matched.length ? (step.chain > 1 ? MOTIU_CHAIN_MS : MOTIU_MS) * pace : 0;
-        if (motiuMs > 0) {
-          later(() => {
-            c.motiu = new Set(step.matched.map(key));
-            c.chain = step.chain;
-            c.banner =
-              step.chain > 1
-                ? `Cadena ${step.chain} · punts ×${fmtMult(step.multiplier)}`
-                : stepIndex === 0 && place?.opening != null
-                  ? `Has obert el faristol! · ${place.opening}`
-                  : null;
-            if (step.chain > 1) sfx.chain(step.chain, 0);
-            for (let t = 0; t < motiuMs - 50; t += BLINK_MS * pace) sfx.blink(step.chain, t / 1000);
-            render();
-          }, at);
-          at += motiuMs;
-        }
-
-        // 3. Després, el raig de la línia i, quan s'ha netejat, el raig perpendicular de cada dau.
-        const timeline = clearTimeline(step, mask);
-        // Les cadenes llargues, una mica més àgils.
-        const speed = pace * chainRate(step.chain);
-        later(() => {
-          c.motiu = new Set();
-          c.chain = step.chain;
-          c.impacts = new Map([...timeline.impacts].map(([k, d]) => [k, d * speed]));
-          c.clearing = new Map([...timeline.clearing].map(([k, d]) => [k, d * speed]));
-          c.lines = timeline.rays.map((l) => ({ ...l, delay: l.delay * speed }));
-          c.blasts = timeline.blasts.map((b) => ({ ...b, delay: b.delay * speed }));
-          const extra = [
-            step.moves && step.moves > 0 && `+${step.moves} moviments`,
-            step.label,
-          ].filter(Boolean);
-          c.banner = step.star
-            ? `★ +${fmt(step.points)} · ${step.starKind === 'tortell' ? 'Tortell de Reis' : step.starKind === 'cor' ? 'Cor de Sant Valentí' : 'Estrella de Nadal'}`
-            : step.points > 0
-              ? `+${fmt(step.points)}${step.multiplier > 1 ? ` · ×${fmtMult(step.multiplier)}` : ''}${
-                  step.dice > 0 ? ` · ${step.dice === 1 ? '1 dau' : `${step.dice} daus`}` : ''
-                }${step.construction ? ' · creu!' : ''}${extra.length ? ` · ${extra.join(' · ')}` : ''}`
-              : extra.length
-                ? extra.join(' · ')
-                : null;
-          c.burst = Boolean(step.star);
-          c.burstAt = (timeline.starAt ?? 0) * speed;
-          c.burstPos = step.star ?? undefined;
-          c.burstKind = step.star ? (step.starKind ?? 'estrella') : undefined;
-          c.burstMs = (STAR_GROW_MS + STAR_SHRINK_MS) * speed;
-          playClear(c, step, STAR_GROW_MS * speed);
-          render();
-        }, at);
-        at += timeline.total * speed + 60;
-
-        // 4. Les peces cauen i els punts se sumen.
-        later(() => {
-          const before = new Set(c.grid.flatMap((row) => row.flatMap((p) => (p ? [p.id] : []))));
-          const starsBefore = starsOf(c);
-          const objectiveBefore = c.objectiveDone;
-          c.impacts = new Map();
-          c.clearing = new Map();
-          c.lines = [];
-          c.blasts = [];
-          c.burst = false;
-          c.grid = step.grid;
-          if (step.cells) c.cells = step.cells;
-          if (step.moves) c.movesLeft = Math.max(0, c.movesLeft + step.moves);
-          c.fresh = new Set(step.grid.flatMap((row) => row.flatMap((p) => (p && !before.has(p.id) ? [p.id] : []))));
-          c.score += step.points;
-          c.objectiveDone += progressBy[stepIndex] ?? 0;
-          // L'objectiu del Remigi complert: el rètol ho diu (★), però el nivell continua fins als moviments o les 3 estrelles.
-          if (c.objective && objectiveBefore < c.objective.amount && c.objectiveDone >= c.objective.amount) c.banner = '★ Objectiu complert!';
-          c.stats = {
-            ...c.stats,
-            lines: c.stats.lines + step.lines.length,
-            dice: c.stats.dice + step.dice,
-            maxChain: Math.max(c.stats.maxChain, step.chain),
-            pieces: c.stats.pieces + step.removed.length,
-          };
-          sfx.land((FALL_MS * pace * 0.8) / 1000);
-          sfx.score(0);
-          const starsNow = starsOf(c);
-          if (starsNow > starsBefore) sfx.star(starsNow, 0.15);
-          render();
-        }, at);
-        at += FALL_MS * pace + 80;
-      }
-
-      later(() => {
-        c.grid = result.grid;
-        c.cells = pending.current?.cells ?? c.cells;
-        c.movesLeft = pending.current?.movesLeft ?? c.movesLeft;
-        c.score = pending.current?.score ?? c.score;
-        c.stats = pending.current?.stats ?? c.stats;
-        c.objectiveDone = pending.current?.objectiveDone ?? c.objectiveDone;
-        pending.current = null;
-        c.fresh = new Set();
-        c.motiu = new Set();
-        c.banner = null;
-        c.chain = 0;
-        c.phase = 'playing';
-        if (c.movesLeft <= 0) finish(starsOf(c) >= 1);
-        // Amb les 3 estrelles ja no hi ha res més a guanyar: s'acaba sol i els moviments que queden sumen.
-        else if (starsOf(c) === 3) finish(true);
-        else {
-          if (c.movesLeft <= 3) sfxMore.alerta(c.movesLeft);
-          persist();
-        }
-        render();
-      }, at);
+          steps(SETTLE_MS * pace);
+        }, SWAP_MS * (slow ? 1 : 0.3) - elapsed);
+      } else steps(0);
     },
-    [render, finish, persist, later, state, startSwap],
+    [render, finish, persist, later, afterSlide, state, startSwap],
   );
 
   /** Fa una jugada: l'intercanvi de dues peces veïnes i tot el que en surt. */
@@ -748,7 +796,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       c.refused = new Set();
       startSwap(swap);
       const started = performance.now();
-      later(() => {
+      // El càlcul de la jugada pot trigar (sobretot a les tauletes): primer es pinta l'inici del lliscament.
+      afterPaint(() => {
         if (state.current !== c || c.phase !== 'animating') return;
         // Ajuda discreta: a mitja partida, si vas per sota del ritme, les peces noves encaixen una mica més.
         const used = c.moves - c.movesLeft;
@@ -773,9 +822,9 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           ...afterAction(c, result.grid, result.cells, c.score + result.points, Math.max(0, c.movesLeft + result.moves)),
         });
         animate(result, { ...swap, started, grid: kind === 'dice' ? c.grid : swapped(c.grid, a, b) });
-      }, 24);
+      });
     },
-    [render, refuse, animate, decision, available, later, startSwap, state, advanceGuide],
+    [render, refuse, animate, decision, available, afterPaint, startSwap, state, advanceGuide],
   );
 
   /** Prepara un nivell (per defecte, el que toca): la seva forma, amb una distribució nova de peces. */

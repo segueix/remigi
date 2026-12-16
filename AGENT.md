@@ -6011,3 +6011,35 @@ Problemes trobats
 - L’intent únic és local: esborrar les dades del navegador permet tornar a jugar el repte, però no tornar a publicar.
 - Les proves de navegador s’han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`, que no s’ha desat.
 - A la integració contínua de la PR, la prova dels 21 estils del piano (`piano.test.ts`) va superar el límit de 5 s (5,7 s). Ara té un límit propi de 30 s, i la prova no canvia.
+
+### RemiCrack: l’intercanvi s’acaba abans que res esclati, el motiu ja no desapareix i efectes més suaus a la tauleta · 16 de desembre de 2026
+
+Demanat pel jugador: a la tauleta la imatge se saturava, i de vegades, en fer l’intercanvi, les dues peces desapareixien abans d’acabar i tot començava a esclatar a batzegades. Proposava que anés més lent perquè els efectes es veiessin millor.
+
+- [x] Diagnòstic, amb una tauleta simulada (820 × 1180, densitat 2, CPU 4 vegades més lenta, gravació i registre de classes):
+  - El parpelleig del motiu canviava el fons de la fitxa entre el blanc i `var(--rc-fons)`, una variable que no existeix. A la meitat de cada parpelleig el fons quedava transparent: les peces que acabaven de fer la jugada desapareixien i tornaven en blanc.
+  - El càlcul de la jugada (`playMove`) s’executava 24 ms després del toc i aturava el navegador abans de pintar el lliscament. Les peces canviaven de casella quan havia passat el temps previst, no quan havien acabat de lliscar.
+  - La brillantor de cada peça que esclata era un filtre (`brightness(1.65)`) animat, que es torna a pintar a cada fotograma, i els raigs eren gairebé blancs, amb un halo ample.
+- [x] Seqüència (`RemiCrackScreen.tsx`):
+  - `afterPaint`: el càlcul de la jugada espera que s’hagi pintat l’inici del lliscament.
+  - `afterSlide`: les peces canvien de casella quan les animacions del lliscament han acabat de debò, no abans del temps mínim, i amb un límit de 0,7 s per si el navegador no avisa.
+  - Després, un respir de 0,12 s abans del motiu (`SETTLE_MS`), i 0,16 s més entre la caiguda d’un pas i el següent de la cadena (`STEP_REST_MS`).
+  - `FX_TIME` passa d’1,15 a 1,3.
+  - Una generació que canvia a `clearTimers` impedeix que una jugada que es deixa a mitges continuï.
+- [x] Estils (`RemiCrack.css`):
+  - Motiu: la peça s’aixeca una mica, porta un marc clar i el seu reflex s’encén i s’apaga a poc a poc. No es toca el fons ni el número. Desapareixen `remicrack-motiu-num`, `-num-groc`, `-forma` i `-dau`.
+  - La llum de les peces que esclaten i de les que reben l’impacte és el reflex (`::after`) que s’encén. Ja no s’anima cap filtre de brillantor.
+  - Raigs més suaus: el centre, al 68 % (abans al 90 %), i un halo més petit.
+  - Amb menys moviment, cap d’aquestes animacions noves.
+- [x] Mesura després dels canvis: a velocitat normal, el lliscament acaba, la peça es queda quieta a la casella i el motiu comença uns 0,15 s després. Amb la CPU 4 vegades més lenta l’ordre es manté.
+- [x] Documentació: `docs/REMICRACK.md`, «Animacions, estrelles i so».
+- [x] `npm run typecheck` i `npm test` en verd (core 176, web 935 i 7 omeses).
+- [x] Proves de navegador:
+  - `remicrack.spec.ts`, `remicrack-app.spec.ts` i `remicrack-apren.spec.ts`: 79 de 80. Ha fallat una vegada «elements: el nivell 4 estrena el comodí», en mòbil; després ha passat 8 de 8.
+  - `remicrack-dia.spec.ts`: 14 de 14.
+
+Problemes trobats
+
+- La prova «elements: el nivell 4 estrena el comodí» falla de tant en tant en mòbil (1 de 3 en una tanda, 0 de 8 en la següent). No toca cap animació: és la pantalla d’entrada del nivell.
+- No s’ha provat en una tauleta física. La simulació alenteix la CPU, però no la targeta gràfica.
+- Les proves de navegador s’han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`, que no s’ha desat.
