@@ -5768,3 +5768,73 @@ Problemes trobats
 - El rellotge de la barra i el de la finestra de resultat arrodonien de manera diferent. Ara el resultat fixa el temps de la barra.
 - El navegador de Playwright del projecte no és el preinstal·lat. Les proves s’han executat amb una configuració local temporal, que no s’ha desat.
 - Firebase respon 403 a l’entorn de proves. La publicació real a la classificació i les regles noves s’han de provar després de publicar `firestore.rules`.
+
+### RemiCodi · marcs per fitxa, tauler verd, fitxes de color i tauler gran a l’ordinador · 16 de desembre de 2026
+
+- [x] Els quatre marcadors de la dreta de cada fila desapareixen. Ara, en validar, cada fitxa rep un marc:
+  - verd si és al seu lloc;
+  - blau si l’oponent la té en un altre lloc;
+  - vermell si no la té.
+
+  El traç també els distingeix (continu, de guions i de punts), i una línia fosca per dins separa el marc d’una fitxa del mateix color. El gruix va amb la mida de la fitxa, i els marcs apareixen d’un en un amb una nota cadascun.
+- [x] Motor (`remicodi/codi.ts`): `tileHints` dona el marc de cada fitxa en ordre, i `feedback` compta els verds, els blaus i els vermells. Desapareixen `feedbackPegs` i `feedbackKey`. El faristol de cada dia no canvia.
+- [x] Compartir: una línia per intent amb 🟩🟦🟥 en l’ordre de les fitxes, sense revelar-ne cap. «Com es juga» explica els marcs amb el mateix exemple (verd, blau, vermell i verd, comprovat per una prova) i una llegenda amb mostres dels tres traços. L’historial mostra els marcs en petit.
+- [x] Tauler de feltre verd, amb el mateix degradat i els detalls daurats d’abans. «Com es juga» també té el fons verd.
+- [x] Interruptor «Color» a la barra (`role="switch"`). Canvia a l’instant entre:
+  - fitxes de color amb el número blanc (el groc, amb el número gairebé negre), com a la resta de l’app;
+  - fitxes de crema amb el número del color.
+
+  La bola és una fitxa petita que mostra l’aspecte triat. Fa servir la mateixa preferència de la configuració general (`remigi:fitxes`, `useTileStyle` des de l’`App`), i per defecte les fitxes són de color. La fitxa que s’arrossega segueix l’aspecte triat.
+- [x] Fons de la pantalla nou: blau petroli amb siluetes de fitxes molt suaus (només el contorn, sense números ni colors), en lloc del mosaic de fitxes de colors desenfocat sobre blau nit.
+- [x] A l’ordinador (900 px d’amplada o més), la barra, el faristol de l’oponent, el missatge i el teu faristol amb els botons passen a la columna de l’esquerra, i el tauler ocupa tota l’alçada de la dreta.
+  - Mida de cada casella a 1280 × 800: de 45 × 58 px a 60 × 77 px.
+  - Mida a 1920 × 1080: 87 × 112 px.
+  - «Valida» ocupa tota l’amplada sota els altres tres botons.
+- [x] A les pantalles baixes (700 px o menys), els dos faristols s’encongeixen una mica perquè el tauler guanyi espai. A 360 × 640, cada casella passa de 18 × 23 px a 20 × 26 px.
+- [x] Calibratge refet amb els marcs per fitxa (`tools/remicodi-calibratge.ts`, `docs/REMICODI-CALIBRATGE.md`):
+  - Amb 8 fitxes, el principiant resol en 3,89 intents (99,9 % de victòries), l’intermedi en 3,55 i l’avançat en 3,40.
+  - Amb 12 fitxes, els valors són 7,15 (65,7 %), 5,02 (99,2 %) i 4,30.
+  - No s’ha canviat la configuració: queda proposat a `docs/REMICODI.md` passar a 12 fitxes amb 8 intents si es vol recuperar el repte.
+- [x] Proves:
+  - Unitàries actualitzades (`codi.test.ts`, `desat.test.ts` i `RemicodiAjuda.test.ts`).
+  - Navegador: `e2e/remicodi.spec.ts` comprova els marcs de cada fitxa, el text per compartir i l’ajuda nova. Hi ha 2 proves noves: l’interruptor «Color» i la disposició d’escriptori.
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 889). Execució completa de les proves de navegador en escriptori i mòbil: 384 superades i 18 omeses, cap fallada.
+- [x] Captures a 390 × 844, 360 × 640, 768 × 1024, 1280 × 800 i 1920 × 1080, amb fitxes de color i de crema, i de l’ajuda. Cap error a la consola i sense desplaçament.
+
+Problemes trobats
+
+- Amb els marcs per fitxa, la comprovació de compatibilitat del simulador deixa de ser simètrica. El principiant comparava els marcs en l’ordre invers, i s’ha corregit.
+- La prova que recorre desenes de milers de parelles superava els 5 s amb la màquina carregada. Ara fa una sola comprovació al final i tarda uns 20 ms.
+- El marc verd sobre el feltre verd: s’ha fet servir un verd clar amb resplendor, i el traç continu el diferencia igualment.
+- Amb `container-type: size`, el tauler necessita una amplada definida. Per això la columna de la dreta té una amplada màxima fixa (36 rem) i el tauler s’hi centra.
+
+### RemiCodi · triar 8, 10 o 12 fitxes i revers crema amb «RemiCodi» · 16 de desembre de 2026
+
+- [x] Mida del joc a triar abans de cada partida: 8 fitxes (els 1 i els 2), 10 (a més, el 3 vermell i el 3 blau) o 12 (els 1, els 2 i els 3).
+  - El selector («Fitxes 8 · 10 · 12», `role="radiogroup"`) ocupa el lloc del missatge fins a la primera acció, perquè el tauler no salti.
+  - Després, la mida queda fixada fins a la partida següent. La tria es recorda (`tiles` al desat) i la barra la mostra («16/12/2026 · 12 fitxes»).
+  - Amb 10 i 12 fitxes, el faristol té tres files més petites, i amb 10 els dos 3 van centrats.
+- [x] Motor:
+  - `TILE_OPTIONS` i `isTileCount`.
+  - `dailyCode`, `dailyCodeOrder` i `seedCode` reben la mida. El de 8 fitxes conserva la llavor i el faristol de cada dia, i les altres mides en tenen una de pròpia.
+  - `GameSpec.tiles`: les partides desades abans són de 8. Es validen les fitxes de la fila, de les anotacions i dels intents segons la mida.
+- [x] Classificació: només s’hi poden publicar els reptes de 8 fitxes, perquè les mides no es barregin. El document de Firestore i les regles no canvien, i la nota de «Com es compta» ho diu.
+- [x] Estadístiques: taula «Per mida» amb les partides, les victòries i la mitjana d’intents i de temps de les victòries (`sizeStats`), per triar la mida amb dades. L’historial diu la mida de cada partida, i el text per compartir l’afegeix quan no és 8.
+- [x] Revers de les fitxes de l’oponent: crema, amb «Remi» i «Codi» en dues línies, com el títol (Codi en daurat), i un filet daurat per dins.
+- [x] Calibratge amb les tres mides (`tools/remicodi-calibratge.ts`, uns 70 s):
+
+  | Mida | Principiant | Intermedi | Avançat |
+  | --- | --- | --- | --- |
+  | 8 fitxes | 3,89 intents (99,9 %) | 3,55 | 3,40 |
+  | 10 fitxes | 5,43 (88,1 %) | 4,28 | 3,83 |
+  | 12 fitxes | 7,15 (65,7 %) | 5,02 | 4,30 |
+- [x] Proves:
+  - Unitàries noves: les mides i els faristols de cada mida, el desat antic i la mida invàlida, compartir amb la mida i les estadístiques per mida.
+  - Navegador nova: triar la mida, que el selector desaparegui en començar, la recuperació, la victòria amb 12 fitxes i compartir, la comparativa i el revers «RemiCodi».
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 896). Execució completa de les proves de navegador en escriptori i mòbil: 386 superades i 18 omeses, cap fallada.
+- [x] Captures a 390 × 844, 360 × 640 i 1280 × 800 amb 8, 10 i 12 fitxes, una partida de 12 i les estadístiques. Cap error a la consola i sense desplaçament.
+
+Problemes trobats
+
+- A l’ordinador, la data amb la mida allargava la barra i el rellotge baixava sol a una segona fila. Ara el mode ocupa una fila sencera i l’interruptor, el comptador i el rellotge van junts a sota.
+- A 360 × 640, amb 10 o 12 fitxes, el tauler és petit (caselles de 23 px d’alt), perquè el faristol necessita tres files. Es pot jugar, però és la mida més justa.

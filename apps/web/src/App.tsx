@@ -1003,7 +1003,7 @@ export function App() {
 
       {!overlay && view === 'remicodi' && (
         <Suspense fallback={<div className="cd-carrega" role="status" aria-label="Carregant el RemiCodi" />}>
-          <RemicodiScreen onHome={() => goTo('home')} onRanking={() => openRanking('remicodi')} />
+          <RemicodiScreen onHome={() => goTo('home')} onRanking={() => openRanking('remicodi')} tileStyle={tileStyle} onTileStyle={setTileStyle} />
         </Suspense>
       )}
 

@@ -105,7 +105,8 @@ export function RemicodiBoard({ day, today, alias, result = null }: Props) {
       <RankingInfo>
         🔐 {isToday ? 'El RemiCodi d’avui' : 'El RemiCodi d’aquell dia'}, el mateix faristol per a tothom. Passa davant qui
         l’endevina en menys intents i, amb els mateixos, en menys temps. Les partides perdudes i les de l’atzar no hi
-        compten. Per sortir-hi cal entrar amb Google i publicar el resultat.
+        compten, ni les dels reptes de 10 i 12 fitxes: només el de 8. Per sortir-hi cal entrar amb Google i publicar el
+        resultat.
       </RankingInfo>
     </>
   );

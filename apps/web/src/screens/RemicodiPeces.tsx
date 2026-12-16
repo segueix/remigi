@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { COLOR_LABELS } from '@remigi/core';
-import { feedbackPegs, tileOf, type Feedback } from '../remicodi/codi';
+import { tileOf, type Feedback, type Hint } from '../remicodi/codi';
 
 /** «1 vermell», «2 groc»: el nom de la fitxa per als lectors de pantalla. */
 export function tileLabel(id: number): string {
@@ -8,12 +8,21 @@ export function tileLabel(id: number): string {
   return `${t.n} ${COLOR_LABELS[t.c]}`;
 }
 
-/** «2 al lloc, 1 fora de lloc, 1 absent». */
+/** «2 al lloc, 1 en un altre lloc, 1 que no hi és». */
 export function feedbackLabel(f: Feedback): string {
-  return `${f.green} al lloc, ${f.orange} fora de lloc, ${f.grey} ${f.grey === 1 ? 'absent' : 'absents'}`;
+  return `${f.green} al lloc, ${f.blue} en un altre lloc, ${f.red} que no ${f.red === 1 ? 'hi és' : 'hi són'}`;
 }
 
-/** Una fitxa del RemiCodi: crema, amb gruix i el número del color (sense cap forma geomètrica). */
+/** La classe del marc de cada pista: verd (al lloc), blau (en un altre lloc) i vermell (no hi és). */
+export const HINT_CLASS: Record<Hint, string> = { green: 'marc-verd', blue: 'marc-blau', red: 'marc-vermell' };
+/** El marc dit en paraules, per als lectors de pantalla. */
+export const HINT_LABEL: Record<Hint, string> = { green: 'al seu lloc', blue: 'en un altre lloc', red: 'no hi és' };
+
+/**
+ * Una fitxa del RemiCodi, amb gruix i sense cap forma geomètrica. Segons
+ * l'aspecte triat (classe `cd-color` a sobre), crema amb el número del color o
+ * del color amb el número blanc, com a la resta de l'app.
+ */
 export function CodeTile({ id, className }: { id: number; className?: string }) {
   const t = tileOf(id);
   return (
@@ -23,35 +32,21 @@ export function CodeTile({ id, className }: { id: number; className?: string }) 
   );
 }
 
-/** La part del darrere d'una fitxa de l'oponent: violeta, amb el filet daurat. */
+/** La part del darrere d'una fitxa de l'oponent: crema, amb «RemiCodi» i un filet daurat. */
 export function TileBack() {
   return (
     <span className="cd-fitxa cd-dors" aria-hidden="true">
-      <i />
+      <i>
+        Remi
+        <b>Codi</b>
+      </i>
     </span>
   );
 }
 
-const PEG_CLASS = { green: 'cd-p-verd', orange: 'cd-p-taronja', grey: 'cd-p-gris' } as const;
-
-/**
- * Les quatre pistes d'un intent en un quadre de 2 × 2, sempre agrupades:
- * verdes (disc ple), taronges (anell) i grises (punt petit). La forma les
- * distingeix encara que no es vegin els colors.
- */
-export function Pegs({ f, fresh, className }: { f: Feedback; fresh?: boolean; className?: string }) {
-  return (
-    <span className={['cd-pistes', fresh && 'nova', className].filter(Boolean).join(' ')} role="img" aria-label={feedbackLabel(f)}>
-      {feedbackPegs(f).map((p, i) => (
-        <i key={i} className={`cd-pista ${PEG_CLASS[p]}`} style={{ '--i': i } as CSSProperties} />
-      ))}
-    </span>
-  );
-}
-
-/** Una pista sola, per a les llegendes. */
-export function Peg({ kind }: { kind: keyof typeof PEG_CLASS }) {
-  return <i className={`cd-pista ${PEG_CLASS[kind]}`} aria-hidden="true" />;
+/** Una mostra petita d'un marc, per a la llegenda i l'historial. */
+export function HintSample({ hint, className }: { hint: Hint; className?: string }) {
+  return <i className={['cd-mostra-marc', HINT_CLASS[hint], className].filter(Boolean).join(' ')} aria-hidden="true" />;
 }
 
 /** La distribució de les victòries per intents (1 a 8), amb barres. */

@@ -4,13 +4,15 @@ import {
   MAX_SECONDS,
   MAX_TRIES,
   dailyCode,
-  feedback,
-  feedbackPegs,
+  tileHints,
   formatDuration,
   gameStatus,
   isCode,
   seedCode,
   TILE_COUNT,
+  TILE_OPTIONS,
+  isTileCount,
+  type TileCount,
   type Mark,
 } from './codi';
 
@@ -40,6 +42,8 @@ export interface GameSpec {
   day: string;
   /** La llavor del faristol a l'atzar (0 al repte del dia). */
   seed: number;
+  /** Les fitxes del joc: 8, 10 o 12 (les partides desades abans eren de 8). */
+  tiles: TileCount;
 }
 
 export interface Play {
@@ -77,6 +81,8 @@ export interface RandomStats {
 
 export interface RemicodiStore {
   sound: boolean;
+  /** La mida triada per a les partides noves (8, 10 o 12 fitxes). */
+  tiles: TileCount;
   /** El resultat del repte de cada dia. */
   daily: Record<string, Result>;
   /** El repte d'avui a mitges. */
@@ -86,12 +92,12 @@ export interface RemicodiStore {
   log: Result[];
 }
 
-export function dailySpec(day: string): GameSpec {
-  return { kind: 'diari', day, seed: 0 };
+export function dailySpec(day: string, tiles: TileCount = TILE_COUNT): GameSpec {
+  return { kind: 'diari', day, seed: 0, tiles };
 }
 
-export function randomSpec(day: string, seed = randomSeed()): GameSpec {
-  return { kind: 'atzar', day, seed: seed >>> 0 };
+export function randomSpec(day: string, tiles: TileCount = TILE_COUNT, seed = randomSeed()): GameSpec {
+  return { kind: 'atzar', day, seed: seed >>> 0, tiles };
 }
 
 function randomSeed(): number {
@@ -99,7 +105,7 @@ function randomSeed(): number {
 }
 
 export function secretOf(spec: GameSpec): number[] {
-  return spec.kind === 'diari' ? dailyCode(spec.day) : seedCode(spec.seed);
+  return spec.kind === 'diari' ? dailyCode(spec.day, spec.tiles) : seedCode(spec.seed, spec.tiles);
 }
 
 export function newPlay(spec: GameSpec): Play {
@@ -107,7 +113,7 @@ export function newPlay(spec: GameSpec): Play {
 }
 
 export function emptyStore(): RemicodiStore {
-  return { sound: true, daily: {}, play: null, random: { played: 0, won: 0, dist: new Array(MAX_TRIES).fill(0), play: null }, log: [] };
+  return { sound: true, tiles: TILE_COUNT, daily: {}, play: null, random: { played: 0, won: 0, dist: new Array(MAX_TRIES).fill(0), play: null }, log: [] };
 }
 
 /* ---------- Validació del que es llegeix ---------- */
@@ -118,13 +124,14 @@ const count = (n: unknown, max = Number.MAX_SAFE_INTEGER): n is number => Number
 function parseSpec(raw: unknown): GameSpec | null {
   const s = raw as GameSpec | null;
   if (!s || (s.kind !== 'diari' && s.kind !== 'atzar') || !dateKey(s.day) || !count(s.seed, 0xffffffff)) return null;
-  return { kind: s.kind, day: s.day, seed: s.kind === 'diari' ? 0 : s.seed };
+  if (s.tiles !== undefined && !isTileCount(s.tiles)) return null;
+  return { kind: s.kind, day: s.day, seed: s.kind === 'diari' ? 0 : s.seed, tiles: s.tiles ?? TILE_COUNT };
 }
 
-function parseRow(raw: unknown): (number | null)[] | null {
+function parseRow(raw: unknown, size: number): (number | null)[] | null {
   if (!Array.isArray(raw) || raw.length !== CODE_LENGTH) return null;
   const tiles = raw.filter((v) => v !== null);
-  if (!tiles.every((v) => count(v, TILE_COUNT - 1)) || new Set(tiles).size !== tiles.length) return null;
+  if (!tiles.every((v) => count(v, size - 1)) || new Set(tiles).size !== tiles.length) return null;
   return raw as (number | null)[];
 }
 
@@ -132,16 +139,16 @@ export function parsePlay(raw: unknown): Play | null {
   const p = raw as Play | null;
   const spec = parseSpec(p?.spec);
   if (!p || !spec) return null;
-  const row = parseRow(p.row);
-  if (!row || !Array.isArray(p.guesses) || !p.guesses.every((g) => isCode(g))) return null;
+  const row = parseRow(p.row, spec.tiles);
+  if (!row || !Array.isArray(p.guesses) || !p.guesses.every((g) => isCode(g, spec.tiles))) return null;
   // Una partida acabada ja és un resultat: no es reprèn.
   if (gameStatus(secretOf(spec), p.guesses) !== 'jugant') return null;
   const marks: Record<number, Mark> = {};
   for (const [k, v] of Object.entries(p.marks ?? {})) {
     const id = Number(k);
-    if (String(id) === k && count(id, TILE_COUNT - 1) && (v === 'no' || v === 'si')) marks[id] = v;
+    if (String(id) === k && count(id, spec.tiles - 1) && (v === 'no' || v === 'si')) marks[id] = v;
   }
-  const undo = Array.isArray(p.undo) ? p.undo.map(parseRow).filter((r): r is (number | null)[] => r !== null).slice(-UNDO_SIZE) : [];
+  const undo = Array.isArray(p.undo) ? p.undo.map((r) => parseRow(r, spec.tiles)).filter((r): r is (number | null)[] => r !== null).slice(-UNDO_SIZE) : [];
   return {
     spec,
     guesses: p.guesses.map((g) => [...g]),
@@ -157,7 +164,7 @@ export function parseResult(raw: unknown): Result | null {
   const r = raw as Result | null;
   const spec = parseSpec(r?.spec);
   if (!r || !spec || typeof r.solved !== 'boolean' || !count(r.tries, MAX_TRIES) || r.tries < 1 || !count(r.seconds, MAX_SECONDS)) return null;
-  if (!Array.isArray(r.guesses) || !r.guesses.every((g) => isCode(g)) || r.guesses.length !== r.tries) return null;
+  if (!Array.isArray(r.guesses) || !r.guesses.every((g) => isCode(g, spec.tiles)) || r.guesses.length !== r.tries) return null;
   const secret = secretOf(spec);
   const status = gameStatus(secret, r.guesses);
   if (status === 'jugant' || (status === 'guanyada') !== r.solved) return null;
@@ -170,6 +177,7 @@ export function parseStore(raw: string | null, today: string): RemicodiStore {
   try {
     const data = JSON.parse(raw ?? '{}') as Partial<RemicodiStore>;
     out.sound = data.sound !== false;
+    if (isTileCount(data.tiles)) out.tiles = data.tiles;
     for (const [day, value] of Object.entries(data.daily ?? {})) {
       const result = parseResult(value);
       if (result && result.spec.kind === 'diari' && result.spec.day === day) out.daily[day] = result;
@@ -287,7 +295,7 @@ export function randomStats(random: RandomStats): Stats {
 
 /* ---------- Compartir ---------- */
 
-const PEG_EMOJI = { green: '🟢', orange: '🟠', grey: '⚪' } as const;
+const HINT_EMOJI = { green: '🟩', blue: '🟦', red: '🟥' } as const;
 
 /** «15/12/2026». */
 export function shareDate(day: string): string {
@@ -296,17 +304,41 @@ export function shareDate(day: string): string {
 }
 
 /**
- * El text per compartir: les pistes de cada intent en emojis, sense cap
- * fitxa (no revela el faristol), el temps, la ratxa i l'enllaç.
+ * El text per compartir: el marc de cada fitxa de cada intent en emojis, en
+ * ordre, sense cap fitxa (no revela el faristol), el temps, la ratxa i l'enllaç.
  */
 export function shareText(result: Result, streak: number, url: string): string {
-  const title = result.spec.kind === 'diari' ? `🔐 RemiCodi · ${shareDate(result.spec.day)}` : '🔐 RemiCodi · Partida a l’atzar';
+  const size = result.spec.tiles === TILE_COUNT ? '' : ` · ${result.spec.tiles} fitxes`;
+  const title = (result.spec.kind === 'diari' ? `🔐 RemiCodi · ${shareDate(result.spec.day)}` : '🔐 RemiCodi · Partida a l’atzar') + size;
   const score = `🎯 ${result.solved ? result.tries : 'X'}/${MAX_TRIES} · ${formatDuration(result.seconds)}`;
-  const rows = result.guesses.map((g) => feedbackPegs(feedback(result.secret, g)).map((p) => PEG_EMOJI[p]).join(''));
+  const rows = result.guesses.map((g) => tileHints(result.secret, g).map((h) => HINT_EMOJI[h]).join(''));
   const lines = [title, score, '', ...rows, ''];
   if (result.spec.kind === 'diari' && streak > 0) lines.push(`🔥 ${streak} ${streak === 1 ? 'dia' : 'dies seguits'}`);
   lines.push(`Em superes? ${url}`);
   return lines.join('\n');
+}
+
+export interface SizeStats {
+  tiles: TileCount;
+  played: number;
+  won: number;
+  /** Mitjana d'intents de les victòries (null si no n'hi ha cap). */
+  meanTries: number | null;
+  /** Mitjana de segons de les victòries. */
+  meanSeconds: number | null;
+}
+
+/**
+ * La comparativa de les tres mides amb totes les partides acabades (repte del
+ * dia i atzar): per triar amb dades quina mida convé.
+ */
+export function sizeStats(log: readonly Result[]): SizeStats[] {
+  return TILE_OPTIONS.map((tiles) => {
+    const games = log.filter((r) => r.spec.tiles === tiles);
+    const wins = games.filter((r) => r.solved);
+    const mean = (f: (r: Result) => number) => (wins.length ? wins.reduce((a, r) => a + f(r), 0) / wins.length : null);
+    return { tiles, played: games.length, won: wins.length, meanTries: mean((r) => r.tries), meanSeconds: mean((r) => r.seconds) };
+  });
 }
 
 /* ---------- Historial ---------- */
@@ -318,7 +350,7 @@ export function historyData(store: RemicodiStore, today: string) {
     version: 1,
     exported: new Date().toISOString(),
     today,
-    rules: { tiles: TILE_COUNT, length: CODE_LENGTH, maxTries: MAX_TRIES },
+    rules: { tiles: store.tiles, tileOptions: [...TILE_OPTIONS], length: CODE_LENGTH, maxTries: MAX_TRIES },
     daily: dailyStats(store.daily, today),
     random: randomStats(store.random),
     games: store.log,
