@@ -1,17 +1,18 @@
 # Música de piano dels jocs
 
 Des del 16 de desembre de 2026, la música de fons de la partida del dia, la
-lliga, el repte, el RemiDoku, el Tretigis i el RemiCrack és una peça de
-**piano de cua sol**. L'app la compon al moment, no s'acaba mai i és nova
-cada vegada. A la configuració es tria per a quina edat es compon: 20–40
-anys, 41–60 o més de 61. Això dona 18 estils (6 jocs × 3 edats).
+lliga, el repte, el RemiDoku, el Tretigis, el RemiCrack i la Remigi TV és
+una peça de **piano de cua sol**. L'app la compon al moment, no s'acaba mai i
+és nova cada vegada. A la configuració es tria per a quina edat es compon:
+20–40 anys, 41–60 o més de 61. Això dona 21 estils (6 jocs i la Remigi TV,
+× 3 edats).
 
 ## Com funciona
 
 | Peça | Fitxer | Què fa |
 |---|---|---|
 | Compositor | `apps/web/src/piano/compositor.ts` | Port a TypeScript del **Piano New Age de l'Skagenerator** (`piano-newage.js`, Relax-New Age i Èpic-New Age), parametritzat per un `Estil`. Compon fragments de 8 compassos: cada fragment té una melodia nova que neix del motiu de l'anterior, continua l'harmonia i, cada pocs fragments, modula. És pur i determinista. |
-| Estils | `apps/web/src/piano/perfils.ts` | Els 18 estils (`PERFILS[joc][edat]`), amb el nom i el motiu de cadascun. |
+| Estils | `apps/web/src/piano/perfils.ts` | Els 21 estils (`PERFILS[joc][edat]`), amb el nom i el motiu de cadascun. |
 | Reproductor | `apps/web/src/piano/motor.ts` | Toca els fragments amb Web Audio i les mostres del piano de cua. Compon amb 8 s d'avançada, programa les notes amb 1,2 s d'avançada i fa una sala de reverberació generada. Només sona una peça alhora. |
 | Mostres | `apps/web/public/piano-cua/` | Grand Piano (programa 0) de GeneralUser GS 2.0.3, el mateix banc i la mateixa versió que fa servir l'Skagenerator. Hi ha 24 notes (cada tercera menor, de Fa♯1 a Re♯7) en dues dinàmiques (`p` i `f`), en MP3 mono de 32 kHz (2,4 MB). Es generen amb `tools/mostres-piano-cua.mjs`. La llicència és a `LLICENCIA.txt`. |
 | Hook | `apps/web/src/piano/usePianoMusic.ts` | `usePianoMusic(joc, opcions)` fa sonar la música mentre la pantalla és oberta. `usePianoNow()` diu què sona. |
@@ -44,13 +45,21 @@ anys, 41–60 o més de 61. Això dona 18 estils (6 jocs × 3 edats).
 | Tretigis | Mentre cauen fitxes; en pausa queda aturada on és; en acabar, s'esvaeix | El botó propi del Tretigis |
 | RemiCrack | Al camí i a les partides. Comença amb la melodia del capítol (`chapterPianoStart`: to, mode, compàs, tempo i motiu dels dos primers compassos de `melodies.ts`). Al camí, al desembre, sona la nadala de sempre. | El botó i el volum propis del RemiCrack |
 
-La partida lliure, el RemiCodi i la Remigi TV no canvien.
+| Remigi TV | A tota la retransmissió (`TvScreen`), a un 60 % del volum general (`TV_MUSIC_SHARE`) perquè se sentin els comentaristes. Abans hi sonava el piano relaxant de `tv/piano.ts`, igual per a tothom. | El general i el botó de música de la TV |
+
+La partida lliure i el RemiCodi no canvien.
 
 ### La configuració
 
 A **Configuració → So** hi ha l'interruptor **Música** i, a sota, tres
-retrats rodons sense rètol: un adolescent, un adult i un ancià
-(`components/AgeAvatars.tsx`). El retrat que es toca és el que sonarà.
+retrats rodons sense rètol, un per franja (`components/AgeAvatars.tsx`).
+Cada retrat porta una dona i un home de la mateixa edat, separats per una
+diagonal blanca: la dona a dalt a l'esquerra i l'home a baix a la dreta,
+cadascun sobre un fons d'un color diferent. Joves: una noia amb cabell llarg
+i auriculars i un noi amb dessuadora. Adults: una dona amb melena i arracades
+i un home amb barba i camisa. Grans: una dona amb monyo, ulleres i perles i
+un home amb ulleres i jaqueta de punt. Tot és SVG dibuixat per l'app.
+El retrat que es toca és el que sonarà.
 Per als lectors de pantalla, el grup és un `radiogroup` i cada retrat diu la
 seva franja («20–40 anys», «41–60 anys», «61 anys o més»). A la configuració
 general, si no sona cap joc, el retrat que es toca fa sonar una mostra
@@ -79,7 +88,7 @@ sobretot l'oïda dels aguts (presbiacúsia). El baix no baixa del Mi2
 (`terra` 40), perquè els greus molt greus emboliquen. El pedal es canvia a
 cada mig compàs (`pedal: 'mig'`), perquè les notes no es barregin.
 
-### Els sis jocs
+### Els sis jocs i la Remigi TV
 
 | Joc | Concepte | Caràcter de la música |
 |---|---|---|
@@ -89,8 +98,9 @@ cada mig compàs (`pedal: 'mig'`), perquè les notes no es barregin.
 | **RemiDoku** | Lògica i concentració | Minimalisme: ritmes de notes llargues (`minimal`), motius que es repeteixen, energia baixa i amb poca variació, volum més baix i gairebé sense modulacions: no ha de competir amb el pensament |
 | **Tretigis** | Fitxes que cauen cada vegada més de pressa | Moto perpetu de corxeres i semicorxeres, ritmes `arcade`, notes netes sense pedal. El tempo segueix la velocitat de caiguda (`tempoFor`: de 112 a 168) dins del marge de cada edat |
 | **RemiCrack** | Un viatge per capítols d'un conte | Narrativa: comença amb la melodia del capítol i la desenvolupa. Cada capítol té una peça pròpia (`variant`), i en canviar de capítol, comença la nova |
+| **Remigi TV** | Una retransmissió amb comentaristes que parlen | Música de fons que deixa sentir les veus: poques notes, dinàmica molt suau (`dinamica` 10, `velocitat` 46), energia baixa i plana, cap textura de pols, melodia una mica per sobre del registre de la veu parlada (`registre` 69–71) |
 
-### Els 18 estils
+### Els 21 estils
 
 | Joc | 20–40 anys | 41–60 anys | 61 anys o més |
 |---|---|---|---|
@@ -100,18 +110,21 @@ cada mig compàs (`pedal: 'mig'`), perquè les notes no es barregin.
 | RemiDoku | **Piano per estudiar**: ostinato quiet, notes llargues, sense modulacions, 64–76 ppm | **New age contemplatiu**: acords oberts i arpegis lents, 58–68 ppm | **Gimnopèdia tranquil·la**: 3/4 lent i transparent, 54–66 ppm |
 | Tretigis | **Arcade modern**: semicorxeres, motius curts en menor | **Arcade dels 80**: pols de corxeres, tríades netes, modulació un to amunt | **Dansa popular**: menor amb sensible, Alberti, frases repetides |
 | RemiCrack | **Aventura de videojoc**: ostinatos, síncopes i add9 | **Conte new age**: el Relax-New Age amb vals de tant en tant | **Vals de conte**: baix i acord, frases que tornen, cadències clares |
+| Remigi TV | **Lo-fi de retransmissió**: bucle de quatre acords, ostinato suau i melodia sincopada que entra i surt, 68–80 ppm | **Lounge new age**: maj7 i m9 oberts o arpegiats a poc a poc, notes llargues, 60–72 ppm | **Piano de saló**: tríades i V7 que resol, de vegades en vals, frases que tornen, 58–72 ppm |
 
 ## Proves
 
 - `piano/piano.test.ts` comprova:
   - El determinisme i les llavors diferents.
-  - Els 18 estils: notes vàlides dins del registre de cada estil.
+  - Els 21 estils: notes vàlides dins del registre de cada estil.
   - La continuïtat de la melodia entre fragments, les modulacions i els
     canvis de textura.
   - El tema de la lliga.
   - El Tretigis (dens i sense pedal) davant del RemiDoku (lent).
   - El tempo imposat i el registre de 61 anys o més.
-  - Que els 18 estils són diferents.
+  - Que els 21 estils són diferents.
+  - Que la Remigi TV té menys notes i més suaus que la partida del dia i
+    cap textura de pols.
   - L'inici del RemiCrack.
   - Les llavors noves i la tria de mostra i de dinàmica.
 - `musica.test.ts` comprova les preferències amb l'edat.

@@ -1,5 +1,6 @@
 /**
- * Els estils de la música de piano: un per joc i per franja d'edat (6 × 3 = 18).
+ * Els estils de la música de piano: un per joc (els sis jocs i la Remigi TV) i
+ * per franja d'edat (7 × 3 = 21).
  *
  * Totes les peces surten del mateix generador (`compositor.ts`, el Piano New
  * Age de l'Skagenerator) i del mateix piano de cua; el que canvia és el que
@@ -46,13 +47,17 @@
  * - **RemiCrack**: un viatge per capítols d'un conte. Música narrativa
  *   que comença amb la melodia del capítol (to, mode, compàs, tempo i motiu de
  *   `melodies.ts`) i la desenvolupa sense fi.
+ * - **Remigi TV**: música de fons d'una retransmissió amb comentaristes. Ha
+ *   de deixar sentir les veus: poques notes, dinàmica suau, energia baixa i
+ *   gairebé plana, cap pols ni textura atapeïda, i la melodia una mica per
+ *   sobre del registre de la veu parlada.
  */
 import type { Estil } from './compositor';
 
-export type Joc = 'dia' | 'lliga' | 'repte' | 'remidoku' | 'tretigis' | 'remicrack';
+export type Joc = 'dia' | 'lliga' | 'repte' | 'remidoku' | 'tretigis' | 'remicrack' | 'tv';
 export type Edat = 'jove' | 'adult' | 'gran';
 
-export const JOCS: readonly Joc[] = ['dia', 'lliga', 'repte', 'remidoku', 'tretigis', 'remicrack'];
+export const JOCS: readonly Joc[] = ['dia', 'lliga', 'repte', 'remidoku', 'tretigis', 'remicrack', 'tv'];
 export const EDATS: readonly Edat[] = ['jove', 'adult', 'gran'];
 
 export const NOM_JOC: Record<Joc, string> = {
@@ -62,6 +67,7 @@ export const NOM_JOC: Record<Joc, string> = {
   remidoku: 'RemiDoku',
   tretigis: 'Tretigis',
   remicrack: 'RemiCrack',
+  tv: 'Remigi TV',
 };
 
 export const NOM_EDAT: Record<Edat, string> = { jove: '20–40 anys', adult: '41–60 anys', gran: '61 anys o més' };
@@ -193,6 +199,20 @@ export const PERFILS: Record<Joc, Record<Edat, Perfil>> = {
     }),
     gran: def('remicrack', 'gran', 'Vals de conte', 'Vals i cançó de conte: la melodia del capítol amb baix i acord, frases que tornen i cadències clares.', {
       bpm: [72, 108], metre3: 0.6, textures: ['open', 'waltz', 'alberti', 'arpHarmony'], ritmes: 'cantabile', repeticio: 0.45,
+    }),
+  },
+  tv: {
+    jove: def('tv', 'jove', 'Lo-fi de retransmissió', 'El piano «lo-fi» de les retransmissions i els vídeos en directe: un bucle de quatre acords i un ostinato suau, amb una melodia sincopada que entra i surt sense tapar les veus.', {
+      harmonia: 'moderna', major: 0.55, bpm: [68, 80], metre3: 0, textures: ['open', 'ostinato', 'arp'], ritmes: 'sincopat', bucle: 0.7, capitol: [5, 8],
+      energia: { centre: 0.32, amplitud: 0.14, periode: [10, 14] }, registre: 71, velocitat: 46, dinamica: 10, salts: 0.2, interludi: 0.35, repeticio: 0.4,
+    }),
+    adult: def('tv', 'adult', 'Lounge new age', 'El new age de sobretaula dels programes dels 80 i 90: acords maj7 i m9 oberts o arpegiats a poc a poc i una melodia de notes llargues, a sota de les veus.', {
+      major: 0.7, bpm: [60, 72], metre3: 0.15, textures: ['open', 'roll', 'arp'], ritmes: 'minimal', capitol: [4, 7],
+      energia: { centre: 0.3, amplitud: 0.15, periode: [10, 14] }, registre: 71, velocitat: 46, dinamica: 10, salts: 0.2, interludi: 0.3,
+    }),
+    gran: def('tv', 'gran', 'Piano de saló', 'El piano de saló dels programes de sobretaula de sempre: cançó tranquil·la amb tríades i la dominant que resol, de vegades en vals, i frases que tornen.', {
+      major: 0.8, bpm: [58, 72], metre3: 0.4, textures: ['open', 'waltz', 'roll'], ritmes: 'cantabile', registre: 69,
+      energia: { centre: 0.3, amplitud: 0.14, periode: [10, 14] }, velocitat: 46, dinamica: 10, repeticio: 0.5, salts: 0.15, interludi: 0.2,
     }),
   },
 };

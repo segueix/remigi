@@ -40,7 +40,7 @@ src/
 │   └── useMusicPrefs.ts      # música sí/no, volum i edat (es manté al dia a tota l'app)
 ├── piano/                    # la música de piano de cua dels jocs (docs/MUSICA-PIANO.md)
 │   ├── compositor.ts         # el Piano New Age de l'Skagenerator, parametritzat per estil
-│   ├── perfils.ts            # 18 estils: 6 jocs × 3 edats, amb el motiu de cadascun
+│   ├── perfils.ts            # 21 estils: 6 jocs i la Remigi TV × 3 edats, amb el motiu
 │   ├── motor.ts              # reproductor Web Audio amb les mostres de public/piano-cua/
 │   ├── usePianoMusic.ts      # la música d'una pantalla i què sona
 │   └── piano.test.ts
@@ -124,7 +124,7 @@ d'eines va en una fila a sobre del nom del joc.
 La **configuració és una de sola** (`screens/SettingsScreen.tsx`), amb la roda
 de l'inici, del repte, de la lliga i de l'historial: Compte (nom i Google),
 Aspecte (tema i fitxes), Partida (temps per torn), So (música, amb els tres
-retrats rodons per triar l'edat, i Música infinita), Ajuda (tutorial i historial) i Dades (reiniciar el perfil). El
+retrats rodons per triar l'edat, cadascun amb una dona i un home partits per una diagonal, i Música infinita), Ajuda (tutorial i historial) i Dades (reiniciar el perfil). El
 menú del jugador de la partida en porta la mateixa part de joc
 (`components/SettingsPanel.tsx`). Els controls de so propis de cada joc
 (Tretigis, RemiDoku, RemiCodi, RemiCrack, Remigi TV, entre partides) viuen a la seva

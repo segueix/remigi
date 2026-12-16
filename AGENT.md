@@ -5873,3 +5873,24 @@ Problemes trobats
 - El navegador de Playwright del projecte no és el preinstal·lat a l'entorn. Les proves s'han executat amb una configuració local temporal que apunta a `/opt/pw-browsers/chromium` i que no s'ha desat.
 - Amb l'acord sus4, la tríada tancada no trobava tres notes separades al registre mitjà i donava notes buides. Ara la separació mínima és d'un to i, si no n'hi ha prou, s'hi afegeix l'octava.
 - Les peces de l'interludi ja no es desen al registre de «Música infinita», que continua guardant les peces d'abans.
+
+### Música de piano per edats a la Remigi TV i retrats de dona i home · 16 de desembre de 2026
+
+Demanat pel jugador: tres estils de melodia per edats també per a la Remigi TV. A més, cada retrat d'edat havia de tenir una dona i un home, partits pel mig o separats per una diagonal. Les decisions són a [docs/MUSICA-PIANO.md](docs/MUSICA-PIANO.md) i a [docs/REMIGI-TV.md](docs/REMIGI-TV.md#música).
+
+- [x] `piano/perfils.ts`: el joc `tv` amb tres estils. Ara n'hi ha 21 (7 × 3).
+  - 20–40 anys, «Lo-fi de retransmissió»: harmonia moderna en bucle, ostinato suau i síncopes, 68–80 ppm.
+  - 41–60 anys, «Lounge new age»: maj7 i m9 oberts o arpegiats a poc a poc, notes llargues, 60–72 ppm.
+  - 61 anys o més, «Piano de saló»: harmonia clàssica, de vegades en vals, frases que tornen, 58–72 ppm.
+  - Tots tres deixen sentir les veus: `dinamica` 10, `velocitat` 46, energia baixa i plana, cap textura de pols i melodia una mica per sobre del registre de la veu parlada.
+- [x] `TvScreen.tsx`: `usePianoMusic('tv', …)` substitueix `createPianoPlayer`. Sona a un 60 % del volum general (`TV_MUSIC_SHARE`). `tv/piano.ts` es manté perquè el Tretigis en fa servir les gravacions per als efectes; `createPianoPlayer` i `composePiano` ja no els fa servir cap pantalla.
+- [x] `components/AgeAvatars.tsx`: cada retrat porta una dona (a dalt a l'esquerra) i un home (a baix a la dreta) de la mateixa edat, separats per una diagonal blanca i amb fons de colors diferents. Les dones són noves: una noia amb cabell llarg i auriculars, una dona amb melena i arracades i una dona gran amb monyo, ulleres i perles. Els retalls fan servir `useId`. Els botons passen de 3,9 a 4,4 rem.
+- [x] Proves: `piano.test.ts` (13 proves) compta els 21 estils i comprova que la TV té menys notes i més suaus que la partida del dia i cap textura de pols.
+- [x] `npm run typecheck` i `npm test` en verd (core 176 proves, web 905 i 7 omeses).
+- [x] Proves de navegador `tutorial`, `tv` i `modes` en escriptori i mòbil: 50 superades. Una prova temporal (no desada) ha comprovat que la TV baixa les mostres del piano de cua i comença una peça nova amb una llavor nova.
+- [x] Captura de Configuració → So al mòbil i a l'escriptori. També s'han fet mostres d'àudio dels tres estils de la TV, renderitzades fora de línia.
+
+Problemes trobats
+
+- El navegador de Playwright del projecte no és el preinstal·lat a l'entorn. Les proves s'han executat amb una configuració local temporal que apunta a `/opt/pw-browsers/chromium` i que no s'ha desat.
+- No s'ha fet l'execució completa de totes les proves de navegador.

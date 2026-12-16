@@ -386,7 +386,7 @@
   color: #fff;
 }
 
-/* La música: els tres retrats rodons (adolescent, adult i ancià), sense rètol. */
+/* La música: els tres retrats rodons (dona i home de cada edat, partits per una diagonal), sense rètol. */
 .cfg-fila-edats {
   justify-content: center;
 }
@@ -398,8 +398,8 @@
 }
 
 .cfg-edat {
-  width: 3.9rem;
-  height: 3.9rem;
+  width: 4.4rem;
+  height: 4.4rem;
   min-height: 0;
   padding: 0.18rem;
   border: 3px solid transparent;

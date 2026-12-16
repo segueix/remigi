@@ -22,7 +22,7 @@ describe('el compositor de piano', () => {
     expect(a).not.toEqual(b);
   });
 
-  it('els 18 estils componen sense fi notes vàlides, dins del piano i del seu registre', () => {
+  it('els 21 estils componen sense fi notes vàlides, dins del piano i del seu registre', () => {
     for (const joc of JOCS)
       for (const edat of EDATS) {
         const { estil } = perfilDe(joc, edat);
@@ -93,10 +93,26 @@ describe('el compositor de piano', () => {
     }
   });
 
-  it('cada joc i cada edat tenen un estil propi (18 de diferents)', () => {
+  it('cada joc i cada edat tenen un estil propi (21 de diferents)', () => {
     const all = JOCS.flatMap((joc) => EDATS.map((edat) => JSON.stringify(PERFILS[joc][edat].estil)));
-    expect(new Set(all).size).toBe(18);
+    expect(new Set(all).size).toBe(21);
     for (const joc of JOCS) for (const edat of EDATS) expect(PERFILS[joc][edat].motiu.length).toBeGreaterThan(40);
+  });
+
+  it('la Remigi TV deixa sentir les veus: poques notes, suau i sense pols', () => {
+    const density = (list: Fragment[]) => list.reduce((s, f) => s + f.notes.length, 0) / list.reduce((s, f) => s + f.seconds, 0);
+    for (const edat of EDATS) {
+      const { estil } = perfilDe('tv', edat);
+      expect(estil.textures.some((t) => t === 'pulse' || t === 'pulseChords' || t === 'full')).toBe(false);
+      const tv = piece('tv', edat, 9, 10);
+      const dia = piece('dia', edat, 9, 10);
+      expect(density(tv)).toBeLessThan(density(dia));
+      const mean = (list: Fragment[]) => {
+        const v = list.flatMap((f) => f.notes.map((n) => n.velocity));
+        return v.reduce((s, x) => s + x, 0) / v.length;
+      };
+      expect(mean(tv)).toBeLessThan(mean(dia));
+    }
   });
 
   it('el RemiCrack comença amb la melodia del capítol', () => {
