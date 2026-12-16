@@ -74,6 +74,14 @@ describe('el repte de cada dia', () => {
 describe('desat', () => {
   const today = '2026-12-16';
 
+  test('una partida antiga sense versió conserva punts i reposicions', () => {
+    let game = dailyGame(today);
+    game.version = 'rcd-3';
+    for (let k = 0; k < 4; k++) game = step(game, k % 2 === 0);
+    const old = { ...emptyStore(), play: { start: dailyStart(today), actions: game.actions } };
+    expect(restore(parseStore(JSON.stringify(old), today).play!)).toEqual(game);
+  });
+
   test('es desa després de cada acció i es reprèn exactament', () => {
     let store = emptyStore();
     let game = dailyGame(today);
@@ -208,7 +216,8 @@ describe('classificació', () => {
   test('els punts invàlids no es publiquen', () => {
     expect(() => rcdEntry('Anna', -1)).toThrow();
     expect(() => rcdEntry('Anna', 1.5)).toThrow();
-    expect(() => rcdEntry('Anna', 100000)).toThrow();
+    expect(rcdEntry('Anna', 100000).points).toBe(100000);
+    expect(() => rcdEntry('Anna', 10_000_000)).toThrow();
     expect(rcdEntry('  Anna  ', 0).points).toBe(0);
   });
 });

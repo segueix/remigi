@@ -183,7 +183,7 @@ remicrackdiaSetmana / 20261214 / jugadors / {uid}   { alias: "Anna", days: { "20
 
 - Ordre per punts, de més a menys. Els empats comparteixen posició (no hi ha desempat per temps).
 - Publicar és voluntari i només el mateix dia (hora de Barcelona). Una sola transacció escriu el document del dia (només es crea) i el de la setmana (es crea amb avui o s’hi afegeix avui). Les regles comproven que els dos porten els mateixos punts (`getAfter`), que la setmana és la del dilluns d’avui, que no es toca cap dia d’abans i que `total` és la suma.
-- Punts de 0 a 9.999 per dia (`MAX_POINTS` a `apps/web/src/remicrackdia/desat.ts`).
+- Punts de 0 a 9.999.999 per dia i 69.999.993 per setmana (`MAX_POINTS` a `apps/web/src/remicrackdia/desat.ts`).
 - La classificació llegeix els 50 primers amb `orderBy('points', 'desc')` (dia) o `orderBy('total', 'desc')` (setmana) i `limit(50)`, desats 10 minuts.
 
 ### Què s’ha d’actualitzar a Firebase per al RemiCrack del dia
@@ -198,7 +198,7 @@ Sense les regles noves, el repte es juga igual al dispositiu (partida, desat, re
 
 ### Provar les regles amb l’emulador
 
-[`tools/remicrack-dia-regles.mjs`](../tools/remicrack-dia-regles.mjs) prova 20 casos amb l’emulador de Firestore (cal Java; la configuració és a [`firebase.json`](../firebase.json)): publicar avui, no tornar a publicar ni modificar, no publicar ahir, punts diferents entre el dia i la setmana, suma falsa, el dia sense la setmana i al revés, més de 9.999 punts, claus de més, un altre compte, esborrar o canviar un dia d’abans, afegir avui a una setmana començada, les llistes amb i sense límit, els `get`, i que el RemiCodi continua igual. Les instruccions són a la capçalera del fitxer. El 16 de desembre de 2026 van passar tots 20.
+[`tools/remicrack-dia-regles.mjs`](../tools/remicrack-dia-regles.mjs) prova 20 casos amb l’emulador de Firestore (cal Java; la configuració és a [`firebase.json`](../firebase.json)): publicar avui, no tornar a publicar ni modificar, no publicar ahir, punts diferents entre el dia i la setmana, suma falsa, el dia sense la setmana i al revés, més de 9.999.999 punts, claus de més, un altre compte, esborrar o canviar un dia d’abans, afegir avui a una setmana començada, les llistes amb i sense límit, els `get`, i que el RemiCodi continua igual. Les instruccions són a la capçalera del fitxer.
 
 ## El RemiGlífic
 

@@ -55,7 +55,7 @@
   - Si les línies es creuen, s’esborra la unió, sense cap casella veïna de més.
 - Les fitxes cauen dins de cada tram vertical, les noves entren per dalt i les combinacions que es fan soles es resolen en cadena.
 - **Previsió**: damunt de cada columna es veu, petita, la primera fitxa que hi entrarà, i sempre es respecta. Si una columna no rep cap fitxa, conserva la previsió.
-- Les fitxes que no s’han vist es «calmen» un cop: si en entrar farien combinació, se’n tria una altra. Així les caigudes no decideixen la partida.
+- Des de `rcd-4`, les fitxes que entren conserven el valor i el color del sorteig encara que tanquin una combinació. Les partides ja començades mantenen la reposició i els punts de `rcd-3`.
 
 ### El faristol
 
@@ -77,13 +77,15 @@
 
 ### Punts
 
-- Cada fitxa esborrada val el seu número (1, 2 o 3); el comodí, 2 fixos, també quan l’escombra una línia. Cada fitxa puntua un cop per pas.
-- **Jugada directa**: +20 per quartet diferent i +10 per línia diferent a partir de la segona (dues línies, +10; tres, +20). Per exemple, una fila que suma 16 amb un quartet fa 36.
-- **Cascades automàtiques**: només el valor de les fitxes. L’únic multiplicador és «Cadenes ×2».
+- Les fitxes valen cinc vegades el número. El comodí val 10. Cada línia aporta 40 punts i cada fitxa compta una sola vegada per pas.
+- La jugada directa aplica els multiplicadors del mapa al total de fitxes i línies. Dues línies donen ×2, tres ×3,5 i quatre ×5. Cada línia addicional incrementa el factor en 1,5. Després se sumen 20 punts per quartet diferent.
+- Les cascades apliquen ×2, ×3, ×4 i finalment ×5 a partir de la quarta. L’ajuda duplica aquests factors.
 
 ### Ajudes del dia
 
-Les mateixes per a tothom i independents de l’inventari del mapa. El +3 ja és dins de les 15 jugades. Sota el faristol, tres botons amb els usos que queden:
+Les mateixes per a tothom i independents de l’inventari del mapa. El +3 ja és dins de les 15 jugades. Sota el faristol, quatre botons indiquen els usos disponibles.
+
+- «Pista» ×3 assenyala la jugada amb més punts incloent-hi les cascades.
 
 - **«Canvia-les totes» ×1**: torna a repartir les fitxes numerades del tauler. No canvia la forma, els comodins, les tres fitxes del faristol, el comptador de reposicions, la reserva ni les previsions. Deixa un tauler amb joc i sense combinacions fetes.
 - **«Intercanvi lliure» ×3**: es tria el botó i després dues fitxes veïnes, que s’intercanvien sense combinar. Si l’intercanvi ja combina, és una jugada normal i l’ajuda es conserva. Cancel·lar o un destí que no val no gasta res.
@@ -128,8 +130,8 @@ Tots a `apps/web/src/remicrackdia/regles.ts`. Canviar-ne un que afecti el tauler
 |---|---|
 | Jugades | 12 + 3 = 15 |
 | Comodins (`JOKERS`) | 2 en començar, 1 cada 48 reposicions, 2 com a molt, 1 de pendent |
-| Ajudes (`HELPS`) | «Canvia-les totes» 1, «Intercanvi lliure» 3, «Cadenes ×2» 1 (4 jugades, ×2) |
-| Punts (`POINTS`) | comodí 2, quartet +20, línia de més +10 |
+| Ajudes (`HELPS`) | «Pista» 3, «Canvia-les totes» 1, «Intercanvi lliure» 3, «Cadenes ×2» 1 (4 jugades, ×2) |
+| Punts (`POINTS`) | número ×5, comodí 10, quartet +20, línia +40 |
 | Tauler inicial (`START_BOARD`) | 8 jugades, 2 dobles; 400 intents del generador |
 
 ## Simulació
@@ -140,14 +142,14 @@ Tots a `apps/web/src/remicrackdia/regles.ts`. Canviar-ne un que afecti el tauler
 
 - **Unitàries** (`apps/web/src/remicrackdia/*.test.ts`):
   - les combinacions i els comodins, les escales als extrems, el buit que talla, els quartets que es trepitgen i les interseccions;
-  - els punts (16 + 20 = 36) i el comodí escombrat;
+  - els punts (16 × 5 + 40 + 20 = 140) i el comodí escombrat;
   - el faristol: el repartiment, la baixada al mateix lloc sense puntuar, una baixada que no val, baixades seguides fins a l’última jugada i el comodí recuperat;
   - els comodins: els inicials, el pas de 47 a 48 reposicions, la reserva amb dos comodins (també al faristol), la conversió i el límit;
-  - les previsions, la darrera cascada, les tres ajudes, el determinisme (reproduir dona el mateix) i les set formes;
+  - les previsions, la darrera cascada, les quatre ajudes, el determinisme (reproduir dona el mateix) i les set formes;
   - la rotació de formes, el desat i la represa, un sol intent, el canvi de dia, l’entrenament, la classificació i els empats.
 - **Navegador** (`apps/web/e2e/remicrack-dia.spec.ts`, escriptori i mòbil):
   - l’enllaç de l’inici i la ruta `noindex`;
-  - el faristol compacte i actiu en un perfil nou, la primera jugada des del faristol amb menys de 30 punts, la fitxa al mateix lloc, una baixada que no val, tocar i arrossegar;
+  - el faristol compacte i actiu en un perfil nou, la primera jugada des del faristol amb bonificació de línia, la fitxa al mateix lloc, una baixada que no val, tocar i arrossegar;
   - l’intercanvi lliscant, un intercanvi que no combina i la represa exacta;
   - les ajudes;
   - una partida sencera (també la darrera jugada des del faristol), el resultat, la recàrrega sense un altre intent i l’entrenament;

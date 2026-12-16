@@ -2,14 +2,14 @@
  * Els paràmetres del RemiCrack del dia, junts per ajustar-los fàcilment. Les
  * regles completes i el perquè de cada valor: `docs/REMICRACK-DIA.md`.
  *
- * Puja RULES_VERSION quan canviï la puntuació. Si canvien el tauler o les
- * reposicions, versiona també BOARD_VERSION a diari.ts i migra les partides.
+ * Puja RULES_VERSION per als canvis de puntuació o reposició. BOARD_VERSION
+ * només canvia quan cal renovar les llavors inicials.
  */
 import type { TileColor } from '@remigi/core';
 import type { Family } from '../remicrack/nivells';
 
 /** La versió de les regles: identifica la puntuació a l’historial. */
-export const RULES_VERSION = 'rcd-3';
+export const RULES_VERSION = 'rcd-4';
 
 /** El tauler: 8 × 8, i dins seu la forma del dia. */
 export const BOARD = 8;
@@ -46,8 +46,8 @@ export const DAILY_MULTIPLIERS = [1, 2, 3, 4, 5] as const;
 /** «Cadenes ×2»: durant les 4 jugades vàlides següents, els punts de les cascades es dupliquen. */
 export const CHAIN_BOOST = { moves: 4, factor: 2 } as const;
 
-/** Punts: el comodí en val 2; cada quartet diferent, 20 més; cada línia a partir de la segona, 10 més. */
-export const POINTS = { joker: 2, quartet: 20, extraLine: 10 } as const;
+/** El comodí equival a un 2. El quartet suma un bonus directe després del multiplicador. */
+export const POINTS = { factor: 5, joker: 10, quartet: 20, line: 40 } as const;
 
 /** El tauler inicial: almenys 8 jugades vàlides i 2 dobles. */
 export const START_BOARD = { moves: 8, doubles: 2 } as const;

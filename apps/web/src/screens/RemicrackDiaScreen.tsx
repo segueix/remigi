@@ -116,7 +116,7 @@ export function RemicrackDiaScreen({ onHome, onRanking }: Props) {
   const daily = useMemo(() => {
     const s = storeRef.current;
     const done = s.daily[today];
-    if (done) return restore({ start: dailyStart(today), actions: done.actions });
+    if (done) return restore({ start: dailyStart(today), version: done.version, actions: done.actions });
     return s.play ? restore(s.play) : dailyGame(today);
     // També en tornar de l'entrenament: el repte pot haver avançat o acabat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -141,7 +141,7 @@ export function RemicrackDiaScreen({ onHome, onRanking }: Props) {
         onDaily={() => setKind('diari')}
         onStale={() => setToday(dayKey())}
       />
-      {help && <HowToPlay onClose={() => setHelp(false)} onExport={() => exportHistory(storeRef.current, today)} />}
+      {help && <HowToPlay legacy={initial.version === 'rcd-3'} onClose={() => setHelp(false)} onExport={() => exportHistory(storeRef.current, today)} />}
     </section>
   );
 }
@@ -237,7 +237,7 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
           grid: step.before,
           marks,
           moves: {},
-          popup: { text: step.index ? `×${String(step.multiplier).replace('.', ',')}  +${step.points}` : `+${step.points}`,
+          popup: { text: step.multiplier > 1 ? `×${String(step.multiplier).replace('.', ',')}  +${step.points}` : `+${step.points}`,
             row: center.row, col: Math.max(1.5, Math.min(5.5, center.col)), chain: step.index > 0 },
         });
         sound.clear(rows, step.lines.length - rows, step.index);

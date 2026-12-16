@@ -168,7 +168,7 @@ describe('combinacions', () => {
 /* ---------- Puntuació ---------- */
 
 describe('puntuació', () => {
-  test('una fila de 16 amb un quartet fa 36 (i la fitxa de sota no hi compta)', () => {
+  test('una fila de 16 amb un quartet fa 140 (i la fitxa de sota no hi compta)', () => {
     // Abaixant el 2 taronja a la fila 3 es fa 2r 2b 2o 2k: quartet.
     const game = withBoard(['.', '.', '.', '2r 2b 1o 2k 1o 3r 1b 3o', '. . 2o 3k . . . .']);
     expect(hasStandingCombos(game)).toBe(false);
@@ -177,10 +177,10 @@ describe('puntuació', () => {
     if (!out.ok) return;
     const [first] = out.result.steps;
     expect(first!.lines.map((l) => l.id)).toEqual(['r3']);
-    expect(first!.base).toBe(16);
+    expect(first!.base).toBe(120);
     expect(first!.quartets).toBe(1);
-    expect(first!.points).toBe(36);
-    // Les cascades només sumen el valor de les fitxes.
+    expect(first!.points).toBe(140);
+    // Cada cascada multiplica la base de fitxes i línies.
     for (const step of out.result.steps.slice(1)) expect(step.points).toBe(Math.round(step.base * Math.min(5, 1 + step.index)));
     expect(out.result.points).toBe(out.result.game.score);
   });
@@ -209,8 +209,9 @@ describe('puntuació', () => {
     // 8 + 8 caselles menys la compartida.
     expect(first.cleared).toHaveLength(15);
     const union = [...row(2), ...col(2).filter((p) => p.row !== 2)];
-    expect(first.base).toBe(sumOf(out.result.placed, union));
-    expect(first.bonus).toBe(POINTS.extraLine);
+    expect(first.base).toBe(sumOf(out.result.placed, union) + 80);
+    expect(first.multiplier).toBe(2);
+    expect(first.points).toBe(first.base * 2 + first.bonus);
     expect(out.result.game.doubles).toBe(1);
   });
 
@@ -223,7 +224,7 @@ describe('puntuació', () => {
     if (!out.ok) return;
     const first = out.result.steps[0]!;
     expect(first.lines.map((l) => l.id)).toEqual(['r0']);
-    expect(first.base).toBe(sumOf(out.result.placed, row(0)));
+    expect(first.base).toBe(sumOf(out.result.placed, row(0)) + 40);
     expect(sumOf(out.result.placed, [{ row: 0, col: 7 }])).toBe(POINTS.joker);
   });
 });
@@ -255,20 +256,20 @@ describe('faristol', () => {
     expect(after.rack.tiles[1]).toMatchObject({ color: 'blue', value: 2 });
     expect(after.rack.tiles).toHaveLength(3);
     // Puntua la fila amb la fitxa nova (3), no la recuperada (1).
-    expect(steps[0]!.base).toBe(sumOf(out.result.placed, row(3)));
-    expect(sumOf(out.result.placed, [{ row: 3, col: 2 }])).toBe(3);
+    expect(steps[0]!.base).toBe(sumOf(out.result.placed, row(3)) + 40);
+    expect(sumOf(out.result.placed, [{ row: 3, col: 2 }])).toBe(15);
     expect(after.movesLeft).toBe(TOTAL_MOVES - 1);
     expect(after.rackPlays).toBe(1);
     expect(after.record[0]).toMatchObject({ kind: 'rack', slot: 2, placed: { value: 3, color: 'blue' }, recovered: { value: 1, color: 'black' } });
   });
 
-  test('la primera jugada pot ser una baixada de menys de 30 punts', () => {
+  test('la primera jugada pot ser una baixada amb punts de línia', () => {
     const game = createGame(start());
     const drop = rackDrops(game.grid, QUADRAT, game.rack)[0]!;
     const out = playRack(game, drop.slot, drop.at);
     expect(out.ok).toBe(true);
     if (!out.ok) return;
-    expect(out.result.steps[0]!.points).toBeLessThan(30);
+    expect(out.result.steps[0]!.points).toBeGreaterThan(40);
   });
 
   test('una baixada que no combina no canvia res', () => {
@@ -511,7 +512,7 @@ describe('ajudes del dia', () => {
       const boosted = k < CHAIN_BOOST.moves;
       expect(step.result.game.record.at(-1)!.boosted).toBe(boosted);
       for (const s of step.result.steps.slice(1)) expect(s.points).toBe(Math.round(s.base * Math.min(5, 1 + s.index) * (boosted ? CHAIN_BOOST.factor : 1)));
-      expect(step.result.steps[0]!.points).toBe(step.result.steps[0]!.base + step.result.steps[0]!.bonus);
+      expect(step.result.steps[0]!.points).toBe(Math.round(step.result.steps[0]!.base * step.result.steps[0]!.multiplier) + step.result.steps[0]!.bonus);
       game = step.result.game;
     }
     expect(game.boost).toBe(0);

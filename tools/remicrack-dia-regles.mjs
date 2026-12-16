@@ -36,7 +36,7 @@ const publish = (db, uid, day, points, week, extra = {}) => {
 };
 
 const anna = env.authenticatedContext('anna').firestore();
-await check('publica avui (dia i setmana nova)', assertSucceeds(publish(anna, 'anna', T, 120, { alias: 'Anna', days: { [T]: 120 }, total: 120 })));
+await check('publica avui (dia i setmana nova)', assertSucceeds(publish(anna, 'anna', T, 104020, { alias: 'Anna', days: { [T]: 104020 }, total: 104020 })));
 await check('no es pot tornar a publicar el mateix dia', assertFails(publish(anna, 'anna', T, 130, { alias: 'Anna', days: { [T]: 130 }, total: 130 })));
 await check('no es pot modificar el resultat del dia', assertFails(setDoc(doc(anna, 'remicrackdia', T, 'resultats', 'anna'), { alias: 'Anna', points: 999, at: serverTimestamp() })));
 
@@ -46,7 +46,7 @@ await check('punts del dia i de la setmana diferents, no', assertFails(publish(b
 await check('suma falsa, no', assertFails(publish(biel, 'biel', T, 50, { alias: 'Biel', days: { [T]: 50 }, total: 500 })));
 await check('el dia sense la setmana, no', assertFails(setDoc(doc(biel, 'remicrackdia', T, 'resultats', 'biel'), { alias: 'Biel', points: 50, at: serverTimestamp() })));
 await check('la setmana sense el dia, no', assertFails(setDoc(doc(biel, 'remicrackdiaSetmana', M, 'jugadors', 'biel'), { alias: 'Biel', days: { [T]: 50 }, total: 50, at: serverTimestamp() })));
-await check('més de 9999 punts, no', assertFails(publish(biel, 'biel', T, 10000, { alias: 'Biel', days: { [T]: 10000 }, total: 10000 })));
+await check('més de 9999999 punts, no', assertFails(publish(biel, 'biel', T, 10000000, { alias: 'Biel', days: { [T]: 10000000 }, total: 10000000 })));
 await check('claus de més, no', assertFails(publish(biel, 'biel', T, 50, { alias: 'Biel', days: { [T]: 50 }, total: 50 }, { moves: 3 })));
 await check('per un altre compte, no', assertFails(publish(biel, 'anna2', T, 50, { alias: 'Biel', days: { [T]: 50 }, total: 50 })));
 

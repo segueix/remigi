@@ -293,13 +293,13 @@ service cloud.firestore {
     }
 
     // Un document per compte i dia, creat el mateix dia i mai modificat: l'àlies
-    // i els punts (0 a 9999). A la mateixa escriptura, la setmana ha de rebre
+    // i els punts (0 a 9999999). A la mateixa escriptura, la setmana ha de rebre
     // els mateixos punts per a avui.
     function validRemicrackDia(day, uid, d) {
       return day == rcdToday()
         && d.keys().hasOnly(['alias', 'points', 'at'])
         && validAlias(d.alias)
-        && count(d.points, 9999)
+        && count(d.points, 9999999)
         && d.at == request.time
         && getAfter(/databases/$(database)/documents/remicrackdiaSetmana/$(rcdMonday())/jugadors/$(uid)).data.days[day] == d.points;
     }
@@ -321,10 +321,10 @@ service cloud.firestore {
         && d.keys().hasOnly(['alias', 'days', 'total', 'at'])
         && validAlias(d.alias)
         && d.days is map && d.days.size() <= 7
-        && count(d.total, 69993)
+        && count(d.total, 69999993)
         && d.at == request.time
         && today in d.days
-        && count(d.days[today], 9999)
+        && count(d.days[today], 9999999)
         && !exists(/databases/$(database)/documents/remicrackdia/$(today)/resultats/$(uid))
         && getAfter(/databases/$(database)/documents/remicrackdia/$(today)/resultats/$(uid)).data.points == d.days[today];
     }
