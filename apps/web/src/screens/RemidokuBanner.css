@@ -87,7 +87,8 @@
   transform: scale(1.13);
 }
 .repte-peu { display: flex; gap: 1cqi; align-items: center; }
-.inici .repte-peu button {
+.inici .repte-peu .repte-ranking,
+.inici .repte-juga > span {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -105,9 +106,27 @@
   border: 1px solid #ffebae;
   box-shadow: 0 2px 0 #935926;
 }
-.inici .repte-peu .repte-juga { position: static; transform: none; }
-.repte-juga::after { content: ''; position: absolute; inset: 0; }
-.inici .repte-peu .repte-ranking {
+.inici .repte-peu .repte-juga {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 2cqi;
+  margin: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  transform: none;
+  cursor: pointer;
+}
+.repte-peu { height: min(9cqi, 48px); }
+.inici .repte-doku .repte-juga { padding-left: 10cqi; }
+.repte-doku .repte-peu { justify-self: start; padding-left: 2cqi; }
+.inici .repte-doku .repte-juga > span { padding-inline: 1.8cqi; }
+.inici .repte-peu button.repte-ranking {
   position: relative;
   z-index: 2;
   width: min(9cqi, 48px);

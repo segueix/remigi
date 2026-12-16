@@ -298,7 +298,7 @@ export function HomeScreen({
 
       {/* La taula de joc: la partida del dia i, a sota, les tres maneres de jugar. */}
       <div className="inici-taula">
-        {/* A qui no ha jugat mai, el tutorial va primer; després, a peu de la taula. */}
+        {/* A qui no ha jugat mai, el tutorial va sota els reptes; després, a peu de la taula. */}
         {/*
           * La partida del dia, en un bàner damunt dels tres modes: una al dia, igual
           * per a tothom. Tot el bàner porta a la partida (el botó principal

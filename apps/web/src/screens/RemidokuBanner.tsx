@@ -50,7 +50,7 @@ export function RepteBanner({ mode, onPlay, onRanking, action = 'Juga', detail, 
           </button>
         )}
         <button type="button" className="repte-juga" aria-label={label} onClick={onPlay}>
-          {action}<ArrowIcon />
+          <span>{action}<ArrowIcon /></span>
         </button>
       </div>
     </div>

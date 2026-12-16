@@ -305,7 +305,7 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
   }
 });
 
-test('a l’inici, la partida del dia i el RemiDoku del dia comparteixen fila; la TV apagada, a baix de tot', async ({ page }) => {
+test('a l’inici, la partida del dia precedeix el RemiDoku; la TV apagada, a baix de tot', async ({ page }) => {
   await senseSo(page);
   await page.goto('./');
   const banner = page.locator('.tv-banner');
