@@ -2,7 +2,7 @@
 
 [Obre el joc](https://eltauler.cat/remigi/remicodi/). Un joc de deducció amb les fitxes del Remigi: l’oponent amaga quatre fitxes al seu faristol i cal endevinar quines són i en quin ordre. Hi ha un sol repte al dia, igual per a tothom, que és l’únic que puntua, i després partides a l’atzar amb el dau. Una partida dura de 3 a 6 minuts.
 
-## Regles
+## Regles del repte diari
 
 Des del dia `RULES_V3_FROM` (el **17 de desembre de 2026**) el repte és de **15 fitxes amb la regla de les descobertes** (regles de la versió 3). Fins al dia abans, el repte continua sent el de 10 fitxes (versió 2, [més avall](#les-regles-de-10-fitxes-versió-2)). Tothom canvia a la mateixa mitjanit de Barcelona.
 
@@ -107,7 +107,26 @@ Amb les regles de 15 fitxes, això és l’excepció de les tres (vegeu la regla
 
 ## Partides a l’atzar
 
-Acabat el repte del dia, el dau (el mateix botó rodó i lila del RemiDoku i del RemiCrack) obre partides il·limitades amb una llavor a l’atzar (`seedCode`). Tenen les regles del dia en què es tiren, no compten per a la classificació ni per a la ratxa i tenen estadístiques a part. «Repte del dia» hi torna.
+Acabat el repte diari, el dau obre partides il·limitades, sense classificació ni ratxa. Si hi ha una partida a mitges, el dau del repte la reprèn. Tirar el dau des d’una partida a l’atzar en comença una altra. Les partides antigues conserven la llavor i les regles originals. Les noves partides del dau de 15 fitxes fan servir les regles 4 i es desen al dispositiu. La classificació i les regles de Firebase es mantenen igual.
+
+### Una parella possible
+
+Hi ha vuit intents. L’oponent amaga quatre fitxes diferents o bé dues d’iguals i dues de diferents. El joc no revela quina de les dues possibilitats ha sortit. De les 49.140 combinacions ordenades de `diceCodeAt`, 32.760 no tenen cap repetició i 16.380 tenen una parella (15 × 14 × 13 × 6). Això dona una probabilitat d’un terç de trobar una parella.
+
+- Per provar una segona còpia, torna a tocar la mateixa fitxa del faristol o arrossega-la a una altra casella. El signe + indica que en pots afegir una altra i ×2 que ja n’has posat dues. Toca una còpia a la fila per treure-la.
+- Cada còpia amagada dona com a màxim un encert. Primer s’assignen els marcs verds i després els blaus, d’esquerra a dreta. Un marc vermell al costat d’un encert de la mateixa fitxa descarta només la còpia de més. Dos marcs vermells descarten la fitxa.
+- Dos encerts de la mateixa fitxa en un intent confirmen la parella. Cada còpia descoberta compta una vegada. Amb tres descobertes es manté l’excepció de deixar-ne una fora per fer dues proves quan sigui possible. Les dues verdes de la mateixa fitxa es conserven a les caselles respectives.
+
+### Calibratge del dau
+
+Executa `npx tsx tools/remicodi-parelles.ts` per recórrer tots els secrets amb dues estratègies. Totes dues comencen amb els quatre primers uns. La de referència minimitza la mida esperada del grup de solucions restants entre les files que avalua. L’altra tria a l’atzar una solució compatible amb totes les pistes, amb llavor fixa.
+
+| Estratègia | Repte sense parelles en 8 intents | Dau en 8 intents |
+| --- | ---: | ---: |
+| Referència | 32.760 de 32.760 | 48.828 de 49.140 |
+| Candidat a l’atzar | 29.400 de 32.760 | 38.059 de 49.140 |
+
+Amb el dau, la primera estratègia necessita un novè intent en 312 casos. És el resultat d’una estratègia concreta. El simulador continua després del vuitè intent per mesurar la dificultat, mentre que el joc s’acaba al vuitè.
 
 ## Provar les regles noves abans de l’activació
 

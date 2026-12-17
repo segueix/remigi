@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MAX_TRIES, RULES, formatDuration, tileHints, type Hint, type RulesVersion } from '../remicodi/codi';
+import { MAX_TRIES, RULES, excessAt, formatDuration, tileHints, type Hint, type RulesVersion } from '../remicodi/codi';
 import { dailyStats, exportHistory, randomStats, shareDate, type RemicodiStore } from '../remicodi/desat';
 import { CodeTile, Distribution, HINT_CLASS, HINT_LABEL, HintSample, Modal, tileLabel } from './RemicodiPeces';
 
@@ -54,9 +54,25 @@ const STEPS3: readonly { rows: number; marks: number; focus?: [number, number]; 
   { rows: 4, marks: 4, text: 'Amb les quatre descobertes, només cal encertar-ne l’ordre.' },
 ];
 
-/** «Com es juga»: segons les regles de la partida (les de 15 fitxes o les de 10). */
+// La primera còpia del 3 blau sobra, encara que sigui la primera que es veu.
+// Al segon intent els dos marcs del 2 vermell confirmen la parella.
+export const EXAMPLE4_SECRET = [5, 11, 5, 4] as const;
+export const EXAMPLE4_GUESSES = [
+  [11, 11, 0, 1],
+  [5, 11, 4, 5],
+  [5, 11, 5, 4],
+] as const;
+
+const STEPS4: typeof STEPS3 = [
+  { rows: 1, marks: 0, text: 'Toca dues vegades el 3 blau del faristol per provar si n’hi ha dos.' },
+  { rows: 1, marks: 4, focus: [0, 1], text: 'Primer compten les verdes. El 3 blau de la segona casella és al seu lloc.' },
+  { rows: 1, marks: 4, focus: [0, 0], text: 'L’altre 3 blau surt vermell. Només sobra aquesta còpia. Conserva el 3 blau amb marc verd.' },
+  { rows: 2, marks: 4, focus: [1, 3], text: 'Un 2 vermell té marc verd i l’altre, blau. Ja saps que n’hi ha dos.' },
+  { rows: 3, marks: 4, text: 'Intercanvia les dues últimes fitxes. Ara les quatre són al seu lloc!' },
+];
+
 export function HowToPlay({ rules, onClose }: { rules: RulesVersion; onClose(): void }) {
-  return rules === 3 ? <HowToPlay3 onClose={onClose} /> : <HowToPlayClassic onClose={onClose} />;
+  return rules === 2 ? <HowToPlayClassic onClose={onClose} /> : <HowToPlay3 pair={rules === 4} onClose={onClose} />;
 }
 
 function useSteps(count: number) {
@@ -85,28 +101,33 @@ function StepDots({ count, step, onStep }: { count: number; step: number; onStep
 }
 
 /** «Com es juga» de les regles de 15 fitxes, amb la regla de les descobertes i l'excepció de les tres. */
-function HowToPlay3({ onClose }: { onClose(): void }) {
-  const [step, go] = useSteps(STEPS3.length);
-  const current = STEPS3[step];
-  const tiles = RULES[3].tiles;
+function HowToPlay3({ pair, onClose }: { pair: boolean; onClose(): void }) {
+  const steps = pair ? STEPS4 : STEPS3;
+  const secret = pair ? EXAMPLE4_SECRET : EXAMPLE3_SECRET;
+  const guesses = pair ? EXAMPLE4_GUESSES : EXAMPLE3_GUESSES;
+  const [step, go] = useSteps(steps.length);
+  const current = steps[step];
+  const tiles = RULES[pair ? 4 : 3].tiles;
   return (
     <Modal label="Com es juga" onClose={onClose} className="cd-ajuda">
       <h3>Com es juga</h3>
       <p className="cd-ajuda-intro">
-        L’oponent amaga <strong>4 fitxes</strong> de les {tiles} del teu faristol (cinc colors, de l’1 al 3), sense repetir-ne cap.
+        L’oponent amaga <strong>4 fitxes</strong> de les {tiles} del teu faristol (cinc colors, de l’1 al 3){pair
+          ? '. En una de cada tres partides del dau hi ha una parella del mateix número i color. Descobreix si n’hi ha una!'
+          : ', sense repetir-ne cap.'}{' '}
         Endevina quines són i en quin ordre en <strong>{MAX_TRIES} intents</strong>.
       </p>
       <div className="cd-exemple" data-pas={step}>
         <div className="cd-exemple-fila">
           <span className="cd-exemple-nom">Amagat</span>
-          {EXAMPLE3_SECRET.map((id, i) => (
+          {secret.map((id, i) => (
             <span key={i} className="cd-exemple-casella">
               <CodeTile id={id} />
             </span>
           ))}
         </div>
-        {EXAMPLE3_GUESSES.slice(0, current.rows).map((guess, r) => {
-          const hints = tileHints(EXAMPLE3_SECRET, guess);
+        {guesses.slice(0, current.rows).map((guess, r) => {
+          const hints = tileHints(secret, guess);
           const marked = r < current.rows - 1 ? 4 : current.marks;
           return (
             <div key={r} className="cd-exemple-fila">
@@ -117,7 +138,7 @@ function HowToPlay3({ onClose }: { onClose(): void }) {
                   className={['cd-exemple-casella', i < marked && `cd-marc ${HINT_CLASS[hints[i]]}`, current.focus?.[0] === r && current.focus[1] === i && 'focus']
                     .filter(Boolean)
                     .join(' ')}
-                  aria-label={i < marked ? `${tileLabel(id)}: ${HINT_LABEL[hints[i]]}` : tileLabel(id)}
+                  aria-label={i < marked ? `${tileLabel(id)}: ${excessAt(guess, hints, i) ? 'sobra aquesta còpia' : HINT_LABEL[hints[i]]}` : tileLabel(id)}
                 >
                   <CodeTile id={id} />
                 </span>
@@ -128,29 +149,40 @@ function HowToPlay3({ onClose }: { onClose(): void }) {
         <p className="cd-exemple-text" aria-live="polite">
           {current.text}
         </p>
-        <StepDots count={STEPS3.length} step={step} onStep={go} />
+        <StepDots count={steps.length} step={step} onStep={go} />
       </div>
       <ul className="cd-llegenda">
         <li><HintSample hint="green" /> Al seu lloc</li>
         <li><HintSample hint="blue" /> En un altre lloc</li>
-        <li><HintSample hint="red" /> No hi és</li>
+        <li><HintSample hint="red" /> {pair ? 'No hi és o sobra una còpia' : 'No hi és'}</li>
       </ul>
       <ul className="cd-regles">
-        <li>
-          Les fitxes que han tingut marc verd o blau són <strong>descobertes</strong> i la fila següent les ha de portar: amb una, la
-          descoberta i tres de noves; amb dues, les dues i dues de noves; amb quatre, les quatre en l’ordre bo.
-        </li>
-        <li>
-          Amb <strong>tres</strong>, n’hi pots deixar una fora, encara que sigui verda, i provar dues fitxes noves (o fer servir les tres i
-          una de nova). A l’exemple, l’intent 3 aparta el 3 groc i prova el 2 lila i l’1 negre. Si només queda una fitxa nova, cal fer
-          servir les tres.
-        </li>
-        <li>Una verda només pot anar a la seva casella i una blava no pot tornar on ja ha estat blava. Les vermelles queden descartades i s’enfosqueixen al faristol.</li>
+        {pair ? (
+          <>
+            <li>Toca la mateixa fitxa del faristol dues vegades per repetir-la. El signe + indica que en pots afegir una altra i ×2 que ja n’has posat dues. Només hi pot haver una parella.</li>
+            <li>Primer compten les verdes i després les blaves. Si una còpia és verda o blava i l’altra és vermella, conserva la bona. Si totes dues són vermelles, descarta-les.</li>
+            <li>Torna a jugar cada còpia descoberta. Mantén les verdes al seu lloc i mou les blaves a caselles on encara no les hagis provat.</li>
+            <li>Amb tres descobertes, en pots apartar una per fer dues proves. Una de les proves pot ser una segona còpia.</li>
+          </>
+        ) : (
+          <>
+            <li>
+              Les fitxes que han tingut marc verd o blau són <strong>descobertes</strong> i la fila següent les ha de portar: amb una, la
+              descoberta i tres de noves; amb dues, les dues i dues de noves; amb quatre, les quatre en l’ordre bo.
+            </li>
+            <li>
+              Amb <strong>tres</strong>, n’hi pots deixar una fora, encara que sigui verda, i provar dues fitxes noves (o fer servir les tres i
+              una de nova). A l’exemple, l’intent 3 aparta el 3 groc i prova el 2 lila i l’1 negre. Si només queda una fitxa nova, cal fer
+              servir les tres.
+            </li>
+            <li>Una verda només pot anar a la seva casella i una blava no pot tornar on ja ha estat blava. Les vermelles queden descartades i s’enfosqueixen al faristol.</li>
+          </>
+        )}
         <li>En validar, la fila següent ja porta les verdes al seu lloc. Amb tres descobertes les pots treure i tornar a posar.</li>
         <li>Toca una fitxa per posar-la a la fila, o tria abans la casella. Arrossega-les per moure-les o intercanviar-les; toca-les a la fila per treure-les. Toca un intent anterior per copiar-lo, o ✓ per posar-hi les verdes.</li>
         <li>Al faristol, ✓ marca les verdes, ↔ les blaves i un punt les fitxes que encara no has provat. Mantén premuda una fitxa (o activa «Anota») per fer-hi les teves marques.</li>
         <li>Una fila que no compleix les regles, o ja provada, no gasta cap intent: un missatge t’explica què falta.</li>
-        <li>Hi ha un sol repte al dia, igual per a tothom, i és el que puntua a la classificació. Després, el dau et dona partides a l’atzar, amb les mateixes regles i sense classificació.</li>
+        <li>El repte diari és igual per a tothom, sense repeticions, i puntua a la classificació. Les noves partides del dau admeten una parella i no puntuen a la classificació.</li>
       </ul>
       <button type="button" className="cd-ajuda-som-hi" onClick={onClose}>
         Som-hi!

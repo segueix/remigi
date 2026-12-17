@@ -14,6 +14,7 @@ import {
   MAX_TRIES,
   cycleMark,
   emptyRow,
+  excessAt,
   dailyRulesVersion,
   feedback,
   formatDuration,
@@ -32,7 +33,6 @@ import {
   changeIssue,
   cluesOf,
   greensRow,
-  isGreen,
   isLocked,
   issueText,
   knowledgeOf,
@@ -199,10 +199,13 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
   useEffect(() => holdUpdates(), []);
 
   const roll = useCallback(() => {
-    update((s) => ({ ...s, random: { ...s.random, play: newPlay(randomSpec(dayKey(), undefined, trial ? 3 : undefined)) } }));
+    // Des del repte, recupera el dau a mitges. Des del mateix dau, torna a tirar.
+    if (kind === 'atzar' || !storeRef.current.random.play) {
+      update((s) => ({ ...s, random: { ...s.random, play: newPlay(randomSpec(dayKey(), undefined, trial ? 3 : undefined)) } }));
+    }
     setRandomDone(null);
     setKind('atzar');
-  }, [update, trial]);
+  }, [update, trial, kind]);
 
   const daily = loadedDay === today;
   const dailyDone = store.daily[today] ?? null;
@@ -351,7 +354,12 @@ function CodeGame(props: GameProps) {
   const persist = useCallback(
     (p: Play) => {
       const saved: Play = { ...p, elapsedMs: elapsed() };
-      update((s) => (saved.spec.kind === 'diari' ? { ...s, play: saved } : { ...s, random: { ...s.random, play: saved } }));
+      update((s) => {
+        if (saved.spec.kind === 'diari') return { ...s, play: saved };
+        // La pausa en desmuntar la pantalla no ha de sobreescriure el dau nou.
+        if (s.random.play?.spec.seed !== saved.spec.seed) return s;
+        return { ...s, random: { ...s.random, play: saved } };
+      });
     },
     [update, elapsed],
   );
@@ -429,7 +437,7 @@ function CodeGame(props: GameProps) {
     sound.unlock();
     if (marking) return mark(id);
     const at = play.row.indexOf(id);
-    if (at >= 0 && target === null) {
+    if (!rules.pair && at >= 0 && target === null) {
       const issue = removalIssue(knowledge, id);
       if (issue) return refuse(issue);
       changeRow(removeAt(play.row, at), 'lift');
@@ -441,7 +449,7 @@ function CodeGame(props: GameProps) {
       setMessage('La fila és plena. Toca una fitxa de la fila per treure-la o valida.');
       return;
     }
-    changeRow(placeTile(play.row, id, slot), 'place');
+    changeRow(placeTile(play.row, id, slot, rules.pair), 'place');
     setTarget(null);
   };
 
@@ -451,7 +459,7 @@ function CodeGame(props: GameProps) {
     const id = play.row[slot];
     if (id !== null) {
       setTarget(null);
-      const issue = removalIssue(knowledge, id);
+      const issue = removalIssue(knowledge, id, slot);
       if (issue) return refuse(issue);
       changeRow(removeAt(play.row, slot), 'lift');
       return;
@@ -474,7 +482,7 @@ function CodeGame(props: GameProps) {
       return;
     }
     if (source.from === 'slot') changeRow(swapSlots(play.row, source.slot, to), 'place');
-    else changeRow(placeTile(play.row, source.id, to), 'place');
+    else changeRow(placeTile(play.row, source.id, to, rules.pair), 'place');
     setTarget(null);
   };
 
@@ -579,9 +587,20 @@ function CodeGame(props: GameProps) {
     setFresh(next.guesses.length - 1);
     setTarget(null);
     sound.validate();
-    sound.marks(tileHints(secret, guess), MARK_STEP);
+    const hints = tileHints(secret, guess);
+    sound.marks(hints, MARK_STEP);
     if (status === 'jugant') {
       if (!act(next)) return;
+      if (rules.pair) {
+        const extra = guess.findIndex((_, i) => excessAt(guess, hints, i));
+        const explanation = extra >= 0
+          ? `Només hi ha un ${tileLabel(guess[extra])}. Sobra la còpia amb marc vermell.`
+          : nextKnowledge.double !== null && knowledge.double === null
+            ? `Parella confirmada de ${tileLabel(nextKnowledge.double)}.`
+            : threeNow ? 'Ja en saps tres. Pots apartar-ne una.' : feedbackLabel(f) + '.';
+        setMessage(`${explanation} ${next.guesses.length === MAX_TRIES - 1 ? 'Últim intent!' : ''}`.trim());
+        return;
+      }
       setMessage(
         `Intent ${next.guesses.length}: ${feedbackLabel(f)}. ${
           next.guesses.length === MAX_TRIES - 1 ? 'Et queda l’últim intent!' : `Et queden ${MAX_TRIES - next.guesses.length} intents.`
@@ -623,6 +642,7 @@ function CodeGame(props: GameProps) {
   else if (marking) status = 'Toca una fitxa del faristol: descartada, probable o sense marca.';
   else if (target !== null) status = `Tria la fitxa de la casella ${target + 1}.`;
   else if (!play.row.includes(null)) status = error === 'regla' ? `${issueText(knowledge, rowIssue(knowledge, play.row)!)}` : 'Fila completa. Valida-la quan vulguis.';
+  else if (rules.pair && !tries) status = 'Hi pot haver una parella. Toca dos cops la mateixa fitxa del faristol.';
   else if (!tries && play.row.every((v) => v === null)) status = 'Toca les fitxes del teu faristol per posar-les a la fila.';
   else if (requirementText(knowledge)) status = `Intent ${tries + 1} de ${MAX_TRIES}. ${requirementText(knowledge)}`;
   else if (tries && play.row.every((v) => v === null))
@@ -675,7 +695,7 @@ function CodeGame(props: GameProps) {
         <span className="cd-mode">
           <strong>{modeName}</strong>
           <span>
-            {spec.kind === 'diari' ? shareDate(spec.day) : trialGame ? 'Regles noves · sense classificació' : 'Sense classificació'}
+            {spec.kind === 'diari' ? shareDate(spec.day) : trialGame ? 'Regles noves · sense classificació' : rules.pair ? 'Parella opcional' : 'Sense classificació'}
           </span>
         </span>
         <button
@@ -744,7 +764,7 @@ function CodeGame(props: GameProps) {
                   <CodeTile id={id} />
                 </span>
               ));
-              const label = `Intent ${r + 1}: ${guess.map((id, s) => `${tileLabel(id)}, ${HINT_LABEL[hints[s]]}`).join('; ')}`;
+              const label = `Intent ${r + 1}: ${guess.map((id, s) => `${tileLabel(id)}, ${excessAt(guess, hints, s) ? 'sobra aquesta còpia' : HINT_LABEL[hints[s]]}`).join('; ')}`;
               return (
                 <li key={r} className={classes.filter(Boolean).join(' ')}>
                   <span className="cd-num" aria-hidden="true">
@@ -779,8 +799,8 @@ function CodeGame(props: GameProps) {
                     if (!active) return <span key={s} className="cd-casella buida" aria-hidden="true" />;
                     const id = play.row[s];
                     const lift = lifted?.from === 'slot' && lifted.slot === s;
-                    const green = id !== null && knowledge.active && isGreen(knowledge, id);
-                    const locked = id !== null && isLocked(knowledge, id);
+                    const green = id !== null && knowledge.active && knowledge.greenRow[s] === id;
+                    const locked = id !== null && isLocked(knowledge, id, s);
                     return (
                       <button
                         key={s}
@@ -838,6 +858,11 @@ function CodeGame(props: GameProps) {
           {Array.from({ length: rules.tiles }, (_, id) => {
             const markState = play.marks[id];
             const inRow = used.has(id);
+            const twice = inRow && play.row.indexOf(id) !== play.row.lastIndexOf(id);
+            // El signe + depèn només de la fila i de les pistes ja visibles.
+            const repeat = rules.pair && !final && inRow && !twice && play.row.some((v, i) =>
+              v === null && !changeIssue(knowledge, placeTile(play.row, id, i, true)),
+            );
             // L'estat que donen les pistes (automàtic), separat de les anotacions del jugador.
             const state = knowledge.active && tries ? tileState(knowledge, id) : null;
             const red = state === 'vermella';
@@ -847,7 +872,7 @@ function CodeGame(props: GameProps) {
                 type="button"
                 className={[
                   'cd-faristol-fitxa',
-                  inRow && 'usada',
+                  inRow && !repeat && 'usada',
                   markState === 'no' && 'descartada',
                   markState === 'si' && 'probable',
                   state && `estat-${state}`,
@@ -855,12 +880,13 @@ function CodeGame(props: GameProps) {
                   .filter(Boolean)
                   .join(' ')}
                 data-estat={state ?? undefined}
-                aria-label={`${tileLabel(id)}${inRow ? ', a la fila' : ''}${state ? `, ${STATE_LABEL[state]}` : ''}${markState === 'no' ? ', marcada com a descartada' : markState === 'si' ? ', marcada com a probable' : ''}`}
+                aria-label={`${tileLabel(id)}${twice ? ', dues còpies a la fila' : repeat ? ', a la fila, toca per repetir' : inRow ? ', a la fila' : ''}${state ? `, ${STATE_LABEL[state]}` : ''}${markState === 'no' ? ', marcada com a descartada' : markState === 'si' ? ', marcada com a probable' : ''}`}
                 aria-disabled={red || undefined}
                 disabled={!!final}
                 {...bind(final ? undefined : { from: 'rack', id }, () => tapRack(id), final ? undefined : id)}
               >
                 <CodeTile id={id} />
+                {(repeat || twice) && <span className="cd-copies" aria-hidden="true">{twice ? '×2' : '+'}</span>}
                 {state && state !== 'vermella' && (
                   <span className={`cd-senyal cd-senyal-${state}`} aria-hidden="true">
                     {STATE_SIGN[state]}
