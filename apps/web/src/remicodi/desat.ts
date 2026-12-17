@@ -6,11 +6,13 @@ import {
   RULES,
   dailyCode,
   dailyRulesVersion,
+  diceCode,
   formatDuration,
   gameStatus,
   isCode,
   seedCode,
   tileHints,
+  validCopies,
   CODE_COLORS,
   type Mark,
   type RulesVersion,
@@ -30,7 +32,7 @@ import { cluesOf, isLegalRow, knowledgeOf, sanitizeRow } from './regles';
  *
  * Cada partida porta la versió de les regles amb què es va començar
  * (`GameSpec.rules`): la 2 (10 fitxes) o la 3 (15 fitxes i la regla de
- * deducció). Una partida no es reinterpreta mai amb unes altres regles.
+ * deducció), o la 4 (dau amb una parella opcional). Una partida no es reinterpreta mai amb unes altres regles.
  *
  * Des de les regles de 15 fitxes es desa a `remigi:remicodi:v3`. El desat
  * `v2` (16 de desembre de 2026, 10 fitxes) es passa sencer al nou: tot el que
@@ -58,7 +60,7 @@ export interface GameSpec {
   day: string;
   /** La llavor del faristol a l'atzar (0 al repte del dia). */
   seed: number;
-  /** Les regles de la partida (2: 10 fitxes; 3: 15 fitxes i la regla de deducció). */
+  /** Les regles de la partida (2: 10 fitxes; 3: 15 fitxes; 4: dau amb parella opcional). */
   rules: RulesVersion;
 }
 
@@ -120,8 +122,8 @@ export function dailySpec(day: string): GameSpec {
   return { kind: 'diari', day, seed: 0, rules: dailyRulesVersion(day) };
 }
 
-/** Una partida a l'atzar: amb les regles del dia, o les que es demanin (la prova de les regles noves). */
-export function randomSpec(day: string, seed = randomSeed(), rules: RulesVersion = dailyRulesVersion(day)): GameSpec {
+/** El dau nou admet una parella. Les llavors desades mantenen sempre les regles d'origen. */
+export function randomSpec(day: string, seed = randomSeed(), rules: RulesVersion = dailyRulesVersion(day) === 3 ? 4 : 2): GameSpec {
   return { kind: 'atzar', day, seed: seed >>> 0, rules };
 }
 
@@ -134,7 +136,8 @@ function randomSeed(): number {
 
 export function secretOf(spec: GameSpec): number[] {
   const tiles = rulesOf(spec).tiles;
-  return spec.kind === 'diari' ? dailyCode(spec.day, tiles) : seedCode(spec.seed, tiles);
+  if (spec.kind === 'diari') return dailyCode(spec.day, tiles);
+  return spec.rules === 4 ? diceCode(spec.seed) : seedCode(spec.seed, tiles);
 }
 
 /** Els intents segueixen les regles de la partida, un per un (només amb les pistes que es veien en cada moment). */
@@ -162,14 +165,14 @@ const count = (n: unknown, max = Number.MAX_SAFE_INTEGER): n is number => Number
 function parseSpec(raw: unknown): GameSpec | null {
   const s = raw as Partial<GameSpec> | null;
   if (!s || (s.kind !== 'diari' && s.kind !== 'atzar') || !dateKey(s.day) || !count(s.seed, 0xffffffff)) return null;
-  if (s.rules !== undefined && s.rules !== 2 && s.rules !== 3) return null;
+  if (s.rules !== undefined && s.rules !== 2 && s.rules !== 3 && !(s.rules === 4 && s.kind === 'atzar')) return null;
   return { kind: s.kind, day: s.day, seed: s.kind === 'diari' ? 0 : s.seed, rules: s.rules ?? 2 };
 }
 
-function parseRow(raw: unknown, size: number): (number | null)[] | null {
+function parseRow(raw: unknown, size: number, pair = false): (number | null)[] | null {
   if (!Array.isArray(raw) || raw.length !== CODE_LENGTH) return null;
   const tiles = raw.filter((v) => v !== null);
-  if (!tiles.every((v) => count(v, size - 1)) || new Set(tiles).size !== tiles.length) return null;
+  if (!tiles.every((v) => count(v, size - 1)) || !validCopies(tiles, pair)) return null;
   return raw as (number | null)[];
 }
 
@@ -180,8 +183,8 @@ export function parsePlay(raw: unknown): Play | null {
   // Un repte a mitges amb unes regles que no són les del seu dia (una data d'activació canviada) no es reprèn.
   if (spec.kind === 'diari' && spec.rules !== dailyRulesVersion(spec.day)) return null;
   const rules = rulesOf(spec);
-  const row = parseRow(p.row, rules.tiles);
-  if (!row || !Array.isArray(p.guesses) || !p.guesses.every((g) => isCode(g, rules.tiles))) return null;
+  const row = parseRow(p.row, rules.tiles, rules.pair);
+  if (!row || !Array.isArray(p.guesses) || !p.guesses.every((g) => isCode(g, rules.tiles, CODE_LENGTH, rules.pair))) return null;
   // Una partida acabada ja és un resultat: no es reprèn. Uns intents que les regles no permeten, tampoc.
   const secret = secretOf(spec);
   if (gameStatus(secret, p.guesses) !== 'jugant' || !legalGuesses(spec, p.guesses)) return null;
@@ -192,7 +195,7 @@ export function parsePlay(raw: unknown): Play | null {
   }
   // La fila a mig fer, passada per les regles (per exemple, una verda que s'havia apartat continua fora).
   const k = knowledgeOf(cluesOf(secret, p.guesses), rules);
-  const undo = Array.isArray(p.undo) ? p.undo.map((r) => parseRow(r, rules.tiles)).filter((r): r is (number | null)[] => r !== null).map((r) => sanitizeRow(k, r)).slice(-UNDO_SIZE) : [];
+  const undo = Array.isArray(p.undo) ? p.undo.map((r) => parseRow(r, rules.tiles, rules.pair)).filter((r): r is (number | null)[] => r !== null).map((r) => sanitizeRow(k, r)).slice(-UNDO_SIZE) : [];
   return {
     spec,
     guesses: p.guesses.map((g) => [...g]),
@@ -208,8 +211,8 @@ export function parseResult(raw: unknown): Result | null {
   const r = raw as Result | null;
   const spec = parseSpec(r?.spec);
   if (!r || !spec || typeof r.solved !== 'boolean' || !count(r.tries, MAX_TRIES) || r.tries < 1 || !count(r.seconds, MAX_SECONDS)) return null;
-  const tiles = rulesOf(spec).tiles;
-  if (!Array.isArray(r.guesses) || !r.guesses.every((g) => isCode(g, tiles)) || r.guesses.length !== r.tries) return null;
+  const rules = rulesOf(spec);
+  if (!Array.isArray(r.guesses) || !r.guesses.every((g) => isCode(g, rules.tiles, CODE_LENGTH, rules.pair)) || r.guesses.length !== r.tries) return null;
   if (!legalGuesses(spec, r.guesses)) return null;
   const secret = secretOf(spec);
   const status = gameStatus(secret, r.guesses);
@@ -421,6 +424,7 @@ export function historyData(store: RemicodiStore, today: string) {
       maxTries: MAX_TRIES,
       hints: 'per fitxa',
       deduction: r.deduction,
+      ...(r.pair && { maxPairs: 1 }),
     })),
     daily: dailyStats(store.daily, today, store.previous),
     random: randomStats(store.random),

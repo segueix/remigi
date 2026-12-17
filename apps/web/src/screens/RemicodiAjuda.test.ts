@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RULES, feedback, isCode, tileHints } from '../remicodi/codi';
 import { cluesOf, isLegalRow, knowledgeOf } from '../remicodi/regles';
-import { EXAMPLE3_GUESSES, EXAMPLE3_SECRET, EXAMPLE_GUESS, EXAMPLE_SECRET } from './RemicodiAjuda';
+import { EXAMPLE4_GUESSES, EXAMPLE4_SECRET, EXAMPLE3_GUESSES, EXAMPLE3_SECRET, EXAMPLE_GUESS, EXAMPLE_SECRET } from './RemicodiAjuda';
 
 describe('l’exemple de «Com es juga»', () => {
   it('és matemàticament correcte: 2 al lloc, 1 en un altre lloc i 1 que no hi és', () => {
@@ -31,4 +31,15 @@ describe('l’exemple de les regles de 15 fitxes', () => {
     expect(guesses[2].filter((id) => k.fresh.includes(id))).toHaveLength(2);
     expect(guesses[3]).toEqual(secret);
   });
+});
+
+it('l’exemple del dau mostra una còpia sobrera i després una parella confirmada', () => {
+  const guesses = EXAMPLE4_GUESSES;
+  const secret = EXAMPLE4_SECRET;
+  guesses.forEach((g, i) => expect(isLegalRow(knowledgeOf(cluesOf(secret, guesses.slice(0, i)), RULES[4]), g)).toBe(true));
+  expect(guesses.map(g => tileHints(secret, g))).toEqual([
+    ['red', 'green', 'red', 'red'],
+    ['green', 'green', 'blue', 'blue'],
+    ['green', 'green', 'green', 'green'],
+  ]);
 });

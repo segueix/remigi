@@ -1,6 +1,6 @@
 import { cleanAlias, type RankRow } from '../cloud/ranking';
 import type { RawRow } from '../cloud/firebase';
-import { MAX_SECONDS, MAX_TRIES, codeScore, type RulesVersion } from './codi';
+import { MAX_SECONDS, MAX_TRIES, codeScore, type DailyRulesVersion } from './codi';
 import type { Result } from './desat';
 
 /*
@@ -23,7 +23,7 @@ export interface RemicodiEntry {
 }
 
 /** El document que es publica. Falla si el resultat no és una victòria vàlida. */
-export function remicodiEntry(name: string, result: Pick<Result, 'solved' | 'tries' | 'seconds'>, rules: RulesVersion = 2): RemicodiEntry {
+export function remicodiEntry(name: string, result: Pick<Result, 'solved' | 'tries' | 'seconds'>, rules: DailyRulesVersion = 2): RemicodiEntry {
   const { solved, tries, seconds } = result;
   if (!solved || !Number.isInteger(tries) || tries < 1 || tries > MAX_TRIES ||
       !Number.isInteger(seconds) || seconds < 1 || seconds > MAX_SECONDS) throw new Error('Resultat invàlid');
@@ -32,7 +32,7 @@ export function remicodiEntry(name: string, result: Pick<Result, 'solved' | 'tri
 }
 
 /** Ordre: menys intents i, amb els mateixos, menys temps. Empat exacte, mateixa plaça. Només els documents de les regles del dia. */
-export function remicodiRanking(rows: readonly RawRow[], rules: RulesVersion = 2) {
+export function remicodiRanking(rows: readonly RawRow[], rules: DailyRulesVersion = 2) {
   const entries = rows.flatMap(({ id, data }) => {
     const d = data as RemicodiEntry | null;
     if (!d || typeof d.alias !== 'string') return [];
@@ -62,7 +62,7 @@ export function remicodiTopRanking(
   alias: string,
   size: number,
   own: RawRow | null = null,
-  rules: RulesVersion = 2,
+  rules: DailyRulesVersion = 2,
 ): RankRow<RemicodiEntry>[] {
   const ranked = remicodiRanking(rows, rules);
   const out: RankRow<RemicodiEntry>[] = ranked.slice(0, size).map(({ id, rank, ...entry }) => ({ id, place: rank, entry, you: id === you }));

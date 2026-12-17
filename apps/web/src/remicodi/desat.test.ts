@@ -142,6 +142,7 @@ describe('l’historial', () => {
     expect(data.rules).toEqual([
       { version: 2, tiles: 10, colors, numbers: 2, length: 4, maxTries: 8, hints: 'per fitxa', deduction: false },
       { version: 3, tiles: 15, colors, numbers: 3, length: 4, maxTries: 8, hints: 'per fitxa', deduction: true },
+      { version: 4, tiles: 15, colors, numbers: 3, length: 4, maxTries: 8, hints: 'per fitxa', deduction: true, maxPairs: 1 },
     ]);
     expect(data.version).toBe(3);
     expect(data.games[0].spec.rules).toBe(2);

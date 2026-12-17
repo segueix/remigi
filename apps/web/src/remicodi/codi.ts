@@ -3,7 +3,7 @@ import { createRng, shuffleInPlace, type TileColor } from '@remigi/core';
 /*
  * El motor del RemiCodi: endevinar el faristol de l'oponent.
  *
- * L'oponent amaga 4 fitxes ordenades d'entre 15 (els quatre colors del
+ * Al repte diari, l'oponent amaga 4 fitxes ordenades d'entre 15 (els quatre colors del
  * Remigi i el lila, de l'1 al 3), sense repetir-ne cap:
  * 15 · 14 · 13 · 12 = 32.760 faristols possibles. En validar un intent, cada
  * fitxa rep un marc: verd si és al seu lloc, blau si l'oponent la té en un
@@ -13,6 +13,7 @@ import { createRng, shuffleInPlace, type TileColor } from '@remigi/core';
  * Les regles tenen versió (`RulesVersion`): la 2 (10 fitxes, sense
  * obligacions) és la dels reptes fins al dia abans de `RULES_V3_FROM`, i la 3
  * (15 fitxes i la regla de deducció), la d'aquell dia endavant. Una partida
+ * del dau amb la versió 4 admet una sola parella opcional. Cada partida
  * porta sempre la versió amb què es va començar i no es reinterpreta mai.
  *
  * Tot és pur i sense navegador: el fan servir la pantalla, les proves i el
@@ -38,7 +39,8 @@ export const TILE_COUNT = CODE_COLORS.length * CODE_NUMBERS;
 
 /* ---------- Les versions de les regles ---------- */
 
-export type RulesVersion = 2 | 3;
+export type DailyRulesVersion = 2 | 3;
+export type RulesVersion = DailyRulesVersion | 4;
 
 export interface Rules {
   version: RulesVersion;
@@ -48,15 +50,18 @@ export interface Rules {
   tiles: number;
   /** Les fitxes descobertes s'han de tornar a jugar (`regles.ts`). */
   deduction: boolean;
+  /** Permet dues còpies d'una sola fitxa, tant al secret com als intents. */
+  pair?: boolean;
 }
 
 /** Les regles de cada versió: la 2, de 10 fitxes i sense obligacions; la 3, de 15 i amb la regla de deducció. */
 export const RULES: Readonly<Record<RulesVersion, Rules>> = {
   2: { version: 2, numbers: 2, tiles: CODE_COLORS.length * 2, deduction: false },
   3: { version: 3, numbers: CODE_NUMBERS, tiles: TILE_COUNT, deduction: true },
+  4: { version: 4, numbers: CODE_NUMBERS, tiles: TILE_COUNT, deduction: true, pair: true },
 };
-/** Les regles de les partides noves (també les de prova i les del dau un cop activades). */
-export const CURRENT_RULES: RulesVersion = 3;
+/** Versió del repte diari. El dau té una versió independent. */
+export const CURRENT_RULES: DailyRulesVersion = 3;
 
 /**
  * El primer dia del repte amb les regles de 15 fitxes (data de Barcelona).
@@ -67,7 +72,7 @@ export const CURRENT_RULES: RulesVersion = 3;
 export const RULES_V3_FROM = '2026-12-17';
 
 /** Les regles del repte d'un dia. */
-export function dailyRulesVersion(day: string): RulesVersion {
+export function dailyRulesVersion(day: string): DailyRulesVersion {
   return day >= RULES_V3_FROM ? 3 : 2;
 }
 
@@ -102,7 +107,27 @@ export type Hint = 'green' | 'blue' | 'red';
 
 /** El marc de cada fitxa d'un intent, en el mateix ordre que les fitxes. */
 export function tileHints(secret: Code, guess: Code): Hint[] {
-  return guess.map((id, i) => (secret[i] === id ? 'green' : secret.includes(id) ? 'blue' : 'red'));
+  // Primer es reserven les coincidències exactes. Una còpia només
+  // justifica un marc i les blaves es reparteixen d'esquerra a dreta.
+  const available = [...secret];
+  const hints: Hint[] = guess.map((id, i) => {
+    if (secret[i] !== id) return 'red';
+    available[i] = -1;
+    return 'green';
+  });
+  guess.forEach((id, i) => {
+    if (hints[i] === 'green') return;
+    const slot = available.indexOf(id);
+    if (slot < 0) return;
+    available[slot] = -1;
+    hints[i] = 'blue';
+  });
+  return hints;
+}
+
+/** Una vermella al costat d'un encert igual només descarta la còpia de més. */
+export function excessAt(guess: Code, hints: readonly Hint[], slot: number): boolean {
+  return hints[slot] === 'red' && guess.some((id, i) => id === guess[slot] && hints[i] !== 'red');
 }
 
 export interface Feedback {
@@ -188,13 +213,19 @@ export function codeIndex(code: Code, tiles = TILE_COUNT): number {
   return index;
 }
 
-/** Una combinació ben formada: la llargada justa i fitxes diferents i existents. */
-export function isCode(value: unknown, tiles = TILE_COUNT, length = CODE_LENGTH): value is number[] {
+/** Una sola repetició en tota la fila exclou tant els trios com dues parelles. */
+export function validCopies(row: Row, pair = false): boolean {
+  const tiles = row.filter(id => id !== null);
+  return tiles.length - new Set(tiles).size <= (pair ? 1 : 0);
+}
+
+/** Una combinació ben formada segons les regles de la partida. */
+export function isCode(value: unknown, tiles = TILE_COUNT, length = CODE_LENGTH, pair = false): value is number[] {
   return (
     Array.isArray(value) &&
     value.length === length &&
     value.every((v) => Number.isInteger(v) && v >= 0 && v < tiles) &&
-    new Set(value).size === length
+    validCopies(value, pair)
   );
 }
 
@@ -291,6 +322,28 @@ export function seedCode(seed: number, tiles: number = TILE_COUNT): number[] {
   return codeAt(hashText(`${tag}:${seed >>> 0}`) % codeCount(tiles), tiles);
 }
 
+/* ---------- El dau amb parella opcional ---------- */
+
+// Quatre diferents, o una de doble i dues de diferents. Hi ha sis maneres
+// de situar la parella. Cada faristol té un sol índex i la mateixa probabilitat.
+const PAIR_SLOTS = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] as const;
+const DISTINCT_COUNT = codeCount(TILE_COUNT);
+export const DICE_COUNT = DISTINCT_COUNT + PAIR_SLOTS.length * codeCount(TILE_COUNT, 3);
+
+export function diceCodeAt(index: number): number[] {
+  if (index < DISTINCT_COUNT) return codeAt(index);
+  const offset = index - DISTINCT_COUNT;
+  const [a, b] = PAIR_SLOTS[offset % PAIR_SLOTS.length];
+  const [twice, first, second] = codeAt(Math.floor(offset / PAIR_SLOTS.length), TILE_COUNT, 3);
+  const rest = [first, second];
+  return Array.from({ length: CODE_LENGTH }, (_, slot) => slot === a || slot === b ? twice : rest.shift()!);
+}
+
+export function diceCode(seed: number): number[] {
+  const rng = createRng(seed);
+  return diceCodeAt(Math.floor(rng() * DICE_COUNT));
+}
+
 /* ---------- La fila activa ---------- */
 
 export function emptyRow(length = CODE_LENGTH): (number | null)[] {
@@ -302,9 +355,11 @@ export function emptyRow(length = CODE_LENGTH): (number | null)[] {
  * ha, no canvia res). Si la casella és plena, la fitxa d'abans torna al
  * faristol; si la fitxa ja era a la fila, es mou (i les dues s'intercanvien).
  */
-export function placeTile(row: Row, id: number, slot?: number): (number | null)[] {
+export function placeTile(row: Row, id: number, slot?: number, pair = false): (number | null)[] {
   const out = [...row];
-  const from = out.indexOf(id);
+  // Amb el dau, el faristol ofereix una altra còpia. Per moure la de la
+  // fila s'arrossega des de la casella. El validador comprova el límit.
+  const from = pair ? -1 : out.indexOf(id);
   const to = slot ?? out.indexOf(null);
   if (to < 0 || to >= out.length || to === from) return out;
   if (from >= 0) out[from] = out[to];
