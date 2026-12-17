@@ -91,7 +91,7 @@ import {
 import { RemiCrackFinal } from './RemiCrackFinal';
 import { impulsText, recordAttempt, takeChainGift } from '../remicrack/impuls';
 import { RemiCrackMapa } from './RemiCrackMapa';
-import { applyTier, isLight, probeFrames, useLight } from '../remicrack/rendiment';
+import { applyTier, graphicsMode, isLight, probeFrames, setGraphicsMode, useLight, type GraphicsMode } from '../remicrack/rendiment';
 import { RemiCrackCofre } from './RemiCrackCofre';
 import type { Chest } from '../remicrack/cofres';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
@@ -230,11 +230,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [portada, setPortada] = useState(() => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !isLight());
   /** Mode lleuger: menys efectes i menys memòria (només als mòbils que ho necessiten). */
   const light = useLight();
+  const [graphics, setGraphics] = useState(graphicsMode);
   useEffect(() => applyTier(), [light]);
-  // Al camí, una mesura dels fotogrames decideix si cal el mode lleuger (una vegada per sessió).
-  useEffect(() => {
-    if (view === 'mapa') probeFrames();
-  }, [view]);
   const [preview, setPreview] = useState<State | null>(null);
   const startAfterIntro = useRef(false);
   const previewDialog = useRef<HTMLDialogElement>(null);
@@ -335,6 +332,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   /** Com quedarà la partida quan acabi l'animació: és el que es desa si es tanca l'app a mig moure. */
   const pending = useRef<{ grid: Grid; cells: Cells; score: number; movesLeft: number; stats: GameStats; objectiveDone: number } | null>(null);
   const s = state.current;
+  const animating = s.phase === 'animating';
+  useEffect(() => {
+    if (graphics === 'auto' && !light && !lesson && !help && (view === 'mapa' || animating)) return probeFrames(view);
+  }, [view, animating, graphics, light, lesson, help]);
   // Pels daus del camí, el faristol ja és el definitiu des de la primera partida.
   const compactRack = (s.free && !s.quinzena) || rackGames > RACK_RULES_GAMES;
   /** Les pistes que es poden demanar: les del nivell i les guardades (guanyades als nivells i als cofres). */
@@ -646,6 +647,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           const motiuMs = step.matched.length ? (step.chain > 1 ? MOTIU_CHAIN_MS : MOTIU_MS) * pace : 0;
           if (motiuMs > 0) {
             later(() => {
+              // Una fitxa acabada de caure ja pot formar part de la combinació següent.
+              c.fresh.clear();
               c.motiu = new Set(step.matched.map(key));
               c.chain = step.chain;
               c.banner =
@@ -666,6 +669,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           // Les cadenes llargues, una mica més àgils.
           const speed = pace * chainRate(step.chain);
           later(() => {
+            // També hi ha passos sense motiu. La caiguda no ha de tapar l'esclat.
+            c.fresh.clear();
             c.motiu = new Set();
             c.chain = step.chain;
             c.impacts = new Map([...timeline.impacts].map(([k, d]) => [k, d * speed]));
@@ -1992,6 +1997,21 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                     </button>}
                   </div>}
 
+                <label className="rc-volum rc-grafics">
+                  Gràfics
+                  <select
+                    value={graphics}
+                    onChange={(e) => {
+                      const mode = e.target.value as GraphicsMode;
+                      setGraphicsMode(mode);
+                      setGraphics(mode);
+                    }}
+                  >
+                    <option value="auto">Automàtics ({light ? 'lleugers' : 'complets'})</option>
+                    <option value="lleuger">Lleugers</option>
+                    <option value="complet">Complets</option>
+                  </select>
+                </label>
                 <label className="rc-volum">
                   <MusicIcon off={!music || volume === 0} />
                   <span>Volum de la música</span>

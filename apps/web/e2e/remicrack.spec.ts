@@ -124,10 +124,11 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
   const a = (await pista.nth(1).boundingBox())!;
   // El parpelleig dura poc: es vigila si apareix.
   await page.evaluate(() => {
-    const w = window as unknown as { motiu?: boolean };
+    const w = window as unknown as { motiu?: boolean; overlap?: boolean };
     w.motiu = false;
     new MutationObserver(() => {
       if (document.querySelector('.remicrack-cel.motiu')) w.motiu = true;
+      if (document.querySelector('.remicrack-cel.nova:is(.motiu, .esclata, .impacte)')) w.overlap = true;
     }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
   });
   await page.mouse.move(de.x + de.width / 2, de.y + de.height / 2);
@@ -144,6 +145,7 @@ test('RemiCrack: graella 8×8 amb daus, jugar una pista, el dau roda i la partid
     if (await superat.isVisible()) return;
     await expect(page.getByRole('button', { name: /^Pista \(en queda 1\)/ })).toBeEnabled();
   }).toPass({ timeout: 60000 });
+  expect(await page.evaluate(() => (window as unknown as { overlap?: boolean }).overlap)).not.toBe(true);
   const nivellSuperat = await superat.isVisible();
   if (nivellSuperat) {
     await superat.getByRole('button', { name: /^Camí: nivell 2/ }).click();
@@ -432,6 +434,43 @@ test('objectius del Remigi: el nivell 3 demana trios, ★ és complir-lo i la pa
   await expect(page.getByRole('dialog', { name: 'Com es juga' })).toContainText('★ en complir-lo');
 });
 
+test('pantalles: la partida amb repte i faristol cap sencera i conserva la selecció en girar', async ({ page }) => {
+  test.slow();
+  await page.addInitScript(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 2, fails: 0, level: 3, best: 0, recent: [] }));
+  });
+  await page.goto('./');
+  await obre(page);
+  await page.getByRole('button', { name: 'Juga', exact: true }).click();
+  await expect(page.locator('.rc-repte')).toBeVisible();
+  const cell = page.locator('.remicrack-cel').first();
+  await cell.click();
+  const board = page.locator('.remicrack-tauler');
+  for (const [width, height] of [[768, 1024], [1024, 768], [1280, 720], [844, 390], [568, 320], [320, 568], [360, 640], [600, 960]]) {
+    await page.setViewportSize({ width, height });
+    await expect(cell).toHaveClass(/triada/);
+    // En girar la pantalla, la barra del navegador i les unitats dinàmiques
+    // de la finestra no sempre s'actualitzen al mateix fotograma.
+    await expect(async () => {
+      const rect = (await board.boundingBox())!;
+      expect(Math.abs(rect.width - rect.height)).toBeLessThan(1);
+      expect(rect.width).toBeGreaterThan(Math.min(width, height) * 0.65);
+      const tray = (await page.locator('.rc-safata').boundingBox())!;
+      for (const key of ['x', 'y', 'width', 'height'] as const) {
+        expect(Math.abs(rect[key] - tray[key])).toBeLessThan(1);
+      }
+      const outside = await page.locator('.rc-cap, .rc-hud, .rc-repte, .remicrack-tauler, .rc-faristol, .rc-ajuda-boto')
+        .evaluateAll((els) => els.filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.left < -1 || r.top < -1 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1;
+        }).map((el) => el.className));
+      expect(outside, `${width} × ${height}`).toEqual([]);
+    }).toPass({ timeout: 5000 });
+  }
+  await cell.click();
+  await expect(cell).not.toHaveClass(/triada/);
+});
+
 /** Toca les caselles del tauler, una rere l'altra, fins que la fitxa triada del faristol s'hi pot baixar (o se n'acaben). */
 async function baixaFitxa(page: import('@playwright/test').Page, abans: string) {
   const llocs = await page.locator('.remicrack-cel').evaluateAll((els) => els.map((el) => [el.getAttribute('data-fila'), el.getAttribute('data-col')]));
@@ -461,7 +500,11 @@ test('faristol: dues maneres de començar; abans de sortir marca on es pot posar
   const tauler = (await page.locator('.remicrack-tauler').boundingBox())!;
   const caixa = (await faristol.boundingBox())!;
   const ajudes = (await page.getByRole('group', { name: 'Ajudes' }).boundingBox())!;
-  expect(caixa.y).toBeGreaterThan(tauler.y + tauler.height - 2);
+  if (page.viewportSize()!.width > page.viewportSize()!.height) {
+    expect(caixa.x + caixa.width).toBeLessThanOrEqual(tauler.x);
+  } else {
+    expect(caixa.y).toBeGreaterThan(tauler.y + tauler.height - 2);
+  }
   expect(caixa.y + caixa.height).toBeLessThan(ajudes.y + 2);
   const fitxes = faristol.getByRole('button', { name: /^Fitxa del faristol/ });
   await expect(fitxes).toHaveCount(3);
@@ -916,8 +959,18 @@ test('mode lleuger: als mòbils de gama baixa, sense portes, neu, llums ni desen
   // El fons sense desenfocar; els botons, sense vidre glaçat.
   await expect(page.locator('.rc-paisatge svg')).toBeAttached();
   await expect(page.locator('.rc-paisatge filter')).toHaveCount(0);
+  await expect(page.locator('.rc-safata')).toHaveCSS('filter', 'none');
   await expect(page.getByRole('button', { name: 'Camí' })).toHaveCSS('backdrop-filter', 'none');
-  // El joc és el mateix: es pot jugar una pista.
+  // Canviar la qualitat no reinicia la partida.
+  await page.getByRole('button', { name: 'Com es juga' }).click();
+  const graphics = page.getByRole('combobox', { name: 'Gràfics' });
+  await expect(graphics).toHaveValue('lleuger');
+  await graphics.selectOption('complet');
+  await expect(page.locator('html')).not.toHaveAttribute('data-rc-lleuger', '');
+  await graphics.selectOption('lleuger');
+  await expect(page.locator('.rc-safata')).toHaveCSS('filter', 'none');
+  await page.getByRole('button', { name: 'Entesos' }).click();
+  await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '20');
   await expect(page.locator('.remicrack-cel')).not.toHaveCount(0);
 });
 

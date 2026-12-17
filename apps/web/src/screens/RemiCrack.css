@@ -5540,6 +5540,8 @@ h4.rcn-desada { margin: 0; }
   background: color-mix(in srgb, currentColor 7%, transparent);
   font-size: 0.9rem;
 }
+.rc-grafics { flex-wrap: wrap; justify-content: space-between; margin-bottom: 0; }
+.rc-grafics select { min-width: 0; max-width: 100%; padding: 0.4rem; border-radius: 0.5rem; }
 .rc-volum svg { width: 1.2rem; height: 1.2rem; flex: none; }
 .rc-volum span { white-space: nowrap; }
 .rc-volum input { flex: 1; min-width: 4rem; accent-color: #e11d48; }
@@ -6842,7 +6844,8 @@ h4.rcn-desada { margin: 0; }
 
 /* Durant la resolució, aturem els reflexos ambientals. En esclats grans
    evitem un filtre i una ombra animats per cada casella. */
-.remicrack-tauler[aria-busy="true"] :is(.rc-fitxa, .rc-dau)::after {
+/* El reflex dels trios i dels esclats sí que s'ha de poder acabar. */
+.remicrack-tauler[aria-busy="true"] .remicrack-cel:not(.motiu, .esclata, .impacte) > :is(.rc-fitxa, .rc-dau)::after {
   animation-play-state: paused;
 }
 .remicrack-tauler[data-massiu] .remicrack-cel.esclata::before { content: none; }
@@ -6852,3 +6855,140 @@ h4.rcn-desada { margin: 0; }
     filter: none;
   }
 }
+
+/* Mesurem l'espai que queda després de disposar els controls amb la seva
+ * alçada real. Sense unitats de contenidor es manté el càlcul anterior. */
+@supports (width: 1cqmin) and selector(:has(*)) {
+  .app:has(.rc-columna) {
+    --rc-top: max(0.5rem, env(safe-area-inset-top));
+    --rc-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    --rc-side: max(0.5rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    padding: var(--rc-top) var(--rc-side) var(--rc-bottom);
+  }
+
+  .rc-columna {
+    --rc-height: calc(100dvh - var(--rc-top) - var(--rc-bottom));
+    --rc-limit: calc(5.5rem * var(--rc-n) + 2 * var(--rc-marge));
+    position: relative;
+    width: min(100%, var(--rc-limit));
+    height: var(--rc-height);
+    min-height: 0;
+    justify-content: safe center;
+  }
+
+  .rc-columna > * {
+    flex-shrink: 0;
+  }
+
+  .remicrack-embolcall {
+    container-type: size;
+    display: grid;
+    place-items: center;
+    flex: 1 0 auto;
+    margin: 0;
+    width: 100%;
+    min-height: 12rem;
+    max-height: min(var(--rc-limit), 100vw - 2 * var(--rc-side));
+  }
+
+  /* Mateixa quadrícula per a la safata, les fitxes, els tocs i els efectes. */
+  .remicrack-embolcall > :is(.rc-safata, .remicrack-tauler) {
+    --rc-cel: calc((100cqmin - 2 * var(--rc-marge)) / var(--rc-n));
+    width: 100cqmin;
+    height: 100cqmin;
+    margin: auto;
+  }
+
+  /* Si hi caben el panell i el tauler de costat, aprofitem tota l'alçada.
+   * Els diàlegs fixos continuen tenint la finestra sencera a l'abast. */
+  @media (min-width: 35rem) and (orientation: landscape) {
+    .rc-columna {
+      --rc-panel: clamp(16rem, max(34vw, 100vw - var(--rc-height) - 3rem), 24rem);
+      --rc-gap: clamp(0.5rem, 1.5vw, 1.5rem);
+      --rc-board: min(var(--rc-limit), var(--rc-height), 100vw - 2 * var(--rc-side) - var(--rc-panel) - var(--rc-gap));
+      width: calc(var(--rc-panel) + var(--rc-gap) + var(--rc-board));
+      padding-right: calc(var(--rc-board) + var(--rc-gap));
+    }
+
+    .remicrack-embolcall {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      margin-block: auto;
+      width: var(--rc-board);
+      height: var(--rc-board);
+    }
+
+    .rc-columna .rc-titol h2 {
+      white-space: normal;
+      font-size: 1.05rem;
+      overflow-wrap: anywhere;
+    }
+
+    .rc-columna .rc-faristol-text { -webkit-line-clamp: unset; }
+
+    .rc-columna .rc-ajudes {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+  }
+
+  /* En un panell estret, separem les xifres sense moure les estrelles. */
+  .rc-columna .rc-hud { container-type: inline-size; }
+  @container (max-width: 24rem) {
+    .rc-llindars { display: flex; justify-content: flex-end; gap: 0.6rem; margin-right: 0; }
+    .rc-llindars > span, .rc-llindars > span:last-child { position: static; transform: none; }
+  }
+
+  /* Pantalles curtes i finestres dividides. */
+  @media (max-height: 43rem) and (orientation: portrait), (max-height: 32rem) {
+    .rc-columna { gap: 0.25rem; }
+    .rc-columna .rc-titol h2 { white-space: nowrap; font-size: 0.95rem; }
+    .rc-columna .rc-faristol-text { -webkit-line-clamp: 2; }
+    .rc-columna .rc-ajudes {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0.25rem;
+      padding: 0.2rem;
+      margin: 0;
+    }
+    .rc-columna .rc-ajuda-boto { min-height: 2.8rem; font-size: 0.5rem; }
+    .rc-columna .rc-ajuda-emblema, .rc-columna .rc-ajuda-emblema .icona { width: 1.55rem; height: 1.55rem; }
+    .rc-columna .rc-faristol { margin-top: 0; }
+    .rc-columna .rc-hud { padding-block: 0.15rem; }
+  }
+
+  @media (orientation: landscape) and (max-width: 44rem) {
+    .rc-columna .rc-cap { gap: 0.2rem; }
+    .rc-columna .rc-boto-rodo { width: 2.1rem; height: 2.1rem; }
+    .rc-columna .rc-capitol { gap: 2px; }
+    .rc-columna .rc-capitol i { width: 0.32rem; height: 0.32rem; }
+    .rc-columna .rc-faristol-text { -webkit-line-clamp: 4; }
+  }
+
+  @media (max-height: 23rem) {
+    .rc-columna .rc-faristol-text, .rc-columna .rc-ajuda-nom { display: none; }
+    .rc-columna .rc-faristol:not([data-net]) { padding: 0.15rem 0.35rem; }
+    .rc-columna .rc-ajuda-boto { grid-template-rows: 1fr; min-height: 2.3rem; }
+    .rc-columna .rc-ajuda-emblema, .rc-columna .rc-ajuda-emblema .icona { width: 1.4rem; height: 1.4rem; }
+  }
+}
+
+/* A les pantalles tàctils evitem mantenir una capa animada per cada
+ * reflex ambiental. Els trios, les pistes i els esclats tenen llum pròpia. */
+@media (any-pointer: coarse) {
+  .rc-safata { filter: none; --rc-rim: 2px; }
+  .remicrack-tauler .remicrack-cel:not(.motiu, .esclata, .impacte) > :is(.rc-fitxa:not(.rc-especial), .rc-dau)::after {
+    animation: none;
+    opacity: 0.08;
+  }
+}
+
+/* La safata conserva l'escaquer i el contorn sense encadenar nou filtres. */
+:root[data-rc-lleuger] .rc-safata { filter: none; --rc-rim: 2px; }
+/* El contorn segueix només els costats oberts de les formes irregulars. */
+.rc-slot { border: 0 solid var(--rc-safata-vora); }
+.rc-slot.v-n { border-top-width: var(--rc-rim, 0); }
+.rc-slot.v-s { border-bottom-width: var(--rc-rim, 0); }
+.rc-slot.v-o { border-left-width: var(--rc-rim, 0); }
+.rc-slot.v-e { border-right-width: var(--rc-rim, 0); }

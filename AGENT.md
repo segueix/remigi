@@ -6145,3 +6145,16 @@ Problemes trobats
 - El repte de 15 fitxes és més difícil que el de 10: un jugador intermedi perd un de cada deu. Cal revisar les dades reals després de l'activació.
 - Pendent: publicar les regles de Firestore a la consola abans de la mitjanit del 16 al 17 de desembre. Sense elles, la classificació del RemiCodi de 15 fitxes dona `permission-denied`; el joc funciona igual.
 - Les proves de navegador s'han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`. No s'ha desat.
+
+### RemiCrack · Pantalles i rendiment (2026-12-17) ✅ Feta
+
+- [x] Reproduir el desbordament de la partida a 1024 × 768 i 360 × 640 i l'encongiment del tauler a 844 × 390.
+- [x] Mesurar per separat el camí i les animacions del tauler. Passar a lleuger si hi ha batzegades recurrents i oferir la tria a «Com es juga».
+- [x] Evitar el solapament de la caiguda i l'esclat a les cascades. Reduir els reflexos, els filtres i la resolució de les espurnes en pantalles tàctils.
+- [x] Ajustar la safata a l'espai disponible i passar els controls al lateral en horitzontal.
+- [x] Comprovació de tipus i compilació correctes. 176 proves de motor i 995 de web superades, 7 omeses. 12 casos de navegador seleccionats superats entre escriptori i mòbil, amb rotació, faristol, ajudes, objectiu, presentació i continuació de la partida.
+
+Problemes trobats
+
+- [2026-12-17] Una fitxa acabada de caure conservava la classe de caiguda durant el següent esclat. Reproduït amb Chromium tàctil a 1024 × 768, densitat 1,5 i CPU alentida quatre vegades. En repetir la jugada, el solapament desapareix, es mantenen els 7.115 punts i 19 moviments i les animacions en repòs passen de 70 a 7 en complet i a 0 en lleuger. Prova simulada, sense tauleta física.
+- [2026-12-17] El límit local de cinc segons de Vitest s'ha superat a la prova de la millor pista del RemiCrack del dia. La suite web passa amb `npm test -w @remigi/web -- --maxWorkers=3 --testTimeout=25000`. La presentació de Nadal al mòbil ha esgotat el temps en una recàrrega simultània a la compilació. Repetida per separat, passa en tots dos formats. Cap canvi als límits del projecte.
