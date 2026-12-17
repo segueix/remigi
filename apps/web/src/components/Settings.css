@@ -218,6 +218,7 @@
 }
 
 .cfg-interruptor[aria-checked='true'] span {
+  background: var(--accent-text);
   transform: translateX(1.25rem);
 }
 
@@ -386,38 +387,47 @@
   color: #fff;
 }
 
-/* La música: els tres retrats rodons (dona i home de cada edat, partits per una diagonal), sense rètol. */
+/* Els mateixos retrats a la pantalla general i dins del menú estret del jugador. */
 .cfg-fila-edats {
   justify-content: center;
+  padding-inline: 0.6rem;
+}
+
+.cfg-fila-edats small {
+  max-width: 29rem;
+  color: var(--text-suau);
+  line-height: 1.4;
+  text-align: center;
 }
 
 .cfg-edats {
-  display: flex;
-  gap: 1.1rem;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.35rem, 2vw, 0.75rem);
+  width: min(100%, 26rem);
 }
 
 .cfg-edat {
-  width: 4.4rem;
-  height: 4.4rem;
-  min-height: 0;
-  padding: 0.18rem;
-  border: 3px solid transparent;
-  border-radius: 50%;
-  background: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  justify-items: center;
+  gap: 0.32rem;
+  padding: 0.55rem 0.15rem;
+  border: 2px solid transparent;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--text) 6%, var(--superficie));
+  color: var(--text);
   box-shadow: none;
-  opacity: 0.72;
-  transition: transform 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
-}
-
-.cfg-edat:hover {
-  opacity: 0.95;
+  font-size: 0.94rem;
+  font-weight: 750;
 }
 
 .cfg-edat[aria-checked='true'] {
   border-color: var(--accent);
-  opacity: 1;
-  transform: scale(1.06);
+  background: linear-gradient(150deg, var(--perfil-color), var(--perfil-fons));
+  color: #fff;
 }
 
 .cfg-edat:focus-visible {
@@ -427,9 +437,38 @@
 
 .avatar-edat {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: min(78%, 4.25rem);
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 50%;
+  box-shadow: 0 0 0 2px #ffffffbb, 0 2px 6px #0003;
+}
+
+.cfg-paleta {
+  width: min(76%, 4rem);
+  height: 0.36rem;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--perfil-color) 33%, var(--perfil-alt) 33% 66%, var(--perfil-llum) 66%);
+  box-shadow: 0 0 0 1px #ffffff70;
+}
+
+.cfg-triat {
+  position: absolute;
+  inset: 0.22rem 0.22rem auto auto;
+  display: grid;
+  place-items: center;
+  width: 1.32rem;
+  height: 1.32rem;
+  border-radius: 50%;
+  background: var(--perfil-llum);
+  color: var(--perfil-fons);
+  box-shadow: 0 0 0 2px var(--perfil-fons);
+}
+
+.cfg-triat .icona {
+  width: 0.95rem;
+  height: 0.95rem;
+  stroke-width: 3;
 }
 
 .configuracio-pantalla .cfg-control select {

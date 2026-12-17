@@ -34,18 +34,19 @@ test('la capçalera de l’inici: el jugador obre l’historial, la roda la conf
   await page.getByRole('button', { name: 'Configuració', exact: true }).click();
   const config = page.locator('.configuracio-pantalla');
   await expect(config.getByRole('heading', { name: 'Configuració' })).toBeVisible();
-  for (const grup of ['Compte', 'Aspecte', 'Partida', 'So', 'Ajuda', 'Dades']) {
+  for (const grup of ['Compte', 'Aspecte', 'Partida', 'Música i aparença', 'Ajuda', 'Dades']) {
     await expect(config.getByRole('heading', { name: grup, exact: true })).toBeVisible();
   }
   // El nom es canvia aquí mateix.
   await config.getByLabel('El teu nom').fill('Can Nyero');
   await config.getByRole('button', { name: 'Desa' }).click();
   await expect(config.locator('.cfg-compte strong')).toHaveText('Can Nyero');
-  // La música: un interruptor i tres retrats rodons (sense rètol); el que es toca és el que sona.
-  const edats = config.getByRole('radiogroup', { name: 'Per a quina edat es compon la música' });
+  // Els tres retrats conserven les franges i indiquen quin perfil de música i colors està actiu.
+  const edats = config.getByRole('radiogroup', { name: 'Música i aparença' });
   await expect(edats.getByRole('radio')).toHaveCount(3);
   await expect(edats.locator('.cfg-edat svg.avatar-edat')).toHaveCount(3);
-  await expect(edats).toHaveText('');
+  await expect(edats.getByRole('radio')).toHaveText(['Joves', 'Adults', 'Grans']);
+  await expect(edats.locator('.cfg-triat')).toHaveCount(1);
   await expect(edats.getByRole('radio', { name: '41–60 anys' })).toHaveAttribute('aria-checked', 'true');
   await edats.getByRole('radio', { name: '61 anys o més' }).click();
   await expect(edats.getByRole('radio', { name: '61 anys o més' })).toHaveAttribute('aria-checked', 'true');

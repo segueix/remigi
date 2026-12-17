@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { migrateOldStorage } from './storage/migrate';
 import './styles.css';
+import './perfils.css';
 import './appSwitch/appSwitch.css';
 import { initAppSwitch } from './appSwitch/appSwitch';
 import { listenForInstall } from './pwa/install';
