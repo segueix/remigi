@@ -21,6 +21,15 @@ export function useRemidokuSession(game: Play | null, store: RemidokuStore, spec
   const latest = useRef({ game, store });
   useEffect(() => { latest.current = { game, store }; }, [game, store]);
 
+  // L'exportació inclou els darrers tocs i el rellotge sense escriure ni desplaçar cap partida del desat.
+  const snapshot = useCallback((): Session | null => {
+    const s = session.current;
+    const g = latest.current.game;
+    if (!s || !g || g.finished || s.result) return s;
+    const { moves, hints, placed } = g;
+    return { ...s, progress: { moves, hints, placed, elapsedMs: elapsed() } };
+  }, [elapsed]);
+
   const flush = useCallback((trace = true) => {
     const { game: g, store: s } = latest.current;
     if (!g || g.finished || session.current?.result) return;
@@ -50,8 +59,8 @@ export function useRemidokuSession(game: Play | null, store: RemidokuStore, spec
     if (!active || !g) return;
     const { size, open, start, pool, clues } = g.puzzle;
     const previous = mode !== 'practice' && g.elapsedMs !== undefined
-      ? readSessions().find(s => s.spec.seed === spec.seed && !s.result) : undefined;
-    session.current = previous ?? {
+      ? readSessions().find(s => s.mode !== 'practice' && s.spec.day === spec.day && s.spec.seed === spec.seed && !s.result) : undefined;
+    session.current = previous ? { ...previous, mode } : {
       spec, mode, started: new Date().toISOString(), board: { size, open, start, pool, clues },
       actions: [], progress: { moves: g.moves, hints: g.hints, placed: g.placed },
     };
@@ -77,5 +86,5 @@ export function useRemidokuSession(game: Play | null, store: RemidokuStore, spec
     const timer = window.setTimeout(() => flush(false), 120);
     return () => window.clearTimeout(timer);
   }, [active, game, store, flush]);
-  return { elapsed, record, flush, finishSession };
+  return { elapsed, record, flush, finishSession, snapshot };
 }

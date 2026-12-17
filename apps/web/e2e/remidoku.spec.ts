@@ -4,6 +4,17 @@ const board = (page: Page) => page.getByRole('grid', { name: 'Tauler del Remidok
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const cell = (page: Page, i: number) => page.locator('[data-cela="' + i + '"]');
 
+async function downloadCsv(page: Page) {
+  const wait = page.waitForEvent('download');
+  await button(page, 'Exporta l’historial (CSV)').click();
+  const file = await wait;
+  expect(file.suggestedFilename()).toBe('remidoku-historial-2026-12-14.csv');
+  const { readFile } = await import('node:fs/promises');
+  const csv = await readFile(await file.path(), 'utf8');
+  expect(csv).toMatch(/^\uFEFFData;Modalitat;Estat;Nivell;Tauler;Números fixos;/);
+  return csv.trim().split('\r\n').slice(1).map(row => row.split(';'));
+}
+
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
 });
@@ -27,6 +38,13 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   await expect(final.getByRole('button', { name: 'Classificació' })).toBeVisible();
   await expect(final.getByRole('button', { name: 'Tauler a l’atzar' })).toBeVisible();
   await expect(final.getByRole('button', { name: 'Comparteix' })).toBeVisible();
+  await expect(final.getByRole('button', { name: 'Exporta l’historial (JSON)' })).toBeVisible();
+  const [solved, duplicate] = await downloadCsv(page);
+  expect(duplicate).toBeUndefined();
+  expect(solved.slice(0, 3)).toEqual(['2026-12-14', 'Repte del dia', 'Resolta']);
+  expect(solved.slice(6, 10)).toEqual(['15', '15', '0', '15']);
+  expect(Number(solved[11])).toBeGreaterThan(0);
+  expect(solved[15]).toBe('15');
   // El nom del joc, a dalt a la dreta.
   await expect(page.getByRole('heading', { name: 'RemiDoku' })).toBeVisible();
   // La classificació de debò (la mateixa taula que a la pantalla de classificacions), sense jugadors ficticis.
@@ -137,6 +155,26 @@ test('l’historial conserva el progrés i separa els resultats antics', async (
   await expect(page.locator('.rd-dates button').nth(1)).toContainText('✓ Fet');
 });
 
+test('exporta el progrés sense obrir el calendari ni alterar el tauler', async ({ page }) => {
+  await page.goto('./remidoku/');
+  await expect(board(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Historial', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  for (const name of ['CSV', 'JSON']) {
+    await expect(button(page, 'Exporta l’historial (' + name + ')')).toBeInViewport();
+  }
+  await page.locator('.rd-faristol-fitxa').first().click();
+  await cell(page, 3).click();
+  const rows = await downloadCsv(page);
+  expect(rows).toHaveLength(1);
+  expect(rows[0].slice(0, 5)).toEqual(['2026-12-14', 'Repte del dia', 'Sense acabar', 'Mitjà', '5 × 5']);
+  expect(rows[0].slice(6, 10)).toEqual(['1', '15', '', '0']);
+  expect(rows[0][11]).toBe('');
+  await expect(cell(page, 3)).toHaveClass(/mobil/);
+  await button(page, 'Desfés').click();
+  await expect(cell(page, 3)).not.toHaveClass(/mobil/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+});
+
 test('taulers a l’atzar il·limitats, progrés diari independent i exportació sense perfil', async ({ page }) => {
   await page.goto('./remidoku/');
   await page.locator('.rd-faristol-fitxa').first().click();
@@ -164,6 +202,9 @@ test('taulers a l’atzar il·limitats, progrés diari independent i exportació
   expect(data.sessions[0].actions[0]).toMatchObject({ kind: 'move', to: 3 });
   expect(data.sessions[1].actions[0].kind).toBe('hint');
   expect(JSON.stringify(data)).not.toMatch(/playerName|email|uid/);
+  const rows = await downloadCsv(page);
+  expect(rows.map(r => r[1])).toEqual(['Repte del dia', 'Dau', 'Dau']);
+  expect(rows[1][9]).toBe('1');
 });
 
 test('el tauler a l’atzar es resol, el dau en treu un altre i no altera la ratxa', async ({ page }) => {
