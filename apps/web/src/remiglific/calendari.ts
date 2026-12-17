@@ -37,7 +37,7 @@ export const CALENDAR: readonly CatalogEntry[] = [
   {
     // Des d'aquesta versió el jugador no pot baixar mai més de dues fitxes per torn.
     version: 2,
-    from: '2026-12-17',
+    from: '2026-12-18',
     size: 365,
     load: () => import('./cataleg/RemiGlific-v2.json').then((m) => m.default),
   },

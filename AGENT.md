@@ -6145,3 +6145,26 @@ Problemes trobats
 - El repte de 15 fitxes és més difícil que el de 10: un jugador intermedi perd un de cada deu. Cal revisar les dades reals després de l'activació.
 - Pendent: publicar les regles de Firestore a la consola abans de la mitjanit del 16 al 17 de desembre. Sense elles, la classificació del RemiCodi de 15 fitxes dona `permission-denied`; el joc funciona igual.
 - Les proves de navegador s'han executat amb la configuració local temporal que apunta a `/opt/pw-browsers/chromium`. No s'ha desat.
+
+### RemiGlífic · mai més de dues fitxes per torn, catàleg 2 (s'activa el 18 de desembre de 2026) · 17 de desembre de 2026
+
+Encàrrec: el primer RemiGlífic demanava baixar dues fitxes, però el faristol tenia B1 B2 B3, una escala que es podia baixar sencera. L'usuari va triar el criteri estricte: el jugador no pot baixar mai tres fitxes o més.
+
+- [x] Diagnosi del catàleg 1: en 269 de les 365 partides el faristol tenia una combinació sencera (269 al torn 1 i 156 al torn 2), i en 358 es podien baixar tres fitxes o més amb la taula.
+- [x] Verificació (`verificacio.ts`): `playableBeyondPair` prova tots els grups de 3 a 6 fitxes del faristol amb la taula. `verifyGame(game, solver, { strictRack })`, a partir de `STRICT_RACK_FROM_VERSION = 2`. El catàleg 1 es continua validant amb les condicions d'abans.
+- [x] `cataleg.ts`: `KNOWN_VERSIONS` (1 i 2).
+- [x] Generador: `--versio` (2 per defecte), `--evita` repetible i el filtre del faristol a l'inici dels torns 1 i 2. `tools/remiglific-uneix.ts` (`npm run remiglific:uneix`) uneix fragments generats en paral·lel.
+- [x] Catàleg 2 (`RemiGlific-v2.json`): 365 partides que superen el validador estricte, cap repetida ni del catàleg 1. Mou de mitjana 1,0, 1,3 i 2,3 fitxes, i toca 1,0, 1,6 i 3,5 combinacions.
+- [x] Calendari: el catàleg 2 entra en vigor el 18 de desembre de 2026. El 16 i el 17 es juguen les partides 1 i 2 del catàleg 1.
+- [x] Proves: `remiglific.test.ts` (26), amb el catàleg 2 estricte, la detecció de les tres fitxes i el calendari nou. `npm run typecheck` i `npm test` en verd: core 176; web 993, més 7 omeses. Navegador: `remiglific.spec.ts` i `dia.spec.ts`, 36 superades i 4 omeses.
+- [x] Documentació: `docs/REMIGLIFIC.md` (regles, calendari, validador, generador i dificultat).
+
+Problemes trobats
+
+- [2026-12-16] Amb el criteri estricte, cada partida tarda d'1,5 a 3 minuts. S'ha generat en fragments en quatre processos alhora, i després s'han unit (unes 5 hores de quatre processadors).
+- [2026-12-16] Amb llavors consecutives (2027–2030), el generador d'atzar (mulberry32) donava sèries molt semblants: 162 repeticions en 372 partides. S'han fet servir llavors allunyades, i cada fragment nou evita tots els anteriors.
+- [2026-12-17] Una reinicialització del contenidor va aturar una tanda de fragments. Els fragments ja acabats es van conservar, i després es va treballar amb fragments de 8 partides.
+- [2026-12-17] El catàleg 2 no es pot reproduir exactament només amb les llavors, perquè els `--evita` depenien de quins fragments havien acabat. Les llavors i el procediment són a `docs/REMIGLIFIC.md`.
+- [2026-12-17] La data d'entrada en vigor era el 17 de desembre, però a Barcelona aquest dia ja havia començat i la branca encara no s'havia publicat. Si s'hagués publicat a mig dia, la classificació del 17 hauria barrejat dos reptes diferents. Ara és el 18: si la publicació es fa més tard, cal avançar `from` a `calendari.ts`, i també les proves i la documentació.
+- La dificultat percebuda continua sense mesurar amb jugadors.
+- Les proves de navegador s'han executat amb una configuració local temporal que apunta a `/opt/pw-browsers/chromium`. No s'ha desat.

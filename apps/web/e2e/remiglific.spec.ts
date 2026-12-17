@@ -301,7 +301,7 @@ test('si passa mitjanit a mig repte, s’acaba el del dia original', async ({ pa
   await expect(result(page)).toContainText('repte 1');
   const store = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
   expect(Object.keys(store.results)).toEqual([TODAY]);
-  // L'endemà, el repte nou (el primer del catàleg 2) comença de zero.
+  // L'endemà, el repte nou (el 2) comença de zero.
   await page.reload();
   await expect(turnLabel(page)).toHaveText('Jugada 1 de 3');
   expect(await boardCodes(page)).not.toBe('B6G6N6 B8G8N8V8 G1G2G3G4 N3N4N5 V1V2V3 V5V6V7');

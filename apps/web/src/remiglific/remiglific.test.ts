@@ -194,12 +194,13 @@ describe('catàleg', () => {
 });
 
 describe('calendari', () => {
-  it('el 16 de desembre de 2026 és el dia 1 del catàleg 1 i l’endemà comença el 2, que després del 365 torna a l’1', () => {
+  it('el 16 de desembre de 2026 és el dia 1 del catàleg 1, el 18 comença el 2 i després del 365 torna a l’1', () => {
     expect(challengeFor('2026-12-16')).toEqual({ day: '2026-12-16', version: 1, id: 1 });
-    expect(challengeFor('2026-12-17')).toEqual({ day: '2026-12-17', version: 2, id: 1 });
-    expect(challengeFor('2026-12-18')).toEqual({ day: '2026-12-18', version: 2, id: 2 });
-    expect(challengeFor('2027-12-16')).toEqual({ day: '2027-12-16', version: 2, id: 365 });
-    expect(challengeFor('2027-12-17').id).toBe(1);
+    expect(challengeFor('2026-12-17')).toEqual({ day: '2026-12-17', version: 1, id: 2 });
+    expect(challengeFor('2026-12-18')).toEqual({ day: '2026-12-18', version: 2, id: 1 });
+    expect(challengeFor('2026-12-19')).toEqual({ day: '2026-12-19', version: 2, id: 2 });
+    expect(challengeFor('2027-12-17')).toEqual({ day: '2027-12-17', version: 2, id: 365 });
+    expect(challengeFor('2027-12-18').id).toBe(1);
     // Abans de començar, el primer catàleg, en mòdul positiu.
     expect(challengeFor('2026-12-15')).toEqual({ day: '2026-12-15', version: 1, id: 365 });
   });

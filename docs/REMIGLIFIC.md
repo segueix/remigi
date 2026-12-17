@@ -25,7 +25,7 @@ En proves. És un enigma diari, el mateix per a tothom: hi ha una taula plena i 
 
 - Es guanya en confirmar la tercera jugada. No hi ha manera de perdre.
 - A cada torn s'han d'afegir exactament dues fitxes del faristol de l'inici d'aquell torn. La taula es pot reorganitzar lliurement.
-- Des del catàleg 2 (17 de desembre de 2026), dues fitxes és el màxim que es pot baixar. El faristol no conté mai cap combinació sencera, i cap grup de tres fitxes o més no entra a la taula, encara que es reorganitzi. Al catàleg 1 no era així: en 269 de les 365 partides el faristol ja tenia una escala o un grup (a la primera, B1 B2 B3), i en 358 es podien baixar tres fitxes o més. Demanar-ne només dues semblava una limitació arbitrària.
+- Des del catàleg 2 (18 de desembre de 2026), dues fitxes és el màxim que es pot baixar. El faristol no conté mai cap combinació sencera, i cap grup de tres fitxes o més no entra a la taula, encara que es reorganitzi. Al catàleg 1 no era així: en 269 de les 365 partides el faristol ja tenia una escala o un grup (a la primera, B1 B2 B3), i en 358 es podien baixar tres fitxes o més. Demanar-ne només dues semblava una limitació arbitrària.
 - Un **grup** són 3 o 4 fitxes del mateix número, de colors diferents. Una **escala** són 3 o més números seguits del mateix color, en ordre creixent. El 8 i l'1 no són consecutius.
 - Mentre es juga s'admeten combinacions incompletes, marcades en vermell.
 - Al faristol només es poden tornar les fitxes baixades aquest torn. Si ja n'hi ha dues de baixades, no en pot baixar cap més. Per canviar la parella, primer cal tornar-ne una al faristol.
@@ -82,8 +82,8 @@ En carregar-la, es valida contra les fitxes de referència del pas (`parsePlay`)
 
 - El dia es calcula amb `dayKey` (zona `Europe/Madrid`).
 - Cada catàleg té una data d'entrada en vigor, que és el seu dia 1 (`calendari.ts`). L'id del dia és la diferència en dies civils des d'aquella data, en mòdul positiu de la mida, més 1.
-  - El 16 de desembre de 2026 és el dia 1 del catàleg 1, i és l'únic dia que es juga.
-  - El 17 de desembre de 2026 és el dia 1 del catàleg 2 (`RemiGlific-v2.json`), i el 16 de desembre de 2027 és el 365.
+  - El 16 de desembre de 2026 és el dia 1 del catàleg 1, i el 17 és el 2. Són els únics dies que es juguen.
+  - El 18 de desembre de 2026 és el dia 1 del catàleg 2 (`RemiGlific-v2.json`), i el 17 de desembre de 2027 és el 365.
   - Després del 365, el compte torna a l'1.
   - El canvi d'hora no hi influeix, perquè es compten dates i no hores.
 - El catàleg es baixa a part, només en obrir el RemiGlífic (`import()` dinàmic): el paquet de l'inici no creix.
@@ -95,7 +95,7 @@ En carregar-la, es valida contra les fitxes de referència del pas (`parsePlay`)
 3. Afegeix una entrada al final de `CALENDAR`, amb la data posterior a la de l'últim:
 
    ```ts
-   { version: 3, from: '2027-12-17', size: 365, load: () => import('./cataleg/RemiGlific-v3.json').then((m) => m.default) },
+   { version: 3, from: '2027-12-18', size: 365, load: () => import('./cataleg/RemiGlific-v3.json').then((m) => m.default) },
    ```
 
 4. Els dies anteriors al `from` continuen amb el catàleg que tenien. Els resultats s'identifiquen per la data, i una partida a mitges porta la versió i l'id: no canvia de repte si s'actualitza l'app.
@@ -158,28 +158,49 @@ La mateixa verificació forma part de `npm test` (`remiglific.test.ts`).
 ## Generador
 
 ```bash
-npm run remiglific:genera -- --llavor 2027 --partides 365 --sortida RemiGlific-v2.json --evita apps/web/src/remiglific/cataleg/RemiGlific-365.json
+npm run remiglific:genera -- --llavor 104729 --partides 8 --sortida tros1.json --evita apps/web/src/remiglific/cataleg/RemiGlific-365.json --evita apps/web/src/remiglific/cataleg/RemiGlific-v2.json
 ```
 
-Funciona fora del navegador (`tools/remiglific-genera.ts`). Amb la mateixa llavor surt sempre el mateix fitxer. El procediment és aquest:
+Funciona fora del navegador (`tools/remiglific-genera.ts`). Amb la mateixa llavor i els mateixos `--evita` surt sempre el mateix fitxer. `--versio` diu la versió del catàleg (2 per defecte). El procediment és aquest:
 
 1. Tria sis combinacions inicials disjuntes (dues de quatre i quatre de tres, amb dos, tres o quatre grups). Reparteix les dotze fitxes restants: sis al jugador i tres a cada robot.
-2. A cada torn humà, el cercador exacte prova totes les parelles. N'hi ha d'haver una de sola, que no siguin dues aportacions independents ni una simple prolongació d'una combinació. Així, a les tres jugades cal modificar la taula.
-3. Els robots juguen A, B, A, B. Cada intervenció afegeix la seva fitxa a una combinació existent, sense tocar-ne cap altra, i cada estat (també el de després d'A) es comprova per separat. La tercera fitxa de cada robot és diferent i li queda al faristol.
-4. La solució de referència de cada pas conserva el màxim de combinacions intactes i, de tots els repartiments possibles, tria el que mou menys fitxes de la taula.
-5. Dificultat creixent:
+2. Des de la versió 2, a l'inici dels torns 1 i 2 el jugador no pot baixar tres fitxes o més: primer es descarten els faristols que contenen una combinació, i després els que tenen algun grup de tres o més fitxes que entra a la taula.
+3. A cada torn humà, el cercador exacte prova totes les parelles. N'hi ha d'haver una de sola, que no siguin dues aportacions independents ni una simple prolongació d'una combinació. Així, a les tres jugades cal modificar la taula.
+4. Els robots juguen A, B, A, B. Cada intervenció afegeix la seva fitxa a una combinació existent, sense tocar-ne cap altra, i cada estat (també el de després d'A) es comprova per separat. La tercera fitxa de cada robot és diferent i li queda al faristol.
+5. La solució de referència de cada pas conserva el màxim de combinacions intactes i, de tots els repartiments possibles, tria el que mou menys fitxes de la taula.
+6. Dificultat creixent:
    - cada jugada toca almenys tantes combinacions com l'anterior, i la tercera més que la primera;
    - la solució de referència mou com a molt 2, 4 i 5 fitxes de la taula (`MAX_MOVED`), i la tercera en mou més que la primera;
    - de quatre candidats, es queda el que més reaprofita combinacions que acaben de canviar.
-6. Descarta els problemes repetits, també amb els colors permutats o la numeració invertida, i els que ja són al catàleg indicat amb `--evita`. Cada partida passa pel mateix verificador que el validador abans de desar-se.
+7. Descarta els problemes repetits, també amb els colors permutats o la numeració invertida, i els que ja són als catàlegs indicats amb `--evita` (es pot repetir). Cada partida passa pel mateix verificador que el validador abans de desar-se.
 
-Prova de funcionament (16 de desembre de 2026): amb la llavor 7, 8 partides en 85 s, superen el validador i no repeteixen cap problema del catàleg 1. Amb el mateix ordinador, una sèrie de 365 partides tardaria aproximadament una hora. És una cerca per fer en un ordinador, mai al telèfon. Aquest canvi no substitueix el catàleg 1.
+Amb el criteri de la versió 2, cada partida tarda d'1,5 a 3 minuts en un sol procés. Per això les sèries llargues es fan en fragments, en diversos processos alhora, i després s'uneixen:
+
+```bash
+npm run remiglific:uneix -- --partides 365 --sortida RemiGlific-v3.json tros1.json tros2.json …
+```
+
+`tools/remiglific-uneix.ts` pren les partides en l'ordre dels fitxers, descarta les que repeteixen un problema d'un fragment anterior, les renumera i talla a `--partides`. Si no n'hi ha prou, ho diu i acaba amb el codi 1.
+
+Dues lliçons del catàleg 2:
+
+- **Les llavors han d'estar separades.** Amb llavors consecutives (2027, 2028…), el generador d'atzar (mulberry32) dona sèries molt semblants: dos fragments de 93 partides en compartien unes 47. Amb llavors allunyades, unes 24.
+- **Hi ha menys partides possibles.** Amb el criteri estricte i les condicions de dificultat, apareixen moltes repeticions. Cada fragment nou ha de portar `--evita` amb tots els anteriors, perquè no perdi temps tornant a trobar les mateixes partides.
+
+### Com s'ha fet el catàleg 2 (17 de desembre de 2026)
+
+- Quatre fragments de 93 partides amb les llavors 2027, 2028, 2029 i 2030 (uns 130 minuts cadascun, en paral·lel): 210 partides diferents.
+- Fragments de 8 partides en quatre processos, amb la llavor `1000003 × w + 7919 × k + 500009` (procés `w` d'1 a 4, fragment `k` des de 0) i `--evita` amb el catàleg 1 i tots els fragments acabats en aquell moment.
+- La unió dels 31 fragments en l'ordre anterior: 365 partides, després de descartar-ne 217 de repetides. En total, unes 5 hores de quatre processadors.
+- Com que els `--evita` depenien de quins fragments havien acabat, el catàleg 2 no es pot reproduir exactament només amb les llavors.
 
 ### Dificultat: el que es pot mesurar i el que no
 
 La **validesa matemàtica** està demostrada: cada torn té una sola parella possible, la del catàleg, comprovada amb una cerca exhaustiva.
 
 La **dificultat percebuda** no està demostrada. Al catàleg 1, la solució de referència mou de mitjana 1,2, 2,1 i 2,6 fitxes de la taula a les jugades 1, 2 i 3, i toca 1,3, 2,6 i 2,9 combinacions. En 262 de les 365 partides, les combinacions tocades no baixen d'una jugada a la següent. Aquestes xifres no diuen quant costa trobar la parella, que depèn de l'atenció, dels colors, de si cal desfer una escala llarga o de si un grup amaga una escala. S'haurà d'ajustar amb jugadors reals, a partir de les pistes, els moviments i el temps de la classificació.
+
+Al catàleg 2, la solució de referència mou de mitjana 1,0, 1,3 i 2,3 fitxes, i toca 1,0, 1,6 i 3,5 combinacions. Les combinacions tocades no baixen mai d'una jugada a la següent. Que es moguin menys fitxes no vol dir que sigui més fàcil: ara el faristol no dona la pista d'una combinació feta.
 
 ## Classificació
 
@@ -193,8 +214,8 @@ La **dificultat percebuda** no està demostrada. Al catàleg 1, la solució de r
 
 ## Proves
 
-- `apps/web/src/remiglific/remiglific.test.ts` (24 proves):
-  - el catàleg sencer amb el cercador, el bit 31 i els catàlegs corruptes;
+- `apps/web/src/remiglific/remiglific.test.ts` (26 proves):
+  - el catàleg sencer amb el cercador, el catàleg 2 amb el criteri estricte (i sense cap problema del catàleg 1), la detecció de les tres fitxes, el bit 31 i els catàlegs corruptes;
   - el calendari, el canvi d'hora i un catàleg futur;
   - la partida d'exemple, la distribució alternativa amb el V8, la tercera fitxa, la fitxa antiga, desfer, la confirmació incorrecta, la doble confirmació, les pistes i la represa entre A i B;
   - el desat, la mitjanit, el resultat únic, la ratxa, el text compartit, l'ordre, els empats i dos aparells.
