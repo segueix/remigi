@@ -121,8 +121,11 @@ d'eines va en una fila a sobre del nom del joc.
 
 La **configuració és una de sola** (`screens/SettingsScreen.tsx`), amb la roda
 de l'inici, del repte, de la lliga i de l'historial: Compte (nom i Google),
-Aspecte (tema i fitxes), Partida (temps per torn), So (música, amb els tres
-retrats rodons per triar l'edat, cadascun amb una dona i un home partits per una diagonal; les peces no es desen), Ajuda (tutorial i historial) i Dades (reiniciar el perfil). El
+Música i aparença (els tres retrats i l’interruptor de música), Aspecte
+(tema i fitxes), Partida (temps per torn), Ajuda (tutorial i historial) i
+Dades (reiniciar el perfil). Els colors de `perfils.css` segueixen la mateixa
+tria que el piano (`remigi:musica.edat`). El RemiCrack del dia també hi participa.
+L’Aventura conserva el seu disseny i la música pròpia. El
 menú del jugador de la partida en porta la mateixa part de joc
 (`components/SettingsPanel.tsx`). Els controls de so propis de cada joc
 (Tretigis, RemiDoku, RemiCodi, RemiCrack, Remigi TV, entre partides) viuen a la seva

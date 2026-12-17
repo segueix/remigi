@@ -4,7 +4,11 @@ import { DEFAULT_MUSIC, MUSIC_PREFS_KEY, parseMusicPrefs, type MusicPrefs } from
 /** Avís a tota l'app quan canvien les preferències (la configuració dins d'un joc ha de canviar la música que sona). */
 const CHANGED = 'remigi:musica-canviada';
 
+// Si falla l'escriptura, també els jocs que s'obrin després han de veure la tria.
+let temporary: MusicPrefs | null = null;
+
 function read(): MusicPrefs {
+  if (temporary) return temporary;
   try {
     return parseMusicPrefs(localStorage.getItem(MUSIC_PREFS_KEY));
   } catch {
@@ -15,7 +19,7 @@ function read(): MusicPrefs {
 /**
  * Si sona música, a quin volum i per a quina edat es compon. És una
  * preferència del dispositiu, com l'aspecte de les fitxes: viu a localStorage
- * i, si falla, es queda la de sèrie. Tots els que la fan servir es mantenen al
+ * i, si falla, es conserva a la pestanya. Tots els que la fan servir es mantenen al
  * dia: si es canvia a la configuració, la música del joc obert canvia de
  * seguida.
  */
@@ -25,7 +29,10 @@ export function useMusicPrefs(): [MusicPrefs, (next: MusicPrefs) => void] {
   useEffect(() => {
     const sync = (event: Event) => setPrefs((event as CustomEvent<MusicPrefs>).detail ?? read());
     const storage = (event: StorageEvent) => {
-      if (event.key === MUSIC_PREFS_KEY) setPrefs(read());
+      if (event.key === MUSIC_PREFS_KEY || event.key === null) {
+        temporary = null;
+        setPrefs(read());
+      }
     };
     window.addEventListener(CHANGED, sync);
     window.addEventListener('storage', storage);
@@ -39,8 +46,9 @@ export function useMusicPrefs(): [MusicPrefs, (next: MusicPrefs) => void] {
     setPrefs(next);
     try {
       localStorage.setItem(MUSIC_PREFS_KEY, JSON.stringify(next));
+      temporary = null;
     } catch {
-      // Sense emmagatzematge, la tria dura mentre duri la pestanya.
+      temporary = next;
     }
     window.dispatchEvent(new CustomEvent<MusicPrefs>(CHANGED, { detail: next }));
   }, []);

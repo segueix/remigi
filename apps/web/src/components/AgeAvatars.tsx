@@ -1,14 +1,14 @@
-import { useId, type ReactElement } from 'react';
+import { useId, type KeyboardEvent, type ReactElement } from 'react';
+import { CheckIcon } from './icons';
 import type { Edat } from '../piano/perfils';
 import { NOM_EDAT, EDATS } from '../piano/perfils';
 
 /**
- * Els tres retrats rodons per triar per a qui es compon la música: joves
+ * Els tres retrats rodons per triar els colors i la música: joves
  * (20–40 anys), adults (41–60) i grans (61 o més). Cada cercle porta dues
  * figures de la mateixa edat, una dona i un home, separades per una diagonal:
  * la dona a dalt a l'esquerra i l'home a baix a la dreta. Dibuixats per l'app
- * (cap imatge externa) i sense rètol a sota: el nom de cada franja només el
- * sent qui fa servir un lector de pantalla.
+ * (cap imatge externa).
  *
  * Cada figura es dibuixa en un quadre de 64 × 64 (cara al voltant de 32, 29) i
  * es redueix per encabir-la a la seva meitat del cercle.
@@ -226,21 +226,47 @@ export function AgeAvatar({ edat }: { edat: Edat }) {
   );
 }
 
-/** Els tres retrats en fila: el que es toca és el que sonarà. */
+const LABELS: Record<Edat, string> = { jove: 'Joves', adult: 'Adults', gran: 'Grans' };
+
+/** Un sol control per als colors i la música, també al menú de la partida. */
 export function AgePicker({ value, onChange }: { value: Edat; onChange(edat: Edat): void }) {
+  function navigate(event: KeyboardEvent<HTMLSpanElement>) {
+    const index = EDATS.indexOf(value);
+    const count = EDATS.length;
+    const positions: Record<string, number> = {
+      ArrowLeft: (index + count - 1) % count,
+      ArrowUp: (index + count - 1) % count,
+      ArrowRight: (index + 1) % count,
+      ArrowDown: (index + 1) % count,
+      Home: 0,
+      End: count - 1,
+    };
+    const next = positions[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.querySelectorAll('button')[next].focus();
+    onChange(EDATS[next]);
+  }
+
   return (
-    <span className="cfg-edats" role="radiogroup" aria-label="Per a quina edat es compon la música">
+    <span className="cfg-edats" role="radiogroup" aria-label="Música i aparença" onKeyDown={navigate}>
       {EDATS.map((edat) => (
         <button
           key={edat}
           type="button"
           role="radio"
           className="cfg-edat"
+          data-mostra={edat}
           aria-checked={value === edat}
-          aria-label={NOM_EDAT[edat]}
+          aria-label={LABELS[edat] + ', ' + NOM_EDAT[edat]}
+          tabIndex={value === edat ? 0 : -1}
           onClick={() => onChange(edat)}
         >
           <AgeAvatar edat={edat} />
+          {LABELS[edat]}
+          <span className="cfg-paleta" aria-hidden="true" />
+          {value === edat && <span className="cfg-triat" aria-hidden="true"><CheckIcon /></span>}
         </button>
       ))}
     </span>

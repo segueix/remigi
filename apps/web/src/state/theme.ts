@@ -44,13 +44,22 @@ function load(): ThemeChoice {
 let current: ThemeChoice = typeof window === 'undefined' ? DEFAULT_THEME : load();
 const listeners = new Set<() => void>();
 
+/** La barra del navegador segueix el perfil i el mode clar o fosc. */
+export function updateThemeColor(): void {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  const root = document.documentElement;
+  const dark = root.dataset.theme === 'dark';
+  const color = root.dataset.perfil && getComputedStyle(root).getPropertyValue(dark ? '--fons' : '--accent').trim();
+  meta.setAttribute('content', color || (dark ? '#1c1917' : '#0f766e'));
+}
+
 /** Posa el tema a `<html>` (i el color de la barra del navegador). */
 export function applyTheme(choice: ThemeChoice = current): ResolvedTheme {
   const resolved = resolveTheme(choice, prefersDark());
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.theme = resolved;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1c1917' : '#0f766e');
+    updateThemeColor();
   }
   return resolved;
 }

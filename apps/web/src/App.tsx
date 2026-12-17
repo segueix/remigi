@@ -1,6 +1,6 @@
 import type { ModeChoice } from './components/ModeSwitch';
 import { finalScores, rackPoints, randomSeed, type GameState } from '@remigi/core';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GameMode, GameSetup } from './game/useGame';
 import { readElTaulerHome } from './lliga/elTaulerHome';
 import {
@@ -24,6 +24,8 @@ import {
 } from './lliga/league';
 import type { LeagueHome } from './lliga/localitats';
 import { forgetComposedMusic } from './musica/musica';
+import { useMusicPrefs } from './musica/useMusicPrefs';
+import { updateThemeColor } from './state/theme';
 import {
   abandonChallenge,
   addGame,
@@ -255,6 +257,17 @@ export function App() {
   const [view, setView] = useState<View>(() =>
     takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
   );
+  // L'Aventura té el seu propi mapa, tauler i colors. El RemiCrack del dia sí que segueix el perfil.
+  const [music] = useMusicPrefs();
+  const perfil = view === 'remicrack' ? undefined : music.edat;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (perfil) root.dataset.perfil = perfil;
+    updateThemeColor();
+    return () => {
+      delete root.dataset.perfil;
+    };
+  }, [perfil]);
   const [openDaily, setOpenDaily] = useState(() => takeSharedLink('dia'));
   const [statsOpen, setStatsOpen] = useState(false);
   /* La configuració general (la roda): es pinta a sobre, com l'historial. */

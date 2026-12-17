@@ -1,0 +1,430 @@
+/*
+ * La preferència de música també tria els colors. El tema clar o fosc continua
+ * sent independent. Sense data-perfil (RemiCrack Aventura), regeixen els estils
+ * originals. Els retrats mostren els colors reals de cada perfil.
+ */
+:root[data-perfil='jove'],
+.cfg-edat[data-mostra='jove'] {
+  --perfil-fons: #121132;
+  --perfil-color: #5836bd;
+  --perfil-alt: #cc3990;
+  --perfil-llum: #63f4dc;
+}
+
+:root[data-perfil='adult'],
+.cfg-edat[data-mostra='adult'] {
+  --perfil-fons: #0c211f;
+  --perfil-color: #126053;
+  --perfil-alt: #995439;
+  --perfil-llum: #f7d396;
+}
+
+:root[data-perfil='gran'],
+.cfg-edat[data-mostra='gran'] {
+  --perfil-fons: #061327;
+  --perfil-color: #174783;
+  --perfil-alt: #086679;
+  --perfil-llum: #ffdf71;
+}
+
+/* Joves. Índigo amb reflexos turquesa i dues bandes diagonals. */
+:root[data-perfil='jove'] {
+  --fons: #eeefff;
+  --superficie: #fff;
+  --vora: #b6b5dc;
+  --text: #191539;
+  --text-suau: #504c73;
+  --accent: #5833bf;
+  --feltre-1: #5046a4;
+  --feltre-2: #332d76;
+  --feltre-3: #201d51;
+  --feltre-vora: #14133b;
+  --fusta-1: #784b9b;
+  --fusta-2: #4a2d73;
+  --fusta-3: #2a1b50;
+  --fusta-vora: #1c1134;
+  --perfil-motiu: linear-gradient(121deg, transparent 62%, #ffffff0f 62% 69%,
+    transparent 69% 72%, #ffffff0a 72% 86%, transparent 86%);
+  --perfil-doku: #6833c2;
+  --perfil-glific: #a71c65;
+  --perfil-codi: #234cc2;
+  --perfil-crack: #00677e;
+  --perfil-tv: #8e2259;
+  --perfil-tretigis: #4233a3;
+  --perfil-lliure: #982659;
+  --perfil-repte: #3146b3;
+  --perfil-lliga: #6032a1;
+}
+
+:root[data-perfil='jove'][data-theme='dark'] {
+  --fons: #100e28;
+  --superficie: #211e44;
+  --vora: #514b7c;
+  --text: #faf8ff;
+  --text-suau: #ccc8ef;
+  --accent: #73f5df;
+}
+
+/* Adults. Feltre verd, noguera i filets de llautó. */
+:root[data-perfil='adult'] {
+  --fons: #f3efe6;
+  --superficie: #fffdf7;
+  --vora: #c8c0ad;
+  --text: #142c29;
+  --text-suau: #4b5c55;
+  --accent: #086253;
+  --feltre-1: #216952;
+  --feltre-2: #154e41;
+  --feltre-3: #0b352f;
+  --feltre-vora: #082823;
+  --fusta-1: #995933;
+  --fusta-2: #733f27;
+  --fusta-3: #502819;
+  --fusta-vora: #381c13;
+  --perfil-motiu: repeating-linear-gradient(45deg, #fff5d509 0 1px, transparent 1px 15px),
+    repeating-linear-gradient(-45deg, #fff5d509 0 1px, transparent 1px 15px);
+  --perfil-doku: #4f3969;
+  --perfil-glific: #853f30;
+  --perfil-codi: #1f5067;
+  --perfil-crack: #176056;
+  --perfil-tv: #703342;
+  --perfil-tretigis: #3c465e;
+  --perfil-lliure: #853d31;
+  --perfil-repte: #255770;
+  --perfil-lliga: #765022;
+}
+
+:root[data-perfil='adult'][data-theme='dark'] {
+  --fons: #0d1c1c;
+  --superficie: #192f2c;
+  --vora: #45605a;
+  --text: #fff9eb;
+  --text-suau: #c1d3cb;
+  --accent: #87e2c5;
+}
+
+/* Grans. Blau tinta i or, sense trames darrere del text. */
+:root[data-perfil='gran'] {
+  --fons: #f4f6fb;
+  --superficie: #fff;
+  --vora: #77869b;
+  --text: #08172e;
+  --text-suau: #283e5b;
+  --accent: #073f87;
+  --feltre-1: #144779;
+  --feltre-2: #10365d;
+  --feltre-3: #092541;
+  --feltre-vora: #04152b;
+  --fusta-1: #485e79;
+  --fusta-2: #263d58;
+  --fusta-3: #14263d;
+  --fusta-vora: #071224;
+  --perfil-motiu: none;
+  --perfil-doku: #32336b;
+  --perfil-glific: #682641;
+  --perfil-codi: #103f77;
+  --perfil-crack: #004955;
+  --perfil-tv: #571f38;
+  --perfil-tretigis: #223f71;
+  --perfil-lliure: #65243b;
+  --perfil-repte: #164979;
+  --perfil-lliga: #564012;
+}
+
+:root[data-perfil='gran'][data-theme='dark'] {
+  --fons: #040e1c;
+  --superficie: #10233d;
+  --vora: #8398b3;
+  --text: #fff;
+  --text-suau: #ebf2ff;
+  --accent: #ffdf71;
+}
+
+/* Variables comunes als menús, les partides, les classificacions i la TV.
+   Els colors que identifiquen fitxes, rivals, pistes i errors són independents. */
+:root[data-perfil] {
+  --taula: var(--fons);
+  --taula-jugada: var(--superficie);
+  --grafic: var(--accent);
+  --feltre-suau: #ffffffda;
+  --accent-taula: var(--perfil-llum);
+  --franja-1: var(--perfil-alt);
+  --franja-2: var(--perfil-codi);
+  --franja-3: var(--perfil-llum);
+  --franja-4: var(--perfil-crack);
+  --mode-lliure: var(--perfil-lliure);
+  --mode-repte: var(--perfil-repte);
+  --mode-lliga: var(--perfil-lliga);
+  --mode-dia: var(--perfil-color);
+  --mode-lliure-text: #fff;
+  --mode-repte-text: #fff;
+  --mode-lliga-text: #fff;
+  --mode-dia-text: #fff;
+  --perfil-panell: color-mix(in srgb, var(--perfil-color) 32%, var(--perfil-fons));
+  --perfil-suau: color-mix(in srgb, var(--perfil-llum) 24%, white);
+  --perfil-marc: color-mix(in srgb, var(--perfil-llum) 50%, var(--perfil-fons));
+  --perfil-sala: radial-gradient(ellipse at 30% -10%, var(--perfil-color), transparent 60%),
+    radial-gradient(ellipse at 100% 105%, var(--perfil-panell), transparent 56%), var(--perfil-fons);
+  --perfil-tauler: radial-gradient(ellipse at 45% 24%, var(--feltre-1), var(--feltre-2) 64%, var(--feltre-3));
+  --perfil-boto: linear-gradient(var(--perfil-suau), var(--perfil-llum));
+}
+
+:root[data-perfil][data-theme='dark'] {
+  --accent-text: var(--perfil-fons);
+  --mode-lliure: color-mix(in srgb, var(--perfil-lliure) 35%, white);
+  --mode-repte: color-mix(in srgb, var(--perfil-repte) 35%, white);
+  --mode-lliga: var(--perfil-llum);
+  --mode-dia: var(--accent);
+  --mode-lliure-text: var(--perfil-fons);
+  --mode-repte-text: var(--perfil-fons);
+  --mode-lliga-text: var(--perfil-fons);
+  --mode-dia-text: var(--perfil-fons);
+}
+
+/* Inici. Cada joc conserva una identitat pròpia dins de la paleta.
+   La llista és explícita perquè no arribi mai al bàner de l'Aventura. */
+:root[data-perfil] .inici .inici-taula {
+  --bn-menta: var(--perfil-suau);
+  --bn-ivori: #fff;
+  --bn-ombra: var(--feltre-vora);
+}
+
+[data-perfil] .inici-taula .mode-lliure { --calaix: var(--perfil-lliure); }
+[data-perfil] .inici-taula .mode-repte { --calaix: var(--perfil-repte); }
+[data-perfil] .inici-taula .mode-lliga { --calaix: var(--perfil-lliga); }
+[data-perfil] .inici-taula .mode-dia { --calaix: var(--perfil-color); }
+[data-perfil] .inici-taula .repte-doku { --calaix: var(--perfil-doku); }
+[data-perfil] .inici-taula .repte-glific { --calaix: var(--perfil-glific); }
+[data-perfil] .inici-taula .repte-codi { --calaix: var(--perfil-codi); }
+[data-perfil] .inici-taula .repte-crack { --calaix: var(--perfil-crack); }
+[data-perfil] .inici-taula .tv-banner { --calaix: var(--perfil-tv); }
+[data-perfil] .inici-taula .tretigis-banner { --calaix: var(--perfil-tretigis); }
+[data-perfil] .inici-taula .tuto-baner { --calaix: var(--feltre-2); }
+
+:root[data-perfil] .inici .inici-taula :is(.dia-boto, .mode-card, .mode-info-panell,
+  .repte-card, .tv-banner, .tretigis-banner, .tuto-baner) {
+  --calaix-fosc: color-mix(in srgb, var(--calaix) 36%, var(--perfil-fons));
+  border-color: color-mix(in srgb, var(--calaix) 55%, var(--perfil-suau));
+  background:
+    var(--perfil-motiu),
+    radial-gradient(ellipse at 82% 55%, color-mix(in srgb, var(--calaix) 95%, white), transparent 58%),
+    linear-gradient(148deg, var(--calaix), var(--calaix-fosc) 88%);
+}
+
+:root[data-perfil] .inici .inici-taula .repte-card {
+  background:
+    var(--perfil-motiu),
+    radial-gradient(ellipse at 50% 54%, color-mix(in srgb, var(--calaix) 74%, white), transparent 48%),
+    linear-gradient(160deg, var(--calaix), var(--calaix-fosc));
+}
+
+:root[data-perfil] .inici .inici-taula :is(.repte-detall, .tretigis-banner-text, .tretigis-banner-classificacio,
+  .tv-banner-text, .tv-banner-revisions, .tuto-baner-text small, .dia-boto .bn-kicker, .tv-banner .bn-kicker,
+  .tretigis-banner .bn-kicker) {
+  color: var(--perfil-suau);
+}
+
+:root[data-perfil] .inici .inici-taula :is(.dia-boto, .tretigis-banner, .tv-banner) :is(.dia-boto-ratxa-num, .dia-boto-enllac-icona .icona, .dia-boto-check .icona, .tretigis-banner-record) {
+  color: var(--perfil-llum);
+}
+
+:root[data-perfil] .inici .inici-taula .dia-boto :is(.dia-boto-num, .dia-boto-ratxa) {
+  background: #0003;
+}
+
+:root[data-perfil] .inici .inici-taula :is(.dia-boto, .tv-banner, .tretigis-banner) .bn-cap-icona,
+:root[data-perfil] .inici .inici-taula :is(.tuto-baner-cta, .tuto-baner-progres span, .tv-banner-darrera-etiqueta) {
+  background: var(--perfil-llum);
+  color: var(--perfil-fons);
+}
+
+:root[data-perfil] .inici .inici-taula :is(.dia-boto-cta, .tretigis-banner-cta, .tv-banner-cta, .repte-juga > span) {
+  background: var(--perfil-boto);
+  color: var(--perfil-fons);
+  box-shadow: inset 0 1px 0 #fff8, 0 3px 0 var(--perfil-marc);
+  text-shadow: none;
+}
+
+:root[data-perfil] .inici .repte-peu button.repte-ranking {
+  background: var(--perfil-fons);
+  color: var(--perfil-llum);
+}
+
+:root[data-perfil] .inici .inici-taula .tretigis-banner-titol {
+  background: linear-gradient(95deg, var(--perfil-llum), white 50%, var(--perfil-suau));
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+:root[data-perfil] .inici .inici-taula .tv-banner:not(.activa) .tv-banner-cta {
+  background: var(--perfil-suau);
+}
+
+/* Els escenaris de joc que ja eren foscos es mantenen foscos en els dos modes.
+   La partida normal, la TV i el Tretigis utilitzen directament el feltre i la fusta. */
+:root[data-perfil] body:has(.rd),
+:root[data-perfil] .app-joc:has(.rg-unica),
+[data-perfil] :is(.cd, .rcd, .tuto) {
+  background: var(--perfil-sala);
+}
+
+[data-perfil] .rd,
+[data-perfil] .app-joc .game.rg-unica {
+  --text: #fff;
+  --text-suau: var(--perfil-suau);
+  --superficie: var(--perfil-panell);
+  --vora: var(--perfil-marc);
+}
+
+[data-perfil] :is(.rd, .rg-unica .rg-botons, .rg-unica .rg-capa) {
+  --accent: var(--perfil-llum);
+  --accent-text: var(--perfil-fons);
+}
+
+[data-perfil] .rd {
+  --rd-vidre: var(--perfil-panell);
+  --rd-or: var(--perfil-llum);
+  --fons: var(--perfil-fons);
+}
+
+[data-perfil] .app-joc .game.rg-unica {
+  --rg-or: var(--perfil-llum);
+}
+
+[data-perfil] :is(.rd-tauler, .rg-unica .board, .cd-tauler, .cd-exemple) {
+  border-color: var(--feltre-vora);
+  background: var(--perfil-tauler);
+  box-shadow: inset 0 0 0 2px var(--perfil-marc), inset 0 2px 14px #0005, 0 6px 16px #0004;
+}
+
+[data-perfil] .rd-casella:not(.fosca, .numerada, .triada, .veina, .error, .ok, :hover) {
+  background: linear-gradient(145deg, #ffffff42, #ffffff26);
+}
+
+[data-perfil] .rd-faristol,
+[data-perfil] .rg-unica .rack::after,
+[data-perfil] .rcd-faristol .rc-faristol[data-net]::before,
+[data-perfil] .rcd-faristol .rc-faristol[data-net]::after {
+  border-color: var(--fusta-vora);
+  background: linear-gradient(var(--fusta-1), var(--fusta-2) 65%, var(--fusta-3));
+}
+
+[data-perfil] .cd {
+  --or: var(--perfil-llum);
+  --or-clar: var(--perfil-suau);
+  --or-fosc: var(--perfil-marc);
+  --cd-text: #fff;
+  --cd-suau: var(--perfil-suau);
+}
+
+[data-perfil] .cd .cd-fila.activa {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--perfil-llum) 22%, transparent), #fff1);
+  box-shadow: inset 0 0 0 2px var(--perfil-llum);
+}
+
+[data-perfil] .cd :is(.cd-num, .cd-rodo, .cd-interruptor, .cd-pindola) {
+  color: var(--perfil-suau);
+}
+
+[data-perfil] .cd .cd-fila.activa .cd-num {
+  color: var(--perfil-llum);
+}
+
+[data-perfil] .cd :is(.cd-valida, .cd-ajuda-som-hi),
+[data-perfil] .rd-accions .rd-pista {
+  background: var(--perfil-boto);
+  color: var(--perfil-fons);
+}
+
+[data-perfil] .rcd {
+  --rcd-safata: var(--feltre-3);
+  --rc-safata: var(--perfil-panell);
+}
+
+[data-perfil] .rcd .rcd-tauler {
+  background: linear-gradient(165deg, var(--feltre-1), var(--rcd-safata));
+}
+
+[data-perfil] .rcd :is(.rcd-rodo, .rcd-xifra small, .rcd-subtitol) {
+  color: var(--perfil-suau);
+}
+
+[data-perfil] :is(.rcd-estat, .tuto-kicker, .tuto-baner-kicker, .tv-jeroglific-caixa h3) {
+  color: var(--perfil-llum);
+}
+
+[data-perfil] :is(.rcd-dialeg, .rcd-avis, .cd-dialeg, .rg-unica .rg-silueta, .tv-jeroglific-caixa) {
+  background: var(--perfil-panell);
+  border-color: var(--perfil-marc);
+}
+
+[data-perfil] .tretigis .tretigis-capa {
+  background: color-mix(in srgb, var(--perfil-fons) 90%, transparent);
+}
+
+[data-perfil] .tretigis .tretigis-dada {
+  border-color: var(--vora);
+  background: linear-gradient(130deg, color-mix(in srgb, var(--accent) 10%, var(--superficie)), var(--superficie));
+}
+
+[data-perfil] .tv-avatar,
+[data-perfil] .tv-boto-text[aria-pressed='true'] {
+  color: var(--accent-text);
+}
+
+[data-perfil] .tuto-passos button.actiu {
+  background: var(--perfil-llum);
+}
+
+/* La finestra de resultats conserva la llum de cada joc i de la derrota. */
+[data-perfil] .fr {
+  --fr-accent: var(--perfil-llum);
+  --fr-accent-text: var(--perfil-fons);
+  --text-suau: var(--perfil-suau);
+  background:
+    radial-gradient(110% 70% at 100% 0%, var(--fr-llum), transparent 62%),
+    linear-gradient(155deg, var(--perfil-panell), var(--perfil-fons));
+}
+
+/* Llegibilitat i menys moviment decoratiu. No es redimensionen les graelles
+   ni es canvien els temps de les jugades, dels avisos o dels efectes del joc. */
+:root[data-perfil='gran'] .inici .inici-taula :is(.dia-boto, .mode-card, .repte-card, .tv-banner, .tretigis-banner, .tuto-baner) {
+  background: linear-gradient(160deg, var(--calaix), var(--calaix-fosc));
+  border-color: #b6c6d9;
+}
+
+:root[data-perfil='gran'] .inici .inici-taula .tretigis-banner-titol {
+  background: none;
+  color: #fff;
+}
+
+[data-perfil='gran'] :is(.cfg-nom small, .cfg-fila-edats small, .cfg-titol, .tuto-baner-text small) {
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+[data-perfil='gran'] :is(.cfg-edat, .cfg-nom strong) {
+  font-size: 1.05rem;
+}
+
+[data-perfil='gran'] .repte-detall {
+  font-size: min(3.65cqi, 19px);
+  font-weight: 650;
+}
+
+[data-perfil='gran'] :is(.cfg-control .segmentat button, .rd-cap button.secondary, .rd-accions button.secondary) {
+  font-weight: 750;
+}
+
+[data-perfil='gran'] .cfg-control .segmentat button {
+  min-height: 2.75rem;
+}
+
+[data-perfil='gran'] :is(.rd-etiqueta, .cd-subtitol, .cd-missatge, .rcd-subtitol, .rcd-xifra small,
+  .rg-detall, .tretigis-dada span, .tv-frase) {
+  font-weight: 650;
+}
+
+[data-perfil='gran'] :is(.tuto-baner-mini .tile:last-child, .tretigis-mini-fitxa, .tretigis-mini-dit) {
+  animation: none;
+}

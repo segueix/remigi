@@ -57,20 +57,20 @@ La partida lliure i el RemiCodi no canvien.
 
 ### La configuració
 
-A **Configuració → So** hi ha l'interruptor **Música** i, a sota, tres
-retrats rodons sense rètol, un per franja (`components/AgeAvatars.tsx`).
-Cada retrat porta una dona i un home de la mateixa edat, separats per una
-diagonal blanca: la dona a dalt a l'esquerra i l'home a baix a la dreta,
-cadascun sobre un fons d'un color diferent. Joves: una noia amb cabell llarg
-i auriculars i un noi amb dessuadora. Adults: una dona amb melena i arracades
-i un home amb barba i camisa. Grans: una dona amb monyo, ulleres i perles i
-un home amb ulleres i jaqueta de punt. Tot és SVG dibuixat per l'app.
-El retrat que es toca és el que sonarà.
-Per als lectors de pantalla, el grup és un `radiogroup` i cada retrat diu la
-seva franja («20–40 anys», «41–60 anys», «61 anys o més»). A la configuració
-general, si no sona cap joc, el retrat que es toca fa sonar una mostra
-(l'estil de la partida del dia) fins que es tanca. Dins d'una partida, la
-música canvia de seguida a la de la nova edat.
+A Configuració → Música i aparença, els tres retrats de
+`components/AgeAvatars.tsx` mostren el nom i els colors de cada perfil.
+Joves combina l’indi i el turquesa, Adults el verd i la fusta i Grans el
+blau fosc i l’or amb textos més contrastats i menys moviment als bàners.
+Cada retrat conserva la franja d’edat per als lectors de pantalla. Les
+fletxes del teclat permeten canviar de perfil.
+
+El mateix camp `edat` de `remigi:musica` tria el piano i la paleta.
+La tria és local a l’aparell i s’aplica també durant la partida, sense
+canviar el tema clar o fosc, les fitxes, la dificultat ni el volum.
+Si la música està activada i no sona cap joc, en tocar un retrat sona una
+mostra de la partida del dia fins que es tanca la configuració.
+El RemiCrack del dia utilitza la paleta. L’Aventura conserva el bàner,
+el mapa, les partides i el funcionament musical propi.
 
 ## Les decisions
 
@@ -134,6 +134,7 @@ cada mig compàs (`pedal: 'mig'`), perquè les notes no es barregin.
   - L'inici del RemiCrack.
   - Les llavors noves (sense desar-les) i la tria de mostra i de dinàmica.
 - `musica.test.ts` comprova les preferències amb l'edat i que s'esborren les peces desades abans.
-- `e2e/tutorial.spec.ts` comprova els tres retrats sense rètol i la tria.
+- `e2e/tutorial.spec.ts` comprova els tres retrats i la tria.
+- `e2e/perfils.spec.ts` comprova els colors, el silenci i la continuïtat del joc.
 - `e2e/modes.spec.ts` comprova que el piano de la lliga sona a la pausa i que no es desa cap peça.
 - `e2e/tutorial.spec.ts` comprova que a la configuració no hi ha «Música infinita».

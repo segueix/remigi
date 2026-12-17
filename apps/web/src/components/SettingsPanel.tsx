@@ -75,17 +75,37 @@ export function SettingsPanel({ tileStyle, onTileStyle, general }: Props) {
     [],
   );
   const chooseAge = (edat: Edat) => {
-    const next = { ...music, edat, on: true, volume: music.volume > 0 ? music.volume : 60 };
-    setMusic(next);
+    setMusic({ ...music, edat });
+    if (!general || !music.on || music.volume === 0) return;
     // Si no sona cap joc, una mostra (la de la partida del dia) per sentir com és.
     const engine = pianoEngine();
-    if (general && (previewing.current || !engine.playing())) {
+    if (previewing.current || !engine.playing()) {
       previewing.current = true;
-      engine.claim({ joc: 'dia', edat, volume: next.volume, variant: 'mostra' });
+      engine.claim({ joc: 'dia', edat, volume: music.volume, variant: 'mostra' });
     }
   };
   return (
     <section className="cfg" aria-label="Configuració">
+      <SettingsGroup title="Música i aparença">
+        <div className="cfg-fila cfg-fila-edats">
+          <AgePicker value={music.edat} onChange={chooseAge} />
+          <small>Tria un retrat per canviar els colors i la música. El RemiCrack Aventura conserva el seu disseny.</small>
+        </div>
+        <SettingsRow label="Música">
+          <Switch
+            label="Música"
+            on={music.on}
+            onChange={(on) => {
+              setMusic({ ...music, on, volume: music.volume > 0 ? music.volume : 60 });
+              if (!on && previewing.current) {
+                previewing.current = false;
+                pianoEngine().release('dia');
+              }
+            }}
+          />
+        </SettingsRow>
+      </SettingsGroup>
+
       <SettingsGroup title="Aspecte">
         <SettingsRow label="Tema" hint="Automàtic segueix el del sistema">
           <span className="segmentat" role="group" aria-label="Mode clar o fosc">
@@ -150,25 +170,6 @@ export function SettingsPanel({ tileStyle, onTileStyle, general }: Props) {
             </button>
           </span>
         </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup title="So">
-        <SettingsRow label="Música">
-          <Switch
-            label="Música"
-            on={music.on}
-            onChange={(on) => {
-              setMusic({ ...music, on, volume: music.volume > 0 ? music.volume : 60 });
-              if (!on && previewing.current) {
-                previewing.current = false;
-                pianoEngine().release('dia');
-              }
-            }}
-          />
-        </SettingsRow>
-        <div className="cfg-fila cfg-fila-edats">
-          <AgePicker value={music.edat} onChange={chooseAge} />
-        </div>
       </SettingsGroup>
     </section>
   );
