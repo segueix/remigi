@@ -53,6 +53,11 @@ test('els gràfics del RemiCrack es poden ajustar des de la configuració genera
   const graphics = page.getByRole('combobox', { name: 'Gràfics del RemiCrack' });
   await settings.click();
   await expect(graphics).toHaveValue('complet');
+  if (page.viewportSize()!.width < 600) {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const panel = page.locator('.configuracio-pantalla');
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
   await graphics.selectOption('lleuger');
   await expect(page.locator('html')).toHaveAttribute('data-rc-lleuger', '');
   await page.getByRole('button', { name: 'Tanca la configuració' }).click();

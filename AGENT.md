@@ -6167,3 +6167,4 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-17] Costava trobar el selector perquè calia obrir un nivell. Ara es pot ajustar abans d'entrar al mapa.
+- [2026-12-17] En una pantalla de 320 píxels la capçalera eixamplava la configuració. S’han ajustat els marges i la mida dels controls, amb una prova de desbordament. Selector verificat en tots dos sentits a 320, 390, 768 i 1.024 píxels d’amplada.
