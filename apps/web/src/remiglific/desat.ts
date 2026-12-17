@@ -1,6 +1,7 @@
 import { previousDay } from '../dia/daily';
 import { tileOfId } from './fitxes';
-import { HUMAN_TURNS, MAX_MOVES, MAX_SECONDS, totalHints, type Play } from './partida';
+import { SINGLE_VERSION } from './cataleg';
+import { MAX_MOVES, MAX_SECONDS, phaseOf, totalHints, turnCount, type Play } from './partida';
 
 /*
  * El desat local del RemiGlífic (`remigi:remiglific:v1`): el so, les partides
@@ -59,9 +60,11 @@ const count = (n: unknown, max: number): n is number => Number.isInteger(n) && (
 export function parseResult(raw: unknown): Result | null {
   const r = raw as Result | null;
   if (!r || typeof r !== 'object' || !isDay(r.day) || !count(r.version, 9999) || !count(r.id, 9999) || r.id < 1) return null;
-  if (!count(r.hints, HUMAN_TURNS * 2) || !count(r.moves, MAX_MOVES) || !count(r.seconds, MAX_SECONDS)) return null;
-  const turns = (v: unknown, max: number) => Array.isArray(v) && v.length === HUMAN_TURNS && v.every((n) => count(n, max));
+  const n = turnCount(r.version);
+  if (!count(r.hints, n * 2) || !count(r.moves, MAX_MOVES) || !count(r.seconds, MAX_SECONDS)) return null;
+  const turns = (v: unknown, max: number) => Array.isArray(v) && v.length === n && v.every((n) => count(n, max));
   if (!turns(r.turnHints, 2) || !turns(r.turnMoves, MAX_MOVES) || typeof r.at !== 'string') return null;
+  if (r.version === SINGLE_VERSION && (r.moves < 6 || r.seconds < 1 || r.hints !== r.turnHints[0] || r.moves !== r.turnMoves[0])) return null;
   return {
     day: r.day,
     version: r.version,
@@ -72,18 +75,18 @@ export function parseResult(raw: unknown): Result | null {
     turnMoves: r.turnMoves,
     seconds: r.seconds,
     at: r.at,
-    ...(validBoard(r.board) ? { board: r.board } : {}),
+    ...(validBoard(r.board, r.version) ? { board: r.board } : {}),
     ...(r.published ? { published: true } : {}),
     ...(r.pendingPublish ? { pendingPublish: true } : {}),
   };
 }
 
-function validBoard(board: unknown): board is string[][] {
+function validBoard(board: unknown, version: number): board is string[][] {
   return (
     Array.isArray(board) &&
     board.every((m) => Array.isArray(m) && m.length >= 3 && m.every((id) => typeof id === 'string' && tileOfId(id) !== null)) &&
-    board.flat().length === 30 &&
-    new Set(board.flat()).size === 30
+    (version === SINGLE_VERSION ? board.flat().length >= 14 && board.flat().length <= 18 : board.flat().length === 30) &&
+    new Set(board.flat()).size === board.flat().length
   );
 }
 
@@ -146,7 +149,7 @@ export function withResult(store: Store, result: Result): Store {
 }
 
 export function resultOf(play: Play, seconds: number, at = new Date()): Result {
-  const turnMoves = [...play.turnMoves, 0, 0, 0].slice(0, HUMAN_TURNS);
+  const turnMoves = Array.from({ length: turnCount(play.version) }, (_, i) => Math.min(MAX_MOVES, play.turnMoves[i] ?? 0));
   return {
     day: play.day,
     version: play.version,
@@ -157,7 +160,7 @@ export function resultOf(play: Play, seconds: number, at = new Date()): Result {
     turnMoves,
     seconds: Math.max(1, Math.min(MAX_SECONDS, Math.round(seconds))),
     at: at.toISOString(),
-    ...(play.step >= 7 ? { board: play.board.map((m) => [...m]) } : {}),
+    ...(phaseOf(play).kind === 'final' ? { board: play.board.map((m) => [...m]) } : {}),
   };
 }
 
@@ -219,7 +222,7 @@ export function shareText(result: Result, streak: number, url: string): string {
   const squares = result.turnHints.map((n) => HINT_SQUARE[Math.min(2, n)]).join('');
   const lines = [
     `🧩 RemiGlífic · ${shareDate(result.day)}`,
-    `${squares} Faristol buidat en 3 jugades`,
+    `${squares} ${result.version === SINGLE_VERSION ? 'Parella trobada en una jugada' : 'Faristol buidat en 3 jugades'}`,
     `💡 ${result.hints} ${result.hints === 1 ? 'pista' : 'pistes'} · ✋ ${result.moves} moviments · ⏱ ${formatDuration(result.seconds)}`,
   ];
   if (streak > 0) lines.push(`🔥 ${streak} ${streak === 1 ? 'dia' : 'dies seguits'}`);

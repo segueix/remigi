@@ -374,3 +374,65 @@ for (const [name, viewport, touch] of [
     });
   });
 }
+
+async function openSingle(page: Page) {
+  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'));
+  await page.goto('./remiglific/');
+  await expect(rackTiles(page)).toHaveCount(4);
+  await expect(page.locator('.rg .board .meld')).toHaveCount(4);
+  await expect(page.locator('.rg-rivals')).toHaveCount(0);
+}
+
+test('una jugada, set moviments i dues fitxes que es queden al faristol', async ({ page }) => {
+  await openSingle(page);
+  await moves(page, [['N7', 'V7'], ['B6', 'N6'], ['G6', 'N6'], ['N5', 'new'], ['G5', 'N5'], ['V5', 'N5'], ['G2', 'G3']]);
+  await expect(page.locator('.rg-detall')).toContainText('Moviments · 7');
+  await button(page, 'Confirma').click();
+  await expect(result(page)).toContainText('Mínim del repte · 7 moviments');
+  await page.reload();
+  await expect(turnLabel(page)).toHaveText('Jeroglífic resolt');
+  await expect(rackTiles(page)).toHaveCount(2);
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
+  expect(saved.results['2026-12-18']).toMatchObject({ version: 2, id: 1, hints: 0, moves: 7, turnMoves: [7] });
+});
+
+test('la segona pista mostra dos buits i reiniciar conserva les pistes', async ({ page }) => {
+  await openSingle(page);
+  const original = await boardCodes(page);
+  await move(page, ['G2', 'G3']);
+  await expect(rackTiles(page)).toHaveCount(3);
+  await page.locator('.rg-forat').click();
+  await expect(rackTiles(page)).toHaveCount(4);
+  await button(page, 'Desfés').click();
+  await expect(rackTiles(page)).toHaveCount(3);
+  await button(page, 'Pista').click();
+  const panel = page.getByRole('region', { name: 'Pista' });
+  await expect(panel).toContainText('3 grups i 2 escales');
+  await expect(panel.locator('.tile')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Segona pista' }).click();
+  await expect(panel.locator('.quiz-buit')).toHaveCount(2);
+  await expect(page.locator('.rg .board .moved')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Reinicia' }).click();
+  await page.reload();
+  await expect(rackTiles(page)).toHaveCount(4);
+  expect(await boardCodes(page)).toBe(original);
+  await expect(page.locator('.rg-pista-compte')).toHaveText('2/2');
+});
+
+test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', async ({ page }) => {
+  await openSingle(page);
+  for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1180, 820], [1440, 900], [740, 360]]) {
+    await page.setViewportSize({ width, height });
+    const field = page.locator('.rg .board');
+    await expect(button(page, 'Confirma')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.rg .rack')).toBeInViewport({ ratio: 1 });
+    await expect.poll(async () => field.evaluate((el) =>
+      el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
+    ), { message: 'Tauler de ' + width + ' × ' + height }).toBe(true);
+    const board = (await field.boundingBox())!;
+    const rack = (await page.locator('.rg .rack').boundingBox())!;
+    expect(board.width).toBeLessThanOrEqual(545);
+    if (width > height) expect(rack.x).toBeGreaterThanOrEqual(board.x + board.width - 1);
+    else expect(rack.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+  }
+});

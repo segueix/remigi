@@ -78,16 +78,12 @@ il·limitat i una classificació d’avui, d’ahir i de la setmana. A l’inici
 [`docs/REMICRACK-DIA.md`](docs/REMICRACK-DIA.md) i la simulació a
 [`docs/REMICRACK-DIA-SIMULACIO.md`](docs/REMICRACK-DIA-SIMULACIO.md).
 
-El **RemiGlífic** (en proves) és un enigma diari igual per a tothom: amb 32
-fitxes úniques (de l'1 al 8 en quatre colors), cal buidar un faristol de sis
-fitxes en tres jugades, baixant exactament dues fitxes cada vegada. Entre
-jugada i jugada, dos robots afegeixen una fitxa cadascun. Cada jugada té una
-sola parella possible, comprovada amb una cerca exacta, i sovint cal
-reorganitzar la taula. Té dues pistes per jugada i una classificació per
-pistes, moviments i temps. A l'inici és l'enllaç discret al costat de
-«RemiCodi»; té l'adreça `eltauler.cat/remigi/remiglific/` (amb `noindex`
-mentre és en proves). Detall, validador i generador a
-[`docs/REMIGLIFIC.md`](docs/REMIGLIFIC.md).
+El **RemiGlífic** (en proves) proposa cada dia el mateix enigma a tothom.
+Tria dues de les quatre fitxes del faristol i reorganitza la taula en una
+sola jugada. Cadascun dels 365 reptes té una única parella vàlida i un únic
+repartiment final. Hi ha dues pistes opcionals i una classificació per
+pistes, moviments i temps. El trobaràs als reptes del dia i a
+`eltauler.cat/remigi/remiglific/`. Vegeu el [generador i les proves](docs/REMIGLIFIC.md).
 
 Sota els tres modes hi ha la **partida del dia**: una partida al dia igual per a
 tothom (mateixa mà, el sac en el mateix ordre i els mateixos rivals). Si

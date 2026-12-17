@@ -1,4 +1,4 @@
-import type { Meld, NumberTile } from '@remigi/core';
+import { COLOR_LABELS, type Meld, type NumberTile } from '@remigi/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BoardView } from '../components/BoardView';
 import { RackView } from '../components/RackView';
@@ -13,7 +13,7 @@ import { invalidMeldIndexes, playedTileIds, type Destination } from '../game/tur
 import { useDragTile } from '../game/useDragTile';
 import { holdUpdates } from '../pwa/updates';
 import { catalogByVersion, challengeFor, rivalsFor, type Rival } from '../remiglific/calendari';
-import { reconstruct, type CatalogFile, type ReferenceGame } from '../remiglific/cataleg';
+import { readRecord, SINGLE_VERSION, type CatalogFile, type SingleCatalog, type ReferenceGame } from '../remiglific/cataleg';
 import {
   bestStreak,
   currentStreak,
@@ -44,6 +44,7 @@ import {
   hintFor,
   newPlay,
   parsePlay,
+  pendingMoves,
   phaseOf,
   robotStep,
   tilesToMove,
@@ -81,16 +82,13 @@ type Loaded = { state: 'carregant' } | { state: 'error'; message: string } | { s
 async function loadGame(version: number, id: number): Promise<ReferenceGame> {
   const entry = catalogByVersion(version);
   if (!entry) throw new Error('No hi ha el catàleg d’aquest repte.');
-  const file = (await entry.load()) as CatalogFile;
+  const file = (await entry.load()) as CatalogFile | SingleCatalog;
   if (file?.version !== version) throw new Error('El catàleg no és de la versió esperada.');
-  const record = file.games?.[id - 1];
-  if (!record || record.id !== id) throw new Error('El repte no és al catàleg.');
-  return reconstruct(record);
+  return readRecord(file, id);
 }
 
 /**
- * El RemiGlífic: el final d'una partida de Remigi ja començada, contra dos
- * rivals, amb tres jeroglífics seguits. Un repte al dia, igual per a tothom.
+ * Un sol repte al dia. Les partides antigues conserven els seus tres torns.
  * Aquí es decideix quin dia es juga (el d'avui, o el d'ahir si va quedar a
  * mitges) i es baixa la partida del catàleg; el joc és a `GlyphGame`.
  */
@@ -219,23 +217,24 @@ interface GameProps {
 }
 
 function GlyphGame({ day, today, game, version, store, update, sound, otherDay, onHome, onRanking }: GameProps) {
-  const rivals = useMemo(() => rivalsFor(day), [day]);
+  const single = version === SINGLE_VERSION;
+  const rivals = useMemo(() => single ? null : rivalsFor(day), [day, single]);
   const [final, setFinal] = useState<Result | null>(() => store.results[day] ?? null);
   const [play, setPlay] = useState<Play>(() => {
     const done = store.results[day];
     if (done) {
       // Ja resolt: la solució final del jugador (o la de referència, si no es va desar).
-      const end = game.states[7];
+      const end = game.states[game.steps.length];
       const ids = (tiles: readonly { id: string }[]) => tiles.map((t) => t.id);
       return {
         ...newPlay(game, day, version),
-        step: 7,
+        step: game.steps.length,
         board: done.board ?? end.board.map(ids),
-        player: [],
+        player: ids(end.player),
         botA: ids(end.botA),
         botB: ids(end.botB),
         history: [],
-        rackOrder: [],
+        rackOrder: ids(end.player),
       };
     }
     return parsePlay(store.plays[day], game) ?? newPlay(game, day, version);
@@ -283,7 +282,7 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
   // En sortir del joc, el temps també queda desat.
   useEffect(
     () => () => {
-      if (!finalRef.current && playRef.current.step < 7) update((s) => withPlay(s, { ...playRef.current, elapsedMs: Math.round(elapsed()) }));
+      if (!finalRef.current && phaseOf(playRef.current).kind !== 'final') update((s) => withPlay(s, { ...playRef.current, elapsedMs: Math.round(elapsed()) }));
     },
     [update, elapsed],
   );
@@ -354,6 +353,7 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
       sound.unlock();
       // Endreçar el faristol: només l'ordre, no és cap moviment.
       if (fromRack && destination.kind === 'rack') {
+        if (single) return;
         const d = draftOf(current)!;
         const gap = destination.index ?? d.rack.length;
         commit({ ...current, rackOrder: placeInRack(d.rack, current.rackOrder, tileId, gap) });
@@ -381,7 +381,7 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
       setBotTiles(new Map());
       commit(next);
     },
-    [commit, sound, touch],
+    [commit, sound, touch, single],
   );
 
   const tap = useCallback(
@@ -396,13 +396,14 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
       if (selected === tileId) return setSelected(null);
       const inRack = draft.rack.findIndex((t) => t.id === tileId);
       if (inRack >= 0) {
+        if (single && draft.rack.some((t) => t.id === selected)) return setSelected(tileId);
         const index = rackTiles.findIndex((t) => t.id === tileId);
         return doMove(selected, { kind: 'rack', index });
       }
       const meld = draft.board.findIndex((m) => m.some((t) => t.id === tileId));
       if (meld >= 0) doMove(selected, { kind: 'meld', index: meld });
     },
-    [interactive, draft, selected, rackTiles, doMove, sound, play, commit, touch],
+    [interactive, draft, selected, rackTiles, doMove, sound, play, commit, touch, single],
   );
 
   const drag = useDragTile(interactive, doMove, tap, () => undefined);
@@ -425,6 +426,15 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
     setNotice(null);
     if (next.history.length !== play.history.length) sound.lift();
     commit(next);
+  };
+
+  const restart = () => {
+    if (!interactive || play.history.length < 2) return;
+    setSelected(null);
+    setNotice(null);
+    sound.lift();
+    // Equival a desfer tots els passos. Es conserven el temps i les pistes.
+    commit({ ...play, history: play.history.slice(0, 1), rackOrder: [...play.player] });
   };
 
   const onSort = (by: SortBy) => {
@@ -480,6 +490,7 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
       playRef.current = next;
       setPlay(next);
       update((s) => withResult(s, result));
+      finalRef.current = result;
       setFinal(result);
       setCelebrate(true);
       sound.win();
@@ -497,11 +508,15 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
   const board: Meld[] = draft ? draft.board : boardOf(play.board);
   const shownBoard = board;
   const invalid = draft ? invalidMeldIndexes(draft) : new Set<number>();
-  const placedCount = draft ? playedTileIds(draft).size : 0;
-  const hint = turn !== null ? hintFor(game, turn) : null;
+  const placedCount = draft ? playedTileIds(draft).size : finished ? PAIR : 0;
+  const hint = useMemo(() => turn !== null ? hintFor(game, turn) : null, [game, turn]);
   const marks = new Map<string, TileMark>();
   if (hint && level >= 2) for (const id of hint.toMove) marks.set(id, 'moved');
   for (const id of regrouped) marks.set(id, 'moved');
+  if (single) {
+    const placed = draft ? playedTileIds(draft) : game.steps[0].added.map((t) => t.id);
+    for (const id of placed) marks.set(id, 'played');
+  }
   const lastTurn = turn === 2;
   const counts = { A: play.botA.length, B: play.botB.length };
   const streak = currentStreak(store.results, today);
@@ -512,20 +527,20 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
   const status =
     finished
       ? 'Has buidat el faristol!'
-      : phase.kind === 'robot'
+      : phase.kind === 'robot' && rivals
         ? `Juga ${rivals[phase.seat === 'A' ? 0 : 1].name}…`
         : 'Et toca: posa dues fitxes.';
 
   return (
-    <section className={['game', 'rg', phase.kind === 'robot' ? 'rg-robots' : ''].filter(Boolean).join(' ')} aria-label="RemiGlífic">
+    <section className={['game', 'rg', single && 'rg-unica', phase.kind === 'robot' ? 'rg-robots' : ''].filter(Boolean).join(' ')} aria-label="RemiGlífic">
       <header className="rg-cap">
         <button type="button" className="rg-boto-rodo" onClick={onHome} aria-label="Torna a l’inici" title="Torna a l’inici">
           <BackIcon />
         </button>
         <div className="rg-titol">
-          <strong>RemiGlífic</strong>
+          <strong>Remi<span>Glífic</span></strong>
           <span className="rg-jugada" aria-live="polite">
-            {finished ? 'Jeroglífic resolt' : `Jugada ${turnNumber(play)} de 3`}
+            {finished ? 'Jeroglífic resolt' : single ? 'Repte del dia' : `Jugada ${turnNumber(play)} de 3`}
           </span>
         </div>
         <div className="rg-cap-accions">
@@ -545,16 +560,18 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
         </p>
       )}
 
-      <div className="rg-rivals" aria-label="Rivals">
-        {rivals.map((rival: Rival, i) => (
-          <RivalChip key={rival.seat} rival={rival} seat={i + 1} count={counts[rival.seat]} active={phase.kind === 'robot' && phase.seat === rival.seat} />
-        ))}
-        <span className="rg-estat" role="status">
-          {status}
-        </span>
-      </div>
+      {rivals && (
+        <div className="rg-rivals" aria-label="Rivals">
+          {rivals.map((rival: Rival, i) => (
+            <RivalChip key={rival.seat} rival={rival} seat={i + 1} count={counts[rival.seat]} active={phase.kind === 'robot' && phase.seat === rival.seat} />
+          ))}
+          <span className="rg-estat" role="status">
+            {status}
+          </span>
+        </div>
+      )}
 
-      {hint && hintOpen && level >= 1 && interactive && (
+      {!single && hint && hintOpen && level >= 1 && interactive && (
         <HintPanel hint={hint} level={level} onMore={moreHint} onClose={() => setHintOpen(false)} />
       )}
 
@@ -574,54 +591,102 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
         onNewMeldClick={() => placeSelected({ kind: 'new' })}
       />
 
-      <p className="error-slot rg-avis" role="alert">
-        {notice && <span className="quiz-avis">{notice}</span>}
-      </p>
+      <div className="rg-controls">
+        {single && (
+          <div className="rg-objectiu-breu">
+            <strong>{finished ? 'Parella trobada!' : 'Baixa dues fitxes en una jugada'}</strong>
+            <span className={placedCount === PAIR ? 'rg-parella completa' : 'rg-parella'} aria-live="polite">
+              {placedCount} de 2
+            </span>
+          </div>
+        )}
+        {!single && <p className="error-slot rg-avis" role="alert">
+          {notice && <span className="quiz-avis">{notice}</span>}
+        </p>}
 
-      <div className="rg-faristol">
-        <span className={placedCount === PAIR ? 'rg-parella completa' : 'rg-parella'} aria-label={`${placedCount} de 2 fitxes baixades`}>
-          {placedCount} de 2
-        </span>
-        <RackView
-          rack={rackTiles}
-          selectedTileId={selected}
-          draggingTileId={drag.dragging?.tileId ?? null}
-          isOver={drag.dragging?.over?.kind === 'rack'}
-          overIndex={drag.dragging?.over?.kind === 'rack' ? drag.dragging.over.index ?? null : null}
-          interactive={interactive}
-          onSort={onSort}
-          onTileClick={(tileId) => handleTileClick(tileId)}
-          onTilePointerDown={drag.start}
-          onReturnToRack={() => placeSelected({ kind: 'rack' })}
-        />
-      </div>
+        <div className="rg-faristol">
+          {single ? (
+            <div className={drag.dragging?.over?.kind === 'rack' ? 'rack over' : 'rack'} data-drop="rack" role="group" aria-label="Faristol">
+              {game.states[0].player.map((tile) =>
+                rackTiles.some((t) => t.id === tile.id) ? (
+                  <TileView key={tile.id} tile={tile} selected={selected === tile.id}
+                    dragging={drag.dragging?.tileId === tile.id}
+                    onClick={interactive ? () => handleTileClick(tile.id) : undefined}
+                    onPointerDown={interactive ? (e) => drag.start(e, tile.id) : undefined} />
+                ) : (
+                  <button type="button" className="rg-forat" key={tile.id} disabled={!interactive}
+                    aria-label={`Torna la fitxa ${tile.value} ${COLOR_LABELS[tile.color]} al faristol`}
+                    onClick={() => doMove(tile.id, { kind: 'rack' })}>
+                    {interactive && <UndoIcon />}
+                  </button>
+                ),
+              )}
+            </div>
+          ) : (
+            <>
+              <span className={placedCount === PAIR ? 'rg-parella completa' : 'rg-parella'} aria-label={`${placedCount} de 2 fitxes baixades`}>
+                {placedCount} de 2
+              </span>
+              <RackView
+                rack={rackTiles}
+                selectedTileId={selected}
+                draggingTileId={drag.dragging?.tileId ?? null}
+                isOver={drag.dragging?.over?.kind === 'rack'}
+                overIndex={drag.dragging?.over?.kind === 'rack' ? drag.dragging.over.index ?? null : null}
+                interactive={interactive}
+                onSort={onSort}
+                onTileClick={(tileId) => handleTileClick(tileId)}
+                onTilePointerDown={drag.start}
+                onReturnToRack={() => placeSelected({ kind: 'rack' })}
+              />
+            </>
+          )}
+        </div>
 
-      <div className="row actions rg-botons">
-        <button type="button" className="secondary" onClick={onUndo} disabled={!interactive || play.history.length <= 1} aria-label="Desfés" title="Desfés">
-          <UndoIcon />
-          <span className="btn-text">Desfés</span>
-        </button>
-        <button
-          type="button"
-          className={hintOpen ? 'secondary rg-pista oberta' : 'secondary rg-pista'}
-          onClick={onHint}
-          disabled={!interactive}
-          aria-expanded={hintOpen}
-          aria-label={level === 0 ? 'Pista' : `Pista (${level} de 2 consultades)`}
-          title="Pista"
-        >
-          <span aria-hidden="true">💡</span>
-          <span className="btn-text">Pista</span>
-          {level > 0 && <span className="rg-pista-compte">{level}/2</span>}
-        </button>
-        <button type="button" onClick={onConfirm} disabled={!interactive} aria-label={lastTurn ? 'Acaba' : 'Confirma'} title={lastTurn ? 'Acaba' : 'Confirma'}>
-          <CheckIcon />
-          <span className="btn-text">{lastTurn ? 'Acaba' : 'Confirma'}</span>
-        </button>
-        {final && !showResult && !celebrate && (
-          <button type="button" onClick={() => setShowResult(true)}>
-            Resultat
-          </button>
+        <div className="row actions rg-botons">
+          {(!single || !finished) && <>
+            <button type="button" className="secondary" onClick={onUndo} disabled={!interactive || play.history.length <= 1} aria-label="Desfés" title="Desfés">
+              <UndoIcon />
+              <span className="btn-text">Desfés</span>
+            </button>
+            <button
+              type="button"
+              className={hintOpen ? 'secondary rg-pista oberta' : 'secondary rg-pista'}
+              onClick={onHint}
+              disabled={!interactive}
+              aria-expanded={hintOpen}
+              aria-label={level === 0 ? 'Pista' : `Pista (${level} de 2 consultades)`}
+              title="Pista"
+            >
+              <span aria-hidden="true">💡</span>
+              <span className="btn-text">Pista</span>
+              {level > 0 && <span className="rg-pista-compte">{level}/2</span>}
+            </button>
+            <button type="button" onClick={onConfirm} disabled={!interactive} aria-label={lastTurn ? 'Acaba' : 'Confirma'} title={lastTurn ? 'Acaba' : 'Confirma'}>
+              <CheckIcon />
+              <span className="btn-text">{lastTurn ? 'Acaba' : 'Confirma'}</span>
+            </button>
+          </>}
+          {final && !showResult && !celebrate && (
+            <button type="button" onClick={() => setShowResult(true)}>
+              Resultat
+            </button>
+          )}
+        </div>
+
+        {single && (
+          <>
+            <div className="rg-detall">
+              <span className="rg-avis" role="alert">{notice}</span>
+              {!notice && <span>{finished ? 'Les dues fitxes noves tenen un marc turquesa.'
+                : selected ? 'Tria el destí de la fitxa.'
+                : pendingMoves(play) ? `Moviments · ${pendingMoves(play)}` : 'Toca una fitxa i després el destí.'}</span>}
+              {interactive && <button className="link" type="button" disabled={play.history.length < 2} onClick={restart}>Reinicia</button>}
+            </div>
+            {hint && hintOpen && level >= 1 && interactive && (
+              <HintPanel hint={hint} level={level} single onMore={moreHint} onClose={() => setHintOpen(false)} />
+            )}
+          </>
         )}
       </div>
 
@@ -652,8 +717,9 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
             figure={final.hints}
             unit={final.hints === 1 ? 'pista' : 'pistes'}
             figureColor={final.hints === 0 ? 'blava' : 'taronja'}
-            headline="🧩 Faristol buidat en tres jugades"
-            detail={`${rivals[0].name} i ${rivals[1].name} es queden amb una fitxa cadascun.`}
+            headline={single ? 'Has trobat la parella!' : '🧩 Faristol buidat en tres jugades'}
+            detail={rivals ? `${rivals[0].name} i ${rivals[1].name} es queden amb una fitxa cadascun.`
+              : `Mínim del repte · ${hintFor(game, 0).toMove.size + PAIR} moviments`}
             extra={
               streak > 0 ? (
                 <span className="rg-final-ratxa">
@@ -691,7 +757,7 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
         </div>
       )}
 
-      {help && <RemiglificHelp onClose={() => setHelp(false)} />}
+      {help && <RemiglificHelp single={single} onClose={() => setHelp(false)} />}
     </section>
   );
 }
@@ -722,7 +788,24 @@ function RivalChip({ rival, seat, count, active }: { rival: Rival; seat: number;
  * van les fitxes del faristol, i (la segona) les fitxes de la taula que convé
  * moure, amb marc daurat aquí i a la taula. No toquen l'esborrany.
  */
-function HintPanel({ hint, level, onMore, onClose }: { hint: ReturnType<typeof hintFor>; level: number; onMore(): void; onClose(): void }) {
+function HintPanel({ hint, level, single, onMore, onClose }: { single?: boolean; hint: ReturnType<typeof hintFor>; level: number; onMore(): void; onClose(): void }) {
+  if (single && level === 1) {
+    const runs = hint.shape.filter((m) => m[0].kind === 'number' && m[1].kind === 'number' && m[0].value !== m[1].value).length;
+    const groups = hint.shape.length - runs;
+    const shapes = [
+      groups && `${groups} ${groups === 1 ? 'grup' : 'grups'}`,
+      runs && `${runs} ${runs === 1 ? 'escala' : 'escales'}`,
+    ].filter(Boolean).join(' i ');
+    return (
+      <section className="quiz-silueta rg-silueta" aria-label="Pista">
+        <p>Amb les combinacions que canvien has de formar {shapes}.</p>
+        <div className="rg-silueta-accions">
+          <button type="button" className="link" onClick={onMore}>Segona pista</button>
+          <button type="button" className="link" onClick={onClose}>Amaga la pista</button>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="quiz-silueta rg-silueta" aria-label="Pista">
       <p className="muted small">
