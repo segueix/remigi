@@ -4,9 +4,9 @@
  *
  * - **Com es decideix**: amb el que el navegador diu del mòbil (memòria i
  *   nuclis, i si té activat l'estalvi de dades) i, si no n'hi ha prou, amb una
- *   mesura real: si en uns segons d'animació al camí els fotogrames van lents,
- *   es passa a lleuger (i es recorda uns dies). Els mòbils potents, i els
- *   ordinadors, es queden sempre en complet.
+ *   mesura real: si en uns segons d'animació al camí o al tauler els fotogrames van lents,
+ *   es passa a lleuger (i es recorda uns dies). Les pauses entre jugades
+ *   queden fora de la mesura.
  * - **Què canvia**: es marca la pàgina amb `data-rc-lleuger`; els estils
  *   apaguen els efectes decoratius més costosos (desenfocaments, ombres amb
  *   filtre, animacions que no s'aturen, la neu i els llums del camí) i les
@@ -17,6 +17,7 @@
 import { useSyncExternalStore } from 'react';
 
 export type Tier = 'lleuger' | 'complet';
+export type GraphicsMode = Tier | 'auto';
 
 export const RENDIMENT_KEY = 'remigi:remicrack:rendiment';
 /** Una baixada per fotogrames lents es recorda aquests dies (després es torna a mesurar). */
@@ -65,6 +66,32 @@ function deviceInfo(): DeviceInfo {
 }
 
 let tier: Tier | null = null;
+let preference: GraphicsMode | undefined;
+
+export function graphicsMode(): GraphicsMode {
+  if (preference) return preference;
+  try {
+    const raw = localStorage.getItem(RENDIMENT_KEY);
+    if (raw === 'lleuger' || raw === 'complet') return raw;
+  } catch {
+    // Sense emmagatzematge.
+  }
+  return 'auto';
+}
+
+/** En tornar a automàtic es torna a mesurar, sense perdre la partida. */
+export function setGraphicsMode(mode: GraphicsMode): void {
+  preference = mode;
+  samples.mapa.length = samples.joc.length = 0;
+  try {
+    if (mode === 'auto') localStorage.removeItem(RENDIMENT_KEY);
+    else localStorage.setItem(RENDIMENT_KEY, mode);
+  } catch {
+    // La preferència només val per a la sessió.
+  }
+  setTier(mode === 'auto' ? tierFromDevice(deviceInfo()) : mode);
+}
+
 const listeners = new Set<() => void>();
 
 /** El mode d'aquest mòbil (es calcula una vegada). */
@@ -108,47 +135,63 @@ export function meanFrame(intervals: readonly number[]): number {
   return kept.reduce((sum, v) => sum + v, 0) / kept.length;
 }
 
-let probed = false;
+// Mostres independents: un mapa fluid no garanteix cascades fluides.
+const samples = { mapa: [] as number[], joc: [] as number[] };
+const SAMPLE_SIZE = 150;
 
-/**
- * Mesura els fotogrames uns segons (al camí, que sempre té alguna animació).
- * Només als mòbils (pantalla tàctil) que encara són en complet i només una
- * vegada per sessió; si van lents, es passa a lleuger i es recorda.
- */
-export function probeFrames(): void {
-  if (probed || typeof window === 'undefined' || typeof requestAnimationFrame !== 'function') return;
-  probed = true;
-  if (isLight() || !window.matchMedia?.('(pointer: coarse)').matches) return;
-  try {
-    if (localStorage.getItem(RENDIMENT_KEY) === 'complet') return;
-  } catch {
-    // Res.
-  }
-  const intervals: number[] = [];
-  let last = 0;
+/** Només mesurem mentre es veu el camí o s'anima una jugada. En tornar
+ * a jugar conservem la mostra, però mai el temps d'espera del jugador. */
+export function probeFrames(view: keyof typeof samples): (() => void) | undefined {
+  const intervals = samples[view];
+  if (intervals.length >= SAMPLE_SIZE || typeof window === 'undefined' || typeof requestAnimationFrame !== 'function') return;
+  if (isLight() || !window.matchMedia?.('(any-pointer: coarse)').matches) return;
+  if (graphicsMode() !== 'auto') return;
+
+  let stalls = intervals.filter((ms) => ms >= 100).length;
+  let last: number | undefined;
+  let frame = 0;
   const step = (t: number) => {
-    if (document.hidden) return; // Amagada, la mesura no val: es deixa.
-    if (last) intervals.push(t - last);
+    if (document.hidden) return;
+    if (last !== undefined) {
+      const ms = t - last;
+      intervals.push(ms);
+      if (ms >= 100) stalls++;
+    }
     last = t;
-    if (intervals.length < 150) {
-      requestAnimationFrame(step);
+    // La mitjana retallada amaga les congelacions curtes però recurrents.
+    // Una sola pausa (p. ex., en girar el dispositiu) no canvia el mode.
+    const stalled = stalls >= 4 || (intervals.length === 24 && meanFrame(intervals) > 50);
+    if (!stalled && intervals.length < SAMPLE_SIZE) {
+      frame = requestAnimationFrame(step);
       return;
     }
-    if (meanFrame(intervals) > SLOW_FRAME_MS) {
+    if (stalled || meanFrame(intervals) > SLOW_FRAME_MS) {
       try {
         localStorage.setItem(RENDIMENT_KEY, JSON.stringify({ lent: Date.now() }));
       } catch {
         // Res: només per a aquesta sessió.
       }
       setTier('lleuger');
+    } else if (view === 'joc') {
+      // Una altra mostra per a les cascades llargues o els nivells més costosos.
+      intervals.length = 0;
+      stalls = 0;
+      frame = requestAnimationFrame(step);
     }
   };
-  // Després de l'entrada (les primeres pintades sempre van més lentes).
-  window.setTimeout(() => requestAnimationFrame(step), 2500);
+  // Evitem les primeres pintades del mapa. Al tauler comencem amb la jugada.
+  const start = () => { frame = requestAnimationFrame(step); };
+  const timer = view === 'mapa' ? window.setTimeout(start, 2500) : undefined;
+  if (view === 'joc') start();
+  return () => {
+    window.clearTimeout(timer);
+    cancelAnimationFrame(frame);
+  };
 }
 
 /** Per a les proves: tornar a calcular-ho tot. */
 export function resetTierForTests(): void {
   tier = null;
-  probed = false;
+  preference = undefined;
+  samples.mapa.length = samples.joc.length = 0;
 }

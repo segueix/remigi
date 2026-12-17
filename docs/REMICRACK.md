@@ -976,6 +976,12 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
 
 ## Pantalla i pistes
 
+- El tauler aprofita l'espai real que queda després de disposar els controls.
+  En vertical, el faristol i les ajudes queden a sota. En horitzontal, a partir
+  de 560 px d'amplada amb lletra estàndard, els controls passen a l'esquerra.
+  La safata i les fitxes comparteixen la mateixa mida de casella en girar la
+  pantalla. En navegadors sense unitats de contenidor es manté la columna original.
+
 - El tauler mana. A dalt, una capçalera compacta: ← inici, «Nivell 12 · El
   pont» amb les deu posicions del capítol i el seu nom, ? (l'ajuda, amb
   l'explicació llarga de les regles) i el so. Sota, els moviments que queden
@@ -988,8 +994,8 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   bombeta i l'estrella). En tocar-ne una, surt la targeta que l'explica. Si
   no hi caben, la franja llisca de costat.
 - El tauler és una **safata** que ressegueix les caselles actives: una capa
-  quieta sota les peces, amb escaquer, contorn clar i ombra (ombres
-  encadenades, calculades una sola vegada).
+  quieta sota les peces, amb escaquer i contorn clar. En mode lleuger i a
+  les pantalles tàctils només es perfilen les vores exteriors.
 - Icones de l'aplicació (`components/icons.tsx`), no emojis: tornar, ajuda,
   altaveu (ratllat sense so), pista, dades, nivell següent, tornar a jugar,
   començar de zero, flama i fulla.
@@ -1483,16 +1489,25 @@ lloc: el camí ocupa tota l'amplada i hi ha el quadre.
 
 ## Mòbils de gama baixa (mode lleuger)
 
-`remicrack/rendiment.ts`. Els mòbils potents i els ordinadors queden **com sempre**
-(mode complet). El mode lleuger s'activa:
+`remicrack/rendiment.ts`. A **Com es juga → Gràfics**, es tria entre
+**Automàtics** (per defecte), **Lleugers** i **Complets** sense sortir de la
+partida. La tria es desa al dispositiu. Tornar a automàtic reinicia la mesura.
 
-- pel que diu el mòbil: 2 GB de memòria o menys; 4 GB amb 4 nuclis o menys; on
-  no se sap la memòria (Safari), 2 nuclis o menys; o l'estalvi de dades activat;
-- o per una **mesura real**: al camí, després de l'entrada, es compten 150
-  fotogrames als mòbils tàctils en complet; si la mitjana (sense el 10 % més
-  llarg) passa de 28 ms (menys de ~36 per segon), es passa a lleuger al moment
-  i es recorda 14 dies (després es torna a mesurar);
-- `remigi:remicrack:rendiment` el pot forçar (`lleuger` o `complet`).
+En automàtic, el mode lleuger s'activa en aquests casos:
+
+- 2 GB de memòria o menys, 4 GB amb 4 nuclis o menys, 2 nuclis o menys si
+  no se sap la memòria, o estalvi de dades activat.
+- En dispositius tàctils es mesuren per separat el camí i les animacions
+  de les jugades, excloent-ne el temps entre jugades. Es passa a lleuger si la
+  mitjana supera 50 ms als primers 24 intervals o 28 ms als 150, descartant
+  el 10 % més lent. Quatre intervals de 100 ms o més dins la mateixa mostra
+  també activen el canvi. El tauler s'avalua de nou a cada bloc de 150 intervals.
+  El resultat lent es recorda durant 14 dies.
+
+A les pantalles tàctils, fins i tot en mode complet, les fitxes normals
+tenen un reflex fix, el contorn de la safata es dibuixa sense encadenar nou
+filtres i la capa d'espurnes té un límit de 560 píxels de costat. Les xifres
+i les peces conserven la resolució de la pantalla.
 
 En lleuger es marca `<html data-rc-lleuger>` i:
 

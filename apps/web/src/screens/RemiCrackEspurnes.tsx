@@ -18,7 +18,10 @@ export function Espurnes({ grid, cells, impacts, clearing, blasts, burstKind, bu
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const pixels = Math.min(840, Math.ceil(canvas.clientWidth * Math.min(devicePixelRatio, 1.5)));
+    // En tauletes d'alta densitat limitem només la capa de partícules.
+    // La graella i les xifres es mantenen a la resolució de la pantalla.
+    const touchBoard = rows === size && window.matchMedia('(any-pointer: coarse)').matches;
+    const pixels = Math.min(touchBoard ? 560 : 840, Math.ceil(canvas.clientWidth * Math.min(devicePixelRatio, 1.5)));
     canvas.width = pixels;
     canvas.height = Math.ceil(pixels * rows / size);
     ctx.scale(pixels / size, canvas.height / rows);
