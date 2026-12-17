@@ -255,12 +255,40 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
   await expect(page.getByRole('dialog', { name: 'Resultat del RemiCrack del dia' })).toContainText(`${game.score} punts`);
   await expect(movesLeft(page)).toHaveText('0');
 
+  // L'entrenament comparteix el to ple del 3 per a tota l'escala.
+  const tileStyles = () => page.locator('.rcd .rc-fitxa[data-n]').evaluateAll(tiles =>
+    tiles.map(tile => ({
+      value: tile.getAttribute('data-n'),
+      suit: tile.className,
+      face: getComputedStyle(tile).backgroundImage,
+      ink: getComputedStyle(tile.querySelector('.rc-num')!).color,
+      border: getComputedStyle(tile).borderWidth,
+    })),
+  );
+  const dailyStyles = await tileStyles();
+  expect(new Set(dailyStyles.map(t => t.ink))).toEqual(new Set(['rgb(255, 255, 255)']));
+  expect(dailyStyles.some(t => t.value === '1' && t.border !== '0px')).toBe(true);
+
   // Entrenament: un altre tauler, sense classificació; el resultat del dia es queda.
   await page.getByRole('button', { name: 'Partida a l’atzar' }).click();
   await expect(page.getByText('Entrenament · sense classificació')).toBeVisible();
   await expect(movesLeft(page)).toHaveText('15');
+  const trainingStyles = await tileStyles();
+  expect(new Set(trainingStyles.map(t => t.ink)).size).toBe(3);
+  for (const n of ['1', '2', '3']) {
+    expect(new Set(trainingStyles.filter(t => t.value === n).map(t => t.ink)).size).toBe(1);
+  }
+  expect(trainingStyles.every(t => t.border === '0px')).toBe(true);
+  for (const suit of new Set(trainingStyles.map(t => t.suit))) {
+    const faces = new Set(trainingStyles.filter(t => t.suit === suit).map(t => t.face));
+    expect(faces.size).toBe(1);
+    const three = dailyStyles.find(t => t.suit === suit && t.value === '3');
+    if (three) expect(faces.has(three.face)).toBe(true);
+  }
+
   await page.getByRole('button', { name: 'Repte del dia' }).click();
   await expect(movesLeft(page)).toHaveText('0');
+  expect(await tileStyles()).toEqual(dailyStyles);
   await expect(score(page)).toHaveText(String(game.score));
 });
 

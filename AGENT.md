@@ -6179,3 +6179,13 @@ Problemes trobats
 
 - [2026-12-17] No hi ha historial del color ni de la data de les antigues postals. Es conserva el color de la primera importació i se n'omet la data. L'avís de les selfies s'ha desplaçat perquè no tapi el botó de jugar.
 - [2026-12-17] La prova del càlcul de pistes diàries ha excedit 5 segons en paral·lel. En repetir la suite web amb tres treballadors i 25 segons per prova han passat 1.014 proves, amb 7 omeses, i també 176 del motor. No s'han modificat els límits del projecte.
+
+### RemiCrack del dia · Colors de l’entrenament (2026-12-17)
+
+- [x] Reservar el fons intens del 3 per a tota l'escala a les partides a l'atzar. Identificar l'1 en verd menta, el 2 en groc crema i el 3 en rosa, amb un contorn fosc. El comodí conserva l'estrella blanca.
+- [x] Comprovar el tauler, el faristol i les previsions en quatre mides de pantalla simulades. Comparar els estils del repte diari i de l'aventura abans i després amb els mateixos taulers. Afegir una prova del canvi de modalitat i del retorn al repte.
+- [x] Compilació i proves locals del motor i de la web superades (176 i 1.014 respectivament, amb 7 omeses a la web).
+
+Problemes trobats
+
+- [2026-12-17] En el fons daurat, el 2 es confonia amb la llum de la fitxa. S’ha aclarit el to crema i s’ha mantingut el contorn fosc també a les previsions.

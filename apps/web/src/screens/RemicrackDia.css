@@ -250,6 +250,23 @@
     0 6px 18px rgb(0 0 0 / 0.35);
 }
 
+/* Només a l'atzar. El fons ple agrupa les escales i la tinta agrupa els trios.
+ * El comodí no té data-n i conserva l'estrella blanca. */
+.rcd[data-mode='entrenament'] .rc-fitxa[data-n] {
+  --rc-fons: var(--rc-fons-ple);
+  border: 0;
+}
+
+.rcd[data-mode='entrenament'] .rc-fitxa[data-n] .rc-num {
+  -webkit-text-stroke: clamp(1px, 0.085em, 3px) #192036;
+  paint-order: stroke fill;
+  text-shadow: 0 0.065em 0 #192036;
+}
+
+.rcd[data-mode='entrenament'] .rc-fitxa[data-n='1'] .rc-num { color: #93f5dc; }
+.rcd[data-mode='entrenament'] .rc-fitxa[data-n='2'] .rc-num { color: #ffedaa; }
+.rcd[data-mode='entrenament'] .rc-fitxa[data-n='3'] .rc-num { color: #ffbddb; }
+
 /*
  * El comodí del Remigi: l'estrella ★ de cinc puntes amb el lila de les
  * fitxes (`tile-joker`, #7c3aed), amb el relleu de les fitxes del tauler.
