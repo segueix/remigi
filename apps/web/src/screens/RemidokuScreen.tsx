@@ -29,12 +29,12 @@ import { loadStore, restoreBoard, saveStore, streaks, type DailyResult, type Sav
 import { nextHint, hintText, type Hint } from '../remidoku/pistes';
 import { DailyRanking } from './RemidokuRanking';
 import { createRemidokuSound } from '../remidoku/so';
-import { RemidokuHistory } from './RemidokuHistory';
+import { RemidokuExport, RemidokuHistory } from './RemidokuHistory';
 import { RemidokuLogo } from './RemidokuLogo';
 import { useRemidokuDrag } from './useRemidokuDrag';
 import { useRemidokuSession } from './useRemidokuSession';
 import { formatTime, scoreFor } from '../remidoku/ranking';
-import { exportHistory } from '../remidoku/analysis';
+import { exportHistory, type HistoryFormat } from '../remidoku/analysis';
 import './Remidoku.css';
 
 interface Props {
@@ -139,7 +139,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
   const [failed, setFailed] = useState(false);
   const result = practice ? practiceResult : store.daily[day] ?? store.archive[day];
   const mode = practice ? 'practice' : day === today ? 'daily' : 'archive';
-  const { elapsed, record, flush, finishSession } = useRemidokuSession(game, store, spec, mode);
+  const { elapsed, record, flush, finishSession, snapshot } = useRemidokuSession(game, store, spec, mode);
   const stats = useMemo(() => streaks(store.daily, today), [store.daily, today]);
   const [target, setTarget] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -410,9 +410,12 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
   );
 
   const minimum = result?.minimum ?? (puzzle ? puzzle.pool.length : undefined);
+  const downloadHistory = useCallback((format: HistoryFormat) => {
+    exportHistory(store, today, format, snapshot());
+  }, [store, today, snapshot]);
   const history = useMemo(() => <RemidokuHistory today={today} day={day} store={store}
     choose={d => { flush(false); choose(d); }}
-    onExport={() => { flush(); exportHistory(store, today); }} />, [today, day, store, choose, flush]);
+    onExport={result ? undefined : downloadHistory} />, [today, day, store, choose, flush, result, downloadHistory]);
   const modeName = practice ? RANDOM_LABEL : day === today ? 'Tauler del dia' : 'Repte anterior';
   const summary = (
     <div className="rd-resum">
@@ -524,7 +527,9 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
             </button>
           </>}
           share={<ResultShare text={shareText} title="RemiDoku · Remigi">Comparteix</ResultShare>}
-        />
+        >
+          <RemidokuExport onExport={downloadHistory} />
+        </ResultWindow>
         {mode === 'daily' && <div id="rd-ranking"><DailyRanking day={today} result={result} playerName={playerName} /></div>}
       </section>
     );
@@ -746,7 +751,8 @@ function ComEsJugaRemidoku() {
         <li>Arrossega una fitxa o toca primer la fitxa i després el destí. Del faristol només es va a un buit.</li>
         <li>El número lila és una pista fixa. Només s’hi admet aquell número. Dedueix-ne el color.</li>
         <li>Mou les fitxes lliurement o intercanvia-les respectant els números fixos. Arrossega-les al faristol o selecciona’n una i prem «Retira». «Desfés» recula pas a pas.</li>
-        <li>L’historial desa cada partida en aquest dispositiu i marca els reptes resolts. Només el d’avui compta per a la ratxa i la classificació.</li>
+        <li>A «Historial» pots recuperar reptes anteriors. Només el d’avui compta per a la ratxa i la classificació.</li>
+        <li>Baixa el CSV per obrir l’historial en un full de càlcul o el JSON per analitzar les jugades. Els botons també apareixen en acabar la partida.</li>
         <li>Als encreuaments cal completar les dues tires. Quan hagis posat totes les fitxes, el vermell indicarà quines convé revisar. Si un color es repeteix en un grup, es marquen les dues còpies.</li>
         <li>Les notes són gratuïtes. Cada pista compta en obrir-la. Desfer o reiniciar no esborra els moviments ni les pistes acumulats.</li>
         <li>L’índex parteix de 10.000 punts multiplicats pel mínim de moviments i dividits pels moviments fets més els segons de joc dividits per deu. Les pistes no resten punts. El temps compta mentre el tauler és visible.</li>
