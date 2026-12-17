@@ -218,6 +218,7 @@
 }
 
 .cfg-interruptor[aria-checked='true'] span {
+  background: var(--accent-text);
   transform: translateX(1.25rem);
 }
 

@@ -74,9 +74,17 @@ export function SettingsPanel({ tileStyle, onTileStyle, general }: Props) {
     },
     [],
   );
+  const audible = music.on && music.volume > 0;
+  useEffect(() => {
+    // També si s'ha apagat la música des d'una altra pestanya.
+    if (!audible && previewing.current) {
+      previewing.current = false;
+      pianoEngine().release('dia');
+    }
+  }, [audible]);
   const chooseAge = (edat: Edat) => {
     setMusic({ ...music, edat });
-    if (!general || !music.on || music.volume === 0) return;
+    if (!general || !audible) return;
     // Si no sona cap joc, una mostra (la de la partida del dia) per sentir com és.
     const engine = pianoEngine();
     if (previewing.current || !engine.playing()) {
@@ -94,14 +102,8 @@ export function SettingsPanel({ tileStyle, onTileStyle, general }: Props) {
         <SettingsRow label="Música">
           <Switch
             label="Música"
-            on={music.on}
-            onChange={(on) => {
-              setMusic({ ...music, on, volume: music.volume > 0 ? music.volume : 60 });
-              if (!on && previewing.current) {
-                previewing.current = false;
-                pianoEngine().release('dia');
-              }
-            }}
+            on={audible}
+            onChange={(on) => setMusic({ ...music, on, volume: music.volume > 0 ? music.volume : 60 })}
           />
         </SettingsRow>
       </SettingsGroup>

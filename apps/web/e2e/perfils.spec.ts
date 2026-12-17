@@ -80,7 +80,7 @@ test('els cinc minijocs canvien de paleta amb la configuració oberta en una alt
     await page.goto(url);
     const tauler = page.locator(selector);
     await expect(tauler).toBeVisible();
-    const abans = await tauler.elementHandle();
+    const abans = await tauler.evaluateHandle(el => el);
     const colors = new Set<string>();
     for (const edat of perfils) {
       await retrat(opcions, edat).click();
@@ -88,7 +88,8 @@ test('els cinc minijocs canvien de paleta amb la configuració oberta en una alt
       colors.add(await fons(page, selector));
     }
     expect(colors.size, selector).toBe(3);
-    expect(await abans.evaluate(el => el.isConnected), selector).toBe(true);
+    expect(await tauler.evaluate((el, original) => el === original, abans), selector).toBe(true);
+    await abans.dispose();
   }
   await opcions.close();
 });
@@ -122,4 +123,27 @@ test('els sis aspectes tenen contrast de lectura i els retrats caben en un mòbi
       expect(dins).toBe(true);
     }
   }
+});
+
+test('amb el volum a zero i sense poder desar, el perfil continua disponible a la pestanya', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('.inici-taula')).toBeVisible();
+  await page.evaluate(() => {
+    const key = 'remigi:musica';
+    localStorage.setItem(key, JSON.stringify({ edat: 'jove', on: true, volume: 0 }));
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (this: Storage, k: string, v: string) {
+      if (k === key) throw new DOMException('Sense espai', 'QuotaExceededError');
+      write.call(this, k, v);
+    };
+  });
+  await roda(page).click();
+  await expect(retrat(page, 'jove')).toBeChecked();
+  await retrat(page, 'gran').click();
+  await expect(page.getByRole('switch', { name: 'Música' })).not.toBeChecked();
+  await page.getByRole('button', { name: 'Tanca la configuració' }).click();
+  await roda(page).click();
+  await expect(retrat(page, 'gran')).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Música' })).not.toBeChecked();
 });
