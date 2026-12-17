@@ -211,9 +211,9 @@ remiglific / 20261216 / resultats / {uid}   { alias: "Anna", hints: 0, moves: 13
 | Camp | Tipus | Què és | Límits que comproven les regles |
 | --- | --- | --- | --- |
 | `alias` | text | El nom públic del jugador a Remigi | `validAlias` |
-| `hints` | enter | Pistes consultades (dos nivells per jugada) | 0–6 |
-| `moves` | enter | Moviments que quedaven en confirmar les tres jugades | 6–999 |
-| `seconds` | enter | Temps actiu (sense segon pla ni torns dels robots) | 1–86.399 |
+| `hints` | enter | Pistes consultades (0–2 al repte nou, 0–6 a l’original) | 0–6 |
+| `moves` | enter | Moviments que quedaven en confirmar | 6–999 |
+| `seconds` | enter | Temps actiu del jugador | 1–86.399 |
 | `score` | enter | `(6 − hints) × 100.000.000 + (999 − moves) × 100.000 + (99.999 − seconds)` | Ha de quadrar exactament |
 | `at` | marca de temps | Hora del servidor en publicar | `request.time` |
 
@@ -223,15 +223,13 @@ remiglific / 20261216 / resultats / {uid}   { alias: "Anna", hints: 0, moves: 13
 - Publicar és una transacció que només crea. Un segon intent veu que el document ja existeix i no escriu res. Si falla la connexió, el resultat queda al dispositiu (`pendingPublish`) i es torna a provar en obrir la classificació.
 - La classificació llegeix els 50 primers amb `orderBy('score', 'desc')` i `limit(50)`, i els desa 10 minuts al dispositiu.
 
-### Què s’ha d’actualitzar a Firebase per al RemiGlífic
+### Compatibilitat del repte d’una jugada
 
-**Pendent abans de publicar-lo** (no s’ha fet en aquest canvi):
+Si ja hi ha publicades les regles del RemiGlífic de [firestore.rules](../firestore.rules), el canvi de joc no requereix cap actuació a Firebase. Es conserven la ruta, els sis camps, el càlcul de l’índex, l’autenticació i les consultes. No calen índexs nous ni migrar resultats.
 
-1. **Firestore Database → Reglas**: afegeix `rgDay`, `validRemiglific` i el `match /remiglific/{day}/resultats/{uid}`, tal com són a [`firestore.rules`](../firestore.rules) (just després del RemiCodi). Fan servir `validAlias`, `count` i `barcelonaNow`, que ja hi són. Prem **Publicar**.
-2. **Índexs**: cap. L’ordre per un sol camp d’una col·lecció el fa Firestore sol.
-3. **Authentication**: res de nou.
+La v2 ofereix dues pistes i requereix com a mínim sis moviments. El 6 de la fórmula de puntuació es conserva perquè és el valor que validen les regles. El catàleg i les pistes es resolen al dispositiu.
 
-Sense les regles noves, el RemiGlífic es juga igual al dispositiu (partida, desat, resultat i ratxa). Només publicar i llegir la classificació donen `permission-denied`, i el resultat queda pendent de publicar.
+Si el joc encara no tenia les regles inicials, cal publicar `rgDay`, `validRemiglific` i el bloc `match /remiglific/{day}/resultats/{uid}` de [firestore.rules](../firestore.rules), amb les funcions compartides `validAlias`, `count` i `barcelonaNow`. Sense aquest bloc, la classificació dona `permission-denied`. El joc i la ratxa funcionen localment i el resultat queda pendent de publicar.
 
 ### Provar les regles del RemiGlífic amb l’emulador
 

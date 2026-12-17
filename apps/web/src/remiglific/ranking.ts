@@ -1,6 +1,6 @@
 import { cleanAlias, type RankRow } from '../cloud/ranking';
 import type { RawRow } from '../cloud/firebase';
-import { HUMAN_TURNS, MAX_MOVES, MAX_SECONDS, PAIR } from './partida';
+import { MAX_MOVES, MAX_SECONDS } from './partida';
 import type { Result } from './desat';
 
 /*
@@ -19,9 +19,9 @@ import type { Result } from './desat';
  * fins a 86.399 s), i amb els mateixos, el temps.
  */
 
-export const MAX_HINTS = HUMAN_TURNS * 2;
-/** Com a mínim dos moviments per jugada (les dues fitxes). */
-export const MIN_MOVES = HUMAN_TURNS * PAIR;
+/** Contracte de Firestore per a les dues versions. La v2 només ofereix dues pistes. */
+export const MAX_HINTS = 6;
+export const MIN_MOVES = 6;
 
 export interface RemiglificEntry {
   alias: string;

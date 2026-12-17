@@ -165,8 +165,9 @@ describe('calendari', () => {
   it('el 16 de desembre de 2026 és el dia 1 i després del 365 torna a l’1', () => {
     expect(challengeFor('2026-12-16')).toEqual({ day: '2026-12-16', version: 1, id: 1 });
     expect(challengeFor('2026-12-17').id).toBe(2);
-    expect(challengeFor('2027-12-15').id).toBe(365);
-    expect(challengeFor('2027-12-16').id).toBe(1);
+    expect(challengeFor('2026-12-18')).toEqual({ day: '2026-12-18', version: 2, id: 1 });
+    expect(challengeFor('2027-12-17').id).toBe(365);
+    expect(challengeFor('2027-12-18').id).toBe(1);
     // Abans de començar, mòdul positiu.
     expect(challengeFor('2026-12-15').id).toBe(365);
   });
@@ -184,9 +185,9 @@ describe('calendari', () => {
 
   it('un catàleg nou entra en vigor sense canviar els dies anteriors', () => {
     const load = async () => null;
-    const calendar: CatalogEntry[] = [...CALENDAR, { version: 2, from: '2027-06-01', size: 100, load }];
+    const calendar: CatalogEntry[] = [...CALENDAR, { version: 3, from: '2027-06-01', size: 100, load }];
     expect(challengeFor('2027-05-31', calendar)).toEqual(challengeFor('2027-05-31'));
-    expect(challengeFor('2027-06-01', calendar)).toEqual({ day: '2027-06-01', version: 2, id: 1 });
+    expect(challengeFor('2027-06-01', calendar)).toEqual({ day: '2027-06-01', version: 3, id: 1 });
     expect(challengeFor('2027-09-09', calendar).id).toBe(1);
   });
 

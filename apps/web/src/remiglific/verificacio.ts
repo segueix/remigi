@@ -1,7 +1,9 @@
 import type { Meld, NumberTile } from '@remigi/core';
 import { HUMAN_STEPS, STEP_ACTORS, type ReferenceGame } from './cataleg';
 import { GLYPH_COLORS, MAX_NUMBER, bit, codeOfIndex, indexOfId, maskOf, maskOfMelds } from './fitxes';
-import { isMeldMask, validPairs, type Solver } from './solver';
+import { isMeldMask, plausible, uniquePartition, validPairs, type Solver } from './solver';
+
+import { transferPlan } from './trasllats';
 
 /*
  * La verificació matemàtica d'una partida del catàleg, amb el cercador exacte.
@@ -38,7 +40,8 @@ const pairCode = (a: number, b: number) => [a, b].sort((x, y) => x - y).map(code
 export function verifyGame(game: ReferenceGame, solver: Solver): GameCheck {
   const problems: string[] = [];
   const turns: TurnCheck[] = [];
-  for (const k of HUMAN_STEPS) {
+  const single = game.steps.length === 1;
+  for (const k of single ? [0] : HUMAN_STEPS) {
     const state = game.states[k];
     const boardMask = maskOfMelds(state.board);
     const rack = state.player.map(idx);
@@ -67,7 +70,18 @@ export function verifyGame(game: ReferenceGame, solver: Solver): GameCheck {
       if (before.some((meld) => maskOfMelds([meld]) === without)) robotSimpleAdds++;
     }
   });
-  if (robotSteps !== STEP_ACTORS.filter((a) => a !== 'jugador').length) problems.push('falten intervencions dels robots');
+  if (single) {
+    const [start, end] = game.states;
+    const mask = maskOfMelds(start.board);
+    const before = start.board.map((m) => maskOfMelds([m]));
+    const after = end.board.map((m) => maskOfMelds([m]));
+    const plan = transferPlan(before, after);
+    if (!uniquePartition(solver, maskOfMelds(end.board))) problems.push('hi ha més d’un repartiment final');
+    if (before.filter((m) => !after.includes(m)).length < 3) problems.push('canvien menys de tres combinacions');
+    if (plan.minimum < 6 || plan.minimum > 8) problems.push('el mínim de moviments queda fora de 6–8');
+    if (end.player.some((t) => !plausible(mask, idx(t)))) problems.push('hi ha una distracció impossible de combinar');
+    if (!end.player.some((t) => solver.canPartition((mask | bit(idx(t))) >>> 0))) problems.push('cap esquer jugable sol');
+  } else if (robotSteps !== STEP_ACTORS.filter((a) => a !== 'jugador').length) problems.push('falten intervencions dels robots');
   return { id: game.id, turns, robotSteps, robotSimpleAdds, problems };
 }
 
@@ -79,7 +93,8 @@ export function onlyExtends(board: readonly Meld[], x: number, y: number): boole
 /*
  * El mateix problema amb els colors intercanviats o la numeració invertida
  * (v → 9 − v) té la mateixa forma canònica: la més petita de les 48
- * transformacions del repartiment inicial.
+ * transformacions del repartiment inicial. En el format breu descartem
+ * també els taulers bessons que només canvien les opcions del faristol.
  */
 const PERMUTATIONS: number[][] = (() => {
   const out: number[][] = [];
@@ -104,7 +119,7 @@ export function canonicalKey(game: ReferenceGame): string {
       const melds = start.board.map((m) => maskOf(m.map((t) => map(t as NumberTile)))).sort((a, b) => a - b);
       const key = [
         melds.join(','),
-        maskOf(start.player.map(map)),
+        game.steps.length === 1 ? 0 : maskOf(start.player.map(map)),
         start.botA.map(map).join(','),
         start.botB.map(map).join(','),
       ].join('|');

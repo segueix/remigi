@@ -55,6 +55,13 @@ async function moves(page: Page, list: Step[], how: 'click' | 'tap' = 'click') {
   for (const step of list) await move(page, step, how);
 }
 
+/** La mateixa icona que «Desfés», tant al faristol general com als quatre llocs del repte. */
+async function expectUndoIcon(page: Page, target: Locator) {
+  const icon = target.locator('svg.icona');
+  await expect(icon).toBeVisible();
+  expect(await icon.innerHTML()).toBe(await button(page, 'Desfés').locator('svg.icona').innerHTML());
+}
+
 /** Arrossega amb el ratolí, com al RemiCodi. */
 async function drag(page: Page, from: Locator, to: Locator) {
   const a = (await from.boundingBox())!;
@@ -183,7 +190,10 @@ test('una tercera fitxa i una fitxa antiga es rebutgen; desfer recula pas a pas'
   await expect(notice(page)).toContainText('Ja tens dues fitxes a la taula');
   await expect(rackTiles(page)).toHaveCount(4);
   // Una fitxa que ja era a la taula no pot anar al faristol.
-  await move(page, ['V1', 'rack']);
+  await tile(page, 'V1').click();
+  const back = page.getByRole('button', { name: 'Torna la fitxa al faristol', exact: true });
+  await expectUndoIcon(page, back);
+  await back.click();
   await expect(notice(page)).toContainText('només pots tornar al faristol les que acabes de baixar');
   // Les baixades aquest torn sí que hi tornen.
   await move(page, ['N1', 'rack']);
@@ -374,3 +384,124 @@ for (const [name, viewport, touch] of [
     });
   });
 }
+
+async function openSingle(page: Page) {
+  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'));
+  await page.goto('./remiglific/');
+  await expect(rackTiles(page)).toHaveCount(4);
+  await expect(page.locator('.rg .board .meld')).toHaveCount(4);
+  await expect(page.locator('.rg-rivals')).toHaveCount(0);
+}
+
+test('una jugada, set moviments i dues fitxes que es queden al faristol', async ({ page }) => {
+  await openSingle(page);
+  await moves(page, [['N7', 'V7'], ['B6', 'N6'], ['G6', 'N6'], ['N5', 'new'], ['G5', 'N5'], ['V5', 'N5'], ['G2', 'G3']]);
+  await expect(page.locator('.rg-detall')).toContainText('Moviments · 7');
+  await button(page, 'Confirma').click();
+  await expect(result(page)).toContainText('Mínim del repte · 7 moviments');
+  await page.reload();
+  await expect(turnLabel(page)).toHaveText('Jeroglífic resolt');
+  await expect(rackTiles(page)).toHaveCount(2);
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
+  expect(saved.results['2026-12-18']).toMatchObject({ version: 2, id: 1, hints: 0, moves: 7, turnMoves: [7] });
+});
+
+test('la segona pista mostra dos buits i reiniciar conserva les pistes', async ({ page }) => {
+  await openSingle(page);
+  const original = await boardCodes(page);
+  await move(page, ['G2', 'G3']);
+  await expect(rackTiles(page)).toHaveCount(3);
+  const back = page.locator('.rg-forat');
+  await expectUndoIcon(page, back);
+  const sizes = await page.locator('.rg .rg-llocs > button').evaluateAll((buttons) =>
+    buttons.map((b) => [b.clientWidth, b.clientHeight]),
+  );
+  expect(sizes).toEqual(Array(4).fill(sizes[1]));
+  await back.click();
+  await expect(rackTiles(page)).toHaveCount(4);
+  await button(page, 'Desfés').click();
+  await expect(rackTiles(page)).toHaveCount(3);
+  await button(page, 'Pista').click();
+  const panel = page.getByRole('region', { name: 'Pista' });
+  await expect(panel).toContainText('3 grups i 2 escales');
+  await expect(panel.locator('.tile')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Segona pista' }).click();
+  await expect(panel.locator('.quiz-buit')).toHaveCount(2);
+  await expect(page.locator('.rg .board .moved')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Reinicia' }).click();
+  await page.reload();
+  await expect(rackTiles(page)).toHaveCount(4);
+  expect(await boardCodes(page)).toBe(original);
+  await expect(page.locator('.rg-pista-compte')).toHaveText('2/2');
+});
+
+test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', async ({ page }) => {
+  await openSingle(page);
+  for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1180, 820], [1440, 900], [740, 360]]) {
+    await page.setViewportSize({ width, height });
+    const field = page.locator('.rg .board');
+    // En mòbil el quocient d’IntersectionObserver s’arrodoneix a píxels
+    // físics. Comprovem les quatre vores i les retallades dels contenidors.
+    for (const control of [button(page, 'Confirma'), page.locator('.rg .rack')]) {
+      await expect(control).toBeVisible();
+      await expect.poll(() => control.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        let hidden = Math.max(0, -rect.top, -rect.left, rect.right - innerWidth, rect.bottom - innerHeight);
+        for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+          const box = parent.getBoundingClientRect();
+          const style = getComputedStyle(parent);
+          if (style.overflowX !== 'visible') hidden = Math.max(hidden, box.left - rect.left, rect.right - box.right);
+          if (style.overflowY !== 'visible') hidden = Math.max(hidden, box.top - rect.top, rect.bottom - box.bottom);
+        }
+        return hidden;
+      }), { message: 'Controls de ' + width + ' × ' + height }).toBeLessThan(0.5);
+    }
+    await expect.poll(async () => field.evaluate((el) =>
+      el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
+    ), { message: 'Tauler de ' + width + ' × ' + height }).toBe(true);
+    const board = (await field.boundingBox())!;
+    const rack = (await page.locator('.rg .rack').boundingBox())!;
+    expect(board.width).toBeLessThanOrEqual(545);
+    if (width > height) expect(rack.x).toBeGreaterThanOrEqual(board.x + board.width - 1);
+    else expect(rack.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+  }
+});
+
+test('una partida a mitges del dia 17 es conserva en estrenar el catàleg el dia 18', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-17T22:58:00Z'));
+  await open(page);
+  await button(page, 'Pista').click();
+  const old = await boardCodes(page);
+  await page.clock.setFixedTime(new Date('2026-12-17T23:02:00Z'));
+  await page.reload();
+  await expect(rackTiles(page)).toHaveCount(6);
+  await page.getByRole('button', { name: 'Ves al d’avui' }).click();
+  await expect(rackTiles(page)).toHaveCount(4);
+  await expect(turnLabel(page)).toHaveText('Repte del dia');
+  await move(page, ['G2', 'G3']);
+  await page.getByRole('button', { name: 'Acaba’l' }).click();
+  await expect(rackTiles(page)).toHaveCount(6);
+  await expect(page.locator('.rg-pista-compte')).toHaveText('1/2');
+  expect(await boardCodes(page)).toBe(old);
+  await page.getByRole('button', { name: 'Ves al d’avui' }).click();
+  await expect(rackTiles(page)).toHaveCount(3);
+  await expect(page.locator('.rg-pista-compte')).toHaveCount(0);
+});
+
+test('la taula, el faristol i les pistes respecten l’estil de fitxes del Remigi', async ({ page }) => {
+  await openSingle(page);
+  for (const style of ['invers', 'classic']) {
+    await page.evaluate((value) => localStorage.setItem('remigi:fitxes', value), style);
+    await page.reload();
+    await expect(rackTiles(page)).toHaveCount(4);
+    await expect(page.locator('.app.fitxes-inverses')).toHaveCount(style === 'invers' ? 1 : 0);
+    for (const area of ['.board', '.rack']) {
+      const tiles = page.locator('.rg ' + area + ' .tile');
+      await expect(tiles.locator('.tile-forma:visible')).toHaveCount(await tiles.count());
+    }
+    await page.locator('.rg-pista').click();
+    const panel = page.getByRole('region', { name: 'Pista' });
+    if (style === 'invers') await panel.getByRole('button', { name: 'Segona pista' }).click();
+    await expect(panel.locator('.tile-forma').first()).toBeVisible();
+  }
+});

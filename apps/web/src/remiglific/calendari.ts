@@ -1,5 +1,6 @@
 import { createRng } from '@remigi/core';
 import { pickPersonas } from '../game/bots';
+import { SINGLE_VERSION } from './cataleg';
 
 /*
  * El calendari del RemiGlífic: quina partida toca cada dia.
@@ -33,6 +34,12 @@ export const CALENDAR: readonly CatalogEntry[] = [
     from: '2026-12-16',
     size: 365,
     load: () => import('./cataleg/RemiGlific-365.json').then((m) => m.default),
+  },
+  {
+    version: SINGLE_VERSION,
+    from: '2026-12-18',
+    size: 365,
+    load: () => import('./cataleg/RemiGlific-v2.json').then((m) => m.default),
   },
 ];
 

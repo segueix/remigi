@@ -42,6 +42,21 @@ export interface CatalogFile {
   games: CatalogRecord[];
 }
 
+/** El format breu només necessita el tauler, el faristol i el final. */
+export interface SingleRecord {
+  id: number;
+  board: string;
+  player: string;
+  solution: string;
+}
+
+export const SINGLE_VERSION = 2;
+
+export interface SingleCatalog {
+  version: typeof SINGLE_VERSION;
+  games: SingleRecord[];
+}
+
 export type Actor = 'jugador' | 'A' | 'B';
 
 /** Qui intervé a cada pas. */
@@ -71,7 +86,7 @@ export interface RefStep {
 
 export interface ReferenceGame {
   id: number;
-  /** Els vuit estats: l'inicial i el de després de cada pas. */
+  /** Els estats: l'inicial i el de després de cada pas. */
   states: RefState[];
   steps: RefStep[];
 }
@@ -213,21 +228,49 @@ function code(tile: NumberTile): string {
   return codeOfIndex(ALL_TILES.findIndex((t) => t.id === tile.id));
 }
 
-/**
- * Llegeix i comprova un catàleg sencer: `version` 1 i els registres
- * numerats de l'1 en endavant, sense salts. Retorna les partides
- * reconstruïdes, en ordre d'id.
- */
+/** Validació estructural del repte diari. La cerca exacta es fa fora del mòbil. */
+export function reconstructSingle(record: SingleRecord): ReferenceGame {
+  const fail = (why: string): never => { throw new CatalogError(record.id, null, why); };
+  const board = parseBoard(record.board, fail);
+  const player = parseTiles(record.player, 'el faristol', 4, fail);
+  const end = parseBoard(record.solution, fail);
+  const initial = ids(board.flat());
+  const final = new Set(ids(end.flat()));
+  if (board.length !== 4 || initial.length < 12 || initial.length > 16) fail('calen quatre combinacions i de 12 a 16 fitxes');
+  const all = [...initial, ...ids(player)];
+  if (new Set(all).size !== all.length || final.size !== end.flat().length) fail('fitxes repetides');
+  const added = player.filter((tile) => final.has(tile.id));
+  if (added.length !== 2 || final.size !== initial.length + 2 || initial.some((id) => !final.has(id))) {
+    fail('el final ha de conservar la taula i afegir exactament dues fitxes del faristol');
+  }
+  const changed = end.filter((meld) => !board.some((old) =>
+    old.length === meld.length && old.every((tile) => meld.includes(tile))));
+  return {
+    id: record.id,
+    states: [
+      { board, player, botA: [], botB: [] },
+      { board: end, player: player.filter((tile) => !final.has(tile.id)), botA: [], botB: [] },
+    ],
+    steps: [{ actor: 'jugador', changed, added }],
+  };
+}
+
+/** Llegeix un sol registre del catàleg que correspon al dia. */
+export function readRecord(file: CatalogFile | SingleCatalog, id: number): ReferenceGame {
+  const record = file.games?.[id - 1];
+  if (!record || record.id !== id) throw new CatalogError(record?.id ?? null, null, `s'esperava l'id ${id} a la posició ${id}`);
+  if (file.version === SINGLE_VERSION && 'solution' in record) return reconstructSingle(record);
+  if (file.version === 1 && 'steps' in record) return reconstruct(record);
+  throw new CatalogError(id, null, 'el format no correspon a la versió del catàleg');
+}
+
+/** Comprova també que els identificadors siguin correlatius. */
 export function parseCatalog(raw: unknown): { version: number; games: ReferenceGame[] } {
-  const file = raw as Partial<CatalogFile> | null;
+  const file = raw as CatalogFile | SingleCatalog | null;
   if (!file || typeof file !== 'object') throw new CatalogError(null, null, 'el fitxer no és un objecte JSON');
-  if (file.version !== 1) throw new CatalogError(null, null, `versió desconeguda (${String(file.version)})`);
+  if (file.version !== 1 && file.version !== SINGLE_VERSION) throw new CatalogError(null, null, `versió desconeguda (${String(file.version)})`);
   if (!Array.isArray(file.games) || file.games.length === 0) throw new CatalogError(null, null, 'no hi ha cap partida');
-  const games = file.games.map((record, i) => {
-    if (record?.id !== i + 1) throw new CatalogError(typeof record?.id === 'number' ? record.id : null, null, `s'esperava l'id ${i + 1} a la posició ${i + 1}`);
-    return reconstruct(record);
-  });
-  return { version: file.version, games };
+  return { version: file.version, games: file.games.map((_, i) => readRecord(file, i + 1)) };
 }
 
 /** Les fitxes que juga cada actor al llarg de la partida, en ordre. */

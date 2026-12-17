@@ -119,3 +119,29 @@ export function isMeldMask(mask: number): boolean {
 }
 
 export { indexesOf };
+
+/** Cada repartiment surt una sola vegada, al marge de l'ordre de les files. */
+export function* partitions(solver: Solver, mask: number): Generator<number[]> {
+  if (!mask) {
+    yield [];
+    return;
+  }
+  for (const { mask: meld } of MELDS_WITH[lowestIndex(mask)]) {
+    if (!isSubset(meld, mask)) continue;
+    const rest = (mask & ~meld) >>> 0;
+    if (solver.canPartition(rest)) {
+      for (const other of partitions(solver, rest)) yield [meld, ...other];
+    }
+  }
+}
+
+/** Només cal buscar una segona solució per descartar l'enigma. */
+export function uniquePartition(solver: Solver, mask: number): boolean {
+  const options = partitions(solver, mask);
+  return !options.next().done && !!options.next().done;
+}
+
+/** L'esquer almenys forma un grup o escala amb fitxes que hi ha a taula. */
+export function plausible(board: number, tile: number): boolean {
+  return MELDS_WITH[tile].some((meld) => isSubset(meld.mask, board | bit(tile)));
+}

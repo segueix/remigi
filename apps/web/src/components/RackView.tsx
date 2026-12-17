@@ -1,5 +1,6 @@
 import type { Tile } from '@remigi/core';
 import type { SortBy } from '../game/rackOrder';
+import { UndoIcon } from './icons';
 import { RackSortButtons } from './RackSortButtons';
 import { TileView } from './TileView';
 
@@ -93,7 +94,8 @@ export function RackView({
        */}
       {interactive && selectedTileId && onReturnToRack && (
         <button type="button" className="secondary return-tile" onClick={onReturnToRack}>
-          ↩ Torna la fitxa al faristol
+          <UndoIcon />
+          Torna la fitxa al faristol
         </button>
       )}
     </section>

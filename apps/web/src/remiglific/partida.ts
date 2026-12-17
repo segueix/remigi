@@ -1,11 +1,13 @@
 import { isValidMeld, type Meld, type NumberTile, type Tile } from '@remigi/core';
 import { moveTile, playedTileIds, type Destination, type TurnDraft } from '../game/turnDraft';
-import { HUMAN_STEPS, STEP_ACTORS, STEP_COUNT, type Actor, type ReferenceGame, type RefState } from './cataleg';
-import { tileOfId } from './fitxes';
+import { HUMAN_STEPS, SINGLE_VERSION, STEP_ACTORS, STEP_COUNT, type Actor, type ReferenceGame, type RefState } from './cataleg';
+import { ALL_TILES, indexesOf, maskOfMelds, tileOfId } from './fitxes';
+import { transferPlan } from './trasllats';
 
 /*
  * La partida del RemiGlífic, pura i serialitzable: el que es desa a cada
- * acció i el que fan els robots.
+ * acció. A la versió 2 el pas 0 és el repte i l'1 ja és el resultat.
+ * Es manté la seqüència original per reprendre els desats de la versió 1.
  *
  * `step` diu quantes intervencions s'han confirmat (0 a 7). Als passos 0, 3 i
  * 6 juga el jugador; a l'1 i el 4, el robot A; al 2 i el 5, el B; el 7 és el
@@ -24,7 +26,8 @@ import { tileOfId } from './fitxes';
 export const PAIR = 2;
 /** Dues pistes per torn. */
 export const HINT_LEVELS = 2;
-export const HUMAN_TURNS = 3;
+export const HUMAN_TURNS = 3; // Catàleg original
+export const turnCount = (version: number) => version === SINGLE_VERSION ? 1 : HUMAN_TURNS;
 /** Límits del que es desa (i del que es pot publicar). */
 export const MAX_MOVES = 999;
 export const MAX_SECONDS = 86_399;
@@ -69,7 +72,8 @@ export interface Play {
 
 export type Phase = { kind: 'jugador'; turn: number } | { kind: 'robot'; seat: 'A' | 'B' } | { kind: 'final' };
 
-export function phaseOf(play: Pick<Play, 'step'>): Phase {
+export function phaseOf(play: Pick<Play, 'step' | 'version'>): Phase {
+  if (play.version === SINGLE_VERSION) return play.step === 0 ? { kind: 'jugador', turn: 0 } : { kind: 'final' };
   if (play.step >= STEP_COUNT) return { kind: 'final' };
   const actor: Actor = STEP_ACTORS[play.step];
   if (actor === 'jugador') return { kind: 'jugador', turn: HUMAN_STEPS.indexOf(play.step) };
@@ -97,7 +101,7 @@ export function newPlay(game: ReferenceGame, day: string, version: number): Play
     botB: idsOf(start.botB),
     history: [{ board: boardIds(start.board), rack: idsOf(start.player) }],
     rackOrder: idsOf(start.player),
-    hints: [0, 0, 0],
+    hints: Array(turnCount(version)).fill(0),
     moves: 0,
     turnMoves: [],
     elapsedMs: 0,
@@ -151,6 +155,29 @@ export const REFUSAL_TEXT: Record<Exclude<MoveRefusal, 'res'>, string> = {
 };
 
 /**
+ * En el repte breu cada gest trasllada una sola fitxa. En agafar el centre
+ * d’una escala, la resta queda junta provisionalment. Partir-la sola donaria
+ * trasllats de franc i invalidaria el mínim comprovat pel generador.
+ */
+function transferOne(draft: TurnDraft, id: string, dest: Destination): TurnDraft {
+  const tile = tileOfId(id);
+  const from = draft.board.findIndex((m) => m.some((t) => t.id === id));
+  if (!tile || (from < 0 && !draft.rack.some((t) => t.id === id))) return draft;
+  if (dest.kind === 'meld' && (from === dest.index || !draft.board[dest.index])) return draft;
+  if (dest.kind === 'new' && draft.board[from]?.length === 1) return draft;
+  const board = draft.board.map((m) => m.filter((t) => t.id !== id));
+  const rack = draft.rack.filter((t) => t.id !== id);
+  if (dest.kind === 'new') board.push([tile]);
+  else if (dest.kind === 'rack') rack.push(tile);
+  else {
+    const row = board[dest.index];
+    row.push(tile);
+    row.sort((a, b) => a.kind === 'number' && b.kind === 'number' ? a.value - b.value : 0);
+  }
+  return { ...draft, rack, board: board.filter((row) => row.length > 0) };
+}
+
+/**
  * Mou una fitxa dins del torn humà. Una fitxa del faristol no pot entrar si
  * ja n'hi ha dues de baixades, i una fitxa que ja era a la taula no pot anar
  * al faristol. Si l'esborrany no canvia (deixar-la on era), no compta.
@@ -163,7 +190,7 @@ export function applyMove(play: Play, tileId: string, destination: Destination):
   if (fromRack && destination.kind === 'rack') return { play, refused: 'res' };
   if (fromRack && destination.kind !== 'rack' && playedTileIds(draft).size >= PAIR) return { play, refused: 'tercera' };
   if (!fromRack && destination.kind === 'rack' && draft.locked.has(tileId)) return { play, refused: 'antiga' };
-  const next = moveTile(draft, tileId, destination);
+  const next = (play.version === SINGLE_VERSION ? transferOne : moveTile)(draft, tileId, destination);
   if (next === draft) return { play, refused: 'res' };
   const saved: SavedDraft = { board: boardIds(next.board), rack: idsOf(next.rack) };
   const last = play.history[play.history.length - 1];
@@ -215,6 +242,7 @@ export function checkConfirm(play: Play): ConfirmCheck {
   if (placed < PAIR) return { ok: false, problem: 'falten', placed, invalid };
   if (placed > PAIR) return { ok: false, problem: 'sobren', placed, invalid };
   if (invalid.length > 0) return { ok: false, problem: 'invalides', placed, invalid };
+  if (play.version === SINGLE_VERSION && pendingMoves(play) < 6) return { ok: false, problem: 'fitxes', placed, invalid };
   return { ok: true, placed, invalid };
 }
 
@@ -251,7 +279,7 @@ export function robotStep(play: Play, game: ReferenceGame): Play {
   const target = game.states[play.step + 1];
   const board = boardIds(transitionBoard(boardOf(play.board), target.board));
   const step = play.step + 1;
-  const human = phaseOf({ step }).kind === 'jugador';
+  const human = phaseOf({ step, version: play.version }).kind === 'jugador';
   return {
     ...play,
     step,
@@ -326,6 +354,15 @@ export interface Hint {
 export function hintFor(game: ReferenceGame, turn: number): Hint {
   const k = HUMAN_STEPS[turn];
   const step = game.steps[k];
+  if (game.steps.length === 1) {
+    const [before, after] = game.states.map((s) => s.board.map((m) => maskOfMelds([m])));
+    const plan = transferPlan(before, after);
+    return {
+      shape: step.changed,
+      slots: new Set(idsOf(step.added)),
+      toMove: new Set(indexesOf(plan.moved).map((i) => ALL_TILES[i].id)),
+    };
+  }
   return {
     shape: step.changed,
     slots: new Set(idsOf(step.added)),
@@ -384,11 +421,12 @@ export function parsePlay(raw: unknown, game: ReferenceGame): Play | null {
   const strArr = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string' && tileOfId(x) !== null);
   const board2 = (v: unknown): v is string[][] => Array.isArray(v) && v.every((m) => strArr(m) && m.length > 0);
   if (typeof p.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(p.day)) return null;
-  if (!Number.isInteger(p.version) || p.id !== game.id) return null;
-  if (!Number.isInteger(p.step) || p.step < 0 || p.step > STEP_COUNT) return null;
+  const version = game.steps.length === 1 ? SINGLE_VERSION : 1;
+  if (p.version !== version || p.id !== game.id) return null;
+  if (!Number.isInteger(p.step) || p.step < 0 || p.step > game.steps.length) return null;
   if (!board2(p.board) || !strArr(p.player) || !strArr(p.botA) || !strArr(p.botB) || !strArr(p.rackOrder)) return null;
   if (!Array.isArray(p.history) || !p.history.every((d) => d && board2(d.board) && strArr(d.rack))) return null;
-  if (!Array.isArray(p.hints) || p.hints.length !== HUMAN_TURNS || !p.hints.every((n) => Number.isInteger(n) && n >= 0 && n <= HINT_LEVELS)) return null;
+  if (!Array.isArray(p.hints) || p.hints.length !== turnCount(version) || !p.hints.every((n) => Number.isInteger(n) && n >= 0 && n <= HINT_LEVELS)) return null;
   if (!Number.isInteger(p.moves) || p.moves < 0 || p.moves > MAX_MOVES) return null;
   if (!Array.isArray(p.turnMoves) || !p.turnMoves.every((n) => Number.isInteger(n) && n >= 0)) return null;
   if (typeof p.elapsedMs !== 'number' || !Number.isFinite(p.elapsedMs) || p.elapsedMs < 0) return null;
@@ -403,9 +441,11 @@ export function parsePlay(raw: unknown, game: ReferenceGame): Play | null {
   const human = phaseOf(p).kind === 'jugador';
   if (human !== p.history.length > 0) return null;
   if (human) {
+    if (version === SINGLE_VERSION && (p.moves !== 0 || p.turnMoves.length !== 0)) return null;
     const startIds = [...p.board.flat(), ...p.player];
     const startKey = boardIds(boardOf(p.board));
     if (JSON.stringify(p.history[0].board) !== JSON.stringify(startKey) || !sameSet(p.history[0].rack, p.player)) return null;
+    if (version === SINGLE_VERSION && JSON.stringify(p.board) !== JSON.stringify(boardIds(ref.board))) return null;
     const locked = new Set(p.board.flat());
     for (const d of p.history) {
       if (!sameSet([...d.board.flat(), ...d.rack], startIds)) return null;

@@ -154,7 +154,7 @@
 
 /* ---------- Tauler i faristol ---------- */
 
-.rg .board {
+.rg:not(.rg-unica) .board {
   --fitxa-ampla: 2.75rem;
   --fitxa-alta: 3.55rem;
   --fitxa-lletra: 1.45rem;
@@ -326,7 +326,7 @@
 /* ---------- Mides ---------- */
 
 @media (max-width: 42rem) {
-  .rg .board {
+  .rg:not(.rg-unica) .board {
     --fitxa-ampla: 2.3rem;
     --fitxa-alta: 3rem;
     --fitxa-lletra: 1.22rem;
@@ -345,7 +345,7 @@
 }
 
 @media (max-width: 23rem) {
-  .rg .board {
+  .rg:not(.rg-unica) .board {
     --fitxa-ampla: 2.05rem;
     --fitxa-alta: 2.7rem;
     --fitxa-lletra: 1.1rem;
@@ -358,7 +358,7 @@
 
 /* A l'ordinador gran, una mica més de fitxa (hi ha lloc de sobres). */
 @media (min-width: 64rem) and (min-height: 44rem) {
-  .rg .board {
+  .rg:not(.rg-unica) .board {
     --fitxa-ampla: 3rem;
     --fitxa-alta: 3.9rem;
     --fitxa-lletra: 1.6rem;
@@ -372,4 +372,212 @@
     animation: none;
     transition: none;
   }
+}
+
+/* El catàleg original encara es pot acabar amb la distribució de la partida. */
+.rg:not(.rg-unica) .rg-controls { display: contents; }
+.rg:not(.rg-unica) .rg-controls > * { grid-column: 1 / -1; }
+
+/* Repte d'una jugada. El feltre té la mateixa amplada que el faristol
+   en vertical. En horitzontal la mida de la partida no depèn del monitor. */
+.app-joc:has(.rg-unica) {
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+    max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse at 42% -20%, #216f59aa, transparent 62%),
+    radial-gradient(ellipse at 100% 105%, #4a347b55, transparent 60%), #0d1918;
+}
+
+.app-joc .game.rg-unica {
+  --text: #fff9ec;
+  --text-suau: #cfdfd8;
+  --superficie: #203430;
+  --vora: #47675f;
+  --rg-or: #f1ce8b;
+  color: var(--text);
+  width: min(100%, 34rem);
+  margin: auto;
+  flex: 0 1 auto;
+  height: min(100%, 38rem);
+  display: grid;
+  grid-template: 'cap' auto 'dia' auto 'feltre' minmax(0, 1fr) 'controls' auto / minmax(0, 1fr);
+  gap: 0;
+}
+
+.rg-unica .rg-cap { grid-area: cap; padding: 0 0 0.6rem; }
+.rg-unica .rg-altre-dia { grid-area: dia; margin: 0 0 0.45rem; }
+.rg-unica .rg-boto-rodo { height: 2.75rem; width: 2.75rem; }
+.rg-unica .rg-titol strong { font: bold 1.65rem/1.1 Georgia, serif; letter-spacing: -0.035em; }
+.rg-unica .rg-titol strong span, .rg-unica button.link { color: var(--rg-or); }
+.rg-unica .rg-jugada { font-size: 0.8rem; }
+.app-joc .rg-unica .board-zona {
+  grid-area: feltre;
+  margin: 0;
+  min-width: 0;
+  container-type: inline-size;
+}
+.rg-unica .marca-zona { display: none; }
+.rg-unica .board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
+  min-height: 0;
+  gap: calc(0.48rem * var(--escala-fitxa));
+  margin: 0;
+  padding: 0.9rem;
+  border-radius: 1.1rem;
+  border: 1px solid #44301d;
+  background:
+    repeating-linear-gradient(45deg, #fff1 0 0.5px, transparent 0.5px 3px),
+    repeating-linear-gradient(-45deg, #001c1a21 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 45% 28%, #278467, #075443 65%, #032e29);
+  box-shadow: inset 0 0 0 2px #caa466, inset 0 0 0 4px #654321, inset 0 0 18px 5px #00201ccc,
+    0 4px 0 #412919, 0 12px 22px #0005;
+}
+.rg-unica .board-zona::after {
+  content: '';
+  position: absolute;
+  inset: 0.44rem;
+  border: 1px dashed #e6d39a80;
+  border-radius: 0.75rem;
+  pointer-events: none;
+}
+.rg-unica .meld {
+  min-width: 0;
+  justify-content: center;
+  align-items: center;
+  gap: calc(0.24rem * var(--escala-fitxa));
+  padding: calc(0.38rem * var(--escala-fitxa)) 0.15rem;
+}
+.rg-unica .meld.invalid { border-width: 1px; }
+.rg-unica .new-meld {
+  grid-column: 1 / -1;
+  min-height: 2.75rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+@container (min-width: 27rem) {
+  .rg-unica .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(0.8rem * var(--escala-fitxa));
+  }
+  .rg-unica .meld:has(> .tile:nth-child(5)) { grid-column: 1 / -1; }
+}
+
+.app-joc .rg-unica .rg-controls {
+  grid-area: controls;
+  min-width: 0;
+  margin-top: 1rem;
+}
+.rg-unica .rg-objectiu-breu, .rg-unica .rg-detall {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+.rg-unica .rg-parella {
+  position: static;
+  flex: none;
+  padding: 0.15rem 0.45rem;
+  color: var(--rg-or);
+  font-size: 0.87rem;
+}
+.rg-unica .rg-parella.completa { color: #052d27; }
+.rg-unica .rack {
+  position: relative;
+  margin-top: 0.45rem;
+  min-height: 0;
+  max-height: none;
+  padding: 0.65rem 0.4rem 1rem;
+  justify-content: center;
+  flex-wrap: nowrap;
+}
+.rg-unica .rack::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  height: 0.6rem;
+  border-radius: 0.3rem;
+  background: linear-gradient(#e8bd80, #b27843 20%, #754423 85%, #492714);
+  pointer-events: none;
+}
+/* Queden almenys dues fitxes al faristol. Els buits n’hereten la mida
+   per la graella, també quan canvia l’orientació del dispositiu. */
+.rg-unica .rg-llocs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+.rg-unica .rg-forat {
+  place-self: stretch;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: #47230760;
+  color: #ffedc5;
+  border: 1px dashed #ffedc57d;
+  box-shadow: inset 0 2px 6px #34170580;
+}
+.rg-unica .rg-botons, .rg-unica .rg-capa {
+  --accent: #f0cb86;
+  --accent-text: #322009;
+}
+.rg-unica .rg-botons { gap: 0.45rem; }
+.rg-unica .rg-botons button {
+  flex: 1 1 0;
+  padding: 0.4rem 0.25rem;
+  gap: 0.3rem;
+  min-height: 2.75rem;
+  font-size: 0.92rem;
+}
+.rg-unica .rg-botons button:last-child { flex-grow: 1.15; }
+.rg-unica .rg-botons .btn-text { display: inline; }
+.rg-unica .rg-detall {
+  font-size: 0.83rem;
+  color: var(--text-suau);
+  min-height: 2.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.rg-unica .rg-detall .link { flex: none; min-height: 2.75rem; }
+.rg-unica .rg-avis { color: #ffc2af; }
+.rg-unica .rg-avis:empty { display: none; }
+.rg-unica .rg-silueta {
+  margin: 0;
+  overflow: auto;
+  max-height: 25dvh;
+  border-color: var(--rg-or);
+  background: #142925;
+  font-size: 0.85rem;
+}
+.rg-unica .rg-silueta-accions { justify-content: space-between; }
+
+@media (min-width: 850px) and (orientation: landscape),
+       (min-width: 36rem) and (max-height: 32rem) and (orientation: landscape) {
+  .app-joc .game.rg-unica {
+    width: min(100%, 55rem);
+    height: min(100%, 30rem);
+    grid-template:
+      'cap cap' auto 'dia dia' auto
+      'feltre controls' minmax(0, 1fr) / minmax(0, 1fr) clamp(16rem, 35vw, 20rem);
+    column-gap: clamp(0.55rem, 2vw, 1.25rem);
+  }
+  .app-joc .rg-unica .rg-controls { align-self: safe center; margin: 0; max-height: 100%; overflow: auto; }
+  .rg-unica .rg-silueta { max-height: none; }
+  .rg-unica .rg-botons button { font-size: 0.83rem; }
+  .rg-unica .rg-botons .icona, .rg-unica .rg-pista > span[aria-hidden] { display: none; }
+}
+@media (max-width: 24rem), (max-height: 35rem) {
+  .rg-unica .rg-cap { gap: 0.4rem; padding-bottom: 0.4rem; }
+  .rg-unica .rg-titol strong { font-size: 1.35rem; }
+  .rg-unica .rg-jugada { font-size: 0.75rem; }
+  .rg-unica .rg-botons button { font-size: 0.83rem; }
+  .rg-unica .rg-botons .icona, .rg-unica .rg-pista > span[aria-hidden] { display: none; }
+  .rg-unica .rg-objectiu-breu { font-size: 0.8rem; }
+}
+@media (max-height: 35rem) {
+  .rg-unica .rg-silueta { max-height: 6rem; }
+  .rg-unica .rg-detall { font-size: 0.76rem; }
 }
