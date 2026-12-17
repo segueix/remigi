@@ -7,6 +7,7 @@ import { THEME_OPTIONS, useTheme, type ThemeChoice } from '../state/theme';
 import type { TileStyle } from '../state/useTileStyle';
 import { TURN_OPTIONS, useTurnSeconds } from '../state/useTurnSeconds';
 import { ColorShape } from './TileView';
+import { RemiCrackGraphics } from './RemiCrackGraphics';
 import './Settings.css';
 
 const THEME_LABELS: Record<ThemeChoice, string> = { auto: 'Automàtic', light: 'Clar', dark: 'Fosc' };
@@ -18,7 +19,7 @@ interface Props {
    * Fora dels jocs (la configuració general): en tocar un retrat, sona una
    * mostra de la música per a aquella edat mentre la pantalla és oberta.
    */
-  preview?: boolean;
+  general?: boolean;
 }
 
 /** Un grup de la configuració: el títol petit a sobre i les files en una capsa. */
@@ -62,7 +63,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange(next: bo
  * propis d'un joc (la música del Tretigis, el so del RemiDoku…) viuen a la
  * capçalera de cada joc, amb el mateix botó.
  */
-export function SettingsPanel({ tileStyle, onTileStyle, preview }: Props) {
+export function SettingsPanel({ tileStyle, onTileStyle, general }: Props) {
   const [theme, setTheme] = useTheme();
   const [turnSeconds, setTurnSeconds] = useTurnSeconds();
   const [music, setMusic] = useMusicPrefs();
@@ -78,7 +79,7 @@ export function SettingsPanel({ tileStyle, onTileStyle, preview }: Props) {
     setMusic(next);
     // Si no sona cap joc, una mostra (la de la partida del dia) per sentir com és.
     const engine = pianoEngine();
-    if (preview && (previewing.current || !engine.playing())) {
+    if (general && (previewing.current || !engine.playing())) {
       previewing.current = true;
       engine.claim({ joc: 'dia', edat, volume: next.volume, variant: 'mostra' });
     }
@@ -124,6 +125,11 @@ export function SettingsPanel({ tileStyle, onTileStyle, preview }: Props) {
             </button>
           </span>
         </SettingsRow>
+        {general && (
+          <SettingsRow label="Gràfics del RemiCrack" hint="Si les animacions van a batzegades, tria «Lleugers»." stack>
+            <RemiCrackGraphics label="Gràfics del RemiCrack" />
+          </SettingsRow>
+        )}
       </SettingsGroup>
 
       {/*

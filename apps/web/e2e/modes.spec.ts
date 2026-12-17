@@ -46,6 +46,30 @@ test('en obrir l’app surten les tres maneres de jugar: lliure, repte i lliga',
   expect(amplada).toBeLessThanOrEqual(0);
 });
 
+test('els gràfics del RemiCrack es poden ajustar des de la configuració general i es conserven', async ({ page }) => {
+  const key = 'remigi:remicrack:rendiment';
+  await obreNet(page, { [key]: 'complet' });
+  const settings = page.getByRole('button', { name: 'Configuració', exact: true });
+  const graphics = page.getByRole('combobox', { name: 'Gràfics del RemiCrack' });
+  await settings.click();
+  await expect(graphics).toHaveValue('complet');
+  if (page.viewportSize()!.width < 600) {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const panel = page.locator('.configuracio-pantalla');
+    expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await graphics.selectOption('lleuger');
+  await expect(page.locator('html')).toHaveAttribute('data-rc-lleuger', '');
+  await page.getByRole('button', { name: 'Tanca la configuració' }).click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-rc-lleuger', '');
+  await settings.click();
+  await expect(graphics).toHaveValue('lleuger');
+  await graphics.selectOption('auto');
+  await expect(graphics).toHaveValue('auto');
+  expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBeNull();
+});
+
 test('la «i» de la lliga explica com es compten els punts, sense obrir la lliga', async ({ page }) => {
   await obreNet(page);
   const info = page.getByRole('button', { name: 'Com es compten els punts de la lliga' });

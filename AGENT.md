@@ -6158,3 +6158,13 @@ Problemes trobats
 
 - [2026-12-17] Una fitxa acabada de caure conservava la classe de caiguda durant el següent esclat. Reproduït amb Chromium tàctil a 1024 × 768, densitat 1,5 i CPU alentida quatre vegades. En repetir la jugada, el solapament desapareix, es mantenen els 7.115 punts i 19 moviments i les animacions en repòs passen de 70 a 7 en complet i a 0 en lleuger. Prova simulada, sense tauleta física.
 - [2026-12-17] El límit local de cinc segons de Vitest s'ha superat a la prova de la millor pista del RemiCrack del dia. La suite web passa amb `npm test -w @remigi/web -- --maxWorkers=3 --testTimeout=25000`. La presentació de Nadal al mòbil ha esgotat el temps en una recàrrega simultània a la compilació. Repetida per separat, passa en tots dos formats. Cap canvi als límits del projecte.
+
+### RemiCrack · Gràfics a la configuració general (2026-12-17) ✅ Feta
+
+- [x] Afegir «Gràfics del RemiCrack» a «Configuració → Aspecte» i compartir el selector amb «Com es juga» dins del nivell. Es respecta la tria de cada aparell.
+- [x] Verificar la compilació, els tipus i quatre casos de navegador en mòbil i escriptori. La preferència es conserva en recarregar i es torna a mesurar en triar «Automàtics».
+
+Problemes trobats
+
+- [2026-12-17] Costava trobar el selector perquè calia obrir un nivell. Ara es pot ajustar abans d'entrar al mapa.
+- [2026-12-17] En una pantalla de 320 píxels la capçalera eixamplava la configuració. S’han ajustat els marges i la mida dels controls, amb una prova de desbordament. Selector verificat en tots dos sentits a 320, 390, 768 i 1.024 píxels d’amplada.

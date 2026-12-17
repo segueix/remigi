@@ -91,7 +91,8 @@ import {
 import { RemiCrackFinal } from './RemiCrackFinal';
 import { impulsText, recordAttempt, takeChainGift } from '../remicrack/impuls';
 import { RemiCrackMapa } from './RemiCrackMapa';
-import { applyTier, graphicsMode, isLight, probeFrames, setGraphicsMode, useLight, type GraphicsMode } from '../remicrack/rendiment';
+import { RemiCrackGraphics } from '../components/RemiCrackGraphics';
+import { applyTier, isLight, probeFrames, useLight } from '../remicrack/rendiment';
 import { RemiCrackCofre } from './RemiCrackCofre';
 import type { Chest } from '../remicrack/cofres';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
@@ -230,7 +231,6 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [portada, setPortada] = useState(() => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !isLight());
   /** Mode lleuger: menys efectes i menys memòria (només als mòbils que ho necessiten). */
   const light = useLight();
-  const [graphics, setGraphics] = useState(graphicsMode);
   useEffect(() => applyTier(), [light]);
   const [preview, setPreview] = useState<State | null>(null);
   const startAfterIntro = useRef(false);
@@ -334,8 +334,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const s = state.current;
   const animating = s.phase === 'animating';
   useEffect(() => {
-    if (graphics === 'auto' && !light && !lesson && !help && (view === 'mapa' || animating)) return probeFrames(view);
-  }, [view, animating, graphics, light, lesson, help]);
+    if (!light && !lesson && !help && (view === 'mapa' || animating)) return probeFrames(view);
+  }, [view, animating, light, lesson, help]);
   // Pels daus del camí, el faristol ja és el definitiu des de la primera partida.
   const compactRack = (s.free && !s.quinzena) || rackGames > RACK_RULES_GAMES;
   /** Les pistes que es poden demanar: les del nivell i les guardades (guanyades als nivells i als cofres). */
@@ -1999,18 +1999,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
 
                 <label className="rc-volum rc-grafics">
                   Gràfics
-                  <select
-                    value={graphics}
-                    onChange={(e) => {
-                      const mode = e.target.value as GraphicsMode;
-                      setGraphicsMode(mode);
-                      setGraphics(mode);
-                    }}
-                  >
-                    <option value="auto">Automàtics ({light ? 'lleugers' : 'complets'})</option>
-                    <option value="lleuger">Lleugers</option>
-                    <option value="complet">Complets</option>
-                  </select>
+                  <RemiCrackGraphics label="Gràfics" />
                 </label>
                 <label className="rc-volum">
                   <MusicIcon off={!music || volume === 0} />

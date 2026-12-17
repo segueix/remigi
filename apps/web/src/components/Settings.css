@@ -431,3 +431,15 @@
   height: 100%;
   border-radius: 50%;
 }
+
+.configuracio-pantalla .cfg-control select {
+  min-height: 2.75rem;
+}
+
+/* En pantalles estretes, la capçalera i els controls han de cabre dins la targeta. */
+@media (max-width: 370px) {
+  .card.configuracio-pantalla { padding-inline: 0.65rem; }
+  .configuracio-cap h2 { font-size: 1.15rem; }
+  .configuracio-cap .tanca { padding-inline: 0.4rem; }
+  .configuracio-pantalla .segmentat button { padding-inline: 0.4rem; }
+}
