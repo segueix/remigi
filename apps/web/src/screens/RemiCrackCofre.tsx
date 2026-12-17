@@ -17,6 +17,7 @@ const key = (p: Pos) => `${p.row},${p.col}`;
 const near = (a: Pos, b: Pos) => Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1;
 
 interface Props {
+  pixels?: React.ReactNode;
   chest: Chest;
   /** S'ha guanyat una ajuda (qui crida la suma a les ajudes desades). */
   onPrize(id: PrizeId): void;
@@ -28,7 +29,7 @@ interface Props {
  * Es tenen `CHEST_TRIES` intents: cada intercanvi en gasta un i, si fa un
  * trio o una escala de tres, dona una ajuda a l'atzar.
  */
-export function RemiCrackCofre({ chest, onPrize, onClose }: Props) {
+export function RemiCrackCofre({ pixels, chest, onPrize, onClose }: Props) {
   const rng = useRef(createRng((Date.now() ^ (chest.block * 7919)) >>> 0 || 1));
   const [grid, setGrid] = useState<Grid>(() => createChestBoard(rng.current));
   const [selected, setSelected] = useState<Pos | null>(null);
@@ -148,6 +149,7 @@ export function RemiCrackCofre({ chest, onPrize, onClose }: Props) {
             <p>Fes trios o escales de tres: cada combinació, una ajuda.</p>
           </div>
         </div>
+        {pixels}
         <p className="rc-cofre-intents" aria-label={`Intents: ${tries} de ${CHEST_TRIES}`}>
           Intents
           {Array.from({ length: CHEST_TRIES }, (_, i) => (
@@ -159,7 +161,7 @@ export function RemiCrackCofre({ chest, onPrize, onClose }: Props) {
         </div>
         <div className="rc-cofre-premis" aria-live="polite">
           {prizes.length === 0 ? (
-            <span className="rc-cofre-cap-premi">{done ? 'Aquesta vegada no hi ha hagut premi.' : 'Els premis sortiran aquí.'}</span>
+            <span className="rc-cofre-cap-premi">{done ? 'Aquesta vegada no hi ha hagut ajudes.' : 'Els premis sortiran aquí.'}</span>
           ) : (
             prizes.map((id, i) => (
               <span key={i} className="rc-cofre-premi" data-ajuda={id}>

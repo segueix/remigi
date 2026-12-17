@@ -8,6 +8,7 @@ import { DausIcon, HELP_INFO, RemiCrackHelpIcon } from './RemiCrackAjudes';
 import { EstrellesFinal, Silueta } from './RemiCrackPanells';
 
 interface Props {
+  pixels?: React.ReactNode;
   phase: 'won' | 'lost';
   stars: number;
   /** Un tauler a l'atzar (els daus del camí). */
@@ -42,7 +43,7 @@ function randomText(day: RandomDay): string {
  * i els botons per seguir. En un tauler a l'atzar, el compte per a la propera
  * ajuda (una cada 3 guanyats, fins a 2 al dia) i «Un altre tauler».
  */
-export function RemiCrackFinal({ phase, stars, free, objective, objectiveDone, score, target, won, random, quinzena, next, onContinue, onMap, onReplay, onAnother }: Props) {
+export function RemiCrackFinal({ pixels, phase, stars, free, objective, objectiveDone, score, target, won, random, quinzena, next, onContinue, onMap, onReplay, onAnother }: Props) {
   const label = free ? (phase === 'won' ? 'Tauler superat' : 'Tauler no superat') : phase === 'won' ? 'Nivell superat' : 'Nivell no superat';
   const prize = phase === 'won' && (!free || won.length > 0);
   return (
@@ -93,6 +94,7 @@ export function RemiCrackFinal({ phase, stars, free, objective, objectiveDone, s
             )}
           </div>
         )}
+        {pixels}
         {quinzena && (quinzena.shapes?.length || quinzena.elements?.length) ? (
           <div className="rc-final-novetats" role="group" aria-label="Novetats desbloquejades">
             <p>Desbloquejat: des d’ara poden sortir als taulers a l’atzar</p>

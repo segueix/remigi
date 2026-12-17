@@ -150,8 +150,7 @@ que el nombre de peces:
   primers) fan servir les peces fins al mes d'avui (`mesDeLaData`) i cap
   d'un mes que encara no ha començat. Les estrenades aquell mes surten més
   sovint (`NEW_SHARE`), perquè qui comença a jugar també vegi les novetats de
-  cada actualització. Les postals de l'àlbum conserven el mapa del mes del
-  capítol (`mesDelCapitol`).
+  cada actualització. Les selfies de l'àlbum fan servir la il·lustració del capítol. Si encara falta, es compon amb el mapa del mes del capítol i l'avatar. Consulta «Àlbum de postals» a `docs/REMICRACK.md` per afegir el WebP.
 - **Es comprova** amb `mapa-varietat.test.ts`: les peces noves de cada mes,
   el mínim i el «mai menys» de cada mes, les tres variants, el contorn de
   joguina i la mida; que surten als mapes del seu mes; que cap peça no passa

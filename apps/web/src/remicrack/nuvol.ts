@@ -6,13 +6,15 @@
  * la pujada són a `cloud/remicrackSync.ts`.
  */
 import type { Progress } from './dificultat';
-import { HELP_IDS, LEVELS_PER_DAY, MAX_HELPS, PRIZE_IDS, START_HELPS, daysBetween, type Helps, type Marks } from './desat';
+import { mergeAlbums, type Album } from './selfies';
+import { parseAlbum, HELP_IDS, LEVELS_PER_DAY, MAX_HELPS, PRIZE_IDS, START_HELPS, daysBetween, type Helps, type Marks } from './desat';
 
 export interface CrackSave {
   progress: Progress;
   helps: Helps & { gift?: string };
   /** Les estrelles de cada nivell superat. */
   stars: Record<number, number>;
+  album?: Album;
   /** Els cofres del camí ja oberts (ordenats). */
   chests: number[];
   /** Els nivells oberts el dia `day` (n'entren 5 de nous cada dia). */
@@ -43,6 +45,7 @@ export function parseCrackSave(raw: unknown): CrackSave | null {
   // «Cadenes potenciades» és més nova: els desats d'abans no en tenen.
   if (!HELP_IDS.every((id) => id === 'cadenes' || int(h[id], 0, MAX_HELPS))) return null;
   if (!int(d.open, 1) || !isDay(d.day) || !int(d.changed, 0) || !int(d.reset, 0)) return null;
+  const album = parseAlbum((d.stars as { album?: unknown } | null)?.album);
   const stars: Record<number, number> = {};
   if (d.stars && typeof d.stars === 'object')
     for (const [k, v] of Object.entries(d.stars as Record<string, unknown>)) if (int(Number(k), 1) && int(v, 1, 3)) stars[Number(k)] = v;
@@ -70,6 +73,7 @@ export function parseCrackSave(raw: unknown): CrackSave | null {
     },
     helps,
     stars,
+    ...(Object.keys(album).length ? { album } : {}),
     chests,
     open: d.open as number,
     day: d.day as string,
@@ -93,12 +97,13 @@ export function toCloud(save: CrackSave): Record<string, unknown> {
     version: CLOUD_VERSION,
     progress: { step, fails, level, best, recent },
     helps,
-    stars: Object.fromEntries(
+    // Mapa per nivell del desat v1. Els clients antics ignoren les claus no numèriques.
+    stars: { ...(save.album && Object.keys(save.album).length ? { album: save.album } : {}), ...Object.fromEntries(
       Object.keys(save.stars)
         .map(Number)
         .sort((a, b) => a - b)
         .map((k) => [String(k), save.stars[k]]),
-    ),
+    ) },
     chests: save.chests,
     open: save.open,
     day: save.day,
@@ -138,6 +143,7 @@ export function mergeCrackSave(local: CrackSave, remote: CrackSave | null, today
   const remoteWins =
     remote.progress.level > local.progress.level || (remote.progress.level === local.progress.level && remote.changed > local.changed);
   const winner = remoteWins ? remote : local;
+  const album = mergeAlbums(local.album, remote.album);
   const stars: Record<number, number> = { ...local.stars };
   for (const [k, v] of Object.entries(remote.stars)) stars[Number(k)] = Math.max(stars[Number(k)] ?? 0, v);
   const helps = { ...winner.helps };
@@ -147,6 +153,7 @@ export function mergeCrackSave(local: CrackSave, remote: CrackSave | null, today
     progress: { ...winner.progress, best: Math.max(local.progress.best, remote.progress.best) },
     helps,
     stars,
+    ...(Object.keys(album).length ? { album } : {}),
     chests: [...new Set([...local.chests, ...remote.chests])].sort((a, b) => a - b),
     open: Math.max(openOn(local, today), openOn(remote, today)),
     day: today,

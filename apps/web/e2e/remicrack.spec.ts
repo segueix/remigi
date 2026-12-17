@@ -267,7 +267,7 @@ test('arribar a les 3 estrelles acaba el nivell: al mig, només les estrelles i 
   await partidaAmb(page, (t) => 2 * t - 100);
   const final = page.getByRole('dialog', { name: 'Nivell superat' });
   await expect(final).toBeVisible({ timeout: 60000 });
-  // Les estrelles dels jeroglífics i dos botons; cap altra informació.
+  await expect(final.locator('.rc-pixels')).toContainText('+30 píxels');
   await expect(final.getByLabel('3 estrelles')).toBeVisible();
   await expect(final.locator('.quiz-encert-estrella.plena')).toHaveCount(3);
   await expect(final.getByRole('button')).toHaveCount(2);
@@ -1034,6 +1034,7 @@ test('cofres: un al camí cada 5 nivells; s’obre una vegada, el tauler de 5×5
 
   const cofre = page.getByRole('dialog', { name: nom });
   await expect(cofre).toBeVisible();
+  await expect(cofre.locator('.rc-pixels')).toContainText('+50 píxels');
   const cel = cofre.locator('.rc-cofre-cel');
   await expect(cel).toHaveCount(25);
   // Fitxes de l'1 al 3, sense especials.
@@ -1380,10 +1381,16 @@ test('àlbum de postals: una per capítol acabat, amb el paisatge, i la del cap�
   await expect(album).toContainText('3/15');
   await expect(album.getByRole('button', { name: /^Postal del capítol \d+:/ })).toHaveCount(2);
   // Les postals es dibuixen amb el paisatge del capítol.
-  await expect(album.locator('.rc-postal-paisatge svg').first()).toBeAttached();
+  await expect(album.locator('.rc-selfie-art[data-ready=true]').first()).toBeVisible();
   await album.getByRole('button', { name: /^Postal del capítol 1:/ }).click();
   await expect(album.locator('.rc-postal-gran')).toContainText('Capítol 1');
   await expect(album.locator('.rc-postal-gran')).toContainText('★ 5 / 45');
+  await album.getByRole('button', { name: 'Gira la postal' }).click();
+  await expect(album.locator('.rc-revers')).toContainText('La capsa del joc ha bolcat al prat');
+  await album.getByRole('button', { name: 'Torna a la imatge' }).click();
+  const download = page.waitForEvent('download');
+  await album.getByRole('button', { name: 'Descarrega' }).click();
+  expect((await download).suggestedFilename()).toBe('RemiCrack-1.jpg');
   await album.getByRole('button', { name: 'Totes les postals' }).click();
   await album.getByRole('button', { name: 'Tanca' }).click();
   await expect(album).toBeHidden();
@@ -1438,4 +1445,29 @@ test('dos tocs ràpids inicien un sol intercanvi sense activar el ressaltat llar
   await expect(grid).toHaveAttribute('data-started', 'yes');
   await expect(grid).not.toHaveAttribute('data-highlighted', 'yes');
   await expect(page.locator('[data-moviments]')).toHaveAttribute('data-moviments', '19');
+});
+
+test('selfies antigues, color fix i últim cofre del capítol', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ level: 61 }));
+    localStorage.setItem('remigi:remicrack:avatar', 'blau');
+    localStorage.setItem('remigi:remicrack:selfies', JSON.stringify({ 4: null }));
+    localStorage.setItem('remigi:remicrack:cofres', JSON.stringify([9, 10]));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  const welcome = page.locator('.rc-selfie-welcome');
+  await expect(welcome.locator('canvas[data-color=blau][data-ready=true]')).toHaveCount(3);
+  await welcome.getByRole('button', { name: 'Les selfies del Remi' }).click();
+  await page.getByRole('button', { name: /Selfie en curs del capítol 4:/ }).click();
+  await expect(page.locator('.rc-postal-gran')).toContainText('550 / 600');
+  await page.getByRole('button', { name: /Obre el cofre del nivell/ }).click();
+  await expect(page.locator('.rc-pixels')).toContainText('Selfie completa!');
+  await page.evaluate(() => localStorage.setItem('remigi:remicrack:avatar', 'negre'));
+  await page.reload();
+  await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
+  await page.getByRole('button', { name: /Àlbum de postals/ }).first().click();
+  await page.getByRole('button', { name: /Postal del capítol 4:/ }).click();
+  await expect(page.locator('.rc-gira .rc-selfie-art')).toHaveAttribute('data-color', 'blau');
 });

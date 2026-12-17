@@ -88,6 +88,9 @@ import {
   recordRandomWin,
   type RandomDay,
 } from '../remicrack/desat';
+import { dayKey, readAlbum, readAvatar, saveAlbum } from '../remicrack/desat';
+import { CHEST_PIXELS, LEVEL_PIXELS, fragments, updateAlbum } from '../remicrack/selfies';
+import { PixelPrize, type Picture } from './RemiCrackSelfie';
 import { RemiCrackFinal } from './RemiCrackFinal';
 import { impulsText, recordAttempt, takeChainGift } from '../remicrack/impuls';
 import { RemiCrackMapa } from './RemiCrackMapa';
@@ -245,6 +248,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [helps, setHelps] = useState(readHelps);
   const [gift, setGift] = useState<HelpId | null>(null);
   /** Els cofres del camí ja oberts i el que s'està obrint ara. */
+  const [book, setBook] = useState(readAlbum);
+  const [reward, setReward] = useState<Picture | null>(null);
   const [openedChests, setOpenedChests] = useState(readOpenedChests);
   /** El temps jugat i la ratxa (als costats del camí, a la tauleta i l'ordinador). */
   const [marks, setMarks] = useState(readMarks);
@@ -265,14 +270,23 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
    */
   const cloud = useCloudContext();
   // Estable: RemiCrack es pinta molt sovint (animacions) i només compten aquests canvis.
-  const cloudChanges = useMemo(() => [progress, helps, levelStars, openedChests], [progress, helps, levelStars, openedChests]);
+  const cloudChanges = useMemo(() => [progress, helps, levelStars, openedChests, book], [progress, helps, levelStars, openedChests, book]);
   const cloudReady = useRemiCrackSync(cloud?.user?.uid ?? null, cloud?.checking ?? false, cloudChanges, () => {
     setProgress(readProgress());
     setHelps(readHelps());
     setLevelStars(readStars());
     setOpenedChests(readOpenedChests());
     setMarks(readMarks());
+    setBook(readAlbum());
   }, playerName);
+  useEffect(() => {
+    if (!cloudReady) return;
+    const updated = updateAlbum(book, progress.level, openedChests, readAvatar(), dayKey(new Date()));
+    if (JSON.stringify(updated) !== JSON.stringify(book)) {
+      saveAlbum(updated);
+      setBook(updated);
+    }
+  }, [cloudReady, progress.level, openedChests, book]);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   /**
    * El dit sobre el tauler (`ui/useGridSwipe.ts`): tocar una fitxa i la veïna,
@@ -504,6 +518,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
       sfx.win(starsOf(c));
     } else sfx.lose();
     clearGame();
+    setReward(null);
     // Un tauler a l'atzar no compta per al camí: no dona estrelles ni toca la ratxa o l'impuls.
     // Cada 3 de guanyats el mateix dia (fins a 2 al dia), una ajuda.
     // El capítol de la quinzena: compta els taulers guanyats d'aquell capítol, sense premis del dia.
@@ -544,6 +559,15 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     // La ratxa només compta els nivells nous (repetir-ne un de fet no la toca).
     if (c.level >= before.level) setMarks(recordStreak(won));
     const next = afterLevel(before, won, c.score, c.level, starsOf(c));
+    if (next.level > before.level) {
+      const chapter = chapterOfLevel(c.level);
+      const color = readAvatar();
+      const opened = readOpenedChests();
+      const updated = updateAlbum(readAlbum(), next.level, opened, color, dayKey(new Date()), chapter);
+      saveAlbum(updated);
+      setBook(updated);
+      setReward({ chapter, color, gain: LEVEL_PIXELS, pixels: fragments(chapter, next.level, opened, updated).pixels });
+    }
     saveProgress(next);
     setProgress(next);
   }, []);
@@ -860,6 +884,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     setConfirmReset(false);
     setProgress(readProgress());
     setLevelStars({});
+    setBook({});
+    setReward(null);
     setCelebrate(null);
     setHelps(readHelps());
     setSeen(readSeen());
@@ -1470,14 +1496,27 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
           onQuinzena={openQuinzena}
           onHome={onHome}
           onLocked={() => sfx.refuse()}
+          chestOpen={!!chest}
+          book={book}
           openedChests={openedChests}
           onChest={(c) => {
             // Un cofre només s'obre una vegada: queda marcat en obrir-lo.
-            setOpenedChests(markChestOpened(c.block));
+            const opened = readOpenedChests();
+            if (opened.has(c.block) || c.after >= progress.level) return;
+            const chapter = chapterOfLevel(c.after);
+            const color = readAvatar();
+            const before = fragments(chapter, progress.level, opened, book).pixels;
+            const after = markChestOpened(c.block);
+            const updated = updateAlbum(book, progress.level, after, color, dayKey(new Date()));
+            saveAlbum(updated);
+            setBook(updated);
+            const pixels = fragments(chapter, progress.level, after, updated).pixels;
+            setReward(pixels > before ? { chapter, color, gain: CHEST_PIXELS, pixels } : null);
+            setOpenedChests(after);
             setChest(c);
           }}
         />
-        {chest && <RemiCrackCofre chest={chest} onPrize={(id) => setHelps(gainHelp(id))} onClose={() => setChest(null)} />}
+        {chest && <RemiCrackCofre pixels={reward && <PixelPrize {...reward} />} chest={chest} onPrize={(id) => setHelps(gainHelp(id))} onClose={() => setChest(null)} />}
         {card && !preview && (
           <div className="remicrack-capa rc-capa-presentacio" role="dialog" aria-label={ELEMENTS[card].name} onClick={() => setCard(null)}>
             <div className="rc-targeta rc-targeta-presentacio" onClick={(e) => e.stopPropagation()}>
@@ -1968,6 +2007,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
               score={s.score}
               target={s.target}
               won={won}
+              pixels={reward && <PixelPrize {...reward} />}
               random={s.free ? randomDay : null}
               quinzena={
                 s.quinzena

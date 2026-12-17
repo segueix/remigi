@@ -1221,16 +1221,11 @@ finestra del tauler ho explica en una línia. Proves a `atzar.test.ts`.
 
 ## Àlbum de postals
 
-Cada capítol acabat (15 nivells superats) dona la **postal** del seu paisatge
-(`screens/RemiCrackAlbum.tsx`, `postcardsOf`). L'àlbum s'obre des d'una icona
-de postal amb el nombre al costat de les estrelles (mòbil, `.rc-mapa-album`) o
-des del botó «Àlbum de postals» de la columna «El teu camí» (tauleta i
-ordinador, `.rc-torre-album`). Mostra el capítol en curs com una postal per fer
-(«Capítol N · Acaba’l i tindràs la postal», amb els nivells fets de 15) i les
-postals guanyades, la més nova primer: el terra del capítol (`chapterMap`,
-dibuixat només quan la postal entra a la vista), el nom i les estrelles del
-capítol. En tocar-ne una es fa gran, amb el conte del capítol i «★ x / 45».
-Quan s'acaba un capítol, el camí avisa: «Postal nova!».
+Les selfies del Remi s'obren des de la icona de l'àlbum del mapa, des de la columna «El teu camí» o tocant la miniatura del rètol. Cada postal té 600 píxels (30 × 20). Cada nivell del camí superat per primera vegada en revela 30 i cada cofre obert en revela 50, independentment de les ajudes del minijoc. La postal ampliada permet recuperar els cofres assolits que falten. Les repeticions només milloren les estrelles i el marc (bronze, plata a 25, or a 35 i diamant a 45). La quinzena i els taulers a l'atzar van a part.
+
+El gir mostra el mateix text del rètol (`land.tale`). Les selfies acabades es desen o comparteixen en JPEG. Les imatges WebP es carreguen quan s'acosten a la vista. Per incorporar-ne una, afegeix `apps/web/src/remicrack/selfies/N.webp` (proporció 2 a 1, Remi lila a l'esquerra, reserva aquest color al personatge). Si no hi ha imatge, el joc combina el terreny del capítol amb l'avatar. La màscara del mosaic és reproduïble i no forma part del desat.
+
+En actualitzar el joc, els capítols ja superats es conserven sencers amb el color de l'avatar i sense atribuir-los cap data. El primer cop es mostren fins a tres miniatures al mapa. El desat privat v1 conserva els segells de l'àlbum a `stars.album`, separats dels índexs numèrics d'estrelles, i en local a `remigi:remicrack:selfies`. Cada entrada conté el color i la data o bé `null` si falten cofres després del nivell quinze. En sincronitzar, preval la primera data coneguda i s'uneixen els cofres oberts.
 
 ## Capítols i història del Remi
 

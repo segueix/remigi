@@ -6,6 +6,7 @@ import { COLORS } from '@remigi/core';
 import { MAX_NUMBER, SIZE, emptyCells, fullMask, isCover, type Cell, type Cells, type Grid, type Mask, type Piece, type Rng } from './remicrack';
 import { START_PROGRESS, type Progress } from './dificultat';
 import { FAMILY_NUMBERS, maskToRows, rowsToMask, type Family } from './nivells';
+import type { Album } from './selfies';
 import type { CrackSave } from './nuvol';
 import { isFestaId, type FestaId } from './festes';
 import { parseObjective, type Objective } from './objectius';
@@ -518,6 +519,25 @@ export type RemiColor = (typeof REMI_COLORS)[number];
 export const REMI_DEFAULT: RemiColor = 'lila';
 
 /** El color triat del Remi (lila si no se n'ha triat cap o el desat no és vàlid). */
+const ALBUM_KEY = 'remigi:remicrack:selfies';
+export const INTRO_KEY = ALBUM_KEY + ':vist';
+
+export function parseAlbum(raw: unknown): Album {
+  const result: Album = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return result;
+  for (const [key, stamp] of Object.entries(raw)) {
+    if (!/^[1-9]\d{0,4}$/.test(key)) continue;
+    if (stamp === null) result[Number(key)] = null;
+    else if (stamp && REMI_COLORS.includes(stamp.color) && typeof stamp.day === 'string' &&
+      (!stamp.day || /^\d{4}-\d{2}-\d{2}$/.test(stamp.day))) result[Number(key)] = { color: stamp.color, day: stamp.day };
+  }
+  return result;
+}
+export const readAlbum = () => parseAlbum(readJson(ALBUM_KEY));
+export function saveAlbum(album: Album) {
+  writeJson(ALBUM_KEY, album);
+}
+
 export function readAvatar(): RemiColor {
   try {
     const raw = localStorage.getItem(AVATAR_KEY);
@@ -629,7 +649,7 @@ export function recordRandomWin(now: Date): RandomDay & { prize: HelpId | null }
 
 export function resetAll(): void {
   try {
-    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, REPLAY_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY, IMPULS_KEY, RANDOM_KEY, 'remigi:remicrack:quinzena-fets', 'remigi:remicrack:quinzena-premis']) localStorage.removeItem(key);
+    for (const key of [PROGRESS_KEY, GAME_KEY, STARS_KEY, REPLAY_KEY, DAYS_KEY, HELPS_KEY, SEEN_KEY, CHESTS_KEY, MARKS_KEY, `${PROGRESS_KEY}:so`, AUTO_HINT_KEY, RACK_GAMES_KEY, AVATAR_KEY, ALBUM_KEY, INTRO_KEY, IMPULS_KEY, RANDOM_KEY, 'remigi:remicrack:quinzena-fets', 'remigi:remicrack:quinzena-premis']) localStorage.removeItem(key);
   } catch {
     // Res.
   }
@@ -655,8 +675,10 @@ function touch(): void {
 /** Tot el que es desa al compte, tal com és ara a l'aparell. */
 export function readCrackSave(now: Date): CrackSave {
   const progress = readProgress();
+  const album = readAlbum();
   return {
     progress,
+    ...(Object.keys(album).length ? { album } : {}),
     helps: readHelps(),
     stars: readStars(),
     chests: [...readOpenedChests()].sort((a, b) => a - b),
@@ -673,6 +695,7 @@ export function writeCrackSave(save: CrackSave): void {
   writeJson(PROGRESS_KEY, save.progress);
   writeJson(HELPS_KEY, save.helps);
   writeJson(STARS_KEY, save.stars);
+  saveAlbum(save.album ?? {});
   writeJson(CHESTS_KEY, save.chests);
   writeJson(DAYS_KEY, { start: save.day, base: save.open, perDay: LEVELS_PER_DAY });
   // El temps que s'hagi jugat mentre es llegia el compte no es perd.

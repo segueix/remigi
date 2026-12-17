@@ -5750,16 +5750,10 @@ h4.rcn-desada { margin: 0; }
 }
 
 /* L'àlbum de postals: una per capítol acabat, amb el paisatge del capítol. */
-.remicrack-capa.rc-capa-album {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  padding: 0.8rem;
-  border-radius: 0;
-  background: rgb(12 8 30 / 0.66);
-}
+.rc-album::backdrop { background: rgb(12 8 30 / .76); }
 .rc-album {
-  width: min(46rem, 100%);
+  margin: auto;
+  width: min(46rem, calc(100% - 1rem));
   max-height: calc(100dvh - 1.6rem);
   overflow: auto;
   box-sizing: border-box;
@@ -5772,6 +5766,7 @@ h4.rcn-desada { margin: 0; }
 }
 .rc-album-cap {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
 }
@@ -5810,14 +5805,13 @@ h4.rcn-desada { margin: 0; }
 }
 .rc-album-graella {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
   gap: 1rem 0.8rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.rc-postal > button,
-.rc-postal-pendent {
+.rc-postal > button {
   display: grid;
   gap: 0.4rem;
   width: 100%;
@@ -5846,35 +5840,17 @@ h4.rcn-desada { margin: 0; }
   outline: 3px solid #fde047;
   outline-offset: 3px;
 }
-.rc-postal-pendent {
-  rotate: 0deg;
-  background: rgb(255 255 255 / 0.08);
-  color: #ede9fe;
-  border: 2px dashed rgb(255 255 255 / 0.45);
-  box-shadow: none;
-  cursor: default;
-}
 .rc-postal-paisatge {
   display: block;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  border-radius: 0.35rem;
-  background: #c7d2fe;
-}
-.rc-postal-paisatge svg {
-  display: block;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 2;
+  position: relative;
+  overflow: hidden;
+  border-radius: .35rem;
+  background: #403688;
 }
-.rc-postal-buida {
-  display: grid;
-  place-items: center;
-  background: rgb(255 255 255 / 0.06);
-}
-.rc-postal-buida b {
-  font-size: 1.6rem;
-  font-weight: 900;
-}
+.rc-postal-paisatge canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rc-selfie-mosaic { image-rendering: pixelated; }
 .rc-postal-peu {
   display: grid;
   gap: 0.1rem;
@@ -5893,12 +5869,6 @@ h4.rcn-desada { margin: 0; }
   display: grid;
   justify-items: center;
   gap: 0.8rem;
-}
-.rc-postal-gran .rc-postal-paisatge {
-  width: min(100%, 20rem, calc((100dvh - 15rem) * 0.75));
-  border: 6px solid #fffdf7;
-  border-radius: 0.5rem;
-  box-shadow: 0 6px 0 rgb(0 0 0 / 0.3);
 }
 .rc-postal-text {
   display: grid;
@@ -6992,3 +6962,104 @@ h4.rcn-desada { margin: 0; }
 .rc-slot.v-s { border-bottom-width: var(--rc-rim, 0); }
 .rc-slot.v-o { border-left-width: var(--rc-rim, 0); }
 .rc-slot.v-e { border-right-width: var(--rc-rim, 0); }
+
+/* Les selfies del Remi. La tapa i el revers sempre ocupen el mateix espai. */
+.rc-album button { color: inherit; font: inherit; cursor: pointer; }
+.rc-album .rc-postal > button { color: #281e43; height: 100%; align-content: start; }
+.rc-album .rc-album-tanca { font-size: 1.65rem; }
+.rc-album .rc-album-botons button {
+  min-height: 42px; padding: .5rem .85rem; border-radius: 2rem;
+  color: white; font-weight: 750; border: 1px solid #c4b5fd; background: #543594;
+}
+.rc-album .rc-album-botons button:disabled { opacity: .6; }
+.rc-album button:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
+.rc-album [data-frame="bronze"] { --rim: #d9986c; }
+.rc-album [data-frame="plata"] { --rim: #cbd5e1; }
+.rc-album [data-frame="or"] { --rim: #ffca36; }
+.rc-album [data-frame="diamant"] { --rim: #6ef5ff; }
+.rc-album .rc-postal [data-frame] { box-shadow: inset 0 0 0 4px var(--rim), 0 4px 10px #120d37; }
+.rc-gira {
+  position: relative; perspective: 1100px; width: 100%;
+  padding: 0; background: var(--rim, #fffbef); border-radius: .75rem; border: 5px solid var(--rim, #fffbef);
+  box-shadow: 0 6px 12px #160a3f;
+}
+.rc-gira-paper {
+  display: grid; transform-style: preserve-3d; transition: transform .48s ease;
+}
+.rc-gira[aria-pressed="true"] .rc-gira-paper { transform: rotateY(180deg); }
+.rc-gira .rc-postal-paisatge, .rc-revers {
+  grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  height: 100%; min-width: 0;
+}
+.rc-gira .rc-postal-paisatge { transform: rotateY(0); }
+.rc-revers {
+  transform: rotateY(180deg); box-sizing: border-box;
+  display: grid; align-content: center; gap: .45rem;
+  padding: .75rem 2.8rem .75rem 1rem; text-align: left;
+  border-radius: .35rem; background: repeating-linear-gradient(#fff9e8 0 25px,#e6decb 25px 26px);
+  color: #392653; font: 500 clamp(.89rem,3.8vw,1.42rem)/1.32 Georgia,serif;
+}
+.rc-revers strong { font: 800 .85em system-ui; color: #8e4519; }
+.rc-revers i { text-align: right; font-size: 1.1em; }
+.rc-gira-icon {
+  position: absolute; right: .28rem; bottom: .28rem; display: grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 50%; color: #fff; background: #271454e6; border: 2px solid #fff;
+}
+.rc-retol-selfie {
+  position: absolute; bottom: calc(100% - .12rem); right: .25rem;
+  width: 4.65rem; min-height: 40px; transform: rotate(6deg);
+  padding: 3px; background: #fff8e9; border: 0; border-radius: .32rem;
+  pointer-events: auto; cursor: pointer; box-shadow: 0 2px 6px #33152370;
+}
+.rc-retol-esquerra .rc-retol-selfie { left: .25rem; right: auto; }
+.rc-selfie-welcome {
+  position: absolute; z-index: 13; left: 50%; transform: translateX(-50%);
+  bottom: calc(9.5rem + env(safe-area-inset-bottom,0px)); width: min(21rem,94%);
+  border: 2px solid #fff; background: #34176af7; border-radius: 1rem;
+  box-shadow: 0 4px 14px #150b3680; display: flex; align-items: center;
+}
+.rc-selfie-welcome button { background: none; border: none; color: #fff; padding: .55rem; cursor: pointer; }
+.rc-selfie-welcome button:first-child { flex: 1; font-size: 1rem; }
+.rc-selfie-welcome button:last-child { font-size: 1.7rem; width: 44px; }
+.rc-selfie-welcome button > span { display: flex; justify-content: center; gap: .25rem; margin-top: .35rem; }
+.rc-selfie-welcome .rc-postal-paisatge { max-width: 5.5rem; border: 2px solid #fffaed; }
+.rc-pixels {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  gap: .8rem; color: #fff; font-size: .85rem; font-weight: 700; text-align: left;
+}
+.rc-pixels b { font-size: 1rem; color: #ffe295; }
+.rc-pixels .rc-postal-paisatge { width: 6rem; border: 2px solid white; }
+.rc-particles { position: absolute; inset: 0; pointer-events: none; }
+.rc-particles i { position: absolute; width: 7px; height: 7px; background: gold; opacity: 0; left: 20%; }
+.rc-particles i:nth-child(odd) { background: #80ffe3; }
+.rc-particles i:nth-child(3n) { background: #ff89cd; }
+.rc-capa-final .rc-final { max-height: 95dvh; overflow-y: auto; box-sizing: border-box; }
+.rc-cofre-finestra:has(.rc-pixels) { --rc-cel: max(2rem, min(3.6rem, calc((100vw - 3.2rem) / 5), calc((100dvh - 23rem) / 5))); }
+@media (max-width: 410px) {
+  .rc-album { padding: .75rem; }
+  .rc-album-cap h3 { font-size: 1rem; }
+  .rc-album-cap span { font-size: .76rem; }
+  .rc-album-graella { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem .45rem; }
+}
+@keyframes rc-pixel-flight {
+  from { opacity: 0; transform: translate(7rem, 0) rotate(45deg); }
+  30% { opacity: 1; }
+  to { opacity: 0; transform: translate(-1rem,0) rotate(180deg); }
+}
+@keyframes rc-photo-light { 50% { box-shadow: 0 0 18px 4px #a5f3fc; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-rc-lleuger]) .rc-particles i { animation: rc-pixel-flight .6s ease-out; }
+  :root:not([data-rc-lleuger]) .rc-pixels-done .rc-postal-paisatge { animation: rc-photo-light 1s .75s; }
+  :root:not([data-rc-lleuger]) .rc-gira[data-frame="diamant"] { animation: rc-photo-light 2s infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .rc-gira-paper { transition: none; } }
+:root[data-rc-lleuger] .rc-gira-paper { transition: none; }
+
+@media (max-height: 480px) {
+  .rc-selfie-welcome { bottom: .7rem; left: 1rem; width: min(13rem, 27vw); transform: none; }
+  .rc-selfie-welcome strong { font-size: .75rem; }
+}
+@keyframes rc-album-enter { from { opacity: 0; transform: scale(.85); } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-rc-lleuger]) .rc-postal-gran { animation: rc-album-enter .28s ease-out; }
+}
