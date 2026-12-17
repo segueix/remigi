@@ -424,8 +424,22 @@ test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', a
   for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1180, 820], [1440, 900], [740, 360]]) {
     await page.setViewportSize({ width, height });
     const field = page.locator('.rg .board');
-    await expect(button(page, 'Confirma')).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.rg .rack')).toBeInViewport({ ratio: 1 });
+    // En mòbil el quocient d’IntersectionObserver s’arrodoneix a píxels
+    // físics. Comprovem les quatre vores i les retallades dels contenidors.
+    for (const control of [button(page, 'Confirma'), page.locator('.rg .rack')]) {
+      await expect(control).toBeVisible();
+      await expect.poll(() => control.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        let hidden = Math.max(0, -rect.top, -rect.left, rect.right - innerWidth, rect.bottom - innerHeight);
+        for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+          const box = parent.getBoundingClientRect();
+          const style = getComputedStyle(parent);
+          if (style.overflowX !== 'visible') hidden = Math.max(hidden, box.left - rect.left, rect.right - box.right);
+          if (style.overflowY !== 'visible') hidden = Math.max(hidden, box.top - rect.top, rect.bottom - box.bottom);
+        }
+        return hidden;
+      }), { message: 'Controls de ' + width + ' × ' + height }).toBeLessThan(0.5);
+    }
     await expect.poll(async () => field.evaluate((el) =>
       el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
     ), { message: 'Tauler de ' + width + ' × ' + height }).toBe(true);
@@ -435,4 +449,25 @@ test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', a
     if (width > height) expect(rack.x).toBeGreaterThanOrEqual(board.x + board.width - 1);
     else expect(rack.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
   }
+});
+
+test('una partida a mitges del dia 17 es conserva en estrenar el catàleg el dia 18', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-17T22:58:00Z'));
+  await open(page);
+  await button(page, 'Pista').click();
+  const old = await boardCodes(page);
+  await page.clock.setFixedTime(new Date('2026-12-17T23:02:00Z'));
+  await page.reload();
+  await expect(rackTiles(page)).toHaveCount(6);
+  await page.getByRole('button', { name: 'Ves al d’avui' }).click();
+  await expect(rackTiles(page)).toHaveCount(4);
+  await expect(turnLabel(page)).toHaveText('Repte del dia');
+  await move(page, ['G2', 'G3']);
+  await page.getByRole('button', { name: 'Acaba’l' }).click();
+  await expect(rackTiles(page)).toHaveCount(6);
+  await expect(page.locator('.rg-pista-compte')).toHaveText('1/2');
+  expect(await boardCodes(page)).toBe(old);
+  await page.getByRole('button', { name: 'Ves al d’avui' }).click();
+  await expect(rackTiles(page)).toHaveCount(3);
+  await expect(page.locator('.rg-pista-compte')).toHaveCount(0);
 });
