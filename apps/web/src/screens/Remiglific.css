@@ -154,7 +154,7 @@
 
 /* ---------- Tauler i faristol ---------- */
 
-.rg .board {
+.rg:not(.rg-unica) .board {
   --fitxa-ampla: 2.75rem;
   --fitxa-alta: 3.55rem;
   --fitxa-lletra: 1.45rem;
@@ -326,7 +326,7 @@
 /* ---------- Mides ---------- */
 
 @media (max-width: 42rem) {
-  .rg .board {
+  .rg:not(.rg-unica) .board {
     --fitxa-ampla: 2.3rem;
     --fitxa-alta: 3rem;
     --fitxa-lletra: 1.22rem;
@@ -345,7 +345,7 @@
 }
 
 @media (max-width: 23rem) {
-  .rg .board {
+  .rg:not(.rg-unica) .board {
     --fitxa-ampla: 2.05rem;
     --fitxa-alta: 2.7rem;
     --fitxa-lletra: 1.1rem;
@@ -358,7 +358,7 @@
 
 /* A l'ordinador gran, una mica més de fitxa (hi ha lloc de sobres). */
 @media (min-width: 64rem) and (min-height: 44rem) {
-  .rg .board {
+  .rg:not(.rg-unica) .board {
     --fitxa-ampla: 3rem;
     --fitxa-alta: 3.9rem;
     --fitxa-lletra: 1.6rem;
@@ -393,8 +393,6 @@
   --text-suau: #cfdfd8;
   --superficie: #203430;
   --vora: #47675f;
-  --accent: #f0cb86;
-  --accent-text: #322009;
   --rg-or: #f1ce8b;
   color: var(--text);
   width: min(100%, 34rem);
@@ -420,9 +418,6 @@
 }
 .rg-unica .marca-zona { display: none; }
 .rg-unica .board {
-  --fitxa-ampla: 2.8rem;
-  --fitxa-alta: 3.35rem;
-  --fitxa-lletra: 1.7rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: safe center;
@@ -461,15 +456,10 @@
   font-size: 0.88rem;
   font-weight: 600;
 }
-.rg-unica .tile.selected { box-shadow: 0 0 0 3px #68ffe3, 0 5px 9px #0007; }
-.rg-unica .tile-forma { display: none; }
 
 @container (min-width: 27rem) {
   .rg-unica .board {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    --fitxa-ampla: clamp(2.55rem, calc((100cqi - 5rem) / 8), 3.1rem);
-    --fitxa-alta: calc(var(--fitxa-ampla) * 1.24);
-    --fitxa-lletra: calc(var(--fitxa-ampla) * 0.62);
     gap: calc(0.8rem * var(--escala-fitxa));
   }
   .rg-unica .meld:has(> .tile:nth-child(5)) { grid-column: 1 / -1; }
@@ -496,13 +486,11 @@
 }
 .rg-unica .rg-parella.completa { color: #052d27; }
 .rg-unica .rack {
-  --rg-mida: clamp(2.75rem, 7dvh, 3.2rem);
   position: relative;
   margin-top: 0.45rem;
   min-height: 0;
   max-height: none;
   padding: 0.65rem 0.4rem 1rem;
-  gap: 0.5rem;
   justify-content: center;
   flex-wrap: nowrap;
 }
@@ -516,13 +504,15 @@
   background: linear-gradient(#e8bd80, #b27843 20%, #754423 85%, #492714);
   pointer-events: none;
 }
-.rg-unica .rack .tile, .rg-unica .rg-forat {
-  width: var(--rg-mida);
-  height: calc(var(--rg-mida) * 1.22);
-  font-size: calc(var(--rg-mida) * 0.62);
-  flex: none;
+/* Queden almenys dues fitxes al faristol. Els buits n’hereten la mida
+   per la graella, també quan canvia l’orientació del dispositiu. */
+.rg-unica .rg-llocs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
 }
 .rg-unica .rg-forat {
+  place-self: stretch;
   display: grid;
   place-items: center;
   padding: 0;
@@ -530,6 +520,10 @@
   color: #ffedc5;
   border: 1px dashed #ffedc57d;
   box-shadow: inset 0 2px 6px #34170580;
+}
+.rg-unica .rg-botons, .rg-unica .rg-capa {
+  --accent: #f0cb86;
+  --accent-text: #322009;
 }
 .rg-unica .rg-botons { gap: 0.45rem; }
 .rg-unica .rg-botons button {
@@ -558,7 +552,6 @@
   background: #142925;
   font-size: 0.85rem;
 }
-.rg-unica .quiz-silueta .tile { width: 1.55rem; height: 1.9rem; font-size: 0.95rem; }
 .rg-unica .rg-silueta-accions { justify-content: space-between; }
 
 @media (min-width: 850px) and (orientation: landscape),
@@ -583,7 +576,6 @@
   .rg-unica .rg-botons button { font-size: 0.83rem; }
   .rg-unica .rg-botons .icona, .rg-unica .rg-pista > span[aria-hidden] { display: none; }
   .rg-unica .rg-objectiu-breu { font-size: 0.8rem; }
-  .rg-unica .board { --fitxa-alta: 3.1rem; --fitxa-ampla: 2.75rem; }
 }
 @media (max-height: 35rem) {
   .rg-unica .rg-silueta { max-height: 6rem; }

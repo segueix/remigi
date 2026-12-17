@@ -55,6 +55,13 @@ async function moves(page: Page, list: Step[], how: 'click' | 'tap' = 'click') {
   for (const step of list) await move(page, step, how);
 }
 
+/** La mateixa icona que «Desfés», tant al faristol general com als quatre llocs del repte. */
+async function expectUndoIcon(page: Page, target: Locator) {
+  const icon = target.locator('svg.icona');
+  await expect(icon).toBeVisible();
+  expect(await icon.innerHTML()).toBe(await button(page, 'Desfés').locator('svg.icona').innerHTML());
+}
+
 /** Arrossega amb el ratolí, com al RemiCodi. */
 async function drag(page: Page, from: Locator, to: Locator) {
   const a = (await from.boundingBox())!;
@@ -183,7 +190,10 @@ test('una tercera fitxa i una fitxa antiga es rebutgen; desfer recula pas a pas'
   await expect(notice(page)).toContainText('Ja tens dues fitxes a la taula');
   await expect(rackTiles(page)).toHaveCount(4);
   // Una fitxa que ja era a la taula no pot anar al faristol.
-  await move(page, ['V1', 'rack']);
+  await tile(page, 'V1').click();
+  const back = page.getByRole('button', { name: 'Torna la fitxa al faristol', exact: true });
+  await expectUndoIcon(page, back);
+  await back.click();
   await expect(notice(page)).toContainText('només pots tornar al faristol les que acabes de baixar');
   // Les baixades aquest torn sí que hi tornen.
   await move(page, ['N1', 'rack']);
@@ -401,7 +411,13 @@ test('la segona pista mostra dos buits i reiniciar conserva les pistes', async (
   const original = await boardCodes(page);
   await move(page, ['G2', 'G3']);
   await expect(rackTiles(page)).toHaveCount(3);
-  await page.locator('.rg-forat').click();
+  const back = page.locator('.rg-forat');
+  await expectUndoIcon(page, back);
+  const sizes = await page.locator('.rg .rg-llocs > button').evaluateAll((buttons) =>
+    buttons.map((b) => [b.clientWidth, b.clientHeight]),
+  );
+  expect(sizes).toEqual(Array(4).fill(sizes[1]));
+  await back.click();
   await expect(rackTiles(page)).toHaveCount(4);
   await button(page, 'Desfés').click();
   await expect(rackTiles(page)).toHaveCount(3);
@@ -470,4 +486,22 @@ test('una partida a mitges del dia 17 es conserva en estrenar el catàleg el dia
   await page.getByRole('button', { name: 'Ves al d’avui' }).click();
   await expect(rackTiles(page)).toHaveCount(3);
   await expect(page.locator('.rg-pista-compte')).toHaveCount(0);
+});
+
+test('la taula, el faristol i les pistes respecten l’estil de fitxes del Remigi', async ({ page }) => {
+  await openSingle(page);
+  for (const style of ['invers', 'classic']) {
+    await page.evaluate((value) => localStorage.setItem('remigi:fitxes', value), style);
+    await page.reload();
+    await expect(rackTiles(page)).toHaveCount(4);
+    await expect(page.locator('.app.fitxes-inverses')).toHaveCount(style === 'invers' ? 1 : 0);
+    for (const area of ['.board', '.rack']) {
+      const tiles = page.locator('.rg ' + area + ' .tile');
+      await expect(tiles.locator('.tile-forma:visible')).toHaveCount(await tiles.count());
+    }
+    await page.locator('.rg-pista').click();
+    const panel = page.getByRole('region', { name: 'Pista' });
+    if (style === 'invers') await panel.getByRole('button', { name: 'Segona pista' }).click();
+    await expect(panel.locator('.tile-forma').first()).toBeVisible();
+  }
 });

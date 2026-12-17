@@ -607,20 +607,22 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
         <div className="rg-faristol">
           {single ? (
             <div className={drag.dragging?.over?.kind === 'rack' ? 'rack over' : 'rack'} data-drop="rack" role="group" aria-label="Faristol">
-              {game.states[0].player.map((tile) =>
-                rackTiles.some((t) => t.id === tile.id) ? (
-                  <TileView key={tile.id} tile={tile} selected={selected === tile.id}
-                    dragging={drag.dragging?.tileId === tile.id}
-                    onClick={interactive ? () => handleTileClick(tile.id) : undefined}
-                    onPointerDown={interactive ? (e) => drag.start(e, tile.id) : undefined} />
-                ) : (
-                  <button type="button" className="rg-forat" key={tile.id} disabled={!interactive}
-                    aria-label={`Torna la fitxa ${tile.value} ${COLOR_LABELS[tile.color]} al faristol`}
-                    onClick={() => doMove(tile.id, { kind: 'rack' })}>
-                    {interactive && <UndoIcon />}
-                  </button>
-                ),
-              )}
+              <div className="rg-llocs">
+                {game.states[0].player.map((tile) =>
+                  rackTiles.some((t) => t.id === tile.id) ? (
+                    <TileView key={tile.id} tile={tile} selected={selected === tile.id}
+                      dragging={drag.dragging?.tileId === tile.id}
+                      onClick={interactive ? () => handleTileClick(tile.id) : undefined}
+                      onPointerDown={interactive ? (e) => drag.start(e, tile.id) : undefined} />
+                  ) : (
+                    <button type="button" className="rg-forat" key={tile.id} disabled={!interactive}
+                      aria-label={`Torna la fitxa ${tile.value} ${COLOR_LABELS[tile.color]} al faristol`}
+                      onClick={() => doMove(tile.id, { kind: 'rack' })}>
+                      {interactive && <UndoIcon />}
+                    </button>
+                  ),
+                )}
+              </div>
             </div>
           ) : (
             <>
