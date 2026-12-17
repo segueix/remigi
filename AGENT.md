@@ -6168,3 +6168,14 @@ Problemes trobats
 
 - [2026-12-17] Costava trobar el selector perquè calia obrir un nivell. Ara es pot ajustar abans d'entrar al mapa.
 - [2026-12-17] En una pantalla de 320 píxels la capçalera eixamplava la configuració. S’han ajustat els marges i la mida dels controls, amb una prova de desbordament. Selector verificat en tots dos sentits a 320, 390, 768 i 1.024 píxels d’amplada.
+
+### RemiCrack · Les selfies del Remi (2026-12-17)
+
+- [x] Afegir vint il·lustracions, el mosaic de 600 píxels, la miniatura al rètol, els cinc colors de l'avatar, el marc segons les estrelles, el gir amb el conte i la descàrrega o compartició.
+- [x] Recuperar les postals dels capítols superats, mantenir el color en completar les noves, sumar cada nivell i cofre un sol cop i permetre obrir els cofres oblidats des de l'àlbum.
+- [x] Comprovar tipus, compilació, migració al nivell 46, llibre al nivell 310 i fusió del desat. Les proves de navegador utilitzen perfils simulats.
+
+Problemes trobats
+
+- [2026-12-17] No hi ha historial del color ni de la data de les antigues postals. Es conserva el color de la primera importació i se n'omet la data. L'avís de les selfies s'ha desplaçat perquè no tapi el botó de jugar.
+- [2026-12-17] La prova del càlcul de pistes diàries ha excedit 5 segons en paral·lel. En repetir la suite web amb tres treballadors i 25 segons per prova han passat 1.014 proves, amb 7 omeses, i també 176 del motor. No s'han modificat els límits del projecte.

@@ -24,6 +24,7 @@ describe('desat de RemiCrack al compte', () => {
       progress: { step: 3.4, fails: 1, level: 23, best: 4200, recent: [3, 0, 2] },
       helps: { martell: 9, canvi: 0, moviments: 4, noves: 1, cadenes: 2, pista: 0, gift: '2026-12-07' },
       stars: { 1: 3, 2: 1, 10: 2 },
+      album: { 1: { color: 'lila', day: TODAY }, 2: null },
       chests: [0, 2, 3],
       open: 25,
     });

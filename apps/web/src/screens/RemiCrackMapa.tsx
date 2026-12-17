@@ -11,7 +11,10 @@ import { chapterName } from '../remicrack/nivells';
 import { ElementSample } from './RemiCrackPeces';
 import { RemiCrackInstal } from './RemiCrackInstal';
 import { RemiCrackSol } from './RemiCrackSol';
-import { RemiCrackAlbum, postcardsOf } from './RemiCrackAlbum';
+import { INTRO_KEY } from '../remicrack/desat';
+import { fragments, type Album } from '../remicrack/selfies';
+import { Selfie } from './RemiCrackSelfie';
+import { RemiCrackAlbum } from './RemiCrackAlbum';
 import { lightHours } from '../remicrack/sol';
 import { RemiCrackComparteix } from './RemiCrackComparteix';
 import { CofreArt } from './RemiCrackCofre';
@@ -307,6 +310,8 @@ interface Props {
   onHome?(): void;
   onLocked?(): void;
   /** Els cofres del camí ja oberts (pel tram) i què fer en tocar-ne un que es pot obrir. */
+  chestOpen?: boolean;
+  book?: Album;
   openedChests?: ReadonlySet<number>;
   onChest?(chest: Chest): void;
   /** Per a les proves: una data fixa. */
@@ -321,16 +326,37 @@ interface Props {
  * costat del camí i la llum de l'hora del jugador. Només es pot jugar el
  * nivell que toca (i repetir els fets).
  */
-export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, marks, celebrate, sound, onToggleSound, music = null, musicTitle, onToggleMusic, onElement, onLearn, onPlay, onRandom, onQuinzena, onHome, onLocked, openedChests, onChest, now, light: lite = false }: Props) {
+export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, record = 0, marks, celebrate, sound, onToggleSound, music = null, musicTitle, onToggleMusic, onElement, onLearn, onPlay, onRandom, onQuinzena, onHome, onLocked, chestOpen, book = {}, openedChests = new Set<number>(), onChest, now, light: lite = false }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 400 : window.innerWidth));
   const [clock, setClock] = useState(() => now ?? new Date());
   // L'ajuda que s'explica en un requadre (en tocar-la a la barra de dalt o a la columna de l'esquerra).
   const [helpInfo, setHelpInfo] = useState<PrizeId | null>(null);
   // L'àlbum de postals (obert, i quina postal) i la postal nova d'un capítol que s'acaba d'acabar.
-  const [album, setAlbum] = useState<{ open: number | null } | null>(null);
-  const [postal, setPostal] = useState<number | null>(() => (celebrate && celebrate.level % CHAPTER_LENGTH === 0 ? celebrate.level / CHAPTER_LENGTH : null));
-  const postcards = postcardsOf(current);
+  const [album, setAlbum] = useState<{ open: number | null } | null>(() =>
+    celebrate && celebrate.level % CHAPTER_LENGTH === 0 && book[celebrate.level / CHAPTER_LENGTH]
+      ? { open: celebrate.level / CHAPTER_LENGTH } : null);
+  const [postal, setPostal] = useState<number | null>(() => (!album && celebrate && celebrate.level % CHAPTER_LENGTH === 0 ? celebrate.level / CHAPTER_LENGTH : null));
+  const postcards = Object.values(book).filter(Boolean).length;
+  const [intro, setIntro] = useState(() => {
+    try { return !localStorage.getItem(INTRO_KEY); } catch { return false; }
+  });
+  const welcome = [1, 2, 3].filter(c => book[c]?.day === '');
+  const dismiss = () => {
+    setIntro(false);
+    try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* sense desat */ }
+  };
+  const lastBook = useRef(book);
+  useEffect(() => {
+    // Si l'últim fragment ve d'un cofre oblidat, esperem que el minijoc s'hagi tancat.
+    if (chestOpen) return;
+    const finished = Object.keys(book).map(Number).find(n => lastBook.current[n] === null && book[n]);
+    if (finished) {
+      setPostal(null);
+      setAlbum({ open: finished });
+    }
+    lastBook.current = book;
+  }, [book, chestOpen]);
   // El personatge és al nivell que toca, o a l'últim obert si toca esperar a demà.
   const reach = Math.min(current, open);
   const [avatarAt, setAvatarAt] = useState(celebrate ? celebrate.level : reach);
@@ -537,6 +563,10 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
             const at = m.chapter === 1 ? py(ARC_BASE) + 14 : py(p.y) + 18;
             return (
               <div key={`t${m.chapter}`} className={['rc-mapa-retol rc-terra-nova', m.land.tale && 'rc-historia', toLeft && 'rc-retol-esquerra'].filter(Boolean).join(' ')} style={{ left, top: at, maxWidth: Math.max(130, room) }}>
+                {m.chapter <= here && <button type="button" className="rc-retol-selfie" aria-label={'Mira la selfie del capítol ' + m.chapter}
+                  onClick={() => { setPostal(null); setAlbum({ open: m.chapter }); }}>
+                  <Selfie chapter={m.chapter} pixels={fragments(m.chapter, current, openedChests, book).pixels} color={book[m.chapter]?.color ?? remi} />
+                </button>}
                 <small>Capítol {m.chapter}</small>
                 <strong>{m.land.name}</strong>
                 {m.land.tale && <em>{m.land.tale}</em>}
@@ -868,7 +898,14 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
 
       {/* A la tauleta i l'ordinador (CSS): les ajudes i les marques, en dues columnes als costats del camí. */}
       <Torres helps={helps} current={current} stars={totalStars} record={record} marks={marks} clock={clock} onHelp={setHelpInfo} postcards={postcards} onAlbum={() => setAlbum({ open: null })} />
-      {album && <RemiCrackAlbum current={current} stars={stars} open={album.open} onClose={() => setAlbum(null)} />}
+      {intro && welcome.length > 0 && !album && !postal && !chestOpen && <div className="rc-selfie-welcome">
+        <button type="button" onClick={() => { dismiss(); setAlbum({open: null}); }}>
+          <strong>Les selfies del Remi</strong>
+          <span>{welcome.map(c => <Selfie key={c} chapter={c} pixels={600} color={book[c]!.color} />)}</span>
+        </button>
+        <button type="button" aria-label="Amaga les selfies" onClick={dismiss}>×</button>
+      </div>}
+      {album && <RemiCrackAlbum book={book} opened={openedChests} color={remi} onChest={onChest} current={current} stars={stars} open={album.open} onClose={() => { setAlbum(null); dismiss(); }} />}
       {postal && !album && (
         <button
           type="button"
@@ -880,7 +917,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
         >
           <PostalIcon />
           <span>
-            <strong>Postal nova!</strong>
+            <strong>{book[postal] ? 'Selfie completa!' : 'Et falten cofres!'}</strong>
             Capítol {postal} · mira-la a l’àlbum
           </span>
         </button>
