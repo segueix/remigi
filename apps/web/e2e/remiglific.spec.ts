@@ -127,8 +127,13 @@ test('el bàner de l’inici obre directament el repte, sense ajuda automàtica'
   const codi = page.getByRole('button', { name: 'RemiCodi', exact: true });
   const [a, b] = [(await link.boundingBox())!, (await codi.boundingBox())!];
   expect(Math.abs(a.height - b.height)).toBeLessThan(2);
-  expect(a.y).toBeLessThan(b.y);
-  expect(a.x).toBeGreaterThan(b.x);
+  if (page.viewportSize()!.width >= 700) {
+    expect(a.y).toBe(b.y);
+    expect(a.x).toBeGreaterThan(b.x);
+  } else {
+    expect(a.y).toBeGreaterThan(b.y);
+    expect(a.x).toBeLessThan(b.x);
+  }
   // La Partida del dia continua sent a l'inici.
   await expect(page.getByRole('button', { name: /Partida del dia/ }).first()).toBeVisible();
 

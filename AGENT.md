@@ -6290,3 +6290,13 @@ Problemes trobats
 ### Icona pròpia de Remigi TV (2026-12-18)
 
 - [x] Fer servir la mateixa icona vectorial de la portada als botons de revisió del final de partida i de l’historial. Comprovats els tipus, les proves unitàries i la revisió en mòbil i escriptori.
+
+### Portada intel·ligent · ✅ Feta (2026-12-18)
+
+- [x] Agrupar «Avui» i «Els meus jocs» amb dreceres i accés al tutorial a la capçalera. Compactar els bàners i adaptar els quatre minijocs a dues o quatre columnes.
+- [x] Comptar els cinc resultats del dia, prioritzar els reptes a mitges, seguir la seqüència dels bàners finals i obrir el perfil amb el dia complet. Conservar les partides del RemiGlífic de dies anteriors.
+- [x] Comprovar els tipus, 1.206 proves unitàries, 30 proves de navegador en mòbil i escriptori i la portada entre 320 i 1.280 píxels.
+
+Problemes trobats
+
+- [2026-12-18] La primera passada ha superat els 5 segons a la prova del faristol del RemiCodi. La suite completa ha passat en repetir-la sense canviar la prova ni el límit.

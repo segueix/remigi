@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { dailySpec, newPlay, secretOf } from '../src/remicodi/desat';
+import { dailyStart } from '../src/remicrackdia/desat';
+import { TOTAL_MOVES } from '../src/remicrackdia/regles';
 
 test('a l’inici, la marca «Remigi» és a baix a la dreta del feltre i no toca les targetes', async ({ page }) => {
   // Hora fixa: a mitjanit canvia la partida del dia i el bàner es redibuixa
@@ -26,4 +29,71 @@ test('a l’inici, la marca «Remigi» és a baix a la dreta del feltre i no toc
     const b = (await card.boundingBox())!;
     expect(b.y + b.height <= marca.y || b.x + b.width <= marca.x).toBe(true);
   }
+});
+
+test('Avui i Els meus jocs són accessibles amb un sol toc i el tutorial es veu a dalt', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('.home-summary')).toContainText('0 de 5');
+  await expect(page.locator('.home-next')).toHaveAccessibleName('Comença · Partida del dia');
+  await expect(page.locator('.home-learn')).toBeInViewport();
+  await page.getByRole('button', { name: 'Els meus jocs' }).click();
+  await expect(page.getByRole('heading', { name: 'Els meus jocs' })).toBeFocused();
+  await expect(page.locator('.mode-lliure')).toBeInViewport();
+  await page.getByRole('button', { name: 'Avui', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Avui' })).toBeFocused();
+  await expect(page.locator('.home-next')).toBeInViewport();
+  await page.locator('.home-learn').click();
+  await expect(page.getByRole('dialog', { name: 'Benvingut al Remigi' })).toBeVisible();
+});
+
+test('Avui prioritza una partida a mitges i exclou l’arxiu i els entrenaments', async ({ page }) => {
+  const day = '2026-12-15';
+  await page.clock.setFixedTime(new Date(day + 'T12:00:00Z'));
+  const play = { ...newPlay(dailySpec(day)), row: [0, null, null, null], started: true };
+  await page.addInitScript(({ day, play }) => {
+    localStorage.setItem('remigi:remicodi:v3', JSON.stringify({ play }));
+    localStorage.setItem('remigi:remidoku:diari:v4', JSON.stringify({ archive: { [day]: { moves: 20, hints: 0 } } }));
+    localStorage.setItem('remigi:remicrack-dia:v1', JSON.stringify({ training: { played: 2, best: 500 } }));
+  }, { day, play });
+  await page.goto('./');
+  await expect(page.locator('.home-summary')).toContainText('0 de 5');
+  await expect(page.locator('.repte-codi .repte-juga')).toHaveText('Continua');
+  await page.getByRole('button', { name: 'Continua · RemiCodi' }).click();
+  await expect(page.getByRole('heading', { name: 'RemiCodi' })).toBeVisible();
+});
+
+test('Avui compta la derrota, salta els jocs acabats i obre el perfil amb els cinc resultats', async ({ page }) => {
+  const day = '2026-12-15';
+  const spec = dailySpec(day);
+  await page.clock.setFixedTime(new Date(day + 'T12:00:00Z'));
+  await page.goto('./');
+  await page.locator('.home-next').waitFor();
+  await page.evaluate(({ day, spec, secret, start, moves }) => {
+    localStorage.setItem('remigi:dia', JSON.stringify({ results: [{ day, won: false, moves: 18, points: 12 }] }));
+    localStorage.setItem('remigi:remidoku:diari:v4', JSON.stringify({ daily: { [day]: { moves: 20, hints: 0 } } }));
+    localStorage.setItem('remigi:remicodi:v3', JSON.stringify({ daily: { [day]: {
+      spec, solved: true, guesses: [secret], tries: 1, seconds: 31,
+    } } }));
+    localStorage.setItem('remigi:remicrack-dia:v1', JSON.stringify({ daily: { [day]: {
+      ...start, score: 745, direct: 745, chain: 0, moves: Array(moves).fill({}), actions: [],
+    } } }));
+  }, { day, spec, secret: secretOf(spec), start: dailyStart(day), moves: TOTAL_MOVES });
+  await page.reload();
+  await expect(page.locator('.home-summary')).toContainText('4 de 5');
+  await expect(page.locator('.home-next')).toHaveAccessibleName('Comença · RemiGlífic');
+  await expect(page.locator('.repte-codi')).toContainText('1 intent');
+  await expect(page.locator('.repte-crack')).toContainText('745 punts');
+  await page.evaluate(day => {
+    localStorage.setItem('remigi:remiglific:v1', JSON.stringify({ results: { [day]: {
+      day, id: 2, version: 1, hints: 0, turnHints: [0, 0, 0], moves: 9, turnMoves: [2, 4, 3], seconds: 45, at: '',
+    } } }));
+  }, day);
+  await page.reload();
+  await expect(page.locator('.home-summary')).toContainText('Has completat els 5 reptes!');
+  await expect(page.locator('.repte-juga')).toHaveText(Array(4).fill('Resultat'));
+  await page.locator('.home-next').click();
+  await expect(page.locator('.journey-level')).toBeVisible();
+  await page.clock.setFixedTime(new Date('2026-12-15T23:01:00Z'));
+  await page.reload();
+  await expect(page.locator('.home-summary')).toContainText('0 de 5');
 });

@@ -1,0 +1,221 @@
+/* Dues seccions al mateix feltre. Els accessos mouen també el focus del teclat. */
+.inici .home-board {
+  padding-top: .65rem;
+  gap: clamp(.65rem, 1.5vw, .95rem);
+}
+.inici .home-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .55rem;
+}
+.home-heading h2 {
+  scroll-margin-top: .75rem;
+  margin: 0;
+  color: #fff7e2;
+  font-size: clamp(1.3rem, 3vw, 1.6rem);
+  letter-spacing: -.025em;
+}
+.home-heading h2:focus { outline: none; }
+.home-heading::before {
+  content: '';
+  flex: 1;
+  order: 1;
+  height: 1px;
+  background: #ffe4a54d;
+}
+.inici .home-heading button, .inici .inici-nom .home-learn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-height: 2.25rem;
+  width: auto;
+  margin: 0;
+  padding: .3rem .7rem;
+  font-size: .88rem;
+  font-weight: 700;
+  border: 1px solid #ffde9e66;
+  border-radius: 2rem;
+  background: #0003;
+  box-shadow: none;
+  color: #ffdfa8;
+  order: 2;
+}
+.inici .inici-nom .home-learn {
+  padding: 0;
+  min-height: 1.7rem;
+  border: none;
+  background: none;
+  color: #fff1d2;
+}
+.inici .home-heading button:hover, .inici .inici-nom .home-learn:hover { color: white; text-decoration: underline; }
+.home-heading .icona { transform: rotate(90deg); }
+.home-games .icona { transform: rotate(-90deg); }
+.inici .home-games { margin-top: .65rem; }
+.home-progress {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: .6rem 1rem;
+  border: 1px solid #ffd78b70;
+  padding: .85rem 1rem;
+  border-radius: 1.25rem;
+  background: radial-gradient(ellipse at 0% 50%, #eeae4333, transparent 65%), #081f20be;
+  box-shadow: inset 0 1px 0 #fff1, 0 4px 10px #001c183d;
+  color: #fffaef;
+}
+.home-progress[data-complete=true] { border-color: #ffde96; }
+.home-ring {
+  width: 4.1rem;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  color: #ffe1a0;
+}
+.home-ring > * { grid-area: 1 / 1; }
+.home-ring svg { display: block; width: 100%; height: auto; transform: rotate(-90deg); fill: none; stroke: #fff3; stroke-width: 5; }
+.home-ring circle + circle { stroke: #ffcf6d; }
+.home-ring b { font-size: 1.55rem; font-variant-numeric: tabular-nums; }
+.home-ring small { font-size: .94rem; font-weight: 600; color: #fff8e6; }
+.home-summary { display: grid; gap: .15rem; line-height: 1.2; }
+.home-summary strong { font-size: clamp(1.03rem, 2.3vw, 1.3rem); letter-spacing: -.025em; }
+.home-summary span { font-size: .85rem; color: #f0d7a2; }
+.inici .home-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin: 0;
+  border: 1px solid #ffe6ad;
+  padding: .7rem 1rem;
+  min-height: 2.8rem;
+  border-radius: .85rem;
+  color: #362408;
+  font-weight: 800;
+  font-size: 1rem;
+  background: linear-gradient(#ffe6aa, #ffc562);
+  box-shadow: inset 0 1px 0 #fff9, 0 3px 0 #9c621d, 0 5px 10px #0003;
+}
+.inici .home-next:hover { background: #ffdfa0; }
+.home-next .icona { flex: none; }
+.inici .home-board .dia-boto {
+  grid-template-areas:
+    'cal text cta'
+    'ratxa ratxa ratxa'
+    'accions accions accions'
+    'info info info';
+  gap: .4rem .8rem;
+  border-radius: 1.1rem;
+  padding: .85rem 1rem .5rem;
+}
+.inici .home-board .dia-boto::before { display: none; }
+.inici .home-board .dia-boto .dia-boto-num { position: static; display: inline-block; vertical-align: middle; padding: .15em .4em; font-size: .75rem; }
+.inici .home-board .dia-boto .dia-boto-titol { font-size: clamp(1.25rem, 3vw, 1.55rem); }
+.inici .home-board .dia-boto .dia-boto-estat { font-size: .95rem; margin-top: .1rem; }
+.inici .home-board .dia-boto .dia-boto-ratxa { padding: .35rem .7rem; }
+.inici .home-board .dia-boto .dia-boto-ratxa-num { font-size: 1.05rem; }
+.inici .home-board .dia-boto .dia-boto-accions { margin: 0; border: 0; padding: 0; justify-content: space-evenly; }
+.inici .home-board .dia-boto .dia-boto-enllac { min-height: 2.15rem; }
+.inici .home-board .dia-boto .dia-boto-cta { min-width: 0; gap: .5rem; margin: 0; padding: .55rem .9rem; }
+.inici .home-board .dia-boto:not(:has(.dia-boto-info)) { grid-template-rows: auto auto auto 0; padding-bottom: .15rem; }
+.home-board .reptes-dia { grid-template-columns: 1fr; gap: .7rem; }
+.home-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  gap: .7rem;
+  container-type: inline-size;
+}
+.inici .home-board .home-pair .repte-card[data-progress=done] { border-color: #a7efce; }
+.inici .home-board .home-pair .repte-card[data-progress=done] .repte-juga > span {
+  background: #d3ffe4;
+  color: #064734;
+  border-color: #eefff4;
+  box-shadow: 0 2px 0 #1b7c5e;
+}
+.inici .home-board .home-pair .repte-card[data-progress=started] .repte-juga > span { background: #fff; color: #263345; }
+@media (min-width: 700px) {
+  .home-board .reptes-dia { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inici .home-board .dia-boto {
+    grid-template-areas: 'cal text cta' 'ratxa ratxa accions' 'info info info';
+    grid-template-columns: auto minmax(0,1fr) auto;
+    gap: .5rem 1rem;
+  }
+  .inici .home-board .dia-boto:not(:has(.dia-boto-info)) { grid-template-rows: auto auto 0; }
+  .inici .home-board .dia-boto .dia-boto-cta { justify-self: end; min-width: 9rem; }
+}
+@media (max-width: 699px) {
+  .inici .home-progress { padding: .6rem .65rem .75rem; gap: .55rem; }
+  .home-ring { width: 3rem; }
+  .home-ring b { font-size: 1.1rem; }
+  .inici .home-next { padding: .55rem .7rem; font-size: .88rem; min-height: 2.45rem; }
+  .inici .home-next .icona { display: none; }
+  .home-summary span { font-size: .75rem; }
+  .home-summary strong { font-size: 1rem; }
+  .inici .home-board .dia-boto { padding: .75rem .7rem .45rem; gap: .45rem .6rem; }
+  .inici .home-board .dia-boto .dia-boto-calendari { width: 3rem; }
+  .inici .home-board .dia-boto .dia-boto-calendari-dia { font-size: 1.5rem; }
+  .inici .home-board .dia-boto .dia-boto-calendari-setmana { font-size: .55rem; }
+  .inici .home-board .dia-boto .dia-boto-cta { font-size: .87rem; padding: .6rem .7rem; }
+  .inici .home-board .dia-boto .dia-boto-cta .icona { display: none; }
+  .inici .home-board .dia-boto .dia-boto-titol { font-size: 1.1rem; }
+  .inici .home-board .dia-boto .dia-boto-estat { font-size: .8rem; }
+  .inici .home-board .dia-boto .dia-boto-nivell { font-size: .8rem; }
+  .inici .home-board .dia-boto .dia-boto-ratxa-millor { font-size: .73rem; }
+  .inici .home-board .dia-boto .dia-boto-enllac { font-size: .82rem; }
+}
+
+/* Bàners compactes, amb la miniatura i el progrés de cada joc. */
+.inici .home-board :is(.rc-banner, .tv-banner, .tretigis-banner) {
+  margin-top: .25rem;
+  padding: 1rem;
+  gap: .45rem .8rem;
+  border-radius: 1.15rem;
+}
+.inici .home-board .rc-banner { --rcb-c: 1.95rem; }
+.inici .home-board .rc-banner-logo { font-size: 2rem; }
+.inici .home-board .tv-tele { --tele: 1.55rem; }
+.inici .home-board :is(.rc-banner-cta,.tretigis-banner-cta,.tv-banner-cta) {
+  min-width: 0;
+  padding: .55rem .85rem;
+  margin-top: 0;
+}
+@media (max-width: 759px) {
+  .inici .home-board :is(.rc-banner, .tv-banner, .tretigis-banner) { padding: .85rem; gap: .45rem .55rem; }
+  .inici .home-board .rc-banner {
+    --rcb-c: clamp(.95rem, 5vw, 1.45rem);
+    grid-template-areas: 'logo mini' 'text mini' 'meta cta';
+  }
+  .inici .home-board .tretigis-banner { grid-template-areas: 'titol mini' 'text mini' 'meta cta'; }
+  .inici .home-board .tv-banner { grid-template-areas: 'titol tele' 'text tele' 'meta cta'; }
+  .inici .home-board :is(.rc-banner, .tv-banner, .tretigis-banner) .bn-cap { display: none; }
+  .inici .home-board :is(.rc-banner-logo, .tv-banner-titol, .tretigis-banner-titol) { font-size: clamp(1.25rem, 6vw, 1.7rem); }
+  .inici .home-board :is(.rc-banner-text, .tv-banner-text, .tretigis-banner-text) { font-size: .86rem; line-height: 1.35; }
+  .inici .home-board :is(.rc-banner-meta,.tretigis-banner-meta,.tv-banner-meta) { gap: .25rem; }
+  .inici .home-board :is(.rc-banner-cta,.tv-banner-cta,.tretigis-banner-cta) {
+    justify-self: stretch;
+    justify-content: center;
+    font-size: .88rem;
+    gap: .25rem;
+    padding: .65rem .45rem;
+  }
+  .inici .home-board .tv-tele { --tele: 1rem; }
+  .inici .home-board .rc-banner-app { font-size: .8rem; }
+  .inici .home-board .mode-card { padding: .65rem .5rem; gap: .4rem; }
+  .inici .home-board .mode-card .mode-sub:not(.mode-lliga-nom) { display: none; }
+  .inici .home-board .mode-card .mode-cta { padding: .45rem .15rem; }
+  .inici .home-board .mode-card .mode-estat { font-size: .78rem; }
+}
+@media (max-width: 370px) {
+  .inici .home-board .dia-boto { grid-template-areas: 'cal text text' 'ratxa ratxa ratxa' 'accions accions cta' 'info info info'; }
+  .inici .home-board .dia-boto .dia-boto-accions { gap: 0; justify-content: start; }
+  .inici .home-board .dia-boto .dia-boto-enllac { min-height: 1.85rem; }
+  .inici .home-board .mode-card .mode-cta .icona { display: none; }
+  .inici .home-board .mode-card .mode-cta { font-size: .79rem; }
+  .inici .home-board .tretigis-banner-record { font-size: .77rem; }
+  .inici .home-board .tretigis-mini-graella { --mini: 1rem; }
+  .inici .home-board .tv-tele { --tele: .85rem; }
+  .home-ring { display: none; }
+  .inici .home-progress { grid-template-columns: 1fr auto; }
+}

@@ -62,6 +62,7 @@ import { RemiglificHelp } from './RemiglificAjuda';
 import './Remiglific.css';
 
 interface Props {
+  preferToday?: boolean;
   onHome(): void;
   /** Obre la classificació del RemiGlífic. */
   onRanking(): void;
@@ -95,7 +96,7 @@ async function loadGame(version: number, id: number): Promise<ReferenceGame> {
  * Aquí es decideix quin dia es juga (el d'avui, o el d'ahir si va quedar a
  * mitges) i es baixa la partida del catàleg; el joc és a `GlyphGame`.
  */
-export function RemiglificScreen({ onHome, onRanking }: Props) {
+export function RemiglificScreen({ onHome, onRanking, preferToday }: Props) {
   const guideVisit = useRef(false);
   const [today, setToday] = useState(() => dayKey());
   useEffect(() => {
@@ -127,7 +128,7 @@ export function RemiglificScreen({ onHome, onRanking }: Props) {
   /* Si el d'ahir va quedar a mitges i el d'avui no s'ha començat, s'obre el d'ahir per acabar-lo. */
   const [day, setDay] = useState(() => {
     const earlier = pendingEarlierDay(store, today);
-    return earlier && !store.plays[today] && !store.results[today] ? earlier : today;
+    return !preferToday && earlier && !store.plays[today] && !store.results[today] ? earlier : today;
   });
 
   const source = useMemo(() => {

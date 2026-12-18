@@ -258,6 +258,7 @@ export function App() {
   const [view, setView] = useState<View>(() =>
     takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
   );
+  const [glyphToday, setGlyphToday] = useState(false);
   // L'Aventura té el seu propi mapa, tauler i colors. El RemiCrack del dia sí que segueix el perfil.
   const [music] = useMusicPrefs();
   const perfil = view === 'remicrack' ? undefined : music.edat;
@@ -375,6 +376,7 @@ export function App() {
       setStatsOpen(false);
       setSettingsOpen(false);
       setTutorialOpen(false);
+      setGlyphToday(false);
       savedGames.refresh();
       setView(next);
     },
@@ -984,7 +986,7 @@ export function App() {
           onRemidokuRanking={() => openRanking('remidoku')}
           onRemicodi={() => setView('remicodi')}
           onRemicrackDia={() => setView('remicrackdia')}
-          onRemiglific={() => setView('remiglific')}
+          onRemiglific={() => { setGlyphToday(true); setView('remiglific'); }}
         />
       )}
 
@@ -1020,7 +1022,7 @@ export function App() {
 
       {!overlay && view === 'remiglific' && (
         <Suspense fallback={<div className="rg-carrega" role="status" aria-label="Carregant el RemiGlífic" />}>
-          <RemiglificScreen onHome={() => goTo('home')} onRanking={() => openRanking('remiglific')} />
+          <RemiglificScreen preferToday={glyphToday} onHome={() => goTo('home')} onRanking={() => openRanking('remiglific')} />
         </Suspense>
       )}
 

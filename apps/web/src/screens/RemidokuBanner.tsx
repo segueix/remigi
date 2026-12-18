@@ -1,10 +1,10 @@
-import { createContext, useContext, useMemo } from 'react';
-import { ArrowIcon, RankingIcon } from '../components/icons';
-import { dailySummary } from '../remidoku/diari';
+import { createContext, useContext } from 'react';
+import { ArrowIcon, CheckIcon, RankingIcon } from '../components/icons';
+import type { ChallengeStatus } from '../state/todayChallenges';
 import type { ResultSection } from '../components/ResultWindow';
 import './RemidokuBanner.css';
 
-const reptes = {
+export const reptes = {
   doku: ['RemiDoku', 'Completa el tauler'],
   glific: ['RemiGlífic', 'Troba la parella'],
   codi: ['RemiCodi', 'Desxifra el codi'],
@@ -40,16 +40,17 @@ interface BannerProps {
   mode: Mode;
   onPlay(): void;
   onRanking?(): void;
-  action?: string;
+  progress: ChallengeStatus;
   detail?: string;
   status?: string;
 }
 
-export function RepteBanner({ mode, onPlay, onRanking, action = 'Juga', detail, status }: BannerProps) {
+export function RepteBanner({ mode, onPlay, onRanking, progress, detail, status }: BannerProps) {
+  const action = progress === 'done' ? 'Resultat' : progress === 'started' ? 'Continua' : 'Juga';
   const [name, hint] = reptes[mode];
   const label = mode === 'doku' ? 'RemiDoku del dia' : name;
   return (
-    <div className={`repte-card repte-${mode}${mode === 'doku' ? ' rd-banner' : ''}`} title={status}>
+    <div className={`repte-card repte-${mode}${mode === 'doku' ? ' rd-banner' : ''}`} title={status} data-progress={progress}>
       <strong>{name}</strong>
       <span className="repte-detall">{detail ?? hint}</span>
       <Miniatura mode={mode} />
@@ -59,22 +60,11 @@ export function RepteBanner({ mode, onPlay, onRanking, action = 'Juga', detail, 
             <RankingIcon />
           </button>
         )}
-        <button type="button" className="repte-juga" aria-label={label} onClick={onPlay}>
-          <span>{action}<ArrowIcon /></span>
+        <button type="button" className="repte-juga" aria-label={label} aria-description={[action, detail ?? hint].join(' · ')} onClick={onPlay}>
+          <span>{progress === 'done' ? <CheckIcon /> : null}{action}{progress !== 'done' && <ArrowIcon />}</span>
         </button>
       </div>
     </div>
-  );
-}
-
-export function RemidokuBanner({ today, onPlay, onRanking }: { today: string; onPlay(): void; onRanking?(): void }) {
-  const { plan, result, inProgress, streak, best, score } = useMemo(() => dailySummary(today), [today]);
-  const detail = `${plan.weekday} · ${plan.label.split(' · ')[1]} · ${plan.size}×${plan.size}`;
-  return (
-    <RepteBanner mode="doku" onPlay={onPlay} onRanking={onRanking}
-      detail={score === undefined ? detail : `${score} punts · Ratxa ${streak}`}
-      status={`RemiDoku del dia · ${detail} · Ratxa ${streak} · Rècord ${best}`}
-      action={result ? 'Resultat' : inProgress !== null ? 'Continua' : 'Juga'} />
   );
 }
 
