@@ -1,6 +1,7 @@
 import { useState, type ReactNode, type Ref } from 'react';
 import { whatsappUrl } from '../lliga/champion';
 import { ShareIcon } from './icons';
+import { NextChallengeBanner } from '../screens/RemidokuBanner';
 import './ResultWindow.css';
 
 /**
@@ -143,6 +144,7 @@ export function ResultWindow({
         </dl>
       )}
 
+      <NextChallengeBanner section={section} />
       {children && <div className="fr-cos">{children}</div>}
       {actions && <div className="fr-accions">{actions}</div>}
       {share}
