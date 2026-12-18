@@ -1,6 +1,6 @@
 import { DIFFICULTIES, STARTING_RATING, adaptiveLevelLabel, difficultyByRating, type GameRecord } from '@remigi/core';
 import { useCloudContext } from '../cloud/useCloud';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CloseButton, useEscapeToClose } from '../components/CloseButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { SettingsIcon } from '../components/icons';
@@ -12,7 +12,10 @@ import { loadArchive } from '../tv/archive';
 import { loadStars } from '../tv/stars';
 import { StarsPanel } from '../components/StarsPanel';
 
-interface Props {
+import { Comparison, PlayerJourney } from '../components/PlayerJourney';
+import type { Journey } from '../state/playerReport';
+
+interface Props extends Pick<Journey, 'today' | 'daily' | 'league' | 'challenge'> {
   handle: ProfileHandle;
   /** Tornar on s'era (la partida o la pantalla d'inici). */
   onBack(): void;
@@ -26,12 +29,14 @@ interface Props {
 
 export function StatsScreen({
   handle,
+  today, daily, league, challenge,
   onBack,
   backLabel = 'Tanca i torna a la partida',
   onWatchTv,
   onSettings,
 }: Props) {
   useEscapeToClose(onBack);
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   /* Totes les partides acabades (de tots els modes) i les que encara són a l'arxiu de la TV. */
   const [log] = useState(() => loadGameLog(safeStorage()));
   const [archive] = useState(() => loadArchive(safeStorage()));
@@ -49,12 +54,12 @@ export function StatsScreen({
     : null;
 
   return (
-    <section className="card">
+    <section className="card player-profile">
       <div className="franja-fitxes" aria-hidden="true" />
       <div className="row stats-header">
         <div className="stats-titol">
           <PlayerAvatar name={profile.name} config={false} />
-          <h2>Historial de {profile.name}</h2>
+          <h2>Perfil de {profile.name}</h2>
         </div>
         <div className="row stats-cap-botons">
           {onSettings && (
@@ -64,6 +69,11 @@ export function StatsScreen({
           )}
           <CloseButton onClose={onBack} label={backLabel} />
         </div>
+      </div>
+      <div className="journey-actions">
+        <button type="button" className="secondary" onClick={() => document.getElementById('profile-remigi')?.scrollIntoView()}>
+          Historial del Remigi ↓
+        </button>
       </div>
       <details className="stats-edita">
         <summary>Edita el perfil</summary>
@@ -80,10 +90,8 @@ export function StatsScreen({
           }}>Surt del compte de Google</button>
         )}
       </details>
-      {/*
-        * Cada rajola porta un color d'identitat a la vora i al fons; el número
-        * va sempre amb el color del text, que és qui s'ha de llegir.
-        */}
+      <PlayerJourney profile={profile} today={today} daily={daily} league={league} challenge={challenge} stars={stars} />
+      <h3 id="profile-remigi">Remigi · Joc lliure</h3>
       <dl className="stats">
         <div className="stat-habilitat">
           <dt>
@@ -114,17 +122,20 @@ export function StatsScreen({
         </div>
       </dl>
 
+      <Comparison label="Victòries en joc lliure (%)" values={[...profile.history].reverse().map(r => r.won ? 100 : 0)} />
+      {!calibrating && profile.history.length > 1 && <RatingChart history={profile.history} />}
+
       {/* Les estrelles dels jeroglífics de la Remigi TV, amb el rècord de ratxa i les insígnies. */}
+      <h3>Remigi TV</h3>
       <StarsPanel stars={stars} />
 
       {profile.history.length === 0 && log.length === 0 ? (
         <p className="notice">
-          Encara no has acabat cap partida. Quan en juguis, aquí veuràs com evoluciona
+          Encara no hi ha partides de Remigi a l’historial. Quan en juguis, aquí veuràs com evoluciona
           la teva habilitat i contra quins rivals has jugat.
         </p>
       ) : (
         <>
-          {!calibrating && profile.history.length > 0 && <RatingChart history={profile.history} />}
           {calibrating && (
             <p className="notice">
               Encara estem buscant el teu nivell. El número d’habilitat apareixerà quan
@@ -190,6 +201,7 @@ function RatingChart({ history }: { history: GameRecord[] }) {
   return (
     <figure className="chart">
       <figcaption>Evolució de la teva habilitat</figcaption>
+      <p className="muted small">Últimes {history.length} partides desades · Màxim {Math.max(...ratings)}</p>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Habilitat després de cada partida">
         {/* Referència: amb quina habilitat es va començar. */}
         <line className="chart-baseline" x1={PAD.left} x2={W - PAD.right} y1={y(STARTING_RATING)} y2={y(STARTING_RATING)} />
@@ -218,14 +230,18 @@ function RatingChart({ history }: { history: GameRecord[] }) {
         {history.map((record, i) => (
           <rect
             key={i}
-            x={x(i) - step / 2}
+            x={i === 0 ? x(0) : x(i) - step / 2}
             y={PAD.top}
-            width={step}
+            width={i === 0 || i === last ? step / 2 : step}
             height={H - PAD.top - PAD.bottom}
             fill="transparent"
             tabIndex={0}
             role="button"
             aria-label={describeRecord(record, i)}
+            onClick={() => setHovered(i)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHovered(i); }
+            }}
             onMouseEnter={() => setHovered(i)}
             onMouseLeave={() => setHovered(null)}
             onFocus={() => setHovered(i)}
@@ -286,16 +302,28 @@ function HistoryList({
   isReviewed(id: string): boolean;
   onWatchTv?(id: string): void;
 }) {
+  const [filter, setFilter] = useState('all');
+  const games = log.filter(g => filter === 'all' || filter === g.mode);
+  const accuracies = games.flatMap(g => typeof g.accuracy === 'number' && g.accuracy >= 0 && g.accuracy <= 100 ? [g.accuracy] : []);
   const oldest = log.length > 0 ? Math.min(...log.map((game) => game.at)) : Infinity;
   const legacy = [...history].reverse().filter((record) => {
+    if (filter !== 'all' && filter !== 'lliure') return false;
     const at = new Date(record.date).getTime();
     return !Number.isFinite(at) || at < oldest - 60_000;
   });
   return (
     <>
-      <h3 className="history-title">Historial</h3>
+      <div className="journey-top">
+        <h3 className="history-title">Historial</h3>
+        <select aria-label="Filtra les partides" value={filter} onChange={event => setFilter(event.target.value)}>
+          <option value="all">Totes les partides</option>
+          {Object.entries(MODE_NAMES).map(([id, name]) => <option value={id} key={id}>{name}</option>)}
+        </select>
+      </div>
+      {games.length + legacy.length === 0 && <p className="muted">Cap partida desada en aquesta modalitat.</p>}
+      <Comparison label="Precisió (%)" values={accuracies} />
       <ul className="history">
-        {log.map((game) => (
+        {games.map((game) => (
           <li key={game.id} className={game.won ? 'partida-guanyada' : 'partida-perduda'}>
             <span className={game.won ? 'result-won' : 'result-lost'}>{game.won ? 'Guanyada' : 'Perduda'}</span>
             <span className="history-mode">{MODE_NAMES[game.mode]}</span>

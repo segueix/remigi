@@ -6276,3 +6276,13 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-18] Les proves del faristol i dels comodins han superat el temps límit mentre s’executava el navegador. La suite completa ha passat en repetir-la sense canviar les proves.
+
+### Perfil global del jugador (2026-12-18)
+
+- [x] Integrar al perfil l’evolució dels jocs, 27 medalles i les insígnies de temporada sense modificar la dificultat del joc lliure ni les classificacions.
+- [x] Mostrar l’activitat dels cinc reptes del dia en períodes de 7 o 28 dies i comparar resultats recents. Filtrar l’historial, amb accés a la revisió de la TV.
+- [x] Documentar els criteris i les dades locals a docs/PERFIL.md. Comprovar tipus, 1.204 proves unitàries i 12 proves de navegador en mòbil i escriptori.
+
+Problemes trobats
+
+- [2026-12-18] La prova dels comodins ha superat el límit de temps amb el navegador en marxa. La suite unitària completa ha passat en repetir-la per separat.

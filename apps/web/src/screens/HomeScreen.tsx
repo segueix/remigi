@@ -250,6 +250,7 @@ export function HomeScreen({
             className="inici-jugador"
             onClick={onHistory}
             aria-label="Historial"
+            aria-description="Obre el perfil, les medalles i l’evolució de tots els jocs"
             title={cloud.user ? 'El teu perfil i historial (sincronitzat amb Google)' : 'El teu perfil i historial'}
           >
             <span className="inici-avatar">
@@ -262,7 +263,7 @@ export function HomeScreen({
             </span>
             <span className="inici-jugador-text">
               <strong>{profile.name}</strong>
-              <span className="small">{calibrating ? 'calibrant el nivell' : `habilitat ${profile.rating}`}</span>
+              <span className="small">Perfil · {calibrating ? 'calibrant' : `habilitat ${profile.rating}`}</span>
             </span>
             <span className="inici-jugador-historial" aria-hidden="true">
               <HistoryIcon />

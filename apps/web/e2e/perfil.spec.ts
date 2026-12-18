@@ -234,3 +234,37 @@ test('la força exacta segueix el número i queda congelada en reprendre', async
   await expect(page.locator('.player .tag').filter({ hasText: 'Fàcil–Mitjà' })).toHaveCount(2);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('remigi:game') ?? 'null')?.setup.opponentRatings)).toEqual([1130, 1130]);
 });
+
+test('el perfil global combina els desats, separa els entrenaments i conserva el nivell de joc', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'));
+  await page.addInitScript(() => {
+    const daily = Object.fromEntries(Array.from({ length: 10 }, (_, i) =>
+      ['2026-12-' + String(18 - i).padStart(2, '0'), { hints: 0, moves: 30, minimum: 25, seconds: 100 + i }]));
+    localStorage.setItem('remigi:remidoku:diari:v4', JSON.stringify({ daily, archive: { '2026-12-07': { hints: 0, moves: 25 } } }));
+    localStorage.setItem('remigi:remicodi:v3', JSON.stringify({ previous: { '2026-12-17': { solved: false, tries: 6, seconds: 73 } } }));
+    localStorage.setItem('remigi:remicrack-dia:v1', JSON.stringify({ training: { played: 5, best: 700 } }));
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ level: 2, best: 1220 }));
+    localStorage.setItem('remigi:tretigis:record', '750');
+    localStorage.setItem('remigi:partides', JSON.stringify(['dia', 'lliga'].map((mode, i) =>
+      ({ mode, id: mode, at: Date.now() - i * 60000, won: true, rivals: ['Rival'], accuracy: 85 }))));
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Historial', exact: true }).click();
+  await expect(page.locator('.journey-level')).toContainText('Nivell global 2');
+  await expect(page.locator('.journey-level')).toContainText('4 de 27 medalles');
+  await expect(page.locator('.journey-figures b')).toHaveText(['11', '10', '10', '0']);
+  await page.getByRole('button', { name: '28 dies' }).click();
+  await expect(page.locator('.journey-days button')).toHaveCount(28);
+  await page.locator('.journey-days button').nth(26).click();
+  await expect(page.locator('.journey-day')).toContainText('RemiCodi · Sense resoldre');
+  await page.locator('.journey-medals summary').click();
+  await expect(page.locator('.journey-pins')).toContainText('Hivern 2026–2027');
+  await page.locator('.journey-games summary').filter({ hasText: 'RemiDoku' }).click();
+  await expect(page.locator('.journey-games .journey-comparison')).toContainText('5 anteriors');
+  await page.getByLabel('Filtra les partides').selectOption('lliga');
+  await expect(page.locator('.history li')).toHaveCount(1);
+  await expect(page.locator('.history li')).toContainText('Lliga');
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(await habilitat(page)).toBe(1100);
+});
