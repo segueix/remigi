@@ -240,6 +240,14 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
     const mv = boardMoves(game.grid, mask)[0];
     const action: Action = useRack || !mv ? { t: 'rack', slot: drops[0]!.slot, at: drops[0]!.at } : { t: 'swap', a: mv.a, b: mv.b };
     game = await play(page, game, action);
+    if (game.movesLeft <= 3) {
+      const counter = page.locator('.rcd-jugades');
+      await expect(movesLeft(page)).toHaveText(String(game.movesLeft));
+      expect(await counter.evaluate(el => el.classList.contains('darreres'))).toBe(game.movesLeft > 0);
+      const remaining = await counter.locator('.rcd-reserva').evaluate(el =>
+        el.firstElementChild!.getBoundingClientRect().width / el.getBoundingClientRect().width);
+      expect(remaining).toBeCloseTo(game.movesLeft / 15, 2);
+    }
     if (game.movesLeft === 3) await expect(page.getByText('Últimes 3 jugades')).toBeVisible();
     i++;
   }
@@ -295,11 +303,22 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
     }
   }
 
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await checkCounter(page);
+  await expect(page.locator('.rcd-torna-repte')).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'Repte del dia' }).click();
   await expect(movesLeft(page)).toHaveText('0');
   expect(await tileStyles()).toEqual(dailyStyles);
   await expect(score(page)).toHaveText(String(game.score));
 });
+
+async function checkCounter(page: Page) {
+  const size = await movesLeft(page).evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  expect(size).toBeGreaterThanOrEqual(32);
+  const counter = await page.locator('.rcd-jugades').boundingBox();
+  const next = await page.locator('.rcd-previsions').boundingBox();
+  expect(counter!.y + counter!.height).toBeLessThanOrEqual(next!.y);
+}
 
 test('el tauler, el faristol i les ajudes caben sense desplaçar la pàgina', async ({ page }) => {
   for (const size of [
@@ -311,6 +330,7 @@ test('el tauler, el faristol i les ajudes caben sense desplaçar la pàgina', as
     await page.setViewportSize(size);
     await page.goto('./remicrack-del-dia/');
     await expect(page.locator('.rcd-tauler')).toBeVisible();
+    await checkCounter(page);
     const box = await page.locator('.rcd-ajudes').boundingBox();
     expect(box!.y + box!.height).toBeLessThanOrEqual(size.height);
     const board = await page.locator('.rcd-tauler').boundingBox();

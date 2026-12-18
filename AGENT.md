@@ -6220,3 +6220,12 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-18] La prova comparava el radi de les cantonades de la previsió amb el d’una fitxa gran. S’ha corregit perquè compari el fons del mateix color i valor entre modalitats.
+
+### RemiCrack del dia · Comptador de jugades (2026-12-18)
+
+- [x] Ampliar la xifra de jugades del repte diari i de les aleatòries. Comptador daurat amb barra proporcional a les jugades disponibles i avís vermell a les tres darreres.
+- [x] Comprovar la mida, l’espai de les previsions, el retorn al repte i el compte enrere fins a zero.
+
+Problemes trobats
+
+- [2026-12-18] En pantalles de poca alçada, les previsions se superposaven al marcador. El càlcul de l’espai té en compte la fila de botons del peu i les àrees segures. Els botons del peu comparteixen fila.
