@@ -1197,6 +1197,8 @@ test('Nadal: la nadala es pot silenciar, el camí explica els elements nous i hi
 });
 
 test('rendiment: triar i gastar intercanvis no reinicialitza la partida', async ({ page }) => {
+  // 24 clics i dues animacions amb fins a 15 s cadascuna en CI.
+  test.setTimeout(60_000);
   await page.goto('./');
   await obre(page);
   await page.getByRole('button', { name: 'Juga', exact: true }).click();

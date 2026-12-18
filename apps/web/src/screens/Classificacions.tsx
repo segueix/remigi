@@ -426,7 +426,6 @@ export function RankingBoard({ today, alias, mine = null, mineYesterday = null, 
           period={tab === 'rcd-avui' ? 'avui' : tab === 'rcd-ahir' ? 'ahir' : 'setmana'}
           day={tab === 'rcd-ahir' ? previousDay(today) : today}
           today={today}
-          alias={alias}
           result={tab === 'rcd-ahir' ? rcdMine.yesterday : rcdMine.today}
         />
       ) : tab === 'tretigis' ? (

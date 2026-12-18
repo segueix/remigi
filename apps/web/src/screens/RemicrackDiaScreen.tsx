@@ -1,3 +1,4 @@
+import { queueDailyResult } from '../cloud/miniGameSync';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
 import { usePianoMusic } from '../piano/usePianoMusic';
@@ -295,6 +296,7 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
     setGame(res.game);
     setRackFresh(null);
     persist(res.game);
+    if (res.game.finished && res.game.kind === 'diari') queueDailyResult('remicrackdia', res.game.day);
     if (res.joker) {
       setJokerFlash(key(res.joker));
       window.setTimeout(() => alive.current && setJokerFlash(null), 1400);

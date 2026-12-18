@@ -203,6 +203,7 @@ test('victòria: el faristol es gira, el resultat surt centrat i es comparteix s
   const result = page.getByRole('dialog', { name: 'Resultat del RemiCodi' });
   await expect(result).toBeVisible();
   await expect(result).toHaveClass(/fr-remicodi/);
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remicodi:')))).toBe(true);
   await expect(result).toContainText('Has endevinat el faristol!');
   await expect(page.locator('.cd-oponent')).toHaveClass(/revelat/);
   await expect(result.locator('dd').first()).toHaveText('3/8');
@@ -245,6 +246,7 @@ test('derrota: revelació suau al cap de 8 intents, i el resultat no surt a la r
   await expect(result).toContainText('El faristol era aquest');
   await expect(result.locator('dd').first()).toHaveText('X/8');
   await expect(result).toHaveClass(/fr-neutre/);
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remicodi:')))).toBe(false);
   await expect(page.locator('.cd-oponent')).toHaveClass(/revelat/);
   await expect(page.locator('.cd-oponent')).not.toHaveClass(/obert/);
   await result.getByRole('button', { name: 'Mira el tauler' }).click();

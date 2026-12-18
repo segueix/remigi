@@ -282,6 +282,7 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
   await expect(result).toContainText(`${game.score} punts en 15 jugades`);
   for (const name of ['Classificació', 'Partida a l’atzar', 'Inici', 'Comparteix']) await expect(result.getByRole('button', { name })).toBeVisible();
   await expect(result).toContainText('Millor jugada');
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remicrackdia:')))).toBe(true);
   await expect(result).toContainText('Cadena més llarga');
 
   // Recarregar no dona cap altre intent: torna el resultat.

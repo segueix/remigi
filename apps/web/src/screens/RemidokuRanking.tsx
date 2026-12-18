@@ -10,7 +10,7 @@ interface Props {
 
 /**
  * La classificació del RemiDoku del dia dins del joc: la mateixa taula que a
- * la pantalla de classificacions (podi, la teva fila i publicar el resultat).
+ * la pantalla de classificacions (podi i la teva fila).
  * El resultat local i la ratxa funcionen igualment sense sessió o sense xarxa.
  */
 export function DailyRanking({ day, result, playerName }: Props) {

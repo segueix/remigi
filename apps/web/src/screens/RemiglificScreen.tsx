@@ -1,3 +1,4 @@
+import { queueDailyResult } from '../cloud/miniGameSync';
 import { COLOR_LABELS, isValidMeld, type Meld, type NumberTile } from '@remigi/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
@@ -520,6 +521,7 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
       playRef.current = next;
       setPlay(next);
       persist?.((s) => withResult(s, result));
+      if (!practice) queueDailyResult('remiglific', day);
       finalRef.current = result;
       setFinal(result);
       setCelebrate(true);

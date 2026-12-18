@@ -75,7 +75,7 @@ L’app escriu `at` amb `serverTimestamp()`.
 
 ### Com es llegeix i s’escriu
 
-- **Publicar** (`publishRemidoku`): voluntari, des de la classificació (al final del RemiDoku, dins del joc o a la pantalla de classificacions). En publicar s’esborren els rànquings desats a l’aparell perquè el resultat surti de seguida. Una transacció mira si el document ja hi és i, si no, el crea. Només compta el primer resultat de cada compte i dia.
+- **Publicar** (`publishRemidoku`): automàtic en acabar el repte amb sessió de Google. En publicar s’esborren els rànquings desats a l’aparell perquè el resultat surti de seguida. Una transacció mira si el document ja hi és i, si no, el crea. Només compta el primer resultat de cada compte i dia.
 - **Classificació** (`fetchRemidokuRanking`): els 50 primers, `orderBy('score', 'desc')` i `limit(50)`, desats 10 minuts a l’aparell (`cloud/cache.ts`), com els altres rànquings. És un índex d’un sol camp, que Firestore crea sol: no cal tocar `firestore.indexes.json`.
 - **El teu resultat** (`fetchOwnRemidoku`): si no surts entre els 50 primers, es llegeix el teu document per saber si ja l’havies publicat. Només el propi jugador el pot llegir.
 - Totes les vistes fan servir la mateixa lectura i la mateixa taula (`screens/RemidokuBoard.tsx`): la del final del joc, la plegada dins del joc (només es llegeix en obrir-la) i el RemiDoku de la pantalla de classificacions (Avui i Ahir), el segon joc, just després de la partida del dia. Mostren els 10 primers, amb podi, i a sota la teva fila si no hi ets.
@@ -182,7 +182,7 @@ remicrackdiaSetmana / 20261214 / jugadors / {uid}   { alias: "Anna", days: { "20
 ```
 
 - Ordre per punts, de més a menys. Els empats comparteixen posició (no hi ha desempat per temps).
-- Publicar és voluntari i només el mateix dia (hora de Barcelona). Una sola transacció escriu el document del dia (només es crea) i el de la setmana (es crea amb avui o s’hi afegeix avui). Les regles comproven que els dos porten els mateixos punts (`getAfter`), que la setmana és la del dilluns d’avui, que no es toca cap dia d’abans i que `total` és la suma.
+- Amb sessió de Google es publica automàticament el mateix dia (hora de Barcelona). Una sola transacció escriu el document del dia (només es crea) i el de la setmana (es crea amb avui o s’hi afegeix avui). Les regles comproven que els dos porten els mateixos punts (`getAfter`), que la setmana és la del dilluns d’avui, que no es toca cap dia d’abans i que `total` és la suma.
 - Punts de 0 a 9.999.999 per dia i 69.999.993 per setmana (`MAX_POINTS` a `apps/web/src/remicrackdia/desat.ts`).
 - La classificació llegeix els 50 primers amb `orderBy('points', 'desc')` (dia) o `orderBy('total', 'desc')` (setmana) i `limit(50)`, desats 10 minuts.
 

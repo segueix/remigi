@@ -58,12 +58,12 @@ Per preparar una altra sèrie es pot indicar `--evita cataleg-anterior.json` i a
 
 ## Classificació
 
-- Està separada de la resta, a Classificacions, amb les pestanyes «Avui» i «Ahir». Publicar és voluntari i cal iniciar sessió amb Google.
+- Està separada de la resta, a Classificacions, amb les pestanyes «Avui» i «Ahir». Amb sessió de Google es publica automàticament.
 - Ordre: menys pistes, després menys moviments i després menys temps. Si coincideixen tots tres, és un empat i comparteixen posició.
 - L'índex és `score = (6 − pistes) × 100.000.000 + (999 − moviments) × 100.000 + (99.999 − segons)` (`ranking.ts`).
 - Ruta: `remiglific/{AAAAMMDD}/resultats/{uid}`, amb els camps `alias`, `hints`, `moves`, `seconds`, `score` i `at`. Mai no s'hi desen el tauler, els faristols ni la solució.
 - Es pot publicar avui o l'endemà (un repte començat abans de mitjanit), un sol cop per compte i dia.
-- Si la connexió falla, el resultat es queda al dispositiu marcat per publicar (`pendingPublish`) i es torna a provar en obrir la classificació. La transacció només crea, de manera que no hi pot haver duplicats.
+- Si la connexió falla, el resultat es queda al dispositiu pendent de publicar i es torna a provar en recuperar la connexió o en obrir la classificació. La transacció només crea, de manera que no hi pot haver duplicats.
 - Regles i passos de la consola: [FIREBASE.md](FIREBASE.md#el-remiglífic).
 
 ## Proves
