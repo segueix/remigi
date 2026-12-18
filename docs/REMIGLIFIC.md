@@ -13,7 +13,7 @@ Toca una fitxa i el destí o arrossega-la. Amb «+ Jugada nova» pots començar 
 - «Confirma» comprova que hi hagi dues fitxes noves, totes les inicials i només combinacions vàlides. L’ordre de les combinacions és lliure. Es pot corregir qualsevol error.
 - El resultat compara els moviments amb el mínim del repte. El text compartit manté en secret les fitxes i la solució.
 
-En vertical, el joc ocupa com a màxim 34 rem. Quan hi caben dues columnes de combinacions s’aprofita l’amplada disponible. En horitzontal, si hi ha prou espai, el faristol i les accions queden a la dreta.
+Al mòbil, tant el repte diari com el del dau aprofiten l’alçada visible i respecten els marges de seguretat. La mida de les fitxes i els números s’ajusta al nombre de files i a l’espai que queda entre la capçalera i els controls. Si el tauler és prou ample respecte a l’alçada, les combinacions es reparteixen en dues columnes. En horitzontal, el faristol i les accions queden a la dreta a partir de 32 rem d’amplada en pantalles baixes.
 
 ## Calendari i desat
 
