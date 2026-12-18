@@ -1,7 +1,7 @@
 /*
  * RemiDoku: una sala de joc fosca amb la llum del feltre a dalt, el tauler de
  * feltre verd amb el marc daurat, el faristol de fusta i els números fixos en
- * lila. Com el Tretigis i el RemiCrack, el joc té el seu escenari propi i el
+ * blanc. Com el Tretigis i el RemiCrack, el joc té el seu escenari propi i el
  * mateix aspecte en el tema clar i en el fosc: a dins, les variables de color
  * són les del tema fosc.
  *
@@ -37,7 +37,6 @@ body:has(.rd) {
   --avis-vora: rgb(245 212 144 / 0.55);
   --avis-text: #fde9b8;
   --rd-or: #e6c27a;
-  --rd-lila: #6d28d9;
   --rd-vidre: rgb(16 28 26 / 0.72);
   container-type: inline-size;
   box-sizing: border-box;
@@ -562,14 +561,15 @@ button.rd-casella:hover:not(:disabled) {
   outline-offset: 1px;
 }
 
-/* Els números fixos: en lila sobre la casella clara, amb el marc daurat. */
-.rd-casella.numerada:not(.mobil) {
-  background: #e6edda;
-  color: var(--rd-lila);
+/* El feltre queda a la vista fins que s’hi posa una fitxa. */
+.rd .rd-casella.numerada:not(.mobil) {
+  background: transparent;
   box-shadow: inset 0 0 0 2px #c79a4d, inset 0 2px 6px #0003;
 }
 
 .rd-number {
+  color: #fff;
+  text-shadow: 0 1px 3px #00251e;
   font-size: calc(var(--cel) * 0.46);
   font-weight: 800;
 }

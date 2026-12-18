@@ -577,7 +577,7 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
     status = selectedCell === undefined ? 'Toca una casella buida per posar-hi la fitxa.'
       : 'Tria un destí marcat o arrossega la fitxa al faristol o prem «Retira».';
   else if (notesMode) status = 'Tria una fitxa del faristol i una casella buida per apuntar-hi una nota.';
-  else if (!game.moves) status = 'El número lila és fix. Tria el color. Arrossega o toca la fitxa i el destí.';
+  else if (!game.moves) status = 'El número blanc és fix. Tria el color. Arrossega o toca la fitxa i el destí.';
   else if (check?.errorCells.size) status = 'Revisa les fitxes marcades. En cada tira amb conflicte, almenys una ha de canviar.';
   else status = 'Fes escales ascendents o agrupa el mateix número en colors diferents.';
 
@@ -585,7 +585,7 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
     <section className="rd rd-joc" data-no-app-swipe>
       {!game.finished && !game.moves && !game.hints && !Object.keys(game.notes).length && !rankingRequested && (
         <GestureGuide game="remidoku" visit={guideVisit} onActive={pauseForGuide} gestures={(second) => {
-          // Primer el número lila, després una casella lliure. Sense consultar la solució.
+          // Primer el número blanc, després una casella lliure. Sense consultar la solució.
           const cells = p.open.map((_, cell) => cell).filter(cell => p.open[cell]);
           const priority = (cell: number) => Number(second ? !p.clues[cell] : !!p.clues[cell]);
           cells.sort((a, b) => priority(b) - priority(a));
@@ -771,7 +771,7 @@ function ComEsJugaRemidoku() {
         <li>Per entrenar-te, toca el dau: cada tirada és un tauler nou a l’atzar, sense classificació.</li>
         <li>Tothom té el mateix tauler fins a mitjanit, hora de Barcelona.</li>
         <li>Arrossega una fitxa o toca primer la fitxa i després el destí. Del faristol només es va a un buit.</li>
-        <li>El número lila és una pista fixa. Només s’hi admet aquell número. Dedueix-ne el color.</li>
+        <li>El número blanc és una pista fixa. Només s’hi admet aquell número. Dedueix-ne el color.</li>
         <li>Mou les fitxes lliurement o intercanvia-les respectant els números fixos. Arrossega-les al faristol o selecciona’n una i prem «Retira». «Desfés» recula pas a pas.</li>
         <li>A «Historial» pots recuperar reptes anteriors. Només el d’avui compta per a la ratxa i la classificació.</li>
         <li>Baixa el CSV per obrir l’historial en un full de càlcul o el JSON per analitzar les jugades. Els botons també apareixen en acabar la partida.</li>

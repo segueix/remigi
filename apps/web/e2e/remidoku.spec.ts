@@ -24,7 +24,7 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   await button(page, 'RemiDoku del dia').click();
   await expect(board(page)).toBeVisible();
   await expect(page.locator('.rd-resum')).toContainText('Tauler del dia');
-  await expect(page.locator('.rd-missatge')).toContainText('número lila');
+  await expect(page.locator('.rd-missatge')).toContainText('número blanc');
   await expect(page.locator('.rd-etiqueta')).toContainText('Mínim 15');
   for (let i = 0; i < 15; i++) {
     for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
@@ -71,7 +71,9 @@ test('el número és fix, el color és lliure i el desat el conserva', async ({ 
   const rack = page.locator('.rd-faristol-fitxa');
   const a = cell(page, 0);
   await expect(a).toHaveText('2');
-  await expect(a.locator('.rd-number')).toHaveCSS('color', 'rgb(109, 40, 217)');
+  await expect(a.locator('.rd-number')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(a).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(a).toHaveCSS('background-image', 'none');
   await rack.nth(1).click();
   await a.click();
   await expect(page.locator('.rd-missatge')).toContainText('només hi va un 2');
@@ -94,7 +96,9 @@ test('el número és fix, el color és lliure i el desat el conserva', async ({ 
   await expect(a.locator('.tile-blue')).toHaveCSS('color', appearance.color);
   await button(page, 'Reinicia').click();
   await expect(a.locator('.rd-number')).toHaveText('2');
-  await expect(a.locator('.rd-number')).toHaveCSS('color', 'rgb(109, 40, 217)');
+  await expect(a.locator('.rd-number')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(a).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(a).toHaveCSS('background-image', 'none');
 });
 
 test('les notes i el faristol només van als buits, i desfer manté el recompte', async ({ page }) => {
