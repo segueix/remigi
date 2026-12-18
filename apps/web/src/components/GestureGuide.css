@@ -84,8 +84,10 @@
 }
 @keyframes gest-agafa {
   0%, 12%, 94%, 100% { opacity: 0; }
-  21%, 82% { opacity: 0.96; scale: 1; }
-  38%, 62% { opacity: 0.88; scale: 1.08; }
+  21% { opacity: 0.96; scale: 1; }
+  38%, 56% { opacity: 0.88; scale: 1.08; }
+  74%, 100% { scale: var(--gest-fit); }
+  82% { opacity: 0.96; }
 }
 @keyframes gest-toc {
   0%, 12%, 70% { opacity: 0; scale: 0.45; }

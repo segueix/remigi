@@ -53,6 +53,7 @@ function locate(options: Gesture[]) {
       '--gest-dx': b.x - a.x + 'px', '--gest-dy': b.y - a.y + 'px',
       '--gest-w': a.w + 'px', '--gest-h': a.h + 'px',
       '--gest-tw': b.w + 'px', '--gest-th': b.h + 'px',
+      '--gest-fit': Math.min(1, b.w / a.w, b.h / a.h),
       '--gest-flip': Math.max(a.x, b.x) > innerWidth - 50 ? -1 : 1,
       '--gest-up': Math.max(a.y, b.y) > innerHeight - 80 ? -1 : 1,
     } as CSSProperties;

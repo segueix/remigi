@@ -578,7 +578,7 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
       {single && interactive && !play.started && !pendingMoves(play) && (
         <GestureGuide game="remiglific" visit={guideVisit} gestures={(second) => {
           // Allargar una jugada visible o començar-ne una. No busquem la parella guanyadora.
-          const candidates = second ? [...board.flat(), ...rackTiles] : rackTiles;
+          const candidates = second ? board.flat() : rackTiles;
           const steps = candidates.flatMap(tile => board.flatMap((row, i) => {
             if (row.includes(tile)) return [];
             const extended = [...row, tile].sort((a, b) =>
@@ -590,9 +590,11 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
               piece: <TileView tile={tile} floating />,
             }];
           }));
+          // Si no es pot allargar cap fila, comencem-ne una amb una fitxa diferent a cada visita.
+          const start = second ? (board.find(row => row.length > 3) ?? board[0])[0] : rackTiles[0];
           return [...steps, {
-            from: '.rg-llocs [data-tile]', to: '.rg-unica .new-meld',
-            piece: <TileView tile={rackTiles[0]} floating />,
+            from: `.rg-unica [data-tile="${start.id}"]`, to: '.rg-unica .new-meld',
+            piece: <TileView tile={start} floating />,
           }];
         }} />
       )}
