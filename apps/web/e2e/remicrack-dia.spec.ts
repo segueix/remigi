@@ -212,15 +212,16 @@ test('la pista marca el destí, es desa i no gasta jugades', async ({ page }) =>
   await page.goto('./remicrack-del-dia/');
   test.setTimeout(45_000);
   const hint = page.getByRole('button', { name: /^Pista \(/ });
-  await expect(hint).toHaveAccessibleName('Pista (en queden 3 de 3)');
+  await expect(hint).toHaveAccessibleName('Pista (en queda 1 de 1)');
   await hint.click();
   await expect(page.locator('.rcd-casella.pista-desti')).toHaveCount(1);
   await expect(movesLeft(page)).toHaveText('15');
-  await page.reload();
-  await expect(hint).toHaveAccessibleName('Pista (en queden 2 de 3)');
-  await hint.click();
+  await expect(hint).toBeDisabled();
   await page.locator('.rcd-casella.pista-desti').click();
   await settle(page);
+  await page.reload();
+  await expect(hint).toHaveAccessibleName('Pista (en queden 0 de 1)');
+  await expect(hint).toBeDisabled();
   await expect(movesLeft(page)).toHaveText('14');
 });
 
@@ -309,6 +310,8 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
   await page.getByRole('button', { name: 'Partida a l’atzar' }).click();
   await expect(page.getByText('Entrenament · sense classificació')).toBeVisible();
   await expect(movesLeft(page)).toHaveText('15');
+  await expect(page.getByRole('button', { name: 'Pista (en queda 1 de 1)' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Intercanvi lliure (en queden 3 de 3)' })).toBeEnabled();
   const trainingStyles = await tileStyles();
   const all = [...dailyStyles, ...trainingStyles];
   expect(all.every(t => t.clip === 'none' && t.radius !== '50%')).toBe(true);

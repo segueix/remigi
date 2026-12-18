@@ -6239,3 +6239,8 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-18] L’estrella blanca es perdia sobre les fitxes col·laterals. Ara s’enfosqueix amb les xifres. La prova comprova la suma i les fitxes blanques en un mateix fotograma per evitar llegir la cascada quan ja han caigut.
+
+### RemiCrack del dia · Una pista per partida (2026-12-18)
+
+- [x] Deixar un ús de Pista, Canvia-les totes i Cadenes ×2, i tres d’Intercanvi lliure al repte i a les aleatòries. Actualitzar la documentació.
+- [x] Cobrir l’esgotament de la pista, el límit en reprendre una partida antiga i la disponibilitat de les ajudes en començar un entrenament.
