@@ -285,7 +285,7 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
   for (const tile of trainingStyles) {
     const daily = dailyStyles.find(t => t.suit === tile.suit && t.value === tile.value);
     if (!daily) continue;
-    if (tile.value === '3') expect(tile).toEqual(daily);
+    if (tile.value === '3') expect(tile.face).toBe(daily.face);
     else expect(tile.face).not.toBe(daily.face);
   }
   for (const mode of [dailyStyles, trainingStyles]) {

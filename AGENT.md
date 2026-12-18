@@ -6216,3 +6216,7 @@ Problemes trobats
 
 - [x] A les partides aleatòries, donar a l’1 un centre nacrat i al 2 un reflex superior i un contorn fosc a la xifra blanca. Reforçar les vores amb el color de la fitxa sense afegir animacions.
 - [x] Comparar els mateixos taulers abans i després. El 3, els comodins, el repte diari i l’aventura conserven els estils. Actualitzar la prova de canvi de modalitat.
+
+Problemes trobats
+
+- [2026-12-18] La prova comparava el radi de les cantonades de la previsió amb el d’una fitxa gran. S’ha corregit perquè compari el fons del mateix color i valor entre modalitats.
