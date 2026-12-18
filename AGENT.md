@@ -6199,3 +6199,9 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-18] El retall hexagonal amagava la vora de selecció. La selecció groga i el destí verd de la pista es dibuixen a la casella, que manté tota la superfície de toc. La llum dels números iguals segueix la silueta de la fitxa.
+
+### RemiCrack del dia · Fitxes quadrades amb més brillantor (2026-12-18)
+
+- [x] Recuperar el disseny anterior de l’entrenament per al repte del dia i les partides a l’atzar. L’1 és menta, el 2 crema i el 3 rosa. Retirar les siluetes i el ressaltat de coincidències en tocar una fitxa.
+- [x] Afegir un reflex fix sota les xifres i una resplendor suau al número. Conservar el contorn fosc i els quatre colors de fons per distingir les escales.
+- [x] Comparar els taulers en quatre mides de pantalla simulades i verificar que no canvien els comodins ni l’aventura. Compilació i proves unitàries superades (176 del motor i 1.015 de la web, amb 7 omeses).

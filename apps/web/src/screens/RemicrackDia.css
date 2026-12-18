@@ -250,62 +250,24 @@
     0 6px 18px rgb(0 0 0 / 0.35);
 }
 
-/* Només a l'atzar. El fons ple agrupa les escales i la silueta agrupa els trios.
- * El comodí no té data-n i conserva l'estrella blanca. */
-.rcd[data-mode='entrenament'] .rc-fitxa[data-n] {
-  --rc-fons: var(--rc-fons-ple);
+/* Al repte i als entrenaments, el fons agrupa les escales i la tinta els trios.
+ * El reflex és fix i queda sota la xifra. El comodí conserva l'estrella blanca. */
+.rcd[data-mode] .rc-fitxa[data-n] {
+  --rc-fons:
+    linear-gradient(160deg, #ffffff52, #ffffff16 39%, transparent 40%, #ffffff0a 85%),
+    var(--rc-fons-ple);
   border: 0;
 }
 
-.rcd[data-mode='entrenament'] .rc-fitxa[data-n] .rc-num {
-  color: #fff;
-  font-size: 1.06em;
-  -webkit-text-stroke: clamp(1px, 0.075em, 3px) #192036;
+.rcd[data-mode] .rc-fitxa[data-n] .rc-num {
+  -webkit-text-stroke: clamp(1px, 0.085em, 3px) #192036;
   paint-order: stroke fill;
-  text-shadow: 0 0.065em 0 #192036;
+  text-shadow: 0 0.065em 0 #192036, 0 0 0.12em currentColor;
 }
 
-.rcd[data-mode='entrenament'] .rc-fitxa[data-n='1'],
-.rcd-casella[data-igual='1']::before { border-radius: 50%; }
-.rcd[data-mode='entrenament'] .rc-fitxa[data-n='2'],
-.rcd-casella[data-igual='2']::before { border-radius: 15%; }
-.rcd[data-mode='entrenament'] .rc-fitxa[data-n='3'],
-.rcd-casella[data-igual='3']::before {
-  border-radius: 0;
-  clip-path: polygon(24% 0, 76% 0, 100% 50%, 76% 100%, 24% 100%, 0 50%);
-}
-
-/* La selecció, la pista i el toc pertanyen a la casella sencera, fora del retall. */
-.rcd[data-mode='entrenament'] .rcd-casella:is(.triada, .pista-desti) .rc-fitxa {
-  outline: none;
-  box-shadow: none;
-}
-.rcd[data-mode='entrenament'] .rcd-casella.triada {
-  outline: 3px solid #facc15;
-  outline-offset: -2px;
-  background: #facc1566;
-}
-.rcd[data-mode='entrenament'] .rcd-casella.pista-desti {
-  outline: 3px solid #53ff9a;
-  outline-offset: -2px;
-  background: #14ea8966;
-}
-
-/* Llum fixa, sense filtres ni animacions contínues. */
-.rcd-casella[data-igual]::before {
-  content: '';
-  position: absolute;
-  inset: 0.5px;
-  pointer-events: none;
-  background: #d7faff;
-}
-.rcd-casella[data-igual] .rc-fitxa::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: #fff3;
-}
+.rcd[data-mode] .rc-fitxa[data-n='1'] .rc-num { color: #93f5dc; }
+.rcd[data-mode] .rc-fitxa[data-n='2'] .rc-num { color: #ffedaa; }
+.rcd[data-mode] .rc-fitxa[data-n='3'] .rc-num { color: #ffbddb; }
 
 /*
  * El comodí del Remigi: l'estrella ★ de cinc puntes amb el lila de les

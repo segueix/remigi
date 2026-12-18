@@ -12,7 +12,6 @@ import { useGridSwipe, cellFromTarget, type GridPos } from '../ui/useGridSwipe';
 import { areAdjacent, isActive } from '../remicrack/remicrack';
 import {
   applyAction,
-  isJoker,
   shapeMask,
   type Action,
   type Game,
@@ -142,14 +141,7 @@ export function RemicrackDiaScreen({ onHome, onRanking }: Props) {
         onDaily={() => setKind('diari')}
         onStale={() => setToday(dayKey())}
       />
-      {help && (
-        <HowToPlay
-          training={initial.kind === 'entrenament'}
-          legacy={initial.version === 'rcd-3'}
-          onClose={() => setHelp(false)}
-          onExport={() => exportHistory(storeRef.current, today)}
-        />
-      )}
+      {help && <HowToPlay legacy={initial.version === 'rcd-3'} onClose={() => setHelp(false)} onExport={() => exportHistory(storeRef.current, today)} />}
     </section>
   );
 }
@@ -478,12 +470,6 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
   const marks = view?.marks ?? {};
   const moves = view?.moves ?? {};
   const selKey = sel?.kind === 'board' ? key(sel.pos) : null;
-  // L'entrenament agrupa per valor, sense calcular jugades ni interferir amb la pista.
-  const selected = ghost ? game.rack.tiles[ghost.slot]
-    : sel?.kind === 'rack' ? game.rack.tiles[sel.slot]
-    : sel?.kind === 'board' ? game.grid[sel.pos.row]![sel.pos.col] : null;
-  const highlight = !daily && live && !sel?.target && selected?.kind === 'tile' && !isJoker(selected)
-    ? selected.value : null;
   const last = game.movesLeft > 0 && game.movesLeft <= LAST_MOVES;
   const url = modeShareUrl(gameUrl(), 'remicrackdia');
 
@@ -564,7 +550,6 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
                     type="button"
                     role="gridcell"
                     className={cls}
-                    data-igual={highlight !== null && selKey !== k && piece?.value === highlight && !isJoker(piece) ? highlight : undefined}
                     data-fila={r}
                     data-col={c}
                     aria-label={`Fila ${r + 1}, columna ${c + 1}: ${piece ? pieceName(piece) : 'buida'}`}
