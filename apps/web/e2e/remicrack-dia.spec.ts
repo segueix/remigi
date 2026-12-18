@@ -155,6 +155,7 @@ test('intercanvi lliscant, intercanvi que no combina i represa exacta', async ({
   const pairs = [0, 1, 2, 3, 4, 5, 6].flatMap((r) => [0, 1, 2, 3, 4, 5, 6].map((c) => ({ a: { row: r, col: c }, b: { row: r, col: c + 1 } })));
   const dud = pairs.find(({ a, b }) => mask[a.row]![a.col] && mask[b.row]![b.col] && !moves.some((m) => m.a.row === a.row && m.a.col === a.col && m.b.row === b.row && m.b.col === b.col))!;
   await cell(page, dud.a.row, dud.a.col).click();
+  await expect(page.locator('.rcd-casella[data-igual]')).toHaveCount(0);
   await cell(page, dud.b.row, dud.b.col).click();
   await settle(page);
   await expect(movesLeft(page)).toHaveText('15');
@@ -212,6 +213,7 @@ test('ajudes: «Intercanvi lliure» no gasta jugades, «Canvia-les totes» no to
   const dud = pairs.find(({ a, b }) => mask[a.row]![a.col] && mask[b.row]![b.col] && !moves.some((m) => m.a.row === a.row && m.a.col === a.col && m.b.row === b.row && m.b.col === b.col))!;
   const la = await cell(page, dud.a.row, dud.a.col).getAttribute('aria-label');
   await cell(page, dud.a.row, dud.a.col).click();
+  await expect(page.locator('.rcd-casella[data-igual]')).toHaveCount(0);
   await cell(page, dud.b.row, dud.b.col).click();
   await settle(page);
   await expect(movesLeft(page)).toHaveText('15');
@@ -263,6 +265,8 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
       face: getComputedStyle(tile).backgroundImage,
       ink: getComputedStyle(tile.querySelector('.rc-num')!).color,
       border: getComputedStyle(tile).borderWidth,
+      radius: getComputedStyle(tile).borderRadius,
+      clip: getComputedStyle(tile).clipPath,
     })),
   );
   const dailyStyles = await tileStyles();
@@ -274,9 +278,10 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
   await expect(page.getByText('Entrenament · sense classificació')).toBeVisible();
   await expect(movesLeft(page)).toHaveText('15');
   const trainingStyles = await tileStyles();
-  expect(new Set(trainingStyles.map(t => t.ink)).size).toBe(3);
-  for (const n of ['1', '2', '3']) {
-    expect(new Set(trainingStyles.filter(t => t.value === n).map(t => t.ink)).size).toBe(1);
+  expect(new Set(trainingStyles.map(t => t.ink))).toEqual(new Set(['rgb(255, 255, 255)']));
+  for (const tile of trainingStyles) {
+    if (tile.value === '3') expect(tile.clip).toMatch(/^polygon\(/);
+    else expect(tile.radius).toBe(tile.value === '1' ? '50%' : '15%');
   }
   expect(trainingStyles.every(t => t.border === '0px')).toBe(true);
   for (const suit of new Set(trainingStyles.map(t => t.suit))) {
@@ -285,6 +290,30 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
     const three = dailyStyles.find(t => t.suit === suit && t.value === '3');
     if (three) expect(faces.has(three.face)).toBe(true);
   }
+
+  // El toc marca tots els altres exemplars del número, encara que no combinin.
+  const lit = page.locator('.rcd-casella[data-igual]');
+  for (const n of ['1', '2', '3']) {
+    const same = page.locator(`.rcd-casella:has(.rc-fitxa[data-n="${n}"])`);
+    await same.first().click();
+    await expect(lit).toHaveCount((await same.count()) - 1);
+    await expect(same.and(lit)).toHaveCount(await lit.count());
+    await expect(page.locator('.rcd-casella.pista-desti')).toHaveCount(0);
+    await same.first().click();
+    await expect(lit).toHaveCount(0);
+  }
+  const joker = page.locator('.rcd-casella:has(.rc-comodi)').first();
+  await joker.click();
+  await expect(lit).toHaveCount(0);
+  await joker.click();
+  const rack = page.locator('.rc-faristol-fitxa:has([data-n])').first();
+  const value = await rack.locator('[data-n]').getAttribute('data-n');
+  await rack.click();
+  await expect(lit).toHaveCount(await page.locator(`.rcd-tauler .rc-fitxa[data-n="${value}"]`).count());
+  await rack.click();
+  await expect(lit).toHaveCount(0);
+  await expect(movesLeft(page)).toHaveText('15');
+  await expect(page.getByRole('button', { name: /^Pista \(/ })).toHaveAccessibleName('Pista (en queden 3 de 3)');
 
   await page.getByRole('button', { name: 'Repte del dia' }).click();
   await expect(movesLeft(page)).toHaveText('0');

@@ -6189,3 +6189,13 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-17] En el fons daurat, el 2 es confonia amb la llum de la fitxa. S’ha aclarit el to crema i s’ha mantingut el contorn fosc també a les previsions.
+
+### RemiCrack del dia · Formes i coincidències als entrenaments (2026-12-18)
+
+- [x] Només a les partides a l’atzar, distingir l’1 rodó, el 2 quadrat amb els cantons arrodonits i el 3 hexagonal. Xifres grans blanques amb contorn i quatre fons intensos. Mateix criteri al faristol, les previsions, l’arrossegament i els exemples de l’ajuda.
+- [x] Ressaltar les altres fitxes del tauler del mateix valor en triar una fitxa del tauler o del faristol. Excloure els comodins, les pistes i les cascades. El ressaltat no calcula jugades ni consumeix ajudes.
+- [x] Comparar el repte diari i el primer nivell de l’aventura amb la versió anterior i comprovar els tocs en Chromium tàctil simulat. Verificació visual en quatre mides de pantalla. 176 proves unitàries del motor i 1.015 de la web superades, amb 7 omeses.
+
+Problemes trobats
+
+- [2026-12-18] El retall hexagonal amagava la vora de selecció. La selecció groga i el destí verd de la pista es dibuixen a la casella, que manté tota la superfície de toc. La llum dels números iguals segueix la silueta de la fitxa.
