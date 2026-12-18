@@ -1,4 +1,5 @@
 import { DIFFICULTIES, STARTING_RATING, adaptiveLevelLabel, difficultyByRating, type GameRecord } from '@remigi/core';
+import { useCloudContext } from '../cloud/useCloud';
 import { useState } from 'react';
 import { CloseButton, useEscapeToClose } from '../components/CloseButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -37,7 +38,9 @@ export function StatsScreen({
   const recorded = new Set(archive.map((entry) => entry.id));
   const reviewed = new Set(archive.filter((entry) => entry.reviewed !== undefined).map((entry) => entry.id));
   const [stars] = useState(() => loadStars(safeStorage()));
+  const cloud = useCloudContext();
   const profile = handle.profile;
+  const [name, setName] = useState(profile?.name ?? '');
   if (!profile) return <p className="muted">Encara no hi ha cap perfil.</p>;
 
   const calibrating = profile.adaptiveCalibrating === true;
@@ -62,6 +65,21 @@ export function StatsScreen({
           <CloseButton onClose={onBack} label={backLabel} />
         </div>
       </div>
+      <details className="stats-edita">
+        <summary>Edita el perfil</summary>
+        <form className="cfg-nom-camp" onSubmit={event => {
+          event.preventDefault();
+          void handle.setName(name.trim());
+        }}>
+          <input aria-label="El teu nom" value={name} maxLength={24} onChange={event => setName(event.target.value)} />
+          <button type="submit" disabled={!name.trim() || name.trim() === profile.name}>Desa</button>
+        </form>
+        {cloud?.user && (
+          <button type="button" className="secondary" onClick={() => {
+            if (window.confirm('Vols sortir del compte de Google? Les dades d’aquest aparell es conservaran.')) cloud.signOut();
+          }}>Surt del compte de Google</button>
+        )}
+      </details>
       {/*
         * Cada rajola porta un color d'identitat a la vora i al fons; el número
         * va sempre amb el color del text, que és qui s'ha de llegir.

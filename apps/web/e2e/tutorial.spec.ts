@@ -30,17 +30,19 @@ test('la capçalera de l’inici: el jugador obre l’historial, la roda la conf
 
   await dock.getByRole('button', { name: 'Historial', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Historial de / })).toBeVisible();
+  await page.getByText('Edita el perfil', { exact: true }).click();
+  await page.getByLabel('El teu nom').fill('Can Nyero');
+  await page.getByRole('button', { name: 'Desa', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Historial de Can Nyero' })).toBeVisible();
   // De l'historial a la configuració, amb la mateixa roda.
   await page.getByRole('button', { name: 'Configuració', exact: true }).click();
   const config = page.locator('.configuracio-pantalla');
   await expect(config.getByRole('heading', { name: 'Configuració' })).toBeVisible();
-  for (const grup of ['Compte', 'Aspecte', 'Partida', 'Música i aparença', 'Ajuda', 'Dades']) {
+  for (const grup of ['Aspecte', 'Partida', 'Música i aparença', 'Dades']) {
     await expect(config.getByRole('heading', { name: grup, exact: true })).toBeVisible();
   }
-  // El nom es canvia aquí mateix.
-  await config.getByLabel('El teu nom').fill('Can Nyero');
-  await config.getByRole('button', { name: 'Desa' }).click();
-  await expect(config.locator('.cfg-compte strong')).toHaveText('Can Nyero');
+  await expect(config.getByText(/^(Compte|Ajuda|Mà guia)$/)).toHaveCount(0);
+  await expect(config.locator('#cfg-partida').getByRole('switch', { name: 'Indicacions' })).toBeVisible();
   // Els tres retrats conserven les franges i indiquen quin perfil de música i colors està actiu.
   const edats = config.getByRole('radiogroup', { name: 'Música i aparença' });
   await expect(edats.getByRole('radio')).toHaveCount(3);

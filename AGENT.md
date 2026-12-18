@@ -6267,3 +6267,12 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-18] La prova de la millor pista superava els cinc segons quan avaluava quatre taulers seguits. Cada llavor té ara el seu cas amb les mateixes comprovacions.
+
+### Configuració simplificada (2026-12-18)
+
+- [x] Retirar Compte i Ajuda de la configuració i de la navegació ràpida. Mantenir les indicacions dins de Partida i l’edició del nom i la sortida de Google al perfil.
+- [x] Verificar la disposició de 320 a 1.024 píxels, tipus, proves unitàries i 16 proves de navegador en mòbil i escriptori.
+
+Problemes trobats
+
+- [2026-12-18] Les proves del faristol i dels comodins han superat el temps límit mentre s’executava el navegador. La suite completa ha passat en repetir-la sense canviar les proves.

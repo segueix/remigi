@@ -273,7 +273,7 @@ export function App() {
   const [statsOpen, setStatsOpen] = useState(false);
   /* La configuració general (la roda): es pinta a sobre, com l'historial. */
   const [settingsOpen, setSettingsOpen] = useState(false);
-  /* El tutorial de com es juga (una finestra a sobre de l'inici o de la configuració). */
+  /* El tutorial de com es juga (una finestra a sobre de l'inici). */
   const [tutorialOpen, setTutorialOpen] = useState(false);
   /* La partida gravada que s'ha d'obrir en entrar a la Remigi TV (des del final de partida o l'historial). */
   const [tvEntry, setTvEntry] = useState<string | null>(null);
@@ -1119,8 +1119,6 @@ export function App() {
           onBack={() => setSettingsOpen(false)}
           tileStyle={tileStyle}
           onTileStyle={setTileStyle}
-          onTutorial={() => setTutorialOpen(true)}
-          onHistory={openHistory}
         />
       )}
 
