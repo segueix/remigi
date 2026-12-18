@@ -258,6 +258,28 @@
     var(--rc-fons);
 }
 
+/* Només a l’atzar. L’1 té un centre nacrat i el 2 un reflex superior.
+ * La vora recupera el color del pal sense enfosquir el centre. */
+.rcd[data-mode='entrenament'] .rc-fitxa[data-n='1'] {
+  background-image:
+    linear-gradient(155deg, #ffffffad, #ffffff38 32%, transparent 33%),
+    radial-gradient(ellipse at 50% 47%, #ffffffe0, #ffffff59 42%, transparent 63%, var(--rc-ple) 100%),
+    var(--rc-fons);
+}
+
+.rcd[data-mode='entrenament'] .rc-fitxa[data-n='2'] {
+  background-image:
+    linear-gradient(165deg, #ffffffc2, #ffffff30 28%, transparent 30%),
+    radial-gradient(ellipse at 48% 42%, transparent 28%, var(--rc-ple) 94%),
+    var(--rc-fons);
+}
+
+.rcd[data-mode='entrenament'] .rc-fitxa[data-n='2'] .rc-num {
+  -webkit-text-stroke: 1.6px var(--rc-vora, #192036);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--rc-vora, #192036);
+}
+
 /*
  * El comodí del Remigi: l'estrella ★ de cinc puntes amb el lila de les
  * fitxes (`tile-joker`, #7c3aed), amb el relleu de les fitxes del tauler.
