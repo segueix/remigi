@@ -6211,3 +6211,12 @@ Problemes trobats
 - [x] Recuperar al repte i a les partides aleatòries els fons, les vores i els números blancs del RemiCrack original. Cada color té tres tons, de l’1 més clar al 3 més intens.
 - [x] Mantenir el reflex fix sobre el fons de cada valor. Retirar els colors de les xifres i les variables que forçaven el to intens en totes les fitxes.
 - [x] Comparar els dotze fons, les vores i les xifres amb els mateixos taulers d’abans de la #252. Comprovar els comodins i el primer nivell de l’aventura. Actualitzar la prova de navegador de les dues modalitats.
+
+### RemiCrack del dia · Nacre i reflexos només a l’atzar (2026-12-18)
+
+- [x] A les partides aleatòries, donar a l’1 un centre nacrat i al 2 un reflex superior i un contorn fosc a la xifra blanca. Reforçar les vores amb el color de la fitxa sense afegir animacions.
+- [x] Comparar els mateixos taulers abans i després. El 3, els comodins, el repte diari i l’aventura conserven els estils. Actualitzar la prova de canvi de modalitat.
+
+Problemes trobats
+
+- [2026-12-18] La prova comparava el radi de les cantonades de la previsió amb el d’una fitxa gran. S’ha corregit perquè compari el fons del mateix color i valor entre modalitats.

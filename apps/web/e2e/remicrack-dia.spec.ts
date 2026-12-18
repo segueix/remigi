@@ -282,10 +282,17 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
   expect(all.every(t => t.face.includes('linear-gradient') && t.face.includes('radial-gradient'))).toBe(true);
   expect(all.every(t => t.ink === 'rgb(255, 255, 255)')).toBe(true);
   expect(all.every(t => (t.border === '0px') === (t.value === '3'))).toBe(true);
-  for (const suit of new Set(all.map(t => t.suit))) {
-    const tiles = all.filter(t => t.suit === suit);
-    // El tauler aleatori no sempre conté tots els valors de cada color.
-    expect(new Set(tiles.map(t => t.face)).size).toBe(new Set(tiles.map(t => t.value)).size);
+  for (const tile of trainingStyles) {
+    const daily = dailyStyles.find(t => t.suit === tile.suit && t.value === tile.value);
+    if (!daily) continue;
+    if (tile.value === '3') expect(tile.face).toBe(daily.face);
+    else expect(tile.face).not.toBe(daily.face);
+  }
+  for (const mode of [dailyStyles, trainingStyles]) {
+    for (const suit of new Set(mode.map(t => t.suit))) {
+      const tiles = mode.filter(t => t.suit === suit);
+      expect(new Set(tiles.map(t => t.face)).size).toBe(new Set(tiles.map(t => t.value)).size);
+    }
   }
 
   await page.getByRole('button', { name: 'Repte del dia' }).click();
