@@ -97,3 +97,26 @@ test('Avui compta la derrota, salta els jocs acabats i obre el perfil amb els ci
   await page.reload();
   await expect(page.locator('.home-summary')).toContainText('0 de 5');
 });
+
+test('els bàners de Joc lliure i Repte comparteixen fila i alineen els botons en mòbils petits', async ({ page }) => {
+  await page.goto('./');
+  const cards = page.locator('.inici-modes .mode-card');
+  await expect(cards).toHaveCount(2);
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 740 });
+    const [left, right] = await cards.evaluateAll(elements => elements.map(el => {
+      const box = el.getBoundingClientRect();
+      return {
+        x: box.left, end: box.right, top: box.top,
+        action: el.querySelector('.mode-cta')!.getBoundingClientRect().top,
+        overflow: el.scrollWidth - el.clientWidth,
+      };
+    }));
+    expect(left.top).toBeCloseTo(right.top, 0);
+    expect(left.action).toBeCloseTo(right.action, 0);
+    expect(left.end).toBeLessThan(right.x);
+    expect(left.x).toBeGreaterThanOrEqual(0);
+    expect(right.end).toBeLessThanOrEqual(width);
+    expect(Math.max(left.overflow, right.overflow)).toBeLessThanOrEqual(1);
+  }
+});

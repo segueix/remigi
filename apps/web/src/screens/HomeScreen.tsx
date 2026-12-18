@@ -14,12 +14,10 @@ import { dailyPlan, readChallenges, statusOf } from '../state/todayChallenges';
 import { TvBanner } from './TvBanner';
 import {
   ArrowIcon,
-  ChallengeIcon,
   CheckIcon,
   BookIcon,
   FallingIcon,
   FlameIcon,
-  FreePlayIcon,
   HistoryIcon,
   LeagueIcon,
   RankingIcon,
@@ -175,7 +173,7 @@ export function HomeScreen({
     ? `En curs: partida ${current.games.length + 1} de ${current.config.games} · ${signed(challengeTotal(current))} punts`
     : current
       ? `Últim: ${signed(challengeTotal(current))} punts (${describeChallenge(current.config)})`
-      : 'Tria quantes partides i a quin nivell';
+      : 'Suma punts en 3, 5 o 10 partides';
 
   /* Partida del dia: si ja està feta, com ha anat; si no, la ratxa que t'hi jugues. */
   const todayResult = resultFor(daily, today);
@@ -457,11 +455,8 @@ export function HomeScreen({
         </div>
         <div className="inici-modes">
           <button type="button" className="mode-card mode-lliure" onClick={onFree} aria-label="Joc lliure">
-            <span className="mode-icona" aria-hidden="true">
-              <FreePlayIcon />
-            </span>
+            <ModeArtwork />
             <strong className="mode-titol">Joc lliure</strong>
-            <span className="mode-sub">Partida normal</span>
             <span className="mode-estat">{freeStatus}</span>
             <span className="mode-cta" aria-hidden="true">
               <span>{savedFree ? 'Continua' : 'Juga'}</span>
@@ -470,11 +465,8 @@ export function HomeScreen({
           </button>
 
           <button type="button" className="mode-card mode-repte" onClick={onChallenge} aria-label="Repte">
-            <span className="mode-icona" aria-hidden="true">
-              <ChallengeIcon />
-            </span>
+            <ModeArtwork challenge />
             <strong className="mode-titol">Repte</strong>
-            <span className="mode-sub">Juga unes partides i suma punts</span>
             <span className="mode-estat">{challengeStatus}</span>
             <span className="mode-cta" aria-hidden="true">
               <span>{current && !isDone(current) ? (savedRepte ? 'Continua' : 'Segueix') : 'Comença'}</span>
@@ -576,5 +568,37 @@ export function HomeScreen({
 
 
     </section>
+  );
+}
+
+function ModeArtwork({ challenge = false }: { challenge?: boolean }) {
+  return (
+    <svg className="mode-art" viewBox="0 0 160 88" aria-hidden="true">
+      <path fill="#ffe895" d="M22 17l2 7 7 2-7 2-2 7-2-7-7-2 7-2ZM140 51l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" />
+      {challenge ? (
+        <g>
+          <circle cx="76" cy="48" r="36" fill="#ad5f1a" />
+          <circle cx="76" cy="44" r="36" fill="#ffe283" />
+          <circle cx="76" cy="44" r="32" fill="#fff9e3" stroke="#b37c30" />
+          <circle cx="76" cy="44" r="25" fill="#ea4443" />
+          <circle cx="76" cy="44" r="17" fill="#fff9e3" />
+          <circle cx="76" cy="44" r="9" fill="#da292d" />
+          <path d="M76 45L122 12" stroke="#462439" strokeWidth="6" strokeLinecap="round" />
+          <path d="M76 43L122 10" stroke="#fff4b1" strokeWidth="4" strokeLinecap="round" />
+          <path d="M102 24L105 13L123 1L121 11L135 13L117 26Z" fill="#ffb02c" />
+          <path d="M102 24L105 13L123 1L121 11Z" fill="#ffed8b" />
+        </g>
+      ) : (
+        [-1, 1, 0].map(side => (
+          <g key={side} transform={`translate(${80 + 34 * side} ${side ? 48 : 38}) rotate(${side * 17})`}>
+            <rect x="-21" y="-28" width="42" height="60" rx="7" fill="#c19762" />
+            <rect x="-21" y="-29" width="42" height="57" rx="7" fill="#fff8e0" stroke="#fff" strokeWidth="2" />
+            <path d="M-10 -12H11L-3 13" fill="none" stroke={['#1664bf', '#db3038', '#188363'][side + 1]}
+              strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" />
+            <path d="M-7 20H7" stroke="#dac6a0" strokeWidth="2" strokeLinecap="round" />
+          </g>
+        ))
+      )}
+    </svg>
   );
 }

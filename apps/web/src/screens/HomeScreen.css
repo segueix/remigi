@@ -202,17 +202,11 @@
   }
   .inici .home-board .tv-tele { --tele: 1rem; }
   .inici .home-board .rc-banner-app { font-size: .8rem; }
-  .inici .home-board .mode-card { padding: .65rem .5rem; gap: .4rem; }
-  .inici .home-board .mode-card .mode-sub:not(.mode-lliga-nom) { display: none; }
-  .inici .home-board .mode-card .mode-cta { padding: .45rem .15rem; }
-  .inici .home-board .mode-card .mode-estat { font-size: .78rem; }
 }
 @media (max-width: 370px) {
   .inici .home-board .dia-boto { grid-template-areas: 'cal text text' 'ratxa ratxa ratxa' 'accions accions cta' 'info info info'; }
   .inici .home-board .dia-boto .dia-boto-accions { gap: 0; justify-content: start; }
   .inici .home-board .dia-boto .dia-boto-enllac { min-height: 1.85rem; }
-  .inici .home-board .mode-card .mode-cta .icona { display: none; }
-  .inici .home-board .mode-card .mode-cta { font-size: .79rem; }
   .inici .home-board .tretigis-banner-record { font-size: .77rem; }
   .inici .home-board .tretigis-mini-graella { --mini: 1rem; }
   .inici .home-board .tv-tele { --tele: .85rem; }
