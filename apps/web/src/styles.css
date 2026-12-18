@@ -9574,27 +9574,23 @@ button.amb-icona {
 }
 
 .rc-red {
-  --rc-fons-ple: radial-gradient(circle at 35% 28%, #f2546d, #d0153b 60%, #9f1239);
-  --rc-fons: var(--rc-fons-ple);
+  --rc-fons: radial-gradient(circle at 35% 28%, #f2546d, #d0153b 60%, #9f1239);
   background: var(--rc-fons);
 }
 
 .rc-blue {
-  --rc-fons-ple: radial-gradient(circle at 35% 28%, #5b9bff, #1d4ed8 60%, #1e3a8a);
-  --rc-fons: var(--rc-fons-ple);
+  --rc-fons: radial-gradient(circle at 35% 28%, #5b9bff, #1d4ed8 60%, #1e3a8a);
   background: var(--rc-fons);
 }
 
 .rc-black {
-  --rc-fons-ple: radial-gradient(circle at 35% 28%, #6b6b75, #27272a 60%, #09090b);
-  --rc-fons: var(--rc-fons-ple);
+  --rc-fons: radial-gradient(circle at 35% 28%, #6b6b75, #27272a 60%, #09090b);
   background: var(--rc-fons);
 }
 
 /* El groc, amb el número blanc vorejat de fosc perquè es llegeixi. */
 .rc-orange {
-  --rc-fons-ple: radial-gradient(circle at 35% 28%, #fcd34d, #e39b0b 60%, #a16207);
-  --rc-fons: var(--rc-fons-ple);
+  --rc-fons: radial-gradient(circle at 35% 28%, #fcd34d, #e39b0b 60%, #a16207);
   background: var(--rc-fons);
 }
 

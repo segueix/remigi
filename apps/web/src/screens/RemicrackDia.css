@@ -250,24 +250,13 @@
     0 6px 18px rgb(0 0 0 / 0.35);
 }
 
-/* Al repte i als entrenaments, el fons agrupa les escales i la tinta els trios.
- * El reflex és fix i queda sota la xifra. El comodí conserva l'estrella blanca. */
-.rcd[data-mode] .rc-fitxa[data-n] {
-  --rc-fons:
+/* Un reflex fix sobre els tres tons originals del RemiCrack.
+ * El fons de cada número, les vores i les xifres blanques són els compartits. */
+.rcd .rc-fitxa[data-n] {
+  background-image:
     linear-gradient(160deg, #ffffff52, #ffffff16 39%, transparent 40%, #ffffff0a 85%),
-    var(--rc-fons-ple);
-  border: 0;
+    var(--rc-fons);
 }
-
-.rcd[data-mode] .rc-fitxa[data-n] .rc-num {
-  -webkit-text-stroke: clamp(1px, 0.085em, 3px) #192036;
-  paint-order: stroke fill;
-  text-shadow: 0 0.065em 0 #192036, 0 0 0.12em currentColor;
-}
-
-.rcd[data-mode] .rc-fitxa[data-n='1'] .rc-num { color: #93f5dc; }
-.rcd[data-mode] .rc-fitxa[data-n='2'] .rc-num { color: #ffedaa; }
-.rcd[data-mode] .rc-fitxa[data-n='3'] .rc-num { color: #ffbddb; }
 
 /*
  * El comodí del Remigi: l'estrella ★ de cinc puntes amb el lila de les
