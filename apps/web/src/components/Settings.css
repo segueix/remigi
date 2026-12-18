@@ -256,76 +256,13 @@
   color: var(--text-suau);
 }
 
-/* El compte: l'avatar, el nom i l'estat de la sincronització en una fila. */
-.cfg-compte {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.85rem 0.9rem;
+.stats-edita summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+  padding-block: 0.65rem;
 }
-
-.cfg-compte .player-color {
-  flex: none;
-  width: 2.8rem;
-  height: 2.8rem;
-  font-size: 1.25rem;
-}
-
-.cfg-compte-text {
-  display: grid;
-  flex: 1 1 8rem;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.cfg-compte-text strong {
-  overflow: hidden;
-  font-size: 1.05rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cfg-sync {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: var(--text-suau);
-  font-size: 0.85rem;
-}
-
-.cfg-sync .icona {
-  width: 1rem;
-  height: 1rem;
-}
-
-.cfg-sync.fet {
-  color: var(--be);
-}
-
-:root[data-theme='dark'] .cfg-sync.fet {
-  color: #4ade80;
-}
-
-/* El botó del compte: a la dreta, o a sota amb tot l'ample si no hi cap. */
-.cfg-compte > button {
-  flex: 1 0 auto;
-  max-width: 100%;
-}
-
-@media (min-width: 520px) {
-  .cfg-compte > button {
-    flex: none;
-  }
-}
-
-.cfg-google {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  white-space: nowrap;
-}
+.stats-edita .cfg-nom-camp { margin-bottom: 0.65rem; }
 
 .cfg-nom-camp {
   display: flex;
@@ -347,15 +284,6 @@
   background: var(--fons);
   color: var(--text);
   font: inherit;
-}
-
-.cfg-avis {
-  min-height: 0;
-  padding-top: 0;
-}
-
-.cfg-grup > .cfg-avis {
-  border-top: 0;
 }
 
 .cfg-confirma {
@@ -498,11 +426,6 @@
   outline: none;
 }
 
-.cfg-extra {
-  display: grid;
-  gap: 1.1rem;
-}
-
 .cfg-header, .cfg-peu {
   grid-column: 1 / -1;
 }
@@ -564,7 +487,7 @@
 
 .cfg-bloc:focus { outline: none; }
 .cfg-bloc:focus-visible .cfg-titol { color: var(--accent); }
-.cfg-bloc, .cfg-extra, .cfg, .cfg-grup { min-width: 0; }
+.cfg-bloc, .cfg, .cfg-grup { min-width: 0; }
 .cfg-control select {
   max-width: 100%;
   border: 1px solid var(--vora);
@@ -616,6 +539,9 @@
 .cfg-interruptor::after { content: ''; position: absolute; inset: -0.45rem 0; }
 @media (min-width: 53rem) {
   .card.configuracio-pantalla { max-width: none; grid-template-columns: 1.08fr 1fr; gap: 1.5rem; }
+  .configuracio-pantalla > .cfg { display: contents; }
+  #cfg-so { grid-area: 2 / 2 / 5 / 3; }
+  #cfg-aspecte, #cfg-partida, #cfg-dades { grid-column: 1; }
   .cfg-nav { display: none; }
   .configuracio-pantalla :is(.cfg-bloc, button, input, select, summary) { scroll-margin-top: calc(6rem + env(safe-area-inset-top)); }
 }

@@ -21,6 +21,7 @@ interface Props {
    */
   general?: boolean;
   audio?: ReactNode;
+  children?: ReactNode;
 }
 
 /** Un grup de la configuració: el títol petit a sobre i les files en una capsa. */
@@ -67,7 +68,7 @@ export function Volume({ label, value, onChange }: { label: string; value: numbe
 }
 
 /** Preferències compartides entre la configuració general i el menú de partida. */
-export function SettingsPanel({ tileStyle, onTileStyle, general, audio }: Props) {
+export function SettingsPanel({ tileStyle, onTileStyle, general, audio, children }: Props) {
   const [theme, setTheme] = useTheme();
   const [turnSeconds, setTurnSeconds] = useTurnSeconds();
   const [music, setMusic] = useMusicPrefs();
@@ -182,6 +183,7 @@ export function SettingsPanel({ tileStyle, onTileStyle, general, audio }: Props)
             </button>
           </span>
         </SettingsRow>
+        {children}
       </SettingsGroup>
     </section>
   );

@@ -520,7 +520,7 @@ test('la configuració es tanca a la vista (Tanca, Esc) sense oferir altres mode
   await expect(page.getByRole('region', { name: 'Canvia de mode' })).toHaveCount(0);
 });
 
-test('la configuració recorda el volum, els efectes i la mà guia sense esborrar la partida', async ({ page }) => {
+test('la configuració recorda el volum, els efectes i les indicacions sense esborrar la partida', async ({ page }) => {
   const key = 'remigi:remicrack-dia:v1';
   const game = { sound: true, training: { played: 5, best: 1200 }, log: [] };
   await obreNet(page, { [key]: JSON.stringify(game), 'remigi:remidoku:gest:v1': '2' });
@@ -537,7 +537,7 @@ test('la configuració recorda el volum, els efectes i la mà guia sense esborra
   await page.getByRole('switch', { name: 'Efectes del RemiDoku' }).click();
   await page.getByRole('button', { name: 'Repeteix', exact: true }).click();
   expect(await page.evaluate(() => localStorage.getItem('remigi:remidoku:gest:v1'))).toBeNull();
-  const hand = page.getByRole('switch', { name: 'Mà guia' });
+  const hand = page.getByRole('switch', { name: 'Indicacions' });
   await hand.click();
   await page.reload();
   await settings.click();
