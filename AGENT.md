@@ -6229,3 +6229,13 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-18] En pantalles de poca alçada, les previsions se superposaven al marcador. El càlcul de l’espai té en compte la fila de botons del peu i les àrees segures. Els botons del peu comparteixen fila.
+
+### RemiCrack del dia · Jugades immediates i combinacions llegibles (2026-12-18)
+
+- [x] Actualitzar les jugades quan el motor accepta l’acció i sumar els punts amb cada escombrada. Fer saltar les xifres sense modificar les regles ni la puntuació.
+- [x] Destacar els grups daurats i les escales turquesa durant 800 ms abans dels punts i les fitxes blanques. Mantenir una via curta amb moviment reduït.
+- [x] Acords per als grups, arpegis per a les escales i sonar per a les eliminacions. Verificar en Chromium una cadena de cinc passos amb una sola jugada gastada i 2.035 punts finals.
+
+Problemes trobats
+
+- [2026-12-18] L’estrella blanca es perdia sobre les fitxes col·laterals. Ara s’enfosqueix amb les xifres. La prova comprova la suma i les fitxes blanques en un mateix fotograma per evitar llegir la cascada quan ja han caigut.

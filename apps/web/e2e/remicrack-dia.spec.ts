@@ -19,7 +19,7 @@ const rackNames = (page: Page) => page.locator('.rc-faristol-fitxa').evaluateAll
 /** Espera que acabi l'animació de la jugada (el tauler deixa d'estar ocupat). */
 async function settle(page: Page) {
   await page.waitForTimeout(80);
-  await expect(page.locator('.rcd-tauler:not([aria-busy])')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.rcd-tauler:not([aria-busy])')).toBeVisible({ timeout: 30_000 });
 }
 
 /** Fa una acció a la pàgina (tocant) i al motor. */
@@ -93,6 +93,30 @@ test('la ruta pròpia obre el repte directament i no s’indexa', async ({ page,
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   const sitemap = await (await request.get('./sitemap.xml')).text();
   expect(sitemap).not.toContain('remicrack-del-dia');
+});
+
+test('descompta de seguida i mostra la combinació abans de sumar i escombrar', async ({ page }) => {
+  await page.goto('./remicrack-del-dia/');
+  const game = dailyGame(TODAY);
+  const drop = rackDrops(game.grid, shapeMask(game.shape), game.rack)[0]!;
+  const out = applyAction(game, { t: 'rack', slot: drop.slot, at: drop.at });
+  if (!out.ok) throw new Error(out.why);
+  const step = out.result.steps[0]!;
+  await rackTile(page, drop.slot).click();
+  await cell(page, drop.at.row, drop.at.col).click();
+  await expect(movesLeft(page)).toHaveText('14');
+  await expect(page.locator('.rcd-casella.combo')).toHaveCount(step.combo.length);
+  await expect(page.locator('.rcd-estat')).toHaveText(/Trio|Escala|Quartet/);
+  await expect(score(page)).toHaveText('0');
+  await expect(page.locator('.rcd-casella.barre, .rcd-punts')).toHaveCount(0);
+  // Llegir les dues dades al mateix fotograma de l’escombrada.
+  await page.waitForFunction(({ points, swept }) =>
+    document.querySelector('.rcd-marcador .rcd-xifra strong')?.textContent === String(points) &&
+    document.querySelectorAll('.rcd-casella.barre').length === swept,
+    { points: step.points, swept: step.cleared.length - step.combo.length });
+
+  await settle(page);
+  await expect(score(page)).toHaveText(String(out.result.game.score));
 });
 
 test('perfil nou: el faristol compacte i actiu, sense instruccions, i la primera jugada pot ser una baixada', async ({ page }) => {
@@ -186,6 +210,7 @@ test('intercanvi lliscant, intercanvi que no combina i represa exacta', async ({
 
 test('la pista marca el destí, es desa i no gasta jugades', async ({ page }) => {
   await page.goto('./remicrack-del-dia/');
+  test.setTimeout(45_000);
   const hint = page.getByRole('button', { name: /^Pista \(/ });
   await expect(hint).toHaveAccessibleName('Pista (en queden 3 de 3)');
   await hint.click();
