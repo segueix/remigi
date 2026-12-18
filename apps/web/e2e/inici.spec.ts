@@ -19,8 +19,8 @@ test('a l’inici, la marca «Remigi» és a baix a la dreta del feltre i no toc
   expect(taula.y + taula.height - (marca.y + marca.height)).toBeLessThan(30);
   // I cap targeta de mode no se li encavalca.
   const cards = await page.locator('.mode-card').all();
-  expect(cards).toHaveLength(3);
-  // Ordre: el faristol de Remigi, el bàner de la partida del dia i, a sota, les tres targetes.
+  expect(cards).toHaveLength(2);
+  // Ordre: el faristol de Remigi, el bàner de la partida del dia i, a sota, les dues targetes.
   const faristol = (await page.locator('.inici-faristol').boundingBox())!;
   const bàner = (await page.locator('.dia-boto').boundingBox())!;
   expect(faristol.y + faristol.height).toBeLessThanOrEqual(bàner.y);

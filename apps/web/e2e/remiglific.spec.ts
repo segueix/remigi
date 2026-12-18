@@ -540,7 +540,7 @@ test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', a
       expect(board.y).toBeLessThan(72);
       expect(board.height).toBeGreaterThan(height - 300);
       const piece = field.locator('.tile').first();
-      const minWidth = width >= 390 ? 60 : height >= 640 ? 44 : 36;
+      const minWidth = width >= 390 ? 52 : height >= 640 ? 44 : 36;
       await expect.poll(() => piece.evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(minWidth);
       expect(await piece.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(minWidth / 2);
     }
@@ -561,7 +561,7 @@ test('al mòbil hi caben la pista i les fitxes del repte diari i del dau', async
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Repte a l’atzar' }).click();
   await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
-  await expect.poll(() => field.locator('.tile').first().evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(60);
+  await expect.poll(() => field.locator('.tile').first().evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(52);
   await expect.poll(() => field.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   await expect(button(page, 'Confirma')).toBeInViewport({ ratio: .99 });
 });
@@ -624,4 +624,38 @@ test('les escales sempre pugen al repte del dia, al dau, en recarregar i en desf
   await page.getByRole('button', { name: 'Repte a l’atzar' }).click();
   await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
   expect(ascending(await order())).toBe(true);
+});
+
+test('les escales de sis a vuit ocupen una sola línia i ajusten tot el tauler', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSingle(page);
+  const field = page.locator('.rg .board');
+  for (const width of [390, 320, 430]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    let previous = Infinity;
+    for (const count of [6, 7, 8]) {
+      // Reproduïm també les combinacions provisionals mentre es mouen les fitxes.
+      const size = await field.evaluate((board, n) => {
+        const row = board.querySelector('.meld')!;
+        while (row.children.length > n) row.lastElementChild!.remove();
+        while (row.children.length < n) row.append(row.firstElementChild!.cloneNode(true));
+        const first = row.firstElementChild!.getBoundingClientRect();
+        const last = row.lastElementChild!.getBoundingClientRect();
+        const box = row.getBoundingClientRect();
+        return {
+          width: first.width, dy: Math.abs(first.top - last.top),
+          edge: Math.max(Math.abs(first.left - box.left), Math.abs(box.right - last.right)),
+          mismatch: Math.max(...Array.from(board.querySelectorAll('.meld .tile'), t =>
+            Math.abs(t.getBoundingClientRect().width - first.width))),
+          overflow: board.scrollWidth - board.clientWidth,
+        };
+      }, count);
+      expect(size.width).toBeLessThan(previous);
+      expect(size.dy).toBeLessThan(1);
+      expect(size.edge).toBeLessThan(1.5);
+      expect(size.mismatch).toBeLessThan(.5);
+      expect(size.overflow).toBeLessThanOrEqual(1);
+      previous = size.width;
+    }
+  }
 });

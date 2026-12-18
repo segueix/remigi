@@ -1,3 +1,4 @@
+import { LeagueBanner } from '../components/LeagueBanner';
 import { DIFFICULTIES, STARTING_RATING, adaptiveLevelLabel, difficultyByRating, type GameRecord } from '@remigi/core';
 import { useCloudContext } from '../cloud/useCloud';
 import { useEffect, useState } from 'react';
@@ -16,6 +17,9 @@ import { Comparison, PlayerJourney } from '../components/PlayerJourney';
 import type { Journey } from '../state/playerReport';
 
 interface Props extends Pick<Journey, 'today' | 'daily' | 'league' | 'challenge'> {
+  onOpenLeague(): void;
+  onPlayLeague(): void;
+  hasSavedLeague: boolean;
   handle: ProfileHandle;
   /** Tornar on s'era (la partida o la pantalla d'inici). */
   onBack(): void;
@@ -29,7 +33,7 @@ interface Props extends Pick<Journey, 'today' | 'daily' | 'league' | 'challenge'
 
 export function StatsScreen({
   handle,
-  today, daily, league, challenge,
+  today, daily, league, challenge, onOpenLeague, onPlayLeague, hasSavedLeague,
   onBack,
   backLabel = 'Tanca i torna a la partida',
   onWatchTv,
@@ -70,7 +74,9 @@ export function StatsScreen({
           <CloseButton onClose={onBack} label={backLabel} />
         </div>
       </div>
+      {league && <LeagueBanner league={league} saved={hasSavedLeague} onOpen={onOpenLeague} onPlay={onPlayLeague} />}
       <div className="journey-actions">
+        {league?.season && <button type="button" className="secondary" onClick={onOpenLeague}>Classificació de la Lliga</button>}
         <button type="button" className="secondary" onClick={() => document.getElementById('profile-remigi')?.scrollIntoView()}>
           Historial del Remigi ↓
         </button>

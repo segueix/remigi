@@ -6309,3 +6309,14 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-18] La segona pista en 320 × 568 retallava les últimes combinacions. S’ha limitat el panell desplaçable i el feltre adopta dues columnes quan queda més ample que alt.
+
+### Lliga destacada i escales del RemiGlífic · ✅ Feta (2026-12-18)
+
+- [x] Reservar una línia per a sis, set o vuit fitxes al RemiGlífic, amb una amplada comuna per a tot el tauler.
+- [x] Situar la copa del món sota els minijocs, destacar la Lliga al perfil i obrir la jornada amb els rivals corresponents.
+- [x] Desar tres partides de calibratge amb rivals adaptatius, començar una lliga per sota de l'estimació i permetre començar a la divisió C local. Conservar les temporades en curs i el palmarès, amb confirmació del reinici.
+
+Problemes trobats
+
+- [2026-12-18] En mòbils petits se superposaven el títol i els botons de la Lliga. La capçalera es reparteix en dues files.
+- [2026-12-18] Una prova de comodins del RemiCrack del dia ha superat els 5 segons en paral·lel amb el navegador. Repetida la suite per separat sense canvis, han passat els tipus, 1.207 proves unitàries i 128 de navegador en mòbil i escriptori.

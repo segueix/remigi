@@ -20,7 +20,7 @@ test('els retrats canvien tots els bàners menys l’Aventura i respecten el sil
   await page.goto('./');
   const selectors = [
     '.inici-faristol', '.inici-taula', '.dia-boto', '.repte-doku', '.repte-glific', '.repte-codi',
-    '.repte-crack', '.mode-lliure', '.mode-repte', '.mode-lliga.mode-card', '.tretigis-banner', '.tv-banner', '.tuto-baner',
+    '.repte-crack', '.mode-lliure', '.mode-repte', '.league-banner', '.tretigis-banner', '.tv-banner', '.tuto-baner',
   ];
   const mostres = selectors.map(() => new Set<string>());
   const aventura = new Set<string>();

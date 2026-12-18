@@ -323,7 +323,7 @@ export function PlayerMenu({
         {!free && (
           <p className="suggestion menu-mode">
             {mode === 'lliga'
-              ? 'Jornada de lliga: els rivals i el seu nivell els posa el calendari de la lliga.'
+              ? 'La Lliga tria els rivals segons els resultats del calibratge o la divisió on jugues.'
               : mode === 'dia'
                 ? 'Partida del dia: les mateixes fitxes i els mateixos rivals per a tothom. Només compta un cop.'
                 : 'Partida de repte: el nivell i el nombre de rivals els vas triar en començar el repte.'}{' '}

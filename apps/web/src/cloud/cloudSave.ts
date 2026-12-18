@@ -111,8 +111,9 @@ export function parseCloudSave(value: unknown): CloudSave | null {
 }
 
 /** Com d'avançada és una lliga: temporades acabades i jornades de la d'ara. */
-function leagueProgress(seasonsPlayed: number, season: LeagueSeason | null): number {
-  return seasonsPlayed * 1000 + (season?.played ?? 0);
+function leagueProgress(seasonsPlayed: number, season: LeagueSeason | null, career: CloudSave['league']['career']): number {
+  const progress = season ? 10 + season.played : career.entered ? 5 : career.placement?.results.length ?? 0;
+  return seasonsPlayed * 1000 + progress;
 }
 
 export interface MergeResult {
@@ -131,15 +132,21 @@ export interface MergeResult {
 export function mergeCloudSave(cloud: CloudSave, profile: PlayerProfile, league: LeagueState): MergeResult {
   const level = cloud.level.gamesPlayed > profile.gamesPlayed ? cloud.level : null;
   const name = profile.name === 'Jugador' && cloud.name && cloud.name !== 'Jugador' ? cloud.name : null;
-  const cloudAhead =
-    leagueProgress(cloud.league.seasonsPlayed, cloud.league.season) >
-    leagueProgress(league.career.seasons.length, league.season);
+  const restarts = (cloud.league.career.restarts ?? 0) - (league.career.restarts ?? 0);
+  const cloudAhead = restarts !== 0 ? restarts > 0 :
+    leagueProgress(cloud.league.seasonsPlayed, cloud.league.season, cloud.league.career) >
+    leagueProgress(league.career.seasons.length, league.season, league.career);
   return {
     level,
     name,
     league: cloudAhead
       ? {
-          career: { ...league.career, ...cloud.league.career },
+          career: {
+            ...cloud.league.career,
+            ...(cloud.league.seasonsPlayed ? { entered: true } : {}),
+            seasons: league.career.seasons,
+            recentNames: league.career.recentNames,
+          },
           season: cloud.league.season,
         }
       : null,
