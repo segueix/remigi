@@ -572,19 +572,23 @@ test('la taula, el faristol i les pistes respecten l’estil de fitxes del Remig
   }
 });
 
-test('escales en tots dos sentits, estables en allargar-les, recarregar i desfer', async ({ page }) => {
+test('les escales sempre pugen al repte del dia, al dau, en recarregar i en desfer', async ({ page }) => {
   await openSingle(page);
   const order = () => page.locator('.rg .board .meld').evaluateAll(rows =>
     rows.map(row => [...row.querySelectorAll('[data-tile]')].map(t => Number(t.textContent))));
   const initial = await order();
-  expect(initial.some(row => row[0] < row[1])).toBe(true);
-  expect(initial.some(row => row[0] > row[1])).toBe(true);
+  const ascending = (rows: number[][]) => rows.length > 0 &&
+    rows.every(row => row.every((n, i) => !i || n === row[i - 1] || n === row[i - 1] + 1));
+  expect(ascending(initial)).toBe(true);
   await move(page, ['G2', 'G3']);
   const extended = await order();
-  expect(extended[2]).toEqual(initial[2][0] === 3 ? [2, 3, 4, 5, 6] : [6, 5, 4, 3, 2]);
+  expect(extended[2]).toEqual([2, 3, 4, 5, 6]);
   await page.reload();
   await expect(rackTiles(page)).toHaveCount(3);
   expect(await order()).toEqual(extended);
   await button(page, 'Desfés').click();
   expect(await order()).toEqual(initial);
+  await page.getByRole('button', { name: 'Repte a l’atzar' }).click();
+  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
+  expect(ascending(await order())).toBe(true);
 });

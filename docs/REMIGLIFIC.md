@@ -4,7 +4,7 @@ Al repte del dia de [Remigi](https://eltauler.cat/remigi/remiglific/), cal triar
 
 ## Com es juga
 
-El tauler comença amb quatre combinacions i entre 12 i 16 fitxes de l’1 al 8, en quatre colors, sense repeticions ni comodins. Una escala té almenys tres valors consecutius d’un mateix color, sense passar del 8 a l’1. Un grup té tres o quatre fitxes d’un mateix valor i colors diferents.
+El tauler comença amb quatre combinacions i entre 12 i 16 fitxes de l’1 al 8, en quatre colors, sense repeticions ni comodins. Una escala té almenys tres valors consecutius d’un mateix color, de petit a gran, sense passar del 8 a l’1. Un grup té tres o quatre fitxes d’un mateix valor i colors diferents.
 
 Toca una fitxa i el destí o arrossega-la. Amb «+ Jugada nova» pots començar una combinació. Pots deixar-ne altres a mitges mentre penses. Treure el centre d’una escala deixa les altres fitxes juntes fins que les moguis. Cada trasllat compta una vegada. Només les fitxes que has baixat poden tornar al faristol, també amb la fletxa del lloc buit.
 
