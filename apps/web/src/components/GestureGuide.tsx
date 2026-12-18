@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { HandShape } from './HandShape';
 import './GestureGuide.css';
 
-type Game = 'remidoku' | 'remiglific' | 'remicodi' | 'remicrackdia';
+import { gestureKey, guidesEnabled, markViewed, views, type GuideGame } from '../state/gesturePrefs';
+
 export type GuideVisit = RefObject<boolean>;
 export interface Gesture {
   from: string;
@@ -13,24 +14,14 @@ export interface Gesture {
   color?: boolean;
 }
 interface Props {
-  game: Game;
+  game: GuideGame;
   /** Compartit per les partides obertes sense sortir del minijoc (p. ex. el dau). */
   visit: GuideVisit;
   gestures(second: boolean): Gesture[];
   onActive?(active: boolean): void;
 }
 
-const memory = new Map<string, number>();
 const duration = 2450;
-
-function views(key: string) {
-  if (memory.has(key)) return memory.get(key)!;
-  try {
-    return Number(localStorage.getItem(key)) || 0;
-  } catch {
-    return 0;
-  }
-}
 
 function center(selector: string) {
   const box = document.querySelector(selector)?.getBoundingClientRect();
@@ -68,9 +59,9 @@ export function GestureGuide({ game, visit, gestures, onActive }: Props) {
   const active = useEffectEvent((value: boolean) => onActive?.(value));
 
   useEffect(() => {
-    const key = 'remigi:' + game + ':gest:v1';
+    const key = gestureKey(game);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    if (visit.current || reduced.matches || views(key) >= 2) return;
+    if (!guidesEnabled() || visit.current || reduced.matches || views(key) >= 2) return;
     let showing = false;
     const listeners = new AbortController();
     const options = { capture: true, passive: true, signal: listeners.signal };
@@ -94,11 +85,7 @@ export function GestureGuide({ game, visit, gestures, onActive }: Props) {
       const next = plan(count === 1);
       if (!next) return;
       visit.current = showing = true;
-      try {
-        localStorage.setItem(key, String(count + 1));
-      } catch {
-        memory.set(key, count + 1);
-      }
+      markViewed(key, count + 1);
       active(true);
       setStep(next);
       window.addEventListener('scroll', cancel, options);

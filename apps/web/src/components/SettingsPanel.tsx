@@ -20,12 +20,13 @@ interface Props {
    * mostra de la música per a aquella edat mentre la pantalla és oberta.
    */
   general?: boolean;
+  audio?: ReactNode;
 }
 
 /** Un grup de la configuració: el títol petit a sobre i les files en una capsa. */
-export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
+export function SettingsGroup({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
   return (
-    <div className="cfg-bloc">
+    <div className="cfg-bloc" id={id} tabIndex={id ? -1 : undefined}>
       <h3 className="cfg-titol">{title}</h3>
       <div className="cfg-grup">{children}</div>
     </div>
@@ -54,16 +55,19 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange(next: bo
   );
 }
 
-/**
- * La configuració de l'aparell, la mateixa a tot arreu: a la pantalla de
- * Configuració (roda de l'inici, del repte i de la lliga) i al menú del
- * jugador dins la partida. Aspecte, temps per torn i música entre partides.
- * Tot s'aplica de seguida, també a la partida que jugues ara (la música
- * canvia a la peça de la nova edat al moment). Els controls
- * propis d'un joc (la música del Tretigis, el so del RemiDoku…) viuen a la
- * capçalera de cada joc, amb el mateix botó.
- */
-export function SettingsPanel({ tileStyle, onTileStyle, general }: Props) {
+export function Volume({ label, value, onChange }: { label: string; value: number; onChange(value: number): void }) {
+  return (
+    <label className="cfg-fila cfg-volum">
+      <span>Volum</span>
+      <input type="range" min="0" max="100" value={value} aria-label={label} aria-valuetext={value + ' %'}
+        onChange={event => onChange(event.target.valueAsNumber)} />
+      <span>{value} %</span>
+    </label>
+  );
+}
+
+/** Preferències compartides entre la configuració general i el menú de partida. */
+export function SettingsPanel({ tileStyle, onTileStyle, general, audio }: Props) {
   const [theme, setTheme] = useTheme();
   const [turnSeconds, setTurnSeconds] = useTurnSeconds();
   const [music, setMusic] = useMusicPrefs();
@@ -82,6 +86,9 @@ export function SettingsPanel({ tileStyle, onTileStyle, general }: Props) {
       pianoEngine().release('dia');
     }
   }, [audible]);
+  useEffect(() => {
+    if (previewing.current) pianoEngine().setVolume(music.volume);
+  }, [music.volume]);
   const chooseAge = (edat: Edat) => {
     setMusic({ ...music, edat });
     if (!general || !audible) return;
@@ -94,22 +101,8 @@ export function SettingsPanel({ tileStyle, onTileStyle, general }: Props) {
   };
   return (
     <section className="cfg" aria-label="Configuració">
-      <SettingsGroup title="Música i aparença">
-        <div className="cfg-fila cfg-fila-edats">
-          <AgePicker value={music.edat} onChange={chooseAge} />
-          <small>Tria un retrat per canviar els colors i la música. El RemiCrack Aventura conserva el seu disseny.</small>
-        </div>
-        <SettingsRow label="Música">
-          <Switch
-            label="Música"
-            on={audible}
-            onChange={(on) => setMusic({ ...music, on, volume: music.volume > 0 ? music.volume : 60 })}
-          />
-        </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup title="Aspecte">
-        <SettingsRow label="Tema" hint="Automàtic segueix el del sistema">
+      <SettingsGroup title="Aspecte" id={general ? "cfg-aspecte" : undefined}>
+        <SettingsRow label="Tema" hint="«Automàtic» segueix el sistema">
           <span className="segmentat" role="group" aria-label="Mode clar o fosc">
             {THEME_OPTIONS.map((option) => (
               <button key={option} type="button" aria-pressed={theme === option} onClick={() => setTheme(option)}>
@@ -119,7 +112,7 @@ export function SettingsPanel({ tileStyle, onTileStyle, general }: Props) {
           </span>
         </SettingsRow>
         {/* L'aspecte de les fitxes es tria mirant, amb una mostra de cada. */}
-        <SettingsRow label="Fitxes" hint="De color o de crema">
+        <SettingsRow label="Fitxes" hint="Fons de color o de crema">
           <span className="cfg-mostres" role="group" aria-label="Aspecte de les fitxes">
             <button
               type="button"
@@ -154,13 +147,30 @@ export function SettingsPanel({ tileStyle, onTileStyle, general }: Props) {
         )}
       </SettingsGroup>
 
+      <SettingsGroup title="Música i aparença" id={general ? "cfg-so" : undefined}>
+        <div className="cfg-fila cfg-fila-edats">
+          <AgePicker value={music.edat} onChange={chooseAge} />
+          <small>Tria un retrat per canviar la paleta i el ritme del piano.</small>
+        </div>
+        <SettingsRow label="Música" hint="Piano del Remigi, els reptes i la TV">
+          <Switch
+            label="Música"
+            on={audible}
+            onChange={(on) => setMusic({ ...music, on, volume: music.volume > 0 ? music.volume : 60 })}
+          />
+        </SettingsRow>
+        <Volume label="Volum de la música" value={music.volume}
+          onChange={volume => setMusic({ ...music, volume, on: volume > 0 })} />
+        {audio}
+      </SettingsGroup>
+
       {/*
         * El temps de cada torn es canvia en calent (no espera cap partida
         * nova) perquè es vegi de seguida al rellotge de la taula. Quan
         * s'acaba, el que tinguessis a mig col·locar es desfà i robes.
         */}
-      <SettingsGroup title="Partida">
-        <SettingsRow label="Temps per torn" hint="Quan s’acaba, robes" stack>
+      <SettingsGroup title="Partida" id={general ? "cfg-partida" : undefined}>
+        <SettingsRow label="Temps per torn" hint="En acabar el temps, robes una fitxa" stack>
           <span className="segmentat" role="group" aria-label="Temps per torn">
             {TURN_OPTIONS.map((option) => (
               <button key={option} type="button" aria-pressed={turnSeconds === option} onClick={() => setTurnSeconds(option)}>

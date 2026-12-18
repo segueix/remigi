@@ -3260,51 +3260,6 @@ button.link.danger {
   margin-top: 1.25rem;
 }
 
-/*
- * Canvia de mode, a la configuració: els altres dos modes (o tots tres des de
- * l'inici), cadascun amb el seu color i la seva icona, com a l'inici.
- */
-.canvia-mode-botons {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.6rem;
-}
-
-.canvia-mode-boto {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding-inline: 0.6rem;
-  white-space: nowrap;
-  border: 1px solid color-mix(in srgb, var(--identitat) 45%, var(--vora));
-  background: color-mix(in srgb, var(--identitat) 14%, var(--superficie));
-  color: var(--text);
-  font-weight: 700;
-}
-
-.canvia-mode-boto:hover:not(:disabled) {
-  filter: none;
-  border-color: var(--identitat);
-}
-
-.canvia-mode-icona {
-  display: grid;
-  place-items: center;
-  width: 1.8rem;
-  height: 1.8rem;
-  border-radius: 50%;
-  background: var(--identitat);
-  color: var(--identitat-text);
-}
-
-.canvia-mode-icona .icona {
-  width: 1.05rem;
-  height: 1.05rem;
-}
-
 /* Al repte i a la lliga, el perfil és el teu jugador, com a la resta de l'app. */
 .mode-perfil {
   display: inline-flex;
@@ -3529,16 +3484,6 @@ button.secondary.reset-nivell {
 .final-dia {
   --identitat: var(--mode-dia);
   --identitat-text: var(--mode-dia-text);
-}
-
-.mode-tretigis {
-  --identitat: #7c3aed;
-  --identitat-text: #ffffff;
-}
-
-:root[data-theme='dark'] .mode-tretigis {
-  --identitat: #c4b5fd;
-  --identitat-text: #2e1065;
 }
 
 /* ---------- Inici ---------- */

@@ -579,25 +579,23 @@ test('una sola pista sense gastar jugades, també en reprendre', () => {
   expect(replay(begin, [...after.actions, { t: 'pista' }, { t: 'pista' }])).toEqual(after);
 });
 
-test('la pista maximitza la puntuació real del torn amb i sense Cadenes ×2', () => {
-  for (const seed of [1, 5, 12, 35]) {
-    const initial = createGame(start({ seed }));
-    const boost = boostChains(initial);
-    if (!boost.ok) throw new Error(boost.why);
-    for (const game of [initial, boost.result.game]) {
-      const before = JSON.stringify(game);
-      const h = suggestMove(game);
-      if (!h) throw new Error('Falta la pista');
-      expect(JSON.stringify(game)).toBe(before);
-      const mask = shapeMask(game.shape);
-      const options = [
-        ...boardMoves(game.grid, mask).map(m => playSwap(game, m.a, m.b)),
-        ...rackDrops(game.grid, mask, game.rack).map(m => playRack(game, m.slot, m.at)),
-      ];
-      const best = Math.max(...options.map(o => o.ok ? o.result.game.score : -1));
-      const chosen = 'slot' in h ? playRack(game, h.slot, h.at) : playSwap(game, h.a, h.b);
-      if (!chosen.ok) throw new Error(chosen.why);
-      expect(chosen.result.game.score).toBe(best);
-    }
+test.each([1, 5, 12, 35])('la pista maximitza la puntuació real del torn amb i sense Cadenes ×2 (llavor %i)', seed => {
+  const initial = createGame(start({ seed }));
+  const boost = boostChains(initial);
+  if (!boost.ok) throw new Error(boost.why);
+  for (const game of [initial, boost.result.game]) {
+    const before = JSON.stringify(game);
+    const h = suggestMove(game);
+    if (!h) throw new Error('Falta la pista');
+    expect(JSON.stringify(game)).toBe(before);
+    const mask = shapeMask(game.shape);
+    const options = [
+      ...boardMoves(game.grid, mask).map(m => playSwap(game, m.a, m.b)),
+      ...rackDrops(game.grid, mask, game.rack).map(m => playRack(game, m.slot, m.at)),
+    ];
+    const best = Math.max(...options.map(o => o.ok ? o.result.game.score : -1));
+    const chosen = 'slot' in h ? playRack(game, h.slot, h.at) : playSwap(game, h.a, h.b);
+    if (!chosen.ok) throw new Error(chosen.why);
+    expect(chosen.result.game.score).toBe(best);
   }
 });

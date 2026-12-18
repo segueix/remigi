@@ -19,7 +19,6 @@ import { MIN_JEROGLIFICS } from '../state/useJeroglifics';
 import type { TileStyle } from '../state/useTileStyle';
 import { CloseButton, useEscapeToClose } from './CloseButton';
 import { ComEsJuga } from './ComEsJuga';
-import { ModeSwitch, type ModeChoice } from './ModeSwitch';
 import { PlayerAvatar } from './PlayerAvatar';
 import { SettingsPanel } from './SettingsPanel';
 
@@ -39,8 +38,6 @@ interface Props {
   mode?: GameMode;
   /** Torna a la pantalla d'inici. */
   onHome(): void;
-  /** Passa a un altre mode (la partida d'ara es queda desada). */
-  onSwitchMode?(mode: ModeChoice): void;
 }
 
 type OpponentCount = 1 | 2 | 3;
@@ -63,7 +60,6 @@ export function PlayerMenu({
   onClose,
   mode = 'lliure',
   onHome,
-  onSwitchMode,
 }: Props) {
   const free = mode === 'lliure';
   useEscapeToClose(onClose);
@@ -425,8 +421,6 @@ export function PlayerMenu({
         )}
 
         <SettingsPanel tileStyle={tileStyle} onTileStyle={onTileStyle} />
-
-        {onSwitchMode && <ModeSwitch current={mode} onSwitch={onSwitchMode} />}
 
         <div className="row menu-accions">
           {free && <button onClick={() => void startNewGame()}>Partida nova</button>}

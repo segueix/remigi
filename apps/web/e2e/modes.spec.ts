@@ -495,7 +495,7 @@ test('amb la lliga començada, l’inici en diu el nom i la divisió', async ({ 
   await expect(targeta.locator('.mode-estat')).toHaveText('Jornada 1/3');
 });
 
-test('la configuració es tanca a la vista (Tanca, Esc) i porta als altres modes', async ({ page }) => {
+test('la configuració es tanca a la vista (Tanca, Esc) sense oferir altres modes', async ({ page }) => {
   await obreNet(page);
   // A l'inici, la roda és un botó propi (a dalt a la dreta) i l'avatar va net; a la partida, l'avatar la porta.
   await expect(page.locator('.inici-jugador .player-color.amb-config')).toHaveCount(0);
@@ -513,18 +513,39 @@ test('la configuració es tanca a la vista (Tanca, Esc) i porta als altres modes
   await menu.getByRole('button', { name: 'Tanca el menú' }).click();
   await expect(menu).toHaveCount(0);
 
-  // Des del joc lliure, els altres modes (i la partida del dia); i un toc hi porta.
   await obreMenu(page);
-  const modes = menu.getByRole('region', { name: 'Canvia de mode' });
-  await expect(modes.getByRole('button')).toHaveText(['Repte', 'Lliga', 'Partida del dia', 'Tretigis']);
-  await modes.getByRole('button', { name: 'Repte' }).click();
-  await expect(page.locator('.pantalla-mode.repte')).toBeVisible();
+  await expect(menu.getByRole('region', { name: 'Canvia de mode' })).toHaveCount(0);
+  await menu.getByRole('button', { name: 'Historial' }).click();
+  await expect(page.getByRole('heading', { name: /^Historial de / })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Canvia de mode' })).toHaveCount(0);
+});
 
-  // Des del repte (el perfil): el joc lliure, la lliga i la partida del dia.
-  await page.getByRole('button', { name: 'El teu perfil i l’historial' }).click();
-  const perfil = page.getByRole('region', { name: 'Canvia de mode' });
-  await expect(perfil.getByRole('button')).toHaveText(['Joc lliure', 'Lliga', 'Partida del dia', 'Tretigis']);
-  await perfil.getByRole('button', { name: 'Lliga' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Ara no' }).click();
-  await expect(page.locator('.pantalla-mode.lliga')).toBeVisible();
+test('la configuració recorda el volum, els efectes i la mà guia sense esborrar la partida', async ({ page }) => {
+  const key = 'remigi:remicrack-dia:v1';
+  const game = { sound: true, training: { played: 5, best: 1200 }, log: [] };
+  await obreNet(page, { [key]: JSON.stringify(game), 'remigi:remidoku:gest:v1': '2' });
+  const settings = page.getByRole('button', { name: 'Configuració', exact: true });
+  await settings.click();
+  const volume = page.getByRole('slider', { name: 'Volum de la música' });
+  await volume.press('Home');
+  await expect(page.getByRole('switch', { name: 'Música' })).not.toBeChecked();
+  await volume.press('End');
+  await expect(page.getByRole('switch', { name: 'Música' })).toBeChecked();
+  await page.getByText('So de cada joc').click();
+  await page.getByRole('switch', { name: 'Efectes del RemiCrack del dia' }).click();
+  expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)!), key)).toEqual({ ...game, sound: false });
+  await page.getByRole('switch', { name: 'Efectes del RemiDoku' }).click();
+  await page.getByRole('button', { name: 'Repeteix', exact: true }).click();
+  expect(await page.evaluate(() => localStorage.getItem('remigi:remidoku:gest:v1'))).toBeNull();
+  const hand = page.getByRole('switch', { name: 'Mà guia' });
+  await hand.click();
+  await page.reload();
+  await settings.click();
+  await expect(hand).not.toBeChecked();
+  await expect(volume).toHaveValue('100');
+  await page.goto('./remidoku/');
+  await expect(page.getByRole('button', { name: 'So', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.rd-tauler')).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page.locator('[data-gest]')).toHaveCount(0);
 });

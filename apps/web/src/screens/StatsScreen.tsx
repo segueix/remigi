@@ -1,8 +1,6 @@
 import { DIFFICULTIES, STARTING_RATING, adaptiveLevelLabel, difficultyByRating, type GameRecord } from '@remigi/core';
 import { useState } from 'react';
 import { CloseButton, useEscapeToClose } from '../components/CloseButton';
-import { ModeSwitch, type ModeChoice } from '../components/ModeSwitch';
-import type { GameMode } from '../game/useGame';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { SettingsIcon } from '../components/icons';
 import type { ProfileHandle } from '../state/useProfile';
@@ -19,10 +17,6 @@ interface Props {
   onBack(): void;
   /** Nom del botó de tancar (on es torna). */
   backLabel?: string;
-  /** El mode d'on vens (la partida, el repte o la lliga); a l'inici, cap. */
-  currentMode?: GameMode | null;
-  /** Passa a un altre mode. */
-  onSwitchMode?(mode: ModeChoice): void;
   /** Obre la partida gravada `id` a la Remigi TV. */
   onWatchTv?(id: string): void;
   /** Obre la configuració general (la roda de dalt). */
@@ -33,8 +27,6 @@ export function StatsScreen({
   handle,
   onBack,
   backLabel = 'Tanca i torna a la partida',
-  currentMode = null,
-  onSwitchMode,
   onWatchTv,
   onSettings,
 }: Props) {
@@ -106,8 +98,6 @@ export function StatsScreen({
 
       {/* Les estrelles dels jeroglífics de la Remigi TV, amb el rècord de ratxa i les insígnies. */}
       <StarsPanel stars={stars} />
-
-      {onSwitchMode && <ModeSwitch current={currentMode} onSwitch={onSwitchMode} />}
 
       {profile.history.length === 0 && log.length === 0 ? (
         <p className="notice">
