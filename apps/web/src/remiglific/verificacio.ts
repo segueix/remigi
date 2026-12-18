@@ -1,7 +1,7 @@
 import type { Meld, NumberTile } from '@remigi/core';
 import { HUMAN_STEPS, STEP_ACTORS, type ReferenceGame } from './cataleg';
 import { GLYPH_COLORS, MAX_NUMBER, bit, codeOfIndex, indexOfId, maskOf, maskOfMelds } from './fitxes';
-import { isMeldMask, plausible, uniquePartition, validPairs, type Solver } from './solver';
+import { hasRackMeld, isMeldMask, plausible, uniquePartition, validPairs, type Solver } from './solver';
 
 import { transferPlan } from './trasllats';
 
@@ -45,6 +45,7 @@ export function verifyGame(game: ReferenceGame, solver: Solver): GameCheck {
     const state = game.states[k];
     const boardMask = maskOfMelds(state.board);
     const rack = state.player.map(idx);
+    if (single && hasRackMeld(rack)) problems.push('el faristol ja conté un grup o una escala');
     const pairs = validPairs(solver, boardMask, rack);
     const reference = game.steps[k].added.map(idx);
     const refCode = pairCode(reference[0], reference[1]);

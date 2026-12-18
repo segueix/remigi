@@ -630,7 +630,7 @@ function GlyphGame({ day, today, game, version, practice, onPractice, store, upd
       <div className="rg-controls">
         {single && (
           <div className="rg-objectiu-breu">
-            <strong>{finished ? 'Parella trobada!' : 'Baixa dues fitxes en una jugada'}</strong>
+            <strong>{finished ? 'Parella trobada!' : 'Baixa exactament dues fitxes'}</strong>
             <span className={placedCount === PAIR ? 'rg-parella completa' : 'rg-parella'} aria-live="polite">
               {placedCount} de 2
             </span>

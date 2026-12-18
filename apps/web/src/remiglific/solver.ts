@@ -54,6 +54,12 @@ const MELDS_WITH: readonly (readonly MeldMask[])[] = Array.from({ length: TILE_T
 const isSubset = (sub: number, set: number) => ((sub & ~set) >>> 0) === 0;
 const lowestIndex = (mask: number) => 31 - Math.clz32(mask & -mask);
 
+/** Al faristol hi ha un grup o una escala, encara que sobri una fitxa o estiguin desordenades. */
+export function hasRackMeld(rack: readonly number[]): boolean {
+  const mask = maskOf(rack);
+  return ALL_MELDS.some((meld) => isSubset(meld.mask, mask));
+}
+
 export interface Solver {
   /** Es pot repartir tot el conjunt en combinacions legals? */
   canPartition(mask: number): boolean;

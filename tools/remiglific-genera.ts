@@ -5,9 +5,9 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRng, shuffleInPlace } from '@remigi/core';
-import { parseCatalog, reconstructSingle, SINGLE_VERSION, type SingleRecord } from '../apps/web/src/remiglific/cataleg';
-import { bit, codeOfIndex, indexesOf, maskOfMelds, popcount } from '../apps/web/src/remiglific/fitxes';
-import { ALL_MELDS, createSolver, partitions, plausible, uniquePartition, validPairs } from '../apps/web/src/remiglific/solver';
+import { parseCatalog, reconstructSingle, SINGLE_VERSION, type SingleCatalog, type SingleRecord } from '../apps/web/src/remiglific/cataleg';
+import { bit, codeOfIndex, indexesOf, indexOfId, maskOfMelds, popcount } from '../apps/web/src/remiglific/fitxes';
+import { ALL_MELDS, createSolver, hasRackMeld, partitions, plausible, uniquePartition, validPairs } from '../apps/web/src/remiglific/solver';
 import { transferPlan } from '../apps/web/src/remiglific/trasllats';
 import { canonicalKey, verifyGame } from '../apps/web/src/remiglific/verificacio';
 
@@ -23,6 +23,7 @@ const count = Number(option('partides') ?? 365);
 const attempts = Number(option('intents') ?? Math.max(10000, 700 * count));
 const out = option('sortida');
 const avoid = option('evita');
+const repair = option('repara');
 const stats = option('estadistiques');
 if (![seed, count, attempts].every(Number.isSafeInteger) || count < 1 || attempts < count) throw new Error('Paràmetres incorrectes');
 const random = createRng(seed);
@@ -87,8 +88,29 @@ let qualified = 0;
 const seen = new Set<number>();
 const fitsAlone = (board: number, tile: number) => solver.canPartition((board | bit(tile)) >>> 0);
 
+// En reparar una sèrie publicada, mantenim cada id i el seu mínim. No
+// canviem la data ni el contingut dels reptes que ja tenen el faristol net.
+const records: SingleRecord[] = [];
+const slots: { id: number; cost?: number }[] = [];
+if (repair) {
+  const raw = JSON.parse(readFileSync(repair, 'utf8')) as SingleCatalog;
+  const catalog = parseCatalog(raw);
+  if (catalog.version !== SINGLE_VERSION || option('partides')) throw new Error('Amb --repara cal un catàleg d’una jugada i ometre --partides');
+  for (const game of catalog.games) {
+    const key = canonicalKey(game);
+    if (excluded.has(key)) throw new Error('Tauler repetit al repte ' + game.id);
+    excluded.add(key);
+    records.push(raw.games[game.id - 1]);
+    if (!hasRackMeld(game.states[0].player.map((t) => indexOfId(t.id)))) continue;
+    const [before, after] = game.states.map((state) => state.board.map((m) => maskOfMelds([m])));
+    slots.push({ id: game.id, cost: transferPlan(before, after).minimum });
+  }
+} else {
+  for (let id = 1; id <= count; id++) slots.push({ id });
+}
+
 function consider(before: number[], after: number[], initial: number, final: number, x: number, y: number) {
-  if (before.length !== 4 || before.some((m) => popcount(m) > 5) || [0, 4].includes(runCount(before))) return;
+  if (before.length !== 4 || before.some((m) => popcount(m) > 5)) return;
   const changed = before.filter((m) => !after.includes(m)).length;
   if (changed < 3) return;
   const { minimum } = transferPlan(before, after);
@@ -99,7 +121,7 @@ function consider(before: number[], after: number[], initial: number, final: num
   for (const [a, b] of pairs(decoys)) {
     const rack = [a, b, x, y];
     if (!fitsAlone(initial, a) && !fitsAlone(initial, b)) continue;
-    if (validPairs(solver, initial, rack).length !== 1) continue;
+    if (validPairs(solver, initial, rack).length !== 1 || hasRackMeld(rack)) continue;
     qualified++;
     // Evitem que el color o un número repetit delatin la parella.
     const distinct = new Set(rack.map((i) => i % 8)).size + new Set(rack.map((i) => i >> 3)).size;
@@ -119,10 +141,13 @@ function consider(before: number[], after: number[], initial: number, final: num
   const kind = family(before, after, minimum);
   const structure = [runCount(before), sizes(before), runCount(after), sizes(after)].join('/');
   score += 1.5 * (changed - 3) + (feedback.get(kind) ?? 0);
+  // Preferim taulers mixtos, però quatre grups o quatre escales també
+  // donen reptes de 6 a 8 moviments amb un faristol sense jugades fetes.
+  if ([0, 4].includes(runCount(before))) score -= 1;
   if (score > (best.get(key)?.score ?? -Infinity)) best.set(key, { record, family: kind, structure, score, cost: minimum });
 }
 
-for (let t = 0; t < attempts; t++) {
+for (let t = 0; slots.length && t < attempts; t++) {
   if (solver.cacheSize > 1_200_000) solver = createSolver();
   const after: number[] = [];
   let final = 0;
@@ -143,19 +168,20 @@ for (let t = 0; t < attempts; t++) {
   }
 }
 console.error(`${qualified} candidats vàlids · ${best.size} taulers diferents`);
-if (best.size < count) throw new Error('No hi ha prou taulers diferents. Augmenta --intents.');
+if (best.size < slots.length) throw new Error('No hi ha prou taulers diferents. Augmenta --intents.');
 
 // Selecció amb penalització de repeticions. Cap repte de menys de sis
 // moviments es publica, fins i tot si no hi ha prou candidats.
 const pool = [...best.values()];
 const chosen: Candidate[] = [];
 const frequency = new Map<string, number>();
-while (chosen.length < count) {
+for (const { id, cost } of slots) {
   const recent = chosen.slice(-7);
   const prev = recent.at(-1);
-  let index = 0;
+  let index = -1;
   let highest = -Infinity;
   pool.forEach((c, i) => {
+    if (cost !== undefined && c.cost !== cost) return;
     const score = c.score - 0.3 * (frequency.get(c.structure) ?? 0)
       - (recent.some((p) => p.structure === c.structure) ? 5 : 0)
       - (prev?.family === c.family ? 4 : 0) - (prev?.cost === c.cost ? 1 : 0);
@@ -164,14 +190,17 @@ while (chosen.length < count) {
       index = i;
     }
   });
+  if (index < 0) throw new Error(`Falten reptes de ${cost} moviments. Augmenta --intents.`);
   const [candidate] = pool.splice(index, 1);
-  candidate.record.id = chosen.length + 1;
-  const { problems } = verifyGame(reconstructSingle(candidate.record), solver);
-  if (problems.length) throw new Error(problems.join(', '));
+  records[id - 1] = { ...candidate.record, id };
   chosen.push(candidate);
   frequency.set(candidate.structure, (frequency.get(candidate.structure) ?? 0) + 1);
 }
-const rows = chosen.map((c) => JSON.stringify(c.record));
+const rows = records.map((record) => {
+  const { problems } = verifyGame(reconstructSingle(record), solver);
+  if (problems.length) throw new Error(`Repte ${record.id} · ${problems.join(', ')}`);
+  return JSON.stringify(record);
+});
 const json = `{"version":${SINGLE_VERSION},"games":[\n${rows.join(',\n')}\n]}\n`;
 if (out) writeFileSync(out, json);
 else process.stdout.write(json);

@@ -392,6 +392,7 @@ async function openSingle(page: Page) {
   await expect(rackTiles(page)).toHaveCount(4);
   await expect(page.locator('.rg .board .meld')).toHaveCount(4);
   await expect(page.locator('.rg-rivals')).toHaveCount(0);
+  await expect(page.getByText('Baixa exactament dues fitxes', { exact: true })).toBeVisible();
 }
 
 test('una jugada, set moviments i dues fitxes que es queden al faristol', async ({ page }) => {
