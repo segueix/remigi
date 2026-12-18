@@ -1,4 +1,3 @@
-.inici .home-board .inici-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 button.league-banner {
   display: grid;
   width: 100%;

@@ -3597,7 +3597,7 @@ button.secondary.reset-nivell {
 
 .inici-modes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.9rem;
   width: 100%;
 }
@@ -7680,92 +7680,53 @@ button.amb-icona {
   gap: 1.25rem;
 }
 
-/* Els colors de fons de sempre (vermell, blau, or); la resta, com la maqueta. */
+/* Joc lliure i Repte comparteixen fila i mantenen les accions alineades. */
 .inici .inici-taula .mode-card {
-  align-items: stretch;
-  gap: 0;
-  padding: 1.5rem 1.55rem 1.4rem;
-  border: 1px solid color-mix(in srgb, #ffffff 28%, var(--calaix));
-  border-radius: 1.45rem;
-  color: #ffffff;
-  text-align: left;
-  box-shadow: 0 5px 0 var(--bn-ombra), 0 10px 22px rgb(0 0 0 / 0.28);
+  padding: clamp(.55rem, 2.5vw, 1.15rem);
+  gap: .45rem;
+  border-radius: 1.1rem;
+  color: #fff;
+  text-align: center;
+  box-shadow: inset 0 0 0 3px #ffffff12, 0 4px 0 var(--bn-ombra), 0 8px 18px #0004;
 }
 
-.inici .inici-taula .mode-card .mode-icona {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 0.7rem;
-  background: rgb(255 255 255 / 0.16);
-  color: #ffffff;
-  box-shadow: none;
-}
-
-.inici .inici-taula .mode-card .mode-icona .icona {
-  width: 1.6rem;
-  height: 1.6rem;
-  stroke-width: 1.9;
+.mode-art {
+  width: min(100%, 10rem);
+  height: auto;
+  filter: drop-shadow(0 4px 3px #130e264d);
 }
 
 .inici .inici-taula .mode-card .mode-titol {
-  margin-top: 1.6rem;
-  font-size: 1.95rem;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font: bold clamp(1.25rem, 5.6vw, 1.95rem)/1.1 Georgia, serif;
+  text-shadow: 0 2px 3px #0004;
 }
 
-.inici .inici-taula .mode-card .mode-sub {
-  margin-top: 0.55rem;
-  color: #ffffff;
-  font-size: 1rem;
-}
-
-.inici .inici-taula .mode-card.mode-lliga .mode-sub.mode-lliga-nom {
-  font-weight: 700;
-}
-
-/* L'estat, a sota d'una línia, amb un punt al davant. */
-.inici .inici-taula .mode-card .mode-estat,
-.inici .inici-taula .mode-card.mode-lliga .mode-estat {
-  position: relative;
-  margin-top: 1.5rem;
-  padding: 1.5rem 0 0 1.15rem;
-  border-top: 1px solid rgb(255 255 255 / 0.28);
-  border-radius: 0;
+.inici .inici-taula .mode-card .mode-estat {
+  padding: 0 0 .25rem;
+  color: white;
+  font-size: clamp(.8rem, 3.4vw, .98rem);
+  font-weight: 500;
+  text-wrap: balance;
   background: none;
-  color: #ffffff;
-  font-size: 0.88rem;
 }
 
-.inici .inici-taula .mode-card .mode-estat::before {
-  content: '';
-  position: absolute;
-  top: calc(1.5rem + 0.4em);
-  left: 0.15rem;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: #ffffff;
-}
-
-.inici .inici-taula .mode-card .mode-cta,
-.inici .inici-taula .mode-card.mode-lliga .mode-cta {
+.inici .inici-taula .mode-card .mode-cta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-top: auto;
-  padding: 0.75rem 1rem;
-  border-radius: 0.6rem;
-  background: rgb(0 0 0 / 0.28);
-  color: #ffffff;
-  font-size: 1.05rem;
-  text-shadow: none;
+  justify-content: center;
+  gap: .35rem;
+  width: min(100%, 12rem);
+  min-height: 2.3rem;
+  padding: .4rem .1rem;
+  color: #18203b;
+  background: linear-gradient(#fff, #ffedc8);
+  box-shadow: 0 2px 0 #b48350;
+  font-size: clamp(.84rem, 3.6vw, 1rem);
+  font-weight: 800;
 }
 
-/* El botó, separat de l'estat encara que la targeta sigui curta. */
-.inici .inici-taula .mode-card .mode-estat {
-  margin-bottom: 1.5rem;
-}
+.inici .inici-taula .mode-card .mode-cta .icona { width: 1em; height: 1em; }
+.inici .inici-taula .mode-card:hover .mode-cta { background: white; }
 
 .inici .inici-taula .mode-card-embolcall .mode-info {
   top: 1.35rem;
@@ -7861,55 +7822,6 @@ button.amb-icona {
 @media (max-width: 560px) {
   .inici .inici-taula .inici-modes {
     gap: 0.45rem;
-  }
-
-  .inici .inici-taula .mode-card {
-    padding: 0.75rem 0.6rem 0.7rem;
-    border-radius: 0.9rem;
-  }
-
-  .inici .inici-taula .mode-card .mode-icona {
-    width: 2.3rem;
-    height: 2.3rem;
-    border-radius: 0.55rem;
-  }
-
-  .inici .inici-taula .mode-card .mode-icona .icona {
-    width: 1.3rem;
-    height: 1.3rem;
-  }
-
-  .inici .inici-taula .mode-card .mode-titol {
-    margin-top: 0.6rem;
-    font-size: 1.05rem;
-  }
-
-  .inici .inici-taula .mode-card .mode-sub {
-    margin-top: 0.25rem;
-    font-size: 0.72rem;
-    line-height: 1.3;
-  }
-
-  .inici .inici-taula .mode-card .mode-estat,
-  .inici .inici-taula .mode-card.mode-lliga .mode-estat {
-    margin: 0.55rem 0 0.6rem;
-    padding: 0.5rem 0 0;
-    font-size: 0.7rem;
-  }
-
-  .inici .inici-taula .mode-card .mode-estat::before {
-    display: none;
-  }
-
-  .inici .inici-taula .mode-card .mode-cta,
-  .inici .inici-taula .mode-card.mode-lliga .mode-cta {
-    padding: 0.45rem 0.55rem;
-    font-size: 0.85rem;
-  }
-
-  .inici .inici-taula .mode-card .mode-cta .icona {
-    width: 0.95rem;
-    height: 0.95rem;
   }
 
   .inici .inici-taula .mode-card-embolcall .mode-info {

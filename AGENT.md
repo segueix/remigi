@@ -6320,3 +6320,12 @@ Problemes trobats
 
 - [2026-12-18] En mòbils petits se superposaven el títol i els botons de la Lliga. La capçalera es reparteix en dues files.
 - [2026-12-18] Una prova de comodins del RemiCrack del dia ha superat els 5 segons en paral·lel amb el navegador. Repetida la suite per separat sense canvis, han passat els tipus, 1.207 proves unitàries i 128 de navegador en mòbil i escriptori.
+
+### Joc lliure i Repte a la portada · ✅ Feta (2026-12-18)
+
+- [x] Il·lustrar el Joc lliure amb un trio de sets i el Repte amb una diana. Mantenir les dues columnes i alinear els botons des de 320 px.
+- [x] Comprovar els tipus, 1.207 proves unitàries i 12 proves de navegador de la portada en mòbil i escriptori.
+
+Problemes trobats
+
+- [2026-12-18] Tres proves de RemiCodi i RemiCrack han superat els cinc segons amb el navegador en paral·lel. La suite completa ha passat per separat sense canviar les proves ni els límits.
