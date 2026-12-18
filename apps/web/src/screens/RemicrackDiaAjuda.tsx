@@ -55,21 +55,14 @@ function Dialog({ label, onClose, children }: { label: string; onClose(): void; 
 }
 
 /** «Com es juga»: les regles en poques línies, amb exemples. És l'única explicació del faristol. */
-export function HowToPlay({ onClose, onExport, legacy, training }: { training: boolean; legacy?: boolean; onClose(): void; onExport?(): void }) {
+export function HowToPlay({ onClose, onExport, legacy }: { legacy?: boolean; onClose(): void; onExport?(): void }) {
   return (
     <Dialog label="Com es juga" onClose={onClose}>
       <h3>Com es juga</h3>
-      {training ? (
-        <p>
-          A l’entrenament, els uns són rodons, els dosos són quadrats i els tresos són hexagonals.
-          Toca una fitxa per il·luminar les del mateix número. Per fer escales, fixa’t en el color de fons.
-        </p>
-      ) : (
-        <p>
-          El mateix tauler per a tothom. Tens <strong>{TOTAL_MOVES} jugades</strong> ({MOVES.base} + {MOVES.extra}, ja comptades) per fer tants punts com
-          puguis. Un sol intent puntuable al dia.
-        </p>
-      )}
+      <p>
+        El mateix tauler per a tothom. Tens <strong>{TOTAL_MOVES} jugades</strong> ({MOVES.base} + {MOVES.extra}, ja comptades) per fer tants punts com
+        puguis. Un sol intent puntuable al dia.
+      </p>
       <ul className="rcd-regles">
         <li>
           <strong>Intercanvia</strong> dues fitxes veïnes (lliscant o tocant-les) per fer una combinació. Si no combinen, tornen al lloc i no gastes res.
