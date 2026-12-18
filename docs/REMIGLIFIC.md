@@ -21,6 +21,20 @@ La sèrie original (`RemiGlific-365.json`, versió 1) comença el 16 de desembre
 
 L’app carrega només el catàleg necessari quan s’obre el joc. A `remigi:remiglific:v1` es conserven la data, la versió i l’identificador, l’historial per desfer, les pistes, el temps actiu i els resultats. Si hi ha un repte anterior pendent es pot reprendre o passar al d’avui. Es conserven les partides a mitges set dies. Només compta el primer resultat de cada dia per a la ratxa.
 
+## Reptes a l’atzar
+
+El dau lila de la capçalera i del resultat obre un dels 200 reptes de pràctica. El catàleg es carrega en tirar el dau per primera vegada. Cap tauler és equivalent als 365 del calendari, ni canviant els colors o invertint la numeració. Tots tenen una única solució. Dels 200 reptes, 63 es resolen en un mínim de sis moviments, 100 en set i 37 en vuit.
+
+Cada tirada substitueix la pràctica anterior. «Torna al repte del dia» recupera la partida diària amb els moviments, les pistes i el temps que portaves, o bé el resultat si ja l’havies acabada. La pràctica queda fora de la ratxa i la classificació. Només se’n desen els identificadors sortejats a `remigi:remiglific:dau:v1` per exhaurir la sèrie abans de repetir. Si el navegador bloqueja el desat, l’historial dura fins que es recarrega l’app.
+
+Per reproduir i validar el catàleg del dau des de l’arrel del repositori,
+
+```sh
+npm run remiglific:genera -- --llavor 4512168 --partides 200 --intents 660000 --evita apps/web/src/remiglific/cataleg/RemiGlific-v2.json --sortida /tmp/dau.json
+cmp /tmp/dau.json apps/web/src/remiglific/cataleg/RemiGlific-dau.json
+npm run remiglific:valida -- /tmp/dau.json
+```
+
 ## Generació i control de qualitat
 
 El generador s’executa fora de l’app. Cada registre desa `id`, `board`, `player` i `solution`. Les lletres V, B, G i N representen vermell, blau, groc i negre. Els espais separen les combinacions.

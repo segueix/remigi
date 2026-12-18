@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { it } from 'vitest';
+import { nextDraw } from './atzar';
 import { parseCatalog, SINGLE_VERSION } from './cataleg';
 import { emptyStore, parseStore, resultOf, withResult } from './desat';
 import {
@@ -11,14 +12,18 @@ import { createSolver } from './solver';
 import { canonicalKey, verifyGame } from './verificacio';
 
 const catalog = parseCatalog(JSON.parse(readFileSync(new URL('./cataleg/RemiGlific-v2.json', import.meta.url), 'utf8')));
+const practice = parseCatalog(JSON.parse(readFileSync(new URL('./cataleg/RemiGlific-dau.json', import.meta.url), 'utf8')));
+const games = [...catalog.games, ...practice.games];
 const day = '2026-12-18';
 
-it('els 365 reptes són diferents i tenen una única parella i un únic repartiment', () => {
+it('els 365 reptes diaris i els 200 del dau són diferents i tenen una única parella i un únic repartiment', () => {
   const solver = createSolver();
   assert.equal(catalog.version, SINGLE_VERSION);
   assert.equal(catalog.games.length, 365);
-  assert.equal(new Set(catalog.games.map(canonicalKey)).size, 365);
-  for (const game of catalog.games) {
+  assert.equal(practice.version, SINGLE_VERSION);
+  assert.equal(practice.games.length, 200);
+  assert.equal(new Set(games.map(canonicalKey)).size, games.length);
+  for (const game of games) {
     const report = verifyGame(game, solver);
     assert.deepEqual(report.problems, [], 'Repte ' + game.id);
     assert.equal(report.robotSteps, 0);
@@ -28,8 +33,24 @@ it('els 365 reptes són diferents i tenen una única parella i un únic repartim
   }
 }, 30_000);
 
-it('cada mínim es pot assolir fitxa a fitxa i el resultat compleix el contracte de Firestore', () => {
-  for (const game of catalog.games) {
+it('el dau exhaureix tots els taulers i evita repetir el darrer quan enceta un altre cicle', () => {
+  const size = practice.games.length;
+  let history: number[] = [];
+  for (let i = 0; i < size; i++) {
+    const draw = nextDraw(size, history, () => 0.999);
+    assert.equal(draw.id, size - i);
+    history = draw.history;
+  }
+  assert.equal(new Set(history).size, size);
+  assert.deepEqual(nextDraw(size, history, () => 0), { id: 2, history: [2] });
+  for (const invalid of [null, {}, [1, 1], [1, 0], [1, size + 1], [1, '2']]) {
+    assert.deepEqual(nextDraw(size, invalid, () => 0), { id: 1, history: [1] });
+  }
+  assert.deepEqual(nextDraw(1, [1]), { id: 1, history: [1] });
+});
+
+it('cada mínim es pot assolir fitxa a fitxa i el resultat diari compleix el contracte de Firestore', () => {
+  for (const game of games) {
     const hint = hintFor(game, 0);
     const moves = hint.toMove.size + hint.slots.size;
     assert.equal(hint.slots.size, 2);
@@ -54,6 +75,7 @@ it('cada mínim es pot assolir fitxa a fitxa i el resultat compleix el contracte
     const done = confirm(play);
     assert.equal(phaseOf(done).kind, 'final', 'Repte ' + game.id);
     assert.equal(done.player.length, 2);
+    if (practice.games.includes(game)) continue;
     const result = resultOf(done, 72);
     const saved = parseStore(JSON.stringify(withResult(emptyStore(), result)), day);
     assert.deepEqual(saved.results[day], result);

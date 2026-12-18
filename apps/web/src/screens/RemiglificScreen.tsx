@@ -5,13 +5,14 @@ import { RackView } from '../components/RackView';
 import { ResultShare, ResultWindow } from '../components/ResultWindow';
 import { SoundToggle } from '../components/SoundToggle';
 import { TileView, type TileMark } from '../components/TileView';
-import { BackIcon, CheckIcon, HelpIcon, RankingIcon, RemiglificIcon, UndoIcon } from '../components/icons';
+import { BackIcon, CheckIcon, DausIcon, HelpIcon, RankingIcon, RemiglificIcon, UndoIcon } from '../components/icons';
 import { dayKey, msUntilNextDay } from '../dia/daily';
 import { botPersona } from '../game/bots';
 import { orderRack, placeInRack, sortRack, type SortBy } from '../game/rackOrder';
 import { invalidMeldIndexes, playedTileIds, type Destination } from '../game/turnDraft';
 import { useDragTile } from '../game/useDragTile';
 import { holdUpdates } from '../pwa/updates';
+import { drawGame } from '../remiglific/atzar';
 import { catalogByVersion, challengeFor, rivalsFor, type Rival } from '../remiglific/calendari';
 import { readRecord, SINGLE_VERSION, type CatalogFile, type SingleCatalog, type ReferenceGame } from '../remiglific/cataleg';
 import {
@@ -88,7 +89,7 @@ async function loadGame(version: number, id: number): Promise<ReferenceGame> {
 }
 
 /**
- * Un sol repte al dia. Les partides antigues conserven els seus tres torns.
+ * Un sol repte puntuable al dia. El dau té un catàleg independent.
  * Aquí es decideix quin dia es juga (el d'avui, o el d'ahir si va quedar a
  * mitges) i es baixa la partida del catàleg; el joc és a `GlyphGame`.
  */
@@ -137,6 +138,7 @@ export function RemiglificScreen({ onHome, onRanking }: Props) {
   }, [day]);
 
   const [loaded, setLoaded] = useState<Loaded>({ state: 'carregant' });
+  const [practice, setPractice] = useState<ReferenceGame | null>(null);
   useEffect(() => {
     let cancelled = false;
     setLoaded({ state: 'carregant' });
@@ -188,15 +190,17 @@ export function RemiglificScreen({ onHome, onRanking }: Props) {
 
   return (
     <GlyphGame
-      key={`${day}:${loaded.game.id}`}
+      key={practice ? `dau:${practice.id}` : `${day}:${loaded.game.id}`}
       day={day}
       today={today}
-      game={loaded.game}
-      version={loaded.version}
+      game={practice ?? loaded.game}
+      version={practice ? SINGLE_VERSION : loaded.version}
+      practice={practice !== null}
+      onPractice={setPractice}
       store={store}
       update={update}
       sound={sound}
-      otherDay={otherDay}
+      otherDay={practice ? { text: 'Sense classificació', label: 'Torna al repte del dia', go: () => setPractice(null) } : otherDay}
       onHome={onHome}
       onRanking={onRanking}
     />
@@ -208,6 +212,8 @@ interface GameProps {
   today: string;
   game: ReferenceGame;
   version: number;
+  practice: boolean;
+  onPractice(game: ReferenceGame | null): void;
   store: Store;
   update(fn: (s: Store) => Store): void;
   sound: RemiglificSound;
@@ -216,11 +222,15 @@ interface GameProps {
   onRanking(): void;
 }
 
-function GlyphGame({ day, today, game, version, store, update, sound, otherDay, onHome, onRanking }: GameProps) {
+function GlyphGame({ day, today, game, version, practice, onPractice, store, update, sound, otherDay, onHome, onRanking }: GameProps) {
   const single = version === SINGLE_VERSION;
   const rivals = useMemo(() => single ? null : rivalsFor(day), [day, single]);
-  const [final, setFinal] = useState<Result | null>(() => store.results[day] ?? null);
+  // El dau només comparteix la preferència de so. Els identificadors dels
+  // dos catàlegs coincideixen, però les partides i els resultats no es barregen.
+  const persist = practice ? undefined : update;
+  const [final, setFinal] = useState<Result | null>(() => practice ? null : store.results[day] ?? null);
   const [play, setPlay] = useState<Play>(() => {
+    if (practice) return newPlay(game, day, version);
     const done = store.results[day];
     if (done) {
       // Ja resolt: la solució final del jugador (o la de referència, si no es va desar).
@@ -264,28 +274,29 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
       playRef.current = next;
       setPlay(next);
       if (store.results[next.day]) return;
-      update((s) => withPlay(s, { ...next, elapsedMs: Math.round(elapsed()) }));
+      persist?.((s) => withPlay(s, { ...next, elapsedMs: Math.round(elapsed()) }));
     },
-    [update, elapsed, store.results],
+    [persist, elapsed, store.results],
   );
 
   useEffect(() => {
+    const saveTime = () => {
+      const current = playRef.current;
+      // Tirar el dau d'entrada no deixa cap repte diari pendent.
+      if (!current.started || finalRef.current || phaseOf(current).kind === 'final') return;
+      persist?.((s) => withPlay(s, { ...current, elapsedMs: Math.round(elapsed()) }));
+    };
     const onVisibility = () => {
       const shown = document.visibilityState !== 'hidden';
       setVisible(shown);
-      // En amagar-se, el temps es desa tal com ha quedat.
-      if (!shown && !finalRef.current) update((s) => withPlay(s, { ...playRef.current, elapsedMs: Math.round(elapsed()) }));
+      if (!shown) saveTime();
     };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [update, elapsed]);
-  // En sortir del joc, el temps també queda desat.
-  useEffect(
-    () => () => {
-      if (!finalRef.current && phaseOf(playRef.current).kind !== 'final') update((s) => withPlay(s, { ...playRef.current, elapsedMs: Math.round(elapsed()) }));
-    },
-    [update, elapsed],
-  );
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      saveTime();
+    };
+  }, [persist, elapsed]);
 
   /** La primera interacció de joc (també una pista) engega el rellotge. */
   const touch = useCallback((p: Play): Play => (p.started ? p : { ...p, started: true }), []);
@@ -302,6 +313,21 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
   const [showResult, setShowResult] = useState(() => final !== null);
   const [hintOpen, setHintOpen] = useState(false);
   const [help, setHelp] = useState(false);
+
+  // La partida actual continua disponible fins que el nou tauler està a punt.
+  const [roll, setRoll] = useState<'idle' | 'loading' | 'error'>('idle');
+  useEffect(() => {
+    if (roll !== 'loading') return;
+    let cancelled = false;
+    import('../remiglific/cataleg/RemiGlific-dau.json')
+      .then(({ default: catalog }) => {
+        if (!cancelled) onPractice(drawGame(catalog as SingleCatalog));
+      })
+      .catch(() => {
+        if (!cancelled) setRoll('error');
+      });
+    return () => { cancelled = true; };
+  }, [roll, onPractice]);
 
   useEffect(() => {
     if (fresh.size === 0 && regrouped.size === 0) return;
@@ -489,7 +515,7 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
       const result: Result = resultOf(next, seconds);
       playRef.current = next;
       setPlay(next);
-      update((s) => withResult(s, result));
+      persist?.((s) => withResult(s, result));
       finalRef.current = result;
       setFinal(result);
       setCelebrate(true);
@@ -523,6 +549,15 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
   const best = bestStreak(store.results);
   const url = modeShareUrl(gameUrl(), 'remiglific');
   const draggedTile = drag.dragging ? [...board.flat(), ...rackTiles].find((t) => t.id === drag.dragging!.tileId) ?? null : null;
+  const dice = single && (
+    <button type="button" className={showResult ? 'fr-daus' : 'rg-daus'} onClick={() => setRoll('loading')}
+      disabled={roll === 'loading'} aria-busy={roll === 'loading'}
+      aria-label="Repte a l’atzar" title="Juga un altre RemiGlífic sense puntuació diària">
+      <span className="fr-daus-rodo"><DausIcon /></span>
+      {showResult && <span>Repte a l’atzar</span>}
+    </button>
+  );
+  const rollError = roll === 'error' && 'No s’ha pogut obrir el repte. Torna a tirar el dau.';
 
   const status =
     finished
@@ -540,7 +575,7 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
         <div className="rg-titol">
           <strong>Remi<span>Glífic</span></strong>
           <span className="rg-jugada" aria-live="polite">
-            {finished ? 'Jeroglífic resolt' : single ? 'Repte del dia' : `Jugada ${turnNumber(play)} de 3`}
+            {practice ? 'Repte a l’atzar' : finished ? 'Jeroglífic resolt' : single ? 'Repte del dia' : `Jugada ${turnNumber(play)} de 3`}
           </span>
         </div>
         <div className="rg-cap-accions">
@@ -548,10 +583,11 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
             <HelpIcon />
           </button>
           <SoundToggle kind="effects" on={store.sound} onToggle={() => update((s) => ({ ...s, sound: !s.sound }))} className="rg-boto-rodo" />
+          {!showResult && dice}
         </div>
       </header>
 
-      {otherDay && (
+      {otherDay && !(practice && showResult) && (
         <p className="rg-altre-dia">
           <span>{otherDay.text}</span>
           <button type="button" className="link" onClick={otherDay.go}>
@@ -679,8 +715,8 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
         {single && (
           <>
             <div className="rg-detall">
-              <span className="rg-avis" role="alert">{notice}</span>
-              {!notice && <span>{finished ? 'Les dues fitxes noves tenen un marc turquesa.'
+              <span className="rg-avis" role="alert">{rollError || notice}</span>
+              {!rollError && !notice && <span>{finished ? 'Les dues fitxes noves tenen un marc turquesa.'
                 : selected ? 'Tria el destí de la fitxa.'
                 : pendingMoves(play) ? `Moviments · ${pendingMoves(play)}` : 'Toca una fitxa i després el destí.'}</span>}
               {interactive && <button className="link" type="button" disabled={play.history.length < 2} onClick={restart}>Reinicia</button>}
@@ -715,7 +751,7 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
             icon={<RemiglificIcon />}
             kicker="RemiGlífic"
             title="Has guanyat!"
-            subtitle={`${shareDate(final.day)} · repte ${final.id}`}
+            subtitle={practice ? 'Repte a l’atzar · Sense classificació' : `${shareDate(final.day)} · repte ${final.id}`}
             figure={final.hints}
             unit={final.hints === 1 ? 'pista' : 'pistes'}
             figureColor={final.hints === 0 ? 'blava' : 'taronja'}
@@ -723,7 +759,7 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
             detail={rivals ? `${rivals[0].name} i ${rivals[1].name} es queden amb una fitxa cadascun.`
               : `Mínim del repte · ${hintFor(game, 0).toMove.size + PAIR} moviments`}
             extra={
-              streak > 0 ? (
+              !practice && streak > 0 ? (
                 <span className="rg-final-ratxa">
                   <span aria-hidden="true">🔥</span> {streak} {streak === 1 ? 'dia' : 'dies seguits'}
                 </span>
@@ -733,15 +769,25 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
               { label: 'Pistes', value: final.hints },
               { label: 'Moviments', value: final.moves },
               { label: 'Temps', value: formatDuration(final.seconds) },
-              { label: 'Ratxa', value: streak },
-              { label: 'Millor ratxa', value: best },
+              ...(practice ? [] : [
+                { label: 'Ratxa', value: streak },
+                { label: 'Millor ratxa', value: best },
+              ]),
             ]}
-            statsClassName="rg-final-dades"
+            statsClassName={practice ? undefined : 'rg-final-dades'}
             actions={
               <>
-                <button type="button" className="fr-enllac" onClick={onRanking}>
-                  <RankingIcon /> Classificació
-                </button>
+                {practice ? (
+                  <button type="button" className="fr-enllac" onClick={() => onPractice(null)}>
+                    <BackIcon /> Torna al repte del dia
+                  </button>
+                ) : (
+                  <button type="button" className="fr-enllac" onClick={onRanking}>
+                    <RankingIcon /> Classificació
+                  </button>
+                )}
+                {dice}
+                {rollError && <span role="alert">{rollError}</span>}
                 <button type="button" className="fr-enllac" onClick={() => setShowResult(false)}>
                   Mira el tauler
                 </button>
@@ -750,11 +796,11 @@ function GlyphGame({ day, today, game, version, store, update, sound, otherDay, 
                 </button>
               </>
             }
-            share={
+            share={!practice && (
               <ResultShare text={shareText(final, streak, url)} title="RemiGlífic · Remigi">
                 Comparteix
               </ResultShare>
-            }
+            )}
           />
         </div>
       )}

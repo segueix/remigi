@@ -33,6 +33,8 @@ export function RemiglificHelp({ single, onClose }: { single?: boolean; onClose(
               <li>La primera pista indica quins grups i escales has de formar. La segona mostra els buits i marca en daurat les fitxes que cal moure.</li>
               <li>Guanya qui fa servir menys pistes, després qui fa menys moviments i, en cas d’empat, qui triga menys.
                 Desfer resta un moviment. Reiniciar conserva el temps i les pistes.</li>
+              <li>Tira el <strong>dau lila</strong> per practicar sense afectar la ratxa ni la classificació.
+                Cada tirada substitueix el repte a l’atzar. El del dia queda desat i el pots reprendre quan vulguis.</li>
             </ul>
           </>
         ) : (
