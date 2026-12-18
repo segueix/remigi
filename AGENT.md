@@ -6300,3 +6300,12 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-18] La primera passada ha superat els 5 segons a la prova del faristol del RemiCodi. La suite completa ha passat en repetir-la sense canviar la prova ni el límit.
+
+### RemiGlífic al mòbil · ✅ Feta (2026-12-18)
+
+- [x] Aprofitar l’alçada visible al repte diari i al dau, compactar els marges de capçalera i controls i dimensionar les fitxes i els números segons l’espai útil del tauler.
+- [x] Comprovar mides en vertical i horitzontal, incloses finestres de 320 × 568 i 568 × 320, i verificar les pistes i els controls. Tipus correctes, 1.206 proves unitàries i 44 proves de navegador del RemiGlífic superades.
+
+Problemes trobats
+
+- [2026-12-18] La segona pista en 320 × 568 retallava les últimes combinacions. S’ha limitat el panell desplaçable i el feltre adopta dues columnes quan queda més ample que alt.

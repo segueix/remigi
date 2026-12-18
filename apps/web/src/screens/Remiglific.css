@@ -568,7 +568,7 @@
 .rg-unica .rg-silueta-accions { justify-content: space-between; }
 
 @media (min-width: 850px) and (orientation: landscape),
-       (min-width: 36rem) and (max-height: 32rem) and (orientation: landscape) {
+       (min-width: 32rem) and (max-height: 32rem) and (orientation: landscape) {
   .app-joc .game.rg-unica {
     width: min(100%, 55rem);
     height: min(100%, 30rem);
@@ -596,4 +596,82 @@
 @media (max-height: 35rem) {
   .rg-unica .rg-silueta { max-height: 6rem; }
   .rg-unica .rg-detall { font-size: 0.76rem; }
+}
+
+/* El repte d'una jugada, tant diari com a l'atzar. Aprofitem l'alçada
+   visible del mòbil sense envair la càmera ni la barra de gestos. */
+@media (max-width: 38rem) and (orientation: portrait),
+       (max-height: 32rem) and (orientation: landscape) {
+  .app-joc:has(.rg-unica) {
+    padding: max(.25rem, env(safe-area-inset-top)) max(.3rem, env(safe-area-inset-right))
+      max(.25rem, env(safe-area-inset-bottom)) max(.3rem, env(safe-area-inset-left));
+  }
+  .app-joc .game.rg-unica { height: 100%; }
+  .rg-unica .rg-cap { padding: 0 .15rem .35rem; gap: .45rem; }
+  .rg-unica .rg-cap-accions { gap: .25rem; }
+  .rg-unica .rg-titol { row-gap: 0; }
+  .rg-unica .rg-titol strong { font-size: clamp(1.3rem, 6vw, 1.55rem); }
+  .rg-unica .rack { margin-top: .2rem; padding: .38rem .3rem .8rem; }
+  .rg-unica .rg-botons { margin-top: .4rem; }
+  .rg-unica .rg-detall, .rg-unica .rg-detall .link { min-height: 2.25rem; }
+  .rg-unica .rg-detall { padding-inline: .3rem; }
+  .rg-unica .rg-objectiu-breu { padding-inline: .35rem; }
+  .rg-unica .rg-llocs { gap: clamp(.5rem, 2.8vw, .9rem); }
+  .app-joc .rg-unica .board-zona { container-type: size; }
+  /* Quatre combinacions inicials. Reservem el lloc de «Jugada nova» i
+     els marges. La densitat habitual encara actua si es creen més files. */
+  .rg-unica .board {
+    align-content: space-evenly;
+    --rg-files: 4;
+    --rg-ample: calc((100cqw - 3.1rem) / 5);
+    --rg-ratio: 1.25;
+    --rg-alt: calc(((100cqh - 4.25rem) / var(--rg-files) - .95rem) / var(--rg-ratio));
+    --fitxa-ampla: clamp(var(--rg-min, 2.2rem), min(var(--rg-ample), var(--rg-alt)), 4.75rem);
+    --fitxa-alta: calc(var(--fitxa-ampla) * var(--rg-ratio));
+    --fitxa-lletra: calc(var(--fitxa-ampla) * .59);
+    padding: .7rem;
+    gap: calc(.35rem * var(--escala-fitxa));
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rg-unica .board:has(> .meld:nth-child(5)) { --rg-files: 5; }
+  .rg-unica .board:has(> .meld:nth-child(6)) { --rg-files: 6; }
+  .rg-unica .board-zona::after { inset: .35rem; }
+  .rg-unica .meld { padding-block: calc(.23rem * var(--escala-fitxa)); }
+  @container (max-height: 23rem) {
+    .rg-unica .board { --rg-ratio: 1.12; }
+  }
+  /* Amb el mòbil girat o amb la pista oberta, aprofitem també l'amplada. */
+  @container (min-aspect-ratio: 8/7) {
+    .rg-unica .board {
+      --rg-files: 2;
+      --rg-min: 1.65rem;
+      --rg-ample: calc((100cqw - 4.5rem) / 8);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .rg-unica .board:has(> .meld:nth-child(n+5)) { --rg-files: 3; }
+    .rg-unica .board:has(.meld > .tile:nth-child(5)) { --rg-ample: calc((100cqw - 4.75rem) / 10); }
+    .rg-unica .meld:has(> .tile:nth-child(5)) { grid-column: auto; }
+    .rg-unica .meld:has(> .tile:nth-child(6)) { grid-column: 1 / -1; }
+  }
+}
+@media (max-width: 38rem) and (orientation: portrait) {
+  .app-joc .rg-unica .rg-controls { margin-top: .5rem; }
+  .rg-unica .rg-silueta { max-height: clamp(5.5rem, 100dvh - 30rem, 25dvh); }
+  .rg-unica .rack .tile {
+    width: clamp(2.75rem, min(14vw, 6.7dvh), 3.75rem);
+    height: auto;
+    aspect-ratio: 4 / 5;
+    font-size: clamp(1.45rem, min(8vw, 3.8dvh), 2rem);
+  }
+}
+@media (min-width: 32rem) and (max-height: 32rem) and (orientation: landscape) {
+  .app-joc .game.rg-unica {
+    grid-template-columns: minmax(0, 34rem) clamp(14rem, 33vw, 20rem);
+    justify-content: center;
+    column-gap: .6rem;
+  }
+  .app-joc .rg-unica .rg-controls { display: flex; flex-direction: column; }
+  .rg-unica .rg-controls > :not(.rg-silueta) { flex-shrink: 0; }
+  .rg-unica .rg-silueta { min-height: 4rem; max-height: 10rem; }
+  .rg-unica .rg-objectiu-breu { font-size: .79rem; padding-inline: 0; gap: .15rem; }
 }

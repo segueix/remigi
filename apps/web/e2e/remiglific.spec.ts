@@ -511,7 +511,7 @@ test('la segona pista mostra dos buits i reiniciar conserva les pistes', async (
 
 test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', async ({ page }) => {
   await openSingle(page);
-  for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1180, 820], [1440, 900], [740, 360]]) {
+  for (const [width, height] of [[320, 568], [320, 640], [360, 640], [390, 844], [430, 932], [820, 1180], [1180, 820], [1440, 900], [740, 360], [568, 320]]) {
     await page.setViewportSize({ width, height });
     const field = page.locator('.rg .board');
     // En mòbil el quocient d’IntersectionObserver s’arrodoneix a píxels
@@ -536,9 +536,34 @@ test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', a
     const board = (await field.boundingBox())!;
     const rack = (await page.locator('.rg .rack').boundingBox())!;
     expect(board.width).toBeLessThanOrEqual(545);
+    if (width <= 430) {
+      expect(board.y).toBeLessThan(72);
+      expect(board.height).toBeGreaterThan(height - 300);
+      const piece = field.locator('.tile').first();
+      const minWidth = width >= 390 ? 60 : height >= 640 ? 44 : 36;
+      await expect.poll(() => piece.evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(minWidth);
+      expect(await piece.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(minWidth / 2);
+    }
     if (width > height) expect(rack.x).toBeGreaterThanOrEqual(board.x + board.width - 1);
     else expect(rack.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
   }
+});
+
+test('al mòbil hi caben la pista i les fitxes del repte diari i del dau', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSingle(page);
+  const field = page.locator('.rg .board');
+  await button(page, 'Pista').click();
+  await page.getByRole('button', { name: 'Segona pista' }).click();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect.poll(() => field.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await expect(button(page, 'Confirma')).toBeInViewport({ ratio: .99 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Repte a l’atzar' }).click();
+  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
+  await expect.poll(() => field.locator('.tile').first().evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(60);
+  await expect.poll(() => field.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await expect(button(page, 'Confirma')).toBeInViewport({ ratio: .99 });
 });
 
 test('una partida a mitges del dia 17 es conserva en estrenar el catàleg el dia 18', async ({ page }) => {
