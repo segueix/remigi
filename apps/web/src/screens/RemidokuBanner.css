@@ -198,3 +198,54 @@
 @media (hover: hover) {
   .repte-card:hover { border-color: #ffe393; }
 }
+
+/* Una sola superfície de toc dins del resultat. */
+.fr button.repte-seguent {
+  box-sizing: border-box;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr) 2rem;
+  align-items: center;
+  gap: .55rem;
+  margin: .85rem 0 0;
+  padding: .4rem .8rem .4rem .45rem;
+  min-height: 4.25rem;
+  border-radius: 1rem;
+  border: 1px solid var(--llum);
+  color: #fff;
+  text-align: left;
+  background:
+    radial-gradient(ellipse 42% 140% at 8% 50%, var(--llum), transparent),
+    repeating-linear-gradient(45deg, #fff1 0 1px, transparent 1px 14px),
+    var(--fons);
+  box-shadow: inset 0 1px #fff4, 0 3px 6px #0003;
+}
+
+.repte-seguent .repte-mini {
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+}
+.repte-seguent .repte-art { zoom: 2.55; }
+.repte-seguent .repte-nom { display: grid; gap: .18rem; }
+.repte-seguent .repte-nom small {
+  color: #ffe9ab;
+  font-weight: 800;
+  line-height: 1.1;
+  font-size: .66rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.repte-seguent .repte-nom strong { font-size: clamp(1rem, 4.6vw, 1.2rem); line-height: 1.1; }
+.repte-seguent .repte-fletxa {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: #382200;
+  background: linear-gradient(#fff0a7, #ffbf47);
+  box-shadow: 0 2px #935926;
+}
+.repte-fletxa svg { width: 1.2rem; height: 1.2rem; }
+.fr .repte-seguent:is(:hover, :focus-visible) { border-color: #ffe393; }

@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { ArrowIcon, RankingIcon } from '../components/icons';
 import { dailySummary } from '../remidoku/diari';
+import type { ResultSection } from '../components/ResultWindow';
 import './RemidokuBanner.css';
 
 const reptes = {
@@ -74,5 +75,32 @@ export function RemidokuBanner({ today, onPlay, onRanking }: { today: string; on
       detail={score === undefined ? detail : `${score} punts · Ratxa ${streak}`}
       status={`RemiDoku del dia · ${detail} · Ratxa ${streak} · Rècord ${best}`}
       action={result ? 'Resultat' : inProgress !== null ? 'Continua' : 'Juga'} />
+  );
+}
+
+// La continuació depèn del resultat visible, també si s'ha entrat per un enllaç o pel dau.
+type Destination = 'remidoku' | 'remicodi' | 'remiglific' | 'remicrackdia';
+const nextChallenge: Partial<Record<ResultSection, { view: Destination; mode: Mode }>> = {
+  dia: { view: 'remidoku', mode: 'doku' },
+  remidoku: { view: 'remicodi', mode: 'codi' },
+  remicodi: { view: 'remiglific', mode: 'glific' },
+  remiglific: { view: 'remicrackdia', mode: 'crack' },
+};
+
+export const ChallengeNavigation = createContext<((view: Destination) => void) | null>(null);
+
+export function NextChallengeBanner({ section }: { section: ResultSection }) {
+  const navigate = useContext(ChallengeNavigation);
+  const next = nextChallenge[section];
+  if (!next || !navigate) return null;
+  return (
+    <button type="button" className={`repte-seguent repte-${next.mode}`} onClick={() => navigate(next.view)}>
+      <span className="repte-mini"><Miniatura mode={next.mode} /></span>
+      <span className="repte-nom">
+        <small>Següent repte</small>
+        <strong>{reptes[next.mode][0]}</strong>
+      </span>
+      <span className="repte-fletxa" aria-hidden="true"><ArrowIcon /></span>
+    </button>
   );
 }

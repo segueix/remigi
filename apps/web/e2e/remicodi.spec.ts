@@ -233,6 +233,8 @@ test('victòria: el faristol es gira, el resultat surt centrat i es comparteix s
   await page.reload();
   await expect(page.getByRole('dialog', { name: 'Resultat del RemiCodi' })).toBeVisible();
   await expect(validate(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Següent repte RemiGlífic' }).click();
+  await expect(page.locator('.rg-cap')).toBeVisible();
 });
 
 test('derrota: revelació suau al cap de 8 intents, i el resultat no surt a la ratxa', async ({ page }) => {

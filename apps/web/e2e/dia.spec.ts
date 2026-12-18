@@ -67,6 +67,7 @@ test('la partida del dia es juga un cop: resultat per jugades o punts, i es pot 
   const finestra = page.locator('.game-over.fr-dia');
   await expect(finestra.locator('.fr-text')).toHaveText(/(Has guanyat!en \d+ jugad(a|es)|No ha pogut ser\d+ punts? a la mà)/);
   await expect(finestra.getByRole('button', { name: 'Comparteix · Em superes?' })).toBeVisible();
+  await expect(finestra.getByRole('button', { name: 'Següent repte RemiDoku' })).toBeVisible();
   // Sense compte, on s'entra per sortir al rànquing.
   await expect(final.locator('.dia-posicio')).toContainText('Entra amb Google a dalt de l’inici');
 
@@ -86,6 +87,8 @@ test('la partida del dia es juga un cop: resultat per jugades o punts, i es pot 
   await expect(juga).toHaveText('Resultat');
   await juga.click();
   await expect(page.locator('.dia .dia-targeta')).toBeVisible();
+  await page.getByRole('button', { name: 'Següent repte RemiDoku' }).click();
+  await expect(page.locator('.rd')).toBeVisible();
 });
 
 test('l’enllaç compartit obre directament la partida del dia; a dalt de l’inici, entrar amb Google', async ({ page }) => {

@@ -6244,3 +6244,9 @@ Problemes trobats
 
 - [x] Deixar un ús de Pista, Canvia-les totes i Cadenes ×2, i tres d’Intercanvi lliure al repte i a les aleatòries. Actualitzar la documentació.
 - [x] Cobrir l’esgotament de la pista, el límit en reprendre una partida antiga i la disponibilitat de les ajudes en començar un entrenament.
+
+### Següent repte als resultats (2026-12-18)
+
+- [x] Enllaçar la partida del dia amb RemiDoku, RemiCodi, RemiGlífic i RemiCrack del dia, en aquest ordre. Cada resultat ofereix el següent joc independentment del punt d’entrada. La seqüència acaba al RemiCrack del dia.
+- [x] Reutilitzar les miniatures i els colors de l’inici en un bàner horitzontal que es pot tocar sencer. Conservar les estadístiques i els controls de la finestra.
+- [x] Verificar els quatre salts, la represa dels resultats i un tauler aleatori. Dotze proves de navegador en mòbil i escriptori superades, més les 176 del motor i 1.017 de la web (7 omeses).

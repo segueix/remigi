@@ -54,6 +54,7 @@ import {
   type DailyResult,
   type DailyState,
 } from './dia/daily';
+import { ChallengeNavigation } from './screens/RemidokuBanner';
 import { dailyHero, DiaScreen, ShareButton } from './screens/DiaScreen';
 import { DayPlace } from './components/DayPlace';
 import { dailyDifficulty, dailyPlan, difficultyKeyOf } from './dia/plan';
@@ -928,6 +929,7 @@ export function App() {
 
   return (
     <CloudContext.Provider value={cloud}>
+    <ChallengeNavigation.Provider value={goTo}>
     <main className={classes.join(' ')}>
       {/*
        * La partida no es desmunta en anar a l'historial: es continua veient
@@ -1201,6 +1203,7 @@ export function App() {
         />
       )}
     </main>
+    </ChallengeNavigation.Provider>
     </CloudContext.Provider>
   );
 }
