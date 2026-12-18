@@ -3,7 +3,7 @@ import { useCloudContext } from '../cloud/useCloud';
 import { useEffect, useState } from 'react';
 import { CloseButton, useEscapeToClose } from '../components/CloseButton';
 import { PlayerAvatar } from '../components/PlayerAvatar';
-import { SettingsIcon } from '../components/icons';
+import { SettingsIcon, TvIcon } from '../components/icons';
 import type { ProfileHandle } from '../state/useProfile';
 import { MODE_NAMES, loadGameLog, type LoggedGame } from '../state/gameLog';
 import { safeStorage } from '../musica/useMusicPrefs';
@@ -348,8 +348,8 @@ function HistoryList({
               </span>
             )}
             {onWatchTv && suggestTv(game.accuracy) && canWatch(game.id) && (
-              <button type="button" className="secondary history-tv" onClick={() => onWatchTv(game.id)}>
-                <span aria-hidden="true">📺</span> {isReviewed(game.id) ? 'Torna-la a mirar' : 'Mira-la a la Remigi TV'}
+              <button type="button" className="secondary history-tv tv-revisio" onClick={() => onWatchTv(game.id)}>
+                <TvIcon /> {isReviewed(game.id) ? 'Torna-la a mirar' : 'Mira-la a la Remigi TV'}
               </button>
             )}
           </li>

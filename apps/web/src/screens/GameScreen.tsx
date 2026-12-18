@@ -21,6 +21,7 @@ import {
   LeagueIcon,
   PassIcon,
   RotateIcon,
+  TvIcon,
   UndoIcon,
 } from '../components/icons';
 import { ResultWindow, type ResultHero } from '../components/ResultWindow';
@@ -1348,8 +1349,8 @@ function GameOver({
               : 'Els trobaràs a la Remigi TV, quan tornis a mirar la partida.'}
           </p>
           {onWatchTv && (
-            <button type="button" onClick={onWatchTv}>
-              <span aria-hidden="true">📺</span> Mira-la a la Remigi TV
+            <button type="button" className="tv-revisio" onClick={onWatchTv}>
+              <TvIcon /> Mira-la a la Remigi TV
             </button>
           )}
         </div>
@@ -1503,8 +1504,8 @@ function AccuracyNote({ accuracy, onWatchTv }: { accuracy: Accuracy | null; onWa
         </span>
       </p>
       {tv && (
-        <button type="button" className="secondary" onClick={onWatchTv}>
-          <span aria-hidden="true">📺</span> Mira-la comentada a la Remigi TV
+        <button type="button" className="secondary tv-revisio" onClick={onWatchTv}>
+          <TvIcon /> Mira-la comentada a la Remigi TV
         </button>
       )}
     </div>

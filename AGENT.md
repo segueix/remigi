@@ -6286,3 +6286,7 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-18] La prova dels comodins ha superat el límit de temps amb el navegador en marxa. La suite unitària completa ha passat en repetir-la per separat.
+
+### Icona pròpia de Remigi TV (2026-12-18)
+
+- [x] Fer servir la mateixa icona vectorial de la portada als botons de revisió del final de partida i de l’historial. Comprovats els tipus, les proves unitàries i la revisió en mòbil i escriptori.
