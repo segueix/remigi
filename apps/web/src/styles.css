@@ -1786,6 +1786,13 @@ button.link.danger {
   white-space: nowrap;
 }
 
+.tv-revisio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
 .history-tv {
   flex-basis: 100%;
   font-size: 0.85rem;

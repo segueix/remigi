@@ -240,6 +240,7 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
   const precisio = page.locator('.game-over .precisio');
   await expect(precisio).toContainText(/Precisió: \d+%/, { timeout: 60_000 });
   const accuracy = Number((await precisio.innerText()).match(/Precisió: (\d+)%/)![1]);
+  if (accuracy <= 90) await expect(page.locator('.game-over .tv-revisio svg.icona')).toBeVisible();
   // L'historial té totes les partides, amb el tipus i la precisió.
   await page.goto('./');
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
@@ -249,7 +250,9 @@ test('en acabar, la precisió; a l’historial, el tipus de partida i la porta a
   if (accuracy <= 90) {
     // Amb prou errades, es pot mirar comentada: la retransmissió és la del jugador.
     // S'obre el resum: la presentació és la de la partida del jugador.
-    await fila.getByRole('button', { name: /Remigi TV/ }).click();
+    const review = fila.getByRole('button', { name: /Remigi TV/ });
+    await expect(review.locator('svg.icona[aria-hidden="true"]')).toBeVisible();
+    await review.click();
     await expect(page.getByText('RESUM', { exact: true })).toBeVisible();
     // Les veus es preparen d'entrada; el resum comença quan es prem «Comença».
     await expect(page.locator('.tv-preparant')).toBeVisible();
@@ -329,7 +332,7 @@ test('a l’inici, la partida del dia precedeix el RemiDoku; la TV apagada, a ba
   expect(lloc.y).toBeGreaterThan(tretigis.y + tretigis.height - 1);
   expect(Math.abs(lloc.width - modes.width)).toBeLessThan(2);
   // Ja no hi ha els botons de sota (TV i música); l'historial és al faristol de dalt, amb el jugador.
-  await expect(page.getByRole('button', { name: '📺 Remigi TV' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Remigi TV', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '🎵 Música infinita' })).toHaveCount(0);
   await expect(page.locator('.inici-faristol').getByRole('button', { name: 'Historial', exact: true })).toBeVisible();
   await banner.click();
