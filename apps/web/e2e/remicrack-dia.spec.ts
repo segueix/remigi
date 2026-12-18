@@ -61,14 +61,14 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('el bàner de l’inici, al costat del RemiCodi, obre el tauler del dia', async ({ page }) => {
+test('els bàners segueixen la seqüència diària i obren el tauler del dia', async ({ page }) => {
   await page.goto('./');
   const nav = page.getByRole('navigation', { name: 'Reptes del dia' });
   const codi = nav.getByRole('button', { name: 'RemiCodi', exact: true });
   const dia = nav.getByRole('button', { name: 'RemiCrack del dia', exact: true });
   await expect(dia).toBeVisible();
   const cards = nav.locator('.repte-card');
-  await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiGlífic', 'RemiCodi', 'RemiCrack del dia']);
+  await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiCodi', 'RemiGlífic', 'RemiCrack del dia']);
   const trio = nav.locator('.repte-crack [data-trio]');
   await expect(trio).toHaveText(['3', '3', '3']);
   const colors = await trio.evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
@@ -78,7 +78,13 @@ test('el bàner de l’inici, al costat del RemiCodi, obre el tauler del dia', a
   for (const box of boxes) expect(Math.abs(box.width - box.height)).toBeLessThan(2);
   expect(boxes[0].y).toBe(boxes[1].y);
   expect(boxes[2].y).toBe(boxes[3].y);
-  expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
+  if (page.viewportSize()!.width >= 700) {
+    expect(boxes[2].y).toBe(boxes[0].y);
+    expect(boxes[2].x).toBeGreaterThan(boxes[1].x);
+  } else {
+    expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
+    expect(boxes[2].x).toBe(boxes[0].x);
+  }
   expect(boxes[3].x).toBeGreaterThan(boxes[2].x);
   await expect(codi).toBeVisible();
   await expect(page.locator('.inici-mes-jocs')).toHaveCount(0);

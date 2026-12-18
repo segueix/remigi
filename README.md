@@ -25,7 +25,14 @@ El pla complet, fase a fase, és a **[`AGENT.md`](AGENT.md)**.
 per al teu perfil, els rivals s'ajusten al teu nivell, i pots jugar amb el ratolí
 o amb el dit i deixar una partida a mitges per continuar-la després.
 
-En obrir l'app surten **tres maneres de jugar**: el **joc lliure** (la partida
+La portada té dos apartats. **Avui** mostra el progrés dels cinc reptes oficials.
+El botó reprèn primer els que tens a mitges. Després proposa el primer pendent
+en aquest ordre: partida del dia, RemiDoku, RemiCodi, RemiGlífic i RemiCrack del dia.
+Cada resultat compta una vegada, també si perds. Els entrenaments, les aleatòries
+i l’arxiu en queden fora. Amb els cinc resultats, el botó obre el perfil.
+Les dreceres permeten saltar d’un apartat a l’altre amb un toc.
+
+A **Els meus jocs** hi ha el **joc lliure** (la partida
 de sempre, que recorda els rivals i el nivell que has triat), el **repte**
 (unes quantes partides a un nivell fix, i se sumen els punts) i la **lliga**
 (del poble al món, pujant de la C a la B i a la A, amb els mateixos noms que
@@ -40,7 +47,7 @@ bàner de la TV puja just sota les maneres de jugar quan tens partides per
 revisar i diu com va anar la darrera. Detall a
 [`docs/REMIGI-TV.md`](docs/REMIGI-TV.md).
 
-El **Tretigis** (botó petit de l'inici) és un joc a banda: les fitxes cauen
+El **Tretigis** (a «Els meus jocs») és un joc a banda: les fitxes cauen
 d'una en una i s'han de fer trios i escales de tres, en horitzontal o en
 vertical, movent també les ja posades. Detall a [`docs/TRETIGIS.md`](docs/TRETIGIS.md).
 
@@ -63,8 +70,7 @@ juga amb 10 fitxes; des del dia d'activació de les regles noves (`RULES_V3_FROM
 amb 15 fitxes (cinc colors, de l'1 al 3) i la regla de les descobertes: les
 fitxes verdes o blaves s'han de tornar a jugar, amb l'excepció de les tres. Es
 poden provar abans amb `/remicodi/?regles=15`. Un repte al dia igual per a tothom, partides a l'atzar amb el
-dau i classificació voluntària per intents i temps. A l'inici només hi ha un
-enllaç discret a baix de tot; té l'adreça `eltauler.cat/remigi/remicodi/`.
+dau i classificació voluntària per intents i temps. A la portada és al costat del RemiDoku i té l'adreça `eltauler.cat/remigi/remicodi/`.
 Detall a [`docs/REMICODI.md`](docs/REMICODI.md) i el calibratge a
 [`docs/REMICODI-CALIBRATGE.md`](docs/REMICODI-CALIBRATGE.md).
 
@@ -72,8 +78,7 @@ El **RemiCrack del dia** (en proves) és un repte diari independent del camí de
 RemiCrack. Tothom juga el mateix tauler cada dia i té 15 jugades per fer tants punts com pugui. Hi ha
 l’1, el 2 i el 3 en quatre colors i comodins, i el faristol de tres fitxes està
 obert des del principi. Hi ha un sol intent puntuable al dia, entrenament
-il·limitat i una classificació d’avui, d’ahir i de la setmana. A l’inici és l’enllaç discret sota
-«RemiCodi»; té l’adreça `eltauler.cat/remigi/remicrack-del-dia/` (amb
+il·limitat i una classificació d’avui, d’ahir i de la setmana. A la portada és al costat del RemiGlífic i té l’adreça `eltauler.cat/remigi/remicrack-del-dia/` (amb
 `noindex` mentre és en proves). Detall a
 [`docs/REMICRACK-DIA.md`](docs/REMICRACK-DIA.md) i la simulació a
 [`docs/REMICRACK-DIA-SIMULACIO.md`](docs/REMICRACK-DIA-SIMULACIO.md).
@@ -85,7 +90,7 @@ repartiment final. Hi ha dues pistes opcionals i una classificació per
 pistes, moviments i temps. El trobaràs als reptes del dia i a
 `eltauler.cat/remigi/remiglific/`. Vegeu el [generador i les proves](docs/REMIGLIFIC.md).
 
-Sota els tres modes hi ha la **partida del dia**: una partida al dia igual per a
+A l’inici d’**Avui** hi ha la **partida del dia**: una partida al dia igual per a
 tothom (mateixa mà, el sac en el mateix ordre i els mateixos rivals). Si
 guanyes, compten les jugades; si no, els punts que et queden a la mà. La ratxa
 són els dies seguits que has quedat número 1, i el resultat es comparteix per

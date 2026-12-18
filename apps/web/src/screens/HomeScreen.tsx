@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DIFFICULTIES, adaptiveLevelLabel, type PlayerProfile, type Tile, type TileColor } from '@remigi/core';
 import { TARGET_NAME, TARGET_URL } from '../appSwitch/appSwitch';
 import type { CloudHandle } from '../cloud/useCloud';
@@ -9,13 +9,14 @@ import { GoogleHeaderButton, GoogleMark } from '../components/GoogleAccount';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { TileView } from '../components/TileView';
 import { RemiCrackBanner } from './RemiCrackBanner';
-import { RemidokuBanner, RepteBanner } from './RemidokuBanner';
+import { RepteBanner, reptes } from './RemidokuBanner';
+import { dailyPlan, readChallenges, statusOf } from '../state/todayChallenges';
 import { TvBanner } from './TvBanner';
 import {
   ArrowIcon,
   ChallengeIcon,
   CheckIcon,
-  DailyIcon,
+  BookIcon,
   FallingIcon,
   FlameIcon,
   FreePlayIcon,
@@ -93,15 +94,15 @@ interface Props {
   /** Obre RemiCrack (el bàner de damunt del Tretigis). */
   onRemiCrack?(): void;
   /** Obre el RemiDoku des de la graella de reptes. */
-  onRemidoku?(): void;
+  onRemidoku(): void;
   /** La classificació del RemiDoku d'avui (a la pantalla de les classificacions). */
   onRemidokuRanking?(): void;
   /** Obre el RemiCodi des de la graella de reptes. */
-  onRemicodi?(): void;
+  onRemicodi(): void;
   /** Obre el RemiCrack del dia des de la graella de reptes. */
-  onRemicrackDia?(): void;
+  onRemicrackDia(): void;
   /** Obre el RemiGlífic des de la graella de reptes. */
-  onRemiglific?(): void;
+  onRemiglific(): void;
 }
 
 /** Les fitxes en ventall del faristol de l'inici: un grup de tres 13, com al Rummikub. */
@@ -129,15 +130,11 @@ const VENTALL: Tile[] = (['red', 'blue', 'orange'] as const).map((color) => ({
   value: 13,
 }));
 
-/**
- * La pantalla d'inici, com quan comença una partida lliure: el jugador a dalt
- * a l'esquerra (i a la dreta, El Tauler, l'app germana d'escacs), la taula de
- * feltre buida amb les tres maneres de jugar al damunt, l'una al costat de
- * l'altra, i a sota el faristol de fusta amb el nom del joc.
- * A l'esquerra el joc lliure (la partida de sempre), al mig el repte (unes
- * quantes partides a un nivell fix i se sumen els punts) i a la dreta la
- * lliga (del poble al món, com a les lligues d'escacs d'El Tauler).
- */
+function jumpTo(element: HTMLElement | null) {
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView({ block: 'start' });
+}
+
 export function HomeScreen({
   profile,
   freePrefs,
@@ -203,6 +200,28 @@ export function HomeScreen({
 
   /* Partida del dia: si ja està feta, com ha anat; si no, la ratxa que t'hi jugues. */
   const todayResult = resultFor(daily, today);
+  const todayHeading = useRef<HTMLHeadingElement>(null);
+  const gamesHeading = useRef<HTMLHeadingElement>(null);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const refresh = () => setRevision(n => n + 1);
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, []);
+  const { doku, codi, glific, crack } = useMemo(() => readChallenges(today), [today, revision]);
+  const { plan, score, streak: dokuStreak, best: dokuBest, result } = doku.summary;
+  const dokuLabel = `${plan.weekday} · ${plan.label.split(' · ')[1]} · ${plan.size}×${plan.size}`;
+  const dokuDetail = score !== undefined ? `${score} punts · Ratxa ${dokuStreak}`
+    : result ? `${result.moves} moviments` : dokuLabel;
+  const games = [
+    { name: 'Partida del dia', status: statusOf(!!todayResult, savedDia), open: onDaily },
+    { name: reptes.doku[0], status: doku.status, open: onRemidoku },
+    { name: reptes.codi[0], status: codi.status, open: onRemicodi },
+    { name: reptes.glific[0], status: glific.status, open: onRemiglific },
+    { name: reptes.crack[0], status: crack.status, open: onRemicrackDia },
+  ];
+  const { completed, next } = dailyPlan(games);
+  const action = next ? (next.status === 'started' ? 'Continua' : 'Comença') : 'Progrés';
   const streak = currentStreak(daily, today);
   const best = bestStreak(daily);
   const played = playedStreak(daily, today);
@@ -213,13 +232,13 @@ export function HomeScreen({
     return tvSummary(loadArchive(store), loadStars(store).stars);
   });
   const tvActive = tv.revisions > 0;
-  /* Encara no ha jugat res: el tutorial, a dalt de tot de la taula. */
+  /* El tutorial complet va just sota els reptes fins que es comença a jugar. */
   const newbie = profile.gamesPlayed === 0 && !league.season && !challenge.current;
   const [leagueInfoOpen, setLeagueInfoOpen] = useState(false);
   const difficulty = dailyDifficulty(today);
   const nextIn = countdownText(msUntilNextDay());
   const dailyStatus = todayResult
-    ? `${todayResult.won ? '' : '🧩 '}${resultText(todayResult)}`
+    ? resultText(todayResult)
     : savedDia
       ? 'A mitges: acaba-la avui'
       : 'Mateixes fitxes per a tothom';
@@ -281,7 +300,9 @@ export function HomeScreen({
           <div className="inici-nom">
             <h1>Remigi</h1>
             <p className="inici-inspirat">De la família del rummy</p>
-            <p>Tria com vols jugar</p>
+            <button type="button" className="home-learn" onClick={onTutorial}>
+              <BookIcon /> {newbie ? 'Aprèn a jugar' : 'Com es juga'}
+            </button>
           </div>
         </div>
 
@@ -297,22 +318,31 @@ export function HomeScreen({
         </div>
       </div>
 
-      {/* La taula de joc: la partida del dia i, a sota, les tres maneres de jugar. */}
-      <div className="inici-taula">
-        {/* A qui no ha jugat mai, el tutorial va sota els reptes; després, a peu de la taula. */}
-        {/*
-          * La partida del dia, en un bàner damunt dels tres modes: una al dia, igual
-          * per a tothom. Tot el bàner porta a la partida (el botó principal
-          * s'estén per sobre); a sota, «Com funciona» i la classificació.
-          */}
+      <div className="inici-taula home-board">
+        <div className="home-heading">
+          <h2 tabIndex={-1} ref={todayHeading}>Avui</h2>
+          <button type="button" onClick={() => jumpTo(gamesHeading.current)}>Els meus jocs <ArrowIcon /></button>
+        </div>
+        <div className="home-progress" data-complete={!next}>
+          <div className="home-ring" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="28" />
+              <circle cx="32" cy="32" r="28" pathLength="5" strokeDasharray={`${completed} 5`} />
+            </svg>
+            <b>{completed}<small>/{games.length}</small></b>
+          </div>
+          <div className="home-summary" role="status">
+            <span>{next ? `${completed} de ${games.length} reptes completats` : 'Has completat els 5 reptes!'}</span>
+            <strong>{next ? next.name : 'Nous reptes en ' + nextIn}</strong>
+          </div>
+          <button type="button" className="home-next" onClick={next?.open ?? onHistory}
+            aria-label={next ? action + ' · ' + next.name : 'Progrés del jugador'}>
+            {action}
+            <ArrowIcon />
+          </button>
+        </div>
         <div className="inici-destacats">
         <div className="dia-boto mode-dia">
-          <span className="bn-cap">
-            <span className="bn-cap-icona" aria-hidden="true">
-              <DailyIcon />
-            </span>
-            <span className="bn-kicker">Repte diari</span>
-          </span>
           {/* Un full de calendari de taula: el mes, el dia i el dia de la setmana. */}
           <span className="dia-boto-calendari" aria-hidden="true">
             <span className="dia-boto-calendari-mes">{MONTHS[Number(today.slice(5, 7)) - 1]}</span>
@@ -331,7 +361,7 @@ export function HomeScreen({
               </span>
             </span>
             <span className="dia-boto-estat">
-              {todayResult?.won && (
+              {todayResult && (
                 <span className="dia-boto-check" aria-hidden="true">
                   <CheckIcon />
                 </span>
@@ -398,13 +428,21 @@ export function HomeScreen({
         </div>
         </div>
         <nav className="reptes-dia" aria-label="Reptes del dia">
-          {onRemidoku && <RemidokuBanner today={today} onPlay={onRemidoku} onRanking={onRemidokuRanking} />}
-          {onRemiglific && <RepteBanner mode="glific" onPlay={onRemiglific} />}
-          {onRemicodi && <RepteBanner mode="codi" onPlay={onRemicodi} />}
-          {onRemicrackDia && <RepteBanner mode="crack" onPlay={onRemicrackDia} />}
+          <div className="home-pair">
+            <RepteBanner mode="doku" onPlay={onRemidoku} onRanking={onRemidokuRanking}
+              progress={doku.status} detail={dokuDetail} status={`${dokuLabel} · Ratxa ${dokuStreak} · Rècord ${dokuBest}`} />
+            <RepteBanner mode="codi" onPlay={onRemicodi} progress={codi.status} detail={codi.detail} />
+          </div>
+          <div className="home-pair">
+            <RepteBanner mode="glific" onPlay={onRemiglific} progress={glific.status} detail={glific.detail} />
+            <RepteBanner mode="crack" onPlay={onRemicrackDia} progress={crack.status} detail={crack.detail} />
+          </div>
         </nav>
         {newbie && <TutorialBanner onOpen={onTutorial} />}
-        <p className="inici-modes-titol">Altres maneres de jugar</p>
+        <div className="home-heading home-games">
+          <h2 tabIndex={-1} ref={gamesHeading}>Els meus jocs</h2>
+          <button type="button" onClick={() => jumpTo(todayHeading.current)}>Avui <ArrowIcon /></button>
+        </div>
         <div className="inici-modes">
           <button type="button" className="mode-card mode-lliure" onClick={onFree} aria-label="Joc lliure">
             <span className="mode-icona" aria-hidden="true">
@@ -507,12 +545,11 @@ export function HomeScreen({
           </span>
           <strong className="tretigis-banner-titol">Tretigis</strong>
           <span className="tretigis-banner-text">
-            Les fitxes cauen d’una en una: fes <strong>trios</strong> i <strong>escales</strong> en fila o en
-            columna, i mou les que ja hi són abans que s’ompli la graella.
+            Fes trios i escales abans que s’ompli el tauler.
           </span>
           <span className="tretigis-banner-meta">
             <span className="tretigis-banner-record">
-              <span aria-hidden="true">🏆</span>{' '}
+              <span aria-hidden="true"><LeagueIcon /></span>{' '}
               {tretigisRecord > 0 ? `El teu rècord: ${tretigisRecord.toLocaleString('ca')} punts` : 'Encara sense rècord'}
             </span>
             <button

@@ -60,7 +60,7 @@ export function RemiCrackBanner({ onPlay }: Props) {
         <span className="bn-cap-icona" aria-hidden="true">
           <BurstIcon />
         </span>
-        <span className="bn-kicker">{christmas ? 'Nou · Edició de Nadal' : 'Nou · Trenca fitxes'}</span>
+        <span className="bn-kicker">{christmas ? 'Aventura de Nadal' : 'Aventura'}</span>
       </span>
 
       <strong className="rc-logo rc-banner-logo" aria-label="RemiCrack">
@@ -72,8 +72,7 @@ export function RemiCrackBanner({ onPlay }: Props) {
       </strong>
 
       <span className="rc-banner-text">
-        Fes <strong>trios</strong> i <strong>escales</strong>, encadena <strong>explosions</strong> que multipliquen
-        els punts i avança pel camí de nivells. Cada dia, <strong>{LEVELS_PER_DAY} nivells nous</strong>.
+        <strong>{LEVELS_PER_DAY} nivells nous</strong> cada dia.
       </span>
 
       <span className="rc-banner-meta">
@@ -85,7 +84,7 @@ export function RemiCrackBanner({ onPlay }: Props) {
             </span>
           </>
         ) : (
-          <span className="rc-banner-xip">Gratis · en català</span>
+          <span className="rc-banner-xip">Nivell 1</span>
         )}
         {!standalone && (
           <a className="rc-banner-app" href={`${import.meta.env.BASE_URL}remicrack/`}>

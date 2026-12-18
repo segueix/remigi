@@ -38,10 +38,10 @@ export function TvBanner({ summary, onOpen }: Props) {
   const describe = useId();
   const text =
     pending > 0
-      ? `${pending === 1 ? 'Tens 1 partida per revisar' : `Tens ${pending} partides per revisar`}. L’Èlia i en Grau comenten les teves jugades i t’aturen als jeroglífics.`
+      ? `${pending === 1 ? 'Tens 1 partida per revisar' : `Tens ${pending} partides per revisar`}.`
       : active
-        ? 'Repassa les teves partides amb l’Èlia i en Grau i resol els jeroglífics per guanyar estrelles.'
-        : 'S’activarà quan acabis una partida: lliga, partida del dia, repte o lliure.';
+        ? 'Reviu les partides amb l’Èlia i en Grau.'
+        : 'S’activarà quan acabis una partida de Remigi.';
 
   return (
     <button
