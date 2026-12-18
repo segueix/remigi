@@ -125,7 +125,7 @@ export function RemicrackDiaScreen({ onHome, onRanking }: Props) {
   const gameKey = initial.kind === 'diari' ? `diari-${initial.day}` : `entrenament-${initial.seed}`;
 
   return (
-    <section className="rcd" data-mode={initial.kind} data-no-app-swipe>
+    <section className="rcd" data-no-app-swipe>
       <DiaGame
         key={gameKey}
         initial={initial}

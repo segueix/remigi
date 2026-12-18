@@ -255,7 +255,7 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
   await expect(page.getByRole('dialog', { name: 'Resultat del RemiCrack del dia' })).toContainText(`${game.score} punts`);
   await expect(movesLeft(page)).toHaveText('0');
 
-  // Mateixa cara quadrada amb reflex i mateixa tinta per número en totes dues modalitats.
+  // A totes dues modalitats, xifra blanca i tres tons de fons per color amb reflex.
   const tileStyles = () => page.locator('.rcd .rc-fitxa[data-n]').evaluateAll(tiles =>
     tiles.map(tile => {
       const style = getComputedStyle(tile);
@@ -278,15 +278,14 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
   await expect(movesLeft(page)).toHaveText('15');
   const trainingStyles = await tileStyles();
   const all = [...dailyStyles, ...trainingStyles];
-  expect(all.every(t => t.clip === 'none' && t.radius !== '50%' && t.border === '0px')).toBe(true);
+  expect(all.every(t => t.clip === 'none' && t.radius !== '50%')).toBe(true);
   expect(all.every(t => t.face.includes('linear-gradient') && t.face.includes('radial-gradient'))).toBe(true);
-  expect(new Set(all.map(t => t.ink)).size).toBe(3);
-  for (const n of ['1', '2', '3']) {
-    expect(new Set(all.filter(t => t.value === n).map(t => t.ink)).size).toBe(1);
-  }
-  expect(new Set(all.map(t => t.face)).size).toBe(4);
+  expect(all.every(t => t.ink === 'rgb(255, 255, 255)')).toBe(true);
+  expect(all.every(t => (t.border === '0px') === (t.value === '3'))).toBe(true);
   for (const suit of new Set(all.map(t => t.suit))) {
-    expect(new Set(all.filter(t => t.suit === suit).map(t => t.face)).size).toBe(1);
+    const tiles = all.filter(t => t.suit === suit);
+    // El tauler aleatori no sempre conté tots els valors de cada color.
+    expect(new Set(tiles.map(t => t.face)).size).toBe(new Set(tiles.map(t => t.value)).size);
   }
 
   await page.getByRole('button', { name: 'Repte del dia' }).click();

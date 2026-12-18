@@ -6205,3 +6205,9 @@ Problemes trobats
 - [x] Recuperar el disseny anterior de l’entrenament per al repte del dia i les partides a l’atzar. L’1 és menta, el 2 crema i el 3 rosa. Retirar les siluetes i el ressaltat de coincidències en tocar una fitxa.
 - [x] Afegir un reflex fix sota les xifres i una resplendor suau al número. Conservar el contorn fosc i els quatre colors de fons per distingir les escales.
 - [x] Comparar els taulers en quatre mides de pantalla simulades i verificar que no canvien els comodins ni l’aventura. Compilació i proves unitàries superades (176 del motor i 1.015 de la web, amb 7 omeses).
+
+### RemiCrack del dia · Gradació original i números blancs (2026-12-18)
+
+- [x] Recuperar al repte i a les partides aleatòries els fons, les vores i els números blancs del RemiCrack original. Cada color té tres tons, de l’1 més clar al 3 més intens.
+- [x] Mantenir el reflex fix sobre el fons de cada valor. Retirar els colors de les xifres i les variables que forçaven el to intens en totes les fitxes.
+- [x] Comparar els dotze fons, les vores i les xifres amb els mateixos taulers d’abans de la #252. Comprovar els comodins i el primer nivell de l’aventura. Actualitzar la prova de navegador de les dues modalitats.
