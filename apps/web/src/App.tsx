@@ -1,4 +1,3 @@
-import type { ModeChoice } from './components/ModeSwitch';
 import { finalScores, rackPoints, randomSeed, type GameState } from '@remigi/core';
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GameMode, GameSetup } from './game/useGame';
@@ -420,7 +419,6 @@ export function App() {
     launch('lliure', setup, saved);
   }, [profile.profile, savedGames, freePrefs, saveFreeSetup, launch]);
 
-
   /* ---------- Repte ---------- */
 
   const playChallenge = useCallback(async () => {
@@ -711,20 +709,6 @@ export function App() {
     );
   }, [daily, profile.profile, savedGames, launch, goTo]);
 
-  /*
-   * Canviar de mode des de la configuració (el menú del jugador o el perfil):
-   * la partida que es deixa es queda desada, com en tornar a l'inici.
-   */
-  const switchMode = useCallback(
-    (mode: ModeChoice) => {
-      if (mode === 'tretigis') goTo('tretigis');
-      else if (mode === 'lliure') void startFree();
-      else if (mode === 'dia') void playDaily();
-      else goTo(mode);
-    },
-    [startFree, goTo, playDaily],
-  );
-
   /* L'enllaç compartit de la partida del dia: en acabar de carregar, a jugar. */
   const dailyLoaded = daily.value !== null && profile.profile !== null && !savedGames.loading;
   useEffect(() => {
@@ -914,6 +898,7 @@ export function App() {
     setStatsOpen(true);
   };
   const classes = [(inGame || view === 'remiglific') && !overlay ? 'app app-joc' : view === 'tv' && !overlay ? 'app app-tv' : 'app'];
+  if (settingsOpen) classes.push('app-configuracio');
   if (tileStyle === 'invers') classes.push('fitxes-inverses');
 
   function clearTransferUrl() {
@@ -957,7 +942,6 @@ export function App() {
             onTileStyle={setTileStyle}
             mode={play.mode}
             onHome={() => goTo('home')}
-            onSwitchMode={switchMode}
             onFinished={onFinished}
             finish={finish}
             modeLabel={play.label}
@@ -1046,7 +1030,6 @@ export function App() {
         </Suspense>
       )}
 
-
       {!overlay && view === 'tv' && (
         <TvScreen
           key={tvEntry ?? 'tv'}
@@ -1125,8 +1108,6 @@ export function App() {
           handle={profile}
           onBack={() => setStatsOpen(false)}
           backLabel={inGame ? 'Tanca i torna a la partida' : 'Tanca el perfil'}
-          currentMode={inGame && play ? play.mode : view === 'repte' || view === 'lliga' || view === 'dia' ? view : null}
-          onSwitchMode={switchMode}
           onWatchTv={watchOnTv}
           onSettings={openSettings}
         />

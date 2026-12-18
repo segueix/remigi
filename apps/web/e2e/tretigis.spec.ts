@@ -121,7 +121,7 @@ test('el Tretigis té música i efectes que es poden apagar, i es pot compartir'
   expect(shared.text).toContain('https://eltauler.cat/remigi/tretigis/');
 });
 
-test('a la configuració de la partida hi ha el Tretigis i, a la dreta dels jugadors, tornar a l’inici', async ({ page }) => {
+test('el Tretigis és a l’inici i, a la dreta dels jugadors, tornar a l’inici', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('e2e:net')) return;
     localStorage.clear();
@@ -138,17 +138,16 @@ test('a la configuració de la partida hi ha el Tretigis i, a la dreta dels juga
   const boto = (await torna.boundingBox())!;
   expect(boto.x).toBeGreaterThanOrEqual(jugadors.x + jugadors.width - 1);
 
-  // La configuració (el menú del jugador) ofereix el Tretigis entre els modes.
   await obreMenu(page);
-  const tretigis = page.locator('.canvia-mode').getByRole('button', { name: 'Tretigis' });
-  await expect(tretigis).toBeVisible();
+  await expect(page.locator('.menu-usuari').getByRole('button', { name: 'Tretigis' })).toHaveCount(0);
   // Totes les icones de les opcions són rodones.
-  for (const icona of await page.locator('.menu-seccio-icona, .canvia-mode-icona').all()) {
+  for (const icona of await page.locator('.menu-seccio-icona').all()) {
     const radius = await icona.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
     const width = await icona.evaluate((el) => el.getBoundingClientRect().width);
     expect(parseFloat(radius)).toBeGreaterThanOrEqual(width / 2 - 1);
   }
-  await tretigis.click();
+  await page.getByRole('button', { name: 'Inici', exact: true }).click();
+  await page.getByRole('button', { name: 'Tretigis', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Comença' })).toBeVisible();
 
   // Torna a la partida, i des de la capçalera, a l'inici.

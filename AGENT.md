@@ -6256,3 +6256,14 @@ Problemes trobats
 - [x] En acabar un repte oficial, publicar el resultat amb l’àlies del compte quan la sessió de Google estigui a punt. RemiDoku, RemiCodi resolt, RemiGlífic i RemiCrack del dia. Exclosos l’arxiu i els entrenaments.
 - [x] Conservar el primer resultat del compte, reintentar les pujades pendents dins del termini i refrescar les classificacions obertes. Retirar el botó de publicació manual.
 - [x] Proves amb Firebase simulat i comprovacions al navegador en mòbil i escriptori. Sense escriure dades de prova a les classificacions reals.
+
+### Preferències generals i menú del jugador (2026-12-18)
+
+- [x] Agrupar aspecte, gràfics, música, temps, compte, ajuda i dades. Accessos directes al mòbil i dues columnes quan hi ha prou amplada.
+- [x] Incorporar el volum, els efectes dels sis jocs i les preferències musicals pròpies de l’Aventura i del Tretigis. Activar, desactivar o repetir les demostracions dels quatre minijocs.
+- [x] Retirar la tria de modalitats del perfil i del menú del jugador. Es manté a l’inici.
+- [x] Comprovar tipus, 176 proves del motor, 1.024 de la web i 32 proves de navegador en mòbil i escriptori.
+
+Problemes trobats
+
+- [2026-12-18] La prova de la millor pista superava els cinc segons quan avaluava quatre taulers seguits. Cada llavor té ara el seu cas amb les mateixes comprovacions.

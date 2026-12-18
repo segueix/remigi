@@ -72,6 +72,12 @@ mostra de la partida del dia fins que es tanca la configuració.
 El RemiCrack del dia utilitza la paleta. L’Aventura conserva el bàner,
 el mapa, les partides i el funcionament musical propi.
 
+El lliscador de volum general també controla la mostra. A «So de cada joc»
+es trien els efectes dels quatre reptes, el Tretigis i el RemiCrack Aventura.
+El Tretigis té un interruptor de música propi i comparteix el volum general.
+L’Aventura té interruptor i volum propis. Aquests controls fan servir els
+mateixos desats que les capçaleres dels jocs.
+
 ## Les decisions
 
 ### Les tres edats

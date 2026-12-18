@@ -1,4 +1,3 @@
-import type { ModeChoice } from '../components/ModeSwitch';
 import {
   DIFFICULTIES,
   adaptiveLevelLabel,
@@ -97,8 +96,6 @@ interface Props {
   mode?: GameMode;
   /** Torna a la pantalla d'inici (les tres maneres de jugar). */
   onHome(): void;
-  /** Passa a un altre mode des del menú del jugador (la partida es queda desada). */
-  onSwitchMode?(mode: ModeChoice): void;
   /**
    * La partida s'ha acabat. Es crida una sola vegada per partida, amb la
    * configuració que s'ha jugat: el repte i la lliga hi apunten el resultat.
@@ -149,7 +146,6 @@ export function GameScreen({
   onTileStyle,
   mode = 'lliure',
   onHome,
-  onSwitchMode,
   onFinished,
   finish,
   modeLabel,
@@ -761,7 +757,6 @@ export function GameScreen({
             onClose={() => setMenuOpen(false)}
             mode={mode}
             onHome={onHome}
-            onSwitchMode={onSwitchMode}
           />
         )}
 
