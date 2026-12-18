@@ -29,11 +29,11 @@ test('la capçalera de l’inici: el jugador obre l’historial, la roda la conf
   }
 
   await dock.getByRole('button', { name: 'Historial', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /^Historial de / })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Perfil de / })).toBeVisible();
   await page.getByText('Edita el perfil', { exact: true }).click();
   await page.getByLabel('El teu nom').fill('Can Nyero');
   await page.getByRole('button', { name: 'Desa', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Historial de Can Nyero' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Perfil de Can Nyero' })).toBeVisible();
   // De l'historial a la configuració, amb la mateixa roda.
   await page.getByRole('button', { name: 'Configuració', exact: true }).click();
   const config = page.locator('.configuracio-pantalla');

@@ -516,7 +516,7 @@ test('la configuració es tanca a la vista (Tanca, Esc) sense oferir altres mode
   await obreMenu(page);
   await expect(menu.getByRole('region', { name: 'Canvia de mode' })).toHaveCount(0);
   await menu.getByRole('button', { name: 'Historial' }).click();
-  await expect(page.getByRole('heading', { name: /^Historial de / })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Perfil de / })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Canvia de mode' })).toHaveCount(0);
 });
 

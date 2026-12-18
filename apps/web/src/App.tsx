@@ -1105,6 +1105,10 @@ export function App() {
 
       {statsOpen && (
         <StatsScreen
+          daily={daily.value}
+          today={today}
+          league={league.value}
+          challenge={challenge.value}
           handle={profile}
           onBack={() => setStatsOpen(false)}
           backLabel={inGame ? 'Tanca i torna a la partida' : 'Tanca el perfil'}
