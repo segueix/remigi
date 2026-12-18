@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
 import { SoundToggle } from '../components/SoundToggle';
 import { useMusicPrefs } from '../musica/useMusicPrefs';
 import { usePianoMusic } from '../piano/usePianoMusic';
@@ -72,6 +73,7 @@ function RdTile({ tile }: { tile: RTile }) {
 const tileLabel = (t: RTile) => `${t.n} ${COLOR_LABELS[t.c]}`;
 
 export function RemidokuScreen(props: Props) {
+  const guideVisit = useRef(false);
   // La música de piano del RemiDoku: minimalista, per pensar (vegeu piano/perfils.ts).
   usePianoMusic('remidoku');
   const [today, setToday] = useState(() => dayKey());
@@ -100,7 +102,7 @@ export function RemidokuScreen(props: Props) {
     setPractice(undefined);
     setPast(d === today ? null : d);
   }, [today]);
-  return <DailyGame key={practice ? 'practice-' + practice.seed : day} {...props} today={today} day={day}
+  return <DailyGame guideVisit={guideVisit} key={practice ? 'practice-' + practice.seed : day} {...props} today={today} day={day}
     choose={choose} practice={practice} startPractice={setPractice}
     rankingRequested={rankingRequested} onRanking={() => { choose(today); setRankingRequested(true); }}
     onRankingShown={() => setRankingRequested(false)} />;
@@ -118,6 +120,7 @@ function Clock({ elapsed }: { elapsed(): number }) {
 }
 
 interface DailyProps extends Props {
+  guideVisit: GuideVisit;
   today: string;
   day: string;
   choose(d: string): void;
@@ -128,7 +131,7 @@ interface DailyProps extends Props {
   onRankingShown(): void;
 }
 
-function DailyGame({ onHome, playerName, today, day, choose, practice, startPractice, rankingRequested, onRanking, onRankingShown }: DailyProps) {
+function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practice, startPractice, rankingRequested, onRanking, onRankingShown }: DailyProps) {
   const [music, setMusic] = useMusicPrefs();
   const toggleMusic = () => setMusic({ ...music, on: !music.on, volume: music.volume > 0 ? music.volume : 60 });
   const [store, setStore] = useState(() => loadStore(today));
@@ -139,7 +142,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
   const [failed, setFailed] = useState(false);
   const result = practice ? practiceResult : store.daily[day] ?? store.archive[day];
   const mode = practice ? 'practice' : day === today ? 'daily' : 'archive';
-  const { elapsed, record, flush, finishSession, snapshot } = useRemidokuSession(game, store, spec, mode);
+  const { elapsed, record, flush, finishSession, snapshot, pauseForGuide } = useRemidokuSession(game, store, spec, mode);
   const stats = useMemo(() => streaks(store.daily, today), [store.daily, today]);
   const [target, setTarget] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -578,6 +581,22 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
 
   return (
     <section className="rd rd-joc" data-no-app-swipe>
+      {!game.finished && !game.moves && !game.hints && !Object.keys(game.notes).length && !rankingRequested && (
+        <GestureGuide game="remidoku" visit={guideVisit} onActive={pauseForGuide} gestures={(second) => {
+          // Primer el número lila, després una casella lliure. Sense consultar la solució.
+          const cells = p.open.map((_, cell) => cell).filter(cell => p.open[cell]);
+          const priority = (cell: number) => Number(second ? !p.clues[cell] : !!p.clues[cell]);
+          cells.sort((a, b) => priority(b) - priority(a));
+          return cells.flatMap(cell => {
+            const id = rack.find(tile => canPlace(p, game.placed, tile, RACK, cell));
+            return id === undefined ? [] : [{
+              from: `.rd-faristol-fitxa[data-fitxa="${id}"] .rd-fitxa`,
+              to: `.rd-tauler [data-cela="${cell}"]`,
+              piece: <RdTile tile={p.pool[id]} />,
+            }];
+          });
+        }} />
+      )}
       {header}
       {summary}
       {createPortal(<div className="rd-ghost" ref={ghost} aria-hidden="true" />, document.body)}
@@ -676,6 +695,7 @@ function DailyGame({ onHome, playerName, today, day, choose, practice, startPrac
                 key={id}
                 type="button"
                 role="option"
+                data-fitxa={id}
                 className={`rd-faristol-fitxa${selected === id || (openHint?.step === 2 && hint?.id === id) ? ' triada' : ''}`}
                 aria-selected={selected === id}
                 aria-label={tileLabel(p.pool[id])}

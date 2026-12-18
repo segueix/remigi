@@ -15,6 +15,10 @@ export function useRemidokuSession(game: Play | null, store: RemidokuStore, spec
     const { ms, since } = clock.current;
     return Math.round(ms + (since === null ? 0 : performance.now() - since));
   }, []);
+  // La mostra inicial no consumeix temps de resolució ni genera cap acció.
+  const pauseForGuide = useCallback((showing: boolean) => {
+    clock.current = { ms: elapsed(), since: showing || document.hidden ? null : performance.now() };
+  }, [elapsed]);
   const record = (kind: Action['kind'], id?: number, to?: number) => {
     session.current?.actions.push({ ms: elapsed(), kind, id, to });
   };
@@ -86,5 +90,5 @@ export function useRemidokuSession(game: Play | null, store: RemidokuStore, spec
     const timer = window.setTimeout(() => flush(false), 120);
     return () => window.clearTimeout(timer);
   }, [active, game, store, flush]);
-  return { elapsed, record, flush, finishSession, snapshot };
+  return { elapsed, record, flush, finishSession, snapshot, pauseForGuide };
 }

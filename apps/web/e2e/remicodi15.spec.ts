@@ -78,20 +78,17 @@ test.beforeEach(async ({ page }) => {
     if (!sessionStorage.getItem('e2e:net')) {
       localStorage.clear();
       sessionStorage.setItem('e2e:net', '1');
-      localStorage.setItem('remigi:remicodi:ajuda', '1');
-      localStorage.setItem('remigi:remicodi:ajuda:v3', '1');
     }
   });
 });
 
-test('15 fitxes en tres files de cinc, i «Com es juga» nou amb l’excepció de les tres', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem('e2e:ajuda')) return;
-    sessionStorage.setItem('e2e:ajuda', '1');
-    localStorage.removeItem('remigi:remicodi:ajuda:v3');
-  });
+test('15 fitxes en tres files de cinc, i «Com es juga» a demanda amb l’excepció de les tres', async ({ page }) => {
   await page.goto('./remicodi/');
   const help = page.getByRole('dialog', { name: 'Com es juga' });
+  await expect(page.locator('[data-gest="remicodi"] .gest-ma')).toBeVisible();
+  await expect(help).toHaveCount(0);
+  await page.getByRole('button', { name: 'Com es juga' }).click();
+  await expect(page.locator('.gest-guia')).toHaveCount(0);
   await expect(help).toBeVisible();
   await expect(help).toContainText('de les 15 del teu faristol (cinc colors, de l’1 al 3)');
   await help.getByRole('button', { name: 'Pas 5 de l’exemple' }).click();
@@ -109,7 +106,7 @@ test('15 fitxes en tres files de cinc, i «Com es juga» nou amb l’excepció d
   expect(boxes[10].y).toBeGreaterThan(boxes[5].y);
   for (let c = 0; c < 5; c++) expect(new Set([boxes[c].x, boxes[c + 5].x, boxes[c + 10].x]).size).toBe(1);
   await expect(page.getByRole('button', { name: '3 lila', exact: true })).toBeVisible();
-  // La segona vegada ja no surt sola.
+  // El text continua sent opcional.
   await page.reload();
   await expect(page.getByRole('dialog', { name: 'Com es juga' })).toHaveCount(0);
 });

@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test';
+
+const games = [
+  ['remidoku', 'remidoku', '.rd-tauler'],
+  ['remiglific', 'remiglific', '.rg-unica .board'],
+  ['remicodi', 'remicodi', '.cd-tauler'],
+  ['remicrackdia', 'remicrack-del-dia', '.rcd-tauler'],
+];
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'));
+});
+
+for (const [game, path, selector] of games) {
+  test(game + ' · gest visual les dues primeres obertures, sense jugar', async ({ page }) => {
+    const guide = page.locator(`[data-gest="${game}"]`);
+    const board = page.locator(selector);
+    const count = () => page.evaluate(g => localStorage.getItem('remigi:' + g + ':gest:v1'), game);
+    await page.goto(`./${path}/`);
+    await expect(board).toBeVisible();
+    const before = await board.textContent();
+    await expect(guide.locator('.gest-ma')).toBeInViewport();
+    await expect(guide).toHaveAttribute('aria-hidden', 'true');
+    await expect(guide).toHaveCSS('pointer-events', 'none');
+    await expect(guide.locator('button')).toHaveCount(0);
+    expect(await count()).toBe('1');
+    await page.mouse.click(2, 2);
+    await expect(guide).toHaveCount(0);
+    expect(await board.textContent()).toEqual(before);
+
+    await page.reload();
+    await expect(guide.locator('.gest-ma')).toBeInViewport();
+    expect(await count()).toBe('2');
+    await expect(guide).toHaveCount(0);
+    expect(await board.textContent()).toEqual(before);
+    await page.reload();
+    await expect(board).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(guide).toHaveCount(0);
+    expect(await count()).toBe('2');
+  });
+}
+
+test('amb moviment reduït no es consumeix cap mostra i el primer toc juga directament', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./remicodi/');
+  const rack = page.locator('.cd-faristol-fitxa').first();
+  await expect(rack).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page.locator('.gest-guia')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('remigi:remicodi:gest:v1'))).toBeNull();
+  await rack.click();
+  await expect(page.locator('.cd-fila.activa .plena')).toHaveCount(1);
+  await page.reload();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('.cd-fila.activa .plena')).toHaveCount(1);
+  await page.waitForTimeout(600);
+  await expect(page.locator('.gest-guia')).toHaveCount(0);
+});

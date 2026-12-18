@@ -3,6 +3,7 @@ import { TileView, type TileMark } from './TileView';
 
 interface Props {
   meld: Meld;
+  descending?: boolean;
   index: number;
   invalid?: boolean;
   /** Hi ha una fitxa triada o s'està arrossegant: la jugada és una destinació. */
@@ -25,6 +26,7 @@ interface Props {
 
 export function MeldView({
   meld,
+  descending,
   index,
   invalid,
   isTarget,
@@ -55,7 +57,7 @@ export function MeldView({
       role={isTarget ? 'button' : undefined}
       title={state}
     >
-      {meld.map((tile) => (
+      {(descending ? [...meld].reverse() : meld).map((tile) => (
         <TileView
           key={tile.id}
           tile={tile}

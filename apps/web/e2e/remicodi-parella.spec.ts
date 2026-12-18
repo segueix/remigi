@@ -17,7 +17,6 @@ async function openDice(page: Page, seed?: number) {
   await page.addInitScript(({ key, data }) => {
     if (sessionStorage.getItem('e2e:remicodi-parella')) return;
     sessionStorage.setItem('e2e:remicodi-parella', '1');
-    localStorage.setItem('remigi:remicodi:ajuda:v3', '1');
     localStorage.setItem(key, data);
   }, { key: STORE_KEY, data: JSON.stringify(store) });
   await page.goto('./remicodi/');
