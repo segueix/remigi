@@ -8,7 +8,11 @@ import {
   createSeason,
   placementRating,
   difficultyForRating,
-  upcomingTier,
+  needsPlacement,
+  placementSession,
+  PLACEMENT_ROUNDS,
+  recordPlacement,
+  tierName,
   isFinished,
   parseLeagueState,
   rankOf,
@@ -515,9 +519,29 @@ export function App() {
   /* ---------- Lliga ---------- */
 
   const playRound = useCallback(async () => {
-    const season = league.get()?.season;
+    const state = league.get();
     const player = profile.profile;
-    if (!season || isFinished(season) || !player) return;
+    if (!state || !player) return;
+    if (needsPlacement(state)) {
+      const placement = state.career.placement ?? { seed: randomSeed(), results: [] };
+      if (!state.career.placement) league.update({ ...state, career: { ...state.career, placement } });
+      const session = placementSession(placement);
+      const label = `Calibratge · partida ${placement.results.length + 1}/${PLACEMENT_ROUNDS}`;
+      const saved = await savedGames.load('lliga');
+      if (saved && saved.setup.session === session) {
+        launch('lliga', saved.setup, saved, label);
+        return;
+      }
+      const rating = placementRating(placement.results);
+      const level = difficultyForRating(rating);
+      launch('lliga', {
+        mode: 'lliga', playerName: player.name, opponents: [level, level],
+        opponentRatings: [rating, rating], auto: false, session,
+      }, null, label);
+      return;
+    }
+    const season = state.season;
+    if (!season || isFinished(season)) return;
     const session = leagueSession(season);
     const label = `${season.name} · jornada ${season.played + 1}/${season.config.rounds}`;
     const saved = await savedGames.load('lliga');
@@ -546,13 +570,16 @@ export function App() {
   }, [league, profile.profile, savedGames, launch]);
 
   const startSeason = useCallback(
-    (config: LeagueConfig) => {
-      // La primera temporada es col·loca pel nivell (de la Catalana C a la A).
-      const rating = placementRating(profile.profile);
+    (config: LeagueConfig, local = false) => {
       league.update((state) => {
-        const tier = upcomingTier(state.career, rating);
+        const tier = local ? 0 : state.career.tier;
+        const { placement, ...previous } = state.career;
+        const reset = local && (!needsPlacement(state) || !!placement);
         return {
-          career: { ...state.career, config, tier, bestTier: Math.max(state.career.bestTier, tier) },
+          career: {
+            ...previous, entered: true, config, tier, bestTier: Math.max(previous.bestTier, tier),
+            ...(reset ? { restarts: (previous.restarts ?? 0) + 1 } : {}),
+          },
           season: createSeason({
             tier,
             config,
@@ -564,11 +591,11 @@ export function App() {
       });
       savedGames.clear('lliga');
     },
-    [league, savedGames, profile.profile],
+    [league, savedGames],
   );
 
   const abandonSeason = useCallback(() => {
-    league.update((state) => ({ ...state, season: null }));
+    league.update((state) => ({ career: { ...state.career, entered: true }, season: null }));
     savedGames.clear('lliga');
   }, [league, savedGames]);
 
@@ -581,7 +608,7 @@ export function App() {
          * Una temporada que encara no ha començat es torna a sortejar amb el
          * lloc nou: noms de la lliga i dels rivals del lloc on jugues.
          */
-        if (home && season && season.played === 0) {
+        if (home && season && season.played === 0 && savedGames.saved.lliga?.setup.session !== leagueSession(season)) {
           season = createSeason({
             tier: season.tier,
             config: season.config,
@@ -823,9 +850,31 @@ export function App() {
       } else if (setup.mode === 'lliga') {
         const state = league.get();
         const season = state?.season;
-        if (!state || !season || isFinished(season) || setup.session !== leagueSession(season)) return;
+        if (!state) return;
         const byId = new Map(finalScores(game).map((score) => [score.playerId, score.points]));
         const scores = game.players.map((player) => byId.get(player.id) ?? 0);
+        if (needsPlacement(state)) {
+          const next = recordPlacement(state, setup.session, scores);
+          if (next === state || !next.career.placement) return;
+          league.update(next);
+          const results = next.career.placement.results;
+          const done = results.length === PLACEMENT_ROUNDS;
+          setFinish({
+            body: (
+              <div className="final-calibratge">
+                <p className="final-mode-titol">Calibratge · partida {results.length} de {PLACEMENT_ROUNDS}</p>
+                <p>Has sumat {leaguePoints(results[results.length - 1])} de 2 punts possibles.</p>
+                {done && <strong>Començaràs a la {tierName(next.career.tier, next.career.home)}</strong>}
+              </div>
+            ),
+            primary: {
+              label: done ? 'Veure la lliga inicial' : 'Següent partida de calibratge',
+              run: () => done ? goTo('lliga') : void playRound(),
+            },
+          });
+          return;
+        }
+        if (!season || isFinished(season) || setup.session !== leagueSession(season)) return;
         const played = recordRound(season, scores);
         const career = isFinished(played) ? closeSeason(state.career, played) : state.career;
         const next = league.update({ career, season: played });
@@ -857,7 +906,7 @@ export function App() {
         if (next) setFinish(dailyFinish(next, result));
       }
     },
-    [challenge, league, daily, challengeFinish, leagueFinish, dailyFinish],
+    [challenge, league, daily, challengeFinish, leagueFinish, dailyFinish, goTo, playRound],
   );
 
   if (
@@ -887,6 +936,10 @@ export function App() {
     nameAskedFor !== cloud.user.uid &&
     !wasNameAsked(cloud.user.uid);
 
+  const { season, career } = league.value;
+  const session = season ? leagueSession(season) : career.placement && placementSession(career.placement);
+  const hasSavedLeague = !!session && savedGames.saved.lliga?.setup.session === session;
+  const liveLeague = play?.mode === 'lliga' && !finish && play.setup.session === session;
   const inGame = view === 'game' && play !== null;
   const today = dayKey();
   /* L'historial o la configuració, a sobre de la pantalla d'on es ve (que no es desmunta si és la partida). */
@@ -959,7 +1012,7 @@ export function App() {
           freePrefs={freePrefs}
           savedFree={savedGames.saved.lliure}
           savedRepte={savedGames.saved.repte !== null}
-          savedLliga={savedGames.saved.lliga !== null}
+          savedLliga={hasSavedLeague}
           challenge={challenge.value}
           league={league.value}
           daily={daily.value}
@@ -1087,14 +1140,8 @@ export function App() {
         <LligaScreen
           state={league.value}
           playerName={profile.profile.name}
-          hasSavedGame={
-            savedGames.saved.lliga !== null &&
-            league.value.season !== null &&
-            savedGames.saved.lliga.setup.session === leagueSession(league.value.season)
-          }
+          hasSavedGame={hasSavedLeague}
           elTaulerHome={elTaulerHome}
-          playerRating={placementRating(profile.profile)}
-          calibrating={profile.profile.adaptiveCalibrating === true}
           onStartSeason={startSeason}
           onPlayRound={() => void playRound()}
           onAbandonSeason={abandonSeason}
@@ -1114,6 +1161,9 @@ export function App() {
           handle={profile}
           onBack={() => setStatsOpen(false)}
           backLabel={inGame ? 'Tanca i torna a la partida' : 'Tanca el perfil'}
+          onOpenLeague={() => goTo('lliga')}
+          onPlayLeague={() => liveLeague ? setStatsOpen(false) : void playRound()}
+          hasSavedLeague={hasSavedLeague || liveLeague}
           onWatchTv={watchOnTv}
           onSettings={openSettings}
         />

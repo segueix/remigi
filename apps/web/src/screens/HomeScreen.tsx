@@ -37,20 +37,12 @@ import {
   resultText,
   type DailyState,
 } from '../dia/daily';
-import {
-  difficultyForRating,
-  isFinished,
-  placementRating,
-  rankOf,
-  tierName,
-  tierRating,
-  upcomingTier,
-  type LeagueState,
-} from '../lliga/league';
+import { LeagueBanner } from '../components/LeagueBanner';
+import type { LeagueState } from '../lliga/league';
 import { challengeTotal, describeChallenge, isDone, type ChallengeState } from '../repte/challenge';
 import type { FreePlayPrefs } from '../state/freePlay';
 import type { SavedGame } from '../state/savedGame';
-import { ordinal, signed } from '../ui/format';
+import { signed } from '../ui/format';
 import { safeStorage } from '../musica/useMusicPrefs';
 import { loadArchive } from '../tv/archive';
 import { loadStars } from '../tv/stars';
@@ -184,19 +176,6 @@ export function HomeScreen({
     : current
       ? `Últim: ${signed(challengeTotal(current))} punts (${describeChallenge(current.config)})`
       : 'Tria quantes partides i a quin nivell';
-
-  /* Lliga: on ets i com vas. */
-  const season = league.season;
-  const nextTier = upcomingTier(league.career, placementRating(profile));
-  const running = season !== null && !isFinished(season);
-  /*
-   * Amb la lliga començada, la targeta porta el nom de la lliga i la divisió
-   * («Lliga Catalana · Divisió B») i, a sota, la jornada i la posició.
-   */
-  const leagueName = running && season ? season.name : null;
-  const leagueStatus = running && season
-    ? `Jornada ${season.played + 1}/${season.config.rounds}${season.played > 0 ? ` · ${ordinal(rankOf(season))}` : ''}`
-    : `${tierName(nextTier, league.career.home)} · rivals ${DIFFICULTIES[difficultyForRating(tierRating(nextTier))].label}`;
 
   /* Partida del dia: si ja està feta, com ha anat; si no, la ratxa que t'hi jugues. */
   const todayResult = resultFor(daily, today);
@@ -438,6 +417,39 @@ export function HomeScreen({
             <RepteBanner mode="crack" onPlay={onRemicrackDia} progress={crack.status} detail={crack.detail} />
           </div>
         </nav>
+        <div className="mode-card-embolcall">
+          <LeagueBanner league={league} saved={savedLliga} onOpen={onLeague} />
+          <button
+            type="button"
+            className="mode-info"
+            aria-label="Com es compten els punts de la lliga"
+            aria-expanded={leagueInfoOpen}
+            aria-controls="lliga-info"
+            onClick={() => setLeagueInfoOpen((open) => !open)}
+          >
+            <span className="dia-boto-i" aria-hidden="true">i</span>
+          </button>
+        </div>
+        {leagueInfoOpen && (
+          <div className="mode-info-panell mode-lliga" id="lliga-info">
+            <p>
+              <strong>Cada jornada és una partida</strong> a una taula de 3 o 4 jugadors. Qui es queda sense fitxes
+              guanya i <strong>suma els punts que els altres tenen a la mà</strong>; cada perdedor{' '}
+              <strong>resta els de les seves fitxes</strong> (el número de cada fitxa; un comodí, 30). Són els punts
+              de la partida.
+            </p>
+            <p>
+              Per als <strong>punts de lliga</strong> (Pts), la partida compta com un enfrontament contra cada rival
+              de la taula: <strong>1 punt per cada jugador que acaba per sota teu</strong>, ½ si empateu i 0 si
+              acaba per sobre. A una taula de quatre, guanyar dona 3 punts; quedar segon, 2, i tercer, 1.
+            </p>
+            <p>
+              A la classificació mana Pts; si hi ha empat, les victòries (V) i després la diferència (Dif), que és
+              la suma dels punts de totes les teves partides. En acabar la temporada, la quarta part de dalt puja de
+              divisió i la de baix baixa.
+            </p>
+          </div>
+        )}
         {newbie && <TutorialBanner onOpen={onTutorial} />}
         <div className="home-heading home-games">
           <h2 tabIndex={-1} ref={gamesHeading}>Els meus jocs</h2>
@@ -469,60 +481,7 @@ export function HomeScreen({
               <ArrowIcon />
             </span>
           </button>
-
-          {/*
-            * La lliga, amb una «i» a la cantonada (fora del botó de la targeta, que
-            * no pot dur cap altre botó a dins) que explica com es compten els punts.
-            */}
-          <div className="mode-card-embolcall">
-            <button type="button" className="mode-card mode-lliga" onClick={onLeague} aria-label="Lliga">
-              <span className="mode-icona" aria-hidden="true">
-                <LeagueIcon />
-              </span>
-              <strong className="mode-titol">Lliga</strong>
-              {leagueName ? (
-                <span className="mode-sub mode-lliga-nom">{leagueName}</span>
-              ) : (
-                <span className="mode-sub">Del poble al món, com a El Tauler</span>
-              )}
-              <span className="mode-estat">{leagueStatus}</span>
-              <span className="mode-cta" aria-hidden="true">
-                <span>{running ? (savedLliga ? 'Continua' : 'Segueix') : 'Obre'}</span>
-                <ArrowIcon />
-              </span>
-            </button>
-            <button
-              type="button"
-              className="mode-info"
-              aria-label="Com es compten els punts de la lliga"
-              aria-expanded={leagueInfoOpen}
-              aria-controls="lliga-info"
-              onClick={() => setLeagueInfoOpen((open) => !open)}
-            >
-              <span className="dia-boto-i" aria-hidden="true">i</span>
-            </button>
-          </div>
         </div>
-        {leagueInfoOpen && (
-          <div className="mode-info-panell mode-lliga" id="lliga-info">
-            <p>
-              <strong>Cada jornada és una partida</strong> a una taula de 3 o 4 jugadors. Qui es queda sense fitxes
-              guanya i <strong>suma els punts que els altres tenen a la mà</strong>; cada perdedor{' '}
-              <strong>resta els de les seves fitxes</strong> (el número de cada fitxa; un comodí, 30). Són els punts
-              de la partida.
-            </p>
-            <p>
-              Per als <strong>punts de lliga</strong> (Pts), la partida compta com un enfrontament contra cada rival
-              de la taula: <strong>1 punt per cada jugador que acaba per sota teu</strong>, ½ si empateu i 0 si
-              acaba per sobre. A una taula de quatre, guanyar dona 3 punts; quedar segon, 2, i tercer, 1.
-            </p>
-            <p>
-              A la classificació mana Pts; si hi ha empat, les victòries (V) i després la diferència (Dif), que és
-              la suma dels punts de totes les teves partides. En acabar la temporada, la quarta part de dalt puja de
-              divisió i la de baix baixa.
-            </p>
-          </div>
-        )}
         {/*
           * La Remigi TV, sota les maneres de jugar quan ja té partides teves per
           * tornar a veure: és la continuació del que acabes de jugar. Mentre no

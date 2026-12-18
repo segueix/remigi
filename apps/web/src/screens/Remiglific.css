@@ -623,7 +623,7 @@
   .rg-unica .board {
     align-content: space-evenly;
     --rg-files: 4;
-    --rg-ample: calc((100cqw - 3.1rem) / 5);
+    --rg-ample: calc((100cqw - 2.2rem) / 6);
     --rg-ratio: 1.25;
     --rg-alt: calc(((100cqh - 4.25rem) / var(--rg-files) - .95rem) / var(--rg-ratio));
     --fitxa-ampla: clamp(var(--rg-min, 2.2rem), min(var(--rg-ample), var(--rg-alt)), 4.75rem);
@@ -674,4 +674,28 @@
   .rg-unica .rg-controls > :not(.rg-silueta) { flex-shrink: 0; }
   .rg-unica .rg-silueta { min-height: 4rem; max-height: 10rem; }
   .rg-unica .rg-objectiu-breu { font-size: .79rem; padding-inline: 0; gap: .15rem; }
+}
+
+/* Una sola amplada per al tauler, fins i tot mentre es mouen les fitxes.
+   Es descompten el marc, les dues vores i només els espais entre peces. */
+.rg-unica .board:has(.meld > .tile:nth-child(6)) {
+  --rg-count: 6;
+  --rg-gap: .17rem;
+  --rg-width: calc((100cqw - 1rem - 4px - (var(--rg-count) - 1) * var(--rg-gap)) / var(--rg-count));
+  padding-inline: .5rem;
+}
+.rg-unica .board:has(.meld > .tile:nth-child(7)) { --rg-count: 7; }
+.rg-unica .board:has(.meld > .tile:nth-child(8)) { --rg-count: 8; }
+.rg-unica .board:has(.meld > .tile:nth-child(6)) .meld {
+  gap: var(--rg-gap);
+  padding-inline: 0;
+  flex-wrap: nowrap;
+}
+.rg-unica .board:has(.meld > .tile:nth-child(6)) .meld:has(> .tile:nth-child(4)) {
+  grid-column: 1 / -1;
+}
+.rg-unica .board:has(.meld > .tile:nth-child(6)) .meld .tile {
+  width: var(--rg-width);
+  height: min(calc(var(--rg-width) * 1.25), calc(var(--fitxa-alta) * var(--escala-fitxa)));
+  font-size: min(calc(var(--rg-width) * .59), calc(var(--fitxa-lletra) * var(--escala-fitxa)));
 }

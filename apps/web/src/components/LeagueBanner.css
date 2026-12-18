@@ -1,0 +1,56 @@
+.inici .home-board .inici-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+button.league-banner {
+  display: grid;
+  width: 100%;
+  grid-template-columns: clamp(5.1rem, 27%, 11rem) minmax(0, 1fr);
+  gap: clamp(.3rem, 2vw, 1.4rem);
+  align-items: center;
+  text-align: left;
+  padding: .92rem 2.2rem .92rem .45rem;
+  color: #fff;
+  border: 1px solid #ffdc83;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(ellipse at 12% 65%, #16b8c358, transparent 47%),
+    repeating-conic-gradient(from 6deg at 14% 48%, #ffe9ae09 0 8deg, transparent 8deg 20deg),
+    linear-gradient(112deg, #102641, #101c39 55%, color-mix(in srgb, var(--perfil-lliga, #62472d) 70%, #08132c));
+  box-shadow: inset 0 0 0 3px #0e162a, inset 0 0 0 4px #ffda7c55, 0 5px 12px #0004;
+}
+.league-trophy { width: 100%; filter: drop-shadow(0 5px 4px #04132788); }
+.league-copy { display: grid; justify-items: start; gap: .34rem; overflow-wrap: anywhere; }
+.league-kicker { text-transform: uppercase; letter-spacing: .12em; font-weight: 850; font-size: clamp(.65rem, 2.7vw, .84rem); color: #ffde8a; }
+.league-copy strong { font: bold clamp(1.25rem, 5vw, 2rem)/1.07 Georgia, serif; text-wrap: balance; color: white; }
+.league-copy .mode-estat { background: none; padding: 0; }
+.league-copy .mode-estat, .league-opponents { font-size: .9rem; color: #e6f4ff; line-height: 1.3; font-weight: 600; opacity: 1; }
+.league-action {
+  display: inline-flex; gap: .5rem; align-items: center; margin-top: .2rem;
+  background: linear-gradient(#fff2ab, #ffc452); box-shadow: 0 2px 0 #aa631b;
+  color: #241e19; font-weight: 850; font-size: .9rem; border-radius: 2rem; padding: .44rem .9rem;
+}
+.league-banner:hover .league-action { background: #fff0ae; }
+.player-profile .league-banner { margin-top: .8rem; padding-right: 1rem; }
+.player-profile .league-banner + .journey-actions {
+  float: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin: .75rem 0;
+}
+.player-profile .journey-actions button { flex: 1 1 7rem; }
+.lliga .mode-cap { flex-wrap: wrap; margin-bottom: .85rem; }
+.lliga .mode-cap h2 { overflow-wrap: anywhere; }
+.lliga .mode-cap-accions { flex-shrink: 1; }
+.lliga .league-entry { display: grid; gap: .7rem; border: 1px solid #ceab5a99; background: #b5933910; padding: 1rem; border-radius: 1rem; }
+.lliga .league-entry :is(p, h3, ol) { margin: 0; }
+.league-steps { display: flex; gap: .4rem; padding: 0; list-style: none; }
+.league-steps li { flex: 1; text-align: center; border-radius: .6rem; padding: .5rem .1rem; background: #85858522; font-size: .85rem; }
+.league-steps strong { display: block; margin-top: .2rem; }
+.league-steps [aria-current] { color: #fff; background: #106354; }
+@media (max-width: 38rem) {
+  .lliga .mode-cap h2 { flex-basis: 100%; }
+  .lliga .mode-cap-accions { width: 100%; justify-content: space-between; }
+}
+@media (max-width: 25rem) {
+  .league-action { font-size: .8rem; padding-inline: .62rem; }
+  .league-kicker { letter-spacing: .06em; }
+}

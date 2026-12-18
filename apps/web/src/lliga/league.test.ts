@@ -1,10 +1,11 @@
-import { createProfile, createRng, suggestOpponentRatings } from '@remigi/core';
+import { createRng } from '@remigi/core';
 import { describe, expect, it } from 'vitest';
 import {
+  type LeagueState,
   DEFAULT_CONFIG,
   MAX_RATING,
   MIN_RATING,
-  PLACEMENT_MAX_TIER,
+  estimatedTier,
   TERRITORIAL_TIER,
   TOP_TIER,
   YOU,
@@ -23,7 +24,8 @@ import {
   parseLeagueState,
   placeOf,
   placementRating,
-  placementTier,
+  placementSession,
+  recordPlacement,
   rankOf,
   roundsToMeetAll,
   renameDivision,
@@ -37,7 +39,7 @@ import {
   tierLevel,
   tierName,
   tierRating,
-  upcomingTier,
+  needsPlacement,
   winChances,
   yourTable,
   tableScoreboard,
@@ -511,50 +513,45 @@ describe('fora de Catalunya, cap nivell no repeteix l’àrea del de sota', () =
 describe('on es comença', () => {
   const VAL: LeagueHome = { territory: 'val', municipi: 'Gandia', comarca: 'la Safor', provincia: 'València', pais: '' };
 
-  it('la lliga del territori és el graó 9; la col·locació arriba com a molt a la seva Divisió A', () => {
+  it('la lliga del territori comença al graó 9', () => {
     expect(TERRITORIAL_TIER).toBe(9);
-    expect(PLACEMENT_MAX_TIER).toBe(11);
     expect(newCareer(VIC)).toMatchObject({ tier: 0, bestTier: 0 });
     expect(tierName(TERRITORIAL_TIER, VIC)).toBe('Lliga Catalana · Divisió C');
     expect(tierName(TERRITORIAL_TIER, VAL)).toBe('Lliga Valenciana · Divisió C');
-    expect(tierName(PLACEMENT_MAX_TIER, VIC)).toBe('Lliga Catalana · Divisió A');
+    expect(tierName(TERRITORIAL_TIER + 2, VIC)).toBe('Lliga Catalana · Divisió A');
   });
 
-  it('la primera temporada comença al teu nivell, com a molt a la Divisió A del territori', () => {
-    expect(placementTier(null)).toBe(0);
-    expect(placementTier(MIN_RATING)).toBe(0);
-    expect(placementTier(1000)).toBe(5);
-    expect(placementTier(1100)).toBe(7);
-    expect(placementTier(1160)).toBe(TERRITORIAL_TIER);
-    expect(placementTier(1240)).toBe(PLACEMENT_MAX_TIER);
-    expect(placementTier(1400)).toBe(PLACEMENT_MAX_TIER);
-    expect(placementTier(MAX_RATING)).toBe(PLACEMENT_MAX_TIER);
-    for (let r = MIN_RATING; r <= MAX_RATING; r += 10) {
-      const tier = placementTier(r);
-      // Rivals a la teva força o just per sota (menys d'un graó), mai per sobre.
-      expect(tierRating(tier)).toBeLessThanOrEqual(r);
-      if (tier < PLACEMENT_MAX_TIER) expect(tierRating(tier + 1)).toBeGreaterThan(r);
+  it('calibra amb dues persones rivals, conserva els empats i no repeteix cap partida', () => {
+    const initial = { career: { ...newCareer(VIC), placement: { seed: 1, results: [] } }, season: null };
+    expect(needsPlacement(initial)).toBe(true);
+    expect(placementRating([])).toBe(1200);
+    const session = placementSession(initial.career.placement);
+    const state = recordPlacement(initial, session, [5, 5, -10]);
+    expect(state.career.placement?.results).toEqual([1.5]);
+    expect(placementRating([1.5])).toBe(1320);
+    expect(recordPlacement(state, session, [5, 5, -10])).toBe(state);
+    expect(parseLeagueState(serializeLeagueState(state))).toEqual(state);
+  });
+
+  it('comença una lliga sencera per sota del nivell estimat, sense baixar de la Municipal C', () => {
+    for (const scores of [[10,-5,-5], [0,5,-5], [-8,12,-4]]) {
+      let state: LeagueState = { career: { ...newCareer(VIC), placement: { seed: 2, results: [] } }, season: null };
+      for (let i = 0; i < 3; i++) state = recordPlacement(state, placementSession(state.career.placement!), scores);
+      expect(needsPlacement(state)).toBe(false);
+      const measured = estimatedTier(state.career.placement!.results);
+      expect(measured).toBe(scores[0] === 10 ? TOP_TIER : scores[0] === 0 ? 10 : 0);
+      expect(state.career.tier).toBe(Math.max(0, measured - 3));
+      expect(parseLeagueState(serializeLeagueState(state))).toEqual(state);
     }
   });
 
-  it('el teu nivell és el del joc lliure automàtic, també mentre es calibra', () => {
-    expect(placementRating(null)).toBeNull();
-    const calibrated = { ...createProfile('p', 'Jo'), rating: 1300, adaptiveCalibrating: false };
-    expect(placementRating(calibrated)).toBe(1300);
-    const calibrating = { ...createProfile('p', 'Jo'), adaptiveCalibrating: true, adaptiveStep: 0 };
-    expect(placementRating(calibrating)).toBe(suggestOpponentRatings(calibrating, 1)[0]);
-    expect(placementTier(placementRating(calibrating))).toBe(placementTier(suggestOpponentRatings(calibrating, 1)[0]));
-  });
-
-  it('després de la primera temporada només mana l’escala, i es pot baixar', () => {
-    expect(upcomingTier(newCareer(VIC), 1300)).toBe(PLACEMENT_MAX_TIER);
-    expect(upcomingTier(newCareer(VIC), 1100)).toBe(7);
-    expect(upcomingTier({ ...newCareer(VIC), tier: TERRITORIAL_TIER }, 900)).toBe(2);
+  it('respecta les temporades anteriors i els descensos', () => {
     const season = createSeason({ tier: TERRITORIAL_TIER, config: DEFAULT_CONFIG, home: VIC, seed: 4 });
     const done = playSeason(season, () => [-200, 120, 50, 30]);
     const career = closeSeason(newCareer(VIC), done);
     expect(career.tier).toBe(TERRITORIAL_TIER - 1);
-    expect(upcomingTier(career, 1600)).toBe(TERRITORIAL_TIER - 1);
+    expect(needsPlacement({ career: newCareer(VIC), season })).toBe(false);
+    expect(needsPlacement({ career, season: null })).toBe(false);
     expect(tierName(career.tier, VIC)).toBe('Lliga Provincial de Barcelona · Divisió A');
     expect(parseLeagueState(serializeLeagueState({ career, season: null })).career.tier).toBe(TERRITORIAL_TIER - 1);
   });

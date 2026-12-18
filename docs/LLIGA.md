@@ -129,28 +129,22 @@ d'on vas començar no es pinten mai com a fets. La lliga es diu amb la divisió
 s'actualitzen, `renameDivision`). El final de temporada ho diu així:
 «Puges a la Divisió B de la Lliga de Vic», «Puges a la Divisió A de la Lliga de
 Vic», «Puges a la Divisió C de la Lliga Comarcal d'Osona: nivell nou!»
-(`movementText`). A l'inici, amb la lliga començada, la targeta de la lliga en
-porta el nom i la divisió, i a sota la jornada i la posició.
+(`movementText`). El bàner de la Lliga apareix sota els quatre minijocs.
+Al perfil, mostra també els rivals i obre directament la jornada en curs.
 
 ### On es comença
 
-**Al teu nivell, com a molt a la Divisió A de la lliga del territori**
-(`placementTier`, `PLACEMENT_MAX_TIER` = 11): la Lliga Catalana (també a la
-Catalunya Nord), la Valenciana, la Balear, l'Andorrana, la de la Franja o la de
-Sardenya (a l'Alguer).
-
-- El teu nivell és el del joc lliure en automàtic (`placementRating`:
-  `suggestOpponentRatings`), també mentre es calibra (el punt on és la
-  calibració; un perfil nou, Novell).
-- La primera temporada es juga al graó més alt amb els rivals a la teva força o
-  per sota (menys d'un graó): amb 800, la Lliga Local C; amb 1100, la Provincial
-  B (1080); amb 1240 o més, la Lliga Catalana A. Els Països Catalans, l'Europea
-  i la Mundial no es regalen.
-- A partir de la segona temporada **només mana l'escala** (`upcomingTier`):
-  es puja i es baixa des d'on t'hagi deixat la temporada.
-- *Abans* (14-11-2026, unes hores) es començava com a mínim a la lliga del
-  territori i les trajectòries que no hi havien arribat hi pujaven; ara ja no
-  hi ha mínim i no es toca cap trajectòria.
+- La primera vegada es proposen tres partides de calibratge amb dos rivals.
+  Comencen a 1.200. Cada partida dona de 0 a 2 punts segons els resultats
+  contra cadascun dels rivals, amb mig punt per empat. La força s'ajusta
+  sumant (punts − 1) multiplicat per 240, 120 i 60 respectivament, entre
+  800 i 1.600. Es desa el progrés sense alterar el nivell del joc lliure.
+- Es tria el graó més alt que no superi la força estimada i es resten tres
+  graons perquè el jugador comenci una lliga sencera per sota, amb un mínim
+  de Municipal C. Després decideixen els ascensos i descensos.
+- Es pot començar directament a la divisió C local. Les temporades en curs
+  segueixen com abans. Tornar a la lliga local requereix confirmar la pèrdua
+  de la temporada en curs i conserva la localitat, la millor divisió i el palmarès.
 
 ### Configuració de la temporada
 
@@ -407,9 +401,8 @@ no es toca.
   l'Elo (vegeu `AGENT.md`, «Un esglaó entre Avançat i Expert»).
 - Al primer graó, la meitat dels rivals queden encabits a 800 (el mínim del
   motor): la lliga local és Novell de debò .
-- La col·locació és tan bona com el teu nivell del joc lliure: amb poques
-  partides (o la calibració a mig fer), pot quedar curta o llarga; l'escala ho
-  corregeix en una o dues temporades.
+- El calibratge és una estimació de tres partides. La sort del repartiment
+  hi influeix i les temporades següents ajusten la divisió.
 - Les llistes de municipis de fora de Catalunya són de la Viquipèdia (novembre
   de 2026). A la Catalunya Nord només hi ha els de parla catalana: la Fenolleda
   (occitana) treu els rivals de la comarcal de tota la Catalunya Nord.

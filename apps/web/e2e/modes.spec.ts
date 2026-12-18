@@ -38,10 +38,12 @@ test('en obrir l’app surten les tres maneres de jugar: lliure, repte i lliga',
   const lliga = page.getByRole('button', { name: 'Lliga', exact: true });
   await expect(lliure).toBeVisible();
   const [a, b, c] = await Promise.all([lliure.boundingBox(), repte.boundingBox(), lliga.boundingBox()]);
-  // A l'esquerra, al centre i a la dreta, també al mòbil.
+  const lastMini = (await page.locator('.home-pair').last().boundingBox())!;
+  expect(c!.y).toBeGreaterThanOrEqual(lastMini.y + lastMini.height - 1);
+  expect(c!.y + c!.height).toBeLessThan(a!.y);
+  expect(c!.width).toBeGreaterThan(a!.width + b!.width - 1);
   expect(a!.x).toBeLessThan(b!.x);
-  expect(b!.x).toBeLessThan(c!.x);
-  expect(Math.abs(a!.y - c!.y)).toBeLessThan(4);
+  expect(Math.abs(a!.y - b!.y)).toBeLessThan(4);
   const amplada = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(amplada).toBeLessThanOrEqual(0);
 });
@@ -211,11 +213,10 @@ test('la lliga fa servir la localitat d’El Tauler i els noms de les lligues d�
   await expect(dialeg).toContainText("Lliga Comarcal d'Osona");
   await expect(dialeg).toContainText('Lliga Mundial');
   await dialeg.getByRole('button', { name: 'Desa' }).click();
-  // La lliga comença al nivell del jugador: un perfil nou (que comença a
-  // calibrar a Novell) juga la lliga local, Divisió C.
+  await expect(page.locator('.lliga-colocacio')).toContainText('una lliga per sota');
+  await page.getByRole('button', { name: 'Comença des de zero' }).click();
   await expect(page.locator('.lliga h2')).toHaveText('Lliga de Vic · Divisió C');
   await expect(page.locator('.lliga-nivell-rivals')).toContainText('Novell · 800');
-  await expect(page.locator('.lliga-colocacio')).toContainText('Comences a la lliga i la divisió del teu nivell');
 
   // L'escalada és una llista vertical, com una escala: la mundial a dalt i la
   // local a baix, cadascuna amb els grups C, B i A en aquest ordre.
@@ -239,6 +240,7 @@ test('una temporada sencera de lliga: jornades, classificació i temporada segü
   await obreNet(page);
   await page.getByRole('button', { name: 'Lliga', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Ara no' }).click();
+  await page.getByRole('button', { name: 'Comença des de zero' }).click();
   await expect(page.locator('.lliga h2')).toHaveText('Lliga Local · Divisió C');
 
   // Partides de tres (dos rivals) i sis jugadors: les jornades no es trien, en surten.
@@ -329,6 +331,7 @@ test('entre jornades: un minut de relax amb el piano de la lliga, i la jornada s
   await obreNet(page);
   await page.getByRole('button', { name: 'Lliga', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Ara no' }).click();
+  await page.getByRole('button', { name: 'Comença des de zero' }).click();
   await page.getByRole('button', { name: 'Comença la temporada' }).click();
   await page.getByRole('button', { name: 'Juga la jornada 1' }).click();
   await acabaLaPartida(page, '.interludi');
@@ -370,6 +373,7 @@ test('la música entre jornades es pot silenciar i ho recorda', async ({ page })
   await obreNet(page);
   await page.getByRole('button', { name: 'Lliga', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Ara no' }).click();
+  await page.getByRole('button', { name: 'Comença des de zero' }).click();
   await page.getByRole('button', { name: 'Comença la temporada' }).click();
   await page.getByRole('button', { name: 'Juga la jornada 1' }).click();
   await acabaLaPartida(page, '.interludi');
@@ -489,6 +493,7 @@ test('amb la lliga començada, l’inici en diu el nom i la divisió', async ({ 
   await expect(targeta.locator('.mode-lliga-nom')).toHaveCount(0);
   await targeta.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Desa' }).click();
+  await page.getByRole('button', { name: 'Comença des de zero' }).click();
   await page.getByRole('button', { name: 'Comença la temporada' }).click();
   await page.getByRole('button', { name: '← Inici' }).click();
   await expect(targeta.locator('.mode-lliga-nom')).toHaveText('Lliga de Vic · Divisió C');
@@ -548,4 +553,42 @@ test('la configuració recorda el volum, els efectes i les indicacions sense esb
   await expect(page.locator('.rd-tauler')).toBeVisible();
   await page.waitForTimeout(600);
   await expect(page.locator('[data-gest]')).toHaveCount(0);
+});
+
+test('tres partides de calibratge, jornada des del perfil i reinici local confirmat', async ({ page }) => {
+  test.slow();
+  await obreNet(page);
+  const open = page.getByRole('button', { name: 'Lliga', exact: true });
+  await open.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ara no' }).click();
+  await page.getByRole('button', { name: 'Juga el calibratge 1/3' }).click();
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('remigi:lliga')!));
+  for (let n = 1; n <= 3; n++) {
+    await expect(page.locator('.nivell-mode')).toContainText('partida ' + n + '/3');
+    await acabaLaPartida(page, '.final-calibratge');
+    await expect.poll(async () => (await read()).career.placement.results.length).toBe(n);
+    expect((await read()).season).toBeNull();
+    if (n === 1) {
+      await page.reload();
+      await open.click();
+      await page.getByRole('button', { name: 'Juga el calibratge 2/3' }).click();
+    } else if (n === 2) await page.getByRole('button', { name: 'Següent partida de calibratge' }).click();
+  }
+  await page.getByRole('button', { name: 'Veure la lliga inicial' }).click();
+  await expect(page.locator('.league-entry')).toContainText('Nivell estimat');
+  const tier = (await read()).career.tier;
+  await page.getByRole('button', { name: 'Comença la temporada' }).click();
+  const { season } = await read();
+  expect(season.tier).toBe(tier);
+  await page.getByRole('button', { name: 'Torna a començar a la lliga local' }).click();
+  await page.getByRole('button', { name: 'Cancel·la' }).click();
+  expect((await read()).season.seed).toBe(season.seed);
+  await page.getByRole('button', { name: 'Torna a començar a la lliga local' }).click();
+  await page.getByRole('button', { name: 'Confirma l’inici' }).click();
+  await expect.poll(async () => (await read()).season.seed).not.toBe(season.seed);
+  expect((await read()).season.tier).toBe(0);
+  await page.locator('.mode-perfil').click();
+  await expect(page.locator('.league-opponents')).toContainText('Rivals');
+  await page.getByRole('button', { name: 'Juga la jornada 1' }).click();
+  await expect(page.locator('.nivell-mode')).toContainText('jornada 1/3');
 });

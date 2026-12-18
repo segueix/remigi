@@ -83,3 +83,19 @@ describe('el calendari a Firestore', () => {
     expect(parseCloudSave(data)?.league.season?.schedule).toEqual(league.season?.schedule);
   });
 });
+
+it('recupera el calibratge, respecta la lliga activa i prioritza un reinici explícit', () => {
+  const local = parseLeagueState(null);
+  const started = parseLeagueState(null);
+  started.career.placement = { seed: 1, results: [0.5, 2] };
+  const profile = profileWith(0);
+  const save = (league: LeagueState) => parseCloudSave(toFirestore(buildCloudSave(profile, league)))!;
+  expect(mergeCloudSave(save(started), profile, local).league).toEqual(started);
+  const active = leagueWith(0, 0);
+  expect(mergeCloudSave(save(started), profile, active).league).toBeNull();
+  expect(mergeCloudSave(save(active), profile, started).league?.career.placement).toBeUndefined();
+  const previous = leagueWith(2, 1);
+  active.career.restarts = 1;
+  expect(mergeCloudSave(save(previous), profile, active).league).toBeNull();
+  expect(mergeCloudSave(save(active), profile, previous).league?.career.seasons).toEqual(previous.career.seasons);
+});

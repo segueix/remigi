@@ -2,9 +2,7 @@ import {
   DIFFICULTY_ORDER,
   createRng,
   shuffleInPlace,
-  suggestOpponentRatings,
   type DifficultyKey,
-  type PlayerProfile,
   type Rng,
 } from '@remigi/core';
 import { cityCountry, islandGroup, originArea, originTerritory, rivalOrigins, type LeagueHome } from './localitats';
@@ -55,13 +53,6 @@ export const RIVAL_SPREAD = 80;
 
 /** La lliga del territori (Catalana, Valenciana, Balear…), Divisió C. */
 export const TERRITORIAL_TIER = LEAGUE_LEVELS.findIndex((level) => level.id === 'territorial') * GROUPS.length;
-/**
- * Fins on pot arribar la col·locació de la primera temporada: la lliga del
- * territori, Divisió A. Els Països Catalans, l'Europea i la Mundial no es
- * regalen: s'hi arriba jugant.
- */
-export const PLACEMENT_MAX_TIER = TERRITORIAL_TIER + 2;
-
 export function clampTier(tier: number): number {
   return Number.isFinite(tier) ? Math.min(TOP_TIER, Math.max(0, Math.round(tier))) : 0;
 }
@@ -87,27 +78,43 @@ export function difficultyForRating(rating: number): DifficultyKey {
   return DIFFICULTY_ORDER[Math.min(DIFFICULTY_ORDER.length - 1, Math.max(0, index))];
 }
 
-/**
- * Graó de la primera temporada: el del teu nivell. És el més alt amb els
- * rivals a la teva força o per sota (de Municipal C fins a la Divisió A de la
- * lliga del territori, com a màxim). Sense nivell conegut, Municipal C.
- */
-export function placementTier(rating: number | null): number {
-  if (rating === null || !Number.isFinite(rating)) return 0;
-  let tier = 0;
-  for (let t = 1; t <= PLACEMENT_MAX_TIER; t++) {
-    if (tierRating(t) <= rating) tier = t;
-  }
-  return tier;
+/** Tres partides contra dos rivals. Cada resultat afina la força amb un pas més petit. */
+const PLACEMENT_STEPS = [240, 120, 60];
+export const PLACEMENT_ROUNDS = PLACEMENT_STEPS.length;
+
+export interface Placement {
+  seed: number;
+  results: number[];
 }
 
-/**
- * El teu nivell: la força dels rivals que el joc lliure et posaria ara en
- * automàtic (amb la calibració a mig fer, el punt on és la calibració).
- */
-export function placementRating(profile: PlayerProfile | null): number | null {
-  if (!profile) return null;
-  return suggestOpponentRatings(profile, 1)[0] ?? null;
+export function needsPlacement({ career, season }: LeagueState): boolean {
+  return !season && !career.entered && !career.seasons.length && !career.bestTier && !career.tier;
+}
+
+export function placementSession({ seed, results }: Placement): string {
+  return 'calibratge:' + seed + '#' + results.length;
+}
+
+export function placementRating(results: readonly number[]): number {
+  const middle = (MIN_RATING + MAX_RATING) / 2;
+  const rating = results.reduce((r, points, i) => r + (points - 1) * PLACEMENT_STEPS[i], middle);
+  return Math.min(MAX_RATING, Math.max(MIN_RATING, rating));
+}
+
+export function estimatedTier(results: readonly number[]): number {
+  return clampTier(Math.floor((placementRating(results) - MIN_RATING) / TIER_STEP));
+}
+
+/** Un nivell sencer per sota, amb el límit inferior de la Municipal C. */
+export function recordPlacement(state: LeagueState, session: string | undefined, scores: number[]): LeagueState {
+  const { career } = state;
+  const current = career.placement;
+  if (!needsPlacement(state) || !current || session !== placementSession(current) || scores.length !== 3) return state;
+  const results = [...current.results, tablePoints(scores)[0]];
+  const placement = { ...current, results };
+  if (results.length < PLACEMENT_ROUNDS) return { career: { ...career, placement }, season: null };
+  const tier = Math.max(0, estimatedTier(results) - GROUPS.length);
+  return { career: { ...career, placement, entered: true, tier, bestTier: tier }, season: null };
 }
 
 /* ---------- Noms ---------- */
@@ -847,6 +854,11 @@ export interface SeasonRecord {
 }
 
 export interface LeagueCareer {
+  /** Es conserva el resultat fins a crear la primera temporada. */
+  placement?: Placement;
+  entered?: boolean;
+  /** Un reinici local confirmat té prioritat sobre una temporada antiga al núvol. */
+  restarts?: number;
   /** Graó on es jugarà la temporada següent (o on es juga l'actual). */
   tier: number;
   bestTier: number;
@@ -874,16 +886,6 @@ export function newCareer(home: LeagueHome | null = null): LeagueCareer {
     seasons: [],
     recentNames: [],
   };
-}
-
-/**
- * Graó de la temporada que es començarà ara. La primera (encara no n'has
- * acabat cap) es col·loca segons la teva habilitat (`placementTier`); després
- * només mana l'escala: on t'han deixat l'ascens, el descens o la permanència.
- */
-export function upcomingTier(career: LeagueCareer, rating: number | null): number {
-  if (career.seasons.length > 0) return clampTier(career.tier);
-  return placementTier(rating);
 }
 
 /**
@@ -1023,6 +1025,16 @@ export function parseLeagueState(raw: string | null): LeagueState {
     };
     career.bestTier = Math.max(career.bestTier, career.tier);
     const season = validSeason(value.season);
+    if (c.entered === true) career.entered = true;
+    if (typeof c.restarts === 'number' && Number.isSafeInteger(c.restarts) && c.restarts > 0) career.restarts = c.restarts;
+    const placement = c.placement;
+    if (!season && !career.seasons.length && isRecord(placement) &&
+        typeof placement.seed === 'number' && Number.isSafeInteger(placement.seed) &&
+        Array.isArray(placement.results) && placement.results.length <= PLACEMENT_ROUNDS &&
+        placement.results.every(p => [0, 0.5, 1, 1.5, 2].includes(p)) &&
+        (placement.results.length === PLACEMENT_ROUNDS) === !!career.entered) {
+      career.placement = { seed: placement.seed, results: placement.results };
+    }
     // Els noms d'abans («· Grup B», «· Lliga B») amb el d'ara («· Divisió B»).
     if (season) season.name = renameDivision(season.name);
     if (season) season.rivals = catalanRivals(season, career.home);

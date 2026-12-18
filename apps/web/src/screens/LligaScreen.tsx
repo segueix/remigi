@@ -23,7 +23,10 @@ import {
   tierLevel,
   tierName,
   tierRating,
-  upcomingTier,
+  estimatedTier,
+  needsPlacement,
+  placementRating,
+  PLACEMENT_ROUNDS,
   yourTable,
   zoneOf,
   zoneSize,
@@ -48,11 +51,7 @@ interface Props {
   hasSavedGame: boolean;
   /** La localitat que el jugador té a la lliga d'escacs d'El Tauler, si n'hi ha. */
   elTaulerHome: LeagueHome | null;
-  /** El teu nivell, per col·locar-te la primera temporada (el del joc lliure automàtic). */
-  playerRating: number | null;
-  /** Encara es calibra el teu nivell. */
-  calibrating: boolean;
-  onStartSeason(config: LeagueConfig): void;
+  onStartSeason(config: LeagueConfig, local?: boolean): void;
   onPlayRound(): void;
   onAbandonSeason(): void;
   /** Desa on jugues (`null`: «Ara no»). */
@@ -74,8 +73,6 @@ export function LligaScreen({
   playerName,
   hasSavedGame,
   elTaulerHome,
-  playerRating,
-  calibrating,
   onStartSeason,
   onPlayRound,
   onAbandonSeason,
@@ -92,9 +89,14 @@ export function LligaScreen({
   const [celebrating, setCelebrating] = useState<SeasonRecord | null>(null);
   const running = season !== null && !isFinished(season);
   const finished = season !== null && isFinished(season);
-  const next = upcomingTier(career, playerRating);
+  const [local, setLocal] = useState(false);
+  useEffect(() => { window.scrollTo(0, 0); }, [local, locationOpen, running]);
+  const calibrating = needsPlacement(state);
+  const results = career.placement?.results ?? [];
+  const next = calibrating ? 0 : career.tier;
   const tier = running && season ? season.tier : next;
-  const title = running && season ? season.name : tierName(next, career.home);
+  const title = local ? tierName(0, career.home) : calibrating ? 'Calibratge de la Lliga'
+    : running && season ? season.name : tierName(next, career.home);
   const lastRecord = career.seasons[0];
   const wonWorld = finished && isWorldChampion(lastRecord) ? lastRecord : null;
 
@@ -135,8 +137,81 @@ export function LligaScreen({
         </div>
       </div>
 
+      {calibrating && !local && (
+        <div className="league-entry">
+          <h3>Descobreix el teu nivell</h3>
+          <p className="lliga-colocacio">
+            Juga tres partides contra dos rivals que s’adapten als resultats.
+            Començaràs una lliga per sota del teu nivell, com a mínim a la divisió C local.
+          </p>
+          <ol className="league-steps">
+            {Array.from({ length: PLACEMENT_ROUNDS }, (_, i) => (
+              <li key={i} aria-current={i === results.length ? 'step' : undefined}>
+                Partida {i + 1}
+                <strong>{i < results.length ? leaguePoints(results[i]) + ' / 2' : i === results.length ? 'Ara' : '—'}</strong>
+              </li>
+            ))}
+          </ol>
+          <p className="small">Rivals de la partida següent · {strengthLabel(placementRating(results))}</p>
+          <button type="button" onClick={onPlayRound}>
+            {hasSavedGame ? 'Continua' : 'Juga'} el calibratge {results.length + 1}/{PLACEMENT_ROUNDS}
+          </button>
+          <button type="button" className="secondary" onClick={() => setLocal(true)}>
+            Comença des de zero a la lliga local
+          </button>
+        </div>
+      )}
+      {!calibrating && career.placement && !local && (
+        <div className="league-entry">
+          <h3>Calibratge complet</h3>
+          <p>Nivell estimat · {tierName(estimatedTier(results), career.home)}</p>
+          <p>Començaràs a la <strong>{tierName(next, career.home)}</strong>.</p>
+        </div>
+      )}
+      {running && season && !local && (
+        <RoundCard season={season} home={career.home} hasSavedGame={hasSavedGame} onPlay={onPlayRound} />
+      )}
+      {finished && season && !local && (
+        <SeasonReview
+          season={season}
+          state={state}
+          playerName={playerName}
+          onCelebrate={wonWorld ? () => setCelebrating(wonWorld) : undefined}
+        />
+      )}
+
+      {!calibrating && !local && (running || next > 0) && (
+        <button type="button" className="secondary" onClick={() => setLocal(true)}>
+          Torna a començar a la lliga local
+        </button>
+      )}
+      {(local || (!running && !calibrating)) && (
+        <>
+          {local && (
+            <div className="league-entry">
+              <strong>Comença a la {tierName(0, career.home)}</strong>
+              {running && <p>En confirmar, perdràs la temporada en curs i la partida a mitges. Conservaràs el palmarès.</p>}
+              {calibrating && career.placement && <p>En confirmar, deixaràs el calibratge a mitges.</p>}
+              <button type="button" className="secondary" onClick={() => setLocal(false)}>Cancel·la</button>
+            </div>
+          )}
+          <SeasonSetup
+            config={config}
+            onChange={setConfig}
+            nextName={tierName(local ? 0 : next, career.home)}
+            onStart={() => {
+              onStartSeason(config, local);
+              setLocal(false);
+              setConfirmAbandon(false);
+            }}
+            restart={local && (running || !calibrating || !!career.placement)}
+            finished={finished && !local}
+          />
+        </>
+      )}
+
       <Ladder
-        tier={tier}
+        tier={calibrating && !local ? null : local ? 0 : tier}
         best={career.bestTier}
         start={Math.min(tier, ...career.seasons.map((record) => record.tier))}
         home={career.home}
@@ -158,23 +233,13 @@ export function LligaScreen({
             ? [career.home.municipi, career.home.comarca].filter(Boolean).join(' · ')
             : 'Tria on jugues'}
         </button>
-        <p className="muted small lliga-nivell-rivals">
-          Rivals d’aquesta lliga: <strong>{strengthLabel(tierRating(tier))}</strong> (±{RIVAL_SPREAD})
-        </p>
+        {(!calibrating || local) && <p className="muted small lliga-nivell-rivals">
+          Rivals d’aquesta lliga: <strong>{strengthLabel(tierRating(local ? 0 : tier))}</strong> (±{RIVAL_SPREAD})
+        </p>}
       </div>
 
-      {finished && season && (
-        <SeasonReview
-          season={season}
-          state={state}
-          playerName={playerName}
-          onCelebrate={wonWorld ? () => setCelebrating(wonWorld) : undefined}
-        />
-      )}
-
-      {running && season && (
+      {running && season && !local && (
         <>
-          <RoundCard season={season} home={career.home} hasSavedGame={hasSavedGame} onPlay={onPlayRound} />
           <StandingsTable season={season} home={career.home} playerName={playerName} />
           <YourRounds season={season} />
           <div className="row">
@@ -195,18 +260,6 @@ export function LligaScreen({
             )}
           </div>
         </>
-      )}
-
-      {!running && (
-        <SeasonSetup
-          config={config}
-          onChange={setConfig}
-          nextName={tierName(next, career.home)}
-          first={career.seasons.length === 0}
-          calibrating={calibrating}
-          onStart={() => onStartSeason(config)}
-          finished={finished}
-        />
       )}
 
       {career.seasons.length > 0 && (
@@ -266,19 +319,19 @@ export function LligaScreen({
  * la local a baix. Cada fila porta el nom sencer de la lliga i les seves tres
  * divisions en l'ordre en què es juguen, C → B → A, cadascuna amb la força dels
  * rivals. Els graons fets en verd, l'actual en el color de la lliga i el millor
- * que s'ha arribat amb vora daurada. Es comença al graó del teu nivell
- * (`start`, el més baix on has jugat): els de sota no es pinten com a fets.
+ * que s'ha arribat amb vora daurada. Durant el calibratge encara no hi ha graó
+ * actual. Els graons per sota del primer jugat (`start`) no es pinten com a fets.
  */
-function Ladder({ tier, best, start, home }: { tier: number; best: number; start: number; home: LeagueHome | null }) {
+function Ladder({ tier, best, start, home }: { tier: number | null; best: number; start: number; home: LeagueHome | null }) {
   return (
     <ol
       className="escala"
-      aria-label={`L’escalada de lligues: ets a la ${tierName(tier, home)}. Es puja de la C a la B, de la B a la A i de la A a la C de la lliga següent.`}
+      aria-label={tier === null ? 'Les set lligues i les seves divisions' : `L’escalada de lligues: ets a la ${tierName(tier, home)}. Es puja de la C a la B, de la B a la A i de la A a la C de la lliga següent.`}
     >
       {LEAGUE_LEVELS.map((level, index) => ({ level, index }))
         .reverse()
         .map(({ level, index }) => (
-        <li key={level.id} className={tierLevel(tier) === index ? 'escala-nivell actual' : 'escala-nivell'}>
+        <li key={level.id} className={tier !== null && tierLevel(tier) === index ? 'escala-nivell actual' : 'escala-nivell'}>
           <span className="escala-num" aria-hidden="true">
             {index + 1}
           </span>
@@ -287,9 +340,9 @@ function Ladder({ tier, best, start, home }: { tier: number; best: number; start
             {GROUPS.map((group, g) => {
               const step = index * 3 + g;
               const classes = ['escala-grao'];
-              if (step < tier && step >= start) classes.push('fet');
+              if (tier !== null && step < tier && step >= start) classes.push('fet');
               if (step === tier) classes.push('actual');
-              if (step === best && best > tier) classes.push('millor');
+              if (tier !== null && step === best && best > tier) classes.push('millor');
               return (
                 <span
                   key={group}
@@ -313,17 +366,14 @@ function SeasonSetup({
   config,
   onChange,
   nextName,
-  first,
-  calibrating,
+  restart,
   onStart,
   finished,
 }: {
   config: LeagueConfig;
   onChange(config: LeagueConfig): void;
   nextName: string;
-  /** Encara no has acabat cap temporada: et col·loquem pel nivell. */
-  first: boolean;
-  calibrating: boolean;
+  restart: boolean;
   onStart(): void;
   finished: boolean;
 }) {
@@ -335,15 +385,6 @@ function SeasonSetup({
         toquen; la resta de taules es juguen alhora. Cada partida és un enfrontament contra cada rival de
         la taula: 1 punt per cada un que acabi per sota teu.
       </p>
-      {first && (
-        <p className="muted small lliga-colocacio">
-          {calibrating
-            ? 'Comences a la lliga i la divisió del teu nivell d’ara (encara el calibrem). '
-            : 'Comences a la lliga i la divisió del teu nivell, amb rivals de la teva força. '}
-          Com a molt, a la Divisió A de la lliga del teu territori (la Catalana, la Valenciana…): els
-          Països Catalans, l’Europea i la Mundial, te les has de guanyar.
-        </p>
-      )}
       <fieldset className="tria">
         <legend>Rivals per partida</legend>
         {([2, 3] as TableRivals[]).map((opponents) => (
@@ -393,7 +434,7 @@ function SeasonSetup({
       </p>
       <div className="row">
         <button type="button" onClick={onStart}>
-          Comença la temporada
+          {restart ? 'Confirma l’inici a la lliga local' : 'Comença la temporada'}
         </button>
       </div>
     </div>
