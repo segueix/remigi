@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { DRAW_KEY } from '../src/remiglific/atzar';
 import { reconstruct, type CatalogFile } from '../src/remiglific/cataleg';
 import { STORE_KEY, emptyStore, withPlay } from '../src/remiglific/desat';
 import { ALL_TILES, codeOfTile, indexOfCode } from '../src/remiglific/fitxes';
@@ -404,6 +405,70 @@ test('una jugada, set moviments i dues fitxes que es queden al faristol', async 
   await expect(rackTiles(page)).toHaveCount(2);
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
   expect(saved.results['2026-12-18']).toMatchObject({ version: 2, id: 1, hints: 0, moves: 7, turnMoves: [7] });
+  await result(page).getByRole('button', { name: 'Repte a l’atzar' }).click();
+  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
+  await expect(rackTiles(page)).toHaveCount(4);
+  await button(page, 'Pista').click();
+  await page.getByRole('button', { name: 'Torna al repte del dia' }).click();
+  await expect(result(page)).toContainText('Mínim del repte · 7 moviments');
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY)).toEqual(saved);
+});
+
+test('practicar directament no inicia el repte diari i les tirades es recorden en recarregar', async ({ page }) => {
+  await openSingle(page);
+  const dice = page.getByRole('button', { name: 'Repte a l’atzar' });
+  const original = await boardCodes(page);
+  const saved = () => page.evaluate((key) => localStorage.getItem(key), STORE_KEY);
+  const daily = await saved();
+  await dice.click();
+  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
+  const first = await boardCodes(page);
+  await button(page, 'Pista').click();
+  await page.reload();
+  await expect(turnLabel(page)).toHaveText('Repte del dia');
+  expect(await boardCodes(page)).toBe(original);
+  expect(await saved()).toBe(daily);
+  await dice.click();
+  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
+  expect(await boardCodes(page)).not.toBe(first);
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), DRAW_KEY)).toHaveLength(2);
+});
+
+test('el dau permet encadenar reptes sense alterar la partida del dia a mitges', async ({ page }) => {
+  await openSingle(page);
+  await move(page, ['G2', 'G3']);
+  await button(page, 'Pista').click();
+  const board = await boardCodes(page);
+  // Deixem només el primer repte del dau, amb el mateix id que el del dia.
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify(Array.from({ length: 199 }, (_, i) => i + 2))), DRAW_KEY);
+  const dice = page.getByRole('button', { name: 'Repte a l’atzar' });
+  await dice.click();
+  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
+  await expect(page.locator('.rg-pista-compte')).toHaveCount(0);
+  const first = await boardCodes(page);
+  const daily = () => page.evaluate((key) => localStorage.getItem(key), STORE_KEY);
+  const saved = await daily();
+  await moves(page, [['G4', 'V4'], ['N4', 'N5'], ['G1', 'G2'], ['N7', 'new'], ['V7', 'N7'], ['B7', 'N7']]);
+  await button(page, 'Confirma').click();
+  await expect(result(page)).toContainText('Mínim del repte · 6 moviments');
+  await expect(result(page)).toContainText('Sense classificació');
+  await expect(result(page)).not.toContainText('Ratxa');
+  await expect(result(page).getByRole('button', { name: /Classificació|Comparteix/ })).toHaveCount(0);
+  expect(await daily()).toBe(saved);
+  await dice.click();
+  await expect(result(page)).toHaveCount(0);
+  await expect(rackTiles(page)).toHaveCount(4);
+  expect(await boardCodes(page)).not.toBe(first);
+  await button(page, 'Pista').click();
+  await dice.click();
+  await expect(page.locator('.rg-pista-compte')).toHaveCount(0);
+  expect(await daily()).toBe(saved);
+  await page.getByRole('button', { name: 'Torna al repte del dia' }).click();
+  await expect(turnLabel(page)).toHaveText('Repte del dia');
+  await expect(page.locator('.rg-pista-compte')).toHaveText('1/2');
+  expect(await boardCodes(page)).toBe(board);
+  await button(page, 'Desfés').click();
+  await expect(rackTiles(page)).toHaveCount(4);
 });
 
 test('la segona pista mostra dos buits i reiniciar conserva les pistes', async ({ page }) => {
@@ -442,7 +507,7 @@ test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', a
     const field = page.locator('.rg .board');
     // En mòbil el quocient d’IntersectionObserver s’arrodoneix a píxels
     // físics. Comprovem les quatre vores i les retallades dels contenidors.
-    for (const control of [button(page, 'Confirma'), page.locator('.rg .rack')]) {
+    for (const control of [button(page, 'Confirma'), page.locator('.rg .rack'), page.locator('.rg-daus')]) {
       await expect(control).toBeVisible();
       await expect.poll(() => control.evaluate((el) => {
         const rect = el.getBoundingClientRect();
