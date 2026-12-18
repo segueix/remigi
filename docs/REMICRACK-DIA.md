@@ -85,7 +85,7 @@
 
 Les mateixes per a tothom i independents de l’inventari del mapa. El +3 ja és dins de les 15 jugades. Sota el faristol, quatre botons indiquen els usos disponibles.
 
-- «Pista» ×3 assenyala la jugada amb més punts incloent-hi les cascades.
+- «Pista» ×1 assenyala la jugada amb més punts incloent-hi les cascades.
 
 - **«Canvia-les totes» ×1**: torna a repartir les fitxes numerades del tauler. No canvia la forma, els comodins, les tres fitxes del faristol, el comptador de reposicions, la reserva ni les previsions. Deixa un tauler amb joc i sense combinacions fetes.
 - **«Intercanvi lliure» ×3**: es tria el botó i després dues fitxes veïnes, que s’intercanvien sense combinar. Si l’intercanvi ja combina, és una jugada normal i l’ajuda es conserva. Cancel·lar o un destí que no val no gasta res.
@@ -130,7 +130,7 @@ Tots a `apps/web/src/remicrackdia/regles.ts`. Canviar-ne un que afecti el tauler
 |---|---|
 | Jugades | 12 + 3 = 15 |
 | Comodins (`JOKERS`) | 2 en començar, 1 cada 48 reposicions, 2 com a molt, 1 de pendent |
-| Ajudes (`HELPS`) | «Pista» 3, «Canvia-les totes» 1, «Intercanvi lliure» 3, «Cadenes ×2» 1 (4 jugades, ×2) |
+| Ajudes (`HELPS`) | «Pista» 1, «Canvia-les totes» 1, «Intercanvi lliure» 3, «Cadenes ×2» 1 (4 jugades, ×2) |
 | Punts (`POINTS`) | número ×5, comodí 10, quartet +20, línia +40 |
 | Tauler inicial (`START_BOARD`) | 8 jugades, 2 dobles; 400 intents del generador |
 

@@ -561,22 +561,22 @@ describe('determinisme', () => {
   });
 });
 
-test('tres pistes legals sense gastar jugades, també en reprendre', () => {
+test('una sola pista sense gastar jugades, també en reprendre', () => {
   const begin = start({ seed: 5 });
-  let game = createGame(begin);
-  for (let i = 0; i < 3; i++) {
-    const out = applyAction(game, { t: 'pista' });
-    if (!out.ok || !out.result.hint) throw new Error('Falta la pista');
-    const h = out.result.hint;
-    expect(('slot' in h ? playRack(game, h.slot, h.at) : playSwap(game, h.a, h.b)).ok).toBe(true);
-    expect(out.result.game.grid).toEqual(game.grid);
-    game = out.result.game;
-    expect(game.helps.pista).toBe(2 - i);
-    expect(game.movesLeft).toBe(TOTAL_MOVES);
-    expect(game.score).toBe(0);
-  }
-  expect(applyAction(game, { t: 'pista' })).toEqual({ ok: false, why: 'sense-usos' });
-  expect(replay(begin, game.actions)).toEqual(game);
+  const game = createGame(begin);
+  expect(game.helps).toEqual({ pista: 1, canvi: 1, lliure: 3, cadenes: 1 });
+  const out = applyAction(game, { t: 'pista' });
+  if (!out.ok || !out.result.hint) throw new Error('Falta la pista');
+  const h = out.result.hint;
+  expect(('slot' in h ? playRack(game, h.slot, h.at) : playSwap(game, h.a, h.b)).ok).toBe(true);
+  const after = out.result.game;
+  expect(after.grid).toEqual(game.grid);
+  expect(after.helps.pista).toBe(0);
+  expect(after.movesLeft).toBe(TOTAL_MOVES);
+  expect(after.score).toBe(0);
+  expect(applyAction(after, { t: 'pista' })).toEqual({ ok: false, why: 'sense-usos' });
+  // Les pistes addicionals d'una partida anterior no alteren el tauler.
+  expect(replay(begin, [...after.actions, { t: 'pista' }, { t: 'pista' }])).toEqual(after);
 });
 
 test('la pista maximitza la puntuació real del torn amb i sense Cadenes ×2', () => {

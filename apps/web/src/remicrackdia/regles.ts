@@ -37,7 +37,7 @@ export const LAST_MOVES = 3;
 export const JOKERS = { start: 2, every: 48, max: 2, pending: 1 } as const;
 
 /** Les ajudes del dia, iguals per a tothom. */
-export const HELPS = { pista: 3, canvi: 1, lliure: 3, cadenes: 1 } as const;
+export const HELPS = { pista: 1, canvi: 1, lliure: 3, cadenes: 1 } as const;
 export type HelpId = keyof typeof HELPS;
 
 /** Jugada directa i cascades successives del repte diari. */
