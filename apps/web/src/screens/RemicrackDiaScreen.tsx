@@ -507,7 +507,12 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
         </span>
         <span className={last ? 'rcd-xifra rcd-jugades darreres' : 'rcd-xifra rcd-jugades'} aria-label={`Jugades que queden: ${game.movesLeft} de ${TOTAL_MOVES}`}>
           <strong>{game.movesLeft}</strong>
-          <small>{game.movesLeft === 1 ? 'jugada' : 'jugades'}</small>
+          <span className="rcd-jugades-info">
+            {game.movesLeft === 1 ? 'jugada' : 'jugades'}
+            <span className="rcd-reserva" aria-hidden="true">
+              <span style={{ width: `${100 * game.movesLeft / TOTAL_MOVES}%` }} />
+            </span>
+          </span>
         </span>
       </div>
 
@@ -614,15 +619,19 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
           })}
         </div>
 
-        {!daily && (
-          <button type="button" className="rcd-torna-repte" onClick={onDaily}>
-            Repte del dia
-          </button>
-        )}
-        {game.finished && !showResult && (
-          <button type="button" className="rcd-torna-repte" onClick={() => setShowResult(true)}>
-            Resultat
-          </button>
+        {(!daily || (game.finished && !showResult)) && (
+          <div className="rcd-peu">
+            {!daily && (
+              <button type="button" className="rcd-torna-repte" onClick={onDaily}>
+                Repte del dia
+              </button>
+            )}
+            {game.finished && !showResult && (
+              <button type="button" className="rcd-torna-repte" onClick={() => setShowResult(true)}>
+                Resultat
+              </button>
+            )}
+          </div>
         )}
       </div>
 
