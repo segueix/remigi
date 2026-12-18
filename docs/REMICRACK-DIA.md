@@ -107,7 +107,7 @@ Les mateixes per a tothom i independents de l’inventari del mapa. El +3 ja és
 
 - **Finestra de resultat**: la comuna de les seccions (`ResultWindow`), centrada, amb els punts totals destacats, la millor jugada, els quartets, els dobles i la cadena més llarga. Botons «Classificació», «Comparteix», «Partida a l’atzar» i «Inici». Els dos daus de «Partida a l’atzar» només són la icona del botó.
 - **Classificació pròpia**: «Avui», «Ahir» i «Setmana», per punts de més a menys. Els empats comparteixen posició, sense desempat per temps. La setmana suma un resultat diari per jugador, de dilluns a diumenge (hora de Barcelona). És a part de la classificació de nivells i estrelles del mapa. Firebase: [FIREBASE.md](FIREBASE.md#el-remicrack-del-dia).
-- Es juga sense compte. Publicar és voluntari, com al RemiCodi: amb Google, el mateix dia i un sol cop (sense duplicats ni sobreescriptures).
+- Es juga sense compte. Amb sessió de Google es publica automàticament el mateix dia i un sol cop (sense duplicats ni sobreescriptures).
 - **Entrenament**: després del repte, partides il·limitades amb altres taulers (llavor a l’atzar i una de les set formes). Tenen les seves ajudes i no toquen el resultat del dia, les ajudes de la partida oficial ni la classificació.
 
 ## Desat i historial

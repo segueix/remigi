@@ -6250,3 +6250,9 @@ Problemes trobats
 - [x] Enllaçar la partida del dia amb RemiDoku, RemiCodi, RemiGlífic i RemiCrack del dia, en aquest ordre. Cada resultat ofereix el següent joc independentment del punt d’entrada. La seqüència acaba al RemiCrack del dia.
 - [x] Reutilitzar les miniatures i els colors de l’inici en un bàner horitzontal que es pot tocar sencer. Conservar les estadístiques i els controls de la finestra.
 - [x] Verificar els quatre salts, la represa dels resultats i un tauler aleatori. Dotze proves de navegador en mòbil i escriptori superades, més les 176 del motor i 1.017 de la web (7 omeses).
+
+### Classificació automàtica dels minijocs (2026-12-18)
+
+- [x] En acabar un repte oficial, publicar el resultat amb l’àlies del compte quan la sessió de Google estigui a punt. RemiDoku, RemiCodi resolt, RemiGlífic i RemiCrack del dia. Exclosos l’arxiu i els entrenaments.
+- [x] Conservar el primer resultat del compte, reintentar les pujades pendents dins del termini i refrescar les classificacions obertes. Retirar el botó de publicació manual.
+- [x] Proves amb Firebase simulat i comprovacions al navegador en mòbil i escriptori. Sense escriure dades de prova a les classificacions reals.

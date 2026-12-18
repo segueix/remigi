@@ -61,6 +61,7 @@ import { dailyDifficulty, dailyPlan, difficultyKeyOf } from './dia/plan';
 import { clearRankingCache } from './cloud/cache';
 import { CloudContext, useCloud } from './cloud/useCloud';
 import { NameDialog } from './components/NameDialog';
+import { useMiniGameSync } from './cloud/miniGameSync';
 import { useCloudSync } from './cloud/useCloudSync';
 import { GameScreen, type ModeFinish } from './screens/GameScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -294,7 +295,7 @@ export function App() {
   // A l'inici també: Firebase s'ha de tenir carregat abans de tocar «Entra»
   // (Safari a l'iPhone només obre la finestra de Google dins del mateix toc).
   const cloud = useCloud(
-    view === 'home' || view === 'remidoku' || view === 'remicodi' || view === 'dia' || view === 'classificacions' || play?.mode === 'dia',
+    view === 'home' || view === 'remidoku' || view === 'remicodi' || view === 'remiglific' || view === 'remicrackdia' || view === 'dia' || view === 'classificacions' || play?.mode === 'dia',
   );
   const [rankingVersion, setRankingVersion] = useState(0);
   /* El RemiCrack es baixa en segon pla un cop l'inici ja és a la pantalla (vegeu `prefetchRemiCrack`). */
@@ -798,6 +799,7 @@ export function App() {
     onRankingChange: useCallback(() => setRankingVersion((v) => v + 1), []),
     onDailyAdopted,
   });
+  useMiniGameSync(cloudReady ? cloud.user?.uid ?? null : null, profile.profile?.name);
   checkDailyRef.current = checkDaily;
 
   /*

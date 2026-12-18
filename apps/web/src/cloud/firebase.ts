@@ -506,7 +506,7 @@ export function wasSignedIn(): boolean {
   }
 }
 
-/** Enviar és voluntari. La transacció conserva el primer resultat del compte. */
+/** Amb sessió, la publicació és automàtica. La transacció conserva el primer resultat del compte. */
 export async function publishRemidoku(uid: string, day: string, entry: ReturnType<typeof import('../remidoku/ranking').dailyEntry>) {
   const { db } = await load();
   const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore/lite');
@@ -551,8 +551,8 @@ export function fetchRemidokuRanking(day: string): Promise<RawRow[]> {
 /*
  * El RemiCodi del dia, com el RemiDoku: un document per compte i dia a
  * `remicodi/{AAAAMMDD}/resultats/{uid}` amb l'àlies, els intents, el temps i
- * l'índex. Ni el faristol ni els intents no surten mai de l'aparell. Publicar
- * és voluntari i només es pot fer el mateix dia (ho comproven les regles).
+ * l'índex. Ni el faristol ni els intents no surten mai de l'aparell. Es publica
+ * automàticament amb sessió, només el mateix dia (ho comproven les regles).
  */
 export async function publishRemicodi(uid: string, day: string, entry: import('../remicodi/ranking').RemicodiEntry) {
   const { db } = await load();
@@ -590,7 +590,7 @@ export function fetchRemicodiRanking(day: string): Promise<RawRow[]> {
  * El RemiGlífic del dia, com el RemiCodi: un document per compte i dia a
  * `remiglific/{AAAAMMDD}/resultats/{uid}` amb l'àlies, les pistes, els
  * moviments, el temps i l'índex. Ni el tauler, ni els faristols, ni la
- * solució no surten mai de l'aparell. Publicar és voluntari; es pot fer el
+ * solució no surten mai de l'aparell. Amb sessió es publica el
  * mateix dia o, si el repte es va acabar després de mitjanit, l'endemà (ho
  * comproven les regles). La transacció només crea: un segon intent (per
  * exemple, després d'una connexió fallida) no duplica res.
@@ -634,7 +634,7 @@ export function fetchRemiglificRanking(day: string): Promise<RawRow[]> {
  * (els punts de cada dia i la suma). Els dos s'escriuen a la mateixa
  * transacció: el del dia només es crea (mai se sobreescriu) i a la setmana
  * només s'hi pot afegir el dia d'avui amb els mateixos punts (ho comproven les
- * regles). Publicar és voluntari i només es pot fer el mateix dia.
+ * regles). Amb sessió es publica automàticament el mateix dia.
  */
 export async function publishRemicrackDia(uid: string, day: string, name: string, points: number) {
   const { db } = await load();

@@ -1,3 +1,4 @@
+import { queueDailyResult } from '../cloud/miniGameSync';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
 import { SoundToggle } from '../components/SoundToggle';
@@ -190,6 +191,7 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
     delete games[day];
     const next = { ...store, games, [group]: { ...store[group], [day]: completed } };
     saveStore(next);
+    if (group === 'daily') queueDailyResult('remidoku', day);
     setStore(next);
   }, [sound, store, today, day, practice, elapsed, finishSession]);
 

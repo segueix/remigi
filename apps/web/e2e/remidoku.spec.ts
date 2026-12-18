@@ -35,6 +35,7 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   await expect(page.locator('.rd-score')).toContainText('punts');
   // La finestra de resultats comuna, amb el color del RemiDoku.
   await expect(final).toHaveClass(/fr-remidoku/);
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remidoku:')))).toBe(true);
   await expect(final.getByRole('button', { name: 'Classificació' })).toBeVisible();
   await expect(final.getByRole('button', { name: 'Tauler a l’atzar' })).toBeVisible();
   await expect(final.getByRole('button', { name: 'Comparteix' })).toBeVisible();
@@ -223,6 +224,7 @@ test('el tauler a l’atzar es resol, el dau en treu un altre i no altera la rat
   await expect(page.locator('.rd-classificacio')).toHaveCount(0);
   const final = page.getByRole('dialog', { name: 'Trencaclosques resolt' });
   await expect(final.getByRole('button', { name: 'Classificació' })).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remidoku:')))).toBe(false);
   await expect(final.getByRole('button', { name: 'Següent repte RemiCodi' })).toBeVisible();
   await final.getByRole('button', { name: 'Tauler a l’atzar' }).click();
   await expect(page.locator('.rd-resum')).toContainText('Tauler a l’atzar');

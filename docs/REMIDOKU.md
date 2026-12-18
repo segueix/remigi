@@ -54,7 +54,7 @@ La classificació és sempre la real, sense jugadors d’exemple, i té la matei
 - **En acabar el tauler del dia**, a sota de la finestra del resultat (el botó «Classificació» hi baixa).
 - **Mentre es juga**, plegada a «Classificació del dia»; només es llegeix en obrir-la.
 
-Hi surten els 10 primers per índex, els tres primers en un podi, amb els moviments, el temps i les pistes al costat del nom. A sota, la teva fila si no hi ets. La lectura (fins a 50 resultats) es desa 10 minuts a l’aparell. La consulta és pública. Publicar és voluntari, només el mateix dia: cal entrar amb Google i prémer «Publica com a…» amb el nom públic. Només s’accepta el primer resultat de cada compte i dia.
+Hi surten els 10 primers per índex, els tres primers en un podi, amb els moviments, el temps i les pistes al costat del nom. A sota, la teva fila si no hi ets. La lectura (fins a 50 resultats) es desa 10 minuts a l’aparell. La consulta és pública. Amb sessió de Google, el resultat del dia es publica automàticament amb el nom públic. Només s’accepta el primer resultat de cada compte i dia.
 
 ## Firebase
 

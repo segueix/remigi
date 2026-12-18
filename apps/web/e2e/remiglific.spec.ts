@@ -152,6 +152,7 @@ test('la solució de referència guanya: resultat, compartir sense revelar l’e
   const dialog = result(page);
   await expect(dialog).toBeVisible({ timeout: 10_000 });
   await expect(dialog).toContainText('Has guanyat!');
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remiglific:')))).toBe(true);
   await expect(dialog).toContainText('Moviments');
   await expect(dialog.locator('.rg-final-dades')).toContainText('13');
   await expect(dialog.getByRole('button', { name: 'Classificació' })).toBeVisible();

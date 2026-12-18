@@ -1,3 +1,4 @@
+import { queueDailyResult } from '../cloud/miniGameSync';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
 import { createPortal } from 'react-dom';
@@ -119,8 +120,8 @@ const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia
 /**
  * El RemiCodi: endevinar el faristol de l'oponent. Un repte al dia, igual per
  * a tothom, i després partides a l'atzar amb el dau. Tot es desa en aquest
- * aparell després de cada acció; el núvol només rep el resultat del dia si el
- * jugador el publica a la classificació.
+ * aparell després de cada acció; amb sessió de Google, les victòries del dia
+ * entren automàticament a la classificació.
  */
 export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Props) {
   const guideVisit = useRef(false);
@@ -603,6 +604,7 @@ function CodeGame(props: GameProps) {
     const result = resultOf(next, seconds)!;
     setPlay(next);
     update((s) => recordResult(s, result));
+    if (spec.kind === 'diari' && result.solved) queueDailyResult('remicodi', spec.day);
     setFinal(result);
     if (spec.kind === 'atzar') onRandomDone(result);
     setMessage(result.solved ? 'Has endevinat el faristol de l’oponent!' : 'No l’has endevinat. Mira què amagava l’oponent.');
