@@ -7,7 +7,6 @@ import { MeldView } from './MeldView';
 
 interface Props {
   board: Meld[];
-  descending?(meld: Meld): boolean;
   invalidIndexes?: ReadonlySet<number>;
   selectedTileId?: string | null;
   draggingTileId?: string | null;
@@ -43,7 +42,6 @@ interface Props {
 
 export function BoardView({
   board,
-  descending,
   invalidIndexes,
   selectedTileId,
   draggingTileId,
@@ -93,7 +91,6 @@ export function BoardView({
         <MeldView
           key={index}
           meld={meld}
-          descending={descending?.(meld)}
           index={index}
           invalid={invalidIndexes?.has(index)}
           isTarget={interactive && choosing}

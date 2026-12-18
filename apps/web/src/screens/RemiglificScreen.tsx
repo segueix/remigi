@@ -1,4 +1,4 @@
-import { COLOR_LABELS, isValidMeld, randomSeed, type Meld, type NumberTile } from '@remigi/core';
+import { COLOR_LABELS, isValidMeld, type Meld, type NumberTile } from '@remigi/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
 import { BoardView } from '../components/BoardView';
@@ -13,7 +13,6 @@ import { orderRack, placeInRack, sortRack, type SortBy } from '../game/rackOrder
 import { invalidMeldIndexes, playedTileIds, type Destination } from '../game/turnDraft';
 import { useDragTile } from '../game/useDragTile';
 import { holdUpdates } from '../pwa/updates';
-import { runDirection } from '../remiglific/sentit';
 import { drawGame } from '../remiglific/atzar';
 import { catalogByVersion, challengeFor, rivalsFor, type Rival } from '../remiglific/calendari';
 import { readRecord, SINGLE_VERSION, type CatalogFile, type SingleCatalog, type ReferenceGame } from '../remiglific/cataleg';
@@ -537,9 +536,6 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
 
   /* ---------- Què es veu ---------- */
   const board: Meld[] = draft ? draft.board : boardOf(play.board);
-  const [directionSeed] = useState(() => practice ? randomSeed() : Number(day.replaceAll('-', '')) * 1000 + game.id);
-  const descending = useMemo(() => single ? runDirection(game.states[0].board, directionSeed) : undefined,
-    [game, directionSeed, single]);
   const invalid = draft ? invalidMeldIndexes(draft) : new Set<number>();
   const placedCount = draft ? playedTileIds(draft).size : finished ? PAIR : 0;
   const hint = useMemo(() => turn !== null ? hintFor(game, turn) : null, [game, turn]);
@@ -643,7 +639,6 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
 
       <BoardView
         board={board}
-        descending={descending}
         invalidIndexes={invalid}
         selectedTileId={selected}
         draggingTileId={drag.dragging?.tileId ?? null}
@@ -753,7 +748,7 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
               {interactive && <button className="link" type="button" disabled={play.history.length < 2} onClick={restart}>Reinicia</button>}
             </div>
             {hint && hintOpen && level >= 1 && interactive && (
-              <HintPanel hint={hint} level={level} single descending={descending} onMore={moreHint} onClose={() => setHintOpen(false)} />
+              <HintPanel hint={hint} level={level} single onMore={moreHint} onClose={() => setHintOpen(false)} />
             )}
           </>
         )}
@@ -867,7 +862,7 @@ function RivalChip({ rival, seat, count, active }: { rival: Rival; seat: number;
  * van les fitxes del faristol, i (la segona) les fitxes de la taula que convé
  * moure, amb marc daurat aquí i a la taula. No toquen l'esborrany.
  */
-function HintPanel({ hint, level, single, descending, onMore, onClose }: { single?: boolean; descending?(row: Meld): boolean; hint: ReturnType<typeof hintFor>; level: number; onMore(): void; onClose(): void }) {
+function HintPanel({ hint, level, single, onMore, onClose }: { single?: boolean; hint: ReturnType<typeof hintFor>; level: number; onMore(): void; onClose(): void }) {
   if (single && level === 1) {
     const runs = hint.shape.filter((m) => m[0].kind === 'number' && m[1].kind === 'number' && m[0].value !== m[1].value).length;
     const groups = hint.shape.length - runs;
@@ -895,7 +890,7 @@ function HintPanel({ hint, level, single, descending, onMore, onClose }: { singl
       <div className="quiz-silueta-jugades">
         {hint.shape.map((meld) => (
           <div key={meld.map((t) => t.id).join('|')} className="quiz-silueta-jugada">
-            {(descending?.(meld) ? [...meld].reverse() : meld).map((tile) =>
+            {meld.map((tile) =>
               hint.slots.has(tile.id) ? (
                 <span key={tile.id} className="tile quiz-buit" aria-label="Requadre buit: hi va una fitxa del faristol" />
               ) : (

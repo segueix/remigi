@@ -9,7 +9,6 @@ import {
   applyMove, askHint, confirm, draftOf, hintFor, newPlay, parsePlay, pendingMoves, phaseOf, undo,
 } from './partida';
 import { remiglificEntry } from './ranking';
-import { runDirection } from './sentit';
 import { createSolver, hasRackMeld } from './solver';
 import { canonicalKey, verifyGame } from './verificacio';
 
@@ -52,30 +51,14 @@ it('els 365 reptes diaris i els 200 del dau són diferents i tenen una única pa
   }
 }, 30_000);
 
-it('barreja els sentits de les escales sense girar grups ni alterar el joc', () => {
+it('les escales del dia i del dau van de petit a gran, incloses les pistes', () => {
   for (const game of games) {
-    const { board } = game.states[0];
-    const original = JSON.stringify(board);
-    const descending = runDirection(board, game.id);
-    const runs = board.filter(row => row[0].kind === 'number' && row[1].kind === 'number' && row[0].value !== row[1].value);
-    if (runs.length >= 2) assert.equal(new Set(runs.map(descending)).size, 2);
-    for (const row of board) if (!runs.includes(row)) assert.equal(descending(row), false);
-    assert.deepEqual(board.map(descending), board.map(runDirection(board, game.id)));
-    assert.equal(JSON.stringify(board), original);
+    for (const row of [...game.states.flatMap(state => state.board), ...hintFor(game, 0).shape]) {
+      const values = row.map(tile => tile.kind === 'number' ? tile.value : NaN);
+      const step = values[0] === values[1] ? 0 : 1;
+      assert.deepEqual(values, values.map((_, i) => values[0] + step * i));
+    }
   }
-  const game = catalog.games[0];
-  const start = newPlay(game, day, SINGLE_VERSION);
-  const extended = applyMove(start, 'orange-2-a', { kind: 'meld', index: 2 }).play;
-  const before = draftOf(start)!.board;
-  const after = draftOf(extended)!.board;
-  assert.equal(after[2].length, before[2].length + 1);
-  const variants = new Set<boolean>();
-  for (let seed = 0; seed < 12; seed++) {
-    const descending = runDirection(before, seed);
-    variants.add(descending(before[2]));
-    assert.equal(descending(after[2]), descending(before[2]));
-  }
-  assert.equal(variants.size, 2);
 });
 
 it('el dau exhaureix tots els taulers i evita repetir el darrer quan enceta un altre cicle', () => {
