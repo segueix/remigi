@@ -6329,3 +6329,12 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-18] Tres proves de RemiCodi i RemiCrack han superat els cinc segons amb el navegador en paral·lel. La suite completa ha passat per separat sense canviar les proves ni els límits.
+
+### Pistes blanques del RemiDoku · ✅ Feta (2026-12-19)
+
+- [x] Mostrar el número fix en blanc sobre fons transparent amb el marc daurat. Actualitzar les indicacions, la documentació i les proves visuals abans de col·locar la fitxa i després de reiniciar.
+- [x] Tipus correctes i 22 proves de navegador del RemiDoku superades en mòbil i escriptori.
+
+Problemes trobats
+
+- [2026-12-19] Cinc proves alienes al RemiDoku han superat els cinc segons. Els cinc fitxers han passat amb un sol procés, sense modificar els límits.
