@@ -1,0 +1,103 @@
+/* Capa només visual. La punta del dit i el centre de la fitxa comparteixen origen. */
+.gest-guia, .gest-guia * { pointer-events: none !important; }
+.gest-guia {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 99;
+  user-select: none;
+  --rc-cel: var(--gest-w);
+  animation: gest-apareix var(--gest-ms) both;
+}
+.gest-viatge, .gest-desti, .gest-canvi {
+  position: absolute;
+  left: var(--gest-x);
+  top: var(--gest-y);
+}
+.gest-viatge { animation: gest-llisca var(--gest-ms) ease-in-out both; }
+.gest-desti {
+  width: var(--gest-tw);
+  height: var(--gest-th);
+  box-sizing: border-box;
+  translate: calc(var(--gest-dx) - 50%) calc(var(--gest-dy) - 50%);
+  border: 2px dashed white;
+  border-radius: 0.55rem;
+  background: #ffffff19;
+  box-shadow: 0 0 0 2px #0027206e, 0 0 12px #fff9;
+  animation: gest-desti var(--gest-ms) both;
+}
+.gest-peca {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--gest-w);
+  height: var(--gest-h);
+  translate: -50% -50%;
+  border-radius: 0.5rem;
+  outline: 2px solid white;
+  box-shadow: 0 5px 12px #001c208c;
+  animation: gest-agafa var(--gest-ms) both;
+}
+.gest-peca.gest-canvi {
+  animation: gest-agafa var(--gest-ms) both, gest-llisca var(--gest-ms) ease-in-out reverse both;
+}
+.gest-peca > :is(.tile, .cd-fitxa, .rc-fitxa) {
+  --h: var(--gest-h);
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  font-size: calc(var(--gest-h) * 0.45);
+}
+.gest-ma {
+  position: absolute;
+  width: clamp(56px, 11vmin, 80px);
+  height: auto;
+  overflow: visible;
+  translate: -40% -8.33333%;
+  transform-origin: 40% 8.33333%;
+  scale: var(--gest-flip) var(--gest-up);
+  filter: drop-shadow(0 1px 1.5px #00231ffa) drop-shadow(0 4px 5px #001e20aa);
+  animation: gest-prem var(--gest-ms) both;
+}
+.gest-toc {
+  position: absolute;
+  width: 1.3rem;
+  height: 1.3rem;
+  translate: -50% -50%;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #00272075;
+  animation: gest-toc var(--gest-ms) both;
+}
+@keyframes gest-apareix {
+  0%, 100% { opacity: 0; }
+  9%, 88% { opacity: 1; }
+}
+@keyframes gest-prem {
+  0%, 9%, 88%, 100% { transform: translateY(8px) rotate(-13deg); }
+  17%, 76% { transform: scale(0.87) rotate(-6deg); }
+  40%, 68% { transform: rotate(-10deg); }
+}
+@keyframes gest-llisca {
+  0%, 27% { transform: translate(0, 0); }
+  73%, 100% { transform: translate(var(--gest-dx), var(--gest-dy)); }
+}
+@keyframes gest-agafa {
+  0%, 12%, 94%, 100% { opacity: 0; }
+  21% { opacity: 0.96; scale: 1; }
+  38%, 56% { opacity: 0.88; scale: 1.08; }
+  74%, 100% { scale: var(--gest-fit); }
+  82% { opacity: 0.96; }
+}
+@keyframes gest-toc {
+  0%, 12%, 70% { opacity: 0; scale: 0.45; }
+  17%, 75% { opacity: 1; }
+  29%, 91%, 100% { opacity: 0; scale: 1.6; }
+}
+@keyframes gest-desti {
+  0%, 24%, 98%, 100% { opacity: 0; }
+  40%, 86% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gest-guia { display: none; }
+}

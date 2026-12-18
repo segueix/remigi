@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
 import { usePianoMusic } from '../piano/usePianoMusic';
 import { useMusicPrefs } from '../musica/useMusicPrefs';
 import { SoundToggle } from '../components/SoundToggle';
@@ -12,6 +13,8 @@ import { useGridSwipe, cellFromTarget, type GridPos } from '../ui/useGridSwipe';
 import { areAdjacent, isActive } from '../remicrack/remicrack';
 import {
   applyAction,
+  boardMoves,
+  rackDrops,
   findCombos,
   shapeMask,
   type Action,
@@ -61,6 +64,7 @@ const HELP_NAME: Record<HelpId, string> = { pista: 'Pista', canvi: 'Canvia-les t
  * dia. Després, entrenaments a l'atzar sense classificació.
  */
 export function RemicrackDiaScreen({ onHome, onRanking }: Props) {
+  const guideVisit = useRef(false);
   const [today, setToday] = useState(() => dayKey());
   useEffect(() => {
     let timer: number;
@@ -128,6 +132,7 @@ export function RemicrackDiaScreen({ onHome, onRanking }: Props) {
   return (
     <section className="rcd" data-mode={initial.kind} data-no-app-swipe>
       <DiaGame
+        guideVisit={guideVisit}
         key={gameKey}
         initial={initial}
         today={today}
@@ -148,6 +153,7 @@ export function RemicrackDiaScreen({ onHome, onRanking }: Props) {
 }
 
 interface GameProps {
+  guideVisit: GuideVisit;
   initial: Game;
   today: string;
   store: RcdStore;
@@ -174,7 +180,7 @@ interface View {
   popup: { text: string; row: number; col: number; chain: boolean } | null;
 }
 
-function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRanking, onHelp, onTrain, onDaily, onStale }: GameProps) {
+function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, onHome, onRanking, onHelp, onTrain, onDaily, onStale }: GameProps) {
   usePianoMusic('remicrack');
   const [music, setMusic] = useMusicPrefs();
   const toggleMusic = () => setMusic({ ...music, on: !music.on, volume: music.volume > 0 ? music.volume : 60 });
@@ -495,6 +501,21 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
 
   return (
     <>
+      {live && !game.actions.length && (
+        <GestureGuide game="remicrackdia" visit={guideVisit} gestures={(second) => {
+          const cell = ({ row, col }: Pos) => `.rcd-casella[data-fila="${row}"][data-col="${col}"]`;
+          const swaps = boardMoves(grid, mask).map(({ a, b }) => ({
+            from: cell(a), to: cell(b),
+            piece: <PieceView piece={grid[a.row]![a.col]!} />,
+            swap: <PieceView piece={grid[b.row]![b.col]!} />,
+          }));
+          const drops = rackDrops(grid, mask, game.rack).map(({ slot, at }) => ({
+            from: `.rcd-faristol .rc-faristol-fitxa:nth-child(${slot + 1})`,
+            to: cell(at), piece: <PieceView piece={game.rack.tiles[slot]} />,
+          }));
+          return second ? [...drops, ...swaps] : [...swaps, ...drops];
+        }} />
+      )}
       <header className="rcd-cap">
         <button type="button" className="rcd-rodo" onClick={onHome} aria-label="Torna a l’inici" title="Inici">
           <BackIcon />

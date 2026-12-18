@@ -27,32 +27,31 @@ El dau lila de la capçalera i del resultat obre un dels 200 reptes de pràctica
 
 Cada tirada substitueix la pràctica anterior. «Torna al repte del dia» recupera la partida diària amb els moviments, les pistes i el temps que portaves, o bé el resultat si ja l’havies acabada. La pràctica queda fora de la ratxa i la classificació. Només se’n desen els identificadors sortejats a `remigi:remiglific:dau:v1` per exhaurir la sèrie abans de repetir. Si el navegador bloqueja el desat, l’historial dura fins que es recarrega l’app.
 
-Per reproduir i validar el catàleg del dau des de l’arrel del repositori,
-
-```sh
-npm run remiglific:genera -- --llavor 4512168 --partides 200 --intents 660000 --evita apps/web/src/remiglific/cataleg/RemiGlific-v2.json --sortida /tmp/dau.json
-cmp /tmp/dau.json apps/web/src/remiglific/cataleg/RemiGlific-dau.json
-npm run remiglific:valida -- /tmp/dau.json
-```
-
 ## Generació i control de qualitat
 
 El generador s’executa fora de l’app. Cada registre desa `id`, `board`, `player` i `solution`. Les lletres V, B, G i N representen vermell, blau, groc i negre. Els espais separen les combinacions.
 
 1. Es construeix un final legal amb un únic repartiment. Es retiren dues fitxes i s’enumeren les particions legals de les restants.
-2. Es trien dues fitxes de distracció plausibles. Almenys una es podria jugar sola. Es proven les sis parelles amb una cerca exacta i se n’exigeix una de vàlida. Es descarten solucions en què totes dues fitxes es podrien jugar per separat.
+2. Es trien dues fitxes de distracció plausibles. Almenys una es podria jugar sola. Es descarta qualsevol faristol que contingui un grup o una escala de tres o quatre fitxes, en qualsevol ordre. Es proven les sis parelles amb una cerca exacta i se n’exigeix una de vàlida. Es descarten solucions en què totes dues fitxes es podrien jugar per separat.
 3. Han de canviar almenys tres combinacions inicials. Per calcular el mínim, `transferPlan` emparella les combinacions inicials amb les finals per maximitzar les fitxes que resten quietes. Cada altra fitxa es mou un cop i se sumen les dues del faristol. S’accepten de sis a vuit moviments.
-4. S’eliminen els taulers equivalents per permutació de colors, inversió de numeració o canvi d’ordre. Es prioritza l’alternança d’estructures i dificultats. Si no n’hi ha prou, la generació s’atura.
+4. S’eliminen els taulers equivalents per permutació de colors, inversió de numeració o canvi d’ordre. Es prioritzen els taulers mixtos i l’alternança d’estructures i dificultats. També s’admeten quatre grups o quatre escales amb els mateixos requisits de solució i de moviments. Si no hi ha prou taulers, la generació s’atura.
 
-La sèrie v2 surt de 255.500 intents, 36.104 candidats vàlids i 482 taulers diferents. Dels 365 seleccionats, 200 requereixen sis moviments, 108 en requereixen set i 57 en requereixen vuit. Aquest mínim mesura trasllats, no la dificultat percebuda.
+Dels 365 reptes diaris, 200 requereixen sis moviments, 108 en requereixen set i 57 en requereixen vuit. Aquest mínim mesura els trasllats necessaris. La dificultat percebuda varia segons el jugador.
 
-Per reproduir la sèrie i validar totes dues versions des de l’arrel del repositori,
+L’opció `--repara` substitueix només els reptes que tenen una combinació feta al faristol. Conserva els identificadors i el mínim de moviments de cada repte. La primera correcció va substituir 18 reptes diaris i 84 del dau. Aquestes ordres reprodueixen la correcció a partir dels catàlegs originals i validen les tres sèries.
 
 ```sh
-npm run remiglific:genera -- --llavor 20261218 --partides 365 --intents 255500 --sortida /tmp/replica.json
-cmp /tmp/replica.json apps/web/src/remiglific/cataleg/RemiGlific-v2.json
+dir=apps/web/src/remiglific/cataleg
+tmp=$(mktemp -d)
+git show "57819df5bcbb:$dir/RemiGlific-v2.json" > "$tmp/dia-original.json"
+git show "57819df5bcbb:$dir/RemiGlific-dau.json" > "$tmp/dau-original.json"
+npm run remiglific:genera -- --llavor 20261219 --intents 100000 --repara "$tmp/dia-original.json" --evita "$tmp/dau-original.json" --sortida "$tmp/dia.json"
+npm run remiglific:genera -- --llavor 20261219 --intents 350000 --repara "$tmp/dau-original.json" --evita "$tmp/dia.json" --sortida "$tmp/dau.json"
+cmp "$tmp/dia.json" "$dir/RemiGlific-v2.json"
+cmp "$tmp/dau.json" "$dir/RemiGlific-dau.json"
 npm run remiglific:valida
-npm run remiglific:valida -- apps/web/src/remiglific/cataleg/RemiGlific-365.json
+npm run remiglific:valida -- "$dir/RemiGlific-dau.json"
+npm run remiglific:valida -- "$dir/RemiGlific-365.json"
 ```
 
 Per preparar una altra sèrie es pot indicar `--evita cataleg-anterior.json` i augmentar els intents. Amb `--estadistiques resultats.json` es poden ponderar famílies de reptes amb deu observacions o més, sense relaxar els filtres. L’entrada és una llista local de resultats anònims amb `id` del repte, `hints`, `moves` i `seconds`. El generador no es connecta a Firebase. Per publicar una sèrie nova cal assignar-li una versió pròpia al lector i al desat i afegir-ne la data al calendari, conservant els fitxers anteriors.
@@ -69,7 +68,7 @@ Per preparar una altra sèrie es pot indicar `--evita cataleg-anterior.json` i a
 
 ## Proves
 
-- `apps/web/src/remiglific/unica.test.ts` comprova les 2.190 parelles i juga els 365 reptes al mínim, fitxa a fitxa. Verifica el resultat desat i la puntuació enviada a Firestore.
+- `apps/web/src/remiglific/unica.test.ts` comprova els 565 faristols i les 3.390 parelles, i juga tots els reptes al mínim, fitxa a fitxa. Per al repte diari també verifica el resultat desat i la puntuació enviada a Firestore.
 - `apps/web/src/remiglific/remiglific.test.ts` cobreix el format inicial, el calendari, la represa, les ratxes i els empats.
 - `apps/web/e2e/remiglific.spec.ts` cobreix els dos formats, les accions al navegador i l’adaptació a mòbil, tauleta i escriptori.
 - `tools/remiglific-regles.mjs` prova les regles amb l’emulador. Vegeu [FIREBASE.md](FIREBASE.md#el-remiglífic).

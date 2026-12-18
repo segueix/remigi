@@ -24,9 +24,9 @@ export function RemiglificHelp({ single, onClose }: { single?: boolean; onClose(
           <>
             <p className="rg-objectiu">Quines dues de les quatre fitxes encaixen al tauler?</p>
             <ul>
-              <li>Baixa dues fitxes en una sola jugada. Deixa les altres dues al faristol. Només una parella té solució.</li>
+              <li>Baixa exactament dues fitxes en una sola jugada. Deixa les altres dues al faristol. Només una parella té solució.</li>
               <li>Un <strong>grup</strong> té 3 o 4 números iguals de colors diferents.
-                Una <strong>escala</strong> té 3 o més números consecutius del mateix color. El 8 i l’1 no són seguits.</li>
+                Una <strong>escala</strong> té 3 o més números consecutius del mateix color, de petit a gran o de gran a petit. El 8 i l’1 no són seguits.</li>
               <li>Toca una fitxa i el destí o mantén-la premuda i arrossega-la. Per començar una combinació, toca «+ Jugada nova».</li>
               <li>Pots refer tota la taula. Només les dues fitxes noves poden tornar al faristol. Toca la fletxa del lloc buit per recuperar-les.</li>
               <li>Prem <strong>Confirma</strong> quan tot quadri. Si t’equivoques, continua provant-ho.</li>

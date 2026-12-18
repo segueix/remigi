@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
 import { createPortal } from 'react-dom';
 import { usePianoMusic } from '../piano/usePianoMusic';
 import { useMusicPrefs } from '../musica/useMusicPrefs';
@@ -82,10 +83,6 @@ interface Props {
   onTileStyle(style: TileStyle): void;
 }
 
-/** Ja s'ha vist «Com es juga» (s'obre sol la primera vegada). */
-export const HELP_KEY = 'remigi:remicodi:ajuda';
-/** Ja s'ha vist «Com es juga» de les regles de 15 fitxes (surt sol una vegada més quan arriben). */
-export const HELP_KEY_V3 = 'remigi:remicodi:ajuda:v3';
 /** Temps entre el marc d'una fitxa i el de la següent quan apareixen (segons). */
 const MARK_STEP = 0.18;
 
@@ -126,6 +123,7 @@ const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia
  * jugador el publica a la classificació.
  */
 export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Props) {
+  const guideVisit = useRef(false);
   const [today, setToday] = useState(() => dayKey());
   useEffect(() => {
     let timer: number;
@@ -173,23 +171,8 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
   const [kind, setKind] = useState<'diari' | 'atzar'>(trial ? 'atzar' : 'diari');
   /** La darrera partida a l'atzar acabada (el resultat es veu fins que se'n tira una altra). */
   const [randomDone, setRandomDone] = useState<Result | null>(null);
-  const helpKey = trial || dailyRulesVersion(today) === 3 ? HELP_KEY_V3 : HELP_KEY;
-  const [help, setHelp] = useState(() => {
-    try {
-      return localStorage.getItem(helpKey) !== '1';
-    } catch {
-      return false;
-    }
-  });
+  const [help, setHelp] = useState(false);
   const [stats, setStats] = useState(false);
-  const closeHelp = useCallback(() => {
-    setHelp(false);
-    try {
-      localStorage.setItem(helpKey, '1');
-    } catch {
-      // Sense desat, tornarà a sortir la propera vegada.
-    }
-  }, [helpKey]);
 
   const [sound] = useState(() => createRemicodiSound(store.sound));
   useEffect(() => {
@@ -228,6 +211,7 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
       <SoftBackground />
       {daily && (
         <CodeGame
+          guideVisit={guideVisit}
           key={gameKey}
           spec={spec}
           initial={initial}
@@ -249,7 +233,7 @@ export function RemicodiScreen({ onHome, onRanking, tileStyle, onTileStyle }: Pr
           onTileStyle={onTileStyle}
         />
       )}
-      {help && <HowToPlay rules={spec.rules} onClose={closeHelp} />}
+      {help && <HowToPlay rules={spec.rules} onClose={() => setHelp(false)} />}
       {stats && <StatsDialog store={store} today={today} onClose={() => setStats(false)} />}
     </section>
   );
@@ -299,6 +283,7 @@ function Clock({ elapsed, running, fixed }: { elapsed(): number; running: boolea
 }
 
 interface GameProps {
+  guideVisit: GuideVisit;
   spec: GameSpec;
   initial: Play | null;
   done: Result | null;
@@ -655,6 +640,18 @@ function CodeGame(props: GameProps) {
 
   return (
     <>
+      {playing && !play.started && (
+        <GestureGuide game="remicodi" visit={props.guideVisit} gestures={(second) => {
+          // Un exemple arbitrari. No depèn del codi amagat.
+          const id = second ? 2 : 0;
+          return [{
+            from: `.cd-faristol-fitxa:nth-child(${id + 1}) .cd-fitxa`,
+            to: `.cd-fila.activa [data-casella="${second ? 1 : 0}"]`,
+            piece: <CodeTile id={id} />,
+            color: tileStyle === 'invers',
+          }];
+        }} />
+      )}
       <header className="cd-cap">
         <button type="button" className="cd-rodo" onClick={onHome} aria-label="Torna a l’inici" title="Inici">
           <BackIcon />

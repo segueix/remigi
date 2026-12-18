@@ -392,6 +392,7 @@ async function openSingle(page: Page) {
   await expect(rackTiles(page)).toHaveCount(4);
   await expect(page.locator('.rg .board .meld')).toHaveCount(4);
   await expect(page.locator('.rg-rivals')).toHaveCount(0);
+  await expect(page.getByText('Baixa exactament dues fitxes', { exact: true })).toBeVisible();
 }
 
 test('una jugada, set moviments i dues fitxes que es queden al faristol', async ({ page }) => {
@@ -569,4 +570,21 @@ test('la taula, el faristol i les pistes respecten l’estil de fitxes del Remig
     if (style === 'invers') await panel.getByRole('button', { name: 'Segona pista' }).click();
     await expect(panel.locator('.tile-forma').first()).toBeVisible();
   }
+});
+
+test('escales en tots dos sentits, estables en allargar-les, recarregar i desfer', async ({ page }) => {
+  await openSingle(page);
+  const order = () => page.locator('.rg .board .meld').evaluateAll(rows =>
+    rows.map(row => [...row.querySelectorAll('[data-tile]')].map(t => Number(t.textContent))));
+  const initial = await order();
+  expect(initial.some(row => row[0] < row[1])).toBe(true);
+  expect(initial.some(row => row[0] > row[1])).toBe(true);
+  await move(page, ['G2', 'G3']);
+  const extended = await order();
+  expect(extended[2]).toEqual(initial[2][0] === 3 ? [2, 3, 4, 5, 6] : [6, 5, 4, 3, 2]);
+  await page.reload();
+  await expect(rackTiles(page)).toHaveCount(3);
+  expect(await order()).toEqual(extended);
+  await button(page, 'Desfés').click();
+  expect(await order()).toEqual(initial);
 });

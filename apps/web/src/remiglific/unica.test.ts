@@ -2,19 +2,38 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { nextDraw } from './atzar';
-import { parseCatalog, SINGLE_VERSION } from './cataleg';
+import { parseCatalog, reconstructSingle, SINGLE_VERSION } from './cataleg';
 import { emptyStore, parseStore, resultOf, withResult } from './desat';
+import { splitCodes } from './fitxes';
 import {
   applyMove, askHint, confirm, draftOf, hintFor, newPlay, parsePlay, pendingMoves, phaseOf, undo,
 } from './partida';
 import { remiglificEntry } from './ranking';
-import { createSolver } from './solver';
+import { runDirection } from './sentit';
+import { createSolver, hasRackMeld } from './solver';
 import { canonicalKey, verifyGame } from './verificacio';
 
 const catalog = parseCatalog(JSON.parse(readFileSync(new URL('./cataleg/RemiGlific-v2.json', import.meta.url), 'utf8')));
 const practice = parseCatalog(JSON.parse(readFileSync(new URL('./cataleg/RemiGlific-dau.json', import.meta.url), 'utf8')));
 const games = [...catalog.games, ...practice.games];
 const day = '2026-12-18';
+
+it('descarta escales i grups del faristol encara que estiguin desordenats o hi sobri una fitxa', () => {
+  const solver = createSolver();
+  for (const record of [
+    { id: 157, board: 'B1G1N1 G4G5G6 N4N5N6 B2B3B4B5', player: 'V5N3V4V6', solution: 'V4G4N4 V6G6N6 B5G5N5 B1G1N1 B2B3B4' },
+    { id: 174, board: 'V5B5G5 G1G2G3 B1B2B3 N2N3N4N5', player: 'V3V2B4V1', solution: 'B2G2N2 N3N4N5 V1B1G1 V5B5G5 V3B3G3' },
+    { id: 186, board: 'V6V7V8 V5B5G5N5 N2N3N4 V4B4G4', player: 'V3G6N6B6', solution: 'V4V5V6V7V8 N2N3N4N5 B4B5B6 G4G5G6' },
+  ]) {
+    const report = verifyGame(reconstructSingle(record), solver);
+    assert.equal(report.turns[0].validPairs.length, 1);
+    assert.deepEqual(report.problems, ['el faristol ja conté un grup o una escala']);
+  }
+  assert.ok(hasRackMeld(splitCodes('N8N6N5N7')!));
+  assert.ok(hasRackMeld(splitCodes('G8N8V8B8')!));
+  assert.ok(!hasRackMeld(splitCodes('N8N1N2B1')!));
+  assert.ok(!hasRackMeld(splitCodes('V2B3V4V5')!));
+});
 
 it('els 365 reptes diaris i els 200 del dau són diferents i tenen una única parella i un únic repartiment', () => {
   const solver = createSolver();
@@ -32,6 +51,32 @@ it('els 365 reptes diaris i els 200 del dau són diferents i tenen una única pa
     assert.equal(report.turns[0].validPairs.length, 1);
   }
 }, 30_000);
+
+it('barreja els sentits de les escales sense girar grups ni alterar el joc', () => {
+  for (const game of games) {
+    const { board } = game.states[0];
+    const original = JSON.stringify(board);
+    const descending = runDirection(board, game.id);
+    const runs = board.filter(row => row[0].kind === 'number' && row[1].kind === 'number' && row[0].value !== row[1].value);
+    if (runs.length >= 2) assert.equal(new Set(runs.map(descending)).size, 2);
+    for (const row of board) if (!runs.includes(row)) assert.equal(descending(row), false);
+    assert.deepEqual(board.map(descending), board.map(runDirection(board, game.id)));
+    assert.equal(JSON.stringify(board), original);
+  }
+  const game = catalog.games[0];
+  const start = newPlay(game, day, SINGLE_VERSION);
+  const extended = applyMove(start, 'orange-2-a', { kind: 'meld', index: 2 }).play;
+  const before = draftOf(start)!.board;
+  const after = draftOf(extended)!.board;
+  assert.equal(after[2].length, before[2].length + 1);
+  const variants = new Set<boolean>();
+  for (let seed = 0; seed < 12; seed++) {
+    const descending = runDirection(before, seed);
+    variants.add(descending(before[2]));
+    assert.equal(descending(after[2]), descending(before[2]));
+  }
+  assert.equal(variants.size, 2);
+});
 
 it('el dau exhaureix tots els taulers i evita repetir el darrer quan enceta un altre cicle', () => {
   const size = practice.games.length;

@@ -33,12 +33,10 @@ async function dragBetween(page: Page, from: import('@playwright/test').Locator,
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(`${TODAY}T12:00:00Z`));
-  // «Com es juga» ja vist (té la seva prova); la resta de l'estat, net.
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('e2e:net')) {
       localStorage.clear();
       sessionStorage.setItem('e2e:net', '1');
-      localStorage.setItem('remigi:remicodi:ajuda', '1');
     }
     (window as unknown as { shared: unknown }).shared = null;
     navigator.share = async (data) => {
@@ -47,12 +45,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('el bàner de l’inici obre el RemiCodi, amb «Com es juga» la primera vegada', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem('e2e:ajuda')) return;
-    sessionStorage.setItem('e2e:ajuda', '1');
-    localStorage.removeItem('remigi:remicodi:ajuda');
-  });
+test('el bàner de l’inici obre el RemiCodi, amb un gest inicial i «Com es juga» a demanda', async ({ page }) => {
   await page.goto('./');
   const link = page.getByRole('button', { name: 'RemiCodi', exact: true });
   await expect(link).toBeVisible();
@@ -61,6 +54,10 @@ test('el bàner de l’inici obre el RemiCodi, amb «Com es juga» la primera ve
   expect(box.height).toBeGreaterThanOrEqual(44);
   await link.click();
   const help = page.getByRole('dialog', { name: 'Com es juga' });
+  await expect(page.locator('[data-gest="remicodi"] .gest-ma')).toBeVisible();
+  await expect(help).toHaveCount(0);
+  await page.getByRole('button', { name: 'Com es juga' }).click();
+  await expect(page.locator('.gest-guia')).toHaveCount(0);
   await expect(help).toBeVisible();
   await expect(help).toContainText('L’oponent amaga 4 fitxes');
   await expect(help).toContainText('de les 10 del teu faristol');
@@ -82,7 +79,7 @@ test('el bàner de l’inici obre el RemiCodi, amb «Com es juga» la primera ve
   await expect(page.getByRole('heading', { name: 'RemiCodi' })).toBeVisible();
   await expect(page.getByText('Endevina el faristol de l’oponent')).toBeVisible();
   await expect(page.getByRole('group', { name: 'Faristol de l’oponent, amagat' })).toBeVisible();
-  // La segona vegada ja no surt sol.
+  // El text continua sent opcional.
   await page.goto('./remicodi/');
   await expect(rows(page)).toHaveCount(8);
   await expect(page.getByRole('dialog', { name: 'Com es juga' })).toHaveCount(0);

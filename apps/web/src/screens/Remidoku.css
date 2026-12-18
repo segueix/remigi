@@ -1024,6 +1024,17 @@ button.rd-casella:hover:not(:disabled) {
   .rd-joc .rd-resum { margin-bottom: 0.55rem; }
 }
 
+/* En una sola columna, el faristol ha de quedar a tocar del tauler.
+   Deixem lloc per veure com a mínim la primera fila sense fer desplaçaments. */
+@media (max-width: 849px), (orientation: portrait) {
+  .rd-joc .rd-faristol-cap { order: -2; }
+  .rd-joc .rd-faristol { order: -1; }
+  .rd-joc .rd-tauler {
+    --cel: min(4.25rem, calc((100cqi - 18px - (var(--n) - 1) * var(--gap)) / var(--n)),
+      max(2rem, calc((100svh - 24rem) / var(--n))));
+  }
+}
+
 /* A l'ordinador i la tauleta en horitzontal: el tauler a l'esquerra i la resta al costat. */
 @media (min-width: 850px) and (orientation: landscape) {
   .app:has(.rd-joc) { max-width: 66rem; }
