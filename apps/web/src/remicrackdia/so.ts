@@ -2,8 +2,8 @@
  * El so del RemiCrack del dia, sintetitzat (sense fitxers) i suau:
  *
  * - triar o deixar una fitxa: un toc de fusta curt;
- * - sonar ascendent a les files i descendent a les columnes, amb eco.
- *   Cada pas de la cadena puja un to;
+ * - arpegi de vidre a les escales i acord obert als grups del mateix número;
+ * - sonar curt en escombrar la línia, més agut a cada pas de la cadena;
  * - una jugada que no combina: dos tocs greus i curts, sense res més;
  * - el final: una cadència breu.
  *
@@ -13,7 +13,8 @@
 export interface RcdSound {
   unlock(): void;
   tap(): void;
-  clear(rows: number, cols: number, step: number): void;
+  match(run: boolean, quartet: boolean, step: number, duration: number): void;
+  clear(step: number, lines: number): void;
   reject(): void;
   finish(): void;
   setEnabled(on: boolean): void;
@@ -68,17 +69,25 @@ export function createRcdSound(enabled: boolean): RcdSound {
     tap() {
       play((t) => note(84, t, 0.05, 0.02, 'sine'));
     },
-    clear(rows, cols, step) {
-      const base = 60 + STEPS[Math.min(step, STEPS.length - 1)]!;
+    match(run, quartet, step, duration) {
+      const root = 60 + STEPS[Math.min(step, 5)]!;
+      const notes = run ? [0, 4, 7] : quartet ? [0, 7, 12, 16] : [0, 7, 12];
       play((t) => {
-        const ping = (pitch: number, at: number, direction: number) => {
-          note(pitch, at, 0.34, 0.075, 'sine');
-          note(pitch + direction * 7, at + 0.07, 0.33, 0.045, 'triangle');
-          note(pitch, at + 0.21, 0.26, 0.026, 'sine');
-          note(pitch, at + 0.39, 0.21, 0.012, 'sine');
-        };
-        if (rows > 0) ping(base + 5, t, 1);
-        if (cols > 0) ping(base + 19, t + (rows ? 0.09 : 0), -1);
+        const gap = Math.min(run ? 0.145 : 0.065, duration / 4000);
+        notes.forEach((interval, i) => {
+          const at = t + gap * i;
+          note(root + interval, at, 0.38, 0.049, 'sine');
+          note(root + interval + 12, at, 0.14, 0.013, 'triangle');
+        });
+      });
+    },
+    clear(step, lines) {
+      const root = 60 + STEPS[Math.min(step, 5)]!;
+      play((t) => {
+        note(root - 12, t, 0.22, 0.065, 'sine');
+        note(root + 12, t, 0.28, 0.045, 'sine');
+        note(root + 19, t + 0.075, 0.3, 0.024, 'sine');
+        if (lines > 1) note(root + 24, t + 0.15, 0.28, 0.018, 'sine');
       });
     },
     reject() {

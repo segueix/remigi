@@ -12,6 +12,7 @@ import { useGridSwipe, cellFromTarget, type GridPos } from '../ui/useGridSwipe';
 import { areAdjacent, isActive } from '../remicrack/remicrack';
 import {
   applyAction,
+  findCombos,
   shapeMask,
   type Action,
   type Game,
@@ -44,8 +45,8 @@ const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(re
 const key = (p: Pos) => `${p.row}-${p.col}`;
 
 /** Els temps de l'animació d'una eliminació (ms). */
-const TIMES = { swap: 150, glow: 680, fall: 470, settle: 120 };
-const QUICK = { swap: 0, glow: 160, fall: 0, settle: 0 };
+const TIMES = { swap: 180, focus: 800, sweep: 460, fall: 540 };
+const QUICK = { swap: 0, focus: 120, sweep: 80, fall: 0 };
 
 
 /** Les icones de les ajudes del mapa que fan el mateix (només la icona). */
@@ -169,6 +170,7 @@ interface View {
   marks: Record<string, string>;
   /** Peces que es mouen: d'on venen (en caselles) i com (caure o lliscar). */
   moves: Record<string, { dr: number; dc: number; how: 'cau' | 'llisca' }>;
+  label?: string;
   popup: { text: string; row: number; col: number; chain: boolean } | null;
 }
 
@@ -219,29 +221,47 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
       placedMoves[b.id] = { dr: action.a.row - action.b.row, dc: action.a.col - action.b.col, how: 'llisca' };
     }
     const marks0: Record<string, string> = action.t === 'rack' ? { [key(action.at)]: 'nou' } : {};
-    if (action.t === 'rack') {
-      setRackFresh(action.slot);
-      setGame({ ...before, rack: res.game.rack });
-    }
+    if (action.t === 'rack') setRackFresh(action.slot);
+    // El motor ja sap si gasta jugada. Els punts arriben amb cada eliminació.
+    setGame({ ...before, movesLeft: res.game.movesLeft, rack: res.game.rack });
     if (res.steps.length) {
       setView({ grid: res.placed, marks: marks0, moves: placedMoves, popup: null });
       await wait(t.swap);
       for (const step of res.steps) {
         if (!alive.current) return;
         const marks: Record<string, string> = {};
-        for (const p of step.cleared) marks[key(p)] = 'barre';
-        for (const p of step.combo) marks[key(p)] = 'combo';
-        const rows = step.lines.filter((l) => l.dir === 'row').length;
+        const groups = findCombos(step.before, mask, step.lines.map(l => l.id));
+        const kinds = new Set(groups.map(g => g.kind));
+        const names = [];
+        if (kinds.has('escala')) names.push('Escala');
+        if (kinds.has('quartet')) names.push('Quartet');
+        if (groups.some(g => g.kind === 'trio' && !groups.some(q => q.kind === 'quartet' &&
+          q.line === g.line && g.cells.every(c => q.cells.some(p => key(c) === key(p)))))) names.push('Trio');
+        for (const group of groups) {
+          for (const cell of group.cells) {
+            const id = key(cell);
+            marks[id] = group.kind === 'escala' ? 'combo escala' : marks[id] ?? 'combo';
+          }
+        }
+        const label = names.join(' + ');
+        setView({ grid: step.before, marks, moves: {}, popup: null, label });
+        sound.match(kinds.has('escala'), kinds.has('quartet'), step.index, t.focus);
+        await wait(t.focus);
+        if (!alive.current) return;
+        const sweep = { ...marks };
+        for (const p of step.cleared) sweep[key(p)] ??= 'barre';
+        setGame(current => ({ ...current, score: current.score + step.points }));
         const center = step.combo.reduce((acc, p) => ({ row: acc.row + p.row / step.combo.length, col: acc.col + p.col / step.combo.length }), { row: 0, col: 0 });
         setView({
           grid: step.before,
-          marks,
+          marks: sweep,
+          label,
           moves: {},
           popup: { text: step.multiplier > 1 ? `×${String(step.multiplier).replace('.', ',')}  +${step.points}` : `+${step.points}`,
             row: center.row, col: Math.max(1.5, Math.min(5.5, center.col)), chain: step.index > 0 },
         });
-        sound.clear(rows, step.lines.length - rows, step.index);
-        await wait(t.glow);
+        sound.clear(step.index, step.lines.length);
+        await wait(t.sweep);
         if (!alive.current) return;
         // Cau tot alhora: les que eren a sobre i les noves, des de dalt de la columna.
         const from = new Map<string, Pos>();
@@ -497,16 +517,16 @@ function DiaGame({ initial, today, store, update, sound, dailyDone, onHome, onRa
 
       <div className="rcd-marcador">
         <span className="rcd-xifra" aria-label={`Punts: ${game.score}`}>
-          <strong>{game.score}</strong>
+          <strong key={game.score}>{game.score}</strong>
           <small>punts</small>
         </span>
         <span className="rcd-estat" role="status">
-          {tool === 'lliure'
+          {view?.label ?? (tool === 'lliure'
             ? 'Intercanvi lliure: dues fitxes veïnes'
-            : sel?.target ? 'Toca la fitxa marcada en verd' : note ?? (game.finished ? 'Partida acabada' : last ? `Últimes ${LAST_MOVES} jugades` : game.boost > 0 ? `Cadenes ×2 · ${game.boost}` : '')}
+            : sel?.target ? 'Toca la fitxa marcada en verd' : note ?? (game.finished ? 'Partida acabada' : last ? `Últimes ${LAST_MOVES} jugades` : game.boost > 0 ? `Cadenes ×2 · ${game.boost}` : ''))}
         </span>
         <span className={last ? 'rcd-xifra rcd-jugades darreres' : 'rcd-xifra rcd-jugades'} aria-label={`Jugades que queden: ${game.movesLeft} de ${TOTAL_MOVES}`}>
-          <strong>{game.movesLeft}</strong>
+          <strong key={game.movesLeft}>{game.movesLeft}</strong>
           <span className="rcd-jugades-info">
             {game.movesLeft === 1 ? 'jugada' : 'jugades'}
             <span className="rcd-reserva" aria-hidden="true">
