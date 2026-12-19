@@ -381,7 +381,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
         <h2>Com es juga</h2>
         {ponts ? <>
           <p>Omple el tauler amb les 16 fitxes sense moure les de marc blanc. Compara només les caselles veïnes en horitzontal i vertical.</p>
-          <p><b>Amb pont</b> han de compartir color o número. Un 2 blau lliga amb un 2 vermell o amb un 4 blau. <b>Sense pont</b> han de ser diferents tant de color com de número.</p>
+          <p><b>Amb pont</b> han de compartir color o número. El 2 blau i el 2 vermell comparteixen número. El 2 vermell i el 4 vermell comparteixen color. No cal que els números siguin consecutius. <b>Sense pont</b> han de ser diferents tant de color com de número.</p>
           <p>Toca una fitxa i una casella o arrossega-la. Dos tocs la retornen al faristol. «Comprova» marca totes les fitxes mal posades.</p>
           <p>Amb «Prova» pots fer i descartar una hipòtesi. «Pista» assenyala una casella i «Mostra» et diu quina fitxa hi va. L’índex compta el temps i els moviments.</p>
         </> : <>

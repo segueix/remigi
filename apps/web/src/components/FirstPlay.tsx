@@ -18,9 +18,9 @@ const rules = {
       'Hi ha dues solucions vàlides. Prem «Comprova» per saber si encara hi ha sortida.'],
   },
   remiponts: {
-    title: 'RemiPonts', tiles: [1, 5, 6],
+    title: 'RemiPonts', tiles: [1, 5, 7],
     goal: 'Omple les 16 caselles. Les fitxes amb marc blanc són fixes.',
-    lines: ['Amb pont, les dues fitxes han de compartir color o número. A l’exemple, les dues primeres comparteixen el 2 i les dues últimes són vermelles.',
+    lines: ['Amb pont, les dues fitxes han de compartir color o número. Al primer pont, les dues fitxes tenen el número 2. Al segon, el 2 i el 4 són vermells. No cal que siguin consecutius.',
       'Sense pont, dues fitxes veïnes han de ser diferents tant de color com de número. Les diagonals no compten.',
       'Toca o arrossega una fitxa. Amb «Prova» pots assajar una idea i després conservar-la o descartar-la.'],
   },

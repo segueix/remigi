@@ -6381,3 +6381,14 @@ Problemes trobats
   el RemiCrack del dia. L'historial anterior conserva els reptes antics.
 - [2026-12-19] Per activar la classificació en línia cal publicar a Firestore el bloc
   del RemiPonts documentat a `docs/FIREBASE.md`.
+
+### Exemple dels ponts del RemiPonts · ✅ Feta (2026-12-19)
+
+- [x] Les instruccions, l’ajuda i el bàner mostren el 2 vermell i el 4 vermell units.
+  L’altre pont uneix el 2 blau i el 2 vermell. Verificat en mòbil i escriptori.
+  Han passat la comprovació de tipus, la compilació i 1.212 proves unitàries.
+
+Problemes trobats
+
+- [2026-12-19] El 2 i el 3 suggerien una escala. El 4 deixa clar que n’hi ha prou
+  de compartir color. Al bàner, el 4 negre manté vàlid el pont inferior.
