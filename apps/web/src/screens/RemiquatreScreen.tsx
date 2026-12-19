@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { queueDailyResult } from '../cloud/miniGameSync';
+import { TileExample } from '../components/FirstPlay';
 import { GestureGuide } from '../components/GestureGuide';
 import { BackIcon, CheckIcon, DailyIcon, DausIcon, HelpIcon, RankingIcon, RemiquatreIcon, RemipontsIcon, HintIcon, ResetIcon, SwapIcon, UndoIcon } from '../components/icons';
 import { ResultShare, ResultWindow } from '../components/ResultWindow';
@@ -404,10 +405,12 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
       <dialog className="rq-dialog" ref={help} aria-label="Com es juga">
         <h2>Com es juga</h2>
         {ponts ? <>
-          <p>Omple el tauler amb les 16 fitxes sense moure les de marc blanc. Compara només les caselles veïnes en horitzontal i vertical.</p>
-          <p><b>Amb pont</b> han de compartir color o número. El 2 blau i el 2 vermell comparteixen número. El 2 vermell i el 4 vermell comparteixen color. No cal que els números siguin consecutius. <b>Sense pont</b> han de ser diferents tant de color com de número.</p>
-          <p>Toca una fitxa i una casella o arrossega-la. Dos tocs la retornen al faristol. «Comprova» emmarca en vermell les fitxes mal posades durant dos segons i després les torna al faristol.</p>
-          <p>Amb «Prova» pots fer i descartar una hipòtesi. «Pista» assenyala una casella i «Mostra» et diu quina fitxa hi va. L’índex compta el temps i els moviments.</p>
+          <TileExample game="remiponts" />
+          <p>Omple el tauler. Les fitxes amb marc blanc són fixes. Compara les veïnes en horitzontal i vertical.</p>
+          <p><b>Amb pont</b> comparteixen número o color. El 2 i el 4 vermells s’uneixen tot i que no són consecutius.</p>
+          <p><b>Sense pont</b> canvien tant el número com el color, com passa amb el 4 vermell i el 3 negre.</p>
+          <p>Toca o arrossega una fitxa. Dos tocs la tornen al faristol. «Comprova» marca els errors en vermell durant dos segons i torna les fitxes al faristol.</p>
+          <p>«Prova» permet assajar una jugada. «Pista» indica la casella i «Mostra» la fitxa. L’índex compta el temps i els moviments.</p>
         </> : <>
         <p>Les tres fitxes amb <b>marc blanc</b> són fixes. Col·loca les altres tretze. Cada fila i cada columna ha de tenir els quatre colors i els números de l’1 al 4.</p>
         <p>Arrossega una fitxa o toca-la i tria una casella. Per tornar-la al faristol, toca-la dues vegades. També pots intercanviar dues fitxes.</p>
