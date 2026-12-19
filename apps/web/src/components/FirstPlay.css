@@ -33,3 +33,9 @@
   content:''; position:absolute; width:20px; height:14px; left:100%;
   border-block:3px solid #ffdb73; background:repeating-linear-gradient(90deg,#9f5718 0 2px,#e89f33 2px 6px);
 }
+
+.first-tiles.stairs-example { display:grid; grid-template-columns:repeat(4,45px); }
+.stairs-example span:first-child { outline:3px solid white; outline-offset:-5px; }
+.stairs-example span:nth-child(3) { grid-area:2/2; }
+.stairs-example span:nth-child(4) { grid-area:2/3; }
+.stairs-example span:nth-child(5) { grid-area:2/4; }

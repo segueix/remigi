@@ -229,9 +229,9 @@
 }
 .home-more-grid > :last-child:nth-child(odd) { grid-column:1/-1; width:48%; justify-self:center; }
 /* Les mides dels bàners prenen com a referència l’amplada de dues targetes. */
-@container more-games (min-width: 560px) {
+@container more-games (min-width: 650px) {
   .home-more-grid {
-    width:66.6667%; grid-template-columns:repeat(3,calc(50% - .55rem)); justify-content:center;
+    width:50%; grid-template-columns:repeat(4,calc(50% - .6rem)); justify-content:center;
   }
   .home-more-grid > :last-child:nth-child(odd) { grid-column:auto; width:100%; }
 }

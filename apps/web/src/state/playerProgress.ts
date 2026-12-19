@@ -36,6 +36,18 @@ export interface Results {
   days: Record<string, string>;
 }
 
+// Una data compta una sola vegada, encara que es resolguin diversos taulers.
+export function dayStreak(dates: Iterable<string>, today: string) {
+  let current = 0, best = 0, last = '';
+  for (const day of [...new Set(dates)].filter(d => isDayKey(d) && d <= today).sort()) {
+    current = last === previousDay(day) ? current + 1 : 1;
+    best = Math.max(best, current);
+    last = day;
+  }
+  if (last !== today && last !== previousDay(today)) current = 0;
+  return { current, best };
+}
+
 /** Cada joc aporta una sola entrada per data oficial, encara que acabi l'endemà. */
 export function dailyActivity(today: string, games: Results[], perDay = games.length) {
   const days = new Map<string, string[]>();
@@ -51,18 +63,15 @@ export function dailyActivity(today: string, games: Results[], perDay = games.le
   }
   const seasons = new Map<string, number>();
   const current = season(today);
-  let total = 0, streak = 0, best = 0, last = '', full = 0;
+  let total = 0, full = 0;
+  const { current: streak, best } = dayStreak(days.keys(), today);
   for (const day of [...days.keys()].sort()) {
     const n = days.get(day)!.length;
     total += n;
     if (n === perDay) full++;
-    streak = last === previousDay(day) ? streak + 1 : 1;
-    best = Math.max(best, streak);
-    last = day;
     const key = season(day);
     seasons.set(key, (seasons.get(key) ?? 0) + 1);
   }
-  if (last !== today && last !== previousDay(today)) streak = 0;
   const badges = [...seasons].filter(([, n]) => n >= SEASON_GOAL).map(([label]) => label).reverse();
   return { days, total, full, streak, best, current, seasonDays: seasons.get(current) ?? 0, badges };
 }

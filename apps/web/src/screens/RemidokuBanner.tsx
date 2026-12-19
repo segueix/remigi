@@ -10,12 +10,18 @@ export const reptes = {
   quatre: ['RemiQuatre', 'Quatre colors, sense repetir'],
   ponts: ['RemiPonts', 'Connecta les fitxes'],
   codi: ['RemiCodi', 'Endevina el codi'],
+  stairs: ['RemiGraons', 'Troba les arribades'],
   sospita: ['RemiSospita', 'Troba la suma falsa'],
   crack: ['RemiCrack del dia', 'Encadena línies'],
 } as const;
 type Mode = keyof typeof reptes;
 
 function Miniatura({ mode }: { mode: Mode }) {
+  if (mode === 'stairs') {
+    return <span className="repte-art" aria-hidden="true">
+      {['1','2','3','4','?'].map(n => <span key={n} className="repte-fitxa tile-blue">{n}</span>)}
+    </span>;
+  }
   if (mode === 'sospita') {
     return <span className="repte-art" aria-hidden="true">
       <span className="repte-fitxa tile-red">1</span>
