@@ -112,7 +112,8 @@ import { leaguePoints, ordinal, signed } from './ui/format';
  */
 const loadRemiCrack = () => import('./screens/RemiCrackScreen');
 const RemiCrackScreen = lazy(() => loadRemiCrack().then((m) => ({ default: m.RemiCrackScreen })));
-/* El Remidoku (en proves) també va en un tros a part: només es baixa si s'obre. */
+/* Cada trencaclosques es baixa només quan s’obre. */
+const RemisospitaScreen = lazy(() => import('./screens/RemisospitaScreen').then(m => ({ default: m.RemisospitaScreen })));
 const RemidokuScreen = lazy(() => import('./screens/RemidokuScreen').then((m) => ({ default: m.RemidokuScreen })));
 /* El RemiCodi, igual: el motor i la pantalla només es baixen si s'obre. */
 const RemicodiScreen = lazy(() => import('./screens/RemicodiScreen').then((m) => ({ default: m.RemicodiScreen })));
@@ -140,6 +141,7 @@ export type View =
   | 'remidoku'
   | 'remicodi'
   | 'remicrackdia'
+  | 'remisospita'
   | 'remiglific';
 
 export const CHALLENGE_KEY = 'remigi:repte';
@@ -260,7 +262,8 @@ export function App() {
   }, []);
   /* Els enllaços compartits obren directament la modalitat que indiquen. */
   const [view, setView] = useState<View>(() =>
-    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
+    (['tretigis', 'remicrack', 'remidoku', 'remicodi', 'remicrackdia', 'remiglific', 'remisospita'] as const)
+      .find(takeSharedLink) ?? 'home',
   );
   const [glyphToday, setGlyphToday] = useState(false);
   // L'Aventura té el seu propi mapa, tauler i colors. El RemiCrack del dia sí que segueix el perfil.
@@ -1039,6 +1042,7 @@ export function App() {
           onRemidokuRanking={() => openRanking('remidoku')}
           onRemicodi={() => setView('remicodi')}
           onRemicrackDia={() => setView('remicrackdia')}
+          onRemisospita={() => goTo('remisospita')}
           onRemiglific={() => { setGlyphToday(true); setView('remiglific'); }}
         />
       )}
@@ -1058,6 +1062,12 @@ export function App() {
             onHome={isInstalledRemiCrack() ? undefined : () => goTo('home')}
             playerName={profile.profile?.name ?? ''}
           />
+        </Suspense>
+      )}
+
+      {!overlay && view === 'remisospita' && (
+        <Suspense fallback={<div role="status">Carregant el RemiSospita…</div>}>
+          <RemisospitaScreen onHome={() => goTo('home')} />
         </Suspense>
       )}
 

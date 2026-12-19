@@ -6338,3 +6338,16 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-19] Cinc proves alienes al RemiDoku han superat els cinc segons. Els cinc fitxers han passat amb un sol procés, sense modificar els límits.
+
+### RemiSospita · ✅ Feta (2026-12-19)
+
+- [x] Afegir un trencaclosques independent a «Els meus jocs» i a `/remisospita/`, amb càrrega diferida i accés sense connexió. Mantenir els cinc reptes puntuables i el RemiDoku com estaven.
+- [x] Generar un cas diari a mitjanit de Barcelona i pràctiques amb el dau. Dels sis medallons, un menteix. Cada fila, columna i zona de color conté els números de l’1 al 4.
+- [x] Incorporar notes, hipòtesis reversibles, pistes en dos passos i desat local del cas. Regles i generació a [REMISOSPITA.md](docs/REMISOSPITA.md).
+- [x] Verificar 365 casos diaris amb un segon algorisme que enumera els 576 quadrats llatins. Comprovar tipus, compilació, 1.211 proves unitàries superades i 38 de navegador de la portada, el RemiDoku i el RemiSospita.
+
+Problemes trobats
+
+- [2026-12-19] En alguns taulers una sola parella de sumes delatava la falsa. Ara totes les parelles són compatibles amb la fitxa fixa i es comprova la solució única del conjunt.
+- [2026-12-19] En una pantalla de 320 × 568 els controls quedaven massa avall. S’han ajustat les mides del tauler i les separacions per a pantalles baixes.
+- [2026-12-19] En repetir les proves amb molta càrrega, vuit simulacions del motor, el RemiCrack i la TV han superat els cinc segons i s’ha aturat un procés de Vitest. Els cinc fitxers afectats han passat amb un sol procés, sense canviar els límits.

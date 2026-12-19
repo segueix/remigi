@@ -93,6 +93,7 @@ interface Props {
   onRemicrackDia(): void;
   /** Obre el RemiGlífic des de la graella de reptes. */
   onRemiglific(): void;
+  onRemisospita(): void;
 }
 
 /** Les fitxes en ventall del faristol de l'inici: un grup de tres 13, com al Rummikub. */
@@ -154,6 +155,7 @@ export function HomeScreen({
   onRemicodi,
   onRemicrackDia,
   onRemiglific,
+  onRemisospita,
   tretigisRecord,
 }: Props) {
   const calibrating = profile.adaptiveCalibrating === true;
@@ -474,6 +476,11 @@ export function HomeScreen({
             </span>
           </button>
         </div>
+        <button className="home-suspicion" onClick={onRemisospita} aria-label="RemiSospita">
+          <span className="home-suspicion-art" aria-hidden="true"><b>2</b><i>6</i><b>3</b></span>
+          <span><strong>RemiSospita</strong>Quina suma menteix?</span>
+          <ArrowIcon />
+        </button>
         {/*
           * La Remigi TV, sota les maneres de jugar quan ja té partides teves per
           * tornar a veure: és la continuació del que acabes de jugar. Mentre no
