@@ -69,7 +69,6 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
   const mode = ponts ? 'remiponts' : 'remiquatre';
   const name = ponts ? 'RemiPonts' : 'RemiQuatre';
   const [mark, setMark] = useState<number | null>(null);
-  const [checked, setChecked] = useState(false);
   const [store, setStore] = useState(() => loadStore(day));
   const saved = useRef(store);
   const [practice, setPractice] = useState(false);
@@ -95,7 +94,8 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
   const count = board.filter(t => t >= 0).length;
   const done = solved(board, play.id);
   const answer = ponts ? solution(play.id) : [];
-  const errors = ponts && (checked || count === 16) ? mistakes(board, answer) : [];
+  const [errors, setErrors] = useState<number[]>(() => ponts && count === 16 ? mistakes(board, answer) : []);
+  const returning = errors.length > 0;
   const minimum = start.filter(t => t < 0).length;
   const links = ponts ? bridges(answer) : [];
   const row = (i: number) => 1 + (i >> 2);
@@ -151,9 +151,26 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
     };
   }, [target, done, !!moves, play.id]);
 
+  // Un sol retorn per comprovació, sense sumar moviments. Desfés recupera el grup sencer.
+  useEffect(() => {
+    if (!errors.length) return;
+    const timer = window.setTimeout(() => {
+      const current = saved.current[target];
+      setErrors([]);
+      if (!current || current.board !== board || dayKey() !== day) return;
+      const next = {
+        ...current,
+        board: board.map((tile, i) => errors.includes(i) ? -1 : tile),
+        history: [...current.history.slice(-79), board],
+      };
+      update({ ...saved.current, [target]: next });
+      setNotice(errors.length === 1 ? 'La fitxa ha tornat al faristol.' : 'Les ' + errors.length + ' fitxes han tornat al faristol.');
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [errors, board, target, day]);
+
   function select(src: Source | null) {
     setMark(null);
-    setChecked(false);
     setChoice(src);
     setNotice('');
   }
@@ -184,7 +201,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
     setNotice(tip.text);
   }
   function apply(move: Move) {
-    if (done || dayKey() !== day) return;
+    if (done || returning || dayKey() !== day) return;
     const current = saved.current[target] ?? play;
     const next = change(current, move, ponts ? start : undefined);
     if (typeof next === 'string') { setNotice(next); return; }
@@ -196,6 +213,9 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
     clock.current = complete ? null : now;
     update(record(saved.current, day, next, practice));
     select(null);
+    if (ponts && !complete && move !== 'undo' && !next.board.includes(-1)) {
+      setErrors(mistakes(next.board, answer));
+    }
     sound.unlock();
     if (complete) {
       sound.solved();
@@ -204,6 +224,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
     } else sound.place();
   }
   function tap(src: Source) {
+    if (returning) return;
     if (suppress.current) { suppress.current = false; return; }
     if ('rack' in src) {
       if (selected >= 0) apply({ from: src, to: selected });
@@ -220,7 +241,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
   }
   function begin(e: PointerEvent<HTMLButtonElement>, from: Source) {
     suppress.current = false;
-    if (!e.isPrimary || e.button !== 0 || done) return;
+    if (!e.isPrimary || e.button !== 0 || done || returning) return;
     const tile = 'rack' in from ? from.rack : start[from.cell] >= 0 ? -1 : board[from.cell];
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { from, tile, id: e.pointerId, x: e.clientX, y: e.clientY, active: false };
@@ -263,9 +284,11 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
   }
   function check() {
     if (ponts) {
+      cancelDrag();
       select(null);
-      setChecked(true);
-      if (!mistakes(board, answer).length) setNotice('Vas bé! Totes les fitxes col·locades encaixen.');
+      const wrong = mistakes(board, answer);
+      setErrors(wrong);
+      if (!wrong.length) setNotice('Vas bé! Totes les fitxes col·locades encaixen.');
       return;
     }
     const n = solutions(board).length;
@@ -297,7 +320,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
     <section className={'rq rq-' + tileStyle + (ponts ? ' rp' : '')} data-no-app-swipe onPointerMove={track} onPointerUp={drop} onPointerCancel={cancelDrag}
       onKeyDown={e => {
         suppress.current = false;
-        if (help.current?.open || confirm.current?.open) return;
+        if (returning || help.current?.open || confirm.current?.open) return;
         if (e.key === 'Escape') { select(null); setShowResult(false); }
         if (e.key === 'Delete' && removable) apply({ from: { cell: selected }, to: null });
         if (e.key.toLowerCase() === 'z' && !e.metaKey && !e.ctrlKey) apply('undo');
@@ -308,7 +331,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
           <h1><span>Remi</span>{ponts ? 'Ponts' : 'Quatre'}</h1>
           <button aria-label={'Classificació del ' + name} onClick={onRanking}><RankingIcon /></button>
           <button aria-label="Com es juga" onClick={() => help.current?.showModal()}><HelpIcon /></button>
-          <button className="rq-dice" aria-label="Partida a l’atzar" onClick={() => ask('roll')}><DausIcon /></button>
+          <button className="rq-dice" disabled={returning} aria-label="Partida a l’atzar" onClick={() => ask('roll')}><DausIcon /></button>
         </header>
         {ponts ? <div className="rq-rule rp-rule">
           <span><b>Amb pont</b> · Mateix color o número</span>
@@ -316,7 +339,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
         </div> : <p className="rq-rule">Omple cada fila i columna sense repetir <strong>cap color ni cap número.</strong></p>}
         <div className="rq-play">
           <div className="rq-row">
-            {practice ? <button className="rq-day" onClick={() => { select(null); setPractice(false); setShowResult(true); }}><DailyIcon />Torna al repte del dia</button>
+            {practice ? <button className="rq-day" disabled={returning} onClick={() => { select(null); setPractice(false); setShowResult(true); }}><DailyIcon />Torna al repte del dia</button>
               : <strong>Avui · {date.slice(0,5)}</strong>}
             {ponts && <span className="rp-tier">{difficulties[play.id % 4]}</span>}
             <span className="rq-meter"><span style={{ width: count * 6.25 + '%' }} /></span>
@@ -330,7 +353,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
                 <button key={i} data-rq-cell={i}
                   data-error={errors.includes(i) || undefined} data-suggest={mark === i || undefined}
                   data-trial={play.trial && play.trial.board[i] !== tile && tile >= 0 || undefined}
-                  data-fixed={start[i] >= 0 ? '' : undefined} disabled={done}
+                  data-fixed={start[i] >= 0 ? '' : undefined} disabled={done || returning}
                   aria-label={`Fila ${1+(i>>2)}, columna ${1+i%4}, ${tile < 0 ? 'buida' : label(tile)}${start[i]>=0 ? ', pista fixa' : ''}${describeLinks(i)}${errors.includes(i) ? ', incorrecta' : ''}`}
                   aria-pressed={selected === i} onClick={() => tap({ cell: i })} onPointerDown={e => begin(e, { cell: i })}>
                   {tile >= 0 && <Tile tile={tile} />}
@@ -348,25 +371,26 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
               </button>
             </div>
             <div className="rq-rack" role="group" aria-label="Faristol">
-              {rack.map(t => <button key={t} data-rq-tile={t} data-number={numberOf(t)} disabled={board.includes(t)}
+              {rack.map(t => <button key={t} data-rq-tile={t} data-number={numberOf(t)} disabled={returning || board.includes(t)}
                 aria-pressed={!!choice && 'rack' in choice && choice.rack === t} aria-label={label(t)}
                 onClick={() => tap({ rack: t })} onPointerDown={e => begin(e, { rack: t })}>
                 {!board.includes(t) && <Tile tile={t} />}
               </button>)}
             </div>
             <div className="rq-actions">
-              <button disabled={!history.length} onClick={() => apply('undo')}><UndoIcon />Desfés</button>
+              <button disabled={returning || !history.length} onClick={() => apply('undo')}><UndoIcon />Desfés</button>
               <button disabled={!removable} onClick={() => apply({ from: { cell: selected }, to: null })}>Retorna</button>
-              {ponts ? <button onClick={suggest}><HintIcon />{mark === null ? 'Pista' : 'Mostra'}</button>
+              {ponts ? <button disabled={returning} onClick={suggest}><HintIcon />{mark === null ? 'Pista' : 'Mostra'}</button>
                 : <button className="rq-gold" onClick={check}><CheckIcon />Comprova</button>}
-              <button disabled={!history.length && !play.trial} aria-label="Torna a començar" onClick={() => ask('reset')}><ResetIcon /></button>
+              <button disabled={returning || (!history.length && !play.trial)} aria-label="Torna a començar" onClick={() => ask('reset')}><ResetIcon /></button>
             </div>
             {ponts && <div className="rp-actions">
-              <button onClick={() => trial(false)}>{play.trial ? 'Descarta' : 'Prova'}</button>
-              <button className="rq-gold" onClick={play.trial ? () => trial(true) : check}><CheckIcon />{play.trial ? 'Conserva' : 'Comprova'}</button>
+              <button disabled={returning} onClick={() => trial(false)}>{play.trial ? 'Descarta' : 'Prova'}</button>
+              <button className="rq-gold" disabled={returning} onClick={play.trial ? () => trial(true) : check}><CheckIcon />{play.trial ? 'Conserva' : 'Comprova'}</button>
             </div>}
-            <p className="rq-notice" role="status">{notice || (errors.length ?
-              (errors.length === 1 ? 'Revisa la fitxa marcada en vermell.' : 'Revisa les ' + errors.length + ' fitxes marcades en vermell.') : detail)}</p>
+            <p className="rq-notice" role="status">{returning
+              ? (errors.length === 1 ? 'La fitxa marcada tornarà al faristol.' : 'Les ' + errors.length + ' fitxes marcades tornaran al faristol.')
+              : notice || detail}</p>
           </>}
         </div>
       </div>
@@ -382,7 +406,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
         {ponts ? <>
           <p>Omple el tauler amb les 16 fitxes sense moure les de marc blanc. Compara només les caselles veïnes en horitzontal i vertical.</p>
           <p><b>Amb pont</b> han de compartir color o número. El 2 blau i el 2 vermell comparteixen número. El 2 vermell i el 4 vermell comparteixen color. No cal que els números siguin consecutius. <b>Sense pont</b> han de ser diferents tant de color com de número.</p>
-          <p>Toca una fitxa i una casella o arrossega-la. Dos tocs la retornen al faristol. «Comprova» marca totes les fitxes mal posades.</p>
+          <p>Toca una fitxa i una casella o arrossega-la. Dos tocs la retornen al faristol. «Comprova» emmarca en vermell les fitxes mal posades durant dos segons i després les torna al faristol.</p>
           <p>Amb «Prova» pots fer i descartar una hipòtesi. «Pista» assenyala una casella i «Mostra» et diu quina fitxa hi va. L’índex compta el temps i els moviments.</p>
         </> : <>
         <p>Les tres fitxes amb <b>marc blanc</b> són fixes. Col·loca les altres tretze. Cada fila i cada columna ha de tenir els quatre colors i els números de l’1 al 4.</p>
