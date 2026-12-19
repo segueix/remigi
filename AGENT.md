@@ -6408,3 +6408,15 @@ Problemes trobats
   veure el tauler. Ara s'atura just abans de comprovar. Una prova de comodins
   del RemiCrack del dia ha superat el temps límit inicial i ha passat en repetir
   tota la bateria sense modificar el límit.
+
+### Exemple sense pont al RemiPonts · ✅ Feta (2026-12-19)
+
+- [x] La benvinguda i l’ajuda mostren el 3 negre al costat del 4 vermell sense pont.
+  Es mantenen els ponts entre el 2 blau i el 2 vermell i entre el 2 i el 4 vermells.
+  La separació és la mateixa entre totes les fitxes. Verificat a 320, 390 i 1.280 píxels.
+  Han passat els tipus, 1.212 proves unitàries i sis proves de navegador del RemiPonts.
+
+Problemes trobats
+
+- [2026-12-19] L’exemple dibuixava un pont entre totes les fitxes. Ara comprova cada
+  parella amb la regla del joc. S’ha escurçat l’ajuda per deixar lloc al dibuix.

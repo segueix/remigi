@@ -3,6 +3,21 @@ import { dailyId, puzzle, solution } from '../src/remiponts/game';
 
 test.describe('Instruccions de cada minijoc', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
+  test('RemiPonts deixa el 4 vermell i el 3 negre sense pont a les dues finestres', async ({ page }) => {
+    await page.goto('./remiponts/');
+    const dialog = page.getByRole('dialog');
+    for (const first of [true, false]) {
+      if (!first) await page.getByRole('button', { name: 'Com es juga' }).click();
+      const tiles = dialog.locator('.first-tiles span');
+      await expect(tiles).toHaveText(['2', '2', '4', '3']);
+      expect(await tiles.evaluateAll(items => items.map(el => [
+        el.getAttribute('data-color'), getComputedStyle(el, '::after').content !== 'none',
+      ]))).toEqual([['0', true], ['1', true], ['1', false], ['3', false]]);
+      await expect(dialog).toContainText('4 vermell i el 3 negre');
+      await dialog.getByRole('button', { name: 'Entesos' }).click();
+    }
+  });
+
   test('només apareixen en obrir cada joc per primera vegada', async ({ page }) => {
     test.slow();
     for (const [path, name, board] of [

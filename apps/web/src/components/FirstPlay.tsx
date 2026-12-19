@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { CheckIcon } from './icons';
+import { joins } from '../remiponts/game';
 import './FirstPlay.css';
 
 const rules = {
@@ -18,10 +19,10 @@ const rules = {
       'Hi ha dues solucions vàlides. Prem «Comprova» per saber si encara hi ha sortida.'],
   },
   remiponts: {
-    title: 'RemiPonts', tiles: [1, 5, 7],
+    title: 'RemiPonts', tiles: [1, 5, 7, 14],
     goal: 'Omple les 16 caselles. Les fitxes amb marc blanc són fixes.',
-    lines: ['Amb pont, les dues fitxes han de compartir color o número. Al primer pont, les dues fitxes tenen el número 2. Al segon, el 2 i el 4 són vermells. No cal que siguin consecutius.',
-      'Sense pont, dues fitxes veïnes han de ser diferents tant de color com de número. Les diagonals no compten.',
+    lines: ['Amb pont, les fitxes comparteixen número o color. Al primer pont coincideix el número 2. Al segon, el 2 i el 4 són vermells. No cal que siguin consecutius.',
+      'Sense pont, el color i el número han de ser diferents, com en el 4 vermell i el 3 negre. Les diagonals no compten.',
       'Toca o arrossega una fitxa. Amb «Prova» pots assajar una idea i després conservar-la o descartar-la.'],
   },
   remiglific: {
@@ -55,6 +56,15 @@ const rules = {
 };
 
 type Game = keyof typeof rules;
+export function TileExample({ game }: { game: Game }) {
+  const { tiles } = rules[game];
+  const ponts = game === 'remiponts';
+  return <div className="first-tiles" data-ponts={ponts || undefined} aria-hidden="true">
+    {tiles.map((t, i) => <span key={t} data-color={t >> 2}
+      data-bridge={ponts && i + 1 < tiles.length && joins(t, tiles[i + 1])}>{1 + t % 4}</span>)}
+  </div>;
+}
+
 const seen = new Set<Game>();
 function wasRead(game: Game) {
   try { return localStorage.getItem('remigi:instruccions:' + game) === '1'; }
@@ -72,7 +82,7 @@ export function FirstPlay({ game, children }: { game: Game; children: ReactNode 
   }, [ready]);
 
   if (ready) return <>{children}</>;
-  const { title, goal, tiles, lines } = rules[game];
+  const { title, goal, lines } = rules[game];
   function dismiss() {
     try { localStorage.setItem('remigi:instruccions:' + game, '1'); }
     catch { seen.add(game); }
@@ -81,9 +91,7 @@ export function FirstPlay({ game, children }: { game: Game; children: ReactNode 
   return <div className="first-play" data-no-app-swipe>
     <dialog ref={box} aria-labelledby="first-title" onCancel={dismiss}>
       <h2 id="first-title">Com es juga al {title}</h2>
-      <div className="first-tiles" aria-hidden="true">
-        {tiles.map(t => <span key={t} data-color={t >> 2} data-bridge={game === 'remiponts'}>{1 + t%4}</span>)}
-      </div>
+      <TileExample game={game} />
       <p>{goal}</p>
       <ol>{lines.map(line => <li key={line}>{line}</li>)}</ol>
       <button type="button" onClick={dismiss}><CheckIcon /> Entesos</button>
