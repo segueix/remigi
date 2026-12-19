@@ -288,9 +288,10 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
   const result = page.getByRole('dialog', { name: 'Resultat del RemiCrack del dia' });
   await expect(result).toBeVisible();
   await expect(result).toContainText(`${game.score} punts en 15 jugades`);
-  for (const name of ['Classificació', 'Partida a l’atzar', 'Inici', 'Comparteix']) await expect(result.getByRole('button', { name })).toBeVisible();
+  await expect(result.getByRole('button', { name: 'Classificació' })).toHaveCount(0);
+  for (const name of ['Partida a l’atzar', 'Inici', 'Comparteix']) await expect(result.getByRole('button', { name })).toBeVisible();
   await expect(result).toContainText('Millor jugada');
-  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remicrackdia:')))).toBe(true);
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remicrackdia:')))).toBe(false);
   await expect(result).toContainText('Cadena més llarga');
 
   // Recarregar no dona cap altre intent: torna el resultat.
@@ -317,7 +318,7 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
 
   // Entrenament: un altre tauler, sense classificació; el resultat del dia es queda.
   await page.getByRole('button', { name: 'Partida a l’atzar' }).click();
-  await expect(page.getByText('Entrenament · sense classificació')).toBeVisible();
+  await expect(page.getByText('Entrenament', { exact: true })).toBeVisible();
   await expect(movesLeft(page)).toHaveText('15');
   await expect(page.getByRole('button', { name: 'Pista (en queda 1 de 1)' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Intercanvi lliure (en queden 3 de 3)' })).toBeEnabled();

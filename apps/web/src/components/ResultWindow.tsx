@@ -21,7 +21,7 @@ import './ResultWindow.css';
  * les variables de color són les del tema fosc, perquè qualsevol component
  * que hi vagi a dins es vegi bé.
  */
-export type ResultSection = 'dia' | 'remidoku' | 'remiquatre' | 'remiponts' | 'remicrackdia' | 'remiglific' | 'tretigis' | 'lliure' | 'repte' | 'lliga' | 'tv';
+export type ResultSection = 'dia' | 'remidoku' | 'remiquatre' | 'remicodi' | 'remiponts' | 'remicrackdia' | 'remiglific' | 'tretigis' | 'lliure' | 'repte' | 'lliga' | 'tv';
 export type ResultTone = 'guanya' | 'perd' | 'neutre';
 
 export interface ResultStat {

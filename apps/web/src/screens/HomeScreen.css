@@ -214,7 +214,7 @@
   .inici .home-progress { grid-template-columns: 1fr auto; }
 }
 
-.home-more { margin: 1rem auto 1.8rem; width: min(100%, 720px); }
+.home-more { container: more-games / inline-size; margin: 1rem auto 1.8rem; width: min(100%, 720px); }
 .home-more summary {
   display:flex; align-items:center; justify-content:space-between; padding:.85rem 1.1rem;
   font-size:1.05rem; font-weight:800; border-radius:1rem; cursor:pointer;
@@ -227,4 +227,11 @@
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem;
   margin:1rem auto 0; width:min(100%,490px); container-type:inline-size;
 }
-.home-more-grid > :only-child { grid-column:1/-1; width:48%; justify-self:center; }
+.home-more-grid > :last-child:nth-child(odd) { grid-column:1/-1; width:48%; justify-self:center; }
+/* Les mides dels bàners prenen com a referència l’amplada de dues targetes. */
+@container more-games (min-width: 560px) {
+  .home-more-grid {
+    width:66.6667%; grid-template-columns:repeat(3,calc(50% - .55rem)); justify-content:center;
+  }
+  .home-more-grid > :last-child:nth-child(odd) { grid-column:auto; width:100%; }
+}

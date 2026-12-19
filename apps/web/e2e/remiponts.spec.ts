@@ -25,6 +25,8 @@ test.describe('Instruccions de cada minijoc', () => {
       ['remiquatre', 'RemiQuatre', '.rq-board'],
       ['remidoku', 'RemiDoku', '.rd-tauler'],
       ['remiglific', 'RemiGlífic', '.rg-unica .board'],
+      ['remicodi', 'RemiCodi', '.cd-tauler'],
+      ['remisospita', 'RemiSospita', '.rs-grid'],
       ['remicrack-del-dia', 'RemiCrack del dia', '.rcd-tauler'],
       ['tretigis', 'Tretigis', '.tretigis-tauler'],
       ['remicrack', 'RemiCrack', '.remicrack.rc-vista-mapa'],

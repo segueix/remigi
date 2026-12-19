@@ -1,10 +1,9 @@
-import { queueDailyResult } from '../cloud/miniGameSync';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
 import { usePianoMusic } from '../piano/usePianoMusic';
 import { useMusicPrefs } from '../musica/useMusicPrefs';
 import { SoundToggle } from '../components/SoundToggle';
-import { BackIcon, DausIcon, HelpIcon, RankingIcon, BurstIcon } from '../components/icons';
+import { BackIcon, DausIcon, HelpIcon, BurstIcon } from '../components/icons';
 import { ResultShare, ResultWindow } from '../components/ResultWindow';
 import { dayKey, msUntilNextDay } from '../dia/daily';
 import { holdUpdates } from '../pwa/updates';
@@ -40,8 +39,6 @@ import './RemicrackDia.css';
 
 interface Props {
   onHome(): void;
-  /** Obre la classificació del RemiCrack del dia. */
-  onRanking(): void;
 }
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -64,7 +61,7 @@ const HELP_NAME: Record<HelpId, string> = { pista: 'Pista', canvi: 'Canvia-les t
  * després de cada acció i es reprèn exactament; un sol intent puntuable per
  * dia. Després, entrenaments a l'atzar sense classificació.
  */
-export function RemicrackDiaScreen({ onHome, onRanking }: Props) {
+export function RemicrackDiaScreen({ onHome }: Props) {
   const guideVisit = useRef(false);
   const [today, setToday] = useState(() => dayKey());
   useEffect(() => {
@@ -142,7 +139,6 @@ export function RemicrackDiaScreen({ onHome, onRanking }: Props) {
         sound={sound}
         dailyDone={dailyDone}
         onHome={onHome}
-        onRanking={onRanking}
         onHelp={() => setHelp(true)}
         onTrain={train}
         onDaily={() => setKind('diari')}
@@ -162,7 +158,6 @@ interface GameProps {
   sound: RcdSound;
   dailyDone: Result | null;
   onHome(): void;
-  onRanking(): void;
   onHelp(): void;
   onTrain(): void;
   onDaily(): void;
@@ -181,7 +176,7 @@ interface View {
   popup: { text: string; row: number; col: number; chain: boolean } | null;
 }
 
-function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, onHome, onRanking, onHelp, onTrain, onDaily, onStale }: GameProps) {
+function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, onHome, onHelp, onTrain, onDaily, onStale }: GameProps) {
   usePianoMusic('remicrack');
   const [music, setMusic] = useMusicPrefs();
   const toggleMusic = () => setMusic({ ...music, on: !music.on, volume: music.volume > 0 ? music.volume : 60 });
@@ -296,7 +291,6 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
     setGame(res.game);
     setRackFresh(null);
     persist(res.game);
-    if (res.game.finished && res.game.kind === 'diari') queueDailyResult('remicrackdia', res.game.day);
     if (res.joker) {
       setJokerFlash(key(res.joker));
       window.setTimeout(() => alive.current && setJokerFlash(null), 1400);
@@ -524,14 +518,11 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
         </button>
         <div className="rcd-marca">
           <h2 className="rcd-titol">RemiCrack del dia</h2>
-          <p className="rcd-subtitol">{daily ? shareDate(game.day) : 'Entrenament · sense classificació'}</p>
+          <p className="rcd-subtitol">{daily ? shareDate(game.day) : 'Entrenament'}</p>
         </div>
         <div className="rcd-cap-dreta">
           <button type="button" className="rcd-rodo" onClick={onHelp} aria-label="Com es juga" title="Com es juga">
             <HelpIcon />
-          </button>
-          <button type="button" className="rcd-rodo" onClick={onRanking} aria-label="Classificació" title="Classificació">
-            <RankingIcon />
           </button>
           <SoundToggle kind="music" on={music.on && music.volume > 0} onToggle={toggleMusic} className="rcd-rodo" />
           <SoundToggle kind="effects" on={store.sound} onToggle={() => update((s) => ({ ...s, sound: !s.sound }))} className="rcd-rodo" />
@@ -713,7 +704,7 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
             icon={<BurstIcon />}
             kicker="RemiCrack del dia"
             title={daily ? 'Repte del dia' : 'Entrenament'}
-            subtitle={daily ? shareDate(result.day) : 'Sense classificació'}
+            subtitle={daily ? shareDate(result.day) : 'Progrés personal'}
             figure={result.score}
             unit="punts"
             figureColor="blava"
@@ -728,9 +719,6 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
             ]}
             actions={
               <>
-                <button type="button" className="fr-enllac" onClick={onRanking}>
-                  <RankingIcon /> Classificació
-                </button>
                 <button type="button" className="fr-daus" onClick={onTrain} aria-label="Partida a l’atzar" title="Juga un entrenament a l’atzar">
                   <span className="fr-daus-rodo">
                     <DausIcon />

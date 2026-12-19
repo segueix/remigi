@@ -41,9 +41,9 @@ test('la portada mostra tres marcs blancs i obre un tauler sense selector', asyn
   await expect(page.getByRole('tab', { name: 'RemiQuatre' })).toHaveAttribute('aria-selected', 'true');
 });
 
-for (const [i, url] of ['./remicodi/', './remicode/'].entries()) {
-  test('enllaç antic ' + url + ' i solució ' + (i + 1), async ({ page }) => {
-    await page.goto(url);
+for (const i of [0, 1]) {
+  test('RemiQuatre, solució ' + (i + 1), async ({ page }) => {
+    await page.goto('./remiquatre/');
     await expect(page.locator('.rq-board')).toBeVisible();
     for (const j of cells) {
       if (start[j] >= 0) continue;

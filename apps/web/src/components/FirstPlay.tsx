@@ -11,6 +11,20 @@ const rules = {
       'Les escales creixen cap a la dreta o cap avall. Als encreuaments, la fitxa ha de servir per a totes dues tires.',
       'Respecta les pistes. Toca una fitxa i el seu destí o arrossega-la.'],
   },
+  remicodi: {
+    title: 'RemiCodi', tiles: [0, 5, 10, 12],
+    goal: 'Endevina les quatre fitxes amagades i en quin ordre estan.',
+    lines: ['Tria quatre fitxes del faristol i confirma la jugada. Tens vuit intents.',
+      'El marc verd indica que la fitxa és al seu lloc. El blau vol dir que hi és però va en una altra posició. El vermell la descarta.',
+      'Conserva les verdes i canvia de lloc les blaves. Quan en coneguis tres, en pots apartar una per provar dues fitxes noves.'],
+  },
+  remisospita: {
+    title: 'RemiSospita', tiles: [0, 1, 2, 3],
+    goal: 'Completa el tauler i descobreix quina de les sis sumes és falsa.',
+    lines: ['Posa els números de l’1 al 4 una sola vegada per fila, per columna i per color. La fitxa amb el diamant és fixa.',
+      'Cada suma correspon a les dues caselles que toca. Si hi poses un 1 i un 3, la suma correcta és 4.',
+      'Amb «Prova una hipòtesi» pots fer un assaig. Per acabar, toca la suma falsa per ratllar-la.'],
+  },
   remiquatre: {
     title: 'RemiQuatre', tiles: [0, 6, 9, 15],
     goal: 'Omple el tauler sense repetir cap color ni cap número a la mateixa fila o columna.',
@@ -61,7 +75,7 @@ export function TileExample({ game }: { game: Game }) {
   const ponts = game === 'remiponts';
   return <div className="first-tiles" data-ponts={ponts || undefined} aria-hidden="true">
     {tiles.map((t, i) => <span key={t} data-color={t >> 2}
-      data-bridge={ponts && i + 1 < tiles.length && joins(t, tiles[i + 1])}>{1 + t % 4}</span>)}
+      data-bridge={ponts && i + 1 < tiles.length && joins(t, tiles[i + 1])}>{game === 'remicodi' ? '?' : 1 + t % 4}</span>)}
   </div>;
 }
 

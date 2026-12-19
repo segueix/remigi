@@ -6,10 +6,9 @@ import { loadStore as loadPonts } from '../remiponts/desat';
 import { loadStore as loadFour } from '../remiquatre/desat';
 import { loadStore as loadGlyph } from '../remiglific/desat';
 import { remiglificEntry } from '../remiglific/ranking';
-import { loadStore as loadCrack } from '../remicrackdia/desat';
-import { publishRemidoku, publishRemiglific, publishRemicrackDia } from './firebase';
+import { publishRemidoku, publishRemiglific } from './firebase';
 
-const games = ['remidoku', 'remiquatre', 'remiponts', 'remiglific', 'remicrackdia'] as const;
+const games = ['remidoku', 'remiquatre', 'remiponts', 'remiglific'] as const;
 type MiniGame = typeof games[number];
 const pendingEvent = 'remigi:resultat-pendent';
 const publishedEvent = 'remigi:resultat-publicat';
@@ -53,10 +52,6 @@ async function publish(game: MiniGame, uid: string, alias: string, day: string, 
       const result = loadGlyph(today).results[day];
       if (result) return publishRemiglific(uid, day, remiglificEntry(alias, result));
       break;
-    }
-    case 'remicrackdia': {
-      const result = loadCrack(today).daily[day];
-      if (result?.kind === 'diari') return publishRemicrackDia(uid, day, alias, result.score);
     }
   }
 }

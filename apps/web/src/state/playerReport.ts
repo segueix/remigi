@@ -5,6 +5,8 @@ import { launchDay } from '../remiponts/game';
 import { loadStore as loadPonts } from '../remiponts/desat';
 import { loadStore as loadFour } from '../remiquatre/desat';
 import { loadStore as loadGlyph, currentStreak as glyphStreak } from '../remiglific/desat';
+import { loadStore as loadCodi, dailyStats as codeStats } from '../remicodi/desat';
+import { readCases } from '../remisospita/progress';
 import { loadStore as loadCrack } from '../remicrackdia/desat';
 import { readProgress, readStars, readMarks, formatPlayTime, readAlbum, readOpenedChests } from '../remicrack/desat';
 import { readRecord } from '../tretigis/record';
@@ -38,6 +40,8 @@ export function readGames(today: string) {
   const four = loadFour(today);
   const glyph = loadGlyph(today);
   const crack = loadCrack(today);
+  const codes = loadCodi(today);
+  const cases = readCases();
   const record = readRecord();
   return {
     doku: entries(doku.daily, today), dokuStreak: streaks(doku.daily, today), archive: Object.keys(doku.archive).length,
@@ -45,6 +49,9 @@ export function readGames(today: string) {
     four: entries(four.daily, today),
     fourStreak: streaks(four.daily, today), randomWins: four.randomWins,
     glyph: entries(glyph.results, today), glyphRun: glyphStreak(glyph.results, today),
+    codes: codeStats(codes.daily, today, codes.previous), randomCodes: codes.random,
+    solvedCodes: entries({ ...codes.previous, ...codes.daily }, today).filter(([, r]) => r.solved),
+    cases: entries(cases.daily, today), practiceWins: cases.practiceWins,
     crack: entries(crack.daily, today), training: crack.training,
     postcards: Object.values(readAlbum()).filter(Boolean).length, chests: readOpenedChests().size,
     adventure: readProgress(), marks: readMarks(), stars: Object.values(readStars()),
@@ -86,6 +93,8 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     { game: 'RemiGlífic', metric: 'Enigmes diaris resolts', value: glyph.length, targets: [1, 7, 30] },
     { game: 'RemiPonts', metric: 'Taulers diaris resolts', value: games.ponts.length, targets: [1, 7, 30] },
     { game: 'RemiCrack del dia', metric: 'Partides acabades', value: crack.length, targets: [1, 7, 30] },
+    { game: 'RemiCodi', metric: 'Codis diaris resolts', value: games.codes.won, targets: [1, 7, 30] },
+    { game: 'RemiSospita', metric: 'Casos diaris resolts', value: games.cases.length, targets: [1, 7, 30] },
     { game: 'RemiCrack Aventura', metric: 'Nivells superats', value: adventure.level - 1, targets: [1, 25, 100] },
     { game: 'Tretigis', metric: 'Rècord de punts', value: record, targets: fallingScores },
     { game: 'Remigi TV', metric: 'Estrelles', value: stars.stars, targets: [1, 15, 75] },
@@ -115,6 +124,14 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
       details: [['Partides del dia', crack.length], ['Cadena més llarga', high(crack.map(([, r]) => r.longestChain))],
         ['Entrenaments', training.played], ['Rècord d’entrenament', training.played ? points(training.best) : '—']],
       trend: { label: 'Punts', values: crack.map(([, r]) => r.score) } },
+    { name: 'RemiCodi', highlight: games.codes.won + ' de ' + games.codes.played + ' resolts',
+      details: [['Ratxa actual', games.codes.current], ['Millor ratxa', games.codes.best],
+        ['A l’atzar', games.randomCodes.won + ' de ' + games.randomCodes.played]],
+      trend: { label: 'Intents per codi resolt', values: games.solvedCodes.map(([, r]) => r.tries) } },
+    { name: 'RemiSospita', highlight: games.cases.length + (games.cases.length === 1 ? ' cas resolt' : ' casos resolts'),
+      details: [['Sense pistes', games.cases.filter(([, r]) => !r.hints).length],
+        ['Hipòtesis provades', games.cases.reduce((sum, [, r]) => sum + r.trials, 0)], ['Casos a l’atzar resolts', games.practiceWins]],
+      trend: { label: 'Pistes per cas', values: games.cases.map(([, r]) => r.hints) } },
     { name: 'RemiCrack Aventura', highlight: 'Nivell ' + adventure.level,
       details: [['Rècord', points(adventure.best)], ['Estrelles', games.stars.reduce((sum, n) => sum + n, 0)],
         ['Nivells amb tres estrelles', games.stars.filter(n => n === 3).length],

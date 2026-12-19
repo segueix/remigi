@@ -6420,3 +6420,20 @@ Problemes trobats
 
 - [2026-12-19] L’exemple dibuixava un pont entre totes les fitxes. Ara comprova cada
   parella amb la regla del joc. S’ha escurçat l’ajuda per deixar lloc al dibuix.
+
+## Altres jocs i evolució personal · ✅ Feta (2026-12-19)
+
+- [x] A «Altres jocs» hi ha el RemiCrack del dia, el RemiCodi de 15 fitxes i el
+  RemiSospita de sis sumes. Cada joc explica les regles la primera vegada.
+- [x] Tots tres tenen estadístiques i medalles al perfil, sense publicar resultats
+  ni formar part de les classificacions. Es conserven els cinc reptes d’Avui.
+- [x] El RemiCodi llegeix també l’historial anterior. El RemiSospita compta una
+  resolució per dia i separa els casos resolts amb el dau.
+- [x] Tipus, 1.217 proves unitàries i 79 proves de navegador superades. Portada
+  comprovada a 360 i 1.280 píxels.
+
+Problemes trobats
+
+- [2026-12-19] Les dues rutes del RemiCodi redirigien al RemiQuatre. Ara tornen
+  a obrir el RemiCodi. S’ignoren les pujades pendents del RemiCrack del dia
+  d’instal·lacions anteriors, sense esborrar resultats.

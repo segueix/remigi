@@ -182,7 +182,7 @@ function HowToPlay3({ pair, onClose }: { pair: boolean; onClose(): void }) {
         <li>Toca una fitxa per posar-la a la fila, o tria abans la casella. Arrossega-les per moure-les o intercanviar-les; toca-les a la fila per treure-les. Toca un intent anterior per copiar-lo, o ✓ per posar-hi les verdes.</li>
         <li>Al faristol, ✓ marca les verdes, ↔ les blaves i un punt les fitxes que encara no has provat. Mantén premuda una fitxa (o activa «Anota») per fer-hi les teves marques.</li>
         <li>Una fila que no compleix les regles, o ja provada, no gasta cap intent: un missatge t’explica què falta.</li>
-        <li>El repte diari és igual per a tothom, sense repeticions, i puntua a la classificació. Les noves partides del dau admeten una parella i no puntuen a la classificació.</li>
+        <li>El perfil mostra l’evolució personal del repte diari i les victòries de les partides a l’atzar per separat.</li>
       </ul>
       <button type="button" className="cd-ajuda-som-hi" onClick={onClose}>
         Som-hi!
@@ -261,7 +261,7 @@ function HowToPlayClassic({ onClose }: { onClose(): void }) {
         <li>Quan en tens tres al lloc, buscar la quarta d’una en una pot gastar molts intents. Sovint és millor apartar-les i jugar quatre fitxes noves alhora: la que s’encengui és la que falta.</li>
         <li>Mantén premuda una fitxa del faristol (o activa «Anota») per marcar-la com a descartada o probable. Les marques només t’ajuden a recordar i es conserven tota la partida.</li>
         <li>Valida quan la fila sigui completa. Una combinació ja provada no gasta cap intent.</li>
-        <li>Hi ha un sol repte al dia, igual per a tothom, i és el que puntua a la classificació: passa davant qui fa menys intents i, amb els mateixos, menys temps. Després, el dau et dona partides a l’atzar, sense classificació.</li>
+        <li>El perfil mostra l’evolució personal del repte diari i les victòries de les partides a l’atzar per separat.</li>
       </ul>
       <button type="button" className="cd-ajuda-som-hi" onClick={onClose}>
         Som-hi!

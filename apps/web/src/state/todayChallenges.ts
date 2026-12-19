@@ -1,3 +1,5 @@
+import { loadStore as loadCodi } from '../remicodi/desat';
+import { caseStarted, readCases } from '../remisospita/progress';
 import { dailySummary } from '../remidoku/diari';
 import { loadStore as loadPonts } from '../remiponts/desat';
 import { loadStore as loadFour } from '../remiquatre/desat';
@@ -16,6 +18,9 @@ export function readChallenges(today: string) {
   const four = loadFour(today);
   const glyph = loadGlyph(today);
   const crack = loadCrack(today);
+  const codes = loadCodi(today);
+  const code = codes.daily[today];
+  const solved = readCases().daily[today];
   const bridges = loadPonts(today);
   const p = bridges.daily[today];
   const c = four.daily[today];
@@ -37,6 +42,14 @@ export function readChallenges(today: string) {
     ponts: {
       status: statusOf(!!p, !!bridges.play?.moves),
       detail: p ? p.moves + ' moviments' : undefined,
+    },
+    codi: {
+      status: statusOf(!!code, !!codes.play?.started),
+      detail: code ? code.solved ? code.tries === 1 ? '1 intent' : code.tries + ' intents' : 'Codi no resolt' : undefined,
+    },
+    sospita: {
+      status: statusOf(!!solved, caseStarted(today)),
+      detail: solved ? 'Cas resolt' : undefined,
     },
     crack: {
       status: statusOf(!!r, !!crack.play),

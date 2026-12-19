@@ -2,11 +2,11 @@
 
 **En proves.** Un repte diari independent del camí del RemiCrack: el mateix tauler per a tothom cada dia, 15 jugades per fer tants punts com es pugui i el faristol compacte de tres fitxes obert des de la primera jugada. No té estrelles, mínim de punts, vides ni objectius de campanya.
 
-- El bàner «RemiCrack del dia» tanca la graella de reptes després de RemiDoku, RemiQuatre i RemiGlífic.
+- El bàner és a «Altres jocs», al final de la portada.
 - **Ruta pròpia**: `/remicrack-del-dia/` (sota la ruta base de l’app: `https://eltauler.cat/remigi/remicrack-del-dia/`). Mentre és en proves, la pàgina porta `noindex` i no és al `sitemap.xml`.
 - **Codi**:
   - `apps/web/src/remicrackdia/`: el motor pur (`motor.ts`), els paràmetres (`regles.ts`), el repte de cada dia (`diari.ts`), el desat (`desat.ts`), la classificació (`ranking.ts`) i el so (`so.ts`).
-  - `apps/web/src/screens/RemicrackDia*`: la pantalla, «Com es juga» i la classificació.
+  - `apps/web/src/screens/RemicrackDia*`: la pantalla i «Com es juga».
   - Del RemiCrack del mapa es reutilitzen les peces (`TilePiece`, `PieceView`), la graella de 9 × 9 amb la màscara de la forma (`familyLayout`), la gravetat per trams (`applyGravity`), l’atzar amb estat (`createRng`), els gestos (`useGridSwipe`), el faristol (`Faristol` amb `compact`, `toRack`) i els botons de les ajudes. No es toca res del mapa, ni el comptador de partides d’aprenentatge del faristol.
 
 ## Regles
@@ -103,12 +103,11 @@ Les mateixes per a tothom i independents de l’inventari del mapa. El +3 ja és
 - **So**: suau i curt, diferent per a files (sinus) i columnes (campana). Sense explosions, sacsejades, flaixos ni partícules.
 - Es respecta el so apagat i el moviment reduït (`prefers-reduced-motion`). Durant les caigudes no s’accepta cap gest (el tauler porta `aria-busy`).
 
-### Resultat, classificació i entrenament
+### Resultat, evolució personal i entrenament
 
-- **Finestra de resultat**: la comuna de les seccions (`ResultWindow`), centrada, amb els punts totals destacats, la millor jugada, els quartets, els dobles i la cadena més llarga. Botons «Classificació», «Comparteix», «Partida a l’atzar» i «Inici». Els dos daus de «Partida a l’atzar» només són la icona del botó.
-- **Classificació pròpia**: «Avui», «Ahir» i «Setmana», per punts de més a menys. Els empats comparteixen posició, sense desempat per temps. La setmana suma un resultat diari per jugador, de dilluns a diumenge (hora de Barcelona). És a part de la classificació de nivells i estrelles del mapa. Firebase: [FIREBASE.md](FIREBASE.md#el-remicrack-del-dia).
-- Es juga sense compte. Amb sessió de Google es publica automàticament el mateix dia i un sol cop (sense duplicats ni sobreescriptures).
-- **Entrenament**: després del repte, partides il·limitades amb altres taulers (llavor a l’atzar i una de les set formes). Tenen les seves ajudes i no toquen el resultat del dia, les ajudes de la partida oficial ni la classificació.
+- **Finestra de resultat**: la comuna de les seccions (`ResultWindow`), centrada, amb els punts totals destacats, la millor jugada, els quartets, els dobles i la cadena més llarga. Botons «Comparteix», «Partida a l’atzar» i «Inici». Els dos daus de «Partida a l’atzar» només són la icona del botó.
+- El perfil personal mostra el rècord, les partides del dia, les cadenes i els entrenaments. El joc no envia resultats a les classificacions.
+- **Entrenament**: després del repte, partides il·limitades amb altres taulers (llavor a l’atzar i una de les set formes). Tenen les seves ajudes i no toquen el resultat del dia, les ajudes de la partida del dia.
 
 ## Desat i historial
 
@@ -158,7 +157,5 @@ Tots a `apps/web/src/remicrackdia/regles.ts`. Canviar-ne un que afecti el tauler
 
 ## Limitacions i pendents
 
-- **Firebase**: les regles noves són al repositori i provades amb l’emulador, però **no s’han publicat a la consola**. Fins aleshores, publicar i llegir la classificació dona `permission-denied` (el joc funciona igual).
-- **Un intent per dia**: el límit és local (el desat de l’aparell) i, a la classificació, un document per compte i dia. Qui esborri les dades del navegador pot tornar a jugar el repte del dia a l’aparell, però no tornar a publicar.
-- La classificació llegeix els 50 primers. Qui hi ha publicat però queda més avall surt a sota amb el seu resultat, sense posició.
-- **Pendent abans de publicar-lo**: les proves de joc amb persones, treure el `noindex`, afegir la ruta al `sitemap.xml` i publicar les regles.
+- El límit d’un intent per dia i el progrés es desen al navegador de l’aparell.
+- La ruta continua fora del mapa del web mentre el joc és en proves.
