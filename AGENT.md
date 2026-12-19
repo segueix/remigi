@@ -6357,3 +6357,6 @@ Problemes trobats
 - [2026-12-19] Compartir la classificació antiga hauria barrejat intents de codi i moviments.
   S'ha separat el desat i la col·lecció del RemiQuatre. Per activar la classificació al núvol
   queda pendent publicar el nou bloc de regles de Firestore indicat a `docs/FIREBASE.md`.
+- [2026-12-19] En tornar una fitxa al faristol arrossegant-la, Chromium mòbil podia
+  ometre el clic del toc següent. Ara es processa el toc en aixecar el dit i es descarta
+  el clic duplicat. Verificat en emulació tàctil amb una prova de regressió addicional.

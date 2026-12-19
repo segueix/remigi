@@ -58,3 +58,32 @@ for (const [i, url] of ['./remicodi/', './remicode/'].entries()) {
     await expect(page.locator('.repte-quatre')).toContainText('13 moviments');
   });
 }
+
+test('el primer toc després de retornar una fitxa arrossegant-la també compta', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Seqüència exclusiva de la pantalla tàctil');
+  await page.goto('./remiquatre/');
+  const i = start.indexOf(-1);
+  const piece = page.locator(tile(answers[0][i]));
+  const dest = page.locator(cell(i));
+  await piece.tap();
+  await dest.tap();
+  await expect(dest.locator('.rq-tile')).toHaveCount(1);
+  const a = (await dest.boundingBox())!;
+  const b = (await page.locator('.rq-rack').boundingBox())!;
+  const session = await page.context().newCDPSession(page);
+  for (let k = 0; k <= 6; k++) {
+    await session.send('Input.dispatchTouchEvent', {
+      type: k === 0 ? 'touchStart' : 'touchMove',
+      touchPoints: [{
+        x: ((a.x + a.width / 2) * (6 - k) + (b.x + b.width / 2) * k) / 6,
+        y: ((a.y + a.height / 2) * (6 - k) + (b.y + b.height / 2) * k) / 6,
+      }],
+    });
+  }
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(piece).toBeEnabled();
+  await piece.tap();
+  await dest.tap();
+  await expect(dest.locator('.rq-tile')).toHaveCount(1);
+  await session.detach();
+});

@@ -172,14 +172,13 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
   function begin(e: PointerEvent<HTMLButtonElement>, from: Source) {
     suppress.current = false;
     if (!e.isPrimary || e.button !== 0 || done) return;
-    const tile = 'rack' in from ? from.rack : board[from.cell];
-    if (tile < 0 || ('cell' in from && start[from.cell] >= 0)) return;
+    const tile = 'rack' in from ? from.rack : start[from.cell] >= 0 ? -1 : board[from.cell];
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { from, tile, id: e.pointerId, x: e.clientX, y: e.clientY, active: false };
   }
   function track(e: PointerEvent) {
     const d = drag.current, el = ghost.current;
-    if (!d || d.id !== e.pointerId || !el) return;
+    if (!d || d.id !== e.pointerId || d.tile < 0 || !el) return;
     if (!d.active) {
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return;
       d.active = true;
@@ -198,7 +197,14 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     cancelDrag();
-    if (!d.active) return;
+    if (!d.active) {
+      // Android pot ometre el clic just després d'arrossegar. Un toc compta una sola vegada.
+      if (e.pointerType === 'touch') {
+        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) tap(d.from);
+        suppress.current = true;
+      }
+      return;
+    }
     suppress.current = true;
     select(null);
     const hit = document.elementFromPoint(e.clientX, e.clientY);
@@ -228,7 +234,7 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
   }
   const rack = [...cells];
   if (store.sortByNumber) rack.sort((a,b) => numberOf(a) - numberOf(b));
-  const detail = choice && 'rack' in choice ? 'Toca una casella per col·locar-hi el ' + label(choice.rack) + '.' :
+  const detail = choice && 'rack' in choice ? 'Toca una casella per col·locar-hi ' + (numberOf(choice.rack) === 1 ? 'l’' : 'el ') + label(choice.rack) + '.' :
     removable ? 'Mou la fitxa o torna-la al faristol amb «Retorna».' :
     selected >= 0 ? 'Tria una fitxa del faristol.' : 'Tria una fitxa i toca una casella buida.';
 
