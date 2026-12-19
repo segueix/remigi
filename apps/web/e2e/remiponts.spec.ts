@@ -27,18 +27,19 @@ test.describe('Instruccions de cada minijoc', () => {
   });
 });
 
-test('RemiPonts permet descartar una prova, corregir dues fitxes i acabar el repte', async ({ page }) => {
+test('RemiPonts marca els errors dos segons i torna només les fitxes incorrectes al faristol', async ({ page }) => {
   const day = '2026-12-19';
-  await page.clock.setFixedTime(new Date(day + 'T12:00:00Z'));
+  await page.clock.install({ time: new Date(day + 'T12:00:00Z') });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
   await page.locator('.repte-ponts .repte-juga').click();
   const id = dailyId(day);
   const answer = solution(id);
-  const [a, b, ...rest] = puzzle(id).flatMap((t, i) => t < 0 ? [i] : []);
+  const [a, b, correct, ...rest] = puzzle(id).flatMap((t, i) => t < 0 ? [i] : []);
   const cell = (i: number) => page.locator('[data-rq-cell="' + i + '"]');
+  const tile = (i: number) => page.locator('[data-rq-tile="' + answer[i] + '"]');
   async function place(i: number, from = i) {
-    await page.locator('[data-rq-tile="' + answer[from] + '"]').click();
+    await tile(from).click();
     await cell(i).click();
   }
   await expect(page.locator('.rp [data-fixed]')).toHaveCount(7);
@@ -47,15 +48,45 @@ test('RemiPonts permet descartar una prova, corregir dues fitxes i acabar el rep
   await expect(cell(a)).toHaveAttribute('data-trial', 'true');
   await page.getByRole('button', { name: 'Descarta' }).click();
   await expect(cell(a)).toBeEmpty();
+  const check = page.getByRole('button', { name: 'Comprova' });
+  const marked = page.locator('.rp [data-error]');
+  await place(correct);
+  await check.click();
+  await expect(marked).toHaveCount(0);
+  await expect(page.locator('.rq-notice')).toContainText('Vas bé');
   await place(a, b);
   await place(b, a);
-  await page.getByRole('button', { name: 'Comprova' }).click();
-  await expect(page.locator('.rp [data-error]')).toHaveCount(2);
+  await page.clock.pauseAt(new Date(day + 'T12:01:00Z'));
+  await check.click();
+  await expect(marked).toHaveCount(2);
+  await expect(check).toBeDisabled();
+  for (const index of [a, b]) {
+    await expect(cell(index)).toHaveCSS('outline-color', 'rgb(255, 57, 75)');
+    expect(await cell(index).evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
+  }
+  await page.clock.fastForward(1999);
+  await expect(marked).toHaveCount(2);
+  await page.clock.fastForward(1);
+  await expect(marked).toHaveCount(0);
+  for (const index of [a, b]) {
+    await expect(cell(index)).toBeEmpty();
+    await expect(tile(index)).toBeEnabled();
+  }
+  await expect(tile(correct)).toBeDisabled();
+  await expect(cell(correct)).not.toBeEmpty();
+  await expect(page.locator('.rp [data-fixed] .rq-tile')).toHaveCount(7);
+  await page.clock.resume();
   await page.goto('./remiponts/');
+  await expect(cell(a)).toBeEmpty();
+  await expect(cell(correct)).not.toBeEmpty();
+  await page.getByRole('button', { name: 'Desfés' }).click();
+  await expect(cell(a)).not.toBeEmpty();
+  await expect(cell(b)).not.toBeEmpty();
   for (const i of rest) await place(i);
-  await expect(page.locator('.rp [data-error]')).toHaveCount(2);
-  await cell(a).click();
-  await cell(b).click();
+  await expect(marked).toHaveCount(2);
+  await expect(marked).toHaveCount(0);
+  await place(a);
+  await place(b);
   await expect(page.getByRole('dialog', { name: 'Resultat del RemiPonts' })).toBeVisible();
   await page.getByRole('button', { name: 'Inici', exact: true }).last().click();
   await expect(page.locator('.home-summary')).toContainText('1 de 5');

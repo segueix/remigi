@@ -74,7 +74,8 @@ Dues caselles veïnes en horitzontal o vertical comparteixen color o número si 
 pont. Sense pont han de diferir en totes dues coses. Cada casella té almenys un pont.
 El repte canvia cada dia a `eltauler.cat/remigi/remiponts/`. Els quatre nivells
 s’alternen amb set, sis, cinc i quatre fitxes fixes. «Prova» permet explorar una
-hipòtesi i «Comprova» marca les fitxes mal posades. El dau obre una partida de pràctica.
+hipòtesi. Quan prems «Comprova» o omples el tauler, les fitxes mal posades queden
+emmarcades en vermell durant dos segons i tornen soles al faristol. El dau obre una partida de pràctica.
 
 Quan obres cada minijoc per primera vegada, llegeix les instruccions i prem «Entesos».
 El navegador ho recorda per separat per a cadascun dels set minijocs.

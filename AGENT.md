@@ -6392,3 +6392,19 @@ Problemes trobats
 
 - [2026-12-19] El 2 i el 3 suggerien una escala. El 4 deixa clar que n’hi ha prou
   de compartir color. Al bàner, el 4 negre manté vàlid el pont inferior.
+
+### Retorn automàtic de les fitxes del RemiPonts · ✅ Feta (2026-12-19)
+
+- [x] «Comprova» i la comprovació del tauler ple mostren només un marc vermell
+  durant dos segons. Després, totes les fitxes incorrectes tornen al faristol
+  en una sola operació que es desa i es pot desfer, sense afegir moviments.
+- [x] Verificats el marc sense creu als 1.999 ms, el retorn als 2.000 ms, les
+  fitxes correctes i fixes, la recàrrega i la victòria en mòbil i escriptori.
+  Han passat els tipus, 1.212 proves unitàries i 11 proves de navegador.
+
+Problemes trobats
+
+- [2026-12-19] Aturar el rellotge de prova abans de carregar la pantalla impedia
+  veure el tauler. Ara s'atura just abans de comprovar. Una prova de comodins
+  del RemiCrack del dia ha superat el temps límit inicial i ha passat en repetir
+  tota la bateria sense modificar el límit.
