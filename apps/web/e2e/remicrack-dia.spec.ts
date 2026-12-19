@@ -64,11 +64,11 @@ test.beforeEach(async ({ page }) => {
 test('els bàners segueixen la seqüència diària i obren el tauler del dia', async ({ page }) => {
   await page.goto('./');
   const nav = page.getByRole('navigation', { name: 'Reptes del dia' });
-  const codi = nav.getByRole('button', { name: 'RemiCodi', exact: true });
+  const codi = nav.getByRole('button', { name: 'RemiQuatre', exact: true });
   const dia = nav.getByRole('button', { name: 'RemiCrack del dia', exact: true });
   await expect(dia).toBeVisible();
   const cards = nav.locator('.repte-card');
-  await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiCodi', 'RemiGlífic', 'RemiCrack del dia']);
+  await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiQuatre', 'RemiGlífic', 'RemiCrack del dia']);
   const trio = nav.locator('.repte-crack [data-trio]');
   await expect(trio).toHaveText(['3', '3', '3']);
   const colors = await trio.evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));

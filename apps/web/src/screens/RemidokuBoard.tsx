@@ -8,6 +8,7 @@ import type { DailyResult } from '../remidoku/diari';
 import { formatTime, remidokuTopRanking, type RemidokuEntry } from '../remidoku/ranking';
 
 interface Props {
+  game?: 'remidoku' | 'remiquatre';
   /** El dia de la classificació (AAAA-MM-DD). */
   day: string;
   /** Avui: només el resultat d'avui es pot publicar. */
@@ -24,11 +25,11 @@ interface Props {
  * compta moviments i temps), moviments i temps; les pistes, al costat del nom.
  * Amb Google es publica automàticament el mateix dia.
  */
-export function RemidokuBoard({ day, today, alias, result = null }: Props) {
+export function RemidokuBoard({ game = 'remidoku', day, today, alias, result = null }: Props) {
   const cloud = useCloudContext();
   const uid = cloud?.user?.uid ?? null;
   const [load, setLoad] = useState<RankLoad<RemidokuEntry>>({ state: 'carregant' });
-  const [version, retry] = useMiniGameRanking('remidoku');
+  const [version, retry] = useMiniGameRanking(game);
   const [mine] = useState(result);
   const solved = mine?.seconds !== undefined;
 
@@ -37,9 +38,9 @@ export function RemidokuBoard({ day, today, alias, result = null }: Props) {
     setLoad({ state: 'carregant' });
     void (async () => {
       try {
-        const rows = await fetchRemidokuRanking(day);
+        const rows = await fetchRemidokuRanking(day, game);
         // Si no surts entre els 50 primers, es mira si ja l'havies publicat.
-        const own = uid && !rows.some((row) => row.id === uid) ? await fetchOwnRemidoku(uid, day).catch(() => null) : null;
+        const own = uid && !rows.some((row) => row.id === uid) ? await fetchOwnRemidoku(uid, day, game).catch(() => null) : null;
         const ranked = remidokuTopRanking(rows, uid, mine, alias, RANKING_SIZE, own);
         if (cancelled) return;
         setLoad({ state: 'fet', rows: ranked });
@@ -50,8 +51,9 @@ export function RemidokuBoard({ day, today, alias, result = null }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [day, uid, alias, mine, version]);
+  }, [day, uid, alias, mine, version, game]);
 
+  const name = game === 'remiquatre' ? 'RemiQuatre' : 'RemiDoku';
   const isToday = day === today;
   return (
     <>
@@ -59,8 +61,8 @@ export function RemidokuBoard({ day, today, alias, result = null }: Props) {
         load={load}
         empty={
           isToday
-            ? 'Encara no hi ha cap resultat publicat del RemiDoku d’avui. Resol-lo i sigues el primer!'
-            : 'Aquell dia no hi va haver cap resultat publicat del RemiDoku.'
+            ? 'Encara no hi ha cap resultat publicat del ' + name + ' d’avui. Resol-lo i sigues el primer!'
+            : 'Aquell dia no hi va haver cap resultat publicat del ' + name + '.'
         }
         columns={[
           { label: 'Índex', value: (e) => e.score.toLocaleString('ca') },
@@ -77,9 +79,10 @@ export function RemidokuBoard({ day, today, alias, result = null }: Props) {
         <p className="muted small rk-avis">Entra amb Google a dalt de l’inici per sortir al rànquing.</p>
       )}
       <RankingInfo>
-        🧩 {isToday ? 'El RemiDoku d’avui' : 'El RemiDoku d’aquell dia'}, el mateix tauler per a tothom. Com més alt és
-        l’índex, millor: compta els moviments i el temps (un moviment equival a 10 segons). Les pistes no resten, però
-        surten al costat del nom. Amb sessió de Google, el resultat es publica automàticament.
+        🧩 El {name} {isToday ? 'd’avui' : 'd’aquell dia'}, el mateix tauler per a tothom. Com més alt és
+        l’índex, millor: compta els moviments i el temps (un moviment equival a 10 segons). {game === 'remiquatre'
+          ? 'Les tres pistes són fixes i les dues solucions són vàlides.'
+          : 'Les pistes no resten, però surten al costat del nom.'} Amb sessió de Google, el resultat es publica automàticament.
       </RankingInfo>
     </>
   );

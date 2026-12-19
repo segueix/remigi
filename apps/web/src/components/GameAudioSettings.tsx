@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { dayKey } from '../dia/daily';
 import { STORE_KEY as doku, loadStore as loadDoku } from '../remidoku/diari';
-import { STORE_KEY as codi, loadStore as loadCode } from '../remicodi/desat';
+import { STORE_KEY as quatre } from '../remiquatre/desat';
 import { STORE_KEY as glyph } from '../remiglific/desat';
 import { STORE_KEY as crack } from '../remicrackdia/desat';
 import { musicOn, musicVolume, setMusicOn, setMusicVolume } from '../remicrack/nadala';
@@ -12,7 +12,7 @@ import { SettingsRow, Switch, Volume } from './SettingsPanel';
 
 const games = [
   { key: doku, label: 'RemiDoku', legacy: loadDoku },
-  { key: codi, label: 'RemiCodi', legacy: loadCode },
+  { key: quatre, label: 'RemiQuatre' },
   { key: glyph, label: 'RemiGlífic' },
   { key: crack, label: 'RemiCrack del dia' },
 ] as const;

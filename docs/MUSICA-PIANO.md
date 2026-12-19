@@ -53,7 +53,7 @@ una peça de **piano de cua sol**. L'app la compon al moment, no s'acaba mai i
 
 | Remigi TV | A tota la retransmissió (`TvScreen`), a un 60 % del volum general (`TV_MUSIC_SHARE`) perquè se sentin els comentaristes. Abans hi sonava el piano relaxant de `tv/piano.ts`, igual per a tothom. | El general i el botó de música de la TV |
 
-La partida lliure i el RemiCodi no canvien.
+La partida lliure i el RemiQuatre no canvien.
 
 ### La configuració
 

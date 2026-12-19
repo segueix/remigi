@@ -63,7 +63,7 @@ async function expectUndoIcon(page: Page, target: Locator) {
   expect(await icon.innerHTML()).toBe(await button(page, 'Desfés').locator('svg.icona').innerHTML());
 }
 
-/** Arrossega amb el ratolí, com al RemiCodi. */
+/** Arrossega amb el ratolí, com al RemiQuatre. */
 async function drag(page: Page, from: Locator, to: Locator) {
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;
@@ -124,7 +124,7 @@ test('el bàner de l’inici obre directament el repte, sense ajuda automàtica'
   const link = page.getByRole('navigation', { name: 'Reptes del dia' }).getByRole('button', { name: 'RemiGlífic', exact: true });
   await expect(link).toBeVisible();
   await expect(page.locator('.reptes-dia .repte-card')).toHaveCount(4);
-  const codi = page.getByRole('button', { name: 'RemiCodi', exact: true });
+  const codi = page.getByRole('button', { name: 'RemiQuatre', exact: true });
   const [a, b] = [(await link.boundingBox())!, (await codi.boundingBox())!];
   expect(Math.abs(a.height - b.height)).toBeLessThan(2);
   if (page.viewportSize()!.width >= 700) {

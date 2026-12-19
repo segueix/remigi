@@ -9791,55 +9791,6 @@ button.amb-icona {
   gap: 0.5rem;
 }
 
-/*
- * El RemiCodi a l'inici: només el nom, en lletra petita i centrat, després
- * dels altres jocs. Sense bàner ni icona; l'àrea per tocar fa 44 px d'alt.
- */
-.inici-mes-jocs {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 0.6rem 0 0.2rem;
-}
-
-/* El RemiCodi i el RemiGlífic, l'un al costat de l'altre; a la pantalla estreta, l'un sota l'altre. */
-.inici-mes-jocs-fila {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  column-gap: 1.4rem;
-}
-
-@media (max-width: 22rem) {
-  .inici-mes-jocs-fila {
-    flex-direction: column;
-    align-items: center;
-  }
-}
-
-.inici-mes-jocs .inici-remicodi {
-  min-height: 2.75rem;
-  padding: 0.4rem 1rem;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--text-suau);
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.3em;
-}
-
-.inici-mes-jocs .inici-remicodi:hover,
-.inici-mes-jocs .inici-remicodi:focus-visible {
-  color: var(--text);
-  filter: none;
-  text-decoration-color: currentColor;
-}
-
 /* Mentre es baixa el RemiGlífic, el fons de la partida. */
 .rg-carrega {
   position: fixed;
@@ -9856,10 +9807,10 @@ button.amb-icona {
   background: linear-gradient(180deg, #172a4a, #0d1830 70%, #0a1226);
 }
 
-/* Mentre es baixa el RemiCodi, el mateix fons de nit de la pantalla. */
-.cd-carrega {
+/* Mentre es baixa el RemiQuatre, el mateix feltre de la pantalla. */
+.rq-carrega {
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: radial-gradient(120% 75% at 50% 0%, #2c1d6b 0%, #141b4a 46%, #070a1f 100%);
+  background: #063931;
 }

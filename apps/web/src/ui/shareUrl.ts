@@ -1,4 +1,4 @@
-const SHARE_PATHS = { dia: 'partida-del-dia', tretigis: 'tretigis', remicrack: 'remicrack', remidoku: 'remidoku', remicodi: 'remicodi', remicrackdia: 'remicrack-del-dia', remiglific: 'remiglific' } as const;
+const SHARE_PATHS = { dia: 'partida-del-dia', tretigis: 'tretigis', remicrack: 'remicrack', remidoku: 'remidoku', remiquatre: 'remiquatre', remicrackdia: 'remicrack-del-dia', remiglific: 'remiglific' } as const;
 
 export type SharedMode = keyof typeof SHARE_PATHS;
 
@@ -20,6 +20,7 @@ export function modeFromSharePath(pathname: string): SharedMode | null {
   const segments = pathname.split('/').filter(Boolean);
   if (segments.at(-1) === 'index.html') segments.pop();
   const slug = segments.at(-1);
+  if (slug === 'remicodi' || slug === 'remicode') return 'remiquatre';
   const modes = Object.keys(SHARE_PATHS) as SharedMode[];
   return modes.find((mode) => SHARE_PATHS[mode] === slug) ?? null;
 }

@@ -8,7 +8,7 @@
 }
 .repte-doku { --llum: #946be4; --fons: #261b50; }
 .repte-glific { --llum: #dc8140; --fons: #542032; }
-.repte-codi { --llum: #428ce4; --fons: #102558; }
+.repte-quatre { --llum: #428ce4; --fons: #102558; }
 .repte-crack { --llum: #20b6a1; --fons: #073938; }
 .repte-card {
   position: relative;
@@ -78,15 +78,23 @@
   z-index: 1;
   border: 1px dashed #ffe094;
 }
-.repte-codi .repte-art { grid-template-columns: repeat(4, 1fr); transform: rotate(4deg); padding: 1.6cqi; }
-.repte-codi .repte-fitxa { width: 7cqi; height: 10cqi; font-size: 6cqi; }
-.repte-secret {
-  justify-self: center;
-  font: 900 6.4cqi/1 system-ui;
-  color: #fff;
-  text-shadow: 0 .35cqi .2cqi #05163b, 0 0 1.4cqi #8beaff;
-  padding-bottom: .45cqi;
+.repte-quatre .repte-art {
+  grid-template-columns: repeat(4, 1fr);
+  transform: rotate(5deg);
+  gap: .45cqi;
+  padding: .8cqi;
+  background: #03463e;
+  box-shadow: 0 0 0 .45cqi #ffcf7e, 0 1.1cqi 1.7cqi #0006;
 }
+.repte-quatre :is(.repte-fitxa, .repte-buit) {
+  width: 4.55cqi;
+  height: 4.55cqi;
+  font-size: 3.55cqi;
+  border-radius: .75cqi;
+}
+.repte-quatre .repte-buit { background: #022e29; box-shadow: inset 0 1px 3px #0005; }
+.repte-quatre [data-fixed] { outline: .36cqi solid white; outline-offset: -.32cqi; }
+.repte-quatre.repte-seguent .repte-art { zoom: 3.25; }
 .repte-crack .repte-art {
   position: relative;
   isolation: isolate;

@@ -12,14 +12,13 @@ test.beforeEach(async ({ page }) => {
     if (localStorage.getItem('remigi:musica')) return;
     localStorage.setItem('remigi:musica', JSON.stringify({ edat: 'adult', on: false, volume: 37 }));
     localStorage.setItem('remigi:temps-torn', 'cap');
-    localStorage.setItem('remigi:remicodi:ajuda', '1');
   });
 });
 
 test('els retrats canvien tots els bàners menys l’Aventura i respecten el silenci, les fitxes i el tema', async ({ page }) => {
   await page.goto('./');
   const selectors = [
-    '.inici-faristol', '.inici-taula', '.dia-boto', '.repte-doku', '.repte-glific', '.repte-codi',
+    '.inici-faristol', '.inici-taula', '.dia-boto', '.repte-doku', '.repte-glific', '.repte-quatre',
     '.repte-crack', '.mode-lliure', '.mode-repte', '.league-banner', '.tretigis-banner', '.tv-banner', '.tuto-baner',
   ];
   const mostres = selectors.map(() => new Set<string>());
@@ -74,7 +73,7 @@ test('els cinc minijocs canvien de paleta amb la configuració oberta en una alt
   await opcions.goto('./');
   await roda(opcions).click();
   for (const [url, selector] of [
-    ['./remidoku/', '.rd-tauler'], ['./remiglific/', '.rg-unica .board'], ['./remicodi/', '.cd-tauler'],
+    ['./remidoku/', '.rd-tauler'], ['./remiglific/', '.rg-unica .board'], ['./remiquatre/', '.rq-board'],
     ['./remicrack-del-dia/', '.rcd-tauler'], ['./tretigis/', '.tretigis-tauler'],
   ]) {
     await page.goto(url);

@@ -1,5 +1,5 @@
 import { dailySummary } from '../remidoku/diari';
-import { loadStore as loadCode } from '../remicodi/desat';
+import { loadStore as loadFour } from '../remiquatre/desat';
 import { loadStore as loadGlyph } from '../remiglific/desat';
 import { loadStore as loadCrack } from '../remicrackdia/desat';
 
@@ -12,10 +12,10 @@ export function statusOf(done: boolean, started: boolean): ChallengeStatus {
 /** Només la partida oficial del dia. L'arxiu, el dau i els entrenaments van a part. */
 export function readChallenges(today: string) {
   const doku = dailySummary(today);
-  const code = loadCode(today);
+  const four = loadFour(today);
   const glyph = loadGlyph(today);
   const crack = loadCrack(today);
-  const c = code.daily[today];
+  const c = four.daily[today];
   const g = glyph.results[today];
   const r = crack.daily[today];
   return {
@@ -23,9 +23,9 @@ export function readChallenges(today: string) {
       status: statusOf(!!doku.result, doku.inProgress !== null),
       summary: doku,
     },
-    codi: {
-      status: statusOf(!!c, !!code.play?.started),
-      detail: c ? (c.solved ? (c.tries === 1 ? '1 intent' : c.tries + ' intents') : 'Sense resoldre') : undefined,
+    quatre: {
+      status: statusOf(!!c, !!four.play?.moves),
+      detail: c ? c.moves + ' moviments' : undefined,
     },
     glific: {
       status: statusOf(!!g, !!glyph.plays[today]),

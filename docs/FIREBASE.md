@@ -1,6 +1,6 @@
 # Firebase · Remigi
 
-Tot el que Remigi desa a Firebase: les col·leccions, els documents del RemiDoku i del RemiCodi i com es posa al dia la consola. El projecte és `remigi-c37ac` (pla Spark, gratuït). Les regles són a [`firestore.rules`](../firestore.rules) i els índexs compostos a [`firestore.indexes.json`](../firestore.indexes.json).
+Tot el que Remigi desa a Firebase: les col·leccions, els documents dels reptes del dia i com es posa al dia la consola. El projecte és `remigi-c37ac` (pla Spark, gratuït). Les regles són a [`firestore.rules`](../firestore.rules) i els índexs compostos a [`firestore.indexes.json`](../firestore.indexes.json).
 
 El codi que hi parla és a `apps/web/src/cloud/firebase.ts`. El SDK es baixa a demanda: el joc funciona sense compte i sense xarxa, i els resultats es desen primer al dispositiu.
 
@@ -18,6 +18,7 @@ El codi que hi parla és a `apps/web/src/cloud/firebase.ts`. El SDK es baixa a d
 | `remicrack/{uid}` | Progrés privat del RemiCrack | Només el jugador | El jugador |
 | `perfils/{uid}` | Nom, nivell i lliga en curs | Només el jugador | El jugador |
 | `remidoku/{AAAAMMDD}/indexos/{uid}` | Resultat publicat del RemiDoku del dia (vegeu a sota) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
+| `remiquatre/{AAAAMMDD}/indexos/{uid}` | Índex del RemiQuatre del dia | Llista pública (≤ 50) i resultat propi | El jugador, un sol cop |
 | `remicodi/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiCodi del dia (vegeu [El document del RemiCodi](#el-document-del-remicodi)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
 | `remicrackdia/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiCrack del dia: `alias`, `points`, `at` (vegeu [El RemiCrack del dia](#el-remicrack-del-dia)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
 | `remicrackdiaSetmana/{dillunsAAAAMMDD}/jugadors/{uid}` | La setmana del RemiCrack del dia: `alias`, `days` (punts de cada dia), `total`, `at` | Llista pública (≤ 50); el document sencer, el jugador | El jugador: només hi afegeix el dia d’avui |
@@ -99,7 +100,19 @@ match /remidoku/{day}/indexos/{uid} {
 
 Les regles no reprodueixen la partida: és una classificació amistosa. Qui sàpiga programar pot publicar un resultat inventat però coherent.
 
+## El document del RemiQuatre
+
+El RemiQuatre desa l’índex amb el format del RemiDoku en una col·lecció independent.
+El mínim de moviments és 13. Les tres fitxes fixes formen part del tauler i el camp
+`hints` val sempre 0. La partida del dau i la disposició de les fitxes es queden al dispositiu.
+
+Per activar la classificació en línia cal publicar el bloc `match /remiquatre/{day}/indexos/{uid}`
+de [firestore.rules](../firestore.rules). No cal cap índex compost. La ruta anterior
+`remicodi` es conserva per als resultats històrics.
+
 ## El document del RemiCodi
+
+Aquesta secció documenta el joc anterior.
 
 El mateix model que el RemiDoku: una col·lecció per dia i, a dins, un document per compte amb l’`uid` de nom. Només s’hi publiquen faristols **endevinats** (les derrotes es queden a les estadístiques del dispositiu) i només el mateix dia. Ni el faristol de l’oponent ni els intents no surten mai del dispositiu.
 

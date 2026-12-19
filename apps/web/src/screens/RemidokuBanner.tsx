@@ -7,27 +7,35 @@ import './RemidokuBanner.css';
 export const reptes = {
   doku: ['RemiDoku', 'Completa el tauler'],
   glific: ['RemiGlífic', 'Troba la parella'],
-  codi: ['RemiCodi', 'Desxifra el codi'],
+  quatre: ['RemiQuatre', 'Quatre colors, sense repetir'],
   crack: ['RemiCrack del dia', 'Encadena línies'],
 } as const;
 type Mode = keyof typeof reptes;
 
 function Miniatura({ mode }: { mode: Mode }) {
+  if (mode === 'quatre') {
+    // Una partida real a mig fer. Les tres pistes tenen un marc blanc.
+    const tiles = [0, 5, -1, 15, -1, 3, 12, 9, 11, 14, 1, -1, 13, -1, 7, 2];
+    return (
+      <span className="repte-art" aria-hidden="true">
+        {tiles.map((id, i) => id < 0 ? <span key={i} className="repte-buit" /> :
+          <span key={i} className={`repte-fitxa tile-${['blue', 'red', 'orange', 'black'][id >> 2]}`}
+            data-fixed={[0, 7, 9].includes(i) ? '' : undefined}>{id % 4 + 1}</span>)}
+      </span>
+    );
+  }
   const values = {
     doku: ['1', '2', '3', '1', '2', '3', '1', '2', '3'],
     glific: ['7', '?', '7'],
-    codi: ['2', '1', '3', '2'],
     crack: ['1', '2', '1', '3', '3', '3', '2', '1', '2'],
   }[mode];
   const colors = {
     doku: ['blue', 'blue', 'blue', 'red', 'red', 'red', 'orange', 'orange', 'orange'],
     glific: ['blue', 'black', 'red'],
-    codi: ['red', 'blue', 'orange', 'black'],
     crack: ['black', 'orange', 'blue', 'red', 'blue', 'orange', 'blue', 'red', 'black'],
   }[mode];
   return (
     <span className="repte-art" aria-hidden="true">
-      {mode === 'codi' && values.map((_, i) => <span key={`secret-${i}`} className="repte-secret">?</span>)}
       {values.map((n, i) => (
         <span key={i} className={`repte-fitxa tile-${colors[i]}`}
           data-trio={mode === 'crack' && i >= 3 && i <= 5 ? '' : undefined}>{n}</span>
@@ -69,11 +77,11 @@ export function RepteBanner({ mode, onPlay, onRanking, progress, detail, status 
 }
 
 // La continuació depèn del resultat visible, també si s'ha entrat per un enllaç o pel dau.
-type Destination = 'remidoku' | 'remicodi' | 'remiglific' | 'remicrackdia';
+type Destination = 'remidoku' | 'remiquatre' | 'remiglific' | 'remicrackdia';
 const nextChallenge: Partial<Record<ResultSection, { view: Destination; mode: Mode }>> = {
   dia: { view: 'remidoku', mode: 'doku' },
-  remidoku: { view: 'remicodi', mode: 'codi' },
-  remicodi: { view: 'remiglific', mode: 'glific' },
+  remidoku: { view: 'remiquatre', mode: 'quatre' },
+  remiquatre: { view: 'remiglific', mode: 'glific' },
   remiglific: { view: 'remicrackdia', mode: 'crack' },
 };
 

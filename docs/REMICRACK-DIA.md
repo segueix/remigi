@@ -2,7 +2,7 @@
 
 **En proves.** Un repte diari independent del camí del RemiCrack: el mateix tauler per a tothom cada dia, 15 jugades per fer tants punts com es pugui i el faristol compacte de tres fitxes obert des de la primera jugada. No té estrelles, mínim de punts, vides ni objectius de campanya.
 
-- **Accés**: l’enllaç discret «RemiCrack del dia» al peu de l’inici, a la seva línia, just sota «RemiCodi» i amb el mateix estil. Obre el tauler del dia directament.
+- El bàner «RemiCrack del dia» tanca la graella de reptes després de RemiDoku, RemiQuatre i RemiGlífic.
 - **Ruta pròpia**: `/remicrack-del-dia/` (sota la ruta base de l’app: `https://eltauler.cat/remigi/remicrack-del-dia/`). Mentre és en proves, la pàgina porta `noindex` i no és al `sitemap.xml`.
 - **Codi**:
   - `apps/web/src/remicrackdia/`: el motor pur (`motor.ts`), els paràmetres (`regles.ts`), el repte de cada dia (`diari.ts`), el desat (`desat.ts`), la classificació (`ranking.ts`) i el so (`so.ts`).

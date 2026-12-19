@@ -47,7 +47,7 @@
     transparent 69% 72%, #ffffff0a 72% 86%, transparent 86%);
   --perfil-doku: #6833c2;
   --perfil-glific: #a71c65;
-  --perfil-codi: #234cc2;
+  --perfil-quatre: #234cc2;
   --perfil-crack: #00677e;
   --perfil-tv: #8e2259;
   --perfil-tretigis: #4233a3;
@@ -85,7 +85,7 @@
     repeating-linear-gradient(-45deg, #fff5d509 0 1px, transparent 1px 15px);
   --perfil-doku: #4f3969;
   --perfil-glific: #853f30;
-  --perfil-codi: #1f5067;
+  --perfil-quatre: #1f5067;
   --perfil-crack: #176056;
   --perfil-tv: #703342;
   --perfil-tretigis: #3c465e;
@@ -122,7 +122,7 @@
   --perfil-motiu: none;
   --perfil-doku: #32336b;
   --perfil-glific: #682641;
-  --perfil-codi: #103f77;
+  --perfil-quatre: #103f77;
   --perfil-crack: #004955;
   --perfil-tv: #571f38;
   --perfil-tretigis: #223f71;
@@ -149,7 +149,7 @@
   --feltre-suau: #ffffffda;
   --accent-taula: var(--perfil-llum);
   --franja-1: var(--perfil-alt);
-  --franja-2: var(--perfil-codi);
+  --franja-2: var(--perfil-quatre);
   --franja-3: var(--perfil-llum);
   --franja-4: var(--perfil-crack);
   --mode-lliure: var(--perfil-lliure);
@@ -195,7 +195,7 @@
 [data-perfil] .inici-taula .mode-dia { --calaix: var(--perfil-color); }
 [data-perfil] .inici-taula .repte-doku { --calaix: var(--perfil-doku); }
 [data-perfil] .inici-taula .repte-glific { --calaix: var(--perfil-glific); }
-[data-perfil] .inici-taula .repte-codi { --calaix: var(--perfil-codi); }
+[data-perfil] .inici-taula .repte-quatre { --calaix: var(--perfil-quatre); }
 [data-perfil] .inici-taula .repte-crack { --calaix: var(--perfil-crack); }
 [data-perfil] .inici-taula .tv-banner { --calaix: var(--perfil-tv); }
 [data-perfil] .inici-taula .tretigis-banner { --calaix: var(--perfil-tretigis); }
@@ -264,7 +264,7 @@
    La partida normal, la TV i el Tretigis utilitzen directament el feltre i la fusta. */
 :root[data-perfil] body:has(.rd),
 :root[data-perfil] .app-joc:has(.rg-unica),
-[data-perfil] :is(.cd, .rcd, .tuto) {
+[data-perfil] :is(.rq, .rcd, .tuto) {
   background: var(--perfil-sala);
 }
 
@@ -291,7 +291,7 @@
   --rg-or: var(--perfil-llum);
 }
 
-[data-perfil] :is(.rd-tauler, .rg-unica .board, .cd-tauler, .cd-exemple) {
+[data-perfil] :is(.rd-tauler, .rg-unica .board, .rq-board) {
   border-color: var(--feltre-vora);
   background: var(--perfil-tauler);
   box-shadow: inset 0 0 0 2px var(--perfil-marc), inset 0 2px 14px #0005, 0 6px 16px #0004;
@@ -309,28 +309,7 @@
   background: linear-gradient(var(--fusta-1), var(--fusta-2) 65%, var(--fusta-3));
 }
 
-[data-perfil] .cd {
-  --or: var(--perfil-llum);
-  --or-clar: var(--perfil-suau);
-  --or-fosc: var(--perfil-marc);
-  --cd-text: #fff;
-  --cd-suau: var(--perfil-suau);
-}
-
-[data-perfil] .cd .cd-fila.activa {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--perfil-llum) 22%, transparent), #fff1);
-  box-shadow: inset 0 0 0 2px var(--perfil-llum);
-}
-
-[data-perfil] .cd :is(.cd-num, .cd-rodo, .cd-interruptor, .cd-pindola) {
-  color: var(--perfil-suau);
-}
-
-[data-perfil] .cd .cd-fila.activa .cd-num {
-  color: var(--perfil-llum);
-}
-
-[data-perfil] .cd :is(.cd-valida, .cd-ajuda-som-hi),
+[data-perfil] .rq .rq-gold,
 [data-perfil] .rd-accions .rd-pista {
   background: var(--perfil-boto);
   color: var(--perfil-fons);
@@ -353,7 +332,7 @@
   color: var(--perfil-llum);
 }
 
-[data-perfil] :is(.rcd-dialeg, .rcd-avis, .cd-dialeg, .rg-unica .rg-silueta, .tv-jeroglific-caixa) {
+[data-perfil] :is(.rcd-dialeg, .rcd-avis, .rq-dialog, .rg-unica .rg-silueta, .tv-jeroglific-caixa) {
   background: var(--perfil-panell);
   border-color: var(--perfil-marc);
 }
@@ -420,7 +399,7 @@
   min-height: 2.75rem;
 }
 
-[data-perfil='gran'] :is(.rd-etiqueta, .cd-subtitol, .cd-missatge, .rcd-subtitol, .rcd-xifra small,
+[data-perfil='gran'] :is(.rd-etiqueta, .rq-notice, .rcd-subtitol, .rcd-xifra small,
   .rg-detall, .tretigis-dada span, .tv-frase) {
   font-weight: 650;
 }
