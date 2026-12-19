@@ -1,3 +1,4 @@
+import { FirstPlay } from './components/FirstPlay';
 import { finalScores, rackPoints, randomSeed, type GameState } from '@remigi/core';
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { GameMode, GameSetup } from './game/useGame';
@@ -139,6 +140,7 @@ export type View =
   | 'remicrack'
   | 'remidoku'
   | 'remiquatre'
+  | 'remiponts'
   | 'remicrackdia'
   | 'remiglific';
 
@@ -261,7 +263,7 @@ export function App() {
   }, []);
   /* Els enllaços compartits obren directament la modalitat que indiquen. */
   const [view, setView] = useState<View>(() =>
-    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remiquatre') ? 'remiquatre' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
+    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remiponts') ? 'remiponts' : takeSharedLink('remiquatre') ? 'remiquatre' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
   );
   const [glyphToday, setGlyphToday] = useState(false);
   // L'Aventura té el seu propi mapa, tauler i colors. El RemiCrack del dia sí que segueix el perfil.
@@ -300,7 +302,7 @@ export function App() {
   // A l'inici també: Firebase s'ha de tenir carregat abans de tocar «Entra»
   // (Safari a l'iPhone només obre la finestra de Google dins del mateix toc).
   const cloud = useCloud(
-    view === 'home' || view === 'remidoku' || view === 'remiquatre' || view === 'remiglific' || view === 'remicrackdia' || view === 'dia' || view === 'classificacions' || play?.mode === 'dia',
+    view === 'home' || view === 'remidoku' || view === 'remiponts' || view === 'remiquatre' || view === 'remiglific' || view === 'remicrackdia' || view === 'dia' || view === 'classificacions' || play?.mode === 'dia',
   );
   const [rankingVersion, setRankingVersion] = useState(0);
   /* El RemiCrack es baixa en segon pla un cop l'inici ja és a la pantalla (vegeu `prefetchRemiCrack`). */
@@ -1038,6 +1040,7 @@ export function App() {
           onRemiCrack={() => setView('remicrack')}
           onRemidoku={() => setView('remidoku')}
           onRemidokuRanking={() => openRanking('remidoku')}
+          onRemiponts={() => setView('remiponts')}
           onRemiquatre={() => setView('remiquatre')}
           onRemicrackDia={() => setView('remicrackdia')}
           onRemiglific={() => { setGlyphToday(true); setView('remiglific'); }}
@@ -1045,45 +1048,65 @@ export function App() {
       )}
 
       {!overlay && view === 'tretigis' && (
-        <TretigisScreen
-          playerName={profile.profile?.name ?? ''}
-          onHome={() => goTo('home')}
-          onRanking={() => openRanking('tretigis')}
-        />
+        <FirstPlay game="tretigis">
+          <TretigisScreen
+            playerName={profile.profile?.name ?? ''}
+            onHome={() => goTo('home')}
+            onRanking={() => openRanking('tretigis')}
+          />
+        </FirstPlay>
       )}
 
       {/* A l'app RemiCrack instal·lada, el joc és tota l'app: no hi ha tornada a l'inici del Remigi. */}
       {!overlay && view === 'remicrack' && (
-        <Suspense fallback={<div className="rc-carrega" role="status" aria-label="Carregant el RemiCrack" />}>
-          <RemiCrackScreen
-            onHome={isInstalledRemiCrack() ? undefined : () => goTo('home')}
-            playerName={profile.profile?.name ?? ''}
-          />
-        </Suspense>
+        <FirstPlay game="remicrack">
+          <Suspense fallback={<div className="rc-carrega" role="status" aria-label="Carregant el RemiCrack" />}>
+            <RemiCrackScreen
+              onHome={isInstalledRemiCrack() ? undefined : () => goTo('home')}
+              playerName={profile.profile?.name ?? ''}
+            />
+          </Suspense>
+        </FirstPlay>
       )}
 
       {!overlay && view === 'remidoku' && (
-        <Suspense fallback={<div className="rd-carrega" role="status" aria-label="Carregant el Remidoku" />}>
-          <RemidokuScreen playerName={profile.profile.name} onHome={() => goTo('home')} />
-        </Suspense>
+        <FirstPlay game="remidoku">
+          <Suspense fallback={<div className="rd-carrega" role="status" aria-label="Carregant el Remidoku" />}>
+            <RemidokuScreen playerName={profile.profile.name} onHome={() => goTo('home')} />
+          </Suspense>
+        </FirstPlay>
       )}
 
       {!overlay && view === 'remicrackdia' && (
-        <Suspense fallback={<div className="rrq-carrega" role="status" aria-label="Carregant el RemiCrack del dia" />}>
-          <RemicrackDiaScreen onHome={() => goTo('home')} onRanking={() => openRanking('rcd-avui')} />
-        </Suspense>
+        <FirstPlay game="remicrackdia">
+          <Suspense fallback={<div className="rrq-carrega" role="status" aria-label="Carregant el RemiCrack del dia" />}>
+            <RemicrackDiaScreen onHome={() => goTo('home')} onRanking={() => openRanking('rcd-avui')} />
+          </Suspense>
+        </FirstPlay>
       )}
 
       {!overlay && view === 'remiglific' && (
-        <Suspense fallback={<div className="rg-carrega" role="status" aria-label="Carregant el RemiGlífic" />}>
-          <RemiglificScreen preferToday={glyphToday} onHome={() => goTo('home')} onRanking={() => openRanking('remiglific')} />
-        </Suspense>
+        <FirstPlay game="remiglific">
+          <Suspense fallback={<div className="rg-carrega" role="status" aria-label="Carregant el RemiGlífic" />}>
+            <RemiglificScreen preferToday={glyphToday} onHome={() => goTo('home')} onRanking={() => openRanking('remiglific')} />
+          </Suspense>
+        </FirstPlay>
       )}
 
       {!overlay && view === 'remiquatre' && (
-        <Suspense fallback={<div className="rq-carrega" role="status" aria-label="Carregant el RemiQuatre" />}>
-          <RemiquatreScreen onHome={() => goTo('home')} onRanking={() => openRanking('remiquatre')} tileStyle={tileStyle} onTileStyle={setTileStyle} />
-        </Suspense>
+        <FirstPlay game="remiquatre">
+          <Suspense fallback={<div className="rq-carrega" role="status" aria-label="Carregant el RemiQuatre" />}>
+            <RemiquatreScreen onHome={() => goTo('home')} onRanking={() => openRanking('remiquatre')} tileStyle={tileStyle} onTileStyle={setTileStyle} />
+          </Suspense>
+        </FirstPlay>
+      )}
+
+      {!overlay && view === 'remiponts' && (
+        <FirstPlay game="remiponts">
+          <Suspense fallback={<div className="rq-carrega" role="status" aria-label="Carregant el RemiPonts" />}>
+            <RemiquatreScreen ponts onHome={() => goTo('home')} onRanking={() => openRanking('remiponts')} tileStyle={tileStyle} onTileStyle={setTileStyle} />
+          </Suspense>
+        </FirstPlay>
       )}
 
       {!overlay && view === 'tv' && (

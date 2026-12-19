@@ -39,7 +39,8 @@ import { useCloudContext } from '../cloud/useCloud';
 import { previousDay, resultFor, type DailyResult, type DailyState } from '../dia/daily';
 import { loadStore } from '../remidoku/diari';
 import { RankingInfo, RankingTable, type RankLoad } from '../components/RankingTable';
-import { ArrowIcon, BurstIcon, DailyIcon, FallingIcon, RankingIcon, RemiquatreIcon, RemidokuIcon, RemiglificIcon, TvIcon } from '../components/icons';
+import { ArrowIcon, BurstIcon, DailyIcon, FallingIcon, RankingIcon, RemipontsIcon, RemiquatreIcon, RemidokuIcon, RemiglificIcon, TvIcon } from '../components/icons';
+import { loadStore as loadRemiponts } from '../remiponts/desat';
 import { loadStore as loadRemiquatre } from '../remiquatre/desat';
 import { RemiglificBoard } from './RemiglificBoard';
 import { loadStore as loadRemiglific } from '../remiglific/desat';
@@ -49,7 +50,7 @@ import { RemidokuBoard } from './RemidokuBoard';
 import './Classificacions.css';
 
 /** Els jocs que tenen classificació. */
-export type RankingGame = 'dia' | 'remidoku' | 'remiquatre' | 'remiglific' | 'remicrackdia' | 'tretigis' | 'remicrack' | 'tv';
+export type RankingGame = 'dia' | 'remidoku' | 'remiquatre' | 'remiponts' | 'remiglific' | 'remicrackdia' | 'tretigis' | 'remicrack' | 'tv';
 
 /** Cada classificació: el joc i, a la partida del dia i al RemiDoku, el període. */
 export type RankingTab =
@@ -64,6 +65,8 @@ export type RankingTab =
   | 'remiquatre-ahir'
   | 'remiglific'
   | 'remiglific-ahir'
+  | 'remiponts'
+  | 'remiponts-ahir'
   | 'rcd-avui'
   | 'rcd-ahir'
   | 'rcd-setmana'
@@ -121,6 +124,12 @@ const GAMES: readonly GameInfo[] = [
       ['remiglific', 'Avui'],
       ['remiglific-ahir', 'Ahir'],
     ],
+  },
+  {
+    key: 'remiponts',
+    label: 'RemiPonts',
+    icon: <RemipontsIcon />,
+    tabs: [['remiponts', 'Avui'], ['remiponts-ahir', 'Ahir']],
   },
   {
     key: 'remicrackdia',
@@ -192,6 +201,12 @@ export function RankingBoard({ today, alias, mine = null, mineYesterday = null, 
   /** Els RemiQuatre d'avui i d'ahir jugats en aquest aparell (només els del repte del dia). */
   const [remiquatreMine] = useState(() => {
     const store = loadRemiquatre(today);
+    return { today: store.daily[today] ?? null, yesterday: store.daily[previousDay(today)] ?? null };
+  });
+
+  /** Els RemiPonts d'avui i d'ahir jugats en aquest aparell (només els del repte del dia). */
+  const [remipontsMine] = useState(() => {
+    const store = loadRemiponts(today);
     return { today: store.daily[today] ?? null, yesterday: store.daily[previousDay(today)] ?? null };
   });
 
@@ -410,6 +425,14 @@ export function RankingBoard({ today, alias, mine = null, mineYesterday = null, 
           today={today}
           alias={alias}
           result={tab === 'remiquatre' ? remiquatreMine.today : remiquatreMine.yesterday}
+        />
+      ) : tab === 'remiponts' || tab === 'remiponts-ahir' ? (
+        <RemidokuBoard game="remiponts"
+          key={tab}
+          day={tab === 'remiponts' ? today : previousDay(today)}
+          today={today}
+          alias={alias}
+          result={tab === 'remiponts' ? remipontsMine.today : remipontsMine.yesterday}
         />
       ) : tab === 'remiglific' || tab === 'remiglific-ahir' ? (
         <RemiglificBoard

@@ -30,9 +30,9 @@ export function dailyId(day: string) {
   return ((serial * 19373 + 739) % COUNT + COUNT) % COUNT;
 }
 
-export function randomId(daily: number, last: number | undefined) {
+export function randomId(daily: number, last: number | undefined, count = COUNT) {
   const skip = last === undefined || last === daily ? [daily] : [daily, last].sort((a,b) => a-b);
-  let id = Math.floor(Math.random() * (COUNT - skip.length));
+  let id = Math.floor(Math.random() * (count - skip.length));
   for (const n of skip) if (id >= n) id++;
   return id;
 }
@@ -43,9 +43,11 @@ export interface Play {
   history: Board[];
   moves: number;
   elapsedMs: number;
+  hints?: number;
+  trial?: { board: Board; history: Board[] };
 }
-export function newPlay(id: number): Play {
-  return { id, board: puzzle(id), history: [], moves: 0, elapsedMs: 0 };
+export function newPlay(id: number, board = puzzle(id)): Play {
+  return { id, board, history: [], moves: 0, elapsedMs: 0 };
 }
 
 export function conflict(board: Board) {
@@ -64,22 +66,22 @@ export function conflict(board: Board) {
   return null;
 }
 
-export function validBoard(board: Board, start: Board): boolean {
+export function validBoard(board: Board, start: Board, ponts = false): boolean {
   if (!Array.isArray(board) || board.length !== 16) return false;
   const tiles = board.filter(t => t >= 0);
   return cells.every(i => Number.isInteger(board[i]) && board[i] >= -1 && board[i] < 16 &&
-    (start[i] < 0 || board[i] === start[i])) && new Set(tiles).size === tiles.length && !conflict(board);
+    (start[i] < 0 || board[i] === start[i])) && new Set(tiles).size === tiles.length && (ponts || !conflict(board));
 }
 
 export type Source = { rack: number } | { cell: number };
 export type Move = { from: Source; to: number | null } | 'undo' | 'reset';
 
-export function change(play: Play, move: Move): Play | string {
+export function change(play: Play, move: Move, bridgeStart?: Board): Play | string {
   const { board, history } = play;
-  if (!board.includes(-1)) return play;
+  if (!bridgeStart && !board.includes(-1)) return play;
   if (move === 'undo') return history.length ? { ...play, board: history[history.length - 1], history: history.slice(0, -1) } : play;
-  const start = puzzle(play.id);
-  if (move === 'reset') return { ...play, board: start, history: [] };
+  const start = bridgeStart ?? puzzle(play.id);
+  if (move === 'reset') return { ...play, board: start, history: [], trial: undefined };
   const { from, to } = move;
   const src = 'cell' in from ? from.cell : null;
   if ((src !== null && start[src] !== -1) || (to !== null && start[to] !== -1)) return 'Les fitxes amb marc blanc són fixes.';
@@ -88,7 +90,7 @@ export function change(play: Play, move: Move): Play | string {
   const next = [...board];
   if (src !== null) next[src] = to === null ? -1 : board[to];
   if (to !== null) next[to] = tile;
-  const error = conflict(next);
+  const error = bridgeStart ? null : conflict(next);
   return error ?? { ...play, board: next, moves: play.moves + 1, history: [...history.slice(-79), board] };
 }
 

@@ -27,7 +27,7 @@ o amb el dit i deixar una partida a mitges per continuar-la després.
 
 La portada té dos apartats. **Avui** mostra el progrés dels cinc reptes oficials.
 El botó reprèn primer els que tens a mitges. Després proposa el primer pendent
-en aquest ordre: partida del dia, RemiDoku, RemiQuatre, RemiGlífic i RemiCrack del dia.
+en aquest ordre: partida del dia, RemiDoku, RemiQuatre, RemiGlífic i RemiPonts.
 Cada resultat compta una vegada, també si perds. Els entrenaments, les aleatòries
 i l’arxiu en queden fora. Amb els cinc resultats, el botó obre el perfil.
 Les dreceres permeten saltar d’un apartat a l’altre amb un toc.
@@ -69,11 +69,21 @@ ni cap número a les files i les columnes. Les dues solucions són vàlides.
 Tothom juga el mateix repte del dia a `eltauler.cat/remigi/remiquatre/`. El dau serveix per
 practicar. La classificació compta els moviments i el temps, com al RemiDoku.
 
+Al **RemiPonts** cal omplir un tauler de 4 × 4 amb les setze fitxes diferents.
+Dues caselles veïnes en horitzontal o vertical comparteixen color o número si hi ha
+pont. Sense pont han de diferir en totes dues coses. Cada casella té almenys un pont.
+El repte canvia cada dia a `eltauler.cat/remigi/remiponts/`. Els quatre nivells
+s’alternen amb set, sis, cinc i quatre fitxes fixes. «Prova» permet explorar una
+hipòtesi i «Comprova» marca les fitxes mal posades. El dau obre una partida de pràctica.
+
+Quan obres cada minijoc per primera vegada, llegeix les instruccions i prem «Entesos».
+El navegador ho recorda per separat per a cadascun dels set minijocs.
+
 El **RemiCrack del dia** (en proves) és un repte diari independent del camí del
 RemiCrack. Tothom juga el mateix tauler cada dia i té 15 jugades per fer tants punts com pugui. Hi ha
 l’1, el 2 i el 3 en quatre colors i comodins, i el faristol de tres fitxes està
 obert des del principi. Hi ha un sol intent puntuable al dia, entrenament
-il·limitat i una classificació d’avui, d’ahir i de la setmana. A la portada és al costat del RemiGlífic i té l’adreça `eltauler.cat/remigi/remicrack-del-dia/` (amb
+il·limitat i una classificació d’avui, d’ahir i de la setmana. A la portada és dins d’**Altres jocs**, al final de la pàgina, i té l’adreça `eltauler.cat/remigi/remicrack-del-dia/` (amb
 `noindex` mentre és en proves). Detall a
 [`docs/REMICRACK-DIA.md`](docs/REMICRACK-DIA.md) i la simulació a
 [`docs/REMICRACK-DIA-SIMULACIO.md`](docs/REMICRACK-DIA-SIMULACIO.md).

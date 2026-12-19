@@ -680,7 +680,7 @@ test('el camí: s\'obre amb RemiCrack a dalt a la dreta, només es pot jugar el 
 test('presentació: al desembre, cada element nou s’explica abans de jugar (bombetes i estrella de Nadal)', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-07T11:00:00') });
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('remigi:instruccions:remicrack', '1'); });
   await page.reload();
   await obre(page);
   // La fitxa de nivell ja permet consultar els elements, abans de jugar.
@@ -718,7 +718,7 @@ test('presentació: al desembre, cada element nou s’explica abans de jugar (bo
 test('presentació: al gener, la llufa dels Innocents i el tortell de Reis substitueixen els de Nadal', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-01-06T11:00:00') });
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('remigi:instruccions:remicrack', '1'); });
   await page.reload();
   await page.getByRole('button', { name: 'RemiCrack', exact: true }).click();
   await expect(page.locator('.rc-mapa-on')).toContainText('Reis i llufes');
@@ -1143,7 +1143,7 @@ test('festes: el dia de Sant Antoni, el primer nivell nou que es juga porta la f
   await page.clock.install({ time: new Date('2027-01-17T18:00:00') });
   await page.goto('./');
   await page.evaluate(() => {
-    localStorage.clear();
+    for (const key of Object.keys(localStorage)) if (!key.startsWith('remigi:instruccions:')) localStorage.removeItem(key);
     localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 1, fails: 0, level: 6, best: 0, recent: [] }));
   });
   await page.reload();

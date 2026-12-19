@@ -229,6 +229,16 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // RemiPonts. De quatre a set fitxes fixes. El mínim depèn del dia.
+    match /remiponts/{day}/indexos/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validRemidoku(day, request.resource.data)
+        && request.resource.data.minimum == 9 + ((int(barcelonaNow().toMillis() / 86400000) - 20806) % 4);
+      allow update, delete: if false;
+    }
+
     // El RemiCodi del dia: un document per compte i dia, creat el mateix dia
     // (hora de Barcelona) i mai modificat. Només victòries: 1 a 8 intents,
     // d'1 segon a un dia, i l'índex ha de quadrar amb els intents i el temps

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BurstIcon, ChallengeIcon, DailyIcon, FallingIcon, FlameIcon, LeagueIcon, RankingIcon, RemiquatreIcon, RemidokuIcon, RemiglificIcon, StatsIcon } from './icons';
+import { BurstIcon, ChallengeIcon, DailyIcon, FallingIcon, FlameIcon, LeagueIcon, RankingIcon, RemiquatreIcon, RemipontsIcon, RemidokuIcon, RemiglificIcon, StatsIcon } from './icons';
 import { metals, periodActivity, recentComparison, SEASON_GOAL } from '../state/playerProgress';
 import { numberText, playerReport, readGames, type Journey } from '../state/playerReport';
 import './PlayerJourney.css';
@@ -111,7 +111,7 @@ export function Comparison({ label, values }: { label: string; values: number[] 
     {before !== null && <> · 5 anteriors <strong>{numberText(before)}</strong></>}</span></p>;
 }
 
-const icons = [DailyIcon, RemidokuIcon, RemiquatreIcon, RemiglificIcon, BurstIcon, FlameIcon, FallingIcon, ChallengeIcon, LeagueIcon];
+const icons = [DailyIcon, RemidokuIcon, RemiquatreIcon, RemiglificIcon, RemipontsIcon, BurstIcon, FlameIcon, FallingIcon, ChallengeIcon, LeagueIcon];
 
 function Games({ summaries }: Pick<Report, 'summaries'>) {
   return (

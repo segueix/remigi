@@ -46,6 +46,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://eltauler.cat/remigi/remiponts/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://eltauler.cat/remigi/rummy-en-catala/</loc>
     <lastmod>2026-11-21</lastmod>
     <changefreq>monthly</changefreq>

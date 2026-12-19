@@ -6360,3 +6360,24 @@ Problemes trobats
 - [2026-12-19] En tornar una fitxa al faristol arrossegant-la, Chromium mòbil podia
   ometre el clic del toc següent. Ara es processa el toc en aixecar el dit i es descarta
   el clic duplicat. Verificat en emulació tàctil amb una prova de regressió addicional.
+
+### RemiPonts, Altres jocs i primera obertura · ✅ Feta (2026-12-19)
+
+El RemiPonts ocupa el quart bàner diari. El RemiCrack del dia manté la ruta, el desat,
+l'entrenament i les classificacions al desplegable «Altres jocs», al final de l'inici.
+Els set minijocs esperen que el jugador tanqui les instruccions abans de muntar la partida.
+La preferència es desa per joc i navegador.
+
+El banc del RemiPonts conté 365 cicles de quatre nivells amb 7, 6, 5 i 4 fitxes fixes.
+La prova del motor resol cada tauler i verifica la unicitat i l'absència de caselles aïllades.
+Comparteix el moviment i els controls del RemiQuatre, amb desat i índex propis.
+Provats en mòbil i escriptori l'entrada, el segon accés, la prova d'hipòtesis, els errors,
+la correcció d'un tauler ple, el resultat i el perfil.
+
+Problemes trobats
+
+- [2026-12-19] En afegir el desè joc al perfil faltava la icona corresponent. S'ha
+  incorporat i s'ha comprovat el resum de cinc reptes fins i tot si també s'ha acabat
+  el RemiCrack del dia. L'historial anterior conserva els reptes antics.
+- [2026-12-19] Per activar la classificació en línia cal publicar a Firestore el bloc
+  del RemiPonts documentat a `docs/FIREBASE.md`.

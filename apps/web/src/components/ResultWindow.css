@@ -50,6 +50,7 @@
 /* El color de cada secció: el mateix dels seus bàners de l'inici. */
 .fr-dia { --fr-accent: #f5d490; --fr-accent-text: #292617; --fr-llum: rgb(245 212 144 / 0.24); }
 .fr-remidoku { --fr-accent: #c4b5fd; --fr-accent-text: #2e1065; --fr-llum: rgb(167 139 250 / 0.3); }
+.fr-remiponts { --fr-accent:#70eed2; --fr-accent-text:#00332d; --fr-llum:#22c9a744; }
 .fr-remiquatre { --fr-accent: #f2c94c; --fr-accent-text: #1e1442; --fr-llum: rgb(124 92 255 / 0.32); }
 .fr-remiglific { --fr-accent: #fbbf24; --fr-accent-text: #062e20; --fr-llum: rgb(38 121 93 / 0.38); }
 .fr-remicrackdia { --fr-accent: #c4b5fd; --fr-accent-text: #1e1442; --fr-llum: rgb(124 58 237 / 0.32); }

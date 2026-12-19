@@ -1,4 +1,4 @@
-const games = ['remidoku', 'remiglific', 'remiquatre', 'remicrackdia'] as const;
+const games = ['remidoku', 'remiglific', 'remiquatre', 'remiponts', 'remicrackdia'] as const;
 export type GuideGame = typeof games[number];
 export const gestureKey = (game: GuideGame) => 'remigi:' + game + ':gest:v1';
 const guidePreference = 'remigi:guies';

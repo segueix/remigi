@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { queueDailyResult } from '../cloud/miniGameSync';
 import { GestureGuide } from '../components/GestureGuide';
-import { BackIcon, CheckIcon, DailyIcon, DausIcon, HelpIcon, RankingIcon, RemiquatreIcon, ResetIcon, SwapIcon, UndoIcon } from '../components/icons';
+import { BackIcon, CheckIcon, DailyIcon, DausIcon, HelpIcon, RankingIcon, RemiquatreIcon, RemipontsIcon, HintIcon, ResetIcon, SwapIcon, UndoIcon } from '../components/icons';
 import { ResultShare, ResultWindow } from '../components/ResultWindow';
 import { SoundToggle } from '../components/SoundToggle';
 import { dayKey, msUntilNextDay } from '../dia/daily';
@@ -10,14 +10,17 @@ import { usePianoMusic } from '../piano/usePianoMusic';
 import { holdUpdates } from '../pwa/updates';
 import { formatTime, scoreFor } from '../remidoku/diari';
 import { createRemidokuSound } from '../remidoku/so';
-import { loadStore, record, saveStore, type Store } from '../remiquatre/desat';
-import { cells, change, color, dailyId, label, newPlay, numberOf, puzzle, randomId, solutions, type Move, type Play, type Source } from '../remiquatre/game';
+import { bridgeStore } from '../remiponts/desat';
+import { bridges, solution, mistakes, difficulties, hint, neighbors, joins } from '../remiponts/game';
+import { fourStore, type Store } from '../remiquatre/desat';
+import { cells, change, color, label, newPlay, numberOf, randomId, solutions, type Move, type Play, type Source } from '../remiquatre/game';
 import type { TileStyle } from '../state/useTileStyle';
 import { gameUrl } from '../ui/gameUrl';
 import { modeShareUrl } from '../ui/shareUrl';
 import './Remiquatre.css';
 
 interface Props {
+  ponts?: boolean;
   onHome(): void;
   onRanking(): void;
   tileStyle: TileStyle;
@@ -58,10 +61,15 @@ export function RemiquatreScreen(props: Props) {
   }, []);
   useEffect(() => holdUpdates(), []);
   usePianoMusic('remidoku');
-  return <Game {...props} key={day} day={day} visit={visit} />;
+  return <Game {...props} key={day + String(props.ponts)} day={day} visit={visit} />;
 }
 
-function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props & { day: string; visit: React.RefObject<boolean> }) {
+function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: Props & { day: string; visit: React.RefObject<boolean> }) {
+  const { loadStore, saveStore, record, dailyId, puzzle, solved, count: size } = ponts ? bridgeStore : fourStore;
+  const mode = ponts ? 'remiponts' : 'remiquatre';
+  const name = ponts ? 'RemiPonts' : 'RemiQuatre';
+  const [mark, setMark] = useState<number | null>(null);
+  const [checked, setChecked] = useState(false);
   const [store, setStore] = useState(() => loadStore(day));
   const saved = useRef(store);
   const [practice, setPractice] = useState(false);
@@ -78,13 +86,25 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
   const [prompt, setPrompt] = useState<'roll' | 'reset'>('reset');
   const id = dailyId(day);
   const result = store.daily[day];
+  const fresh = (n: number) => newPlay(n, puzzle(n));
   const play: Play = practice && store.random ? store.random : result
-    ? { id, board: result.board, history: [], moves: result.moves, elapsedMs: result.seconds * 1000 }
-    : store.play ?? newPlay(id);
+    ? { id, board: result.board, history: [], hints: result.hints, moves: result.moves, elapsedMs: result.seconds * 1000 }
+    : store.play ?? fresh(id);
   const { board, moves, history } = play;
   const start = puzzle(play.id);
   const count = board.filter(t => t >= 0).length;
-  const done = count === 16;
+  const done = solved(board, play.id);
+  const answer = ponts ? solution(play.id) : [];
+  const errors = ponts && (checked || count === 16) ? mistakes(board, answer) : [];
+  const minimum = start.filter(t => t < 0).length;
+  const links = ponts ? bridges(answer) : [];
+  const row = (i: number) => 1 + (i >> 2);
+  const column = (i: number) => 1 + i % 4;
+  function describeLinks(i: number) {
+    if (!ponts) return '';
+    const adjacent = neighbors[i].filter(j => joins(answer[i], answer[j]));
+    return '. Ponts ' + adjacent.map(j => j < i ? i-j === 4 ? 'a dalt' : 'a l’esquerra' : j-i === 4 ? 'a baix' : 'a la dreta').join(', ');
+  }
   const selected = choice && 'cell' in choice ? choice.cell : -1;
   const removable = selected >= 0 && board[selected] >= 0;
   const target = practice ? 'random' : 'play';
@@ -108,7 +128,7 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
     if (done || !moves) return;
     function pause() {
       const current = saved.current[target];
-      if (clock.current !== null && current?.board.includes(-1)) {
+      if (clock.current !== null && current && !solved(current.board, current.id)) {
         const elapsedMs = current.elapsedMs + Math.round(performance.now() - clock.current);
         saved.current = { ...saved.current, [target]: { ...current, elapsedMs } };
         saveStore(saved.current);
@@ -132,18 +152,47 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
   }, [target, done, !!moves, play.id]);
 
   function select(src: Source | null) {
+    setMark(null);
+    setChecked(false);
     setChoice(src);
     setNotice('');
+  }
+  function edit(changes: Partial<Play>) {
+    const current = saved.current[target] ?? play;
+    update({ ...saved.current, [target]: { ...current, ...changes } });
+    select(null);
+  }
+  function trial(accept?: boolean) {
+    if (play.trial) {
+      edit({ ...(accept ? { history: [...play.trial.history, ...history].slice(-80) } : play.trial), trial: undefined });
+      setNotice(accept ? 'Has conservat les jugades.' : 'Has recuperat el tauler anterior.');
+    } else {
+      edit({ trial: { board, history }, history: [] });
+      setNotice('Prova una hipòtesi. Les fitxes noves tenen un punt lila.');
+    }
+  }
+  function suggest() {
+    if (mark !== null) {
+      const wrong = board[mark] >= 0;
+      setChoice(wrong ? { cell: mark } : { rack: answer[mark] });
+      setNotice(wrong ? 'Prem «Retorna» per recuperar la fitxa.' : 'Fila ' + row(mark) + ', columna ' + column(mark) + ' · ' + label(answer[mark]));
+      return;
+    }
+    const tip = hint(board, answer);
+    edit({ hints: (play.hints ?? 0) + 1 });
+    setMark(tip.index);
+    setNotice(tip.text);
   }
   function apply(move: Move) {
     if (done || dayKey() !== day) return;
     const current = saved.current[target] ?? play;
-    const next = change(current, move);
+    const next = change(current, move, ponts ? start : undefined);
     if (typeof next === 'string') { setNotice(next); return; }
     if (next === current) return;
     const now = performance.now();
     if (clock.current !== null) next.elapsedMs += Math.round(now - clock.current);
-    const complete = !next.board.includes(-1);
+    const complete = solved(next.board, next.id);
+    if (complete) next.trial = undefined;
     clock.current = complete ? null : now;
     update(record(saved.current, day, next, practice));
     select(null);
@@ -151,7 +200,7 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
     if (complete) {
       sound.solved();
       setShowResult(true);
-      if (!practice) queueDailyResult('remiquatre', day);
+      if (!practice) queueDailyResult(mode, day);
     } else sound.place();
   }
   function tap(src: Source) {
@@ -162,7 +211,7 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
       return;
     }
     const i = src.cell;
-    if (start[i] >= 0) { setNotice('Les tres fitxes amb marc blanc són fixes.'); return; }
+    if (start[i] >= 0) { setNotice(ponts ? 'Les fitxes amb marc blanc són fixes.' : 'Les tres fitxes amb marc blanc són fixes.'); return; }
     if (!choice) select(src);
     else if (i === selected) removable ? apply({ from: src, to: null }) : select(null);
     else if ('rack' in choice || removable) apply({ from: choice, to: i });
@@ -213,15 +262,21 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
     else if (hit?.closest('.rq-rack') && 'cell' in d.from) apply({ from: d.from, to: null });
   }
   function check() {
+    if (ponts) {
+      select(null);
+      setChecked(true);
+      if (!mistakes(board, answer).length) setNotice('Vas bé! Totes les fitxes col·locades encaixen.');
+      return;
+    }
     const n = solutions(board).length;
     setNotice(n === 0 ? 'Aquesta posició no té solució. Desfés una jugada.' :
       n === 1 ? 'Queda una solució possible.' : 'Encara hi ha dues solucions possibles.');
   }
   function roll() {
     const prev = saved.current.random;
-    if (practice || !prev || !prev.board.includes(-1)) {
+    if (practice || !prev || solved(prev.board, prev.id)) {
       if (practice) clock.current = null;
-      update({ ...saved.current, random: newPlay(randomId(id, prev?.id)) });
+      update({ ...saved.current, random: fresh(randomId(id, prev?.id, size)) });
     }
     setPractice(true);
     setShowResult(true);
@@ -239,7 +294,7 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
     selected >= 0 ? 'Tria una fitxa del faristol.' : 'Tria una fitxa i toca una casella buida.';
 
   return (
-    <section className={'rq rq-' + tileStyle} data-no-app-swipe onPointerMove={track} onPointerUp={drop} onPointerCancel={cancelDrag}
+    <section className={'rq rq-' + tileStyle + (ponts ? ' rp' : '')} data-no-app-swipe onPointerMove={track} onPointerUp={drop} onPointerCancel={cancelDrag}
       onKeyDown={e => {
         suppress.current = false;
         if (help.current?.open || confirm.current?.open) return;
@@ -250,24 +305,33 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
       <div className="rq-wrap">
         <header className="rq-header">
           <button aria-label="Torna a l’inici" onClick={onHome}><BackIcon /></button>
-          <h1><span>Remi</span>Quatre</h1>
-          <button aria-label="Classificació del RemiQuatre" onClick={onRanking}><RankingIcon /></button>
+          <h1><span>Remi</span>{ponts ? 'Ponts' : 'Quatre'}</h1>
+          <button aria-label={'Classificació del ' + name} onClick={onRanking}><RankingIcon /></button>
           <button aria-label="Com es juga" onClick={() => help.current?.showModal()}><HelpIcon /></button>
           <button className="rq-dice" aria-label="Partida a l’atzar" onClick={() => ask('roll')}><DausIcon /></button>
         </header>
-        <p className="rq-rule">Omple cada fila i columna sense repetir <strong>cap color ni cap número.</strong></p>
+        {ponts ? <div className="rq-rule rp-rule">
+          <span><b>Amb pont</b> · Mateix color o número</span>
+          <span><b>Sense pont</b> · Color i número diferents</span>
+        </div> : <p className="rq-rule">Omple cada fila i columna sense repetir <strong>cap color ni cap número.</strong></p>}
         <div className="rq-play">
           <div className="rq-row">
             {practice ? <button className="rq-day" onClick={() => { select(null); setPractice(false); setShowResult(true); }}><DailyIcon />Torna al repte del dia</button>
               : <strong>Avui · {date.slice(0,5)}</strong>}
+            {ponts && <span className="rp-tier">{difficulties[play.id % 4]}</span>}
             <span className="rq-meter"><span style={{ width: count * 6.25 + '%' }} /></span>
             <b>{count} de 16</b>
           </div>
           <div className="rq-frame">
             <div className="rq-board" role="group" aria-label="Tauler de quatre per quatre">
+              {links.map(({ i, j }) => <i key={i + '-' + j} aria-hidden="true" className={'rp-link' + (j-i === 4 ? ' vertical' : '')}
+                style={{ left: (50 + ((column(i)+column(j))/2 - 2.5)*25.2) + '%', top: (50 + ((row(i)+row(j))/2 - 2.5)*25.2) + '%' }} />)}
               {board.map((tile, i) => (
-                <button key={i} data-rq-cell={i} data-fixed={start[i] >= 0 ? '' : undefined} disabled={done}
-                  aria-label={`Fila ${1+(i>>2)}, columna ${1+i%4}, ${tile < 0 ? 'buida' : label(tile)}${start[i]>=0 ? ', pista fixa' : ''}`}
+                <button key={i} data-rq-cell={i}
+                  data-error={errors.includes(i) || undefined} data-suggest={mark === i || undefined}
+                  data-trial={play.trial && play.trial.board[i] !== tile && tile >= 0 || undefined}
+                  data-fixed={start[i] >= 0 ? '' : undefined} disabled={done}
+                  aria-label={`Fila ${1+(i>>2)}, columna ${1+i%4}, ${tile < 0 ? 'buida' : label(tile)}${start[i]>=0 ? ', pista fixa' : ''}${describeLinks(i)}${errors.includes(i) ? ', incorrecta' : ''}`}
                   aria-pressed={selected === i} onClick={() => tap({ cell: i })} onPointerDown={e => begin(e, { cell: i })}>
                   {tile >= 0 && <Tile tile={tile} />}
                 </button>
@@ -293,25 +357,38 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
             <div className="rq-actions">
               <button disabled={!history.length} onClick={() => apply('undo')}><UndoIcon />Desfés</button>
               <button disabled={!removable} onClick={() => apply({ from: { cell: selected }, to: null })}>Retorna</button>
-              <button className="rq-gold" onClick={check}><CheckIcon />Comprova</button>
-              <button disabled={!history.length} aria-label="Torna a començar" onClick={() => ask('reset')}><ResetIcon /></button>
+              {ponts ? <button onClick={suggest}><HintIcon />{mark === null ? 'Pista' : 'Mostra'}</button>
+                : <button className="rq-gold" onClick={check}><CheckIcon />Comprova</button>}
+              <button disabled={!history.length && !play.trial} aria-label="Torna a començar" onClick={() => ask('reset')}><ResetIcon /></button>
             </div>
-            <p className="rq-notice" role="status">{notice || detail}</p>
+            {ponts && <div className="rp-actions">
+              <button onClick={() => trial(false)}>{play.trial ? 'Descarta' : 'Prova'}</button>
+              <button className="rq-gold" onClick={play.trial ? () => trial(true) : check}><CheckIcon />{play.trial ? 'Conserva' : 'Comprova'}</button>
+            </div>}
+            <p className="rq-notice" role="status">{notice || (errors.length ?
+              (errors.length === 1 ? 'Revisa la fitxa marcada en vermell.' : 'Revisa les ' + errors.length + ' fitxes marcades en vermell.') : detail)}</p>
           </>}
         </div>
       </div>
       <span className="rq-tile rq-ghost" ref={ghost} hidden aria-hidden="true" />
-      {moves === 0 && !done && <GestureGuide visit={visit} game="remiquatre" gestures={second => {
-        const solution = solutions(board)[Number(second)];
+      {moves === 0 && !done && <GestureGuide visit={visit} game={mode} gestures={second => {
+        const example = ponts ? answer : solutions(board)[Number(second)];
         return cells.filter(i=>board[i]<0).map(i => ({
-          from: '[data-rq-tile="' + solution[i] + '"]', to: '[data-rq-cell="' + i + '"]', piece: <Tile tile={solution[i]} />,
+          from: '[data-rq-tile="' + example[i] + '"]', to: '[data-rq-cell="' + i + '"]', piece: <Tile tile={example[i]} />,
         }));
       }} />}
       <dialog className="rq-dialog" ref={help} aria-label="Com es juga">
         <h2>Com es juga</h2>
+        {ponts ? <>
+          <p>Omple el tauler amb les 16 fitxes sense moure les de marc blanc. Compara només les caselles veïnes en horitzontal i vertical.</p>
+          <p><b>Amb pont</b> han de compartir color o número. Un 2 blau lliga amb un 2 vermell o amb un 4 blau. <b>Sense pont</b> han de ser diferents tant de color com de número.</p>
+          <p>Toca una fitxa i una casella o arrossega-la. Dos tocs la retornen al faristol. «Comprova» marca totes les fitxes mal posades.</p>
+          <p>Amb «Prova» pots fer i descartar una hipòtesi. «Pista» assenyala una casella i «Mostra» et diu quina fitxa hi va. L’índex compta el temps i els moviments.</p>
+        </> : <>
         <p>Les tres fitxes amb <b>marc blanc</b> són fixes. Col·loca les altres tretze. Cada fila i cada columna ha de tenir els quatre colors i els números de l’1 al 4.</p>
         <p>Arrossega una fitxa o toca-la i tria una casella. Per tornar-la al faristol, toca-la dues vegades. També pots intercanviar dues fitxes.</p>
         <p>Hi ha dues solucions vàlides. «Comprova» et diu si encara hi ha sortida. L’índex té en compte el temps i els moviments, fins i tot si tornes a començar.</p>
+        </>}
         <p>El dau obre una partida a l’atzar i conserva el repte del dia.</p>
         <div className="rq-tools">
           <SoundToggle kind="music" on={music.on && music.volume > 0} onToggle={() => setMusic({ ...music, on: !music.on, volume: music.volume || 60 })} />
@@ -322,24 +399,24 @@ function Game({ day, visit, onHome, onRanking, tileStyle, onTileStyle }: Props &
       </dialog>
       <dialog className="rq-dialog" ref={confirm}>
         <h2>{prompt === 'reset' ? 'Tornem a començar?' : 'Partida nova?'}</h2>
-        <p>{prompt === 'reset' ? 'Es conservaran les tres pistes, el temps i els moviments.' : 'Es deixarà la partida a l’atzar actual.'}</p>
+        <p>{prompt === 'reset' ? 'Es conservaran les fitxes fixes, el temps i els moviments.' : 'Es deixarà la partida a l’atzar actual.'}</p>
         <div className="rq-tools">
           <button onClick={() => confirm.current?.close()}>Cancel·la</button>
           <button className="rq-gold" onClick={() => { confirm.current?.close(); prompt === 'roll' ? roll() : apply('reset'); }}>Continua</button>
         </div>
       </dialog>
       {done && showResult && <div className="rq-overlay">
-        <ResultWindow section="remiquatre" tone="guanya" icon={<RemiquatreIcon />} kicker="RemiQuatre"
-          dialog="Resultat del RemiQuatre" title={title} subtitle={practice ? undefined : date}
-          figure={moves} unit="moviments" headline="Ben jugat!" detail="Has completat les quatre files i les quatre columnes."
-          stats={[{label:'Temps',value:formatTime(seconds)},{label:'Índex',value:scoreFor({ moves, seconds, minimum:13, hints:0 })}]}
+        <ResultWindow section={mode} tone="guanya" icon={ponts ? <RemipontsIcon /> : <RemiquatreIcon />} kicker={name}
+          dialog={'Resultat del ' + name} title={title} subtitle={practice ? undefined : date}
+          figure={moves} unit="moviments" headline="Ben jugat!" detail={ponts ? 'Totes les fitxes encaixen amb els ponts.' : 'Has completat les quatre files i les quatre columnes.'}
+          stats={[{label:'Temps',value:formatTime(seconds)},{label:'Índex',value:scoreFor({ moves, seconds, minimum, hints:play.hints ?? 0 })}]}
           actions={<>
             <button onClick={() => setShowResult(false)}>Veure el tauler</button>
             {!practice && <button onClick={onRanking}>Classificació</button>}
             <button onClick={roll}><DausIcon />Partida a l’atzar</button>
             <button onClick={onHome}>Inici</button>
           </>}
-          share={!practice && <ResultShare title="RemiQuatre" text={`RemiQuatre · ${date}\n${moves} moviments en ${formatTime(seconds)}\n${modeShareUrl(gameUrl(), 'remiquatre')}`} />} />
+          share={!practice && <ResultShare title={name} text={`${name} · ${date}\n${moves} moviments en ${formatTime(seconds)}\n${modeShareUrl(gameUrl(), mode)}`} />} />
       </div>}
     </section>
   );

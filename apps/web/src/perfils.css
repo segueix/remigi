@@ -196,7 +196,7 @@
 [data-perfil] .inici-taula .repte-doku { --calaix: var(--perfil-doku); }
 [data-perfil] .inici-taula .repte-glific { --calaix: var(--perfil-glific); }
 [data-perfil] .inici-taula .repte-quatre { --calaix: var(--perfil-quatre); }
-[data-perfil] .inici-taula .repte-crack { --calaix: var(--perfil-crack); }
+[data-perfil] .inici-taula :is(.repte-crack,.repte-ponts) { --calaix: var(--perfil-crack); }
 [data-perfil] .inici-taula .tv-banner { --calaix: var(--perfil-tv); }
 [data-perfil] .inici-taula .tretigis-banner { --calaix: var(--perfil-tretigis); }
 [data-perfil] .inici-taula .tuto-baner { --calaix: var(--feltre-2); }

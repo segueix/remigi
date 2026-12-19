@@ -51,7 +51,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(`${TODAY}T12:00:00Z`));
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('e2e:net')) {
-      localStorage.clear();
+      for (const key of Object.keys(localStorage)) if (!key.startsWith('remigi:instruccions:')) localStorage.removeItem(key);
       sessionStorage.setItem('e2e:net', '1');
     }
     (window as unknown as { shared: unknown }).shared = null;
@@ -65,11 +65,13 @@ test('els bàners segueixen la seqüència diària i obren el tauler del dia', a
   await page.goto('./');
   const nav = page.getByRole('navigation', { name: 'Reptes del dia' });
   const codi = nav.getByRole('button', { name: 'RemiQuatre', exact: true });
-  const dia = nav.getByRole('button', { name: 'RemiCrack del dia', exact: true });
+  const dia = page.getByRole('button', { name: 'RemiCrack del dia', exact: true });
+  await expect(dia).toBeHidden();
+  await page.locator('.home-more summary').click();
   await expect(dia).toBeVisible();
   const cards = nav.locator('.repte-card');
-  await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiQuatre', 'RemiGlífic', 'RemiCrack del dia']);
-  const trio = nav.locator('.repte-crack [data-trio]');
+  await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiQuatre', 'RemiGlífic', 'RemiPonts']);
+  const trio = page.locator('.repte-crack [data-trio]');
   await expect(trio).toHaveText(['3', '3', '3']);
   const colors = await trio.evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
   expect(new Set(colors).size).toBe(3);
@@ -87,7 +89,7 @@ test('els bàners segueixen la seqüència diària i obren el tauler del dia', a
   }
   expect(boxes[3].x).toBeGreaterThan(boxes[2].x);
   await expect(codi).toBeVisible();
-  await expect(page.locator('.inici-mes-jocs')).toHaveCount(0);
+  await expect(page.locator('.home-more')).toHaveCount(1);
   await dia.click();
   await expect(page.getByRole('heading', { name: 'RemiCrack del dia' })).toBeVisible();
   await expect(page.getByRole('grid', { name: /Tauler/ })).toBeVisible();

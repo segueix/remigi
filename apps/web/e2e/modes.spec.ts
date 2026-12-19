@@ -23,7 +23,7 @@ async function acabaLaPartida(page: Page, resum: string): Promise<void> {
 async function obreNet(page: Page, extra: Record<string, string> = {}): Promise<void> {
   await page.addInitScript((dades) => {
     if (localStorage.getItem('e2e:net')) return;
-    localStorage.clear();
+    for (const key of Object.keys(localStorage)) if (!key.startsWith('remigi:instruccions:')) localStorage.removeItem(key);
     localStorage.setItem('e2e:net', '1');
     localStorage.setItem('remigi:temps-torn', 'cap');
     for (const [clau, valor] of Object.entries(dades)) localStorage.setItem(clau, valor);

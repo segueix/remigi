@@ -104,7 +104,7 @@ function cleanStart(page: Page, iso = `${TODAY}T12:00:00Z`) {
     page.clock.setFixedTime(new Date(iso)),
     page.addInitScript(() => {
       if (!sessionStorage.getItem('e2e:net')) {
-        localStorage.clear();
+        for (const key of Object.keys(localStorage)) if (!key.startsWith('remigi:instruccions:')) localStorage.removeItem(key);
         sessionStorage.setItem('e2e:net', '1');
       }
       (window as unknown as { shared: unknown }).shared = null;
@@ -173,8 +173,8 @@ test('la solució de referència guanya: resultat, compartir sense revelar l’e
   const store = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
   expect(Object.keys(store.results)).toEqual([TODAY]);
   expect(store.results[TODAY]).toMatchObject({ id: 1, hints: 0, moves: 13 });
-  await page.getByRole('button', { name: 'Següent repte RemiCrack del dia' }).click();
-  await expect(page.locator('.rcd-tauler')).toBeVisible();
+  await page.getByRole('button', { name: 'Següent repte RemiPonts' }).click();
+  await expect(page.locator('.rp .rq-board')).toBeVisible();
 });
 
 test('una distribució alternativa també val, i els robots tornen a la de referència', async ({ page }) => {

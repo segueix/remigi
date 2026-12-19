@@ -513,3 +513,9 @@ export function DausIcon() {
     </svg>
   );
 }
+
+export const RemipontsIcon = () => (
+  <Icon>
+    <path d="M2 12Q12 2 22 12M2 15Q12 5 22 15M4 14v4m16-4v4M2 20q2.5-2 5 0t5 0 5 0 5 0" />
+  </Icon>
+);

@@ -213,3 +213,18 @@
   .home-ring { display: none; }
   .inici .home-progress { grid-template-columns: 1fr auto; }
 }
+
+.home-more { margin: 1rem auto 1.8rem; width: min(100%, 720px); }
+.home-more summary {
+  display:flex; align-items:center; justify-content:space-between; padding:.85rem 1.1rem;
+  font-size:1.05rem; font-weight:800; border-radius:1rem; cursor:pointer;
+  background:linear-gradient(145deg,#17584c,#072f33); color:#ffe19a; border:1px solid #e8c27399;
+}
+.home-more summary::-webkit-details-marker { display:none; }
+.home-more summary span { font-size:1.4rem; line-height:1; }
+.home-more[open] summary span { transform:rotate(180deg); }
+.home-more-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem;
+  margin:1rem auto 0; width:min(100%,490px); container-type:inline-size;
+}
+.home-more-grid > :only-child { grid-column:1/-1; width:48%; justify-self:center; }
