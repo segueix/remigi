@@ -1,4 +1,5 @@
 import { dailySummary } from '../remidoku/diari';
+import { loadStore as loadPonts } from '../remiponts/desat';
 import { loadStore as loadFour } from '../remiquatre/desat';
 import { loadStore as loadGlyph } from '../remiglific/desat';
 import { loadStore as loadCrack } from '../remicrackdia/desat';
@@ -15,6 +16,8 @@ export function readChallenges(today: string) {
   const four = loadFour(today);
   const glyph = loadGlyph(today);
   const crack = loadCrack(today);
+  const bridges = loadPonts(today);
+  const p = bridges.daily[today];
   const c = four.daily[today];
   const g = glyph.results[today];
   const r = crack.daily[today];
@@ -30,6 +33,10 @@ export function readChallenges(today: string) {
     glific: {
       status: statusOf(!!g, !!glyph.plays[today]),
       detail: g ? (g.hints === 0 ? 'Sense pistes' : g.hints === 1 ? '1 pista' : g.hints + ' pistes') : undefined,
+    },
+    ponts: {
+      status: statusOf(!!p, !!bridges.play?.moves),
+      detail: p ? p.moves + ' moviments' : undefined,
     },
     crack: {
       status: statusOf(!!r, !!crack.play),

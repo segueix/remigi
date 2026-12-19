@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { dayKey } from '../dia/daily';
 import { STORE_KEY as doku, loadStore as loadDoku } from '../remidoku/diari';
+import { STORE_KEY as ponts } from '../remiponts/desat';
 import { STORE_KEY as quatre } from '../remiquatre/desat';
 import { STORE_KEY as glyph } from '../remiglific/desat';
 import { STORE_KEY as crack } from '../remicrackdia/desat';
@@ -14,6 +15,7 @@ const games = [
   { key: doku, label: 'RemiDoku', legacy: loadDoku },
   { key: quatre, label: 'RemiQuatre' },
   { key: glyph, label: 'RemiGlífic' },
+  { key: ponts, label: 'RemiPonts' },
   { key: crack, label: 'RemiCrack del dia' },
 ] as const;
 

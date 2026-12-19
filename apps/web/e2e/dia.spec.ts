@@ -10,7 +10,7 @@ import { avanca } from './ajudants';
 async function obreNet(page: Page): Promise<void> {
   await page.addInitScript(() => {
     if (localStorage.getItem('e2e:net')) return;
-    localStorage.clear();
+    for (const key of Object.keys(localStorage)) if (!key.startsWith('remigi:instruccions:')) localStorage.removeItem(key);
     localStorage.setItem('e2e:net', '1');
     localStorage.setItem('remigi:temps-torn', 'cap');
   });
@@ -94,7 +94,7 @@ test('la partida del dia es juga un cop: resultat per jugades o punts, i es pot 
 test('l’enllaç compartit obre directament la partida del dia; a dalt de l’inici, entrar amb Google', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('e2e:net')) return;
-    localStorage.clear();
+    for (const key of Object.keys(localStorage)) if (!key.startsWith('remigi:instruccions:')) localStorage.removeItem(key);
     localStorage.setItem('e2e:net', '1');
   });
   await page.goto('./?partida=dia');
@@ -108,7 +108,7 @@ test('l’enllaç compartit obre directament la partida del dia; a dalt de l’i
 test('el bàner explica com funciona i porta a les classificacions de tots els jocs', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('e2e:net')) return;
-    localStorage.clear();
+    for (const key of Object.keys(localStorage)) if (!key.startsWith('remigi:instruccions:')) localStorage.removeItem(key);
     localStorage.setItem('e2e:net', '1');
   });
   await page.goto('./');
@@ -123,7 +123,7 @@ test('el bàner explica com funciona i porta a les classificacions de tots els j
   // A dalt, el joc; a sota, el període (només quan n'hi ha més d'un).
   const jocs = page.getByRole('tablist', { name: 'Joc' });
   const periodes = page.getByRole('tablist', { name: 'Període' });
-  await expect(jocs.getByRole('tab')).toHaveText(['Partida del dia', 'RemiDoku', 'RemiQuatre', 'RemiGlífic', 'RemiCrack del dia', 'Tretigis', 'RemiCrack', 'Remigi TV']);
+  await expect(jocs.getByRole('tab')).toHaveText(['Partida del dia', 'RemiDoku', 'RemiQuatre', 'RemiGlífic', 'RemiPonts', 'RemiCrack del dia', 'Tretigis', 'RemiCrack', 'Remigi TV']);
   await expect(jocs.getByRole('tab', { name: 'Partida del dia' })).toHaveAttribute('aria-selected', 'true');
   await expect(periodes.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'Setmana', 'Mes', 'Ratxes']);
   await expect(periodes.getByRole('tab', { name: 'Avui' })).toHaveAttribute('aria-selected', 'true');
@@ -152,7 +152,7 @@ test('el bàner explica com funciona i porta a les classificacions de tots els j
 test('la partida del dia no té rellotge encara que el joc lliure en tingui', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('e2e:net')) return;
-    localStorage.clear();
+    for (const key of Object.keys(localStorage)) if (!key.startsWith('remigi:instruccions:')) localStorage.removeItem(key);
     localStorage.setItem('e2e:net', '1');
     localStorage.setItem('remigi:temps-torn', '60');
   });

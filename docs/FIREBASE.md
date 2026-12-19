@@ -18,6 +18,7 @@ El codi que hi parla és a `apps/web/src/cloud/firebase.ts`. El SDK es baixa a d
 | `remicrack/{uid}` | Progrés privat del RemiCrack | Només el jugador | El jugador |
 | `perfils/{uid}` | Nom, nivell i lliga en curs | Només el jugador | El jugador |
 | `remidoku/{AAAAMMDD}/indexos/{uid}` | Resultat publicat del RemiDoku del dia (vegeu a sota) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
+| `remiponts/{AAAAMMDD}/indexos/{uid}` | Índex del RemiPonts del dia | Llista pública (≤ 50) i resultat propi | El jugador, un sol cop |
 | `remiquatre/{AAAAMMDD}/indexos/{uid}` | Índex del RemiQuatre del dia | Llista pública (≤ 50) i resultat propi | El jugador, un sol cop |
 | `remicodi/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiCodi del dia (vegeu [El document del RemiCodi](#el-document-del-remicodi)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
 | `remicrackdia/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiCrack del dia: `alias`, `points`, `at` (vegeu [El RemiCrack del dia](#el-remicrack-del-dia)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
@@ -109,6 +110,16 @@ El mínim de moviments és 13. Les tres fitxes fixes formen part del tauler i el
 Per activar la classificació en línia cal publicar el bloc `match /remiquatre/{day}/indexos/{uid}`
 de [firestore.rules](../firestore.rules). No cal cap índex compost. La ruta anterior
 `remicodi` es conserva per als resultats històrics.
+
+## El document del RemiPonts
+
+Per activar la classificació en línia, incorpora el bloc `match /remiponts/{day}/indexos/{uid}`
+de [firestore.rules](../firestore.rules) a les regles del Remigi i publica-les a Firestore.
+Aprofita les funcions del RemiDoku. El 19 de desembre de 2026 correspon al dia 20806
+des de l’1 de gener de 1970. A partir d’aquell dia, el mínim de moviments és de 9, 10,
+11 i 12 en cicles de quatre dies, segons la data de Barcelona. El document conté
+l’índex, l’àlies, els moviments, el mínim, el temps, les pistes i la data de publicació.
+El tauler i les partides de pràctica queden al dispositiu.
 
 ## El document del RemiCodi
 

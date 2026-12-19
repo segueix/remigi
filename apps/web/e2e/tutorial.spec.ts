@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function obreNet(page: Page): Promise<void> {
   await page.addInitScript(() => {
     if (localStorage.getItem('e2e:net')) return;
-    localStorage.clear();
+    for (const key of Object.keys(localStorage)) if (!key.startsWith('remigi:instruccions:')) localStorage.removeItem(key);
     localStorage.setItem('e2e:net', '1');
     localStorage.setItem('remigi:temps-torn', 'cap');
   });

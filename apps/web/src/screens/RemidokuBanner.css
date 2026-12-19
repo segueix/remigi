@@ -257,3 +257,16 @@
 }
 .repte-fletxa svg { width: 1.2rem; height: 1.2rem; }
 .fr .repte-seguent:is(:hover, :focus-visible) { border-color: #ffe393; }
+
+.repte-ponts { --llum:#28c7aa; --fons:#06443f; }
+.repte-ponts .repte-art {
+  grid-template-columns:repeat(2,1fr); gap:3.2cqi; padding:1cqi; background:#074e45;
+  box-shadow:0 0 0 .45cqi #ffd282,0 1cqi 2cqi #00171466;
+}
+.repte-ponts .repte-fitxa { position:relative; width:8cqi; height:8cqi; font-size:6cqi; border-radius:1.4cqi; }
+.repte-ponts .repte-fitxa:nth-child(odd)::after, .repte-ponts .repte-fitxa:nth-child(2)::after {
+  content:''; position:absolute; width:3.2cqi; height:3.4cqi; left:100%; top:28%;
+  background:repeating-linear-gradient(90deg,#af6824 0 .22cqi,#ffda79 .23cqi 1.05cqi);
+  box-shadow:inset 0 .55cqi #ffe099,inset 0 -.5cqi #e8aa43,0 .3cqi .3cqi #0005;
+}
+.repte-ponts .repte-fitxa:nth-child(2)::after { transform:rotate(90deg); left:30%; top:99%; }

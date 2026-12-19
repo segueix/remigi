@@ -89,7 +89,8 @@ interface Props {
   onRemidokuRanking?(): void;
   /** Obre el RemiQuatre des de la graella de reptes. */
   onRemiquatre(): void;
-  /** Obre el RemiCrack del dia des de la graella de reptes. */
+  onRemiponts(): void;
+  /** Obre el RemiCrack del dia des d’Altres jocs. */
   onRemicrackDia(): void;
   /** Obre el RemiGlífic des de la graella de reptes. */
   onRemiglific(): void;
@@ -152,6 +153,7 @@ export function HomeScreen({
   onRemidoku,
   onRemidokuRanking,
   onRemiquatre,
+  onRemiponts,
   onRemicrackDia,
   onRemiglific,
   tretigisRecord,
@@ -185,7 +187,7 @@ export function HomeScreen({
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
   }, []);
-  const { doku, quatre, glific, crack } = useMemo(() => readChallenges(today), [today, revision]);
+  const { doku, quatre, glific, ponts, crack } = useMemo(() => readChallenges(today), [today, revision]);
   const { plan, score, streak: dokuStreak, best: dokuBest, result } = doku.summary;
   const dokuLabel = `${plan.weekday} · ${plan.label.split(' · ')[1]} · ${plan.size}×${plan.size}`;
   const dokuDetail = score !== undefined ? `${score} punts · Ratxa ${dokuStreak}`
@@ -195,7 +197,7 @@ export function HomeScreen({
     { name: reptes.doku[0], status: doku.status, open: onRemidoku },
     { name: reptes.quatre[0], status: quatre.status, open: onRemiquatre },
     { name: reptes.glific[0], status: glific.status, open: onRemiglific },
-    { name: reptes.crack[0], status: crack.status, open: onRemicrackDia },
+    { name: reptes.ponts[0], status: ponts.status, open: onRemiponts },
   ];
   const { completed, next } = dailyPlan(games);
   const action = next ? (next.status === 'started' ? 'Continua' : 'Comença') : 'Progrés';
@@ -412,7 +414,7 @@ export function HomeScreen({
           </div>
           <div className="home-pair">
             <RepteBanner mode="glific" onPlay={onRemiglific} progress={glific.status} detail={glific.detail} />
-            <RepteBanner mode="crack" onPlay={onRemicrackDia} progress={crack.status} detail={crack.detail} />
+            <RepteBanner mode="ponts" onPlay={onRemiponts} progress={ponts.status} detail={ponts.detail} />
           </div>
         </nav>
         <div className="mode-card-embolcall">
@@ -564,6 +566,14 @@ export function HomeScreen({
 
       {/* Les regles completes, en text (també per als cercadors): el tutorial n'és la versió tocant fitxes. */}
       <ComEsJuga />
+      <details className="home-more" onToggle={event => {
+        if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: 'nearest' });
+      }}>
+        <summary>Altres jocs <span aria-hidden="true">⌄</span></summary>
+        <nav className="home-more-grid" aria-label="Altres jocs">
+          <RepteBanner mode="crack" onPlay={onRemicrackDia} progress={crack.status} detail={crack.detail} />
+        </nav>
+      </details>
 
 
 

@@ -8,7 +8,7 @@ import type { DailyResult } from '../remidoku/diari';
 import { formatTime, remidokuTopRanking, type RemidokuEntry } from '../remidoku/ranking';
 
 interface Props {
-  game?: 'remidoku' | 'remiquatre';
+  game?: 'remidoku' | 'remiquatre' | 'remiponts';
   /** El dia de la classificació (AAAA-MM-DD). */
   day: string;
   /** Avui: només el resultat d'avui es pot publicar. */
@@ -53,7 +53,7 @@ export function RemidokuBoard({ game = 'remidoku', day, today, alias, result = n
     };
   }, [day, uid, alias, mine, version, game]);
 
-  const name = game === 'remiquatre' ? 'RemiQuatre' : 'RemiDoku';
+  const name = game === 'remiponts' ? 'RemiPonts' : game === 'remiquatre' ? 'RemiQuatre' : 'RemiDoku';
   const isToday = day === today;
   return (
     <>

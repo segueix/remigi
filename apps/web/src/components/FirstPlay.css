@@ -1,0 +1,35 @@
+.first-play { position:fixed; inset:0; z-index:200; background:radial-gradient(ellipse at top,#126e5d,#002f2b); }
+.first-play dialog {
+  width:min(430px,93vw); max-width:94vw; max-height:91svh; overflow:auto;
+  padding:clamp(16px,5vw,26px); box-sizing:border-box; border-radius:24px;
+  color:#fff9e7; background:linear-gradient(145deg,#15594f,#052e30);
+  border:1px solid #e8c273bb; box-shadow:0 12px 50px #001c1799,inset 0 1px 3px #fff3;
+  font:500 clamp(14px,3.8vw,16px)/1.4 system-ui,sans-serif;
+}
+.first-play dialog::backdrop { background:#002824a6; }
+.first-play h2 { font-size:1.28em; line-height:1.2; margin:0; text-align:center; color:#ffe290; }
+.first-play p { text-align:center; font-weight:700; margin:1.2em 0; color:inherit; }
+.first-play ol { margin:0 0 1.4em; padding-left:1.55em; }
+.first-play li { margin-bottom:.72em; padding-left:.18em; }
+.first-play li::marker { font-weight:850; color:#ffda8b; }
+.first-play button {
+  display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+  border-radius:14px; background:linear-gradient(150deg,#ffedb3,#ffbc3e);
+  color:#412810; height:46px; border:1px solid #fff4ad; box-shadow:0 3px #ab681f;
+  font:800 1.05em system-ui; cursor:pointer;
+}
+.first-play button svg { width:21px; height:21px; }
+.first-tiles { display:flex; justify-content:center; gap:6px; margin:1.15em 0; }
+.first-tiles span {
+  position:relative; display:grid; place-items:center; width:45px; height:48px; color:white;
+  font:900 28px/1 system-ui; border-radius:9px; background:linear-gradient(145deg,#ffffff33,#0002),#047de2;
+  box-shadow:inset 0 2px 3px #fff7,0 3px #002828,0 5px 8px #0004;
+}
+.first-tiles [data-color="1"] { background-color:#ed1742; }
+.first-tiles [data-color="2"] { background-color:#ffc833; color:#4c2800; }
+.first-tiles [data-color="3"] { background-color:#32374d; }
+.first-tiles [data-bridge=true]:not(:last-child) { margin-right:14px; }
+.first-tiles [data-bridge=true]:not(:last-child)::after {
+  content:''; position:absolute; width:20px; height:14px; left:100%;
+  border-block:3px solid #ffdb73; background:repeating-linear-gradient(90deg,#9f5718 0 2px,#e89f33 2px 6px);
+}

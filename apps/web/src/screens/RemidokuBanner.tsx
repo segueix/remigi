@@ -8,11 +8,20 @@ export const reptes = {
   doku: ['RemiDoku', 'Completa el tauler'],
   glific: ['RemiGlífic', 'Troba la parella'],
   quatre: ['RemiQuatre', 'Quatre colors, sense repetir'],
+  ponts: ['RemiPonts', 'Connecta les fitxes'],
   crack: ['RemiCrack del dia', 'Encadena línies'],
 } as const;
 type Mode = keyof typeof reptes;
 
 function Miniatura({ mode }: { mode: Mode }) {
+  if (mode === 'ponts') {
+    return <span className="repte-art" aria-hidden="true">
+      <span className="repte-fitxa tile-blue">2</span>
+      <span className="repte-fitxa tile-red">2</span>
+      <span className="repte-fitxa tile-black">3</span>
+      <span className="repte-fitxa tile-red">3</span>
+    </span>;
+  }
   if (mode === 'quatre') {
     // Una partida real a mig fer. Les tres pistes tenen un marc blanc.
     const tiles = [0, 5, -1, 15, -1, 3, 12, 9, 11, 14, 1, -1, 13, -1, 7, 2];
@@ -77,12 +86,12 @@ export function RepteBanner({ mode, onPlay, onRanking, progress, detail, status 
 }
 
 // La continuació depèn del resultat visible, també si s'ha entrat per un enllaç o pel dau.
-type Destination = 'remidoku' | 'remiquatre' | 'remiglific' | 'remicrackdia';
+type Destination = 'remidoku' | 'remiquatre' | 'remiglific' | 'remiponts';
 const nextChallenge: Partial<Record<ResultSection, { view: Destination; mode: Mode }>> = {
   dia: { view: 'remidoku', mode: 'doku' },
   remidoku: { view: 'remiquatre', mode: 'quatre' },
   remiquatre: { view: 'remiglific', mode: 'glific' },
-  remiglific: { view: 'remicrackdia', mode: 'crack' },
+  remiglific: { view: 'remiponts', mode: 'ponts' },
 };
 
 export const ChallengeNavigation = createContext<((view: Destination) => void) | null>(null);

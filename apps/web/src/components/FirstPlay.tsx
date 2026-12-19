@@ -1,0 +1,92 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { CheckIcon } from './icons';
+import './FirstPlay.css';
+
+const rules = {
+  remidoku: {
+    title: 'RemiDoku', tiles: [0, 1, 2],
+    goal: 'Col·loca totes les fitxes del faristol.',
+    lines: ['Cada tira de tres o quatre caselles forma un grup de números iguals de colors diferents o una escala del mateix color.',
+      'Les escales creixen cap a la dreta o cap avall. Als encreuaments, la fitxa ha de servir per a totes dues tires.',
+      'Respecta les pistes. Toca una fitxa i el seu destí o arrossega-la.'],
+  },
+  remiquatre: {
+    title: 'RemiQuatre', tiles: [0, 6, 9, 15],
+    goal: 'Omple el tauler sense repetir cap color ni cap número a la mateixa fila o columna.',
+    lines: ['Les tres fitxes amb marc blanc són fixes. Utilitza una sola vegada cadascuna de les altres tretze.',
+      'Tria una fitxa i toca una casella. Amb dos tocs la tornes al faristol.',
+      'Hi ha dues solucions vàlides. Prem «Comprova» per saber si encara hi ha sortida.'],
+  },
+  remiponts: {
+    title: 'RemiPonts', tiles: [1, 5, 6],
+    goal: 'Omple les 16 caselles. Les fitxes amb marc blanc són fixes.',
+    lines: ['Amb pont, les dues fitxes han de compartir color o número. A l’exemple, les dues primeres comparteixen el 2 i les dues últimes són vermelles.',
+      'Sense pont, dues fitxes veïnes han de ser diferents tant de color com de número. Les diagonals no compten.',
+      'Toca o arrossega una fitxa. Amb «Prova» pots assajar una idea i després conservar-la o descartar-la.'],
+  },
+  remiglific: {
+    title: 'RemiGlífic', tiles: [2, 6, 10],
+    goal: 'Troba quines dues fitxes del faristol encaixen al tauler.',
+    lines: ['Reorganitza la taula per formar grups del mateix número en colors diferents o escales ascendents del mateix color.',
+      'Cada combinació ha de tenir almenys tres fitxes. Només pots tornar al faristol les fitxes que acabes de baixar.',
+      'Quan hagis afegit dues fitxes i totes les combinacions siguin vàlides, prem «Confirma».'],
+  },
+  remicrackdia: {
+    title: 'RemiCrack del dia', tiles: [1, 5, 9],
+    goal: 'Suma tants punts com puguis amb les jugades del dia.',
+    lines: ['Intercanvia dues fitxes veïnes o substitueix-ne una per una del faristol.',
+      'Forma una escala del mateix color o ajunta tres o quatre números iguals de colors diferents. Desapareix tota la fila o columna.',
+      'Encadena combinacions per multiplicar els punts. Només tens un intent puntuable al dia.'],
+  },
+  remicrack: {
+    title: 'RemiCrack', tiles: [4, 5, 6],
+    goal: 'Tria un nivell del mapa i supera’n l’objectiu abans d’esgotar les jugades.',
+    lines: ['Toca dues fitxes veïnes o llisca’n una per intercanviar-les.',
+      'Alinea tres números iguals de colors diferents o tres números seguits del mateix color.',
+      'Les fitxes que cauen poden crear noves combinacions. Aprofita les cadenes i les ajudes.'],
+  },
+  tretigis: {
+    title: 'Tretigis', tiles: [0, 4, 8],
+    goal: 'Evita que les fitxes arribin a dalt de tot.',
+    lines: ['Mou la fitxa que cau cap als costats. Per deixar-la anar, toca ▼ o prem la barra espaiadora.',
+      'Forma trios del mateix número de tres colors diferents o escales del mateix color per eliminar línies.',
+      'També pots intercanviar dues fitxes veïnes que ja han caigut. Toca-les una rere l’altra.'],
+  },
+};
+
+type Game = keyof typeof rules;
+const seen = new Set<Game>();
+function wasRead(game: Game) {
+  try { return localStorage.getItem('remigi:instruccions:' + game) === '1'; }
+  catch { return seen.has(game); }
+}
+
+// El tauler es munta després de la lectura. Així no s’activen ni el temps ni el gest inicial.
+export function FirstPlay({ game, children }: { game: Game; children: ReactNode }) {
+  const [ready, setReady] = useState(() => wasRead(game));
+  const box = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = box.current;
+    if (!ready) dialog?.showModal();
+    return () => dialog?.close();
+  }, [ready]);
+
+  if (ready) return <>{children}</>;
+  const { title, goal, tiles, lines } = rules[game];
+  function dismiss() {
+    try { localStorage.setItem('remigi:instruccions:' + game, '1'); }
+    catch { seen.add(game); }
+    setReady(true);
+  }
+  return <div className="first-play" data-no-app-swipe>
+    <dialog ref={box} aria-labelledby="first-title" onCancel={dismiss}>
+      <h2 id="first-title">Com es juga al {title}</h2>
+      <div className="first-tiles" aria-hidden="true">
+        {tiles.map(t => <span key={t} data-color={t >> 2} data-bridge={game === 'remiponts'}>{1 + t%4}</span>)}
+      </div>
+      <p>{goal}</p>
+      <ol>{lines.map(line => <li key={line}>{line}</li>)}</ol>
+      <button type="button" onClick={dismiss}><CheckIcon /> Entesos</button>
+    </dialog>
+  </div>;
+}

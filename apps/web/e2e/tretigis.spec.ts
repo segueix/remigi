@@ -124,7 +124,7 @@ test('el Tretigis té música i efectes que es poden apagar, i es pot compartir'
 test('el Tretigis és a l’inici i, a la dreta dels jugadors, tornar a l’inici', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('e2e:net')) return;
-    localStorage.clear();
+    for (const key of Object.keys(localStorage)) if (!key.startsWith('remigi:instruccions:')) localStorage.removeItem(key);
     localStorage.setItem('e2e:net', '1');
     localStorage.setItem('remigi:temps-torn', 'cap');
   });

@@ -5,6 +5,7 @@ const games = [
   ['remidoku', 'remidoku', '.rd-tauler'],
   ['remiglific', 'remiglific', '.rg-unica .board'],
   ['remiquatre', 'remiquatre', '.rq-board'],
+  ['remiponts', 'remiponts', '.rp .rq-board'],
   ['remicrackdia', 'remicrack-del-dia', '.rcd-tauler'],
 ];
 

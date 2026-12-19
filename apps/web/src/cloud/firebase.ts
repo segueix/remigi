@@ -507,7 +507,7 @@ export function wasSignedIn(): boolean {
 }
 
 /** Amb sessió, la publicació és automàtica. La transacció conserva el primer resultat del compte. */
-export async function publishRemidoku(uid: string, day: string, entry: ReturnType<typeof import('../remidoku/ranking').dailyEntry>, game: 'remidoku' | 'remiquatre' = 'remidoku') {
+export async function publishRemidoku(uid: string, day: string, entry: ReturnType<typeof import('../remidoku/ranking').dailyEntry>, game: 'remidoku' | 'remiquatre' | 'remiponts' = 'remidoku') {
   const { db } = await load();
   const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore/lite');
   const ref = doc(db, game, day.replaceAll('-', ''), 'indexos', uid);
@@ -526,7 +526,7 @@ export async function publishRemidoku(uid: string, day: string, entry: ReturnTyp
  * deixen llegir el propi document. Serveix per saber si ja hi ets quan no
  * surts entre els 50 primers.
  */
-export async function fetchOwnRemidoku(uid: string, day: string, game: 'remidoku' | 'remiquatre' = 'remidoku'): Promise<RawRow | null> {
+export async function fetchOwnRemidoku(uid: string, day: string, game: 'remidoku' | 'remiquatre' | 'remiponts' = 'remidoku'): Promise<RawRow | null> {
   const { db } = await load();
   const { doc, getDoc } = await import('firebase/firestore/lite');
   const snap = await getDoc(doc(db, game, day.replaceAll('-', ''), 'indexos', uid));
@@ -538,7 +538,7 @@ export async function fetchOwnRemidoku(uid: string, day: string, game: 'remidoku
  * rànquings: la classificació surt al joc, a la finestra del resultat i a la
  * pantalla de classificacions sense tornar a llegir Firestore cada cop.
  */
-export function fetchRemidokuRanking(day: string, game: 'remidoku' | 'remiquatre' = 'remidoku'): Promise<RawRow[]> {
+export function fetchRemidokuRanking(day: string, game: 'remidoku' | 'remiquatre' | 'remiponts' = 'remidoku'): Promise<RawRow[]> {
   return cached(`${game}:${day}`, async () => {
     const { db } = await load();
     const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');

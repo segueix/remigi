@@ -37,7 +37,7 @@ export interface Results {
 }
 
 /** Cada joc aporta una sola entrada per data oficial, encara que acabi l'endemà. */
-export function dailyActivity(today: string, games: Results[]) {
+export function dailyActivity(today: string, games: Results[], perDay = games.length) {
   const days = new Map<string, string[]>();
   for (const game of games) {
     for (const [day, result] of Object.entries(game.days)) {
@@ -55,7 +55,7 @@ export function dailyActivity(today: string, games: Results[]) {
   for (const day of [...days.keys()].sort()) {
     const n = days.get(day)!.length;
     total += n;
-    if (n === games.length) full++;
+    if (n === perDay) full++;
     streak = last === previousDay(day) ? streak + 1 : 1;
     best = Math.max(best, streak);
     last = day;
