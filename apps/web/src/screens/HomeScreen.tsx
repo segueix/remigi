@@ -87,8 +87,8 @@ interface Props {
   onRemidoku(): void;
   /** La classificació del RemiDoku d'avui (a la pantalla de les classificacions). */
   onRemidokuRanking?(): void;
-  /** Obre el RemiCodi des de la graella de reptes. */
-  onRemicodi(): void;
+  /** Obre el RemiQuatre des de la graella de reptes. */
+  onRemiquatre(): void;
   /** Obre el RemiCrack del dia des de la graella de reptes. */
   onRemicrackDia(): void;
   /** Obre el RemiGlífic des de la graella de reptes. */
@@ -151,7 +151,7 @@ export function HomeScreen({
   onRemiCrack,
   onRemidoku,
   onRemidokuRanking,
-  onRemicodi,
+  onRemiquatre,
   onRemicrackDia,
   onRemiglific,
   tretigisRecord,
@@ -185,7 +185,7 @@ export function HomeScreen({
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
   }, []);
-  const { doku, codi, glific, crack } = useMemo(() => readChallenges(today), [today, revision]);
+  const { doku, quatre, glific, crack } = useMemo(() => readChallenges(today), [today, revision]);
   const { plan, score, streak: dokuStreak, best: dokuBest, result } = doku.summary;
   const dokuLabel = `${plan.weekday} · ${plan.label.split(' · ')[1]} · ${plan.size}×${plan.size}`;
   const dokuDetail = score !== undefined ? `${score} punts · Ratxa ${dokuStreak}`
@@ -193,7 +193,7 @@ export function HomeScreen({
   const games = [
     { name: 'Partida del dia', status: statusOf(!!todayResult, savedDia), open: onDaily },
     { name: reptes.doku[0], status: doku.status, open: onRemidoku },
-    { name: reptes.codi[0], status: codi.status, open: onRemicodi },
+    { name: reptes.quatre[0], status: quatre.status, open: onRemiquatre },
     { name: reptes.glific[0], status: glific.status, open: onRemiglific },
     { name: reptes.crack[0], status: crack.status, open: onRemicrackDia },
   ];
@@ -408,7 +408,7 @@ export function HomeScreen({
           <div className="home-pair">
             <RepteBanner mode="doku" onPlay={onRemidoku} onRanking={onRemidokuRanking}
               progress={doku.status} detail={dokuDetail} status={`${dokuLabel} · Ratxa ${dokuStreak} · Rècord ${dokuBest}`} />
-            <RepteBanner mode="codi" onPlay={onRemicodi} progress={codi.status} detail={codi.detail} />
+            <RepteBanner mode="quatre" onPlay={onRemiquatre} progress={quatre.status} detail={quatre.detail} />
           </div>
           <div className="home-pair">
             <RepteBanner mode="glific" onPlay={onRemiglific} progress={glific.status} detail={glific.detail} />

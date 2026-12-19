@@ -27,7 +27,7 @@ o amb el dit i deixar una partida a mitges per continuar-la després.
 
 La portada té dos apartats. **Avui** mostra el progrés dels cinc reptes oficials.
 El botó reprèn primer els que tens a mitges. Després proposa el primer pendent
-en aquest ordre: partida del dia, RemiDoku, RemiCodi, RemiGlífic i RemiCrack del dia.
+en aquest ordre: partida del dia, RemiDoku, RemiQuatre, RemiGlífic i RemiCrack del dia.
 Cada resultat compta una vegada, també si perds. Els entrenaments, les aleatòries
 i l’arxiu en queden fora. Amb els cinc resultats, el botó obre el perfil.
 Les dreceres permeten saltar d’un apartat a l’altre amb un toc.
@@ -63,16 +63,11 @@ el color. Les fitxes poden tornar al faristol. Taulers a l'atzar il·limitats am
 per moviments i temps (també a la pantalla de classificacions, just després de la partida del dia). Detall a [`docs/REMIDOKU.md`](docs/REMIDOKU.md)
 i el document de Firebase a [`docs/FIREBASE.md`](docs/FIREBASE.md).
 
-El **RemiCodi** és un joc de deducció: cal endevinar les quatre fitxes amagades
-del faristol de l'oponent i el seu ordre, en vuit intents. Cada fitxa validada
-rep un marc verd (al lloc), blau (en un altre lloc) o vermell (no hi és). Ara es
-juga amb 10 fitxes; des del dia d'activació de les regles noves (`RULES_V3_FROM`),
-amb 15 fitxes (cinc colors, de l'1 al 3) i la regla de les descobertes: les
-fitxes verdes o blaves s'han de tornar a jugar, amb l'excepció de les tres. Es
-poden provar abans amb `/remicodi/?regles=15`. Un repte al dia igual per a tothom, partides a l'atzar amb el
-dau i classificació voluntària per intents i temps. A la portada és al costat del RemiDoku i té l'adreça `eltauler.cat/remigi/remicodi/`.
-Detall a [`docs/REMICODI.md`](docs/REMICODI.md) i el calibratge a
-[`docs/REMICODI-CALIBRATGE.md`](docs/REMICODI-CALIBRATGE.md).
+El **RemiQuatre** és un tauler de 4 × 4 amb una fitxa per cada parella de color i número.
+Les tres fitxes amb marc blanc són fixes. Cal posar les altres tretze sense repetir cap color
+ni cap número a les files i les columnes. Les dues solucions són vàlides.
+Tothom juga el mateix repte del dia a `eltauler.cat/remigi/remiquatre/`. El dau serveix per
+practicar. La classificació compta els moviments i el temps, com al RemiDoku.
 
 El **RemiCrack del dia** (en proves) és un repte diari independent del camí del
 RemiCrack. Tothom juga el mateix tauler cada dia i té 15 jugades per fer tants punts com pugui. Hi ha

@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Regles de Firestore del projecte remigi-c37ac: rànquings de la partida del dia,
-// estrelles, Remidoku, RemiCodi, RemiCrack del dia i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
+// estrelles, Remidoku, RemiQuatre, RemiCrack del dia i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
 // S'enganxen a la consola: Firestore Database → Reglas → Publicar.
 // Explicació a docs/PARTIDA-DEL-DIA.md i docs/FIREBASE.md (el RemiDoku).
 service cloud.firestore {
@@ -216,6 +216,16 @@ service cloud.firestore {
       allow list: if request.query.limit != null && request.query.limit <= 50;
       allow create: if request.auth != null && request.auth.uid == uid
         && validRemidoku(day, request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // RemiQuatre. Tres pistes fixes, tretze moviments com a mínim.
+    match /remiquatre/{day}/indexos/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validRemidoku(day, request.resource.data)
+        && request.resource.data.minimum == 13 && request.resource.data.hints == 0;
       allow update, delete: if false;
     }
 

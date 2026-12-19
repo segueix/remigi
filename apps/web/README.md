@@ -128,7 +128,7 @@ tria que el piano (`remigi:musica.edat`). El RemiCrack del dia també hi partici
 L’Aventura conserva el seu disseny i la música pròpia. El
 menú del jugador de la partida en porta la mateixa part de joc
 (`components/SettingsPanel.tsx`). Els controls de so propis de cada joc
-(Tretigis, RemiDoku, RemiCodi, RemiCrack, Remigi TV, entre partides) viuen a la seva
+(Tretigis, RemiDoku, RemiQuatre, RemiCrack, Remigi TV, entre partides) viuen a la seva
 capçalera amb el mateix botó (`components/SoundToggle.tsx`) i les icones
 dibuixades per l'app (`MusicIcon`, `SpeakerIcon`), sense emojis.
 

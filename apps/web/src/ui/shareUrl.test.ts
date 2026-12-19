@@ -8,9 +8,9 @@ describe('adreces de compartir', () => {
     expect(modeShareUrl(base, 'tretigis')).toBe('https://eltauler.cat/remigi/tretigis/');
     expect(modeShareUrl(base, 'remicrack')).toBe('https://eltauler.cat/remigi/remicrack/');
     expect(modeShareUrl(base, 'remidoku')).toBe('https://eltauler.cat/remigi/remidoku/');
-    expect(modeShareUrl(base, 'remicodi')).toBe('https://eltauler.cat/remigi/remicodi/');
+    expect(modeShareUrl(base, 'remiquatre')).toBe('https://eltauler.cat/remigi/remiquatre/');
     // Preparat per al domini propi: el mateix camí a l'arrel.
-    expect(modeShareUrl('https://remigi.cat/', 'remicodi')).toBe('https://remigi.cat/remicodi/');
+    expect(modeShareUrl('https://remigi.cat/', 'remiquatre')).toBe('https://remigi.cat/remiquatre/');
     expect(modeShareUrl(base, 'remicrackdia')).toBe('https://eltauler.cat/remigi/remicrack-del-dia/');
     expect(modeShareUrl(base, 'remiglific')).toBe('https://eltauler.cat/remigi/remiglific/');
   });
@@ -21,8 +21,9 @@ describe('adreces de compartir', () => {
     expect(modeFromSharePath('/tretigis/')).toBe('tretigis');
     expect(modeFromSharePath('/remigi/remicrack/')).toBe('remicrack');
     expect(modeFromSharePath('/remigi/remidoku/index.html')).toBe('remidoku');
-    expect(modeFromSharePath('/remigi/remicodi/')).toBe('remicodi');
-    expect(modeFromSharePath('/remicodi/index.html')).toBe('remicodi');
+    expect(modeFromSharePath('/remigi/remiquatre/')).toBe('remiquatre');
+    expect(modeFromSharePath('/remigi/remicodi/')).toBe('remiquatre');
+    expect(modeFromSharePath('/remiquatre/index.html')).toBe('remiquatre');
     expect(modeFromSharePath('/remigi/remicrack-del-dia/')).toBe('remicrackdia');
     expect(modeFromSharePath('/remigi/remiglific/')).toBe('remiglific');
     expect(modeFromSharePath('/remiglific/index.html')).toBe('remiglific');

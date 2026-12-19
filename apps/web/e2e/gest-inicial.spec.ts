@@ -1,9 +1,10 @@
+import { dailyId, puzzle, solutions } from '../src/remiquatre/game';
 import { expect, test } from '@playwright/test';
 
 const games = [
   ['remidoku', 'remidoku', '.rd-tauler'],
   ['remiglific', 'remiglific', '.rg-unica .board'],
-  ['remicodi', 'remicodi', '.cd-tauler'],
+  ['remiquatre', 'remiquatre', '.rq-board'],
   ['remicrackdia', 'remicrack-del-dia', '.rcd-tauler'],
 ];
 
@@ -55,17 +56,20 @@ for (const [game, path, selector] of games) {
 
 test('amb moviment reduït no es consumeix cap mostra i el primer toc juga directament', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./remicodi/');
-  const rack = page.locator('.cd-faristol-fitxa').first();
+  await page.goto('./remiquatre/');
+  const board = puzzle(dailyId('2026-12-18'));
+  const i = board.indexOf(-1);
+  const rack = page.locator('[data-rq-tile="' + solutions(board)[0][i] + '"]');
   await expect(rack).toBeVisible();
   await page.waitForTimeout(600);
   await expect(page.locator('.gest-guia')).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('remigi:remicodi:gest:v1'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('remigi:remiquatre:gest:v1'))).toBeNull();
   await rack.click();
-  await expect(page.locator('.cd-fila.activa .plena')).toHaveCount(1);
+  await page.locator('[data-rq-cell="' + i + '"]').click();
+  await expect(page.locator('.rq-board button:not([data-fixed]) .rq-tile')).toHaveCount(1);
   await page.reload();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect(page.locator('.cd-fila.activa .plena')).toHaveCount(1);
+  await expect(page.locator('.rq-board button:not([data-fixed]) .rq-tile')).toHaveCount(1);
   await page.waitForTimeout(600);
   await expect(page.locator('.gest-guia')).toHaveCount(0);
 });

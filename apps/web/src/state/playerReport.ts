@@ -1,7 +1,7 @@
 import type { PlayerProfile } from '@remigi/core';
 import { currentStreak, bestStreak, type DailyState } from '../dia/daily';
 import { loadStore as loadDoku, scoreFor, streaks, formatTime } from '../remidoku/diari';
-import { loadStore as loadCode, dailyStats } from '../remicodi/desat';
+import { loadStore as loadFour } from '../remiquatre/desat';
 import { loadStore as loadGlyph, currentStreak as glyphStreak } from '../remiglific/desat';
 import { loadStore as loadCrack } from '../remicrackdia/desat';
 import { readProgress, readStars, readMarks, formatPlayTime, readAlbum, readOpenedChests } from '../remicrack/desat';
@@ -33,14 +33,14 @@ function entries<T>(data: Record<string, T>, today: string) {
 
 export function readGames(today: string) {
   const doku = loadDoku(today);
-  const codi = loadCode(today);
+  const four = loadFour(today);
   const glyph = loadGlyph(today);
   const crack = loadCrack(today);
   const record = readRecord();
   return {
     doku: entries(doku.daily, today), dokuStreak: streaks(doku.daily, today), archive: Object.keys(doku.archive).length,
-    code: entries({ ...codi.previous, ...codi.daily }, today),
-    codeStats: dailyStats(codi.daily, today, codi.previous), random: codi.random,
+    four: entries(four.daily, today),
+    fourStreak: streaks(four.daily, today), randomWins: four.randomWins,
     glyph: entries(glyph.results, today), glyphRun: glyphStreak(glyph.results, today),
     crack: entries(crack.daily, today), training: crack.training,
     postcards: Object.values(readAlbum()).filter(Boolean).length, chests: readOpenedChests().size,
@@ -57,18 +57,17 @@ export interface GameSummary {
 }
 
 export function playerReport({ profile, daily, today, league, challenge, stars }: Journey, games: ReturnType<typeof readGames>) {
-  const { doku, dokuStreak, code, codeStats, glyph, crack, training, adventure, marks, record } = games;
+  const { doku, dokuStreak, four, fourStreak, glyph, crack, training, adventure, marks, record } = games;
   const results = daily.results.filter(r => r.day <= today);
   const wins = results.filter(r => r.won).length;
   const dokuScores = doku.flatMap(([, r]) => {
     const n = scoreFor(r);
     return n === undefined ? [] : [n];
   });
-  const solved = code.filter(([, r]) => r.solved);
   const activity = dailyActivity(today, [
     { name: 'Remigi', days: Object.fromEntries(results.map(r => [r.day, (r.won ? 'Victòria' : 'Derrota') + ' · ' + r.moves + ' torns'])) },
     { name: 'RemiDoku', days: Object.fromEntries(doku.map(([d, r]) => [d, r.moves + ' moviments · ' + hints(r.hints) + duration(r)])) },
-    { name: 'RemiCodi', days: Object.fromEntries(code.map(([d, r]) => [d, r.solved ? (r.tries === 1 ? '1 intent' : r.tries + ' intents') : 'Sense resoldre'])) },
+    { name: 'RemiQuatre', days: Object.fromEntries(four.map(([d, r]) => [d, r.moves + ' moviments' + duration(r)])) },
     { name: 'RemiGlífic', days: Object.fromEntries(glyph.map(([d, r]) => [d, hints(r.hints) + duration(r)])) },
     { name: 'RemiCrack', days: Object.fromEntries(crack.map(([d, r]) => [d, points(r.score)])) },
   ]);
@@ -78,7 +77,7 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     { game: 'Remigi', metric: 'Victòries en joc lliure', value: profile.wins, targets: [1, 10, 50] },
     { game: 'Partida del dia', metric: 'Victòries', value: wins, targets: [1, 7, 30] },
     { game: 'RemiDoku', metric: 'Taulers diaris resolts', value: doku.length, targets: [1, 7, 30] },
-    { game: 'RemiCodi', metric: 'Codis diaris resolts', value: solved.length, targets: [1, 7, 30] },
+    { game: 'RemiQuatre', metric: 'Taulers diaris resolts', value: four.length, targets: [1, 7, 30] },
     { game: 'RemiGlífic', metric: 'Enigmes diaris resolts', value: glyph.length, targets: [1, 7, 30] },
     { game: 'RemiCrack del dia', metric: 'Partides acabades', value: crack.length, targets: [1, 7, 30] },
     { game: 'RemiCrack Aventura', metric: 'Nivells superats', value: adventure.level - 1, targets: [1, 25, 100] },
@@ -96,10 +95,10 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
       details: [['Sense pistes', doku.filter(([, r]) => !r.hints).length], ['Millor puntuació', dokuScores.length ? points(high(dokuScores)) : '—'],
         ['Ratxa actual', dokuStreak.current], ['Anteriors resolts a l’arxiu', games.archive]],
       trend: { label: 'Punts', values: dokuScores } },
-    { name: 'RemiCodi', highlight: code.length ? solved.length + ' de ' + code.length + ' resolts' : '—',
-      details: [['Encerts', code.length ? codeStats.winRate + ' %' : '—'], ['Ratxa actual', codeStats.current],
-        ['Aleatòries guanyades', games.random.won + ' de ' + games.random.played]],
-      trend: { label: 'Intents per codi resolt', values: solved.map(([, r]) => r.tries) } },
+    { name: 'RemiQuatre', highlight: four.length + (four.length === 1 ? ' resolt' : ' resolts'),
+      details: [['Ratxa actual', fourStreak.current], ['Millor ratxa', fourStreak.best],
+        ['Aleatòries resoltes', games.randomWins]],
+      trend: { label: 'Moviments per tauler', values: four.map(([, r]) => r.moves) } },
     { name: 'RemiGlífic', highlight: glyph.length + (glyph.length === 1 ? ' resolt' : ' resolts'),
       details: [['Sense pistes', glyph.filter(([, r]) => !r.hints).length], ['Ratxa actual', games.glyphRun]],
       trend: { label: 'Pistes per enigma', values: glyph.map(([, r]) => r.hints) } },

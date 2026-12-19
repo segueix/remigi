@@ -10,7 +10,7 @@ El nivell global comença a 1 i puja cada tres medalles, fins al nivell 10. Cada
 |---|---:|---:|---:|
 | Victòries en joc lliure | 1 | 10 | 50 |
 | Victòries en la partida del dia | 1 | 7 | 30 |
-| RemiDoku, RemiCodi i RemiGlífic diaris resolts, per joc | 1 | 7 | 30 |
+| RemiDoku, RemiQuatre i RemiGlífic diaris resolts, per joc | 1 | 7 | 30 |
 | RemiCrack del dia acabats | 1 | 7 | 30 |
 | Nivells superats de l’Aventura | 1 | 25 | 100 |
 | Rècord de punts del Tretigis | 100 | 1.000 | 5.000 |

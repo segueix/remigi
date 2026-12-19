@@ -1,3 +1,4 @@
+import { dailyId, puzzle, solutions } from '../src/remiquatre/game';
 import { expect, test } from '@playwright/test';
 import {
   avanca,
@@ -237,26 +238,26 @@ test('la força exacta segueix el número i queda congelada en reprendre', async
 
 test('el perfil global combina els desats, separa els entrenaments i conserva el nivell de joc', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'));
-  await page.addInitScript(() => {
+  await page.addInitScript(board => {
     const daily = Object.fromEntries(Array.from({ length: 10 }, (_, i) =>
       ['2026-12-' + String(18 - i).padStart(2, '0'), { hints: 0, moves: 30, minimum: 25, seconds: 100 + i }]));
     localStorage.setItem('remigi:remidoku:diari:v4', JSON.stringify({ daily, archive: { '2026-12-07': { hints: 0, moves: 25 } } }));
-    localStorage.setItem('remigi:remicodi:v3', JSON.stringify({ previous: { '2026-12-17': { solved: false, tries: 6, seconds: 73 } } }));
+    localStorage.setItem('remigi:remiquatre:v1', JSON.stringify({ daily: { '2026-12-17': { board, moves: 15, seconds: 73 } } }));
     localStorage.setItem('remigi:remicrack-dia:v1', JSON.stringify({ training: { played: 5, best: 700 } }));
     localStorage.setItem('remigi:remicrack', JSON.stringify({ level: 2, best: 1220 }));
     localStorage.setItem('remigi:tretigis:record', '750');
     localStorage.setItem('remigi:partides', JSON.stringify(['dia', 'lliga'].map((mode, i) =>
       ({ mode, id: mode, at: Date.now() - i * 60000, won: true, rivals: ['Rival'], accuracy: 85 }))));
-  });
+  }, solutions(puzzle(dailyId('2026-12-17')))[0]);
   await page.goto('./');
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
   await expect(page.locator('.journey-level')).toContainText('Nivell global 2');
-  await expect(page.locator('.journey-level')).toContainText('4 de 27 medalles');
+  await expect(page.locator('.journey-level')).toContainText('5 de 27 medalles');
   await expect(page.locator('.journey-figures b')).toHaveText(['11', '10', '10', '0']);
   await page.getByRole('button', { name: '28 dies' }).click();
   await expect(page.locator('.journey-days button')).toHaveCount(28);
   await page.locator('.journey-days button').nth(26).click();
-  await expect(page.locator('.journey-day')).toContainText('RemiCodi · Sense resoldre');
+  await expect(page.locator('.journey-day')).toContainText('RemiQuatre · 15 moviments');
   await page.locator('.journey-medals summary').click();
   await expect(page.locator('.journey-pins')).toContainText('Hivern 2026–2027');
   await page.locator('.journey-games summary').filter({ hasText: 'RemiDoku' }).click();

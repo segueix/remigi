@@ -114,8 +114,8 @@ const loadRemiCrack = () => import('./screens/RemiCrackScreen');
 const RemiCrackScreen = lazy(() => loadRemiCrack().then((m) => ({ default: m.RemiCrackScreen })));
 /* El Remidoku (en proves) també va en un tros a part: només es baixa si s'obre. */
 const RemidokuScreen = lazy(() => import('./screens/RemidokuScreen').then((m) => ({ default: m.RemidokuScreen })));
-/* El RemiCodi, igual: el motor i la pantalla només es baixen si s'obre. */
-const RemicodiScreen = lazy(() => import('./screens/RemicodiScreen').then((m) => ({ default: m.RemicodiScreen })));
+/* El RemiQuatre, igual: el motor i la pantalla només es baixen si s'obre. */
+const RemiquatreScreen = lazy(() => import('./screens/RemiquatreScreen').then((m) => ({ default: m.RemiquatreScreen })));
 /* El RemiCrack del dia (en proves), també a part: el repte diari amb el faristol, independent del camí. */
 const RemicrackDiaScreen = lazy(() => import('./screens/RemicrackDiaScreen').then((m) => ({ default: m.RemicrackDiaScreen })));
 /* El RemiGlífic (en proves), també a part: la pantalla i el catàleg de partides només es baixen si s'obre. */
@@ -138,7 +138,7 @@ export type View =
   | 'tretigis'
   | 'remicrack'
   | 'remidoku'
-  | 'remicodi'
+  | 'remiquatre'
   | 'remicrackdia'
   | 'remiglific';
 
@@ -240,7 +240,8 @@ function takeSharedLink(which: SharedMode): boolean {
     const url = new URL(window.location.href);
     const mode = modeFromSharePath(url.pathname);
     if (mode) return mode === which;
-    if (url.searchParams.get('partida') !== which) return false;
+    const key = url.searchParams.get('partida');
+    if (key !== which && !(which === 'remiquatre' && (key === 'remicodi' || key === 'remicode'))) return false;
     url.searchParams.delete('partida');
     window.history.replaceState(null, '', url.toString());
     return true;
@@ -260,7 +261,7 @@ export function App() {
   }, []);
   /* Els enllaços compartits obren directament la modalitat que indiquen. */
   const [view, setView] = useState<View>(() =>
-    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
+    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remiquatre') ? 'remiquatre' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
   );
   const [glyphToday, setGlyphToday] = useState(false);
   // L'Aventura té el seu propi mapa, tauler i colors. El RemiCrack del dia sí que segueix el perfil.
@@ -299,7 +300,7 @@ export function App() {
   // A l'inici també: Firebase s'ha de tenir carregat abans de tocar «Entra»
   // (Safari a l'iPhone només obre la finestra de Google dins del mateix toc).
   const cloud = useCloud(
-    view === 'home' || view === 'remidoku' || view === 'remicodi' || view === 'remiglific' || view === 'remicrackdia' || view === 'dia' || view === 'classificacions' || play?.mode === 'dia',
+    view === 'home' || view === 'remidoku' || view === 'remiquatre' || view === 'remiglific' || view === 'remicrackdia' || view === 'dia' || view === 'classificacions' || play?.mode === 'dia',
   );
   const [rankingVersion, setRankingVersion] = useState(0);
   /* El RemiCrack es baixa en segon pla un cop l'inici ja és a la pantalla (vegeu `prefetchRemiCrack`). */
@@ -1037,7 +1038,7 @@ export function App() {
           onRemiCrack={() => setView('remicrack')}
           onRemidoku={() => setView('remidoku')}
           onRemidokuRanking={() => openRanking('remidoku')}
-          onRemicodi={() => setView('remicodi')}
+          onRemiquatre={() => setView('remiquatre')}
           onRemicrackDia={() => setView('remicrackdia')}
           onRemiglific={() => { setGlyphToday(true); setView('remiglific'); }}
         />
@@ -1068,7 +1069,7 @@ export function App() {
       )}
 
       {!overlay && view === 'remicrackdia' && (
-        <Suspense fallback={<div className="rcd-carrega" role="status" aria-label="Carregant el RemiCrack del dia" />}>
+        <Suspense fallback={<div className="rrq-carrega" role="status" aria-label="Carregant el RemiCrack del dia" />}>
           <RemicrackDiaScreen onHome={() => goTo('home')} onRanking={() => openRanking('rcd-avui')} />
         </Suspense>
       )}
@@ -1079,9 +1080,9 @@ export function App() {
         </Suspense>
       )}
 
-      {!overlay && view === 'remicodi' && (
-        <Suspense fallback={<div className="cd-carrega" role="status" aria-label="Carregant el RemiCodi" />}>
-          <RemicodiScreen onHome={() => goTo('home')} onRanking={() => openRanking('remicodi')} tileStyle={tileStyle} onTileStyle={setTileStyle} />
+      {!overlay && view === 'remiquatre' && (
+        <Suspense fallback={<div className="rq-carrega" role="status" aria-label="Carregant el RemiQuatre" />}>
+          <RemiquatreScreen onHome={() => goTo('home')} onRanking={() => openRanking('remiquatre')} tileStyle={tileStyle} onTileStyle={setTileStyle} />
         </Suspense>
       )}
 

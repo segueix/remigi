@@ -55,8 +55,8 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   await page.goto('./remidoku/');
   await expect(final).toBeVisible();
   await expect(board(page)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Següent repte RemiCodi' }).click();
-  await expect(page.locator('.cd')).toBeVisible();
+  await page.getByRole('button', { name: 'Següent repte RemiQuatre' }).click();
+  await expect(page.locator('.rq')).toBeVisible();
   await page.goto('./remidoku/');
   await expect(final).toBeVisible();
   await page.clock.setFixedTime(new Date('2026-12-14T23:00:01Z'));
@@ -229,7 +229,7 @@ test('el tauler a l’atzar es resol, el dau en treu un altre i no altera la rat
   const final = page.getByRole('dialog', { name: 'Trencaclosques resolt' });
   await expect(final.getByRole('button', { name: 'Classificació' })).toHaveCount(0);
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remidoku:')))).toBe(false);
-  await expect(final.getByRole('button', { name: 'Següent repte RemiCodi' })).toBeVisible();
+  await expect(final.getByRole('button', { name: 'Següent repte RemiQuatre' })).toBeVisible();
   await final.getByRole('button', { name: 'Tauler a l’atzar' }).click();
   await expect(page.locator('.rd-resum')).toContainText('Tauler a l’atzar');
   await expect(page.locator('.rd-etiqueta')).toContainText('0 moviments');

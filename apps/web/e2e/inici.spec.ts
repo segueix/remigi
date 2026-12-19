@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dailySpec, newPlay, secretOf } from '../src/remicodi/desat';
+import { dailyId, newPlay, puzzle, solutions } from '../src/remiquatre/game';
 import { dailyStart } from '../src/remicrackdia/desat';
 import { TOTAL_MOVES } from '../src/remicrackdia/regles';
 
@@ -49,39 +49,41 @@ test('Avui i Els meus jocs són accessibles amb un sol toc i el tutorial es veu 
 test('Avui prioritza una partida a mitges i exclou l’arxiu i els entrenaments', async ({ page }) => {
   const day = '2026-12-15';
   await page.clock.setFixedTime(new Date(day + 'T12:00:00Z'));
-  const play = { ...newPlay(dailySpec(day)), row: [0, null, null, null], started: true };
+  const initial = newPlay(dailyId(day));
+  const first = initial.board.indexOf(-1);
+  const play = { ...initial, board: initial.board.map((t, i) => i === first ? solutions(initial.board)[0][i] : t), moves: 1 };
   await page.addInitScript(({ day, play }) => {
-    localStorage.setItem('remigi:remicodi:v3', JSON.stringify({ play }));
+    localStorage.setItem('remigi:remiquatre:v1', JSON.stringify({ play }));
     localStorage.setItem('remigi:remidoku:diari:v4', JSON.stringify({ archive: { [day]: { moves: 20, hints: 0 } } }));
     localStorage.setItem('remigi:remicrack-dia:v1', JSON.stringify({ training: { played: 2, best: 500 } }));
   }, { day, play });
   await page.goto('./');
   await expect(page.locator('.home-summary')).toContainText('0 de 5');
-  await expect(page.locator('.repte-codi .repte-juga')).toHaveText('Continua');
-  await page.getByRole('button', { name: 'Continua · RemiCodi' }).click();
-  await expect(page.getByRole('heading', { name: 'RemiCodi' })).toBeVisible();
+  await expect(page.locator('.repte-quatre .repte-juga')).toHaveText('Continua');
+  await page.getByRole('button', { name: 'Continua · RemiQuatre' }).click();
+  await expect(page.getByRole('heading', { name: 'RemiQuatre' })).toBeVisible();
 });
 
 test('Avui compta la derrota, salta els jocs acabats i obre el perfil amb els cinc resultats', async ({ page }) => {
   const day = '2026-12-15';
-  const spec = dailySpec(day);
+  const board = solutions(puzzle(dailyId(day)))[0];
   await page.clock.setFixedTime(new Date(day + 'T12:00:00Z'));
   await page.goto('./');
   await page.locator('.home-next').waitFor();
-  await page.evaluate(({ day, spec, secret, start, moves }) => {
+  await page.evaluate(({ day, board, start, moves }) => {
     localStorage.setItem('remigi:dia', JSON.stringify({ results: [{ day, won: false, moves: 18, points: 12 }] }));
     localStorage.setItem('remigi:remidoku:diari:v4', JSON.stringify({ daily: { [day]: { moves: 20, hints: 0 } } }));
-    localStorage.setItem('remigi:remicodi:v3', JSON.stringify({ daily: { [day]: {
-      spec, solved: true, guesses: [secret], tries: 1, seconds: 31,
+    localStorage.setItem('remigi:remiquatre:v1', JSON.stringify({ daily: { [day]: {
+      board, moves: 13, seconds: 31,
     } } }));
     localStorage.setItem('remigi:remicrack-dia:v1', JSON.stringify({ daily: { [day]: {
       ...start, score: 745, direct: 745, chain: 0, moves: Array(moves).fill({}), actions: [],
     } } }));
-  }, { day, spec, secret: secretOf(spec), start: dailyStart(day), moves: TOTAL_MOVES });
+  }, { day, board, start: dailyStart(day), moves: TOTAL_MOVES });
   await page.reload();
   await expect(page.locator('.home-summary')).toContainText('4 de 5');
   await expect(page.locator('.home-next')).toHaveAccessibleName('Comença · RemiGlífic');
-  await expect(page.locator('.repte-codi')).toContainText('1 intent');
+  await expect(page.locator('.repte-quatre')).toContainText('13 moviments');
   await expect(page.locator('.repte-crack')).toContainText('745 punts');
   await page.evaluate(day => {
     localStorage.setItem('remigi:remiglific:v1', JSON.stringify({ results: { [day]: {

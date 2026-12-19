@@ -6338,3 +6338,25 @@ Problemes trobats
 Problemes trobats
 
 - [2026-12-19] Cinc proves alienes al RemiDoku han superat els cinc segons. Els cinc fitxers han passat amb un sol procés, sense modificar els límits.
+
+### RemiQuatre al lloc de RemiCodi · ✅ Feta (2026-12-19)
+
+- [x] Tauler 4 × 4, tres pistes amb marc blanc i dues solucions admeses.
+- [x] Portada, bàners de resultats, enllaços, perfil i classificació del dia.
+- [x] Verificar el motor, la navegació i els controls tàctils.
+
+S'han verificat tots els 55.296 inicis amb el cercador. Cadascun admet dues solucions.
+El repte del dia recorre el banc sencer abans de repetir-se. El dau manté el progrés a part.
+Els enllaços antics `remicodi` i `remicode` obren `remiquatre`.
+
+Han passat la comprovació de tipus, la compilació, 1.210 proves unitàries i 36 proves de
+navegació en escriptori i mòbil. La suite unitària n'ha omès set.
+
+Problemes trobats
+
+- [2026-12-19] Compartir la classificació antiga hauria barrejat intents de codi i moviments.
+  S'ha separat el desat i la col·lecció del RemiQuatre. Per activar la classificació al núvol
+  queda pendent publicar el nou bloc de regles de Firestore indicat a `docs/FIREBASE.md`.
+- [2026-12-19] En tornar una fitxa al faristol arrossegant-la, Chromium mòbil podia
+  ometre el clic del toc següent. Ara es processa el toc en aixecar el dit i es descarta
+  el clic duplicat. Verificat en emulació tàctil amb una prova de regressió addicional.

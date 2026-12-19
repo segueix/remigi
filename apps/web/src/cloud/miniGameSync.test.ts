@@ -1,23 +1,22 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { queueDailyResult, syncMiniGames } from './miniGameSync';
-import { publishRemicodi, publishRemicrackDia, publishRemidoku, publishRemiglific } from './firebase';
+import { publishRemicrackDia, publishRemidoku, publishRemiglific } from './firebase';
 
 vi.mock('./firebase', () => ({
   publishRemidoku: vi.fn(async () => true),
-  publishRemicodi: vi.fn(async () => true),
   publishRemiglific: vi.fn(async () => true),
   publishRemicrackDia: vi.fn(async () => true),
 }));
 
 const today = '2026-12-18';
 const yesterday = '2026-12-17';
-const code = { spec: { kind: 'diari', rules: 3 }, solved: true, tries: 3, seconds: 45, secret: [1, 2, 3, 4] };
+const four = { moves: 13, minimum: 13, seconds: 45, hints: 0, board: [1, 2, 3] };
 const glyph = { moves: 8, hints: 0, seconds: 40, board: [['1']] };
 vi.mock('../remidoku/diari', async importOriginal => ({
   ...await importOriginal<typeof import('../remidoku/diari')>(),
   loadStore: () => ({ daily: { [today]: { moves: 15, minimum: 15, seconds: 45, hints: 0 } } }),
 }));
-vi.mock('../remicodi/desat', () => ({ loadStore: () => ({ daily: { [today]: code } }) }));
+vi.mock('../remiquatre/desat', () => ({ loadStore: () => ({ daily: { [today]: four } }) }));
 vi.mock('../remiglific/desat', () => ({ loadStore: () => ({ results: { [today]: glyph, [yesterday]: glyph } }) }));
 vi.mock('../remicrackdia/desat', () => ({ loadStore: () => ({ daily: { [today]: { kind: 'diari', score: 1234 } } }) }));
 
@@ -36,12 +35,14 @@ afterEach(() => { vi.unstubAllGlobals(); });
 it('envia els quatre resultats nous un sol cop, sense solucions ni taulers', async () => {
   await syncMiniGames('u', 'Pau', today);
   expect(publishRemidoku).not.toHaveBeenCalled();
-  for (const game of ['remidoku', 'remicodi', 'remiglific', 'remicrackdia'] as const) queueDailyResult(game, today);
+  for (const game of ['remidoku', 'remiquatre', 'remiglific', 'remicrackdia'] as const) queueDailyResult(game, today);
   await Promise.all([syncMiniGames('u', 'Pau', today), syncMiniGames('u', 'Pau', today)]);
   await syncMiniGames('u', 'Pau', today);
-  for (const fn of [publishRemidoku, publishRemicodi, publishRemiglific, publishRemicrackDia]) expect(fn).toHaveBeenCalledTimes(1);
+  expect(publishRemidoku).toHaveBeenCalledTimes(2);
+  for (const fn of [publishRemiglific, publishRemicrackDia]) expect(fn).toHaveBeenCalledTimes(1);
   expect(publishRemidoku).toHaveBeenCalledWith('u', today, expect.objectContaining({ alias: 'Pau', moves: 15 }));
-  expect(publishRemicodi).toHaveBeenCalledWith('u', today, { alias: 'Pau', tries: 3, seconds: 45, rules: 3, score: expect.any(Number) });
+  expect(publishRemidoku).toHaveBeenCalledWith('u', today,
+    { alias: 'Pau', moves: 13, minimum: 13, seconds: 45, hints: 0, score: expect.any(Number) }, 'remiquatre');
   expect(publishRemiglific).toHaveBeenCalledWith('u', today, { alias: 'Pau', hints: 0, moves: 8, seconds: 40, score: expect.any(Number) });
   expect(publishRemicrackDia).toHaveBeenCalledWith('u', today, 'Pau', 1234);
 });
@@ -66,12 +67,8 @@ it('només el RemiGlífic permet completar també el repte anterior', async () =
   expect(publishRemicrackDia).not.toHaveBeenCalled();
 });
 
-it('exclou derrotes, entrenaments i regles incorrectes del RemiCodi', async () => {
-  for (const [kind, solved, rules] of [['diari', false, 3], ['atzar', true, 3], ['diari', true, 2]] as const) {
-    code.spec = { kind, rules };
-    code.solved = solved;
-    queueDailyResult('remicodi', today);
-    await syncMiniGames('u', 'Pau', today);
-  }
-  expect(publishRemicodi).not.toHaveBeenCalled();
+it('no publica el RemiQuatre d’una altra data', async () => {
+  queueDailyResult('remiquatre', yesterday);
+  await syncMiniGames('u', 'Pau', today);
+  expect(publishRemidoku).not.toHaveBeenCalled();
 });

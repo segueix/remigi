@@ -2,15 +2,13 @@ import { useEffect, useState } from 'react';
 import { dayKey, previousDay } from '../dia/daily';
 import { loadStore as loadDoku } from '../remidoku/diari';
 import { dailyEntry } from '../remidoku/ranking';
-import { dailyRulesVersion } from '../remicodi/codi';
-import { loadStore as loadCode } from '../remicodi/desat';
-import { remicodiEntry } from '../remicodi/ranking';
+import { loadStore as loadFour } from '../remiquatre/desat';
 import { loadStore as loadGlyph } from '../remiglific/desat';
 import { remiglificEntry } from '../remiglific/ranking';
 import { loadStore as loadCrack } from '../remicrackdia/desat';
-import { publishRemidoku, publishRemicodi, publishRemiglific, publishRemicrackDia } from './firebase';
+import { publishRemidoku, publishRemiglific, publishRemicrackDia } from './firebase';
 
-const games = ['remidoku', 'remicodi', 'remiglific', 'remicrackdia'] as const;
+const games = ['remidoku', 'remiquatre', 'remiglific', 'remicrackdia'] as const;
 type MiniGame = typeof games[number];
 const pendingEvent = 'remigi:resultat-pendent';
 const publishedEvent = 'remigi:resultat-publicat';
@@ -40,11 +38,9 @@ async function publish(game: MiniGame, uid: string, alias: string, day: string, 
       if (result?.seconds) return publishRemidoku(uid, day, dailyEntry(alias, result));
       break;
     }
-    case 'remicodi': {
-      const result = loadCode(today).daily[day];
-      const rules = dailyRulesVersion(day);
-      if (result?.solved && result.spec.kind === 'diari' && result.spec.rules === rules)
-        return publishRemicodi(uid, day, remicodiEntry(alias, result, rules));
+    case 'remiquatre': {
+      const result = loadFour(today).daily[day];
+      if (result) return publishRemidoku(uid, day, dailyEntry(alias, result), 'remiquatre');
       break;
     }
     case 'remiglific': {
