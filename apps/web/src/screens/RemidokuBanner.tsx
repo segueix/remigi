@@ -18,8 +18,8 @@ function Miniatura({ mode }: { mode: Mode }) {
     return <span className="repte-art" aria-hidden="true">
       <span className="repte-fitxa tile-blue">2</span>
       <span className="repte-fitxa tile-red">2</span>
-      <span className="repte-fitxa tile-black">3</span>
-      <span className="repte-fitxa tile-red">3</span>
+      <span className="repte-fitxa tile-black">4</span>
+      <span className="repte-fitxa tile-red">4</span>
     </span>;
   }
   if (mode === 'quatre') {
