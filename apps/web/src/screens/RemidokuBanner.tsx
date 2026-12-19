@@ -9,11 +9,20 @@ export const reptes = {
   glific: ['RemiGlífic', 'Troba la parella'],
   quatre: ['RemiQuatre', 'Quatre colors, sense repetir'],
   ponts: ['RemiPonts', 'Connecta les fitxes'],
+  codi: ['RemiCodi', 'Endevina el codi'],
+  sospita: ['RemiSospita', 'Troba la suma falsa'],
   crack: ['RemiCrack del dia', 'Encadena línies'],
 } as const;
 type Mode = keyof typeof reptes;
 
 function Miniatura({ mode }: { mode: Mode }) {
+  if (mode === 'sospita') {
+    return <span className="repte-art" aria-hidden="true">
+      <span className="repte-fitxa tile-red">1</span>
+      <span className="repte-suma">4</span>
+      <span className="repte-fitxa tile-blue">3</span>
+    </span>;
+  }
   if (mode === 'ponts') {
     return <span className="repte-art" aria-hidden="true">
       <span className="repte-fitxa tile-blue">2</span>
@@ -34,17 +43,20 @@ function Miniatura({ mode }: { mode: Mode }) {
     );
   }
   const values = {
+    codi: ['1', '2', '3', '1'],
     doku: ['1', '2', '3', '1', '2', '3', '1', '2', '3'],
     glific: ['7', '?', '7'],
     crack: ['1', '2', '1', '3', '3', '3', '2', '1', '2'],
   }[mode];
   const colors = {
+    codi: ['red', 'blue', 'orange', 'black'],
     doku: ['blue', 'blue', 'blue', 'red', 'red', 'red', 'orange', 'orange', 'orange'],
     glific: ['blue', 'black', 'red'],
     crack: ['black', 'orange', 'blue', 'red', 'blue', 'orange', 'blue', 'red', 'black'],
   }[mode];
   return (
     <span className="repte-art" aria-hidden="true">
+      {mode === 'codi' && values.map((_, i) => <span key={i} className="repte-secret">?</span>)}
       {values.map((n, i) => (
         <span key={i} className={`repte-fitxa tile-${colors[i]}`}
           data-trio={mode === 'crack' && i >= 3 && i <= 5 ? '' : undefined}>{n}</span>

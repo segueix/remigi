@@ -519,3 +519,21 @@ export const RemipontsIcon = () => (
     <path d="M2 12Q12 2 22 12M2 15Q12 5 22 15M4 14v4m16-4v4M2 20q2.5-2 5 0t5 0 5 0 5 0" />
   </Icon>
 );
+
+export const RemicodiIcon = () => (
+  <Icon>
+    <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" />
+    <rect x="4" y="10" width="16" height="11" rx="2.5" />
+    <circle cx="8" cy="15.5" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="10.7" cy="15.5" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="13.3" cy="15.5" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="16" cy="15.5" r="0.9" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+export const RemisospitaIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M7.5 12h9M12 7.5v9" />
+  </Icon>
+);

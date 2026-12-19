@@ -101,7 +101,7 @@ export function HowToPlay({ onClose, onExport, legacy }: { legacy?: boolean; onC
           ×{HELPS.cadenes} (les cascades de les {CHAIN_BOOST.moves} jugades següents valen el doble). No gasten jugades.
         </li>
       </ul>
-      <p className="rcd-ajuda-peu">Quan acabis, pots fer entrenaments amb altres taulers: no compten per a la classificació.</p>
+      <p className="rcd-ajuda-peu">Quan acabis, pots fer entrenaments amb altres taulers. El perfil en mostra els resultats per separat.</p>
       {onExport && (
         <button type="button" className="rcd-exporta" onClick={onExport}>
           Baixa l’historial (JSON)

@@ -252,7 +252,7 @@ test('el perfil global combina els desats, separa els entrenaments i conserva el
   await page.goto('./');
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
   await expect(page.locator('.journey-level')).toContainText('Nivell global 2');
-  await expect(page.locator('.journey-level')).toContainText('5 de 30 medalles');
+  await expect(page.locator('.journey-level')).toContainText('5 de 36 medalles');
   await expect(page.locator('.journey-figures b')).toHaveText(['11', '10', '10', '0']);
   await page.getByRole('button', { name: '28 dies' }).click();
   await expect(page.locator('.journey-days button')).toHaveCount(28);

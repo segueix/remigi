@@ -78,13 +78,23 @@ hipòtesi. Quan prems «Comprova» o omples el tauler, les fitxes mal posades qu
 emmarcades en vermell durant dos segons i tornen soles al faristol. El dau obre una partida de pràctica.
 
 Quan obres cada minijoc per primera vegada, llegeix les instruccions i prem «Entesos».
-El navegador ho recorda per separat per a cadascun dels set minijocs.
+El navegador ho recorda per separat per a cadascun dels nou minijocs.
+
+A **Altres jocs**, al final de la portada, trobaràs tres jocs amb evolució personal.
+Les partides es desen al navegador. No s’envien a les classificacions ni compten
+per als cinc reptes d’Avui.
+
+- Al [RemiCodi](docs/REMICODI.md) tens vuit intents per descobrir les quatre fitxes
+  amagades i el seu ordre.
+- Al [RemiSospita](docs/REMISOSPITA.md) omples un tauler de 4 × 4 i identifiques
+  quina de les sis sumes és falsa.
+- Al RemiCrack del dia encadenes combinacions per millorar el teu rècord.
 
 El **RemiCrack del dia** (en proves) és un repte diari independent del camí del
 RemiCrack. Tothom juga el mateix tauler cada dia i té 15 jugades per fer tants punts com pugui. Hi ha
 l’1, el 2 i el 3 en quatre colors i comodins, i el faristol de tres fitxes està
 obert des del principi. Hi ha un sol intent puntuable al dia, entrenament
-il·limitat i una classificació d’avui, d’ahir i de la setmana. A la portada és dins d’**Altres jocs**, al final de la pàgina, i té l’adreça `eltauler.cat/remigi/remicrack-del-dia/` (amb
+il·limitat i un historial personal. Té l’adreça `eltauler.cat/remigi/remicrack-del-dia/` (amb
 `noindex` mentre és en proves). Detall a
 [`docs/REMICRACK-DIA.md`](docs/REMICRACK-DIA.md) i la simulació a
 [`docs/REMICRACK-DIA-SIMULACIO.md`](docs/REMICRACK-DIA-SIMULACIO.md).

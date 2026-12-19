@@ -134,7 +134,7 @@ Amb el dau, la primera estratègia necessita un novè intent en 312 casos. És e
 
 ## Resultat i compartir
 
-La finestra de resultats comuna (`ResultWindow`, secció `remicodi`, sempre centrada) mostra el faristol revelat, els intents, el temps, la ratxa i la millor ratxa, el percentatge de victòries i la distribució dels intents de les victòries. Botons: Classificació (només el repte del dia), Partida a l’atzar, Inici i Comparteix. «Mira el tauler» la tanca per veure les files; «Resultat» la torna a obrir.
+La finestra de resultats comuna (`ResultWindow`, secció `remicodi`, sempre centrada) mostra el faristol revelat, els intents, el temps, la ratxa i la millor ratxa, el percentatge de victòries i la distribució dels intents de les victòries. Permet triar «Partida a l’atzar», «Inici» i «Comparteix». «Mira el tauler» la tanca per veure les files; «Resultat» la torna a obrir.
 
 El text per compartir porta el marc de cada fitxa de cada intent, en ordre, sense cap fitxa:
 
@@ -154,9 +154,9 @@ Em superes? https://eltauler.cat/remigi/remicodi/
 
 L’enllaç surt de `modeShareUrl(gameUrl(), 'remicodi')`, el sistema central d’adreces: quan el joc es publiqui a remigi.cat, només cal canviar l’adreça pública a `ui/gameUrl.ts`.
 
-## Classificació
+## Evolució personal
 
-A la pantalla de les classificacions hi ha la pestanya RemiCodi (Avui i Ahir). Ordre: faristol endevinat, menys intents i, amb els mateixos, menys temps; quatre intents sempre van davant de cinc. Les derrotes només compten a les estadístiques personals. Com que hi ha un sol repte al dia, tothom juga el mateix faristol i amb les mateixes regles. Els documents dels dies de 15 fitxes porten `rules: 3` i la classificació només llegeix els de les regles del dia (`remicodiRanking(rows, rules)`), de manera que mai no es barregen reptes de 10 i de 15 fitxes. Un resultat propi només es publica si és de les regles del dia. Cal publicar les regles noves de Firestore abans de `RULES_V3_FROM` (vegeu FIREBASE.md). Amb sessió de Google es publica automàticament com al RemiDoku. Hi ha un document per compte i dia, cap escriptura durant la partida i una sola consulta de 50 files (desada 10 minuts). Detalls i canvis de la consola a [FIREBASE.md](FIREBASE.md#el-document-del-remicodi).
+Obre «Altres jocs» al peu de la portada. L’historial personal mostra els codis resolts, la ratxa, els intents per codi i les partides a l’atzar. Conserva els resultats desats amb les regles anteriors. No s’envien resultats a les classificacions.
 
 ## Calibratge
 
@@ -193,7 +193,6 @@ Juga els **32.760 faristols** fora del navegador amb el motor de regles del joc,
 | `apps/web/src/screens/RemicodiScreen.tsx` | La pantalla (es baixa a part, amb `lazy`). |
 | `apps/web/src/screens/RemicodiPeces.tsx`, `RemicodiAjuda.tsx` | Les fitxes, els marcs, «Com es juga» i les estadístiques. |
 | `apps/web/src/screens/useRemicodiPointer.ts` | Tocar, arrossegar i mantenir premut. |
-| `apps/web/src/screens/RemicodiBoard.tsx` | La classificació (a la pantalla de les classificacions). |
 | `apps/web/remicodi/index.html` | L’entrada directa `/remicodi/` amb el títol, la descripció i l’Open Graph propis. |
 
 Cada partida es descriu amb un `GameSpec` (`{ kind, day, seed, rules }`) i el faristol en surt sempre d’aquí (`secretOf`). És el punt d’entrada pensat per a les llavors compartides i els desafiaments entre amics.

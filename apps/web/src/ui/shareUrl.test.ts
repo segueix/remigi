@@ -24,7 +24,9 @@ describe('adreces de compartir', () => {
     expect(modeFromSharePath('/remigi/remidoku/index.html')).toBe('remidoku');
     expect(modeFromSharePath('/remigi/remiquatre/')).toBe('remiquatre');
     expect(modeFromSharePath('/remigi/remiponts/')).toBe('remiponts');
-    expect(modeFromSharePath('/remigi/remicodi/')).toBe('remiquatre');
+    expect(modeFromSharePath('/remigi/remicodi/')).toBe('remicodi');
+    expect(modeFromSharePath('/remigi/remicode/')).toBe('remicodi');
+    expect(modeFromSharePath('/remigi/remisospita/')).toBe('remisospita');
     expect(modeFromSharePath('/remiquatre/index.html')).toBe('remiquatre');
     expect(modeFromSharePath('/remigi/remicrack-del-dia/')).toBe('remicrackdia');
     expect(modeFromSharePath('/remigi/remiglific/')).toBe('remiglific');

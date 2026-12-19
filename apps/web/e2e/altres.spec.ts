@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test';
+import { dailyCode } from '../src/remicodi/codi';
+
+test('Altres jocs conserva el resultat del RemiCodi només al perfil', async ({ page }) => {
+  const day = '2026-12-19';
+  await page.clock.setFixedTime(new Date(day + 'T12:00:00Z'));
+  await page.goto('./');
+  const more = page.locator('.home-more');
+  await more.locator('summary').click();
+  await expect(more.locator('strong')).toHaveText(['RemiCrack del dia', 'RemiCodi', 'RemiSospita']);
+  await more.getByRole('button', { name: 'RemiCodi' }).click();
+  const rack = page.locator('.cd-faristol-fitxa');
+  await expect(rack).toHaveCount(15);
+  for (const [i, id] of dailyCode(day, 15).entries()) {
+    await page.locator('[data-casella="' + i + '"]').click();
+    await rack.nth(id).click();
+  }
+  await page.getByRole('button', { name: 'Valida', exact: true }).click();
+  const result = page.getByRole('dialog', { name: 'Resultat del RemiCodi' });
+  await expect(result).toBeVisible();
+  await expect(result.getByRole('button', { name: 'Classificació' })).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remicodi:')))).toBe(false);
+  await result.getByRole('button', { name: 'Inici' }).click();
+  await expect(page.locator('.home-summary')).toContainText('0 de 5');
+  await expect(more.locator('.repte-codi')).toContainText('1 intent');
+  await page.getByRole('button', { name: 'Historial', exact: true }).click();
+  const games = page.locator('.journey-games summary');
+  await expect(games.filter({ hasText: 'RemiCodi' })).toContainText('1 de 1 resolts');
+  await expect(games.filter({ hasText: 'RemiCrack del dia' })).toBeVisible();
+  await page.goto('./remicode/');
+  await expect(result).toBeVisible();
+});
