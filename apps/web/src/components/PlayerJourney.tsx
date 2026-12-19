@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { RemicodiIcon, RemisospitaIcon, BurstIcon, ChallengeIcon, DailyIcon, FallingIcon, FlameIcon, LeagueIcon, RankingIcon, RemiquatreIcon, RemipontsIcon, RemidokuIcon, RemiglificIcon, StatsIcon } from './icons';
+import { RemigraonsIcon, RemicodiIcon, RemisospitaIcon, BurstIcon, ChallengeIcon, DailyIcon, FallingIcon, FlameIcon, LeagueIcon, RankingIcon, RemiquatreIcon, RemipontsIcon, RemidokuIcon, RemiglificIcon, StatsIcon } from './icons';
 import { metals, periodActivity, recentComparison, SEASON_GOAL } from '../state/playerProgress';
-import { numberText, playerReport, readGames, type Journey } from '../state/playerReport';
+import { numberText, playerReport, readGames, type Journey, type GameSummary } from '../state/playerReport';
 import './PlayerJourney.css';
 
 type Report = ReturnType<typeof playerReport>;
@@ -111,7 +111,41 @@ export function Comparison({ label, values }: { label: string; values: number[] 
     {before !== null && <> · 5 anteriors <strong>{numberText(before)}</strong></>}</span></p>;
 }
 
-const icons = [DailyIcon, RemidokuIcon, RemiquatreIcon, RemiglificIcon, RemipontsIcon, BurstIcon, RemicodiIcon, RemisospitaIcon, FlameIcon, FallingIcon, ChallengeIcon, LeagueIcon];
+// La partida més recent és a la dreta. El cursor es pot moure amb el dit o amb les fletxes.
+function Trend({ label, values, lower, notes }: NonNullable<GameSummary['trend']>) {
+  const [offset, setOffset] = useState(0);
+  const recent = values.slice(0, 14).reverse();
+  if (!recent.length) return <p className="muted">Encara no hi ha dades per mostrar l’evolució.</p>;
+  const last = recent.length - 1;
+  const index = Math.max(0, last - offset);
+  const low = Math.min(...recent), high = Math.max(...recent);
+  const points = recent.map((value, i) => ({
+    x: last ? 8 + 284 * i / last : 150,
+    y: high === low ? 39 : 69 - 60 * (value - low) / (high - low),
+  }));
+  const value = numberText(Math.round(recent[index] * 10) / 10);
+  return (
+    <figure className="journey-trend">
+      <figcaption>{label} <strong>{value}</strong></figcaption>
+      <div className="journey-plot">
+        <svg viewBox="0 0 300 78" role="img" aria-label={label + ' · ' + recent.map(v => numberText(Math.round(v * 10) / 10)).join(' → ')}>
+          <path d="M8 9H292 M8 39H292 M8 69H292" stroke="var(--line)" strokeDasharray="3 4" />
+          <polyline points={points.map(p => p.x + ',' + p.y).join(' ')} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
+          {points.map(({ x, y }, i) => <circle key={i} cx={x} cy={y} r={i === index ? 5 : 3}
+            fill={i === index ? 'var(--text)' : 'currentColor'} stroke="var(--wash)" />)}
+        </svg>
+        {last > 0 && <input type="range" min={0} max={last} value={index} aria-label={'Partida · ' + label}
+          aria-valuetext={(index + 1) + ' de ' + recent.length + ' · ' + value}
+          onChange={event => setOffset(last - Number(event.target.value))} />}
+      </div>
+      <small>{notes?.[last - index] ?? ('Partida ' + (index + 1) + ' de ' + recent.length)}</small>
+      <small>{last ? 'Últimes ' + recent.length + ' partides · ' + (lower ? 'Menys és millor' : 'Més és millor') :
+        'Amb un segon resultat veuràs la corba.'}</small>
+    </figure>
+  );
+}
+
+const icons = [DailyIcon, RemidokuIcon, RemiquatreIcon, RemiglificIcon, RemipontsIcon, BurstIcon, RemicodiIcon, RemisospitaIcon, RemigraonsIcon, FlameIcon, FallingIcon, ChallengeIcon, LeagueIcon];
 
 function Games({ summaries }: Pick<Report, 'summaries'>) {
   return (
@@ -123,7 +157,7 @@ function Games({ summaries }: Pick<Report, 'summaries'>) {
           <details key={name}>
             <summary><Icon /><strong>{name}</strong><span>{highlight}</span></summary>
             <dl>{details.map(([title, value]) => <div key={title}><dt>{title}</dt><dd>{value}</dd></div>)}</dl>
-            {trend && <Comparison {...trend} />}
+            {trend && <><Trend {...trend} /><Comparison {...trend} /></>}
           </details>
         );
       })}

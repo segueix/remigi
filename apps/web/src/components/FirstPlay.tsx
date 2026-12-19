@@ -18,6 +18,13 @@ const rules = {
       'El marc verd indica que la fitxa és al seu lloc. El blau vol dir que hi és però va en una altra posició. El vermell la descarta.',
       'Conserva les verdes i canvia de lloc les blaves. Quan en coneguis tres, en pots apartar una per provar dues fitxes noves.'],
   },
+  remigraons: {
+    title: 'RemiGraons', tiles: [0, 1, 2, 3, 4],
+    goal: 'Omple el tauler amb una escala de cada color. Dedueix on acaba cadascuna.',
+    lines: ['En un tauler de 5 × 5 vas de l’1 al 5. En els més grans arribes al 6 o al 7. El marc blanc indica les fitxes fixes.',
+      'Toca un 1 i arrossega el dit o toca les caselles una a una. Pots girar, sense diagonals ni encreuaments. Si veus el final de l’escala, també pots començar per allà i baixar.',
+      'Els interrogants indiquen les arribades ocultes. Amb «Prova» pots assajar un camí i després conservar-lo o descartar-lo.'],
+  },
   remisospita: {
     title: 'RemiSospita', tiles: [0, 1, 2, 3],
     goal: 'Completa el tauler i descobreix quina de les sis sumes és falsa.',
@@ -72,6 +79,9 @@ const rules = {
 type Game = keyof typeof rules;
 export function TileExample({ game }: { game: Game }) {
   const { tiles } = rules[game];
+  if (game === 'remigraons') return <div className="first-tiles stairs-example" aria-hidden="true">
+    {tiles.map(t => <span key={t}>{t + 1}</span>)}
+  </div>;
   const ponts = game === 'remiponts';
   return <div className="first-tiles" data-ponts={ponts || undefined} aria-hidden="true">
     {tiles.map((t, i) => <span key={t} data-color={t >> 2}

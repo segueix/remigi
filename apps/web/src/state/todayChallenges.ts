@@ -1,4 +1,5 @@
 import { loadStore as loadCodi } from '../remicodi/desat';
+import { readProgress as readStairs, LEVELS } from '../remigraons/progress';
 import { caseStarted, readCases } from '../remisospita/progress';
 import { dailySummary } from '../remidoku/diari';
 import { loadStore as loadPonts } from '../remiponts/desat';
@@ -20,6 +21,8 @@ export function readChallenges(today: string) {
   const crack = loadCrack(today);
   const codes = loadCodi(today);
   const code = codes.daily[today];
+  const stairs = readStairs();
+  const completed = Object.keys(stairs.best).length;
   const solved = readCases().daily[today];
   const bridges = loadPonts(today);
   const p = bridges.daily[today];
@@ -46,6 +49,10 @@ export function readChallenges(today: string) {
     codi: {
       status: statusOf(!!code, !!codes.play?.started),
       detail: code ? code.solved ? code.tries === 1 ? '1 intent' : code.tries + ' intents' : 'Codi no resolt' : undefined,
+    },
+    stairs: {
+      status: statusOf(completed === LEVELS && !stairs.started, stairs.started || completed > 0),
+      detail: completed ? completed + ' de ' + LEVELS + ' resolts' : undefined,
     },
     sospita: {
       status: statusOf(!!solved, caseStarted(today)),

@@ -6437,3 +6437,20 @@ Problemes trobats
 - [2026-12-19] Les dues rutes del RemiCodi redirigien al RemiQuatre. Ara tornen
   a obrir el RemiCodi. S’ignoren les pujades pendents del RemiCrack del dia
   d’instal·lacions anteriors, sense esborrar resultats.
+
+## RemiGraons a Altres jocs · ✅ Feta (2026-12-19)
+
+- [x] Integrar els 60 reptes amb arribades ocultes, instruccions i desat local.
+- [x] Mostrar gràfics d’evolució i ratxes al perfil sense enviar resultats a les classificacions.
+- [x] Validar els 60 taulers amb solució única i resoldre’ls al navegador.
+- [x] Verificar amb `npm run typecheck`, `npm test` (1.219 proves superades i 7 omeses)
+  i 70 proves de navegador en mòbil i escriptori. S’han repetit les 26 de perfil,
+  Altres jocs i RemiGraons després dels últims ajustos.
+
+### Problemes trobats
+
+- [2026-12-19] El prototip només desava un rècord per tauler. Ara es desen també
+  els dies de victòria i els últims 60 resultats. Una repetició actualitza la
+  corba sense duplicar el tauler ni el dia de ratxa.
+- [2026-12-19] Els taulers tenen mides i pistes fixes diferents. El gràfic compara
+  els segons per graó que calia col·locar i conserva el temps i les pistes de cada partida.

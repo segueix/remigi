@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { dayKey } from '../dia/daily';
 import { STORE_KEY as doku, loadStore as loadDoku } from '../remidoku/diari';
+import { STORE_KEY as stairs } from '../remigraons/progress';
 import { STORE_KEY as ponts } from '../remiponts/desat';
 import { STORE_KEY as codi, loadStore as loadCodi } from '../remicodi/desat';
 import { STORE_KEY as quatre } from '../remiquatre/desat';
@@ -18,6 +19,7 @@ const games = [
   { key: glyph, label: 'RemiGlífic' },
   { key: ponts, label: 'RemiPonts' },
   { key: codi, label: 'RemiCodi', legacy: loadCodi },
+  { key: stairs, label: 'RemiGraons' },
   { key: crack, label: 'RemiCrack del dia' },
 ] as const;
 
@@ -58,7 +60,7 @@ export function GameAudioSettings() {
         <SpeakerIcon />
         <span className="cfg-nom">
           <strong>So de cada joc</strong>
-          <small>Efectes activats en {enabled} de 6 jocs</small>
+          <small>Efectes activats en {enabled} de {prefs.effects.length + 2} jocs</small>
         </span>
       </summary>
       <h4>Efectes sonors</h4>

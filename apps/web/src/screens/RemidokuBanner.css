@@ -289,3 +289,11 @@
   display:grid; place-items:center; background:linear-gradient(#fff5b9,#f2a02b);
   color:#50260c; font:bold 6cqi/1 system-ui; text-shadow:none; box-shadow:0 .5cqi 1cqi #241331;
 }
+
+.repte-stairs { --llum:#da8431; --fons:#612342; }
+.repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
+.repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }
+.repte-stairs .repte-fitxa:first-child { outline:.5cqi solid white; outline-offset:-.8cqi; }
+.repte-stairs .repte-fitxa:nth-child(3) { grid-area:2/2; }
+.repte-stairs .repte-fitxa:nth-child(4) { grid-area:2/3; }
+.repte-stairs .repte-fitxa:last-child { grid-area:2/4; background:#103d67; border:.45cqi dashed #a6e2ff; }

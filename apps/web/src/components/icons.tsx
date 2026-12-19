@@ -537,3 +537,9 @@ export const RemisospitaIcon = () => (
     <path d="M7.5 12h9M12 7.5v9" />
   </Icon>
 );
+
+export const RemigraonsIcon = () => (
+  <Icon>
+    <path d="M2 19h6v-5h6V9h6V4M3 10l6-6m-5 0h5v5" />
+  </Icon>
+);
