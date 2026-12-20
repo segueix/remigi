@@ -78,9 +78,9 @@ hipòtesi. Quan prems «Comprova» o omples el tauler, les fitxes mal posades qu
 emmarcades en vermell durant dos segons i tornen soles al faristol. El dau obre una partida de pràctica.
 
 Quan obres cada minijoc per primera vegada, llegeix les instruccions i prem «Entesos».
-El navegador ho recorda per separat per a cadascun dels deu minijocs.
+El navegador ho recorda per separat per a cadascun dels onze minijocs.
 
-A **Altres jocs**, al final de la portada, trobaràs quatre jocs amb evolució personal.
+A **Altres jocs**, al final de la portada, trobaràs cinc jocs amb evolució personal.
 Les partides es desen al navegador. No s’envien a les classificacions ni compten
 per als cinc reptes d’Avui.
 
@@ -91,6 +91,8 @@ per als cinc reptes d’Avui.
 - Al RemiCrack del dia encadenes combinacions per millorar el teu rècord.
 - Al [RemiGraons](docs/REMIGRAONS.md) dedueixes les arribades de les escales
   en 60 taulers de 5 × 5, 6 × 6 i 7 × 7.
+- A [Togans](docs/TOGANS.md) parteixes de sis 6 molt junts. Troba el camí de cada
+  color fins a l’1 sense deixar cap buit. Hi ha 60 reptes amb solució única.
 
 A **Historial**, obre la fitxa del joc per veure la ratxa actual i la millor.
 La corba mostra fins a 14 resultats recents. Toca un punt per consultar la partida.

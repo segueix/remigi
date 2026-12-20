@@ -1,6 +1,5 @@
 import { dayKey } from '../dia/daily';
-import levelsData from './levels';
-import { STORE_KEY, readProgress, recordFinish, saveProgress } from './progress';
+import { createProgressStore, recordFinish } from './progress';
 type Board = number[][];
 interface Snapshot {
   rows: Board;
@@ -27,23 +26,44 @@ interface Hint extends Target {
   free: number;
 }
 const numberOrZero = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0;
-function load(): {
+function load(key: string): {
   plays: Record<number, Play>;
   sound: boolean;
 } {
   try {
-    const data = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null');
+    const data = JSON.parse(localStorage.getItem(key) ?? 'null');
     return { plays: data?.plays && typeof data.plays === 'object' && !Array.isArray(data.plays) ? data.plays : {}, sound: data?.sound !== false };
   }
   catch {
     return { plays: {}, sound: true };
   }
 }
-// Cada fila guarda les caselles d’un color en ordre numèric. Un -1 és un graó pendent.
-export function mountGame(root: ShadowRoot, onHome: () => void) {
+// Cada fila guarda les caselles en ordre de recorregut. Un -1 és una casella pendent.
+export function mountGame(
+  root: ShadowRoot,
+  onHome: () => void,
+  mode: 'remigraons' | 'togans',
+  levelsData: { paths: Board; visible: number[] }[],
+) {
+  const descending = mode === 'togans';
+  const name = descending ? 'Togans' : 'RemiGraons';
+  const { STORE_KEY, readProgress, saveProgress } = createProgressStore(mode);
+  if (descending) {
+    const brand = root.querySelector<HTMLElement>('.brand')!;
+    brand.setAttribute('aria-label', name);
+    brand.innerHTML = `<svg class="logo" viewBox="0 0 54 46" aria-hidden="true">
+      <path d="M5 8h20v15h20v16" stroke="#99f7eb" stroke-width="8"/>
+      <g fill="#12afa9" stroke="#cffdf7" stroke-width="1.5">
+        <rect x="1" y="1" width="17" height="17" rx="4"/><rect x="18" y="14" width="17" height="17" rx="4"/>
+        <rect x="35" y="27" width="17" height="17" rx="4" fill="#ffc143" stroke="#fff1bc"/>
+      </g>
+      <g font-size="13" fill="white" text-anchor="middle" font-weight="900">
+        <text x="9.5" y="14">6</text><text x="26.5" y="27">5</text><text x="43.5" y="40" fill="#55310e">4</text>
+      </g></svg>To<span>gans</span>`;
+  }
   const $ = (id: string) => root.getElementById(id)!;
   const button = (id: string) => root.querySelector<HTMLButtonElement>('#' + id)!;
-  const colors = ['blau', 'vermell', 'groc', 'negre', 'lila', 'verd', 'taronja'], names = ['Difícil', 'Expert', 'Mestre'];
+  const colors = ['blau', 'vermell', 'groc', 'negre', 'lila', 'verd', 'taronja'], names = descending ? ['Inicial', 'Avançat', 'Expert'] : ['Difícil', 'Expert', 'Mestre'];
   const icon = (id: string) => '<svg aria-hidden="true"><use href="#i-' + id + '"/></svg>';
   root.querySelectorAll<HTMLElement>('[data-i]').forEach(x => x.insertAdjacentHTML('afterbegin', icon(x.dataset.i!)));
   const board = $('board'), modal = root.querySelector('dialog')!;
@@ -51,7 +71,7 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
   const pad = (x: number) => String(x).padStart(2, '0');
   const fmt = (t: number) => pad(Math.floor(t / 60)) + ':' + pad(t % 60);
   const progress = readProgress();
-  const db = load();
+  const db = load(STORE_KEY);
   let level: number, n: number, goal: Board, rows: Board;
   let historyStack: Board[] = [], trial: Snapshot | null = null;
   let sel: Selection | null = null, tip: Hint | null = null;
@@ -115,12 +135,14 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
     };
     persist();
   }
+  function value(k: number) { return descending ? n - k : k + 1; }
   function shown(c: number) { return levelsData[level].visible.includes(c); }
   function fixedAt(c: number, k: number) { return k === 0 || k === n - 1 && shown(c); }
   function empty() { return goal.map((p, c) => p.map((x, k) => fixedAt(c, k) ? x : -1)); }
   function directions(c: number) { return shown(c) ? [1, -1] : [1]; }
   function hasMoves(p: number[], c: number) { return p.some((x, k) => x >= 0 && !fixedAt(c, k)); }
   function intro() {
+    if (descending) return 'Comença en un 6 i baixa fins a l’1. Omple les 36 caselles.';
     const v = levelsData[level].visible.length;
     return v ? 'Hi ha ' + (n - v) + ' arribades ocultes. Traça cada escala de l’1 al ' + n + '.' : 'Totes les arribades són ocultes. Traça cada escala de l’1 al ' + n + '.';
   }
@@ -155,7 +177,7 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
     }
     finished = !trial && rows.every(p => !p.includes(-1));
     $('level').textContent = 'Repte ' + pad(i + 1) + ' / 60';
-    $('size').textContent = names[n - 5] + ' · ' + n + '×' + n;
+    $('size').textContent = names[descending ? Math.floor(i / 20) : n - 5] + ' · ' + n + '×' + n;
     board.style.setProperty('--n', String(n));
     board.style.gridTemplateRows = 'repeat(' + n + ',1fr)';
     board.innerHTML = Array.from({ length: n * n }, (_, j) => '<button class="slot" data-x="' + j + '"></button>').join('');
@@ -182,7 +204,7 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
   function message(txt = '', type = '') {
     const t = target();
     $('msg').className = type;
-    $('msg').textContent = txt || (finished ? 'Has completat totes les escales!' : t ? 'Posa el ' + (t.k + 1) + ' ' + colors[t.c] + ' en una casella veïna.' : sel ? 'Escala completa. Tria un altre color o prem «Esborra».' : trial ? 'Estàs fent una prova. Pots conservar-la o descartar-la.' : intro());
+    $('msg').textContent = txt || (finished ? 'Has completat totes les escales!' : t ? (value(t.k) === 1 ? 'Posa l’' : 'Posa el ') + value(t.k) + ' ' + colors[t.c] + ' en una casella veïna.' : sel ? 'Escala completa. Tria un altre color o prem «Esborra».' : trial ? 'Estàs fent una prova. Pots conservar-la o descartar-la.' : intro());
   }
   function paint(txt = '', type = '', last = -1) {
     const t = target(), filled = new Map<number, {
@@ -197,7 +219,7 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
       if (item) {
         const { c, k } = item, r = rows[c], fixed = fixedAt(c, k);
         col = c;
-        label += ', ' + (k + 1) + ' ' + colors[c] + (fixed ? ', fix' : '');
+        label += ', ' + value(k) + ' ' + colors[c] + (fixed ? ', fix' : '');
         if (fixed)
           cls += ' fixed';
         if (t?.from === x)
@@ -211,14 +233,14 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
         for (const y of [r[k - 1], r[k + 1]])
           if (y > x && near(x, y))
             html += '<span class="line ' + (y - x === n ? 'down' : '') + '"></span>';
-        html += '<span class="tile">' + (k + 1) + '<small><svg aria-hidden="true"><use href="#s' + c + '"/></svg></small></span>';
+        html += '<span class="tile">' + value(k) + '<small><svg aria-hidden="true"><use href="#s' + c + '"/></svg></small></span>';
       }
       else {
         label += ', buida';
         if (tip?.x === x) {
           cls += ' hint';
           col = tip.c;
-          el.dataset.next = String(tip.k + 1);
+          el.dataset.next = String(value(tip.k));
         }
       }
       if (col !== undefined)
@@ -230,8 +252,15 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
       el.innerHTML = html;
     }
     const count = rows.filter(p => !p.includes(-1)).length;
-    $('progress').textContent = 'Escales  ' + count + ' / ' + n;
-    $('meter').innerHTML = rows.map((p, c) => '<i data-c="' + c + '" class="' + (done(c) ? 'ok' : '') + '">' + (done(c) ? icon('check') : shown(c) ? n : '?') + '</i>').join('');
+    $('progress').textContent = (descending ? 'Camins  ' : 'Escales  ') + count + ' / ' + n;
+    if (descending) {
+      $('meter').innerHTML = rows.map((p, c) => {
+        const lastValue = done(c) ? 1 : value(p.indexOf(-1) - 1);
+        return '<button data-color="' + c + '" data-c="' + c + '" aria-pressed="' + (sel?.c === c) +
+          '" aria-label="Camí ' + colors[c] + (done(c) ? ' complet' : ', fins al ' + lastValue) + '">' +
+          (done(c) ? icon('check') : lastValue) + '</button>';
+      }).join('');
+    } else $('meter').innerHTML = rows.map((p, c) => '<i data-c="' + c + '" class="' + (done(c) ? 'ok' : '') + '">' + (done(c) ? icon('check') : shown(c) ? n : '?') + '</i>').join('');
     $('frame').classList.toggle('trial', !!trial);
     for (const id of ['trial', 'check'])
       $(id).hidden = !!trial;
@@ -261,20 +290,26 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
     tip = null;
     const r = rows[c], d = !shown(c) ? 1 : done(c) ? (k === n - 1 ? -1 : 1) : k < r.indexOf(-1) ? 1 : -1;
     sel = { c, d };
-    tone(k);
+    tone(descending ? n - k : k);
     paint();
   }
+  if (descending) $('meter').onclick = e => {
+    const btn = (e.target as Element).closest<HTMLElement>('[data-color]');
+    if (!btn || finished || errors.length) return;
+    const c = Number(btn.dataset.color);
+    chooseColor(c, 0);
+  };
   function move(x: number) {
     const t = target();
     if (!t || !choices(x))
       return false;
     remember();
     rows[t.c][t.k] = x;
-    tone(t.k);
+    tone(descending ? n - t.k : t.k);
     const full = done(t.c);
     if (full) {
       sel = null;
-      setTimeout(() => tone(n), 105);
+      setTimeout(() => tone(descending ? 0 : n), 105);
     }
     paint(full ? 'Escala acabada! Tria un altre color.' : '', full ? 'notice' : '', x);
     if (rows.every((p, c) => done(c))) {
@@ -297,7 +332,7 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
     if (move(x))
       return;
     if (!target())
-      message('Comença per una fitxa amb marc blanc.', 'notice');
+      message(descending ? 'Toca un 6 per començar el camí.' : 'Comença per una fitxa amb marc blanc.', 'notice');
     else
       message(near(target()!.from, x) ? 'L’últim espai ha de tocar els dos trams de l’escala.' : 'Toca una casella al costat del graó seleccionat, sense diagonals.', 'notice');
   }
@@ -517,8 +552,8 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
     tip = options[0];
     sel = { c: tip.c, d: tip.d };
     hints++;
-    const label = 'El ' + (tip.k + 1) + ' ' + colors[tip.c];
-    paint(tip.free === 1 ? label + ' va a l’única casella lliure al costat del ' + (tip.k - tip.d + 1) + '.' : tip.paths.length === 1 ? label + ' només pot anar aquí per completar l’escala amb els passos justos.' : label + ' va aquí per deixar pas a les altres escales.', 'notice');
+    const label = (value(tip.k) === 1 ? 'L’' : 'El ') + value(tip.k) + ' ' + colors[tip.c];
+    paint(tip.free === 1 ? label + ' va a l’única casella lliure al costat ' + (value(tip.k - tip.d) === 1 ? 'de l’' : 'del ') + value(tip.k - tip.d) + '.' : tip.paths.length === 1 ? label + ' només pot anar aquí per completar l’escala amb els passos justos.' : label + ' va aquí per deixar pas a les altres escales.', 'notice');
     save();
   };
   function win() {
@@ -540,7 +575,7 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
     if (modal.open) modal.close();
     clock();
   }
-  function dialog(title: string, content: string, top = 'RemiGraons') {
+  function dialog(title: string, content: string, top = name) {
     drag = null;
     modal.innerHTML = '<div class="eyebrow">' + top + '</div><h2 id="heading">' + title + '</h2>' + content + '<button class="round" data-act="close" aria-label="Tanca">' + icon('close') + '</button>';
     if (!modal.open)
@@ -550,17 +585,26 @@ export function mountGame(root: ShadowRoot, onHome: () => void) {
   }
   function help() {
     const path = n === 5 ? [0, 1, 5, 6, 7] : n === 6 ? [0, 1, 2, 6, 7, 3] : [0, 1, 2, 3, 7, 6, 5];
-    const demo = Array.from({ length: n }, (_, i) => '<div class="slot ' + (i === 0 ? 'fixed' : '') + '" data-c="0" style="grid-area:' + (1 + Math.floor(path[i] / 4)) + '/' + (path[i] % 4 + 1) + ';--delay:' + i * .24 + 's">' + [path[i - 1], path[i + 1]].filter(y => y > path[i]).map(y => '<span class="line ' + (y - path[i] === 4 ? 'down' : '') + '"></span>').join('') + '<span class="tile">' + (i + 1) + '</span></div>').join('');
+    const demo = Array.from({ length: n }, (_, i) => '<div class="slot ' + (i === 0 ? 'fixed' : '') + '" data-c="0" style="grid-area:' + (1 + Math.floor(path[i] / 4)) + '/' + (path[i] % 4 + 1) + ';--delay:' + i * .24 + 's">' + [path[i - 1], path[i + 1]].filter(y => y > path[i]).map(y => '<span class="line ' + (y - path[i] === 4 ? 'down' : '') + '"></span>').join('') + '<span class="tile">' + value(i) + '</span></div>').join('');
+    if (descending) {
+      dialog('Del 6 a l’1', '<p class="center">Sis colors, sis camins. Troba on acaba cadascun.</p>' +
+        '<div class="demo" aria-label="Camí blau del 6 a l’1">' + demo + '</div>' +
+        '<ul><li>' + icon('tile') + '<span>Toca un <b>6 amb marc blanc</b>. Dibuixa un camí del mateix color fins a l’<b>1</b>. Els números baixen sols.</span></li>' +
+        '<li>' + icon('move') + '<span>Arrossega el dit o toca les caselles veïnes. Pots girar i anar amunt o avall. Omple les <b>36 caselles</b> sense diagonals ni encreuaments.</span></li>' +
+        '<li>' + icon('flask') + '<span>Amb <b>Prova</b> pots explorar un camí i descartar-lo si et barra el pas.</span></li></ul>' +
+        action('close', 'Entesos', 'check'));
+      return;
+    }
     const back = levelsData[level].visible.length ? ' Si veus un ' + n + ' amb marc blanc, també pots començar per aquest extrem i baixar.' : '';
     dialog('On acaba cada escala?', '<p class="center">Omple el tauler de l’<b>1</b> al <b>' + n + '</b> amb cada color. Dedueix on acaba cada escala.</p><div class="demo" aria-label="Una escala blava de l’1 al ' + n + ' amb arribada oculta">' + demo + '</div><ul><li>' + icon('tile') + '<span>Comença per un <b>1</b> i col·loca els números seguits.' + back + '</span></li><li>' + icon('move') + '<span>Arrossega el dit o toca les caselles una a una. Pots girar, però mai en diagonal ni passant per sobre d’una altra fitxa.</span></li><li>' + icon('flask') + '<span>Amb <b>Prova</b> pots assajar un camí i després conservar-lo o descartar-lo.</span></li></ul>' + action('close', 'Entesos', 'check'), 'RemiGraons');
   }
   function levels() {
-    let html = '<div class="key">La xifra petita indica quantes arribades es veuen.</div>';
+    let html = descending ? '<div class="key">Cada repte té sis sortides i una sola solució.</div>' : '<div class="key">La xifra petita indica quantes arribades es veuen.</div>';
     for (let group = 0; group < 3; group++) {
-      let num = group + 5;
+      const num = descending ? 6 : group + 5;
       html += '<div class="bar"><span>' + names[group] + '</span><span>' + num + ' × ' + num + '</span></div><div class="list">';
       for (let i = group * 20; i < group * 20 + 20; i++)
-        html += '<button class="pick" data-act="go-' + i + '" ' + (i === level ? 'aria-current="true"' : '') + ' aria-label="Repte ' + (i + 1) + ', arribades visibles ' + levelsData[i].visible.length + (progress.best[i] ? ', resolt' : '') + '">' + pad(i + 1) + '<small>' + levelsData[i].visible.length + '</small>' + (progress.best[i] ? '<i></i>' : '') + '</button>';
+        html += '<button class="pick" data-act="go-' + i + '" ' + (i === level ? 'aria-current="true"' : '') + ' aria-label="Repte ' + (i + 1) + (descending ? '' : ', arribades visibles ' + levelsData[i].visible.length) + (progress.best[i] ? ', resolt' : '') + '">' + pad(i + 1) + (descending ? '' : '<small>' + levelsData[i].visible.length + '</small>') + (progress.best[i] ? '<i></i>' : '') + '</button>';
       html += '</div>';
     }
     dialog('Tria un repte', html, Object.keys(progress.best).length + ' de 60 resolts');

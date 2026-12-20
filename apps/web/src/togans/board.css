@@ -1,0 +1,47 @@
+/* El turquesa i el blau fosc distingeixen les baixades de les escales de RemiGraons. */
+:host {
+  --w: min(94vw, 53.5svh, 506px);
+  --mint:#9ae9ec;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 11px, #abf6f906 12px, transparent 13px),
+    radial-gradient(ellipse at 38% 16%, #0c6070, #073449 52%, #071d37);
+}
+.brand { font-size:1.55em }
+.brand .logo { display:block; font-family:Arial,sans-serif; font-weight:900; letter-spacing:0 }
+.brand span { color:#74f1dc }
+.round:not(.purple), .btn:not(.primary), .tag, .pick {
+  background:linear-gradient(145deg,#145467,#0a2b45);
+}
+#frame:before { background:linear-gradient(145deg,#115e68,#0e394f) }
+.slot:before {
+  background:linear-gradient(130deg,#093e4f,#052a40);
+  box-shadow:inset 1px 2px 6px #00152dcc,0 1px 1px #8ae8cc38;
+}
+.meter {gap:.31em}
+.meter button {
+  position:relative; border:1px solid var(--lit); color:var(--ink,white);
+  border-radius:.42em; width:1.75em;height:1.75em;
+  background:linear-gradient(145deg,var(--top),var(--base) 64%,var(--deep));
+  box-shadow:0 2px var(--deep);font-weight:900;
+}
+.meter button:after {content:"";position:absolute;inset:-.46em -.15em}
+.meter button[aria-pressed=true] {outline:2px solid white;outline-offset:1px}
+.meter button svg {width:1.14em;height:1.14em}
+/* L’exemple conserva tots els números visibles mentre mostra el sentit del camí. */
+.demo .slot:not(.fixed) .tile {
+  animation:showStep 3.8s var(--delay) infinite both;
+}
+@keyframes showStep {
+  0%, 19%, 100% { transform:scale(1); filter:none }
+  8% { transform:scale(1.09); filter:brightness(1.45) }
+}
+dialog { background:linear-gradient(150deg,#10576a,#0c334b 60%,#0a223a) }
+#msg { color:#d5f7fb }
+#msg.notice {color:var(--gold)}
+#msg.error {color:#ffd0c7}
+.list .pick { min-height:2.55em }
+@media(min-aspect-ratio:4/3) and (max-height:610px) {
+  :host{--w:min(46vw,90svh,470px)}
+  .brand {font-size:1.32em}
+}
+@media(max-width:350px) { .brand {font-size:1.36em} }

@@ -25,7 +25,7 @@ export default defineConfig(({ command, isPreview }) => ({
   build: {
     // Una entrada HTML per modalitat perquè cada enllaç tingui les seves metadades.
     rolldownOptions: {
-      input: ['index.html', 'partida-del-dia/index.html', 'tretigis/index.html', 'remicrack/index.html', 'remidoku/index.html', 'remiquatre/index.html', 'remiponts/index.html', 'remicodi/index.html', 'remisospita/index.html', 'remigraons/index.html', 'remicode/index.html', 'remicrack-del-dia/index.html', 'remiglific/index.html']
+      input: ['index.html', 'partida-del-dia/index.html', 'tretigis/index.html', 'remicrack/index.html', 'remidoku/index.html', 'remiquatre/index.html', 'remiponts/index.html', 'remicodi/index.html', 'remisospita/index.html', 'remigraons/index.html', 'togans/index.html', 'remicode/index.html', 'remicrack-del-dia/index.html', 'remiglific/index.html']
         .map((path) => fileURLToPath(new URL(path, import.meta.url))),
     },
   },

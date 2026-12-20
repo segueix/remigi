@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { dayKey } from '../dia/daily';
 import { STORE_KEY as doku, loadStore as loadDoku } from '../remidoku/diari';
 import { STORE_KEY as stairs } from '../remigraons/progress';
+import { STORE_KEY as togans } from '../togans/progress';
 import { STORE_KEY as ponts } from '../remiponts/desat';
 import { STORE_KEY as codi, loadStore as loadCodi } from '../remicodi/desat';
 import { STORE_KEY as quatre } from '../remiquatre/desat';
@@ -20,6 +21,7 @@ const games = [
   { key: ponts, label: 'RemiPonts' },
   { key: codi, label: 'RemiCodi', legacy: loadCodi },
   { key: stairs, label: 'RemiGraons' },
+  { key: togans, label: 'Togans' },
   { key: crack, label: 'RemiCrack del dia' },
 ] as const;
 

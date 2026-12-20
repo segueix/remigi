@@ -1,5 +1,6 @@
 import { loadStore as loadCodi } from '../remicodi/desat';
-import { readProgress as readStairs, LEVELS } from '../remigraons/progress';
+import { readProgress as readStairs, LEVELS, type Progress as PathProgress } from '../remigraons/progress';
+import { readProgress as readTogans, LEVELS as TOGANS_LEVELS } from '../togans/progress';
 import { caseStarted, readCases } from '../remisospita/progress';
 import { dailySummary } from '../remidoku/diari';
 import { loadStore as loadPonts } from '../remiponts/desat';
@@ -13,6 +14,14 @@ export function statusOf(done: boolean, started: boolean): ChallengeStatus {
   return done ? 'done' : started ? 'started' : 'pending';
 }
 
+function pathStatus({ best, started }: PathProgress, levels: number) {
+  const completed = Object.keys(best).length;
+  return {
+    status: statusOf(completed === levels && !started, started || completed > 0),
+    detail: completed ? completed + ' de ' + levels + ' resolts' : undefined,
+  };
+}
+
 /** Només la partida oficial del dia. L'arxiu, el dau i els entrenaments van a part. */
 export function readChallenges(today: string) {
   const doku = dailySummary(today);
@@ -21,8 +30,6 @@ export function readChallenges(today: string) {
   const crack = loadCrack(today);
   const codes = loadCodi(today);
   const code = codes.daily[today];
-  const stairs = readStairs();
-  const completed = Object.keys(stairs.best).length;
   const solved = readCases().daily[today];
   const bridges = loadPonts(today);
   const p = bridges.daily[today];
@@ -50,10 +57,8 @@ export function readChallenges(today: string) {
       status: statusOf(!!code, !!codes.play?.started),
       detail: code ? code.solved ? code.tries === 1 ? '1 intent' : code.tries + ' intents' : 'Codi no resolt' : undefined,
     },
-    stairs: {
-      status: statusOf(completed === LEVELS && !stairs.started, stairs.started || completed > 0),
-      detail: completed ? completed + ' de ' + LEVELS + ' resolts' : undefined,
-    },
+    stairs: pathStatus(readStairs(), LEVELS),
+    togans: pathStatus(readTogans(), TOGANS_LEVELS),
     sospita: {
       status: statusOf(!!solved, caseStarted(today)),
       detail: solved ? 'Cas resolt' : undefined,

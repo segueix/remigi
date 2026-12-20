@@ -290,6 +290,11 @@
   color:#50260c; font:bold 6cqi/1 system-ui; text-shadow:none; box-shadow:0 .5cqi 1cqi #241331;
 }
 
+.repte-togans { --llum:#19b5bf; --fons:#073857; }
+.repte-togans .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(-5deg); }
+.repte-togans .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }
+.repte-togans [data-fixed] { outline:.55cqi solid white; outline-offset:-.75cqi; }
+
 .repte-stairs { --llum:#da8431; --fons:#612342; }
 .repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
 .repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }

@@ -147,6 +147,7 @@ export type View =
   | 'remicodi'
   | 'remisospita'
   | 'remigraons'
+  | 'togans'
   | 'remicrackdia'
   | 'remiglific';
 
@@ -269,7 +270,7 @@ export function App() {
   }, []);
   /* Els enllaços compartits obren directament la modalitat que indiquen. */
   const [view, setView] = useState<View>(() =>
-    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remiponts') ? 'remiponts' : takeSharedLink('remiquatre') ? 'remiquatre' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remisospita') ? 'remisospita' : takeSharedLink('remigraons') ? 'remigraons' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
+    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remiponts') ? 'remiponts' : takeSharedLink('remiquatre') ? 'remiquatre' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remisospita') ? 'remisospita' : takeSharedLink('remigraons') ? 'remigraons' : takeSharedLink('togans') ? 'togans' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
   );
   const [glyphToday, setGlyphToday] = useState(false);
   // L'Aventura té el seu propi mapa, tauler i colors. El RemiCrack del dia sí que segueix el perfil.
@@ -1051,6 +1052,7 @@ export function App() {
           onRemicodi={() => setView('remicodi')}
           onRemisospita={() => setView('remisospita')}
           onRemigraons={() => setView('remigraons')}
+          onTogans={() => setView('togans')}
           onRemicrackDia={() => setView('remicrackdia')}
           onRemiglific={() => { setGlyphToday(true); setView('remiglific'); }}
         />
@@ -1106,6 +1108,14 @@ export function App() {
         <FirstPlay game="remigraons">
           <Suspense fallback={<div className="rrq-carrega" role="status" aria-label="Carregant el RemiGraons" />}>
             <RemigraonsScreen onHome={() => goTo('home')} />
+          </Suspense>
+        </FirstPlay>
+      )}
+
+      {!overlay && view === 'togans' && (
+        <FirstPlay game="togans">
+          <Suspense fallback={<div className="rrq-carrega" role="status" aria-label="Carregant Togans" />}>
+            <RemigraonsScreen mode="togans" onHome={() => goTo('home')} />
           </Suspense>
         </FirstPlay>
       )}

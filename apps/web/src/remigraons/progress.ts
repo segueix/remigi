@@ -1,9 +1,6 @@
 import { isDayKey } from '../dia/daily';
 
 export const LEVELS = 60;
-export const STORE_KEY = 'remigi:remigraons:v1';
-const progressKey = 'remigi:remigraons:progres:v1';
-
 export interface Finish {
   day: string;
   level: number;
@@ -27,26 +24,35 @@ function result(r: Partial<Finish> | null): r is Finish {
     && count(r.tiles) && r.tiles > 0 && r.tiles <= 42;
 }
 
-// La portada i el perfil no han de carregar els taulers ni els passos desfets.
-export function readProgress(): Progress {
-  const progress: Progress = { best: {}, days: [], recent: [], current: 0, started: false };
-  try {
-    const data = JSON.parse(localStorage.getItem(progressKey) ?? 'null');
-    if (levelId(data?.current)) progress.current = data.current;
-    progress.started = data?.started === true;
-    if (Array.isArray(data?.days)) progress.days = data.days.filter(isDayKey);
-    if (Array.isArray(data?.recent)) progress.recent = data.recent.filter(result).slice(0, 60);
-    for (const r of Object.values<Finish>(data?.best ?? {})) {
-      if (result(r)) progress.best[r.level] = r;
-    }
-  } catch { /* Si el desat és inaccessible, la partida continua en memòria. */ }
-  return progress;
+export function createProgressStore(game: 'remigraons' | 'togans') {
+  const STORE_KEY = 'remigi:' + game + ':v1';
+  const progressKey = 'remigi:' + game + ':progres:v1';
+
+  // La portada i el perfil no han de carregar els taulers ni els passos desfets.
+  function readProgress(): Progress {
+    const progress: Progress = { best: {}, days: [], recent: [], current: 0, started: false };
+    try {
+      const data = JSON.parse(localStorage.getItem(progressKey) ?? 'null');
+      if (levelId(data?.current)) progress.current = data.current;
+      progress.started = data?.started === true;
+      if (Array.isArray(data?.days)) progress.days = data.days.filter(isDayKey);
+      if (Array.isArray(data?.recent)) progress.recent = data.recent.filter(result).slice(0, 60);
+      for (const r of Object.values<Finish>(data?.best ?? {})) {
+        if (result(r)) progress.best[r.level] = r;
+      }
+    } catch { /* Si el desat és inaccessible, la partida continua en memòria. */ }
+    return progress;
+  }
+
+  function saveProgress(progress: Progress) {
+    try { localStorage.setItem(progressKey, JSON.stringify(progress)); }
+    catch { /* Sense emmagatzematge persistent. */ }
+  }
+
+  return { STORE_KEY, readProgress, saveProgress };
 }
 
-export function saveProgress(progress: Progress) {
-  try { localStorage.setItem(progressKey, JSON.stringify(progress)); }
-  catch { /* Sense emmagatzematge persistent. */ }
-}
+export const { STORE_KEY, readProgress, saveProgress } = createProgressStore('remigraons');
 
 export function recordFinish(progress: Progress, finish: Finish) {
   const previous = progress.best[finish.level];
