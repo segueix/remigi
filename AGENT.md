@@ -6454,3 +6454,43 @@ Problemes trobats
   corba sense duplicar el tauler ni el dia de ratxa.
 - [2026-12-19] Els taulers tenen mides i pistes fixes diferents. El gràfic compara
   els segons per graó que calia col·locar i conserva el temps i les pistes de cada partida.
+
+## Togans a Altres jocs · ✅ Feta (2026-12-20)
+
+- [x] Afegir Togans al costat de RemiGraons, amb instruccions de primera partida,
+  enllaç directe, sons i selector de reptes.
+- [x] Preparar 60 taulers diferents de 6 × 6, amb sisos fixos molt pròxims i
+  tots els uns ocults. Validar que cada repte tingui una única solució.
+- [x] Conservar el progrés, els rècords, les ratxes i la corba personal del joc
+  independentment de RemiGraons, fora de les classificacions i dels reptes del dia.
+- [x] Superar `npm run typecheck`, `npm run build`, `npm test` (1.221 proves
+  superades i 7 omeses) i 60 proves de navegador en mòbil i escriptori.
+  Després de l’ajust visual s’han repetit les 12 d’Altres jocs, RemiGraons i
+  Togans. També s’han resolt els 60 taulers al navegador en l’HTML autònom.
+
+### Problemes trobats
+
+- [2026-12-20] No hi ha prou disposicions diferents amb tots els sisos junts
+  per fer 60 reptes únics. En 23 formen un sol grup i en 37 formen dos grups
+  separats per una casella. Cap 6 queda aïllat.
+- [2026-12-20] La prova del joc veí esperava un recompte de zero a la portada.
+  Abans de la primera partida s’hi mostra «Juga». La prova comprova ara l’estat
+  pendent i l’absència de cap desat de RemiGraons.
+
+## Togans només avançat · ✅ Feta (2026-12-20)
+
+- [x] Reproduir el recompte exhaustiu i carregar els 21 taulers avançats.
+- [x] Ajustar el selector, el dau i el progrés personal al nou catàleg.
+- [x] Verificar totes les solucions amb `node tools/togans-valida.mjs` i resoldre
+  els 21 taulers al navegador en mòbil i escriptori. Superades 62 proves de
+  navegador, el control de tipus, la compilació i 1.221 proves unitàries (7 omeses).
+
+### Problemes trobats
+
+- [2026-12-20] La mostra original de 60 taulers deixava fora un repte avançat.
+  S’ha inclòs al número 14. Es conserven les regles de proximitat i la mateixa
+  franja de dificultat. El joc utilitza un desat propi per no barrejar els
+  números de repte amb els del prototip.
+- [2026-12-20] Una prova de RemiCodi ha esgotat els cinc segons quan corria al
+  mateix temps que Playwright. La bateria unitària completa ha passat en
+  executar-la per separat, sense tocar el límit ni la prova.

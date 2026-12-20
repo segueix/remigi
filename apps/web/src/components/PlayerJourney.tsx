@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RemigraonsIcon, RemicodiIcon, RemisospitaIcon, BurstIcon, ChallengeIcon, DailyIcon, FallingIcon, FlameIcon, LeagueIcon, RankingIcon, RemiquatreIcon, RemipontsIcon, RemidokuIcon, RemiglificIcon, StatsIcon } from './icons';
+import { RemigraonsIcon, TogansIcon, RemicodiIcon, RemisospitaIcon, BurstIcon, ChallengeIcon, DailyIcon, FallingIcon, FlameIcon, LeagueIcon, RankingIcon, RemiquatreIcon, RemipontsIcon, RemidokuIcon, RemiglificIcon, StatsIcon } from './icons';
 import { metals, periodActivity, recentComparison, SEASON_GOAL } from '../state/playerProgress';
 import { numberText, playerReport, readGames, type Journey, type GameSummary } from '../state/playerReport';
 import './PlayerJourney.css';
@@ -145,7 +145,7 @@ function Trend({ label, values, lower, notes }: NonNullable<GameSummary['trend']
   );
 }
 
-const icons = [DailyIcon, RemidokuIcon, RemiquatreIcon, RemiglificIcon, RemipontsIcon, BurstIcon, RemicodiIcon, RemisospitaIcon, RemigraonsIcon, FlameIcon, FallingIcon, ChallengeIcon, LeagueIcon];
+const icons = [DailyIcon, RemidokuIcon, RemiquatreIcon, RemiglificIcon, RemipontsIcon, BurstIcon, RemicodiIcon, RemisospitaIcon, RemigraonsIcon, TogansIcon, FlameIcon, FallingIcon, ChallengeIcon, LeagueIcon];
 
 function Games({ summaries }: Pick<Report, 'summaries'>) {
   return (

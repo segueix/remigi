@@ -24,7 +24,7 @@ export default defineConfig({
     trace: 'on-first-retry',
     // Perfil habitual. La prova de primera obertura parteix explícitament d’un navegador buit.
     storageState: { cookies: [], origins: [{ origin: new URL(BASE_URL).origin,
-      localStorage: ['remidoku','remiquatre','remiponts','remiglific','remicrackdia','remicodi','remisospita','remigraons','tretigis','remicrack']
+      localStorage: ['remidoku','remiquatre','remiponts','remiglific','remicrackdia','remicodi','remisospita','remigraons','togans','tretigis','remicrack']
         .map(game => ({ name: 'remigi:instruccions:' + game, value: '1' })),
     }] },
   },

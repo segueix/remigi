@@ -252,7 +252,7 @@ test('el perfil global combina els desats, separa els entrenaments i conserva el
   await page.goto('./');
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
   await expect(page.locator('.journey-level')).toContainText('Nivell global 2');
-  await expect(page.locator('.journey-level')).toContainText('5 de 39 medalles');
+  await expect(page.locator('.journey-level')).toContainText('5 de 42 medalles');
   await expect(page.locator('.journey-figures b')).toHaveText(['11', '10', '10', '0']);
   await page.getByRole('button', { name: '28 dies' }).click();
   await expect(page.locator('.journey-days button')).toHaveCount(28);
@@ -268,4 +268,27 @@ test('el perfil global combina els desats, separa els entrenaments i conserva el
   await page.setViewportSize({ width: 320, height: 640 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect(await habilitat(page)).toBe(1100);
+});
+
+test('Togans té una corba i una ratxa pròpies sense alterar el RemiGraons ni els reptes diaris', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-20T12:00:00Z'));
+  await page.addInitScript(() => {
+    const first = { day: '2026-12-19', level: 0, seconds: 90, hints: 1, tiles: 30 };
+    const replay = { ...first, day: '2026-12-20', seconds: 60, hints: 0 };
+    localStorage.setItem('remigi:togans:progres:v2', JSON.stringify({
+      best: { 0: replay }, recent: [replay, first], days: [first.day, replay.day],
+    }));
+  });
+  await page.goto('./');
+  await expect(page.locator('.home-summary')).toContainText('0 de 5');
+  await page.getByRole('button', { name: 'Historial', exact: true }).click();
+  await expect(page.locator('.journey-level')).toContainText('1 de 42 medalles');
+  await expect(page.locator('.journey-figures b')).toHaveText(['0', '0', '0', '0']);
+  const games = page.locator('.journey-games details');
+  await expect(games.filter({ hasText: 'RemiGraons' }).locator('summary')).toContainText('0 de 60');
+  const game = games.filter({ hasText: 'Togans' });
+  await expect(game.locator('summary')).toContainText('1 de 21');
+  await game.locator('summary').click();
+  await expect(game.locator('dd')).toHaveText(['2', '2', '1']);
+  await expect(game.getByRole('img', { name: 'Segons per fitxa · 3 → 2' })).toBeVisible();
 });

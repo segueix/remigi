@@ -538,6 +538,13 @@ export const RemisospitaIcon = () => (
   </Icon>
 );
 
+export const TogansIcon = () => (
+  <Icon>
+    <path d="M4 5v4a3 3 0 0 0 3 3h8a3 3 0 0 1 3 3v6m-4-4 4 4 4-4" />
+    <circle cx="4" cy="4" r="2" />
+  </Icon>
+);
+
 export const RemigraonsIcon = () => (
   <Icon>
     <path d="M2 19h6v-5h6V9h6V4M3 10l6-6m-5 0h5v5" />

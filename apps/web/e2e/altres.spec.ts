@@ -7,7 +7,7 @@ test('Altres jocs conserva el resultat del RemiCodi només al perfil', async ({ 
   await page.goto('./');
   const more = page.locator('.home-more');
   await more.locator('summary').click();
-  await expect(more.locator('strong')).toHaveText(['RemiCrack del dia', 'RemiCodi', 'RemiSospita', 'RemiGraons']);
+  await expect(more.locator('strong')).toHaveText(['RemiCrack del dia', 'RemiCodi', 'RemiSospita', 'RemiGraons', 'Togans']);
   await more.getByRole('button', { name: 'RemiCodi' }).click();
   const rack = page.locator('.cd-faristol-fitxa');
   await expect(rack).toHaveCount(15);
@@ -29,4 +29,18 @@ test('Altres jocs conserva el resultat del RemiCodi només al perfil', async ({ 
   await expect(games.filter({ hasText: 'RemiCrack del dia' })).toBeVisible();
   await page.goto('./remicode/');
   await expect(result).toBeVisible();
+});
+
+test('Togans comparteix fila amb RemiGraons i mostra només els sisos com a pistes', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('.home-more summary').click();
+  const banners = page.locator('.home-more .repte-stairs, .home-more .repte-togans');
+  await expect(banners.locator('strong')).toHaveText(['RemiGraons', 'Togans']);
+  const [stairs, togans] = await banners.evaluateAll(cards => cards.map(card => card.getBoundingClientRect().toJSON()));
+  expect(stairs.y).toBe(togans.y);
+  expect(stairs.right).toBeLessThan(togans.left);
+  await expect(banners.last().locator('[data-fixed]')).toHaveText(['6', '6']);
+  await banners.last().getByRole('button', { name: 'Togans' }).click();
+  await expect(page.locator('.togans #board .slot')).toHaveCount(36);
+  await expect(page.locator('.togans #board .fixed')).toHaveText(['6', '6', '6', '6', '6', '6']);
 });

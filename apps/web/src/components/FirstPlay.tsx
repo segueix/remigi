@@ -25,6 +25,13 @@ const rules = {
       'Toca un 1 i arrossega el dit o toca les caselles una a una. Pots girar, sense diagonals ni encreuaments. Si veus el final de l’escala, també pots començar per allà i baixar.',
       'Els interrogants indiquen les arribades ocultes. Amb «Prova» pots assajar un camí i després conservar-lo o descartar-lo.'],
   },
+  togans: {
+    title: 'Togans', tiles: [5, 6, 6, 5, 4, 3, 3, 4, 1, 2, 2, 1],
+    goal: 'Omple les 36 caselles amb sis camins de colors, cadascun del 6 a l’1.',
+    lines: ['Els sisos amb marc blanc són fixos. Toca’n un i arrossega el dit o toca les caselles una a una. Els números baixen d’un en un.',
+      'Avança en horitzontal o vertical. Pots girar, però els camins no es poden creuar ni compartir caselles.',
+      'Si dubtes entre dos camins, prem «Prova». Després podràs conservar la jugada o descartar-la.'],
+  },
   remisospita: {
     title: 'RemiSospita', tiles: [0, 1, 2, 3],
     goal: 'Completa el tauler i descobreix quina de les sis sumes és falsa.',
@@ -79,6 +86,10 @@ const rules = {
 type Game = keyof typeof rules;
 export function TileExample({ game }: { game: Game }) {
   const { tiles } = rules[game];
+  if (game === 'togans') return <div className="first-tiles togans-example" aria-hidden="true">
+    {tiles.map((n, i) => <span key={i} data-color={i % 4 < 2 ? 0 : 2}
+      data-fixed={n === 6 ? '' : undefined}>{n}</span>)}
+  </div>;
   if (game === 'remigraons') return <div className="first-tiles stairs-example" aria-hidden="true">
     {tiles.map(t => <span key={t}>{t + 1}</span>)}
   </div>;
