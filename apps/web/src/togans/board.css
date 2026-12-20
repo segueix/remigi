@@ -3,8 +3,8 @@
   --w: min(94vw, 53.5svh, 506px);
   --mint:#9ae9ec;
   background:
-    repeating-linear-gradient(45deg, transparent 0 11px, #abf6f906 12px, transparent 13px),
-    radial-gradient(ellipse at 38% 16%, #0c6070, #073449 52%, #071d37);
+    repeating-linear-gradient(45deg, transparent 0 11px, #d3ecf904 12px, transparent 13px),
+    radial-gradient(ellipse at 42% 16%, #155a68, #0b344b 50%, #0c1932);
 }
 .brand { font-size:1.55em }
 .brand .logo { display:block; font-family:Arial,sans-serif; font-weight:900; letter-spacing:0 }
@@ -39,11 +39,28 @@ dialog { background:linear-gradient(150deg,#10576a,#0c334b 60%,#0a223a) }
 #msg { color:#d5f7fb }
 #msg.notice {color:var(--gold)}
 #msg.error {color:#ffd0c7}
-dialog .list { grid-template-columns:repeat(3,1fr) }
-.list .pick { min-height:2.55em }
-@media (min-width:560px) { dialog .list { grid-template-columns:repeat(7,1fr) } }
 @media(min-aspect-ratio:4/3) and (max-height:610px) {
   :host{--w:min(46vw,90svh,470px)}
   .brand {font-size:1.32em}
 }
 @media(max-width:350px) { .brand {font-size:1.36em} }
+#size {color:#ffe497}
+dialog .list {grid-template-columns:repeat(5,minmax(0,1fr));gap:.45em;margin-bottom:.75em}
+dialog .list .pick { min-height:2.85em }
+.star {color:#ffd05c;font-size:.92em;line-height:1;text-shadow:0 1px 2px #4e320f88}
+.pick .star {position:absolute;font-size:.65em;left:.21em;top:.2em}
+.pick[aria-current] .star {color:#744410;text-shadow:none}
+#level .star {margin-left:.33em}
+.legend {font-size:.84em;color:#d0f9f4;line-height:1.35;margin:.5em 0 0}
+.legend .star {font-size:1.15em;margin-right:.18em}
+.key{justify-content:center;text-align:center;line-height:1.28}
+#choose {min-height:2.3em}
+#choose .star {font-size:.8em}
+@media (max-width:340px) { dialog {padding-left:1em;padding-right:1em} }
+@media(min-aspect-ratio:4/3) and (max-height:470px){
+  dialog:has(.list) {width:min(94vw,520px);padding:.75em 1.15em;font-size:14px}
+  dialog:has(.list) .bar {margin-top:.34em}
+  dialog:has(.list) h2 {margin:.28em auto}
+  dialog:has(.list) .list {margin:.2em auto .4em}
+  dialog:has(.list) .legend {text-align:center;margin-top:0}
+}

@@ -11,7 +11,7 @@ export const reptes = {
   ponts: ['RemiPonts', 'Connecta les fitxes'],
   codi: ['RemiCodi', 'Endevina el codi'],
   stairs: ['RemiGraons', 'Troba les arribades'],
-  togans: ['Togans', 'Sis camins del 6 a l’1'],
+  togans: ['Togans', 'Expert · Del 6 a l’1'],
   sospita: ['RemiSospita', 'Troba la suma falsa'],
   crack: ['RemiCrack del dia', 'Encadena línies'],
 } as const;
