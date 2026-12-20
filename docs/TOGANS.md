@@ -11,8 +11,7 @@ el dit o tocant una casella cada vegada. El joc hi posa els números per ordre.
 Pots girar a la dreta, a l’esquerra, amunt o avall. Els camins no poden anar
 en diagonal, creuar-se ni compartir caselles. Cal omplir les 36 caselles.
 
-Les sis arribades estan amagades. En 12 dels 20 taulers tots els colors
-tenen més d’una sortida possible al primer pas. Abans d’allargar un camí,
+Les sis arribades estan amagades. Abans d’allargar un camí,
 comprova que els colors del costat encara tinguin lloc per arribar a l’1.
 
 - Els botons de colors sota el tauler indiquen fins on has arribat.
@@ -25,31 +24,52 @@ comprova que els colors del costat encara tinguin lloc per arribar a l’1.
   trams a partir del primer error. També pots desfer aquesta correcció.
 - El selector et deixa triar qualsevol repte. El dau en proposa un a l’atzar.
 
-## Els 20 reptes experts
+## Com triar entre els 176 reptes
 
 La primera partida s’obre al repte 59. Després, el joc recorda el darrer
-tauler obert. Toca el número per triar entre els reptes originals del 41 al
-60, o prem el dau per jugar-ne un a l’atzar. Les estrelles dels reptes 43,
-44, 47, 51, 59 i 60 indiquen dificultat. El punt verd indica que ja has resolt
-el tauler.
+tauler obert. Toca el número per triar un repte. Amb les fletxes canvies de
+pàgina i amb el desplegable saltes a l’interval que vulguis. El punt verd
+indica un repte resolt. L’estrella identifica els taulers que exigeixen
+anar més enllà de les deduccions amb tres colors.
 
-El simulador descarta els camins que ocupen una casella imprescindible per
-a un altre color, els que deixen una casella sense cobertura possible i els
-que són incompatibles amb els camins d’un o dos colors més. Als sis reptes
-amb estrella encara queden alternatives després d’aquestes deduccions. Tots
-tenen una única solució en combinar els sis colors.
+- Del 41 al 60 es conserven els 20 taulers originals, inclosos els colors,
+  la numeració i les sis estrelles dels reptes 43, 44, 47, 51, 59 i 60.
+- Del 61 al 216 hi ha 156 reptes nous amb estrella, ordenats per dificultat
+  estimada. A tots sis colors els queda més d’una sortida fins i tot després
+  de comprovar els camins de tres en tres. La solució global és única.
 
-Amb `node tools/togans-valida.mjs` (Node 22.18 o posterior) es verifica el
-catàleg a partir de les 1.947.792 maneres de situar sis sortides en 36
-caselles. Cada 6 toca almenys un altre 6 per un costat. Les sortides formen
-un sol grup o dos grups separats per una casella.
+«Següent repte» obre el següent tauler pendent. Quan els has completat tots,
+tornes al selector. El dau prioritza els reptes que encara no has començat.
 
-Queden 66 taulers de solució única amb almenys sis girs en total i com a
-màxim un camí recte, sense comptar girs del tauler ni imatges en mirall.
-Dels 60 més compactes del prototip, es recuperen els 20 de dificultat més
-alta, amb la numeració i els colors originals. La prova de
-`apps/web/src/togans/levels.test.ts` comprova per separat la solució de
-cada tauler i la selecció de les sis estrelles.
+## Selecció i dificultat
+
+Amb Node 22.18 o posterior, `node tools/togans-valida.mjs` recorre les
+1.947.792 distribucions de sis sortides en 36 caselles. Descompta els girs,
+els reflexos i els canvis de color. Per a cada candidat busca una cobertura
+completa amb sis camins sense solapar-se. Descarta els taulers amb més d’una
+solució, menys de sis girs en total o més d’un camí recte.
+
+Al primer grup cada 6 en toca un altre i les sortides formen un o dos grups
+molt propers. Als reptes nous, tots els sisos es poden connectar en una xarxa
+amb enllaços de fins a tres passos horitzontals o verticals. Aquesta distància
+només afecta la selecció de taulers. Durant la partida sempre s’avança una
+casella per moviment.
+
+El simulador elimina els camins que deixen caselles impossibles d’omplir,
+ocupen una casella imprescindible per a un altre color o són incompatibles
+amb alguna parella dels altres colors. Ho repeteix fins que no pot descartar
+cap camí més. En 160 taulers encara queden almenys dues opcions per col·locar
+el 5 de cada color. Quatre ja formen part dels 20 originals.
+
+Per ordenar els 156 restants es compten els camins alternatius de cada color
+després d’aquesta comprovació i es tornen a comptar després de comprovar grups
+de quatre colors. Se sumen els dos recomptes. Els empats es resolen pel segon
+recompte, després per la puntuació del prototip i finalment per la posició dels
+sisos. És una estimació lògica que no depèn dels temps dels jugadors.
+
+L’opció `--genera` emet la llista ordenada dels 156 nous reptes en JSON.
+Les proves de `apps/web/src/togans/levels.test.ts` comproven per separat les
+solucions, les estrelles i l’absència de repeticions.
 
 ## Evolució personal
 
@@ -59,7 +79,8 @@ ratxes de dies i l’evolució dels segons per fitxa. Cada repte té 30 fitxes
 per col·locar. El rècord prioritza haver fet servir menys pistes i, en cas
 d’empat, haver trigat menys temps.
 
-Els reptes experts tenen un desat propi. El recompte de 20 comença a zero.
+Els 176 reptes comparteixen el mateix desat. Les partides dels 20 originals
+es mantenen i el llindar de la medalla d’or continua en 20 taulers diferents.
 Els resultats avançats anteriors es conserven al perfil i continuen comptant
 per a les ratxes i les medalles personals. La corba els identifica amb el nom
 «Avançat» i el número del repte antic. El joc respecta la preferència de so.

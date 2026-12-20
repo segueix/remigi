@@ -275,11 +275,12 @@ test('Togans té una corba i una ratxa pròpies sense alterar el RemiGraons ni e
   await page.addInitScript(() => {
     const first = { day: '2026-12-19', level: 0, seconds: 90, hints: 1, tiles: 30 };
     const expert = { ...first, level: 18, day: '2026-12-20', seconds: 60, hints: 0 };
+    const last = { ...expert, level: 175, seconds: 120 };
     localStorage.setItem('remigi:togans:progres:v2', JSON.stringify({
       best: { 0: first }, recent: [first], days: [first.day],
     }));
     localStorage.setItem('remigi:togans:progres:v3', JSON.stringify({
-      best: { 18: expert }, recent: [expert], days: [expert.day],
+      best: { 18: expert, 175: last }, recent: [last, expert], days: [expert.day],
     }));
   });
   await page.goto('./');
@@ -290,13 +291,15 @@ test('Togans té una corba i una ratxa pròpies sense alterar el RemiGraons ni e
   const games = page.locator('.journey-games details');
   await expect(games.filter({ hasText: 'RemiGraons' }).locator('summary')).toContainText('0 de 60');
   const game = games.filter({ hasText: 'Togans' });
-  await expect(game.locator('summary')).toContainText('1 de 20');
+  await expect(game.locator('summary')).toContainText('2 de 176');
   await game.locator('summary').click();
-  await expect(game.locator('dd')).toHaveText(['2', '2', '1', '1']);
+  await expect(game.locator('dd')).toHaveText(['2', '2', '2', '1']);
+  await expect(game).toContainText('Repte 216');
+  await game.getByRole('slider').press('ArrowLeft');
   await expect(game).toContainText('Repte 59');
   await game.getByRole('slider').press('ArrowLeft');
   await expect(game).toContainText('Avançat · Repte 1');
-  await expect(game.getByRole('img', { name: 'Segons per fitxa · 3 → 2' })).toBeVisible();
+  await expect(game.getByRole('img', { name: 'Segons per fitxa · 3 → 2 → 4' })).toBeVisible();
 });
 
 test('el primer repte expert ignora la partida avançada i en respecta el so', async ({ page }) => {
@@ -311,7 +314,7 @@ test('el primer repte expert ignora la partida avançada i en respecta el so', a
   await expect(page.locator('.togans #level')).toContainText('Repte 59');
   await expect(page.locator('.togans #sound')).toHaveAttribute('aria-label', 'Activa el so');
   await page.locator('.togans #choose').click();
-  await expect(page.locator('.togans .eyebrow')).toHaveText('0 de 20 resolts');
+  await expect(page.locator('.togans .eyebrow')).toHaveText('0 de 176 resolts');
   await expect(page.locator('.togans .pick i')).toHaveCount(0);
   await page.locator('.togans [data-act="go-0"]').click();
   await page.reload();

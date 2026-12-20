@@ -46,6 +46,7 @@ dialog { background:linear-gradient(150deg,#10576a,#0c334b 60%,#0a223a) }
 @media(max-width:350px) { .brand {font-size:1.36em} }
 #size {color:#ffe497}
 dialog .list {grid-template-columns:repeat(5,minmax(0,1fr));gap:.45em;margin-bottom:.75em}
+dialog .list:has(> :last-child:nth-child(16)) {grid-template-columns:repeat(4,minmax(0,1fr))}
 dialog .list .pick { min-height:2.85em }
 .star {color:#ffd05c;font-size:.92em;line-height:1;text-shadow:0 1px 2px #4e320f88}
 .pick .star {position:absolute;font-size:.65em;left:.21em;top:.2em}
@@ -63,4 +64,30 @@ dialog .list .pick { min-height:2.85em }
   dialog:has(.list) h2 {margin:.28em auto}
   dialog:has(.list) .list {margin:.2em auto .4em}
   dialog:has(.list) .legend {text-align:center;margin-top:0}
+}
+.pager {display:grid;grid-template-columns:44px 1fr 44px;gap:.65em}
+.pager .tag {height:44px;padding:0;border-radius:13px}
+.pager .tag svg {width:1.26em}
+#prevPage svg {transform:rotate(180deg)}
+.pager label {position:relative}
+.pager label svg {position:absolute;inset:50% .55em auto auto;transform:translateY(-50%);pointer-events:none;color:var(--gold)}
+#range {
+  appearance:none;width:100%;height:44px;background:#082c43;border:1px solid #edc05a82;
+  font:inherit;font-weight:800;font-size:max(16px,1.08em);font-variant-numeric:tabular-nums;
+  text-align:center;text-align-last:center;color:var(--gold);border-radius:13px;padding:0 1.65em 0 .45em;cursor:pointer;
+}
+#range:focus-visible {outline:2px solid var(--mint);outline-offset:2px}
+dialog .bar {font-size:.82em}
+dialog .legend {display:flex;align-items:center;justify-content:center;gap:1.6em}
+.legend i {display:inline-block;width:.58em;height:.58em;background:#65ffbc;border-radius:50%;margin-right:.25em}
+dialog .key {margin:.58em auto 0;color:var(--mint);font-size:.82em}
+#choose, #size, .stat {white-space:nowrap}
+@media (max-width:370px), (max-height:640px) {
+  #choose {padding-inline:.56em;gap:.25em}
+  .row {gap:.22em}
+}
+@media (max-height:470px) and (min-aspect-ratio:4/3) {
+  dialog:has(.list) .pick {min-height:2.38em}
+  .pager .tag, #range {height:36px}
+  dialog .key {margin-top:.25em}
 }
