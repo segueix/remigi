@@ -1,6 +1,6 @@
 /**
  * node tools/togans-valida.mjs  (Node 22.18 o posterior)
- * Reconstrueix el nivell avançat des de totes les posicions dels sisos.
+ * Reconstrueix el nivell expert des de totes les posicions dels sisos.
  * El catàleg només s'utilitza al final, per contrastar els resultats.
  */
 import assert from 'node:assert/strict';
@@ -80,11 +80,19 @@ function score(starts) {
     return total;
   }
   const shared = cells.filter(x => !starts.includes(x) && neighbors[x].filter(y => starts.includes(y)).length >= 2).length;
-  return Number((8 * Math.log(count([])) + 6 * Math.log(nodes) + 1.35 * turns + 1.4 * shared).toFixed(2));
+  const difficulty = Number((8 * Math.log(count([])) + 6 * Math.log(nodes) + 1.35 * turns + 1.4 * shared).toFixed(2));
+
+  // Al prototip es triaven primer els 60 taulers més compactes. Un candidat
+  // expert amb les sortides més disperses quedava fora en aquesta fase.
+  const distances = starts.flatMap((x, i) => starts.slice(0, i).map(y => distance(x, y)));
+  const center = starts.reduce((n, x) => n + (x % 6 - 2.5) ** 2 + (Math.floor(x / 6) - 2.5) ** 2, 0);
+  const spread = distances.reduce((a, b) => a + b, 0) + center * .3 + bends.filter(n => n === 0).length * 2
+    + Math.max(...distances) * .6 - shared * .5;
+  return { difficulty, spread };
 }
 
-let total = 0, close = 0, eligible = 0, variants = 0;
-const advanced = new Map();
+let total = 0, close = 0;
+const eligible = [];
 function enumerate(starts, next) {
   if (starts.length < 6) {
     for (let x = next; x <= 30 + starts.length; x++) enumerate([...starts, x], x + 1);
@@ -96,23 +104,21 @@ function enumerate(starts, next) {
   const keys = orientations(starts);
   const canonical = Math.min(...keys);
   if (key(starts) !== canonical) return;
-  const difficulty = score(starts);
-  if (difficulty === undefined) return;
-  eligible++;
-  // Franja dels reptes 21 a 40 del prototip de 60 taulers.
-  if (difficulty < 51.33 || difficulty > 66.67) return;
-  advanced.set(canonical, difficulty);
-  variants += keys.size;
+  const rating = score(starts);
+  if (rating) eligible.push({ canonical, ...rating });
 }
 enumerate([], 0);
 
-const scores = [...advanced.values()];
+const experts = eligible.sort((a, b) => a.spread - b.spread).slice(0, 60)
+  .sort((a, b) => a.difficulty - b.difficulty).slice(40);
 const format = n => n.toLocaleString('ca');
-console.log(`${format(total)} posicions · ${format(close)} amb sisos pròxims · ${eligible} taulers aptes sense simetries repetides`);
-console.log(`${advanced.size} reptes avançats · dificultat ${format(Math.min(...scores))}–${format(Math.max(...scores))} · ${variants} disposicions amb girs i reflexions`);
+console.log(`${format(total)} posicions · ${format(close)} amb sisos pròxims · ${eligible.length} taulers aptes sense simetries repetides`);
+console.log(`${experts.length} reptes experts · dificultat ${format(experts[0].difficulty)}–${format(experts.at(-1).difficulty)}`);
 
+assert.equal(experts.length, 20);
+assert.equal(levels.length, experts.length);
 for (const [i, { paths, visible }] of levels.entries()) {
-  const label = `Repte ${i + 1}`;
+  const label = `Repte ${i + 41}`;
   assert.deepEqual(visible, [], `${label} amb arribades visibles`);
   assert.equal(paths.length, 6, `${label} sense sis camins`);
   assert.deepEqual(paths.flat().sort((a, b) => a - b), cells, `${label} amb cobertura incorrecta`);
@@ -120,7 +126,6 @@ for (const [i, { paths, visible }] of levels.entries()) {
     assert(path.length === 6 && path.every((x, j) => !j || neighbors[x].includes(path[j - 1])), `${label} amb un camí invàlid`);
   }
   const canonical = Math.min(...orientations(paths.map(path => path[0])));
-  assert(advanced.delete(canonical), `${label} repetit o fora del nivell avançat`);
+  assert.equal(canonical, experts[i].canonical, `${label} diferent de l’original o fora d’ordre`);
 }
-assert.equal(advanced.size, 0, 'Falten reptes avançats al catàleg');
 console.log(`✓ Catàleg complet amb ${levels.length} reptes de solució única.`);

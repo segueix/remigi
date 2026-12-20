@@ -19,9 +19,7 @@ export interface Progress {
 
 const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 
-export function createProgressStore(game: 'remigraons' | 'togans', levelCount: number) {
-  // Els índexs del catàleg avançat no coincideixen amb els del prototip de Togans.
-  const version = game === 'togans' ? 'v2' : 'v1';
+export function createProgressStore(game: 'remigraons' | 'togans', levelCount: number, version = 'v1', initial = 0) {
   const STORE_KEY = 'remigi:' + game + ':' + version;
   const progressKey = 'remigi:' + game + ':progres:' + version;
   const levelId = (n: unknown): n is number => count(n) && n < levelCount;
@@ -32,7 +30,7 @@ export function createProgressStore(game: 'remigraons' | 'togans', levelCount: n
 
   // La portada i el perfil no han de carregar els taulers ni els passos desfets.
   function readProgress(): Progress {
-    const progress: Progress = { best: {}, days: [], recent: [], current: 0, started: false };
+    const progress: Progress = { best: {}, days: [], recent: [], current: initial, started: false };
     try {
       const data = JSON.parse(localStorage.getItem(progressKey) ?? 'null');
       if (levelId(data?.current)) progress.current = data.current;

@@ -6494,3 +6494,21 @@ Problemes trobats
 - [2026-12-20] Una prova de RemiCodi ha esgotat els cinc segons quan corria al
   mateix temps que Playwright. La bateria unitària completa ha passat en
   executar-la per separat, sense tocar el límit ni la prova.
+
+## Togans Expert a Altres jocs · ✅ Feta (2026-12-20)
+
+- [x] Recuperar els 20 reptes de la sèrie original, amb els números del 41 al 60.
+- [x] Començar pel repte 59 i destacar amb una estrella els sis més exigents.
+- [x] Comprovar l’historial, els dos catàlegs i totes les solucions.
+- [x] Verificar amb `node tools/togans-valida.mjs`, `npm run typecheck`,
+  `npm run build`, `npm test` (1.222 proves superades i 7 omeses) i 64 proves
+  de navegador en mòbil i escriptori.
+
+### Problemes trobats
+
+- [2026-12-20] Els taulers avançats donaven almenys un primer pas obligat a
+  cada repte. En 12 dels 20 experts no hi ha cap sortida evident. La simulació
+  confirma els sis reptes marcats amb estrella.
+- [2026-12-20] Els índexs antics identificaven altres taulers. El catàleg
+  expert té un desat independent. L’historial mostra els resultats avançats,
+  conserva les ratxes i identifica el número original de cada repte.

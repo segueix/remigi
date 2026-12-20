@@ -1,5 +1,7 @@
 import { dayKey } from '../dia/daily';
-import { createProgressStore, recordFinish } from './progress';
+import * as stairs from './progress';
+import * as togans from '../togans/progress';
+import { FIRST, FEATURED } from '../togans/catalog';
 type Board = number[][];
 interface Snapshot {
   rows: Board;
@@ -26,12 +28,13 @@ interface Hint extends Target {
   free: number;
 }
 const numberOrZero = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0;
-function load(key: string): {
+function load(key: string, previousSound?: () => { sound: boolean }): {
   plays: Record<number, Play>;
   sound: boolean;
 } {
   try {
     const data = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (!data && previousSound) return { plays: {}, ...previousSound() };
     return { plays: data?.plays && typeof data.plays === 'object' && !Array.isArray(data.plays) ? data.plays : {}, sound: data?.sound !== false };
   }
   catch {
@@ -48,7 +51,10 @@ export function mountGame(
   const descending = mode === 'togans';
   const name = descending ? 'Togans' : 'RemiGraons';
   const total = levelsData.length;
-  const { STORE_KEY, readProgress, saveProgress } = createProgressStore(mode, total);
+  const { STORE_KEY, readProgress, saveProgress, recordFinish } = descending ? togans : stairs;
+  const numberOf = (i: number) => i + (descending ? FIRST : 1);
+  const featured = (i: number) => descending && FEATURED.has(numberOf(i));
+  const star = (i: number) => featured(i) ? '<span aria-hidden="true" class="star">★</span>' : '';
   if (descending) {
     const brand = root.querySelector<HTMLElement>('.brand')!;
     brand.setAttribute('aria-label', name);
@@ -64,7 +70,7 @@ export function mountGame(
   }
   const $ = (id: string) => root.getElementById(id)!;
   const button = (id: string) => root.querySelector<HTMLButtonElement>('#' + id)!;
-  const colors = ['blau', 'vermell', 'groc', 'negre', 'lila', 'verd', 'taronja'], names = descending ? ['Avançat'] : ['Difícil', 'Expert', 'Mestre'];
+  const colors = ['blau', 'vermell', 'groc', 'negre', 'lila', 'verd', 'taronja'], names = descending ? ['Expert'] : ['Difícil', 'Expert', 'Mestre'];
   const icon = (id: string) => '<svg aria-hidden="true"><use href="#i-' + id + '"/></svg>';
   root.querySelectorAll<HTMLElement>('[data-i]').forEach(x => x.insertAdjacentHTML('afterbegin', icon(x.dataset.i!)));
   const board = $('board'), modal = root.querySelector('dialog')!;
@@ -72,7 +78,7 @@ export function mountGame(
   const pad = (x: number) => String(x).padStart(2, '0');
   const fmt = (t: number) => pad(Math.floor(t / 60)) + ':' + pad(t % 60);
   const progress = readProgress();
-  const db = load(STORE_KEY);
+  const db = load(STORE_KEY, descending ? togans.previousSound : undefined);
   let level: number, n: number, goal: Board, rows: Board;
   let historyStack: Board[] = [], trial: Snapshot | null = null;
   let sel: Selection | null = null, tip: Hint | null = null;
@@ -177,7 +183,7 @@ export function mountGame(
       historyStack = Array.isArray(s.trial.history) ? s.trial.history.filter(valid) : [];
     }
     finished = !trial && rows.every(p => !p.includes(-1));
-    $('level').textContent = 'Repte ' + pad(i + 1) + ' / ' + total;
+    $('level').innerHTML = 'Repte ' + pad(numberOf(i)) + (descending ? star(i) : ' / ' + total);
     $('size').textContent = names[descending ? 0 : n - 5] + ' · ' + n + '×' + n;
     board.style.setProperty('--n', String(n));
     board.style.gridTemplateRows = 'repeat(' + n + ',1fr)';
@@ -569,7 +575,7 @@ export function mountGame(
     paint();
     save();
     [2, 4, 6, 8].forEach((v, i) => setTimeout(() => tone(v), i * 105));
-    dialog('Tauler complet!', '<div class="award">' + icon('trophy') + '</div><p class="center">Has encaixat les ' + n + ' escales' + (hints ? '!' : ' sense cap pista!') + '</p><div class="summary"><div>Temps<b>' + fmt(time) + '</b></div><div>Pistes<b>' + hints + '</b></div><div>Resolts<b>' + Object.keys(progress.best).length + ' / ' + total + '</b></div></div>' + action('next', 'Següent repte', 'go') + action('close', 'Mira el tauler', '', 'btn') + action('home', 'Inici', '', 'btn'), 'Repte ' + pad(level + 1));
+    dialog('Tauler complet!', '<div class="award">' + icon('trophy') + '</div><p class="center">Has encaixat les ' + n + ' escales' + (hints ? '!' : ' sense cap pista!') + '</p><div class="summary"><div>Temps<b>' + fmt(time) + '</b></div><div>Pistes<b>' + hints + '</b></div><div>Resolts<b>' + Object.keys(progress.best).length + ' / ' + total + '</b></div></div>' + action('next', Object.keys(progress.best).length === total ? 'Tria un repte' : 'Següent repte', 'go') + action('close', 'Mira el tauler', '', 'btn') + action('home', 'Inici', '', 'btn'), 'Repte ' + pad(numberOf(level)));
   }
   function action(id: string, text: string, sym = '', css = 'btn primary') { return '<button class="' + css + '" data-act="' + id + '">' + (sym ? icon(sym) : '') + text + '</button>'; }
   function closeDialog() {
@@ -593,22 +599,23 @@ export function mountGame(
         '<ul><li>' + icon('tile') + '<span>Toca un <b>6 amb marc blanc</b>. Dibuixa un camí del mateix color fins a l’<b>1</b>. Els números baixen sols.</span></li>' +
         '<li>' + icon('move') + '<span>Arrossega el dit o toca les caselles veïnes. Pots girar i anar amunt o avall. Omple les <b>36 caselles</b> sense diagonals ni encreuaments.</span></li>' +
         '<li>' + icon('flask') + '<span>Amb <b>Prova</b> pots explorar un camí i descartar-lo si et barra el pas.</span></li></ul>' +
-        action('close', 'Entesos', 'check'));
+        action('close', 'Juga al repte ' + numberOf(level), 'go'), 'Togans · Expert');
       return;
     }
     const back = levelsData[level].visible.length ? ' Si veus un ' + n + ' amb marc blanc, també pots començar per aquest extrem i baixar.' : '';
     dialog('On acaba cada escala?', '<p class="center">Omple el tauler de l’<b>1</b> al <b>' + n + '</b> amb cada color. Dedueix on acaba cada escala.</p><div class="demo" aria-label="Una escala blava de l’1 al ' + n + ' amb arribada oculta">' + demo + '</div><ul><li>' + icon('tile') + '<span>Comença per un <b>1</b> i col·loca els números seguits.' + back + '</span></li><li>' + icon('move') + '<span>Arrossega el dit o toca les caselles una a una. Pots girar, però mai en diagonal ni passant per sobre d’una altra fitxa.</span></li><li>' + icon('flask') + '<span>Amb <b>Prova</b> pots assajar un camí i després conservar-lo o descartar-lo.</span></li></ul>' + action('close', 'Entesos', 'check'), 'RemiGraons');
   }
   function levels() {
-    let html = descending ? '<div class="key">Cada repte té sis sortides i una sola solució.</div>' : '<div class="key">La xifra petita indica quantes arribades es veuen.</div>';
+    let html = descending ? '<div class="key">Els 20 reptes experts originals, del 41 al 60.</div>' : '<div class="key">La xifra petita indica quantes arribades es veuen.</div>';
     const perGroup = total / names.length;
     for (let group = 0; group < names.length; group++) {
       const num = descending ? 6 : group + 5;
       html += '<div class="bar"><span>' + names[group] + '</span><span>' + num + ' × ' + num + '</span></div><div class="list">';
       for (let i = group * perGroup; i < (group + 1) * perGroup; i++)
-        html += '<button class="pick" data-act="go-' + i + '" ' + (i === level ? 'aria-current="true"' : '') + ' aria-label="Repte ' + (i + 1) + (descending ? '' : ', arribades visibles ' + levelsData[i].visible.length) + (progress.best[i] ? ', resolt' : '') + '">' + pad(i + 1) + (descending ? '' : '<small>' + levelsData[i].visible.length + '</small>') + (progress.best[i] ? '<i></i>' : '') + '</button>';
+        html += '<button class="pick" data-act="go-' + i + '" ' + (i === level ? 'aria-current="true"' : '') + ' aria-label="Repte ' + numberOf(i) + (featured(i) ? ', destacat' : '') + (descending ? '' : ', arribades visibles ' + levelsData[i].visible.length) + (progress.best[i] ? ', resolt' : '') + '">' + pad(numberOf(i)) + star(i) + (descending ? '' : '<small>' + levelsData[i].visible.length + '</small>') + (progress.best[i] ? '<i></i>' : '') + '</button>';
       html += '</div>';
     }
+    if (descending) html += '<p class="legend"><span class="star" aria-hidden="true">★</span> Els sis reptes més exigents segons la simulació.</p>';
     dialog('Tria un repte', html, Object.keys(progress.best).length + ' de ' + total + ' resolts');
     modal.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
   }
@@ -667,7 +674,7 @@ export function mountGame(
   } };
   $('choose').onclick = levels;
   $('help').onclick = help;
-  $('reset').onclick = () => dialog('Torna a començar', '<p class="center">Vols esborrar els graons del repte ' + pad(level + 1) + '? Conservaràs els rècords que ja tens.</p>' + action('restart', 'Reinicia', 'reset') + action('close', 'Cancel·la', '', 'btn'));
+  $('reset').onclick = () => dialog('Torna a començar', '<p class="center">Vols esborrar els graons del repte ' + pad(numberOf(level)) + '? Conservaràs els rècords que ja tens.</p>' + action('restart', 'Reinicia', 'reset') + action('close', 'Cancel·la', '', 'btn'));
   $('random').onclick = () => {
     const other = levelsData.map((_, i) => i).filter(i => level !== i);
     let options = other.filter(i => !progress.best[i] && !db.plays[i]?.steps);
