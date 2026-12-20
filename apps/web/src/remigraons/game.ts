@@ -391,7 +391,9 @@ export function mountGame(
     slide(x);
   };
   board.onpointerup = board.onpointercancel = board.onlostpointercapture = () => drag = null;
-  board.onclick = e => { if (e.detail === 0) {
+  // Un toc ja es processa a pointerdown. Reservem el clic per al teclat
+  // i les tecnologies de suport, inclòs quan el navegador envia detail=0.
+  board.onclick = e => { if (e.detail === 0 && !(e instanceof PointerEvent && e.pointerType)) {
     const el = (e.target as Element).closest('button');
     if (el)
       touch(Number(el.dataset.x));
@@ -569,7 +571,6 @@ export function mountGame(
     finished = true;
     clock();
     loseSelection();
-    drag = null;
     const time = seconds();
     recordFinish(progress, { day: dayKey(), level, seconds: time, hints, tiles: n * (n - 1) - levelsData[level].visible.length });
     paint();
@@ -582,7 +583,12 @@ export function mountGame(
     if (modal.open) modal.close();
     clock();
   }
+  // L'última fitxa es posa en prémer. En aixecar el dit el navegador pot
+  // enviar el clic al botó que acaba d'aparèixer sota el dit.
+  let openedFromBoard = false;
+  modal.onpointerdown = () => { openedFromBoard = false; };
   function dialog(title: string, content: string, top = name) {
+    openedFromBoard = drag !== null;
     drag = null;
     modal.innerHTML = '<div class="eyebrow">' + top + '</div><h2 id="heading">' + title + '</h2>' + content + '<button class="round" data-act="close" aria-label="Tanca">' + icon('close') + '</button>';
     if (!modal.open)
@@ -605,18 +611,55 @@ export function mountGame(
     const back = levelsData[level].visible.length ? ' Si veus un ' + n + ' amb marc blanc, també pots començar per aquest extrem i baixar.' : '';
     dialog('On acaba cada escala?', '<p class="center">Omple el tauler de l’<b>1</b> al <b>' + n + '</b> amb cada color. Dedueix on acaba cada escala.</p><div class="demo" aria-label="Una escala blava de l’1 al ' + n + ' amb arribada oculta">' + demo + '</div><ul><li>' + icon('tile') + '<span>Comença per un <b>1</b> i col·loca els números seguits.' + back + '</span></li><li>' + icon('move') + '<span>Arrossega el dit o toca les caselles una a una. Pots girar, però mai en diagonal ni passant per sobre d’una altra fitxa.</span></li><li>' + icon('flask') + '<span>Amb <b>Prova</b> pots assajar un camí i després conservar-lo o descartar-lo.</span></li></ul>' + action('close', 'Entesos', 'check'), 'RemiGraons');
   }
+  function pick(i: number) {
+    return '<button class="pick" data-act="go-' + i + '" ' + (i === level ? 'aria-current="true"' : '') + ' aria-label="Repte ' + numberOf(i) + (featured(i) ? ', destacat' : '') + (descending ? '' : ', arribades visibles ' + levelsData[i].visible.length) + (progress.best[i] ? ', resolt' : '') + '">' + pad(numberOf(i)) + star(i) + (descending ? '' : '<small>' + levelsData[i].visible.length + '</small>') + (progress.best[i] ? '<i></i>' : '') + '</button>';
+  }
   function levels() {
-    let html = descending ? '<div class="key">Els 20 reptes experts originals, del 41 al 60.</div>' : '<div class="key">La xifra petita indica quantes arribades es veuen.</div>';
+    const solved = Object.keys(progress.best).length + ' de ' + total + ' resolts';
+    if (descending) {
+      // Una graella de quatre files al mòbil. Canviar de pàgina no obre
+      // cap partida ni modifica les jugades o la prova en curs.
+      const size = 20;
+      const pages = Math.ceil(total / size);
+      const ranges = Array.from({ length: pages }, (_, p) =>
+        '<option>' + numberOf(p * size) + ' – ' + numberOf(Math.min(total, (p + 1) * size) - 1) + '</option>');
+      dialog('Tria un repte',
+        '<div class="pager">' +
+        '<button class="tag" id="prevPage" aria-label="Pàgina anterior">' + icon('go') + '</button>' +
+        '<label><select id="range" aria-label="Interval de reptes">' + ranges.join('') + '</select>' + icon('down') + '</label>' +
+        '<button class="tag" id="nextPage" aria-label="Pàgina següent">' + icon('go') + '</button></div>' +
+        '<div class="bar" aria-live="polite"><span id="series"></span><span id="pageCount"></span></div>' +
+        '<div class="list" id="choices"></div>' +
+        '<p class="legend"><span><span class="star" aria-hidden="true">★</span> Més difícil</span><span><i></i> Resolt</span></p>' +
+        '<p class="key">Del 61 al 216, la dificultat augmenta.</p>', solved);
+      const range = modal.querySelector<HTMLSelectElement>('#range')!;
+      const prev = button('prevPage'), nextPage = button('nextPage');
+      function showPage(page: number) {
+        const first = page * size;
+        const count = Math.min(total - first, size);
+        range.selectedIndex = page;
+        prev.disabled = page === 0;
+        nextPage.disabled = page === pages - 1;
+        $('series').textContent = page === 0 ? 'Experts originals' : 'Nous reptes experts';
+        $('pageCount').textContent = 'Pàgina ' + (page + 1) + ' de ' + pages;
+        $('choices').innerHTML = Array.from({ length: count }, (_, i) => pick(first + i)).join('');
+      }
+      range.onchange = () => showPage(range.selectedIndex);
+      prev.onclick = () => showPage(range.selectedIndex - 1);
+      nextPage.onclick = () => showPage(range.selectedIndex + 1);
+      showPage(Math.floor(level / size));
+      range.focus({ preventScroll: true });
+      return;
+    }
+    let html = '<div class="key">La xifra petita indica quantes arribades es veuen.</div>';
     const perGroup = total / names.length;
     for (let group = 0; group < names.length; group++) {
-      const num = descending ? 6 : group + 5;
+      const num = group + 5;
       html += '<div class="bar"><span>' + names[group] + '</span><span>' + num + ' × ' + num + '</span></div><div class="list">';
-      for (let i = group * perGroup; i < (group + 1) * perGroup; i++)
-        html += '<button class="pick" data-act="go-' + i + '" ' + (i === level ? 'aria-current="true"' : '') + ' aria-label="Repte ' + numberOf(i) + (featured(i) ? ', destacat' : '') + (descending ? '' : ', arribades visibles ' + levelsData[i].visible.length) + (progress.best[i] ? ', resolt' : '') + '">' + pad(numberOf(i)) + star(i) + (descending ? '' : '<small>' + levelsData[i].visible.length + '</small>') + (progress.best[i] ? '<i></i>' : '') + '</button>';
+      for (let i = group * perGroup; i < (group + 1) * perGroup; i++) html += pick(i);
       html += '</div>';
     }
-    if (descending) html += '<p class="legend"><span class="star" aria-hidden="true">★</span> Els sis reptes més exigents segons la simulació.</p>';
-    dialog('Tria un repte', html, Object.keys(progress.best).length + ' de ' + total + ' resolts');
+    dialog('Tria un repte', html, solved);
     modal.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
   }
   function next() {
@@ -640,10 +683,11 @@ export function mountGame(
       openLevel(i);
   }
   modal.onclick = e => {
+    if (openedFromBoard && (e.detail || (e instanceof PointerEvent && e.pointerType))) return;
     const btn = (e.target as Element).closest('button');
-    if (!btn)
+    if (!btn?.dataset.act)
       return;
-    const [act, num] = btn.dataset.act!.split('-');
+    const [act, num] = btn.dataset.act.split('-');
     if (act === 'home')
       onHome();
     if (act === 'close')

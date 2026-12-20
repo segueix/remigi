@@ -91,8 +91,8 @@ per als cinc reptes d’Avui.
 - Al RemiCrack del dia encadenes combinacions per millorar el teu rècord.
 - Al [RemiGraons](docs/REMIGRAONS.md) dedueixes les arribades de les escales
   en 60 taulers de 5 × 5, 6 × 6 i 7 × 7.
-- A [Togans](docs/TOGANS.md) parteixes de sis 6 molt junts. Troba el camí de cada
-  color fins a l’1 sense deixar cap buit. Hi ha 20 reptes experts amb solució única.
+- A [Togans](docs/TOGANS.md) parteixes de sis sisos. Troba el camí de cada
+  color fins a l’1 sense deixar cap buit. Hi ha 176 reptes experts amb solució única.
 
 A **Historial**, obre la fitxa del joc per veure la ratxa actual i la millor.
 La corba mostra fins a 14 resultats recents. Toca un punt per consultar la partida.

@@ -6512,3 +6512,27 @@ Problemes trobats
 - [2026-12-20] Els índexs antics identificaven altres taulers. El catàleg
   expert té un desat independent. L’historial mostra els resultats avançats,
   conserva les ratxes i identifica el número original de cada repte.
+
+## Togans · 156 reptes nous del 61 al 216 · ✅ Feta (2026-12-20)
+
+- [x] Reproduir la selecció, mesurar la dificultat i conservar els 20 reptes anteriors.
+- [x] Incorporar els reptes, paginar el selector i mantenir els resultats i les medalles.
+- [x] Comprovar les solucions, l’ordre i el joc en mòbil i escriptori.
+- [x] Verificar amb `node tools/togans-valida.mjs`, `npm run typecheck`,
+  `npm run build`, `npm test` (1.223 proves superades i 7 omeses) i 48
+  proves de navegador. Els 176 taulers s'han completat en mòbil i escriptori.
+
+### Problemes trobats
+
+- [2026-12-20] Quatre dels 160 taulers que passen el filtre de tres colors
+  ja formaven part dels 20 originals. S'han exclòs de l'ampliació i s'han
+  ordenat els 156 nous per alternatives amb tres i quatre colors.
+- [2026-12-20] En mòbil, l'últim toc del repte 216 podia activar també
+  «Següent repte». Ara els tocs iniciats al tauler no travessen el diàleg.
+  S'ha provat l'últim toc en cadascun dels 176 reptes.
+- [2026-12-20] Fer que l'or depengués del total nou hauria retirat medalles.
+  Es mantenen els 20 taulers per a l'or, els índexs del desat v3 i les ratxes.
+- [2026-12-20] En executar les proves sobre una previsualització amb els
+  temps reals dels bots, la prova de partida sencera superava el límit i una
+  navegació a RemiCrack es va interrompre. S'ha repetit la bateria amb la
+  configuració de Playwright del projecte.
