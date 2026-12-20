@@ -39,7 +39,9 @@ dialog { background:linear-gradient(150deg,#10576a,#0c334b 60%,#0a223a) }
 #msg { color:#d5f7fb }
 #msg.notice {color:var(--gold)}
 #msg.error {color:#ffd0c7}
+dialog .list { grid-template-columns:repeat(3,1fr) }
 .list .pick { min-height:2.55em }
+@media (min-width:560px) { dialog .list { grid-template-columns:repeat(7,1fr) } }
 @media(min-aspect-ratio:4/3) and (max-height:610px) {
   :host{--w:min(46vw,90svh,470px)}
   .brand {font-size:1.32em}

@@ -36,11 +36,14 @@ function solutions(starts: number[]) {
   return result;
 }
 
-it('els 60 reptes es resolen d’una sola manera amb els sis sisos i cap arribada', () => {
+it('els 21 reptes avançats es resolen d’una sola manera amb els sis sisos i cap arribada', () => {
   expect(levels).toHaveLength(LEVELS);
   for (const [i, { paths, visible }] of levels.entries()) {
     expect(visible).toEqual([]);
     expect(paths).toHaveLength(6);
+    const turns = paths.map(p => p.slice(2).filter((x, i) => x + p[i] !== 2 * p[i + 1]).length);
+    expect(turns.filter(n => n === 0).length).toBeLessThanOrEqual(1);
+    expect(turns.reduce((sum, n) => sum + n, 0)).toBeGreaterThanOrEqual(6);
     expect(paths.flat().sort((a, b) => a - b)).toEqual(cells);
     expect(solutions(paths.map(p => p[0])), 'Repte ' + (i + 1)).toEqual([paths]);
   }
@@ -76,5 +79,5 @@ it('cap sis queda aïllat i cap disposició es repeteix per gir, reflexió o can
     expect(seen.has(key)).toBe(false);
     seen.add(key);
   }
-  expect(singleGroup).toBe(23);
+  expect(singleGroup).toBe(3);
 });

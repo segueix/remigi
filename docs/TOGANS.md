@@ -25,22 +25,38 @@ tinguin lloc per arribar a l’1.
   trams a partir del primer error. També pots desfer aquesta correcció.
 - El selector et deixa triar qualsevol repte. El dau en proposa un a l’atzar.
 
-## Com s’han triat els 60 reptes
+## Els 21 reptes avançats
 
-Tots tenen sis camins de sis fitxes en una graella de 6 × 6. Cada 6 toca
-almenys un altre 6 per un costat. En 23 reptes formen un sol grup i en els
-altres 37 hi ha dos grups que es poden unir amb una sola casella.
+El selector i el dau ofereixen només el nivell avançat. Els reptes estan
+ordenats per dificultat estimada. S’hi conserven els 20 reptes avançats del
+prototip i se n’hi afegeix un de nou en la posició 14.
 
-Els reptes de l’1 al 20 són de nivell inicial, del 21 al 40 avançat i del
-41 al 60 expert. La dificultat és una estimació a partir de les maneres de
-posar els sis 5 en caselles diferents, els girs, les caselles disputades i
-les opcions que el solucionador ha d’explorar abans de trobar l’únic encaix.
+Amb `node tools/togans-valida.mjs` (Node 22.18 o posterior) es pot reproduir
+el recompte. El programa genera les disposicions dels sisos abans de comparar
+el resultat amb el catàleg.
 
-La prova de `apps/web/src/togans/levels.test.ts` genera els camins des dels
-sisos sense consultar les arribades. Busca totes les maneres de cobrir el
-tauler sense solapaments i comprova que només n’hi hagi una i que coincideixi
-amb la solució del joc. També descarta taulers repetits per gir, reflexió
-o canvi de colors i comprova la proximitat dels sisos.
+1. De les 1.947.792 maneres de situar sis sortides en 36 caselles, 10.498
+   compleixen les condicions de proximitat. Cada 6 toca almenys un altre 6 per
+   un costat. Hi ha un sol grup o dos grups que es poden unir amb una casella.
+2. S’agrupen els girs i les imatges en mirall. Per a cada disposició es busquen
+   els camins que omplen la graella sense solapaments. Queden 66 taulers de
+   solució única amb almenys sis girs en total i com a màxim un camí recte.
+3. D’aquests, 21 queden dins la franja de dificultat dels reptes avançats del
+   prototip, entre 51,33 i 66,67 punts, ambdós inclosos. Tres tenen els sisos
+   en un sol grup i divuit els tenen en dos grups.
+
+L’estimació de dificultat té en compte les maneres de posar els sis 5 en
+caselles diferents amb espai per continuar, les opcions que el solucionador
+explora, els girs i les caselles a tocar de diversos sisos. El càlcul es fa
+sempre en la mateixa orientació per evitar que el recorregut del solucionador
+alteri la puntuació d’un tauler girat.
+
+Els 21 reptes donen 164 disposicions si es compten també els girs i les
+reflexions. Un dels taulers té quatre orientacions diferents i els altres
+vint en tenen vuit. Canviar els colors tampoc genera un repte nou.
+
+La prova de `apps/web/src/togans/levels.test.ts` comprova per separat que
+cada tauler tingui una única solució i que coincideixi amb la del joc.
 
 ## Evolució personal
 

@@ -47,7 +47,8 @@ export function mountGame(
 ) {
   const descending = mode === 'togans';
   const name = descending ? 'Togans' : 'RemiGraons';
-  const { STORE_KEY, readProgress, saveProgress } = createProgressStore(mode);
+  const total = levelsData.length;
+  const { STORE_KEY, readProgress, saveProgress } = createProgressStore(mode, total);
   if (descending) {
     const brand = root.querySelector<HTMLElement>('.brand')!;
     brand.setAttribute('aria-label', name);
@@ -63,7 +64,7 @@ export function mountGame(
   }
   const $ = (id: string) => root.getElementById(id)!;
   const button = (id: string) => root.querySelector<HTMLButtonElement>('#' + id)!;
-  const colors = ['blau', 'vermell', 'groc', 'negre', 'lila', 'verd', 'taronja'], names = descending ? ['Inicial', 'Avançat', 'Expert'] : ['Difícil', 'Expert', 'Mestre'];
+  const colors = ['blau', 'vermell', 'groc', 'negre', 'lila', 'verd', 'taronja'], names = descending ? ['Avançat'] : ['Difícil', 'Expert', 'Mestre'];
   const icon = (id: string) => '<svg aria-hidden="true"><use href="#i-' + id + '"/></svg>';
   root.querySelectorAll<HTMLElement>('[data-i]').forEach(x => x.insertAdjacentHTML('afterbegin', icon(x.dataset.i!)));
   const board = $('board'), modal = root.querySelector('dialog')!;
@@ -176,8 +177,8 @@ export function mountGame(
       historyStack = Array.isArray(s.trial.history) ? s.trial.history.filter(valid) : [];
     }
     finished = !trial && rows.every(p => !p.includes(-1));
-    $('level').textContent = 'Repte ' + pad(i + 1) + ' / 60';
-    $('size').textContent = names[descending ? Math.floor(i / 20) : n - 5] + ' · ' + n + '×' + n;
+    $('level').textContent = 'Repte ' + pad(i + 1) + ' / ' + total;
+    $('size').textContent = names[descending ? 0 : n - 5] + ' · ' + n + '×' + n;
     board.style.setProperty('--n', String(n));
     board.style.gridTemplateRows = 'repeat(' + n + ',1fr)';
     board.innerHTML = Array.from({ length: n * n }, (_, j) => '<button class="slot" data-x="' + j + '"></button>').join('');
@@ -568,7 +569,7 @@ export function mountGame(
     paint();
     save();
     [2, 4, 6, 8].forEach((v, i) => setTimeout(() => tone(v), i * 105));
-    dialog('Tauler complet!', '<div class="award">' + icon('trophy') + '</div><p class="center">Has encaixat les ' + n + ' escales' + (hints ? '!' : ' sense cap pista!') + '</p><div class="summary"><div>Temps<b>' + fmt(time) + '</b></div><div>Pistes<b>' + hints + '</b></div><div>Resolts<b>' + Object.keys(progress.best).length + ' / 60</b></div></div>' + action('next', 'Següent repte', 'go') + action('close', 'Mira el tauler', '', 'btn') + action('home', 'Inici', '', 'btn'), 'Repte ' + pad(level + 1));
+    dialog('Tauler complet!', '<div class="award">' + icon('trophy') + '</div><p class="center">Has encaixat les ' + n + ' escales' + (hints ? '!' : ' sense cap pista!') + '</p><div class="summary"><div>Temps<b>' + fmt(time) + '</b></div><div>Pistes<b>' + hints + '</b></div><div>Resolts<b>' + Object.keys(progress.best).length + ' / ' + total + '</b></div></div>' + action('next', 'Següent repte', 'go') + action('close', 'Mira el tauler', '', 'btn') + action('home', 'Inici', '', 'btn'), 'Repte ' + pad(level + 1));
   }
   function action(id: string, text: string, sym = '', css = 'btn primary') { return '<button class="' + css + '" data-act="' + id + '">' + (sym ? icon(sym) : '') + text + '</button>'; }
   function closeDialog() {
@@ -600,19 +601,20 @@ export function mountGame(
   }
   function levels() {
     let html = descending ? '<div class="key">Cada repte té sis sortides i una sola solució.</div>' : '<div class="key">La xifra petita indica quantes arribades es veuen.</div>';
-    for (let group = 0; group < 3; group++) {
+    const perGroup = total / names.length;
+    for (let group = 0; group < names.length; group++) {
       const num = descending ? 6 : group + 5;
       html += '<div class="bar"><span>' + names[group] + '</span><span>' + num + ' × ' + num + '</span></div><div class="list">';
-      for (let i = group * 20; i < group * 20 + 20; i++)
+      for (let i = group * perGroup; i < (group + 1) * perGroup; i++)
         html += '<button class="pick" data-act="go-' + i + '" ' + (i === level ? 'aria-current="true"' : '') + ' aria-label="Repte ' + (i + 1) + (descending ? '' : ', arribades visibles ' + levelsData[i].visible.length) + (progress.best[i] ? ', resolt' : '') + '">' + pad(i + 1) + (descending ? '' : '<small>' + levelsData[i].visible.length + '</small>') + (progress.best[i] ? '<i></i>' : '') + '</button>';
       html += '</div>';
     }
-    dialog('Tria un repte', html, Object.keys(progress.best).length + ' de 60 resolts');
+    dialog('Tria un repte', html, Object.keys(progress.best).length + ' de ' + total + ' resolts');
     modal.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
   }
   function next() {
-    for (let offset = 1; offset <= 60; offset++) {
-      const i = (level + offset) % 60;
+    for (let offset = 1; offset <= total; offset++) {
+      const i = (level + offset) % total;
       if (!progress.best[i]) {
         openLevel(i);
         return;

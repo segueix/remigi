@@ -275,7 +275,7 @@ test('Togans té una corba i una ratxa pròpies sense alterar el RemiGraons ni e
   await page.addInitScript(() => {
     const first = { day: '2026-12-19', level: 0, seconds: 90, hints: 1, tiles: 30 };
     const replay = { ...first, day: '2026-12-20', seconds: 60, hints: 0 };
-    localStorage.setItem('remigi:togans:progres:v1', JSON.stringify({
+    localStorage.setItem('remigi:togans:progres:v2', JSON.stringify({
       best: { 0: replay }, recent: [replay, first], days: [first.day, replay.day],
     }));
   });
@@ -287,7 +287,7 @@ test('Togans té una corba i una ratxa pròpies sense alterar el RemiGraons ni e
   const games = page.locator('.journey-games details');
   await expect(games.filter({ hasText: 'RemiGraons' }).locator('summary')).toContainText('0 de 60');
   const game = games.filter({ hasText: 'Togans' });
-  await expect(game.locator('summary')).toContainText('1 de 60');
+  await expect(game.locator('summary')).toContainText('1 de 21');
   await game.locator('summary').click();
   await expect(game.locator('dd')).toHaveText(['2', '2', '1']);
   await expect(game.getByRole('img', { name: 'Segons per fitxa · 3 → 2' })).toBeVisible();

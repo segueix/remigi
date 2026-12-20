@@ -92,7 +92,7 @@ per als cinc reptes d’Avui.
 - Al [RemiGraons](docs/REMIGRAONS.md) dedueixes les arribades de les escales
   en 60 taulers de 5 × 5, 6 × 6 i 7 × 7.
 - A [Togans](docs/TOGANS.md) parteixes de sis 6 molt junts. Troba el camí de cada
-  color fins a l’1 sense deixar cap buit. Hi ha 60 reptes amb solució única.
+  color fins a l’1 sense deixar cap buit. Hi ha 21 reptes avançats amb solució única.
 
 A **Historial**, obre la fitxa del joc per veure la ratxa actual i la millor.
 La corba mostra fins a 14 resultats recents. Toca un punt per consultar la partida.

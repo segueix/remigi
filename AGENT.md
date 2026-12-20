@@ -6476,3 +6476,21 @@ Problemes trobats
 - [2026-12-20] La prova del joc veí esperava un recompte de zero a la portada.
   Abans de la primera partida s’hi mostra «Juga». La prova comprova ara l’estat
   pendent i l’absència de cap desat de RemiGraons.
+
+## Togans només avançat · ✅ Feta (2026-12-20)
+
+- [x] Reproduir el recompte exhaustiu i carregar els 21 taulers avançats.
+- [x] Ajustar el selector, el dau i el progrés personal al nou catàleg.
+- [x] Verificar totes les solucions amb `node tools/togans-valida.mjs` i resoldre
+  els 21 taulers al navegador en mòbil i escriptori. Superades 62 proves de
+  navegador, el control de tipus, la compilació i 1.221 proves unitàries (7 omeses).
+
+### Problemes trobats
+
+- [2026-12-20] La mostra original de 60 taulers deixava fora un repte avançat.
+  S’ha inclòs al número 14. Es conserven les regles de proximitat i la mateixa
+  franja de dificultat. El joc utilitza un desat propi per no barrejar els
+  números de repte amb els del prototip.
+- [2026-12-20] Una prova de RemiCodi ha esgotat els cinc segons quan corria al
+  mateix temps que Playwright. La bateria unitària completa ha passat en
+  executar-la per separat, sense tocar el límit ni la prova.
