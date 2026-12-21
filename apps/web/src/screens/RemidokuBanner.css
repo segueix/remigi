@@ -295,6 +295,12 @@
 .repte-togans .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }
 .repte-togans [data-fixed] { outline:.55cqi solid white; outline-offset:-.75cqi; }
 
+.repte-salts { --llum:#86bd35; --fons:#1d4a22; }
+.repte-salts .repte-art { grid-template-columns:repeat(3,1fr); gap:1.6cqi; transform:rotate(-4deg); }
+.repte-salts .repte-fitxa { width:9cqi; height:9.4cqi; font-size:7cqi; border-radius:1.6cqi; }
+.repte-salts .repte-fitxa:first-child { outline:.7cqi solid #ffe07a; outline-offset:.35cqi; }
+.repte-salts .repte-art i { align-self:center; justify-self:center; width:2.2cqi; height:2.2cqi; border-radius:50%; background:#fff6; }
+
 .repte-stairs { --llum:#da8431; --fons:#612342; }
 .repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
 .repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }

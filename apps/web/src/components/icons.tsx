@@ -545,6 +545,13 @@ export const TogansIcon = () => (
   </Icon>
 );
 
+export const RemisaltsIcon = () => (
+  <Icon>
+    <path d="M4 17C4 7 13 7 13 15m-3-3 3 3 3-3" />
+    <path d="M2 21h5m4 0h5m4 0h2" />
+  </Icon>
+);
+
 export const RemigraonsIcon = () => (
   <Icon>
     <path d="M2 19h6v-5h6V9h6V4M3 10l6-6m-5 0h5v5" />

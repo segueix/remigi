@@ -227,12 +227,11 @@
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem;
   margin:1rem auto 0; width:min(100%,490px); container-type:inline-size;
 }
-/* Amb cinc jocs, agrupem les dues variants de camins a la mateixa fila. */
+/* Si el nombre de jocs és senar, el primer ocupa tota una fila. */
 .home-more-grid > :first-child:nth-last-child(odd) { grid-column:1/-1; width:calc(50% - .4rem); justify-self:center; }
 /* Les mides dels bàners prenen com a referència l’amplada de dues targetes. */
 @container more-games (min-width: 650px) {
   .home-more-grid {
-    width:40%; grid-template-columns:repeat(5,calc(50% - .64rem)); justify-content:center;
+    width:40%; grid-template-columns:repeat(3,calc(50% - .64rem)); justify-content:center;
   }
-  .home-more-grid > :first-child:nth-last-child(odd) { grid-column:auto; width:100%; }
 }

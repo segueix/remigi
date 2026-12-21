@@ -1,6 +1,7 @@
 import { loadStore as loadCodi } from '../remicodi/desat';
 import { readProgress as readStairs, LEVELS, type Progress as PathProgress } from '../remigraons/progress';
 import { readProgress as readTogans, LEVELS as TOGANS_LEVELS } from '../togans/progress';
+import { readProgress as readJumps, LEVELS as JUMP_LEVELS } from '../remisalts/progress';
 import { caseStarted, readCases } from '../remisospita/progress';
 import { dailySummary } from '../remidoku/diari';
 import { loadStore as loadPonts } from '../remiponts/desat';
@@ -59,6 +60,7 @@ export function readChallenges(today: string) {
     },
     stairs: pathStatus(readStairs(), LEVELS),
     togans: pathStatus(readTogans(), TOGANS_LEVELS),
+    salts: pathStatus(readJumps(), JUMP_LEVELS),
     sospita: {
       status: statusOf(!!solved, caseStarted(today)),
       detail: solved ? 'Cas resolt' : undefined,

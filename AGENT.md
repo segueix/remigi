@@ -6536,3 +6536,34 @@ Problemes trobats
   temps reals dels bots, la prova de partida sencera superava el límit i una
   navegació a RemiCrack es va interrompre. S'ha repetit la bateria amb la
   configuració de Playwright del projecte.
+
+## RemiSalts a Altres jocs · ✅ Feta (2026-12-21)
+
+- [x] Afegir un joc nou amb una sola norma: saltar en línia recta a la primera
+  fitxa que faci grup o escala. La fitxa que es deixa desapareix i cal buidar el tauler.
+- [x] Generar 120 reptes amb solució única en dotze sèries, amb un mínim de
+  cruïlles que creix (`npx tsx tools/remisalts-genera.ts`).
+- [x] Enllaçar cada victòria amb el repte següent, amb estrelles, sèries i tres
+  reptes pendents sempre oberts.
+- [x] Integrar portada, enllaç directe, instruccions, so, perfil, medalles i
+  memòria sense connexió, fora de les classificacions i dels cinc reptes d’Avui.
+- [x] Verificar amb `npm run typecheck`, `npm run build`, `npm test` (1.231 proves
+  superades i 7 omeses) i
+  72 proves de navegador
+  del joc nou, Altres jocs, RemiPonts, perfil i Togans. Els 120 reptes s’han completat en mòbil i escriptori.
+  Detall a [docs/REMISALTS.md](docs/REMISALTS.md).
+
+### Problemes trobats
+
+- [2026-12-21] La primera tria deixava reptes avançats amb només dues cruïlles,
+  que es resolien a l’atzar una de cada quatre vegades. Ara cada sèrie en demana
+  un mínim i el generador les afavoreix mentre construeix el recorregut.
+- [2026-12-21] Amb sis jocs, RemiGraons i Togans quedaven en files diferents al
+  mòbil. RemiSalts va davant perquè continuïn junts. En pantalles amples la
+  graella passa de cinc a tres columnes.
+- [2026-12-21] El perfil passa de 42 a 45 medalles possibles. Les aconseguides
+  i el nivell global no canvien.
+- [2026-12-21] Bateria completa de navegador: 532 superades, 22 omeses i 4
+  errors, tots al RemiCrack. En repetir-los sols en passen tres. La prova de
+  l’avatar en mòbil (`remicrack.spec.ts:842`) continua fallant, i també falla al
+  codi anterior a aquest canvi. Queda pendent.

@@ -120,6 +120,7 @@ const RemiquatreScreen = lazy(() => import('./screens/RemiquatreScreen').then((m
 /* Les pantalles d’«Altres jocs» es carreguen quan s’obren. */
 const RemicodiScreen = lazy(() => import('./screens/RemicodiScreen').then((m) => ({ default: m.RemicodiScreen })));
 const RemisospitaScreen = lazy(() => import('./screens/RemisospitaScreen').then((m) => ({ default: m.RemisospitaScreen })));
+const RemisaltsScreen = lazy(() => import('./screens/RemisaltsScreen').then((m) => ({ default: m.RemisaltsScreen })));
 const RemigraonsScreen = lazy(() => import('./screens/RemigraonsScreen').then((m) => ({ default: m.RemigraonsScreen })));
 const RemicrackDiaScreen = lazy(() => import('./screens/RemicrackDiaScreen').then((m) => ({ default: m.RemicrackDiaScreen })));
 /* El RemiGlífic (en proves), també a part: la pantalla i el catàleg de partides només es baixen si s'obre. */
@@ -148,6 +149,7 @@ export type View =
   | 'remisospita'
   | 'remigraons'
   | 'togans'
+  | 'remisalts'
   | 'remicrackdia'
   | 'remiglific';
 
@@ -270,7 +272,7 @@ export function App() {
   }, []);
   /* Els enllaços compartits obren directament la modalitat que indiquen. */
   const [view, setView] = useState<View>(() =>
-    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remiponts') ? 'remiponts' : takeSharedLink('remiquatre') ? 'remiquatre' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remisospita') ? 'remisospita' : takeSharedLink('remigraons') ? 'remigraons' : takeSharedLink('togans') ? 'togans' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
+    takeSharedLink('tretigis') ? 'tretigis' : takeSharedLink('remicrack') ? 'remicrack' : takeSharedLink('remidoku') ? 'remidoku' : takeSharedLink('remiponts') ? 'remiponts' : takeSharedLink('remiquatre') ? 'remiquatre' : takeSharedLink('remicodi') ? 'remicodi' : takeSharedLink('remisospita') ? 'remisospita' : takeSharedLink('remigraons') ? 'remigraons' : takeSharedLink('togans') ? 'togans' : takeSharedLink('remisalts') ? 'remisalts' : takeSharedLink('remicrackdia') ? 'remicrackdia' : takeSharedLink('remiglific') ? 'remiglific' : 'home',
   );
   const [glyphToday, setGlyphToday] = useState(false);
   // L'Aventura té el seu propi mapa, tauler i colors. El RemiCrack del dia sí que segueix el perfil.
@@ -1053,6 +1055,7 @@ export function App() {
           onRemisospita={() => setView('remisospita')}
           onRemigraons={() => setView('remigraons')}
           onTogans={() => setView('togans')}
+          onRemisalts={() => setView('remisalts')}
           onRemicrackDia={() => setView('remicrackdia')}
           onRemiglific={() => { setGlyphToday(true); setView('remiglific'); }}
         />
@@ -1116,6 +1119,14 @@ export function App() {
         <FirstPlay game="togans">
           <Suspense fallback={<div className="rrq-carrega" role="status" aria-label="Carregant Togans" />}>
             <RemigraonsScreen mode="togans" onHome={() => goTo('home')} />
+          </Suspense>
+        </FirstPlay>
+      )}
+
+      {!overlay && view === 'remisalts' && (
+        <FirstPlay game="remisalts">
+          <Suspense fallback={<div className="rrq-carrega" role="status" aria-label="Carregant el RemiSalts" />}>
+            <RemisaltsScreen onHome={() => goTo('home')} />
           </Suspense>
         </FirstPlay>
       )}

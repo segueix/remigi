@@ -3,6 +3,7 @@ import { dayKey } from '../dia/daily';
 import { STORE_KEY as doku, loadStore as loadDoku } from '../remidoku/diari';
 import { STORE_KEY as stairs } from '../remigraons/progress';
 import { STORE_KEY as togans, previousSound } from '../togans/progress';
+import { STORE_KEY as salts } from '../remisalts/progress';
 import { STORE_KEY as ponts } from '../remiponts/desat';
 import { STORE_KEY as codi, loadStore as loadCodi } from '../remicodi/desat';
 import { STORE_KEY as quatre } from '../remiquatre/desat';
@@ -22,6 +23,7 @@ const games = [
   { key: codi, label: 'RemiCodi', legacy: loadCodi },
   { key: stairs, label: 'RemiGraons' },
   { key: togans, label: 'Togans', legacy: previousSound },
+  { key: salts, label: 'RemiSalts' },
   { key: crack, label: 'RemiCrack del dia' },
 ] as const;
 

@@ -32,6 +32,13 @@ const rules = {
       'Avança en horitzontal o vertical. Pots girar, però els camins no es poden creuar ni compartir caselles.',
       'Si dubtes entre dos camins, prem «Prova». Després podràs conservar la jugada o descartar-la.'],
   },
+  remisalts: {
+    title: 'RemiSalts', tiles: [0, 1, 5, 6],
+    goal: 'Salta de fitxa en fitxa fins que només en quedi una.',
+    lines: ['Surts de la fitxa amb la corona. Salta en horitzontal o vertical a la primera fitxa que trobis en aquella direcció.',
+      'Has de saltar a una fitxa amb el mateix número o al número anterior o següent del mateix color. A l’exemple, 1 i 2 blaus, 2 vermell i 3 vermell.',
+      'La fitxa que deixes desapareix i obre camí. Si et quedes sense salts, desfés i prova un altre ordre.'],
+  },
   remisospita: {
     title: 'RemiSospita', tiles: [0, 1, 2, 3],
     goal: 'Completa el tauler i descobreix quina de les sis sumes és falsa.',
