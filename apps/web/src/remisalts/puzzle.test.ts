@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import levels from './levels';
-import { isOpen, LEVELS, loadStore, nextLevel, PER_SERIES, starsFor, STORE_KEY } from './progress';
+import { isOpen, LEVELS, nextLevel, PER_SERIES, starsFor } from '../series/progress';
+import { loadStore, STORE_KEY } from './progress';
 import { decode, encode, goodJumps, jumps, links, search } from './puzzle';
 
 const boards = levels.map(decode);

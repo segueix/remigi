@@ -301,6 +301,13 @@
 .repte-salts .repte-fitxa:first-child { outline:.7cqi solid #ffe07a; outline-offset:.35cqi; }
 .repte-salts .repte-art i { align-self:center; justify-self:center; width:2.2cqi; height:2.2cqi; border-radius:50%; background:#fff6; }
 
+.repte-colles { --llum:#d4508f; --fons:#54163f; }
+.repte-colles .repte-art {
+  grid-template-columns:repeat(3,1fr); gap:1.9cqi 1.1cqi; padding:1.4cqi; transform:rotate(4deg);
+  background:linear-gradient(#ffd56a 0 46%,transparent 46% 54%,#ffd56a 54%); border-radius:2.4cqi;
+}
+.repte-colles .repte-fitxa { width:8.4cqi; height:8.4cqi; font-size:6.4cqi; border-radius:1.5cqi; }
+
 .repte-stairs { --llum:#da8431; --fons:#612342; }
 .repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
 .repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }
