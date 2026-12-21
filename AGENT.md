@@ -6563,3 +6563,7 @@ Problemes trobats
   graella passa de cinc a tres columnes.
 - [2026-12-21] El perfil passa de 42 a 45 medalles possibles. Les aconseguides
   i el nivell global no canvien.
+- [2026-12-21] Bateria completa de navegador: 532 superades, 22 omeses i 4
+  errors, tots al RemiCrack. En repetir-los sols en passen tres. La prova de
+  l’avatar en mòbil (`remicrack.spec.ts:842`) continua fallant, i també falla al
+  codi anterior a aquest canvi. Queda pendent.
