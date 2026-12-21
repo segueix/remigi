@@ -1,3 +1,4 @@
+import type { LocalVoice } from './toti';
 import type { Line, Speaker } from './commentary';
 import type { VoiceStore } from './voiceStore';
 
@@ -16,9 +17,10 @@ import type { VoiceStore } from './voiceStore';
  * Es fan unes quantes frases alhora (`MATXA.PARALLEL`, una sessió cadascuna)
  * i la que ha de sonar passa davant de les que es preparen per endavant.
  *
- * Només Matxa: si no hi ha xarxa o el servei dorm, la retransmissió s'espera
- * i hi torna a provar fins que respon (com la Lliga de llegendes TV). Mai no
- * se sent la veu del dispositiu.
+ * Amb en Toti activat, els torns del segon comentarista es generen al dispositiu.
+ * Per a Matxa, si no hi ha xarxa o el servei dorm, la retransmissió s'espera
+ * i hi torna a provar fins que respon (com la Lliga de llegendes TV). La TV no fa
+ * servir les veus del sistema operatiu.
  */
 
 export const MATXA = {
@@ -56,7 +58,7 @@ export function speakable(text: string): string {
 /** La veu de Matxa de cada comentarista. */
 export const MATXA_SPEAKER: Record<Speaker, string> = { elia: 'elia', grau: 'grau' };
 
-/** Matxa, o cap veu (els comentaris només es llegeixen). Mai la veu del dispositiu. */
+/** Veus activades (Matxa amb en Toti opcional), o només text. */
 export type VoiceMode = 'matxa' | 'cap';
 
 /* ---------- Client Gradio ---------- */
@@ -188,7 +190,7 @@ export function createMatxaClient(doFetch: Fetch = (input, init) => fetch(input,
   };
 }
 
-/* ---------- El locutor: només Matxa ---------- */
+/* ---------- El locutor de la TV ---------- */
 
 /**
  * Esperes entre intents quan Matxa no respon (la demo de Hugging Face de
@@ -262,6 +264,8 @@ export interface Announcer {
   /** Talla el que s'estigui dient (i les esperes pendents). */
   cancel(): void;
   setMode(mode: VoiceMode): void;
+  useGrau?(): void;
+  dispose?(): void;
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -290,6 +294,8 @@ export interface AnnouncerEvents {
    */
   prefetch?(url: string, signal: AbortSignal): Promise<Blob>;
   voiceStore?: VoiceStore;
+  toti?: LocalVoice;
+  onTotiFailure?(): void;
 }
 
 /** Baixa un àudio perquè es pugui reproduir des del dispositiu. */
@@ -316,7 +322,10 @@ export function createAnnouncer(
   let generation = 0;
   let wakeSleep: (() => void) | null = null;
   const cache = new Map<string, Promise<string>>();
-  const keyOf = (text: string, speaker: Speaker) => `${speaker}|${text}`;
+  let local = events.toti;
+  let stopId = 0;
+  const isToti = (speaker: Speaker) => speaker === 'grau' && local;
+  const keyOf = (text: string, speaker: Speaker) => `${isToti(speaker) ? 'toti-v1' : speaker}|${text}`;
   const sleep =
     events.sleep ??
     ((ms: number) =>
@@ -380,6 +389,7 @@ export function createAnnouncer(
     if (promise) {
       // Si encara és a la cua, ara passa davant.
       if (urgent) {
+        if (isToti(speaker)) local?.promote(text);
         const waiting = queue.find((job) => job.key === key);
         if (waiting) waiting.urgent = true;
         const checking = checkingStorage.get(key);
@@ -387,6 +397,8 @@ export function createAnnouncer(
       }
       return promise;
     }
+    const engine = isToti(speaker);
+    const version = stopId;
     const pending = (async () => {
       const store = reuseAudio ? events.voiceStore : undefined;
       if (store) {
@@ -396,6 +408,20 @@ export function createAnnouncer(
         if (checkingStorage.get(key) === priority) checkingStorage.delete(key);
         if (saved?.size) return URL.createObjectURL(saved);
         urgent = priority.urgent;
+      }
+      if (engine) {
+        if (version !== stopId || engine !== local) throw new Error('cancel·lat');
+        try {
+          const audio = await engine.generate(text, urgent);
+          await store?.put(key, audio).catch(() => {});
+          return URL.createObjectURL(audio);
+        } catch (error) {
+          if (local && current === 'matxa' && !(error instanceof Error && error.name === 'AbortError')) {
+            local = undefined;
+            events.onTotiFailure?.();
+          }
+          throw error;
+        }
       }
       const url = await new Promise<string>((resolve, reject) => {
         queue.push({ key, text, speaker, urgent, resolve, reject });
@@ -419,6 +445,18 @@ export function createAnnouncer(
       discard(oldest, evicted);
     }
     return pending;
+  }
+
+  // Si el dispositiu perd WebGPU, prepara la mateixa frase amb la clau d’en Grau.
+  async function prepareVoice(text: string, speaker: Speaker, reuseAudio = false) {
+    const engine = isToti(speaker);
+    const version = stopId;
+    try {
+      await synth(text, speaker, false, reuseAudio);
+    } catch (error) {
+      if (!engine || local || current !== 'matxa' || version !== stopId) throw error;
+      await synth(text, speaker, false, reuseAudio);
+    }
   }
 
   function playUrl(url: string): Promise<void> {
@@ -451,12 +489,12 @@ export function createAnnouncer(
 
   return {
     prepare(text, speaker, reuseAudio) {
-      if (current === 'matxa') void synth(text, speaker, false, reuseAudio).catch(() => {});
+      if (current === 'matxa') void prepareVoice(text, speaker, reuseAudio).catch(() => {});
     },
     async ready(text, speaker) {
       if (current !== 'matxa') return true;
       try {
-        await synth(text, speaker, false);
+        await prepareVoice(text, speaker);
         return true;
       } catch {
         return false;
@@ -484,6 +522,7 @@ export function createAnnouncer(
             discard(key, pending);
           }
           if (stale()) return;
+          if (key !== keyOf(text, speaker)) continue;
           // Matxa no respon (o el so no ha pogut sonar): s'espera i s'hi torna.
           events.onWaiting?.(true);
           await sleep(RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)]);
@@ -500,7 +539,23 @@ export function createAnnouncer(
     },
     setMode(next) {
       current = next;
-      if (next === 'cap') this.cancel();
+      if (next === 'cap') {
+        this.cancel();
+        stopId++;
+        local?.stop();
+      }
+    },
+    useGrau() {
+      const previous = local;
+      local = undefined;
+      previous?.stop();
+      for (const [k, p] of cache) if (k.startsWith('toti-v1|')) discard(k, p);
+    },
+    dispose() {
+      this.cancel();
+      stopId++;
+      local?.stop();
+      for (const [k, p] of cache) discard(k, p);
     },
   };
 }

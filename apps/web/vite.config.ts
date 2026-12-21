@@ -22,6 +22,7 @@ export default defineConfig(({ command, isPreview }) => ({
   base: command === 'build' || isPreview ? BASE_PATH : '/',
   // La publicació (el commit a GitHub Actions): l'historial de partides del RemiCrack la desa amb cada partida.
   define: { __REMIGI_BUILD__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 7) ?? 'local') },
+  worker: { format: 'es' },
   build: {
     // Una entrada HTML per modalitat perquè cada enllaç tingui les seves metadades.
     rolldownOptions: {

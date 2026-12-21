@@ -362,3 +362,34 @@ test('amb partides per revisar, la TV puja just sota els modes i diu com va anar
   await banner.click();
   await expect(page.locator('.tv-arxiu-partida')).toHaveCount(1);
 });
+
+test('en Toti avisa abans de baixar el model si no hi ha WebGPU', async ({ page }) => {
+  await senseSo(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
+  const files: string[] = [];
+  page.on('request', request => {
+    if (/\.bin$|\.wasm$|toti\.worker/.test(request.url())) files.push(request.url());
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Obre la Remigi TV' }).click();
+  const panel = page.locator('.tv-toti');
+  await panel.locator('summary').click();
+  await expect(panel.locator('audio')).toHaveAttribute('preload', 'none');
+  await panel.getByRole('button', { name: 'Activa en Toti' }).click();
+  await expect(page.locator('.tv-voice-notice')).toContainText('Continua en Grau de Matxa');
+  await expect(panel.locator('summary')).toContainText('Èlia i Grau');
+  expect(files).toEqual([]);
+});
+
+test('una tria desada d’en Toti torna a en Grau si es perd WebGPU', async ({ page }) => {
+  await senseSo(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('remigi.tv.toti.v1', 'si');
+    Object.defineProperty(navigator, 'gpu', { value: { requestAdapter: async () => null } });
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Obre la Remigi TV' }).click();
+  await expect(page.locator('.tv-voice-notice')).toContainText('Continua en Grau de Matxa');
+  await expect(page.locator('.tv-toti summary')).toContainText('Èlia i Grau');
+  expect(await page.evaluate(() => localStorage.getItem('remigi.tv.toti.v1'))).toBe('no');
+});
