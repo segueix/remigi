@@ -6567,3 +6567,29 @@ Problemes trobats
   errors, tots al RemiCrack. En repetir-los sols en passen tres. La prova de
   l’avatar en mòbil (`remicrack.spec.ts:842`) continua fallant, i també falla al
   codi anterior a aquest canvi. Queda pendent.
+
+## RemiColles a Altres jocs · ✅ Feta (2026-12-21)
+
+- [x] Afegir un joc nou amb les combinacions del Remigi: repartir tot el tauler
+  en grups i escales, resseguint fitxes que es toquen, sense deixar-ne cap de sola.
+- [x] Generar 120 reptes de 3 × 3 a 6 × 6 amb solució única, tots deduïbles sense
+  encadenar hipòtesis (`npx tsx tools/remicolles-genera.ts`).
+- [x] Compartir amb el RemiSalts les sèries, les estrelles, el desat i les
+  finestres a `apps/web/src/series/`. El format desat del RemiSalts no canvia.
+- [x] Integrar portada, enllaç directe, instruccions, so, perfil, medalles i
+  memòria sense connexió, fora de les classificacions i dels cinc reptes d’Avui.
+- [x] Verificar amb `npm run typecheck`, `npm run build`, `npm test` (1.235
+  proves superades i 7 omeses) i 103 proves de navegador dels dos jocs de sèries,
+  Altres jocs, RemiPonts, perfil i Togans.
+  Els 120 reptes s’han resolt al navegador en mòbil i escriptori, i el gest s’ha
+  provat amb tocs reals. Detall a [docs/REMICOLLES.md](docs/REMICOLLES.md).
+
+### Problemes trobats
+
+- [2026-12-21] Amb set jocs en sobra un a la graella de tres columnes. Va sol i
+  centrat a dalt, com ja passava al mòbil amb un nombre senar.
+- [2026-12-21] El perfil passa de 45 a 48 medalles possibles. Les aconseguides
+  i el nivell global no canvien.
+- [2026-12-21] La prova de l’avatar del RemiCrack en mòbil, anotada com a
+  pendent amb el RemiSalts, va passar a la CI de GitHub. Falla només a l’entorn
+  de treball.

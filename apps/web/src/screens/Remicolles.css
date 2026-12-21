@@ -1,0 +1,18 @@
+/* El RemiColles: les fitxes que van juntes comparteixen una mateixa safata daurada. */
+body:has(.rj-colles) {
+  --light: #b8417a;
+  --mid: #641b4c;
+  --deep: #2c0d2b;
+  --soft: #ffdcec;
+}
+.rj-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rj-links polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.rj-links g { animation: rj-join .25s; }
+.rj-links g > :first-child { stroke: #8f5716; stroke-width: .95; }
+.rj-links g > :last-child { stroke: #ffd56a; stroke-width: .88; }
+.rj-links .rj-trace { stroke: #ffffffc9; stroke-width: .9; }
+.rj-tile[data-joined] > span { scale: .9; box-shadow: inset 0 .06em .07em #fff7, 0 .04em .1em #0006; }
+.rj-tile[data-traced] > span { scale: 1.04; }
+/* Durant el gest, l’animació no ha d’anar per darrere del dit. */
+.rj-board[data-drawing] .rj-tile > span { transition-duration: .1s; }
+@keyframes rj-join { from { opacity: 0; } }

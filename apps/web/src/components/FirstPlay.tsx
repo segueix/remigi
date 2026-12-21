@@ -39,6 +39,13 @@ const rules = {
       'Has de saltar a una fitxa amb el mateix número o al número anterior o següent del mateix color. A l’exemple, 1 i 2 blaus, 2 vermell i 3 vermell.',
       'La fitxa que deixes desapareix i obre camí. Si et quedes sense salts, desfés i prova un altre ordre.'],
   },
+  remicolles: {
+    title: 'RemiColles', tiles: [2, 6, 10],
+    goal: 'Reparteix totes les fitxes en grups i escales. No se’n pot quedar cap de sola.',
+    lines: ['Ressegueix amb el dit tres fitxes o més que es toquin en horitzontal o vertical. Pots girar.',
+      'Una colla és un grup del mateix número en colors diferents, com a l’exemple, o una escala del mateix color resseguida per ordre.',
+      'Hi ha una única manera de repartir-les totes. Si et sobren fitxes, toca una colla per desfer-la i prova una altra combinació.'],
+  },
   remisospita: {
     title: 'RemiSospita', tiles: [0, 1, 2, 3],
     goal: 'Completa el tauler i descobreix quina de les sis sumes és falsa.',
