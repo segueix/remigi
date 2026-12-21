@@ -11,6 +11,7 @@ import { readProgress as readTogans, readAdvanced, LEVELS as TOGANS_LEVELS } fro
 import { FIRST as FIRST_TOGANS, ORIGINALS } from '../togans/catalog';
 import { readProgress as readJumps, LEVELS as JUMP_LEVELS } from '../remisalts/progress';
 import { readProgress as readColles, LEVELS as COLLES_LEVELS } from '../remicolles/progress';
+import { readProgress as readPiles, LEVELS as PILES_LEVELS } from '../remipiles/progress';
 import { readCases } from '../remisospita/progress';
 import { loadStore as loadCrack } from '../remicrackdia/desat';
 import { readProgress, readStars, readMarks, formatPlayTime, readAlbum, readOpenedChests } from '../remicrack/desat';
@@ -74,6 +75,7 @@ export function readGames(today: string) {
     togans: pathResults(readTogans(), FIRST_TOGANS, readAdvanced()),
     jumps: pathResults(readJumps()),
     colles: pathResults(readColles()),
+    piles: pathResults(readPiles()),
     cases: entries(cases.daily, today), practiceWins: cases.practiceWins,
     crack: entries(crack.daily, today), training: crack.training,
     postcards: Object.values(readAlbum()).filter(Boolean).length, chests: readOpenedChests().size,
@@ -136,6 +138,7 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     { game: 'Togans', metric: 'Taulers diferents resolts', value: games.togans.solved.length + games.togans.archived, targets: [1, 15, ORIGINALS] },
     { game: 'RemiSalts', metric: 'Reptes diferents resolts', value: games.jumps.solved.length, targets: [1, 30, JUMP_LEVELS] },
     { game: 'RemiColles', metric: 'Reptes diferents resolts', value: games.colles.solved.length, targets: [1, 30, COLLES_LEVELS] },
+    { game: 'RemiPiles', metric: 'Reptes diferents resolts', value: games.piles.solved.length, targets: [1, 30, PILES_LEVELS] },
     { game: 'RemiCrack Aventura', metric: 'Nivells superats', value: adventure.level - 1, targets: [1, 25, 100] },
     { game: 'Tretigis', metric: 'Rècord de punts', value: record, targets: fallingScores },
     { game: 'Remigi TV', metric: 'Estrelles', value: stars.stars, targets: [1, 15, 75] },
@@ -177,6 +180,7 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     pathSummary('Togans', 'Segons per fitxa', TOGANS_LEVELS, games.togans),
     pathSummary('RemiSalts', 'Segons per salt', JUMP_LEVELS, games.jumps),
     pathSummary('RemiColles', 'Segons per fitxa', COLLES_LEVELS, games.colles),
+    pathSummary('RemiPiles', 'Segons per fitxa', PILES_LEVELS, games.piles),
     { name: 'RemiCrack Aventura', highlight: 'Nivell ' + adventure.level,
       details: [['Rècord', points(adventure.best)], ['Estrelles', games.stars.reduce((sum, n) => sum + n, 0)],
         ['Nivells amb tres estrelles', games.stars.filter(n => n === 3).length],

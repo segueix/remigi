@@ -1,6 +1,6 @@
 import { createProgressStore, type Progress } from '../remigraons/progress';
 
-// El que comparteixen els jocs de 120 reptes en dotze sèries: RemiSalts i RemiColles.
+// El que comparteixen els jocs de 120 reptes en dotze sèries: RemiSalts, RemiColles i RemiPiles.
 export { recordFinish, type Progress } from '../remigraons/progress';
 export const LEVELS = 120;
 export const PER_SERIES = 10;
@@ -43,7 +43,7 @@ const record = <T,>(value: Record<string, T> | undefined) =>
 const count = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 /** `shaped` comprova la part de la partida que és pròpia de cada joc. */
-export function createSeries<P extends Effort>(game: 'remisalts' | 'remicolles', shaped: (play: Partial<P>) => boolean) {
+export function createSeries<P extends Effort>(game: 'remisalts' | 'remicolles' | 'remipiles', shaped: (play: Partial<P>) => boolean) {
   const { STORE_KEY, readProgress, saveProgress } = createProgressStore(game, LEVELS);
 
   function loadStore(): Store<P> {

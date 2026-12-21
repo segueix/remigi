@@ -46,6 +46,13 @@ const rules = {
       'Una colla és un grup del mateix número en colors diferents, com a l’exemple, o una escala del mateix color resseguida per ordre.',
       'Hi ha una única manera de repartir-les totes. Si et sobren fitxes, toca una colla per desfer-la i prova una altra combinació.'],
   },
+  remipiles: {
+    title: 'RemiPiles', tiles: [2, 6, 10, 14],
+    goal: 'Endreça les fitxes fins que cada pila sigui un grup o una escala.',
+    lines: ['Només pots moure la fitxa de dalt de cada pila. Toca-la i toca on la vols deixar, o arrossega-la.',
+      'Deixa-la en un lloc buit o damunt d’una fitxa amb el mateix número, o amb l’anterior o la següent del mateix color. A cada pila n’hi caben quatre.',
+      'Un grup té el mateix número en colors diferents, com a l’exemple. Una escala va per ordre, pujant o baixant. Procura guardar un lloc buit.'],
+  },
   remisospita: {
     title: 'RemiSospita', tiles: [0, 1, 2, 3],
     goal: 'Completa el tauler i descobreix quina de les sis sumes és falsa.',

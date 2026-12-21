@@ -6593,3 +6593,29 @@ Problemes trobats
 - [2026-12-21] La prova de l’avatar del RemiCrack en mòbil, anotada com a
   pendent amb el RemiSalts, va passar a la CI de GitHub. Falla només a l’entorn
   de treball.
+
+## RemiPiles a Altres jocs · ✅ Feta (2026-12-21)
+
+- [x] Afegir un tercer joc de sèries amb un altre gest: moure la fitxa de dalt
+  de cada pila fins que totes siguin un grup o una escala.
+- [x] Generar 120 reptes de dues a vuit combinacions, tots amb una solució
+  comprovada (`npx tsx tools/remipiles-genera.ts`).
+- [x] Pista que busca sortida des de la posició actual i, si no n’hi ha, torna a
+  l’última posició d’una solució coneguda.
+- [x] Integrar portada, enllaç directe, instruccions, so, perfil, medalles i
+  memòria sense connexió, fora de les classificacions i dels cinc reptes d’Avui.
+- [x] Verificar amb `npm run typecheck`, `npm run build`, `npm test` i les proves
+  de navegador dels tres jocs de sèries, Altres jocs, RemiPonts, perfil i Togans.
+  Els 120 reptes s’han resolt al navegador en mòbil i escriptori. Detall a
+  [docs/REMIPILES.md](docs/REMIPILES.md).
+
+### Problemes trobats
+
+- [2026-12-21] Amb vuit jocs, la graella ampla passa a quatre columnes. Tornen a
+  quedar dues files plenes.
+- [2026-12-21] El perfil passa de 48 a 51 medalles possibles. Les aconseguides
+  i el nivell global no canvien.
+- [2026-12-21] La pila que assenyala la pista batega sense parar i Playwright no
+  hi clica mai si espera que s’aturi. La prova hi clica amb `force`.
+- [2026-12-21] «mai més de dos comodins…» (`remicrackdia/motor.test.ts`) pot
+  passar dels cinc segons si alhora corren proves de navegador. Sola passa.
