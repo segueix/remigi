@@ -84,9 +84,6 @@ self.addEventListener('fetch', (event) => {
         await cache.delete(request);
         cached = undefined;
       }
-      // Els pesos versionats i el motor amb empremta són immutables.
-      // Evita tornar a baixar més de 100 MB amb cada retransmissió.
-      if (cached && /\/toti-v\d+\/[^/]+\.bin$|\/ort-wasm-[^/]+\.wasm$/.test(new URL(request.url).pathname)) return cached;
       const fromNetwork = fetch(request)
         .then(async (response) => {
           if (await worthKeeping(response)) await cache.put(request, response.clone());

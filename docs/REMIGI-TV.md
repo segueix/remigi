@@ -297,54 +297,13 @@ accent central, a través de la demo pública de Hugging Face (API Gradio:
 d'El Tauler. La frase següent es prepara mentre sona l'anterior.
 
 És una veu **en línia**: el text dels comentaris s'envia al servidor del BSC.
-Si Matxa no respon (15 s per
+**Només Matxa, mai la veu del dispositiu**: si Matxa no respon (15 s per
 frase), la retransmissió s'espera («Esperant la veu de Matxa…») i hi torna a
 provar al cap de 2, 4, 8 i després cada 15 s, fins que respon, com la Lliga de
 llegendes TV. Posar pausa o sortir talla l'espera. També es poden apagar les
 veus (`remigi:tv-veu` = `cap`). Els símbols que la veu no sap llegir es
 diuen amb paraules abans d'enviar el text (`speakable`: «90 %» → «90 per
 cent»).
-
-### En Toti, analista opcional al dispositiu
-
-A **Remigi TV → Veus → Activa en Toti**, la tria es desa en aquest navegador
-(`remigi.tv.toti.v1`). La mostra de l’Èlia i en Toti és un MP3 pregenerat.
-Escoltar-la no activa el motor. La retransmissió amb so genera el text de
-cada intervenció de l’analista amb WebGPU dins un worker. L’Èlia continua
-amb Matxa. Els identificadors del guió i les gravacions antigues es conserven.
-
-Cada comentari d’en Toti es divideix per pauses, fins a 52 caràcters per
-fragment. Cada fragment té deu passos de síntesi. La TV llegeix el primer
-tan aviat com està disponible i li correspon el torn. Si el mòbil va més
-lent que la locució, hi haurà pauses entre fragments. El progrés del resum
-compta els comentaris sencers i el de la veu indica el fragment en curs.
-
-Si la GPU no és compatible, falla el model o passen tres minuts sense cap
-progrés, la TV avisa, desactiva en Toti i continua amb en Grau de Matxa.
-Les frases que ha de llegir en Grau s’envien aleshores a Matxa. El jugador
-també hi pot tornar manualment. Les claus de memòria cau de les dues veus
-són diferents i sortir de la retransmissió allibera el motor.
-
-El model ocupa 78,2 MB. ONNX Runtime Web 1.24.3 hi afegeix uns 27 MB.
-El service worker reutilitza els fitxers versionats si hi ha espai. Cada
-fragment del model es comprova amb el SHA-256 de `tv/totiModel.json`.
-Per canviar els pesos o la referència, cal canviar també la versió de la
-ruta, el manifest i el prefix de les claus d’àudio. La referència pública
-és un espectrograma mel de 724 trames. Es considera material de veu
-descarregable i reutilitzable. La gravació original no forma part del joc.
-
-Remigi ha adaptat [F5-CaTTS Small](https://huggingface.co/BSC-LT/F5-CaTTS/tree/1238358677982d5d5d8c7696d5c4f6d31d8fefed)
-(Copyright © 2026 AI Institute, Barcelona Supercomputing Center) a ONNX
-amb matrius principals de 4 bits i deu passos. El model modificat conserva
-[Open RAIL-M](../apps/web/public/toti-v1/llicencia.txt), inclosos l’apartat 5
-i l’annex A. [Vocos](https://huggingface.co/charactr/vocos-mel-24khz) usa
-pesos quantificats de 8 bits i sortida de 24 kHz. Vegeu els
-[avisos MIT](../apps/web/public/toti-v1/mit.txt).
-
-El motor exigeix WebGPU i exclou els adaptadors de programari identificables.
-No hi ha reintent de síntesi completa per CPU. La CPU del dispositiu participa
-en el control del model, operacions auxiliars i la reconstrucció del WAV.
-La durada i la memòria disponible depenen del dispositiu.
 
 ## Música
 

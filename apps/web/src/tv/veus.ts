@@ -1,5 +1,3 @@
-import type { LocalVoice, VoicePart } from './toti';
-import { chunks } from './totiAudio';
 import type { Line, Speaker } from './commentary';
 import type { VoiceStore } from './voiceStore';
 
@@ -18,10 +16,9 @@ import type { VoiceStore } from './voiceStore';
  * Es fan unes quantes frases alhora (`MATXA.PARALLEL`, una sessió cadascuna)
  * i la que ha de sonar passa davant de les que es preparen per endavant.
  *
- * Amb en Toti activat, els torns del segon comentarista es generen al dispositiu.
- * Per a Matxa, si no hi ha xarxa o el servei dorm, la retransmissió s'espera
- * i hi torna a provar fins que respon (com la Lliga de llegendes TV). La TV no fa
- * servir les veus del sistema operatiu.
+ * Només Matxa: si no hi ha xarxa o el servei dorm, la retransmissió s'espera
+ * i hi torna a provar fins que respon (com la Lliga de llegendes TV). Mai no
+ * se sent la veu del dispositiu.
  */
 
 export const MATXA = {
@@ -59,7 +56,7 @@ export function speakable(text: string): string {
 /** La veu de Matxa de cada comentarista. */
 export const MATXA_SPEAKER: Record<Speaker, string> = { elia: 'elia', grau: 'grau' };
 
-/** Veus activades (Matxa amb en Toti opcional), o només text. */
+/** Matxa, o cap veu (els comentaris només es llegeixen). Mai la veu del dispositiu. */
 export type VoiceMode = 'matxa' | 'cap';
 
 /* ---------- Client Gradio ---------- */
@@ -191,7 +188,7 @@ export function createMatxaClient(doFetch: Fetch = (input, init) => fetch(input,
   };
 }
 
-/* ---------- El locutor de la TV ---------- */
+/* ---------- El locutor: només Matxa ---------- */
 
 /**
  * Esperes entre intents quan Matxa no respon (la demo de Hugging Face de
@@ -265,8 +262,6 @@ export interface Announcer {
   /** Talla el que s'estigui dient (i les esperes pendents). */
   cancel(): void;
   setMode(mode: VoiceMode): void;
-  useGrau?(): void;
-  dispose?(): void;
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -295,8 +290,6 @@ export interface AnnouncerEvents {
    */
   prefetch?(url: string, signal: AbortSignal): Promise<Blob>;
   voiceStore?: VoiceStore;
-  toti?: LocalVoice;
-  onTotiFailure?(): void;
 }
 
 /** Baixa un àudio perquè es pugui reproduir des del dispositiu. */
@@ -323,10 +316,7 @@ export function createAnnouncer(
   let generation = 0;
   let wakeSleep: (() => void) | null = null;
   const cache = new Map<string, Promise<string>>();
-  let local = events.toti;
-  let stopId = 0;
-  const isToti = (speaker: Speaker) => speaker === 'grau' && local;
-  const keyOf = (text: string, speaker: Speaker) => `${isToti(speaker) ? 'toti-v1' : speaker}|${text}`;
+  const keyOf = (text: string, speaker: Speaker) => `${speaker}|${text}`;
   const sleep =
     events.sleep ??
     ((ms: number) =>
@@ -384,32 +374,12 @@ export function createAnnouncer(
     }
   }
 
-  function switchToGrau() {
-    const previous = local;
-    local = undefined;
-    previous?.stop();
-    for (const [k, p] of cache) if (k.startsWith('toti-v1|')) discard(k, p);
-  }
-
-  const turns = new Map<string, number>();
-  function partsOf(text: string, speaker: Speaker): { text: string; part?: VoicePart }[] {
-    if (!isToti(speaker)) return [{ text }];
-    if (!turns.has(text)) turns.set(text, turns.size + 1);
-    const turn = turns.get(text)!;
-    const pieces = chunks(text);
-    return pieces.map((piece, index) => ({
-      text: piece,
-      part: { turn, index: index + 1, total: pieces.length },
-    }));
-  }
-
-  function synth(text: string, speaker: Speaker, urgent: boolean, reuseAudio = false, part?: VoicePart): Promise<string> {
+  function synth(text: string, speaker: Speaker, urgent: boolean, reuseAudio = false): Promise<string> {
     const key = keyOf(text, speaker);
     let promise = cache.get(key);
     if (promise) {
       // Si encara és a la cua, ara passa davant.
       if (urgent) {
-        if (isToti(speaker)) local?.promote(text);
         const waiting = queue.find((job) => job.key === key);
         if (waiting) waiting.urgent = true;
         const checking = checkingStorage.get(key);
@@ -417,8 +387,6 @@ export function createAnnouncer(
       }
       return promise;
     }
-    const engine = isToti(speaker);
-    const version = stopId;
     const pending = (async () => {
       const store = reuseAudio ? events.voiceStore : undefined;
       if (store) {
@@ -428,20 +396,6 @@ export function createAnnouncer(
         if (checkingStorage.get(key) === priority) checkingStorage.delete(key);
         if (saved?.size) return URL.createObjectURL(saved);
         urgent = priority.urgent;
-      }
-      if (engine) {
-        if (!part || version !== stopId || engine !== local) throw new Error('cancel·lat');
-        try {
-          const audio = await engine.generate(text, urgent, part);
-          await store?.put(key, audio).catch(() => {});
-          return URL.createObjectURL(audio);
-        } catch (error) {
-          if (local && current === 'matxa' && !(error instanceof Error && error.name === 'AbortError')) {
-            switchToGrau();
-            events.onTotiFailure?.();
-          }
-          throw error;
-        }
       }
       const url = await new Promise<string>((resolve, reject) => {
         queue.push({ key, text, speaker, urgent, resolve, reject });
@@ -465,21 +419,6 @@ export function createAnnouncer(
       discard(oldest, evicted);
     }
     return pending;
-  }
-
-  // Si el dispositiu perd WebGPU, prepara la mateixa frase amb la clau d’en Grau.
-  async function prepareVoice(text: string, speaker: Speaker, reuseAudio = false) {
-    const engine = isToti(speaker);
-    const version = stopId;
-    try {
-      // Posem els fragments a la cua en ordre. «A punt» continua comptant comentaris sencers.
-      await Promise.all(partsOf(text, speaker).map((piece) =>
-        synth(piece.text, speaker, false, reuseAudio, piece.part),
-      ));
-    } catch (error) {
-      if (!engine || local || current !== 'matxa' || version !== stopId) throw error;
-      await synth(text, speaker, false, reuseAudio);
-    }
   }
 
   function playUrl(url: string): Promise<void> {
@@ -512,12 +451,12 @@ export function createAnnouncer(
 
   return {
     prepare(text, speaker, reuseAudio) {
-      if (current === 'matxa') void prepareVoice(text, speaker, reuseAudio).catch(() => {});
+      if (current === 'matxa') void synth(text, speaker, false, reuseAudio).catch(() => {});
     },
     async ready(text, speaker) {
       if (current !== 'matxa') return true;
       try {
-        await prepareVoice(text, speaker);
+        await synth(text, speaker, false);
         return true;
       } catch {
         return false;
@@ -527,46 +466,27 @@ export function createAnnouncer(
       if (current === 'cap') return;
       const mine = generation;
       const stale = () => mine !== generation || current !== 'matxa';
-      const parts = partsOf(text, speaker);
-      for (let i = 0, attempt = 0; i < parts.length && !stale(); ) {
-        // Si en Grau pren el relleu, només ha de dir el que falta.
-        const part = local ? parts[i].part : undefined;
-        const line = part ? parts[i].text : i === 0 ? text : parts.slice(i).map((p) => p.text).join(' ');
-        const key = keyOf(line, speaker);
-        const pending = synth(line, speaker, true, reuseAudio, part);
+      for (let attempt = 0; !stale(); attempt++) {
+        const key = keyOf(text, speaker);
+        const pending = synth(text, speaker, true, reuseAudio);
         let url: string | undefined;
         try {
           url = await pending;
           if (stale()) return;
-          if (key !== keyOf(line, speaker)) continue;
           if (attempt > 0) events.onWaiting?.(false);
-          const next = parts[i + 1];
-          if (part && next) {
-            // Si el comentari no estava preparat, avancem igualment el fragment següent.
-            void synth(next.text, speaker, true, reuseAudio, next.part).catch(() => {});
-          }
           await playUrl(url);
-          if (!part) return;
-          i++;
-          attempt = 0;
+          return;
         } catch (error) {
           if (stale()) return;
           // Si l'àudio és dolent, el següent intent l'ha de tornar a generar.
           if (!(error instanceof Error && error.name === 'NotAllowedError')) {
             if (url && reuseAudio) await events.voiceStore?.remove(key).catch(() => {});
             discard(key, pending);
-            // Si el navegador no pot reproduir el WAV, no el regenerem en bucle.
-            if (part && url && local && !stale()) {
-              switchToGrau();
-              events.onTotiFailure?.();
-            }
           }
           if (stale()) return;
-          if (key !== keyOf(line, speaker)) continue;
           // Matxa no respon (o el so no ha pogut sonar): s'espera i s'hi torna.
           events.onWaiting?.(true);
           await sleep(RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)]);
-          attempt++;
         }
       }
     },
@@ -580,18 +500,7 @@ export function createAnnouncer(
     },
     setMode(next) {
       current = next;
-      if (next === 'cap') {
-        this.cancel();
-        stopId++;
-        local?.stop();
-      }
-    },
-    useGrau: switchToGrau,
-    dispose() {
-      this.cancel();
-      stopId++;
-      local?.stop();
-      for (const [k, p] of cache) discard(k, p);
+      if (next === 'cap') this.cancel();
     },
   };
 }

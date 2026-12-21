@@ -1,5 +1,3 @@
-import { totiGpu } from '../tv/totiGpu';
-import { createToti, selectToti, totiEnabled, type LocalVoice } from '../tv/toti';
 import {
   createEngine,
   isNumberTile,
@@ -178,9 +176,6 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
   const store = safeStorage();
   const cloud = useCloudContext();
   const uid = cloud?.user?.uid ?? null;
-  const [toti, setToti] = useState(totiEnabled);
-  const [checkingGpu, setCheckingGpu] = useState(false);
-  const [voiceNotice, setVoiceNotice] = useState('');
   const [archive, setArchive] = useState<ArchivedGame[]>(() => loadRevisions(store));
   const [stars, setStars] = useState<StarState>(() => loadStars(store));
   /*
@@ -227,24 +222,12 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
     // Només en obrir la pantalla.
   }, [openId]);
   const [notice, setNotice] = useState('');
-  useEffect(() => {
-    if (!toti || source) return;
-    let cancelled = false;
-    void totiGpu().then((adapter) => {
-      if (cancelled || adapter) return;
-      selectToti(false);
-      setToti(false);
-      setVoiceNotice('En Toti necessita una GPU compatible amb WebGPU. Continua en Grau de Matxa.');
-    });
-    return () => { cancelled = true; };
-  }, [source, toti]);
 
   if (source) {
     return (
       <TvErrorBoundary
         key={source.kind === 'arxiu' ? `${source.entry.id}-${source.mode}` : `directe-${source.id}`}
         onExit={() => {
-          setToti(totiEnabled());
           setArchive(loadRevisions(store));
           setSource(null);
         }}
@@ -253,7 +236,6 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
           source={source}
           onPuzzleDone={awardStars}
           onExit={() => {
-            setToti(totiEnabled());
             setArchive(loadRevisions(store));
             setSource(null);
           }}
@@ -310,39 +292,9 @@ export function TvScreen({ onHome, openId = null, playerName = '' }: Props) {
         </button>
       </div>
       <p className="muted">
-        Els moments clau de les teves partides, amb l’Èlia i en {toti ? 'Toti' : 'Grau'}. Descobreix les jugades decisives,
+        Els moments clau de les teves partides, amb l’Èlia i en Grau. Descobreix les jugades decisives,
         resol els «Ho veus?» i els jeroglífics, i guanya estrelles.
       </p>
-
-      <details className="tv-toti">
-        <summary>Veus · Èlia i {toti ? 'Toti' : 'Grau'}</summary>
-        <p>En Toti és una veu sintètica que substitueix en Grau. La GPU del dispositiu genera els comentaris amb WebGPU. La primera frase pot trigar uns minuts. L’Èlia continua en línia amb Matxa.</p>
-        <p>Escolta una mostra de l’Èlia i en Toti sense baixar el model.</p>
-        <audio preload="none" controls aria-label="Mostra de les veus sintètiques de l’Èlia i en Toti"
-          src={import.meta.env.BASE_URL+'toti-v1/duet.mp3'} />
-        <p>La primera vegada es baixen uns 105 MB amb el motor. Si el dispositiu no admet en Toti, tornarà a parlar en Grau de Matxa.</p>
-        <p className="small">F5-CaTTS Small del BSC, adaptat a ONNX. En activar-lo acceptes la{' '}
-          <a target="_blank" rel="noreferrer" href={import.meta.env.BASE_URL+'toti-v1/llicencia.txt'}>llicència Open RAIL-M</a>, incloses les restriccions de l’apartat 5 i l’annex A.{' '}
-          <a target="_blank" rel="noreferrer" href={import.meta.env.BASE_URL+'toti-v1/mit.txt'}>Vocos, F5-TTS i ONNX Runtime</a>
-        </p>
-        <button type="button" className="secondary" aria-pressed={toti}
-          disabled={checkingGpu}
-          onClick={async () => {
-            setVoiceNotice('');
-            if (!toti) {
-              setCheckingGpu(true);
-              const adapter = await totiGpu();
-              setCheckingGpu(false);
-              if (!adapter) {
-                setVoiceNotice('En Toti necessita una GPU compatible amb WebGPU. Continua en Grau de Matxa.');
-                return;
-              }
-            }
-            if (selectToti(!toti)) setToti(!toti);
-            else setVoiceNotice('No s’ha pogut desar la veu en aquest dispositiu.');
-          }}>{checkingGpu ? 'Comprovant WebGPU…' : toti ? 'Torna a en Grau' : 'Activa en Toti'}</button>
-      </details>
-      {voiceNotice && <p className="tv-voice-notice" role="status">{voiceNotice}</p>}
 
       <StarsPanel stars={stars} />
 
@@ -650,11 +602,6 @@ function TvViewer({
   const [caption, setCaption] = useState<{ lines: readonly Line[]; speaking: number | null } | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'cap' });
   const [stopped, setStopped] = useState('');
-  const [toti, setToti] = useState(totiEnabled);
-  const [totiStatus, setTotiStatus] = useState('');
-  const [totiFailed, setTotiFailed] = useState(false);
-  const totiEngine = useRef<LocalVoice | null>(null);
-  if (toti) totiEngine.current ??= createToti(setTotiStatus);
   const [waitingVoice, setWaitingVoice] = useState(false);
   const [voice, setVoice] = useState<VoiceMode>(loadVoiceMode);
   /* Mode cinema: el text de les veus surt a sobre de la taula, com uns subtítols, només si es vol. */
@@ -677,12 +624,6 @@ function TvViewer({
     onWaiting: setWaitingVoice,
     prefetch: fetchAudioLocally,
     voiceStore: reusableVoices,
-    toti: totiEngine.current ?? undefined,
-    onTotiFailure() {
-      setToti(false);
-      setTotiFailed(true);
-      selectToti(false);
-    },
   });
   const saved = useRef(false);
 
@@ -1235,7 +1176,7 @@ function TvViewer({
 
   useEffect(
     () => () => {
-      announcer.current?.dispose?.();
+      announcer.current?.cancel();
     },
     [],
   );
@@ -1486,18 +1427,6 @@ function TvViewer({
         </button>
       </header>
 
-      {voice === 'matxa' && (toti || totiFailed) && (
-        <div className="tv-toti-status small">
-          {totiFailed ? 'En Toti no està disponible. Continua en Grau de Matxa.' :
-            <>{totiStatus || 'Èlia i Toti · Veus sintètiques'}{' '}
-              <button type="button" className="secondary" onClick={()=>{
-                announcer.current?.useGrau?.();
-                setToti(false);
-                selectToti(false);
-              }}>Torna a en Grau</button>
-            </>}
-        </div>
-      )}
       {preparing && (
         <div className="tv-preparant" role="status">
           <p>
@@ -1626,7 +1555,7 @@ function TvViewer({
                           .filter(Boolean)
                           .join(' ')}
                       >
-                        <span className="tv-locutor">{toti && line.speaker === 'grau' ? 'Toti' : SPEAKER_NAMES[line.speaker]}</span> {line.text}
+                        <span className="tv-locutor">{SPEAKER_NAMES[line.speaker]}</span> {line.text}
                       </p>
                     ))
                   )}
@@ -1636,8 +1565,7 @@ function TvViewer({
                 </div>
                 {voice === 'matxa' && (
                   <p className="muted small tv-avis-veu">
-                    {toti ? 'En Toti és una veu sintètica local. Els comentaris de l’Èlia s’envien a Matxa (BSC · projecte Aina).' :
-                      'Les veus Matxa (BSC · projecte Aina) es generen en línia: el text dels comentaris s’envia al seu servidor.'}
+                    Les veus Matxa (BSC · projecte Aina) es generen en línia: el text dels comentaris s’envia al seu servidor.
                   </p>
                 )}
               </div>
