@@ -560,18 +560,3 @@
     padding: 0.25rem 0.6rem;
   }
 }
-
-.tv-lobby .tv-toti {
-  margin: .65rem 0;
-  padding: .65rem .85rem;
-  border: 1px solid currentColor;
-  border-radius: .8rem;
-  font-size: .9rem;
-  line-height: 1.4;
-}
-
-.tv-toti summary { cursor: pointer; font-weight: 700; }
-.tv-toti a { color: inherit; text-decoration: underline; }
-.tv-toti-status { text-align: center; padding: .18rem; }
-.tv-toti audio { display: block; width: min(100%, 24rem); }
-.tv-toti-status button.secondary { font-size: .8rem; min-height: 2rem; padding: .2rem .55rem; }
