@@ -1,7 +1,7 @@
 import * as ort from 'onnxruntime-web/webgpu';
 import { totiGpu } from './totiGpu';
 import manifest from './totiModel.json';
-import { chunks, decode, wav } from './totiAudio';
+import { decode, wav } from './totiAudio';
 
 const prompt =
   "El sol començava a il·luminar les muntanyes del Montseny i des de la plaça se sentien les veus d'uns nens que jugaven. ";
@@ -90,9 +90,9 @@ async function generate(text: string) {
 self.onmessage = async ({ data }) => {
   try {
     await init();
-    const audio = [];
-    for (const line of chunks(data.text)) audio.push(await generate(line));
-    postMessage({ type: 'done', blob: wav(audio) });
+    // Cada petició és un sol fragment. La TV ja el pot reproduir mentre en fem un altre.
+    const audio = await generate(data.text);
+    postMessage({ type: 'done', blob: wav([audio]) });
   } catch (e) {
     postMessage({ type: 'error', error: String(e) });
   }
