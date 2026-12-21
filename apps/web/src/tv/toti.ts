@@ -16,13 +16,20 @@ export function selectToti(on: boolean) {
   }
 }
 
+export interface VoicePart {
+  turn: number;
+  index: number;
+  total: number;
+}
+
 export interface LocalVoice {
-  generate(text: string, urgent: boolean): Promise<Blob>;
+  generate(text: string, urgent: boolean, part: VoicePart): Promise<Blob>;
   promote(text: string): void;
   stop(): void;
 }
 
 interface Task {
+  part: VoicePart;
   text: string;
   resolve(blob: Blob): void;
   reject(reason: Error): void;
@@ -48,10 +55,14 @@ export function createToti(report: (status: string) => void): LocalVoice {
     report('');
   }
 
+  function describe({ turn, index, total }: VoicePart) {
+    return `En Toti prepara el comentari ${turn} · fragment ${index}/${total}`;
+  }
+
   function pump() {
     if (active || !queue.length) return;
     active = queue.shift()!;
-    report('En Toti prepara la veu amb WebGPU…');
+    report(describe(active.part));
     try {
       if (!worker) {
         bytes = 0;
@@ -72,7 +83,8 @@ export function createToti(report: (status: string) => void): LocalVoice {
             bytes += data.bytes;
             report('Carregant en Toti · ' + Math.round(bytes / 1e6) + ' de 78 MB');
           } else if (data.type === 'step') {
-            report('En Toti prepara la veu · ' + data.step + '/10');
+            const stage = data.step === 10 ? 'creant l’àudio…' : `pas ${data.step}/10`;
+            report(`${describe(active.part)} · ${stage}`);
           } else if (data.type === 'done') {
             clearTimeout(timer);
             active.resolve(data.blob);
@@ -91,9 +103,9 @@ export function createToti(report: (status: string) => void): LocalVoice {
   }
 
   return {
-    generate(text, urgent) {
+    generate(text, urgent, part) {
       return new Promise<Blob>((resolve, reject) => {
-        const task = { text, resolve, reject };
+        const task = { text, part, resolve, reject };
         if (urgent) queue.unshift(task);
         else queue.push(task);
         pump();

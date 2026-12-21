@@ -559,11 +559,16 @@ comprovats de debò i problemes registrats.
   referència autoritzada i motor local WebGPU. L’Èlia conserva Matxa.
 - [x] Recuperar en Grau de Matxa si el mòbil no és compatible, amb avís i
   sense reintent amb un motor de CPU. Vegeu [REMIGI-TV.md](docs/REMIGI-TV.md).
+- [x] Reproduir el primer fragment disponible quan toca parlar a en Toti.
+  Mostrar el número de comentari, el fragment i el pas de síntesi.
 - [ ] Mesurar el temps fins a la primera frase i el consum de memòria en un
   telèfon amb GPU física abans de plantejar l’activació per defecte.
 
 #### Problemes trobats
 
+- [2026-12-21] El 10/10 es repetia abans de sentir la primera resposta perquè
+  la TV esperava tots els fragments. Ara es reprodueixen per ordre a mesura
+  que arriben. Prova de navegador amb el segon fragment aturat al pas 7.
 - [2026-12-21] El mòdul JSEP no corresponia al paquet WebGPU escollit.
   Vite resol ara el seu mòdul Asyncify. Prova reduïda del model i del
   descodificador amb WebGPU emulat. Entorn sense GPU física.

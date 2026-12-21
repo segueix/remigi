@@ -313,6 +313,12 @@ Escoltar-la no activa el motor. La retransmissió amb so genera el text de
 cada intervenció de l’analista amb WebGPU dins un worker. L’Èlia continua
 amb Matxa. Els identificadors del guió i les gravacions antigues es conserven.
 
+Cada comentari d’en Toti es divideix per pauses, fins a 52 caràcters per
+fragment. Cada fragment té deu passos de síntesi. La TV llegeix el primer
+tan aviat com està disponible i li correspon el torn. Si el mòbil va més
+lent que la locució, hi haurà pauses entre fragments. El progrés del resum
+compta els comentaris sencers i el de la veu indica el fragment en curs.
+
 Si la GPU no és compatible, falla el model o passen tres minuts sense cap
 progrés, la TV avisa, desactiva en Toti i continua amb en Grau de Matxa.
 Les frases que ha de llegir en Grau s’envien aleshores a Matxa. El jugador

@@ -72,7 +72,7 @@ describe('En Toti a la Remigi TV', () => {
       },
     );
     const motor = createToti(() => {});
-    await expect(motor.generate('Hola', true)).rejects.toThrow();
+    await expect(motor.generate('Hola', true, { turn: 1, index: 1, total: 1 })).rejects.toThrow();
     expect(post).toHaveBeenCalledExactlyOnceWith({ text: 'Hola' });
   });
 
@@ -92,5 +92,84 @@ describe('En Toti a la Remigi TV', () => {
     const data = new DataView(await wav([audio]).arrayBuffer());
     expect(data.getUint32(24, true)).toBe(24000);
     expect(data.getUint32(40, true)).toBe(data.byteLength - 44);
+  });
+});
+
+describe('Reproducció progressiva d’en Toti', () => {
+  const comment = 'Precisió del 90 %, Dani. Veurem la jugada que se t’ha escapat. Abans et deixarem buscar-la.';
+  const fragments = chunks(comment);
+  function recording() {
+    const played: string[] = [];
+    vi.stubGlobal('Audio', class {
+      onended: (() => void) | null = null;
+      constructor(private url: string) {}
+      async play() {
+        played.push(this.url.startsWith('blob:') ? await (await fetch(this.url)).text() : this.url);
+        this.onended?.();
+      }
+      pause() {}
+    });
+    let finish!: (value: Blob) => void;
+    let fail!: (error: Error) => void;
+    const pending = new Promise<Blob>((resolve, reject) => { finish = resolve; fail = reject; });
+    const generate = vi.fn(async (text: string) => text === fragments[1] ? pending : new Blob([text]));
+    const synthesize = vi.fn(async (line: string) => 'Grau ' + line);
+    const tv = createAnnouncer('matxa', { synthesize }, {
+      toti: { generate, stop: vi.fn(), promote: vi.fn() },
+    });
+    return { tv, played, finish, fail, generate };
+  }
+
+  it('comença abans que el comentari estigui complet i no repeteix fragments', async () => {
+    const { tv, played, finish, generate } = recording();
+    const ready = tv.ready(comment, 'grau');
+    const speaking = tv.speak(comment, 'grau');
+    await vi.waitFor(() => expect(played).toEqual([fragments[0]]));
+    finish(new Blob([fragments[1]]));
+    await speaking;
+    expect(await ready).toBe(true);
+    expect(played).toEqual(fragments);
+    expect(generate).toHaveBeenCalledTimes(fragments.length);
+    tv.dispose?.();
+  });
+
+  it('el canvi a en Grau evita repetir la part que ja s’ha sentit', async () => {
+    const { tv, played, fail } = recording();
+    const speaking = tv.speak(comment, 'grau');
+    await vi.waitFor(() => expect(played).toEqual([fragments[0]]));
+    fail(Error('WebGPU'));
+    await speaking;
+    expect(played).toEqual([fragments[0], 'Grau ' + fragments.slice(1).join(' ')]);
+    tv.dispose?.();
+  });
+
+  it('si el WAV no es pot reproduir, no el torna a generar indefinidament', async () => {
+    const { tv, generate } = recording();
+    const played: string[] = [];
+    vi.stubGlobal('Audio', class {
+      onended: (() => void) | null = null;
+      constructor(private url: string) {}
+      async play() {
+        if (this.url.startsWith('blob:')) throw new Error('WAV malmès');
+        played.push(this.url);
+        this.onended?.();
+      }
+      pause() {}
+    });
+    await tv.speak('Hola!', 'grau');
+    expect(generate).toHaveBeenCalledOnce();
+    expect(played).toEqual(['Grau Hola!']);
+    tv.dispose?.();
+  });
+
+  it('la pausa impedeix que el fragment pendent soni tot sol', async () => {
+    const { tv, played, finish } = recording();
+    const speaking = tv.speak(comment, 'grau');
+    await vi.waitFor(() => expect(played).toEqual([fragments[0]]));
+    tv.cancel();
+    finish(new Blob([fragments[1]]));
+    await speaking;
+    expect(played).toEqual([fragments[0]]);
+    tv.dispose?.();
   });
 });
