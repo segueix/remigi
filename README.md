@@ -78,9 +78,9 @@ hipòtesi. Quan prems «Comprova» o omples el tauler, les fitxes mal posades qu
 emmarcades en vermell durant dos segons i tornen soles al faristol. El dau obre una partida de pràctica.
 
 Quan obres cada minijoc per primera vegada, llegeix les instruccions i prem «Entesos».
-El navegador ho recorda per separat per a cadascun dels onze minijocs.
+El navegador ho recorda per separat per a cadascun dels dotze minijocs.
 
-A **Altres jocs**, al final de la portada, trobaràs cinc jocs amb evolució personal.
+A **Altres jocs**, al final de la portada, trobaràs sis jocs amb evolució personal.
 Les partides es desen al navegador. No s’envien a les classificacions ni compten
 per als cinc reptes d’Avui.
 
@@ -93,6 +93,8 @@ per als cinc reptes d’Avui.
   en 60 taulers de 5 × 5, 6 × 6 i 7 × 7.
 - A [Togans](docs/TOGANS.md) parteixes de sis sisos. Troba el camí de cada
   color fins a l’1 sense deixar cap buit. Hi ha 176 reptes experts amb solució única.
+- Al [RemiSalts](docs/REMISALTS.md) saltes de fitxa en fitxa, per número o per
+  escala, fins que només en queda una. Hi ha 120 reptes amb solució única.
 
 A **Historial**, obre la fitxa del joc per veure la ratxa actual i la millor.
 La corba mostra fins a 14 resultats recents. Toca un punt per consultar la partida.

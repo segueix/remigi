@@ -19,7 +19,7 @@ export interface Progress {
 
 const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 
-export function createProgressStore(game: 'remigraons' | 'togans', levelCount: number, version = 'v1', initial = 0) {
+export function createProgressStore(game: 'remigraons' | 'togans' | 'remisalts', levelCount: number, version = 'v1', initial = 0) {
   const STORE_KEY = 'remigi:' + game + ':' + version;
   const progressKey = 'remigi:' + game + ':progres:' + version;
   const levelId = (n: unknown): n is number => count(n) && n < levelCount;
