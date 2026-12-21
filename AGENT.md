@@ -553,6 +553,21 @@ Feina demanada un cop tancades les set fases. S'apunta aquí perquè aquest
 document continuï sent l'estat de la veritat, amb el mateix protocol: criteris
 comprovats de debò i problemes registrats.
 
+### Remigi TV amb l’Èlia i en Toti · 🔄 En curs (2026-12-21)
+
+- [x] Canviar només la veu d’en Grau si el jugador activa en Toti, amb mostra,
+  referència autoritzada i motor local WebGPU. L’Èlia conserva Matxa.
+- [x] Recuperar en Grau de Matxa si el mòbil no és compatible, amb avís i
+  sense reintent amb un motor de CPU. Vegeu [REMIGI-TV.md](docs/REMIGI-TV.md).
+- [ ] Mesurar el temps fins a la primera frase i el consum de memòria en un
+  telèfon amb GPU física abans de plantejar l’activació per defecte.
+
+#### Problemes trobats
+
+- [2026-12-21] El mòdul JSEP no corresponia al paquet WebGPU escollit.
+  Vite resol ara el seu mòdul Asyncify. Prova reduïda del model i del
+  descodificador amb WebGPU emulat. Entorn sense GPU física.
+
 ### Targetes per compartir la Partida del dia i el Tretigis ✅ Feta (2026-12-06)
 
 - [x] Cada modalitat té una adreça pròpia, amb títol, descripció i imatge de

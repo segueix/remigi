@@ -1,3 +1,4 @@
+import { totiEnabled } from '../tv/toti';
 import { useId } from 'react';
 import { ArrowIcon, PlayIcon, TvIcon } from '../components/icons';
 import { latestText, type TvSummary } from '../tv/banner';
@@ -34,13 +35,14 @@ interface Props {
  */
 export function TvBanner({ summary, onOpen }: Props) {
   const { revisions, pending, latest, stars } = summary;
+  const analyst = totiEnabled() ? 'Toti' : 'Grau';
   const active = revisions > 0;
   const describe = useId();
   const text =
     pending > 0
       ? `${pending === 1 ? 'Tens 1 partida per revisar' : `Tens ${pending} partides per revisar`}.`
       : active
-        ? 'Reviu les partides amb l’Èlia i en Grau.'
+        ? `Reviu les partides amb l’Èlia i en ${analyst}.`
         : 'S’activarà quan acabis una partida de Remigi.';
 
   return (
@@ -109,7 +111,7 @@ export function TvBanner({ summary, onOpen }: Props) {
                   ))}
                 </span>
                 <span className="tv-tele-rotol">
-                  <b>Èlia</b> i <b>Grau</b>
+                  <b>Èlia</b> i <b>{analyst}</b>
                 </span>
               </>
             ) : (
