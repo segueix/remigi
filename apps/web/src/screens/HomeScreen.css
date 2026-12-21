@@ -232,10 +232,7 @@
 /* Les mides dels bàners prenen com a referència l’amplada de dues targetes. */
 @container more-games (min-width: 650px) {
   .home-more-grid {
-    width:40%; grid-template-columns:repeat(3,calc(50% - .64rem)); justify-content:center;
+    width:40%; grid-template-columns:repeat(4,calc(50% - .64rem)); justify-content:center;
   }
   .home-more-grid > :first-child:nth-last-child(odd) { grid-column:auto; width:100%; }
-  /* Si en sobra un per omplir files de tres, va sol i centrat a dalt. */
-  .home-more-grid > :first-child:nth-last-child(3n+1) { grid-column:2; }
-  .home-more-grid > :first-child:nth-last-child(3n+1) + * { grid-column:1; }
 }

@@ -5,6 +5,7 @@ import { STORE_KEY as stairs } from '../remigraons/progress';
 import { STORE_KEY as togans, previousSound } from '../togans/progress';
 import { STORE_KEY as salts } from '../remisalts/progress';
 import { STORE_KEY as colles } from '../remicolles/progress';
+import { STORE_KEY as piles } from '../remipiles/progress';
 import { STORE_KEY as ponts } from '../remiponts/desat';
 import { STORE_KEY as codi, loadStore as loadCodi } from '../remicodi/desat';
 import { STORE_KEY as quatre } from '../remiquatre/desat';
@@ -26,6 +27,7 @@ const games = [
   { key: togans, label: 'Togans', legacy: previousSound },
   { key: salts, label: 'RemiSalts' },
   { key: colles, label: 'RemiColles' },
+  { key: piles, label: 'RemiPiles' },
   { key: crack, label: 'RemiCrack del dia' },
 ] as const;
 

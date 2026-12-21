@@ -1,0 +1,59 @@
+/* El RemiPiles: les fitxes s’apilen en safates i s’hi va des de dalt. */
+body:has(.rj-piles) {
+  --light: #4d63d6;
+  --mid: #29327f;
+  --deep: #10143f;
+  --soft: #dfe5ff;
+}
+.rj-piles .rj-frame { width: 100%; }
+.rj-board.rj-stacks {
+  /* Les fitxes s’aprimen abans que el tauler empenyi els controls fora de la pantalla. */
+  --width: calc(min(100vw - 24px, 27rem) - 18px);
+  --tall: min(var(--width) / var(--cols), 92px) * 3.5 * var(--rows);
+  aspect-ratio: auto;
+  height: clamp(190px, 100dvh - 355px, var(--tall));
+  container-type: size;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 92px));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  justify-content: center;
+}
+.rj button.rj-pile {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  gap: 2%;
+  min-height: 0;
+  margin: 5% 7%;
+  padding: 5% 7%;
+  opacity: 1;
+  color: #fff;
+  background: #0000003d;
+  border: 2px solid #ffffff26;
+  border-radius: 14px;
+  box-shadow: inset 0 3px 9px #0006;
+  touch-action: none;
+}
+.rj button.rj-pile[data-target] { border-color: #f4ffd8; background: #ffffff24; }
+.rj button.rj-pile[data-done] { background: linear-gradient(#ffd56a, #e2a83c); border-color: #fff0b5; }
+.rj button.rj-pile[data-tip] { border-color: #6ffcff; animation: rj-pulse .8s infinite alternate; }
+.rj-pile .rj-tile { display: block; width: 100%; height: 22%; flex: none; pointer-events: none; }
+.rj-pile .rj-tile > span {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  font-size: min(9.5cqw, 13cqh / var(--rows));
+}
+.rj-pile .rj-tile[data-tip] > span { outline: 3px solid #6ffcff; outline-offset: 1px; }
+.rj-pile .rj-tile[data-landed] { animation: rj-land .2s cubic-bezier(.3, 1.4, .6, 1); }
+.rj-pile .rj-tile[data-held] { position: relative; z-index: 5; animation: none; transform: translateY(-28%); transition: transform .12s; }
+.rj-pile .rj-tile[data-held] > span { box-shadow: inset 0 .06em .07em #fff7, 0 .3em .5em #0009; outline: 3px solid #ffe07a; }
+.rj-stacks[data-dragging] .rj-tile[data-held] { transition: none; }
+.rj-stacks[data-dragging] .rj-pile[aria-pressed=true] { z-index: 5; }
+@keyframes rj-land { from { transform: translateY(-55%); } }
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
+  .rj-piles .rj-frame { width: min(50vw, 26rem); }
+  .rj-board.rj-stacks { height: calc(100dvh - 44px); }
+}

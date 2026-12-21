@@ -1,4 +1,4 @@
-/* El marc comú del RemiSalts i del RemiColles. Cada joc hi posa els colors i el tauler. */
+/* El marc comú del RemiSalts, del RemiColles i del RemiPiles. Cada joc hi posa els colors i el tauler. */
 body:has(.rj) {
   --light: #3f8037;
   --mid: #1c5230;

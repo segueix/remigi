@@ -308,6 +308,12 @@
 }
 .repte-colles .repte-fitxa { width:8.4cqi; height:8.4cqi; font-size:6.4cqi; border-radius:1.5cqi; }
 
+.repte-piles { --llum:#6f83f2; --fons:#1c2362; }
+.repte-piles .repte-art { grid-template-columns:repeat(3,1fr); gap:1.3cqi; transform:rotate(-3deg); }
+.repte-pila { display:flex; flex-direction:column-reverse; gap:.6cqi; padding:.8cqi; height:20cqi; border-radius:1.8cqi; background:#0005; border:.3cqi solid #fff3; box-sizing:border-box; }
+.repte-pila:first-child { background:#ffd56a; }
+.repte-pila .repte-fitxa { width:8.4cqi; height:5.6cqi; font-size:4.9cqi; border-radius:1.1cqi; }
+
 .repte-stairs { --llum:#da8431; --fons:#612342; }
 .repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
 .repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }
