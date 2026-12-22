@@ -16,6 +16,7 @@ export const reptes = {
   colles: ['RemiColles', 'Cap fitxa sola'],
   piles: ['RemiPiles', 'Endreça les fitxes'],
   vent: ['RemiVent', 'Empeny les fitxes'],
+  pinya: ['RemiPinya', 'Desfulla la pinya'],
   sospita: ['RemiSospita', 'Troba la suma falsa'],
   crack: ['RemiCrack del dia', 'Encadena línies'],
 } as const;
@@ -47,6 +48,13 @@ function Miniatura({ mode }: { mode: Mode }) {
     return <span className="repte-art" aria-hidden="true">
       {([['orange', 'red', 'blue'], ['black', 'black'], ['black']] as const).map((pile, i) => <span key={i} className="repte-pila">
         {pile.map((color, n) => <span key={n} className={'repte-fitxa tile-' + color}>{i ? 7 - i - n : 7}</span>)}
+      </span>)}
+    </span>;
+  }
+  if (mode === 'pinya') {
+    return <span className="repte-art" aria-hidden="true">
+      {([['black', 'red'], ['orange', 'blue', 'red'], ['black', 'orange']] as const).map((row, i) => <span key={i} className="repte-escames">
+        {row.map((color, n) => <span key={n} className={'repte-fitxa tile-' + color}>{[[8, 5], [6, 4, 6], [6, 2]][i][n]}</span>)}
       </span>)}
     </span>;
   }

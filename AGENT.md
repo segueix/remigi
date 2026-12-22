@@ -6709,3 +6709,33 @@ Problemes trobats
   fila. La graella passa de quatre a tres columnes.
 - [2026-12-22] El perfil passa de 75 a 78 medalles possibles. Les aconseguides i
   el nivell global no canvien.
+
+## RemiPinya a Altres jocs · ✅ Feta (2026-12-22)
+
+- [x] Afegir un joc nou i diferent: les fitxes s’encavalquen com una pinya, només
+  s’agafen les que no en tenen cap a sobre i el faristol té pocs llocs.
+- [x] Generar 120 nivells de 6 a 30 fitxes, ordenats pel percentatge de partides
+  que guanya un jugador simulat (`npx tsx tools/remipinya-genera.ts`).
+- [x] Fer servir el marc comú, amb totes les fitxes llegibles des del començament
+  perquè no calgui endevinar res.
+- [x] Integrar portada, enllaç directe, instruccions, so, perfil, medalles i
+  memòria sense connexió, fora de les classificacions i dels cinc reptes d’Avui.
+- [x] Verificar amb `npm run typecheck`, `npm test` i proves de navegador en mòbil i
+  escriptori, amb els 120 nivells completats. Detall a
+  [docs/REMIPINYA.md](docs/REMIPINYA.md).
+
+### Problemes trobats
+
+- [2026-12-22] Un grup de quatre no pot marxar mai sencer, perquè se’n va quan
+  arriba la tercera fitxa. El generador només reparteix grups de tres.
+- [2026-12-22] Trobar taulers grans a l’atzar era massa lent. Ara el generador
+  intercanvia fitxes de dues en dues per acostar cada tauler a la seva dificultat.
+- [2026-12-22] Amb deu jocs, en pantalles amples la graella passa de tres a cinc
+  columnes, i RemiGraons i Togans continuen junts.
+- [2026-12-22] El perfil passa de 78 a 81 medalles possibles. Les aconseguides i
+  el nivell global no canvien.
+- [2026-12-22] `eltauler.cat` es publica des de `segueix/eltauler`
+  (`desplega-web.yml`), que hi porta El Tauler i Remigi alhora. El `desplega.yml`
+  d’aquest repositori no el toca.
+- [2026-12-22] Jugant de pressa, la fitxa que volava cap al faristol es podia
+  quedar el toc de la següent. Ara no intercepta tocs, amb una prova que ho comprova.
