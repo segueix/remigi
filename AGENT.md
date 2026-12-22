@@ -6683,3 +6683,6 @@ Problemes trobats
 - [2026-12-22] Als jocs amb `useSeries`, el temps continuava comptant amb l’app amagada
   (fins a dos minuts). Ho va detectar la revisió de la proposta. Ara s’atura
   (`series/useHiddenPause.ts`), amb una prova al RemiGraons.
+- [2026-12-22] Al servidor de proves la lletra del sistema és DejaVu, més ampla que la
+  d’aquí. En mòbils de 320 px partia dos textos del RemiGlífic i encongia el tauler.
+  Es reprodueix amb un `FONTCONFIG_FILE` que només contingui DejaVu.

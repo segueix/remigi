@@ -128,3 +128,10 @@
 @media (prefers-reduced-motion: reduce) {
   .mj *, .mj *::before { animation: none !important; transition: none !important; }
 }
+/* En un mòbil petit, les accions del resultat en dues columnes perquè «Comparteix» quedi a la vista. */
+@media (max-width: 370px) {
+  .mj-overlay { padding: 8px; }
+  .mj-overlay .fr { padding: .8rem .8rem .7rem; }
+  .mj-overlay .fr-accions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: .6rem; }
+  .mj-overlay .fr-accions button { padding: .3rem; font-size: .8rem; }
+}

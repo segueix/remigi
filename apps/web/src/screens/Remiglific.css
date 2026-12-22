@@ -536,9 +536,12 @@
 
 /* En un mòbil petit, «Confirma» va a la mateixa fila perquè les fitxes no s’encongeixin. */
 @media (max-width: 370px) and (max-height: 660px) {
+  .rg .mj-detail, .rg .mj-left { white-space: nowrap; }
   .rg-unica .rg-detall { min-height: 1.3rem; }
-  .rg-unica .rg-botons .mj-controls { display: flex; gap: 5px; }
-  .rg-unica .rg-botons .mj-tools { flex: 3.1 1 0; gap: 5px; min-width: 0; }
-  .rg-unica .rg-botons .mj-tools + .mj-tools { flex-grow: 1.15; }
-  .rg-unica .rg-botons .mj-tools button { font-size: .82rem; }
+  .rg-unica .rg-objectiu-breu { font-size: .74rem; white-space: nowrap; }
+  .rg .rg-botons .mj-controls { display: flex; gap: 5px; }
+  .rg .rg-botons .mj-tools { flex: 3.1 1 0; gap: 5px; min-width: 0; }
+  .rg .rg-botons .mj-tools + .mj-tools { flex-grow: 1.15; }
+  .rg .rg-botons .mj-tools button { font-size: .82rem; }
+  .rg .rg-botons .mj-tools svg { display: none; }
 }
