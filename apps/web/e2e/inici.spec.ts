@@ -1,4 +1,3 @@
-import { dailyId as bridgeId, solution } from '../src/remiponts/game';
 import { expect, test } from '@playwright/test';
 import { dailyId, newPlay, puzzle, solutions } from '../src/remiquatre/game';
 import { dailyStart } from '../src/remicrackdia/desat';
@@ -87,21 +86,19 @@ test('Avui compta la derrota, salta els jocs acabats i obre el perfil amb els ci
   await expect(page.locator('.repte-quatre')).toContainText('13 moviments');
   await page.locator('.home-more summary').click();
   await expect(page.locator('.repte-crack')).toContainText('745 punts');
-  await page.evaluate(({ day, ponts }) => {
-    localStorage.setItem('remigi:remiponts:v1', JSON.stringify({ daily: { [day]: {
-      board: ponts, moves: 12, hints: 0, seconds: 22,
-    } } }));
+  await page.evaluate(({ day }) => {
+    localStorage.setItem('remigi:remicolles:diari:v1', JSON.stringify({ daily: { [day]: { hints: 0, undos: 1, seconds: 95 } } }));
     localStorage.setItem('remigi:remiglific:v1', JSON.stringify({ results: { [day]: {
       day, id: 2, version: 1, hints: 0, turnHints: [0, 0, 0], moves: 9, turnMoves: [2, 4, 3], seconds: 45, at: '',
     } } }));
-  }, { day, ponts: solution(bridgeId(day)) });
+  }, { day });
   await page.reload();
   await expect(page.locator('.home-summary')).toContainText('Has completat els 5 reptes!');
   await expect(page.locator('.reptes-dia .repte-juga')).toHaveText(Array(4).fill('Resultat'));
   await page.locator('.home-next').click();
   await expect(page.locator('.journey-level')).toBeVisible();
   await expect(page.locator('.journey-day')).toContainText('Avui · 5 de 5');
-  await expect(page.locator('.journey-day')).toContainText('RemiPonts · 12 moviments');
+  await expect(page.locator('.journey-day')).toContainText('RemiColles · sense pistes · 1:35');
   await expect(page.locator('.journey-day')).not.toContainText('RemiCrack');
   await page.clock.setFixedTime(new Date('2026-12-19T23:01:00Z'));
   await page.reload();

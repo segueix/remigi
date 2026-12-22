@@ -1,7 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { it } from 'vitest';
-import { nextDraw } from './atzar';
 import { parseCatalog, reconstructSingle, SINGLE_VERSION } from './cataleg';
 import { emptyStore, parseStore, resultOf, withResult } from './desat';
 import { splitCodes } from './fitxes';
@@ -59,22 +58,6 @@ it('les escales del dia i del dau van de petit a gran, incloses les pistes', () 
       assert.deepEqual(values, values.map((_, i) => values[0] + step * i));
     }
   }
-});
-
-it('el dau exhaureix tots els taulers i evita repetir el darrer quan enceta un altre cicle', () => {
-  const size = practice.games.length;
-  let history: number[] = [];
-  for (let i = 0; i < size; i++) {
-    const draw = nextDraw(size, history, () => 0.999);
-    assert.equal(draw.id, size - i);
-    history = draw.history;
-  }
-  assert.equal(new Set(history).size, size);
-  assert.deepEqual(nextDraw(size, history, () => 0), { id: 2, history: [2] });
-  for (const invalid of [null, {}, [1, 1], [1, 0], [1, size + 1], [1, '2']]) {
-    assert.deepEqual(nextDraw(size, invalid, () => 0), { id: 1, history: [1] });
-  }
-  assert.deepEqual(nextDraw(1, [1]), { id: 1, history: [1] });
 });
 
 it('cada mínim es pot assolir fitxa a fitxa i el resultat diari compleix el contracte de Firestore', () => {

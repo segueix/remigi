@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { dailyGame } from '../src/remicrackdia/diari';
 import { applyAction, boardMoves, rackDrops, shapeMask, type Action, type Game } from '../src/remicrackdia/motor';
 import { pieceName } from '../src/remicrackdia/noms';
+import { openLevel as levelGame, goalOf } from '../src/remicrackdia/series';
+import { openLevel, openToday } from './nivells';
 
 /*
  * El RemiCrack del dia. El tauler del dia surt del motor (el mateix codi que
@@ -70,7 +72,7 @@ test('els bàners segueixen la seqüència diària i obren el tauler del dia', a
   await page.locator('.home-more summary').click();
   await expect(dia).toBeVisible();
   const cards = nav.locator('.repte-card');
-  await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiQuatre', 'RemiGlífic', 'RemiPonts']);
+  await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiQuatre', 'RemiGlífic', 'RemiColles']);
   const trio = page.locator('.repte-crack [data-trio]');
   await expect(trio).toHaveText(['3', '3', '3']);
   const colors = await trio.evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
@@ -135,7 +137,7 @@ test('perfil nou: el faristol compacte i actiu, sense instruccions, i la primera
   const rack = page.getByRole('group', { name: 'Faristol (obert)' });
   await expect(rack).toBeVisible();
   await expect(rack.locator('.rc-faristol-cap')).toHaveCount(0);
-  await expect(page.getByText(/surt amb|Faristol$/)).toHaveCount(0);
+  await expect(page.locator('.rcd-joc').getByText(/surt amb|Faristol$/)).toHaveCount(0);
   expect(await rackNames(page)).toEqual(game.rack.tiles.map((t) => `Fitxa del faristol: ${pieceName(t)}`));
   await expect(movesLeft(page)).toHaveText('15');
 
@@ -260,7 +262,7 @@ test('ajudes: «Intercanvi lliure» no gasta jugades, «Canvia-les totes» no to
   await expect(score(page)).toHaveText('0');
 });
 
-test('una partida sencera: un sol intent al dia, el resultat i l’entrenament', async ({ page }) => {
+test('una partida sencera: un sol intent al dia, el resultat i els nivells', async ({ page }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./remicrack-del-dia/');
@@ -289,7 +291,7 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
   await expect(result).toBeVisible();
   await expect(result).toContainText(`${game.score} punts en 15 jugades`);
   await expect(result.getByRole('button', { name: 'Classificació' })).toHaveCount(0);
-  for (const name of ['Partida a l’atzar', 'Inici', 'Comparteix']) await expect(result.getByRole('button', { name })).toBeVisible();
+  for (const name of ['Nivell 1', 'Mira el tauler', 'Inici', 'Comparteix']) await expect(result.getByRole('button', { name })).toBeVisible();
   await expect(result).toContainText('Millor jugada');
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remicrackdia:')))).toBe(false);
   await expect(result).toContainText('Cadena més llarga');
@@ -316,11 +318,11 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
   );
   const dailyStyles = await tileStyles();
 
-  // Entrenament: un altre tauler, sense classificació; el resultat del dia es queda.
-  await page.getByRole('button', { name: 'Partida a l’atzar' }).click();
-  await expect(page.getByText('Entrenament', { exact: true })).toBeVisible();
+  // Els nivells: un altre tauler amb un objectiu. El resultat del dia es queda.
+  await page.getByRole('button', { name: 'Nivell 1' }).click();
+  await expect(page.locator('.mj-level')).toContainText('Nivell 1');
   await expect(movesLeft(page)).toHaveText('15');
-  await expect(page.getByRole('button', { name: 'Pista (en queda 1 de 1)' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Pista', exact: true })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Intercanvi lliure (en queden 3 de 3)' })).toBeEnabled();
   const trainingStyles = await tileStyles();
   const all = [...dailyStyles, ...trainingStyles];
@@ -343,8 +345,8 @@ test('una partida sencera: un sol intent al dia, el resultat i l’entrenament',
 
   await page.setViewportSize({ width: 1024, height: 768 });
   await checkCounter(page);
-  await expect(page.locator('.rcd-torna-repte')).toBeInViewport({ ratio: 1 });
-  await page.getByRole('button', { name: 'Repte del dia' }).click();
+  await expect(page.locator('.rcd-peu .mj-tools')).toBeInViewport({ ratio: 1 });
+  await openToday(page);
   await expect(movesLeft(page)).toHaveText('0');
   expect(await tileStyles()).toEqual(dailyStyles);
   await expect(score(page)).toHaveText(String(game.score));
@@ -376,4 +378,35 @@ test('el tauler, el faristol i les ajudes caben sense desplaçar la pàgina', as
     expect(board!.x + board!.width).toBeLessThanOrEqual(size.width);
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
   }
+});
+
+test('un nivell es desfà, es reprèn i es guanya en arribar als punts', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./remicrack-del-dia/');
+  await openLevel(page, 1);
+  let game = levelGame(0).game;
+  const first = boardMoves(game.grid, shapeMask(game.shape))[0]!;
+  await play(page, game, { t: 'swap', a: first.a, b: first.b });
+  await expect(movesLeft(page)).toHaveText('14');
+  await page.reload();
+  await page.getByRole('grid', { name: /Tauler/ }).waitFor();
+  await openLevel(page, 1);
+  await expect(movesLeft(page)).toHaveText('14');
+  await page.getByRole('button', { name: 'Desfés' }).click();
+  await expect(movesLeft(page)).toHaveText('15');
+  await expect(score(page)).toHaveText('0');
+  // La pista marca la jugada i el segon toc la fa.
+  const win = page.locator('.mj-win');
+  while (!await win.isVisible() && Number(await movesLeft(page).textContent()) > 0) {
+    await page.getByRole('button', { name: 'Pista', exact: true }).click();
+    await page.getByRole('button', { name: 'Fes-la' }).click();
+    await settle(page);
+    if (Number(await score(page).textContent()) >= goalOf(0)) break;
+  }
+  await expect(win.getByRole('img', { name: '1 estrella de 3' })).toBeVisible();
+  await win.getByRole('button', { name: 'Nivell 2' }).click();
+  await expect(page.locator('.mj-level')).toContainText('Nivell 2');
+  await openToday(page);
+  await expect(movesLeft(page)).toHaveText('15');
 });

@@ -18,3 +18,6 @@ export function ordinal(n: number): string {
 export function leaguePoints(points: number): string {
   return Number.isInteger(points) ? String(points) : points.toFixed(1).replace('.', ',');
 }
+
+/** «1 pista», «3 pistes». */
+export const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);

@@ -18,7 +18,7 @@ El nivell global comença a 1 i puja cada tres medalles, fins al nivell 10. Cada
 
 ## Activitat i evolució
 
-El calendari compta fins a cinc resultats per dia oficial. Una derrota també és activitat. El RemiGlífic compta pel dia original. No hi entren partides a mitges, arxiu ni entrenaments. La ratxa d’activitat inclou dies consecutius amb algun resultat fins avui o ahir. La insígnia de cada estació requereix set dies diferents amb activitat. L’hivern comprèn desembre, gener i febrer. Les insígnies es mostren separades del nivell global.
+El calendari compta fins a cinc resultats per dia oficial. Una derrota també és activitat. El RemiGlífic compta pel dia original. No hi entren partides a mitges, arxiu, nivells ni entrenaments. La ratxa d’activitat inclou dies consecutius amb algun resultat fins avui o ahir. La insígnia de cada estació requereix set dies diferents amb activitat. L’hivern comprèn desembre, gener i febrer. Les insígnies es mostren separades del nivell global.
 
 Els períodes de 7 o 28 dies inclouen avui i es comparen amb el període immediatament anterior. Les mitjanes utilitzen els cinc darrers valors disponibles de la mètrica i, quan n’hi ha deu, els cinc anteriors. La precisió exclou càlculs pendents. El gràfic mostra fins a 50 partides de joc lliure disponibles, amb el calibratge acabat.
 

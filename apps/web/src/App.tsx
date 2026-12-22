@@ -315,7 +315,7 @@ export function App() {
   // A l'inici també: Firebase s'ha de tenir carregat abans de tocar «Entra»
   // (Safari a l'iPhone només obre la finestra de Google dins del mateix toc).
   const cloud = useCloud(
-    view === 'home' || view === 'remidoku' || view === 'remiponts' || view === 'remiquatre' || view === 'remiglific' || view === 'dia' || view === 'classificacions' || play?.mode === 'dia',
+    view === 'home' || view === 'remidoku' || view === 'remicolles' || view === 'remiquatre' || view === 'remiglific' || view === 'dia' || view === 'classificacions' || play?.mode === 'dia',
   );
   const [rankingVersion, setRankingVersion] = useState(0);
   /* El RemiCrack es baixa en segon pla un cop l'inici ja és a la pantalla (vegeu `prefetchRemiCrack`). */
@@ -1092,7 +1092,7 @@ export function App() {
       {!overlay && view === 'remidoku' && (
         <FirstPlay game="remidoku">
           <Suspense fallback={<div className="rd-carrega" role="status" aria-label="Carregant el Remidoku" />}>
-            <RemidokuScreen playerName={profile.profile.name} onHome={() => goTo('home')} />
+            <RemidokuScreen onHome={() => goTo('home')} onRanking={() => openRanking('remidoku')} />
           </Suspense>
         </FirstPlay>
       )}
@@ -1140,7 +1140,7 @@ export function App() {
       {!overlay && view === 'remicolles' && (
         <FirstPlay game="remicolles">
           <Suspense fallback={<div className="rrq-carrega" role="status" aria-label="Carregant el RemiColles" />}>
-            <RemicollesScreen onHome={() => goTo('home')} />
+            <RemicollesScreen onHome={() => goTo('home')} onRanking={() => openRanking('remicolles')} />
           </Suspense>
         </FirstPlay>
       )}
@@ -1180,7 +1180,7 @@ export function App() {
       {!overlay && view === 'remiponts' && (
         <FirstPlay game="remiponts">
           <Suspense fallback={<div className="rq-carrega" role="status" aria-label="Carregant el RemiPonts" />}>
-            <RemiquatreScreen ponts onHome={() => goTo('home')} onRanking={() => openRanking('remiponts')} tileStyle={tileStyle} onTileStyle={setTileStyle} />
+            <RemiquatreScreen ponts onHome={() => goTo('home')} tileStyle={tileStyle} onTileStyle={setTileStyle} />
           </Suspense>
         </FirstPlay>
       )}

@@ -2,10 +2,10 @@ import { loadStore as loadCodi } from '../remicodi/desat';
 import { readProgress as readStairs, LEVELS, type Progress as PathProgress } from '../remigraons/progress';
 import { readProgress as readTogans, LEVELS as TOGANS_LEVELS } from '../togans/progress';
 import { readProgress as readJumps, LEVELS as JUMP_LEVELS } from '../remisalts/progress';
-import { readProgress as readColles, LEVELS as COLLES_LEVELS } from '../remicolles/progress';
+import { loadStore as loadColles, touched } from '../remicolles/diari';
 import { readProgress as readPiles, LEVELS as PILES_LEVELS } from '../remipiles/progress';
 import { caseStarted, readCases } from '../remisospita/progress';
-import { dailySummary } from '../remidoku/diari';
+import { dailySummary, formatTime } from '../remidoku/diari';
 import { loadStore as loadPonts } from '../remiponts/desat';
 import { loadStore as loadFour } from '../remiquatre/desat';
 import { loadStore as loadGlyph } from '../remiglific/desat';
@@ -25,7 +25,7 @@ function pathStatus({ best, started }: PathProgress, levels: number) {
   };
 }
 
-/** Només la partida oficial del dia. L'arxiu, el dau i els entrenaments van a part. */
+/** Només la partida oficial del dia. L'arxiu i els nivells van a part. */
 export function readChallenges(today: string) {
   const doku = dailySummary(today);
   const four = loadFour(today);
@@ -35,6 +35,8 @@ export function readChallenges(today: string) {
   const code = codes.daily[today];
   const solved = readCases().daily[today];
   const bridges = loadPonts(today);
+  const colles = loadColles(today);
+  const d = colles.daily[today];
   const p = bridges.daily[today];
   const c = four.daily[today];
   const g = glyph.results[today];
@@ -56,6 +58,10 @@ export function readChallenges(today: string) {
       status: statusOf(!!p, !!bridges.play?.moves),
       detail: p ? p.moves + ' moviments' : undefined,
     },
+    colles: {
+      status: statusOf(!!d, touched(colles.play)),
+      detail: d ? formatTime(d.seconds) + (d.hints === 0 ? ' · Sense pistes' : d.hints === 1 ? ' · 1 pista' : ' · ' + d.hints + ' pistes') : undefined,
+    },
     codi: {
       status: statusOf(!!code, !!codes.play?.started),
       detail: code ? code.solved ? code.tries === 1 ? '1 intent' : code.tries + ' intents' : 'Codi no resolt' : undefined,
@@ -63,7 +69,6 @@ export function readChallenges(today: string) {
     stairs: pathStatus(readStairs(), LEVELS),
     togans: pathStatus(readTogans(), TOGANS_LEVELS),
     salts: pathStatus(readJumps(), JUMP_LEVELS),
-    colles: pathStatus(readColles(), COLLES_LEVELS),
     piles: pathStatus(readPiles(), PILES_LEVELS),
     sospita: {
       status: statusOf(!!solved, caseStarted(today)),

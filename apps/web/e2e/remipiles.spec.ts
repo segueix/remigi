@@ -32,8 +32,8 @@ test('endreça les piles, enllaça amb el següent repte i només puntua al perf
   await solve(page, 0);
   const win = page.getByRole('dialog', { name: 'Tot endreçat!' });
   await expect(win.getByRole('img', { name: '3 estrelles de 3' })).toBeVisible();
-  await win.getByRole('button', { name: 'Repte 2' }).click();
-  await expect(page.locator('.rj-level')).toContainText('Repte 2');
+  await win.getByRole('button', { name: 'Nivell 2' }).click();
+  await expect(page.locator('.mj-level')).toContainText('Nivell 2');
   await solve(page, 1);
   await win.getByRole('button', { name: 'Inici' }).click();
   await expect(page.locator('.home-summary')).toContainText('0 de 5');
@@ -42,7 +42,7 @@ test('endreça les piles, enllaça amb el següent repte i només puntua al perf
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
   await expect(page.locator('.journey-games summary').filter({ hasText: 'RemiPiles' })).toContainText('2 de 120 resolts');
   await page.goto('./remipiles/');
-  await expect(page.locator('.rj-level')).toContainText('Repte 3');
+  await expect(page.locator('.mj-level')).toContainText('Nivell 3');
 });
 
 test('s’hi pot jugar arrossegant i amb el teclat', async ({ page }) => {
@@ -62,7 +62,7 @@ test('s’hi pot jugar arrossegant i amb el teclat', async ({ page }) => {
 test('rebutja els moviments que no lliguen, desa la partida i permet desfer', async ({ page }) => {
   await page.addInitScript(solvedUntil, 22);
   await page.goto('./remipiles/');
-  await expect(page.locator('.rj-level')).toContainText('Repte 23');
+  await expect(page.locator('.mj-level')).toContainText('Nivell 23');
   const { piles, path } = boards[22];
   await pile(page, 0).click();
   await pile(page, 1).click();
@@ -97,7 +97,7 @@ test('seguint les pistes sempre s’acaba, també des d’una posició dolenta',
     piles = apply(piles, move);
   }
   expect(solved(piles)).toBe(false);
-  const win = page.locator('.rj-win');
+  const win = page.locator('.mj-win');
   for (let i = 0; i < 120 && !await win.isVisible(); i++) {
     const button = page.getByRole('button', { name: 'Pista' });
     if (!await button.isEnabled()) break;
@@ -147,17 +147,17 @@ for (let first = 0; first < boards.length; first += 20) {
     await page.addInitScript(solvedUntil, first);
     await page.goto('./remipiles/');
     for (let i = first; i < first + 20; i++) {
-      await expect(page.locator('.rj-level')).toContainText('Repte ' + (i + 1) + ' ');
+      await expect(page.locator('.mj-level')).toContainText('Nivell ' + (i + 1) + ' ');
       await page.evaluate(async cells => {
         for (const x of cells) {
           document.querySelector<HTMLButtonElement>('.rj [data-pile="' + x + '"]')!.click();
           await new Promise(resolve => setTimeout(resolve));
         }
       }, boards[i].path.flat());
-      const win = page.locator('.rj-win');
+      const win = page.locator('.mj-win');
       await expect(win).toBeVisible();
-      if (i + 1 < boards.length) await win.locator('.rj-primary').click();
-      else await expect(win).toContainText('Has resolt els 120 reptes!');
+      if (i + 1 < boards.length) await win.locator('.mj-primary').click();
+      else await expect(win).toContainText('Has resolt els 120 nivells!');
     }
   });
 }
@@ -169,7 +169,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 800]])
     await page.goto('./remipiles/');
     await expect(page.locator('.rj-pile')).toHaveCount(10);
     const board = (await page.locator('.rj-board').boundingBox())!;
-    for (const target of await page.locator('.rj-board, .rj > .rj-tools, .rj-pile, .rj-pile .rj-tile').all()) {
+    for (const target of await page.locator('.rj-board, .rj > .mj-tools, .rj-pile, .rj-pile .rj-tile').all()) {
       const box = (await target.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.y).toBeGreaterThanOrEqual(0);

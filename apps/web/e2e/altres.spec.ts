@@ -7,7 +7,7 @@ test('Altres jocs conserva el resultat del RemiCodi només al perfil', async ({ 
   await page.goto('./');
   const more = page.locator('.home-more');
   await more.locator('summary').click();
-  await expect(more.locator('strong')).toHaveText(['RemiCrack del dia', 'RemiCodi', 'RemiSospita', 'RemiSalts', 'RemiColles', 'RemiPiles', 'RemiGraons', 'Togans']);
+  await expect(more.locator('strong')).toHaveText(['RemiCrack del dia', 'RemiCodi', 'RemiSospita', 'RemiSalts', 'RemiPonts', 'RemiPiles', 'RemiGraons', 'Togans']);
   await more.getByRole('button', { name: 'RemiCodi' }).click();
   const rack = page.locator('.cd-faristol-fitxa');
   await expect(rack).toHaveCount(15);
@@ -25,8 +25,8 @@ test('Altres jocs conserva el resultat del RemiCodi només al perfil', async ({ 
   await expect(more.locator('.repte-codi')).toContainText('1 intent');
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
   const games = page.locator('.journey-games summary');
-  await expect(games.filter({ hasText: 'RemiCodi' })).toContainText('1 de 1 resolts');
-  await expect(games.filter({ hasText: 'RemiCrack del dia' })).toBeVisible();
+  await expect(games.filter({ hasText: 'RemiCodi' }).first()).toContainText('1 de 1 resolts');
+  await expect(games.filter({ hasText: 'RemiCrack del dia' }).first()).toBeVisible();
   await page.goto('./remicode/');
   await expect(result).toBeVisible();
 });
@@ -41,6 +41,6 @@ test('Togans comparteix fila amb RemiGraons i mostra només els sisos com a pist
   expect(stairs.right).toBeLessThan(togans.left);
   await expect(banners.last().locator('[data-fixed]')).toHaveText(['6', '6']);
   await banners.last().getByRole('button', { name: 'Togans' }).click();
-  await expect(page.locator('.togans #board .slot')).toHaveCount(36);
-  await expect(page.locator('.togans #board .fixed')).toHaveText(['6', '6', '6', '6', '6', '6']);
+  await expect(page.locator('.st-board .st-cell')).toHaveCount(36);
+  await expect(page.locator('.st-board [data-fixed]')).toContainText(['6', '6', '6', '6', '6', '6']);
 });

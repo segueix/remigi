@@ -4,6 +4,9 @@
  * Parteix d'un tauler ja repartit en recorreguts i hi posa grups i escales.
  * Després canvia una colla cada vegada per afegir-hi colles falses, sempre que
  * la solució continuï sent única i es pugui trobar sense encadenar hipòtesis.
+ *
+ * Al final fa el banc del repte del dia, a part: 52 setmanes de dilluns a
+ * diumenge, cada dia una mica més gran. No comparteix cap tauler amb els 120.
  */
 import { writeFileSync } from 'node:fs';
 import { candidates, countSolutions, deductions, encode, neighbours, type Level } from '../apps/web/src/remicolles/puzzle';
@@ -92,6 +95,9 @@ function build(cols: number, rows: number, high: number, changes: number) {
   return score < 0 ? null : { level, score };
 }
 
+/** El tauler sense la solució, per no repetir-ne cap. */
+const boardOf = (text: string) => text.slice(0, text.lastIndexOf(':'));
+
 const levels: string[] = [];
 series.forEach(([cols, rows, high, changes], s) => {
   const options = new Map<string, { level: Level; score: number }>();
@@ -111,3 +117,27 @@ if (new Set(levels).size !== series.length * PER_SERIES) throw new Error('Hi ha 
 writeFileSync(new URL('../apps/web/src/remicolles/levels.ts', import.meta.url),
   '// Fitxer generat per tools/remicolles-genera.ts. No l’editis a mà.\n' +
   'export default [\n' + levels.map(level => `  '${level}',\n`).join('') + '];\n');
+
+// El repte del dia. Les mides segueixen `week`.
+const WEEKS = 52;
+const week = [
+  [4, 4, 6, 15], [4, 4, 5, 40], [4, 5, 6, 60], [4, 5, 5, 100], [5, 5, 6, 110], [5, 6, 6, 200], [6, 6, 7, 300],
+];
+const taken = new Set(levels.map(boardOf));
+const days = week.map(([cols, rows, high, changes], d) => {
+  const options = new Map<string, { level: Level; score: number }>();
+  while (options.size < WEEKS * 1.25) {
+    const made = build(cols, rows, high, changes);
+    const board = made && boardOf(encode(made.level));
+    if (made && board && made.score > 0 && !taken.has(board)) options.set(board, made);
+  }
+  // Fora els més fluixos. La resta es barreja: la dificultat la marca el dia de la setmana.
+  const chosen = shuffle([...options.values()].sort((a, b) => b.score - a.score).slice(0, WEEKS));
+  const scores = chosen.map(({ score }) => score).sort((a, b) => a - b);
+  console.log('Dia ' + (d + 1), cols + '×' + rows, 'dificultat', scores[0], scores[WEEKS / 2], scores[WEEKS - 1]);
+  return chosen.map(({ level }) => encode(level));
+});
+writeFileSync(new URL('../apps/web/src/remicolles/daily.ts', import.meta.url),
+  '// Fitxer generat per tools/remicolles-genera.ts. No l’editis a mà.\n' +
+  '// 52 setmanes seguides, de dilluns a diumenge.\n' +
+  'export default [\n' + Array.from({ length: WEEKS }, (_, w) => days.map(day => `  '${day[w]}',\n`).join('')).join('') + '];\n');

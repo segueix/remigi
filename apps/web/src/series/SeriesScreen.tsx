@@ -1,14 +1,15 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { ArrowIcon, BackIcon, HelpIcon, HintIcon, ResetIcon, SpeakerIcon, UndoIcon } from '../components/icons';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { plural } from '../ui/format';
 import { colorOf, numberOf } from '../remisalts/puzzle';
-import { isOpen, LEVELS, PER_SERIES, starsFor } from './progress';
+import { GameTop, Head, HelpDialog, LevelBar, LevelWin, SeriesDots, Tools } from './Frame';
 import type { SeriesState } from './useSeries';
 import './series.css';
+
+export { plural };
 
 const colors = ['blau', 'vermell', 'groc', 'negre'];
 const symbols = ['●', '◆', '▲', '■'];
 export const tileName = (tile: number) => numberOf(tile) + ' ' + colors[colorOf(tile)];
-export const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
 export const place = (cell: number, cols: number) =>
   ({ '--x': cell % cols, '--y': Math.floor(cell / cols) } as CSSProperties);
 
@@ -17,137 +18,70 @@ export function TileFace({ tile, refused = 0 }: { tile: number; refused?: number
   return <span key={refused} data-refused={refused || undefined}>{numberOf(tile)}<small>{symbols[colorOf(tile)]}</small></span>;
 }
 
-function Stars({ count }: { count: number }) {
-  return <span className="rj-stars" role="img" aria-label={plural(count, 'estrella', 'estrelles') + ' de 3'}>
-    {[1, 2, 3].map(n => <span key={n} data-on={n <= count || undefined}>★</span>)}
-  </span>;
-}
-
-function Group({ game: { group, index }, hidden }: { game: SeriesState; hidden?: boolean }) {
-  return <div className="rj-series" {...hidden ? { 'aria-hidden': true } : { role: 'img',
-    'aria-label': `Sèrie ${group.number + 1}, ${group.solved.filter(Boolean).length} de ${PER_SERIES} resolts` }}>
-    <span>Sèrie {group.number + 1}</span>
-    {group.solved.map((solved, i) => <i key={i} data-on={solved || undefined} data-here={i === index % PER_SERIES || undefined} />)}
-  </div>;
-}
-
-interface Props {
-  /** La segona meitat del nom, després de «Remi». */
-  name: string;
-  winTitle: string;
-  game: SeriesState;
-  onHome(): void;
+/** El que cada joc diu del tauler, sigui d’un nivell o del repte del dia. */
+export interface BoardProps {
   left: string;
   /** Part feta del repte, de 0 a 1. */
   ratio: number;
   status: string;
-  stuck: boolean;
+  stuck?: boolean;
+  /** Un avís bo o dolent, que es veu amb un altre color. */
+  tone?: 'ok' | 'bad';
+  /** Mida i dificultat, si cal dir-les. */
+  detail?: string;
   shape: { cols: number; rows: number };
   canUndo: boolean;
   canHint: boolean;
+  canReset?: boolean;
   onUndo(): void;
   onReset(): void;
   onHint(): void;
+  hint?: string;
   /** Un botó que acompanya l’avís. */
   action?: ReactNode;
+  /** El que va entre el tauler i l’avís. */
+  below?: ReactNode;
+  /** Els botons propis del joc. */
+  tools?: ReactNode;
   help: ReactNode;
   children: ReactNode;
 }
 
-/** El marc comú dels jocs de sèries. El tauler, el posa cada joc. */
-export function SeriesScreen({ name, winTitle, game, onHome, left, ratio, status, stuck, shape, canUndo, canHint,
-  onUndo, onReset, onHint, action, help, children }: Props) {
-  const { index, play, won, next, progress, stars } = game;
+interface Props extends BoardProps {
+  name: string;
+  winTitle: string;
+  game: SeriesState;
+  onHome(): void;
+  onRanking?(): void;
+  today?: { day: string; done: boolean; open(): void };
+  /** El repte del dia: el joc no és en cap nivell. */
+  daily?: { info: ReactNode; open(index: number): void };
+}
+
+/** El marc dels jocs de sèries. El tauler, el posa cada joc. */
+export function SeriesScreen({ name, winTitle, game, onHome, onRanking, today, daily, left, ratio, status, stuck, tone, detail, shape,
+  canUndo, canHint, canReset, onUndo, onReset, onHint, hint, action, below, tools, help, children }: Props) {
+  const { path, play, won } = game;
+  const index = daily ? null : game.index;
   const helpBox = useRef<HTMLDialogElement>(null);
   const chooser = useRef<HTMLDialogElement>(null);
-  const win = useRef<HTMLDialogElement>(null);
-  const earned = starsFor(play);
-
-  // El diàleg espera que s’acabi l’últim gest. Així el toc no arriba als botons.
-  useEffect(() => {
-    if (!won) return;
-    const timer = window.setTimeout(() => win.current?.showModal(), 450);
-    return () => window.clearTimeout(timer);
-  }, [won]);
-
-  function open(target: number) {
-    win.current?.close();
-    chooser.current?.close();
-    game.open(target);
-  }
-  function choose() {
-    win.current?.close();
-    chooser.current?.showModal();
-    chooser.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
-  }
-
+  const open = daily?.open ?? game.open;
   return (
-    <section className={'rj rj-' + name.toLowerCase()} aria-label={'Remi' + name} data-no-app-swipe>
-      <header className="rj-top">
-        <button onClick={onHome} aria-label="Inici"><BackIcon /></button>
-        <h1>Remi<span>{name}</span></h1>
-        <button onClick={game.toggleSound} aria-label={game.sound ? 'Silencia el so' : 'Activa el so'}><SpeakerIcon off={!game.sound} /></button>
-        <button onClick={() => helpBox.current?.showModal()} aria-label="Com es juga"><HelpIcon /></button>
-      </header>
-      <div className="rj-info">
-        <button className="rj-level" onClick={choose} aria-label={`Repte ${index + 1}, tria’n un altre`}>Repte {index + 1} <span aria-hidden="true">⌄</span></button>
-        <span className="rj-left">{left}</span>
-      </div>
-      <div className="rj-meter" aria-hidden="true"><i style={{ width: 100 * ratio + '%' }} /></div>
+    <section className={'rj rj-' + name.replace('Remi', '').toLowerCase()} aria-label={name} data-no-app-swipe>
+      <Head>
+        <GameTop name={name} onHome={onHome} onRanking={onRanking} sound={game.sound} onSound={game.toggleSound}
+          onHelp={() => helpBox.current?.showModal()} />
+        <LevelBar path={path} index={index} onOpen={open} chooser={chooser} today={today} detail={daily?.info ?? detail} left={left} ratio={ratio} />
+      </Head>
       <div className="rj-frame" style={{ '--cols': shape.cols, '--rows': shape.rows, '--shape': shape.cols / shape.rows } as CSSProperties}>
         {children}
       </div>
-      <div className="rj-message" data-stuck={stuck || undefined}><span role="status">{status}</span>{action}</div>
-      <div className="rj-tools">
-        <button onClick={onUndo} disabled={!canUndo} data-pulse={stuck || undefined}><UndoIcon /> Desfés</button>
-        <button onClick={onHint} disabled={!canHint}><HintIcon /> Pista</button>
-        <button onClick={onReset} disabled={!canUndo}><ResetIcon /> Reinicia</button>
-      </div>
-      <Group game={game} />
-
-      <dialog ref={win} aria-labelledby="rj-won" className="rj-win">
-        <h2 id="rj-won">{index % PER_SERIES === PER_SERIES - 1 ? 'Cim de la sèrie superat!' : winTitle}</h2>
-        <Stars count={earned} />
-        <p>{earned === 3 ? 'Perfecte. Sense pistes i sense fer cap pas enrere.' :
-          [play.hints ? plural(play.hints, 'pista', 'pistes') : 'Sense pistes',
-            play.undos ? plural(play.undos, 'cop enrere', 'cops enrere') : 'sense fer cap pas enrere'].join(' · ')}</p>
-        <Group game={game} hidden />
-        {next >= 0 ? <button className="rj-primary" onClick={() => open(next)}>Repte {next + 1} <ArrowIcon /></button> :
-          <p><strong>Has resolt els {LEVELS} reptes!</strong></p>}
-        <div className="rj-tools">
-          {earned < 3 && <button onClick={() => open(index)}><ResetIcon /> Repeteix</button>}
-          <button onClick={choose}>Reptes</button>
-          <button onClick={onHome}>Inici</button>
-        </div>
-      </dialog>
-
-      <dialog ref={chooser} aria-labelledby="rj-choose" className="rj-chooser">
-        <h2 id="rj-choose">Tria un repte</h2>
-        <p>{Object.keys(progress.best).length} de {LEVELS} resolts · {Object.values(stars).reduce((a, b) => a + b, 0)} ★</p>
-        <div className="rj-list">
-          {Array.from({ length: LEVELS / PER_SERIES }, (_, s) => (
-            <section key={s} aria-label={'Sèrie ' + (s + 1)}>
-              <h3>Sèrie {s + 1}</h3>
-              <div>{Array.from({ length: PER_SERIES }, (_, i) => {
-                const id = s * PER_SERIES + i;
-                const count = stars[id] ?? (progress.best[id] ? 1 : 0);
-                const available = isOpen(progress, id);
-                return <button key={id} disabled={!available} aria-current={id === index || undefined} data-solved={!!count || undefined}
-                  aria-label={`Repte ${id + 1}${count ? ', ' + plural(count, 'estrella', 'estrelles') : available ? '' : ', tancat'}`}
-                  onClick={() => open(id)}>{id + 1}<small aria-hidden="true">{count ? '★'.repeat(count) : available ? '·' : '🔒'}</small></button>;
-              })}</div>
-            </section>
-          ))}
-        </div>
-        <form method="dialog"><button className="rj-primary">Tanca</button></form>
-      </dialog>
-
-      <dialog ref={helpBox} aria-labelledby="rj-how">
-        <h2 id="rj-how">Com es juga</h2>
-        {help}
-        <p>★ Resolt · ★★ Sense pistes o sense desfer · ★★★ Sense cap de les dues coses. Sempre tens tres reptes pendents oberts.</p>
-        <form method="dialog"><button className="rj-primary">Entesos</button></form>
-      </dialog>
+      {below}
+      <div className="rj-message" data-stuck={stuck || tone === 'bad' || undefined} data-ok={tone === 'ok' || undefined}><span role="status">{status}</span>{action}</div>
+      <Tools onUndo={onUndo} onHint={onHint} onReset={onReset} canUndo={canUndo} canHint={canHint} canReset={canReset} hint={hint} stuck={stuck}>{tools}</Tools>
+      {index !== null && <SeriesDots path={path} index={index} />}
+      {index !== null && won && <LevelWin path={path} index={index} title={winTitle} effort={play} chooser={chooser} onOpen={open} onHome={onHome} />}
+      <HelpDialog box={helpBox}>{help}</HelpDialog>
     </section>
   );
 }

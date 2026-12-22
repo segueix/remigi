@@ -5,16 +5,14 @@ import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
 import { BoardView } from '../components/BoardView';
 import { RackView } from '../components/RackView';
 import { ResultShare, ResultWindow } from '../components/ResultWindow';
-import { SoundToggle } from '../components/SoundToggle';
 import { TileView, type TileMark } from '../components/TileView';
-import { BackIcon, CheckIcon, DausIcon, HelpIcon, RankingIcon, RemiglificIcon, UndoIcon } from '../components/icons';
-import { dayKey, msUntilNextDay } from '../dia/daily';
+import { CheckIcon, RankingIcon, RemiglificIcon, UndoIcon } from '../components/icons';
+import { useToday } from '../dia/useToday';
 import { botPersona } from '../game/bots';
 import { orderRack, placeInRack, sortRack, type SortBy } from '../game/rackOrder';
 import { invalidMeldIndexes, playedTileIds, type Destination } from '../game/turnDraft';
 import { useDragTile } from '../game/useDragTile';
 import { holdUpdates } from '../pwa/updates';
-import { drawGame } from '../remiglific/atzar';
 import { catalogByVersion, challengeFor, rivalsFor, type Rival } from '../remiglific/calendari';
 import { readRecord, SINGLE_VERSION, type CatalogFile, type SingleCatalog, type ReferenceGame } from '../remiglific/cataleg';
 import {
@@ -51,14 +49,18 @@ import {
   phaseOf,
   robotStep,
   tilesToMove,
+  totalHints,
   turnNumber,
   undo,
   type Play,
 } from '../remiglific/partida';
+import { levelCatalog, levelId, series, type LevelPlay } from '../remiglific/series';
 import { createRemiglificSound, type RemiglificSound } from '../remiglific/so';
+import { GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, SeriesDots, Tools } from '../series/Frame';
+import { usePath } from '../series/usePath';
 import { gameUrl } from '../ui/gameUrl';
 import { modeShareUrl } from '../ui/shareUrl';
-import { RemiglificHelp } from './RemiglificAjuda';
+import { RemiglificRules } from './RemiglificAjuda';
 import './Remiglific.css';
 
 interface Props {
@@ -80,10 +82,12 @@ const RESUME_MS = 700 * PACE;
 const FRESH_MS = 2600 * PACE;
 const CELEBRATE_MS = 1300 * PACE;
 
-type Loaded = { state: 'carregant' } | { state: 'error'; message: string } | { state: 'fet'; game: ReferenceGame; version: number };
+type Loaded = { state: 'carregant' } | { state: 'error'; message: string } | { state: 'fet'; game: ReferenceGame; source: Source };
+interface Source { version: number; id: number; level: number | null }
 
 /** La partida de referència d'un dia (només es baixa el catàleg quan s'obre el joc). */
-async function loadGame(version: number, id: number): Promise<ReferenceGame> {
+async function loadGame({ version, id, level }: Source): Promise<ReferenceGame> {
+  if (level !== null) return readRecord(await levelCatalog(), id);
   const entry = catalogByVersion(version);
   if (!entry) throw new Error('No hi ha el catàleg d’aquest repte.');
   const file = (await entry.load()) as CatalogFile | SingleCatalog;
@@ -92,29 +96,17 @@ async function loadGame(version: number, id: number): Promise<ReferenceGame> {
 }
 
 /**
- * Un sol repte puntuable al dia. El dau té un catàleg independent.
+ * Un sol repte puntuable al dia. Els nivells tenen un catàleg independent.
  * Aquí es decideix quin dia es juga (el d'avui, o el d'ahir si va quedar a
  * mitges) i es baixa la partida del catàleg; el joc és a `GlyphGame`.
  */
 export function RemiglificScreen({ onHome, onRanking, preferToday }: Props) {
   const guideVisit = useRef(false);
-  const [today, setToday] = useState(() => dayKey());
-  useEffect(() => {
-    let timer: number;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      setToday(dayKey());
-      timer = window.setTimeout(refresh, Math.min(60000, msUntilNextDay() + 50));
-    };
-    refresh();
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('pageshow', refresh);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('pageshow', refresh);
-    };
-  }, []);
+  const today = useToday();
+  const path = usePath(series);
+  const [level, setLevel] = useState<number | null>(null);
+  /** Reobrir el mateix nivell també en comença una partida nova. */
+  const [round, setRound] = useState(0);
 
   const [store, setStore] = useState(() => loadStore(today));
   const storeRef = useRef(store);
@@ -131,28 +123,28 @@ export function RemiglificScreen({ onHome, onRanking, preferToday }: Props) {
     return !preferToday && earlier && !store.plays[today] && !store.results[today] ? earlier : today;
   });
 
-  const source = useMemo(() => {
+  const source = useMemo<Source>(() => {
+    if (level !== null) return { version: SINGLE_VERSION, id: levelId(level), level };
     const result = store.results[day];
-    if (result) return { version: result.version, id: result.id };
+    if (result) return { version: result.version, id: result.id, level };
     const saved = store.plays[day] as Partial<Play> | undefined;
-    if (saved && Number.isInteger(saved.version) && Number.isInteger(saved.id)) return { version: saved.version!, id: saved.id! };
-    return challengeFor(day);
-    // Només en canviar de dia: la partida no canvia de repte a mig fer.
+    if (saved && Number.isInteger(saved.version) && Number.isInteger(saved.id)) return { version: saved.version!, id: saved.id!, level };
+    return { ...challengeFor(day), level };
+    // Només en canviar de dia o de nivell: la partida no canvia de repte a mig fer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [day]);
+  }, [day, level]);
 
   const [loaded, setLoaded] = useState<Loaded>({ state: 'carregant' });
-  const [practice, setPractice] = useState<ReferenceGame | null>(null);
   useEffect(() => {
     let cancelled = false;
     setLoaded({ state: 'carregant' });
-    loadGame(source.version, source.id)
-      .then((game) => !cancelled && setLoaded({ state: 'fet', game, version: source.version }))
+    loadGame(source)
+      .then((game) => !cancelled && setLoaded({ state: 'fet', game, source }))
       .catch((error: unknown) => !cancelled && setLoaded({ state: 'error', message: error instanceof Error ? error.message : String(error) }));
     return () => {
       cancelled = true;
     };
-  }, [source.version, source.id]);
+  }, [source]);
 
   const [sound] = useState(() => createRemiglificSound(store.sound));
   useEffect(() => sound.setEnabled(store.sound), [sound, store.sound]);
@@ -172,7 +164,7 @@ export function RemiglificScreen({ onHome, onRanking, preferToday }: Props) {
    * que arriba la nova: no es mostra (ni es desa res) amb un repte que no és
    * el del dia triat.
    */
-  const ready = loaded.state === 'fet' && loaded.game.id === source.id && loaded.version === source.version;
+  const ready = loaded.state === 'fet' && loaded.source === source;
   if (!ready) {
     return (
       <section className="game rg rg-carregant" aria-busy={loaded.state !== 'error'}>
@@ -195,17 +187,19 @@ export function RemiglificScreen({ onHome, onRanking, preferToday }: Props) {
   return (
     <GlyphGame
       guideVisit={guideVisit}
-      key={practice ? `dau:${practice.id}` : `${day}:${loaded.game.id}`}
+      key={level === null ? `${day}:${loaded.game.id}` : `nivell:${round}`}
       day={day}
       today={today}
-      game={practice ?? loaded.game}
-      version={practice ? SINGLE_VERSION : loaded.version}
-      practice={practice !== null}
-      onPractice={setPractice}
+      game={loaded.game}
+      version={loaded.source.version}
+      level={level}
+      path={path}
+      onOpen={(index) => { path.open(index); setLevel(index); setRound((n) => n + 1); }}
+      onToday={() => { setDay(today); setLevel(null); }}
       store={store}
       update={update}
       sound={sound}
-      otherDay={practice ? { text: 'Sense classificació', label: 'Torna al repte del dia', go: () => setPractice(null) } : otherDay}
+      otherDay={level === null ? otherDay : null}
       onHome={onHome}
       onRanking={onRanking}
     />
@@ -218,8 +212,11 @@ interface GameProps {
   today: string;
   game: ReferenceGame;
   version: number;
-  practice: boolean;
-  onPractice(game: ReferenceGame | null): void;
+  /** El nivell obert. Sense nivell, es juga el repte del dia. */
+  level: number | null;
+  path: ReturnType<typeof usePath<LevelPlay>>;
+  onOpen(index: number): void;
+  onToday(): void;
   store: Store;
   update(fn: (s: Store) => Store): void;
   sound: RemiglificSound;
@@ -228,15 +225,25 @@ interface GameProps {
   onRanking(): void;
 }
 
-function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice, store, update, sound, otherDay, onHome, onRanking }: GameProps) {
+function GlyphGame({ guideVisit, day, today, game, version, level: levelIndex, path, onOpen, onToday, store, update, sound, otherDay, onHome, onRanking }: GameProps) {
   const single = version === SINGLE_VERSION;
   const rivals = useMemo(() => single ? null : rivalsFor(day), [day, single]);
-  // El dau només comparteix la preferència de so. Els identificadors dels
-  // dos catàlegs coincideixen, però les partides i els resultats no es barregen.
-  const persist = practice ? undefined : update;
-  const [final, setFinal] = useState<Result | null>(() => practice ? null : store.results[day] ?? null);
+  const inLevels = levelIndex !== null;
+  /** Els moviments mínims: les fitxes de la taula que cal moure i la parella. */
+  const minimum = useMemo(() => hintFor(game, 0).toMove.size + PAIR, [game]);
+  const effortOf = (p: Play, ms: number, moves: number) =>
+    ({ hints: totalHints(p), undos: Math.max(0, moves - minimum), elapsed: Math.round(ms) });
+  // Els identificadors dels dos catàlegs coincideixen. Per això els nivells es desen a part.
+  const keep = (p: Play, ms: number) => {
+    if (inLevels) path.save(levelIndex, { ...effortOf(p, ms, pendingMoves(p)), play: { ...p, elapsedMs: Math.round(ms) } }, p.started);
+    else update((s) => withPlay(s, { ...p, elapsedMs: Math.round(ms) }));
+  };
+  const keepRef = useRef(keep);
+  keepRef.current = keep;
+  const persist = useCallback((p: Play, ms: number) => keepRef.current(p, ms), []);
+  const [final, setFinal] = useState<Result | null>(() => inLevels ? null : store.results[day] ?? null);
   const [play, setPlay] = useState<Play>(() => {
-    if (practice) return newPlay(game, day, version);
+    if (inLevels) return parsePlay(path.plays[levelIndex]?.play, game) ?? newPlay(game, day, version);
     const done = store.results[day];
     if (done) {
       // Ja resolt: la solució final del jugador (o la de referència, si no es va desar).
@@ -279,18 +286,18 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
     (next: Play) => {
       playRef.current = next;
       setPlay(next);
-      if (store.results[next.day]) return;
-      persist?.((s) => withPlay(s, { ...next, elapsedMs: Math.round(elapsed()) }));
+      if (!inLevels && store.results[next.day]) return;
+      persist(next, elapsed());
     },
-    [persist, elapsed, store.results],
+    [persist, elapsed, inLevels, store.results],
   );
 
   useEffect(() => {
     const saveTime = () => {
       const current = playRef.current;
-      // Tirar el dau d'entrada no deixa cap repte diari pendent.
+      // Obrir un nivell d'entrada no deixa cap repte diari pendent.
       if (!current.started || finalRef.current || phaseOf(current).kind === 'final') return;
-      persist?.((s) => withPlay(s, { ...current, elapsedMs: Math.round(elapsed()) }));
+      persist(current, elapsed());
     };
     const onVisibility = () => {
       const shown = document.visibilityState !== 'hidden';
@@ -318,22 +325,8 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
   const [celebrate, setCelebrate] = useState(false);
   const [showResult, setShowResult] = useState(() => final !== null);
   const [hintOpen, setHintOpen] = useState(false);
-  const [help, setHelp] = useState(false);
-
-  // La partida actual continua disponible fins que el nou tauler està a punt.
-  const [roll, setRoll] = useState<'idle' | 'loading' | 'error'>('idle');
-  useEffect(() => {
-    if (roll !== 'loading') return;
-    let cancelled = false;
-    import('../remiglific/cataleg/RemiGlific-dau.json')
-      .then(({ default: catalog }) => {
-        if (!cancelled) onPractice(drawGame(catalog as SingleCatalog));
-      })
-      .catch(() => {
-        if (!cancelled) setRoll('error');
-      });
-    return () => { cancelled = true; };
-  }, [roll, onPractice]);
+  const help = useRef<HTMLDialogElement>(null);
+  const chooser = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (fresh.size === 0 && regrouped.size === 0) return;
@@ -521,8 +514,11 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
       const result: Result = resultOf(next, seconds);
       playRef.current = next;
       setPlay(next);
-      persist?.((s) => withResult(s, result));
-      if (!practice) queueDailyResult('remiglific', day);
+      if (inLevels) path.finish(levelIndex, effortOf(next, seconds * 1000, result.moves), PAIR);
+      else {
+        update((s) => withResult(s, result));
+        queueDailyResult('remiglific', day);
+      }
       finalRef.current = result;
       setFinal(result);
       setCelebrate(true);
@@ -555,16 +551,6 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
   const best = bestStreak(store.results);
   const url = modeShareUrl(gameUrl(), 'remiglific');
   const draggedTile = drag.dragging ? [...board.flat(), ...rackTiles].find((t) => t.id === drag.dragging!.tileId) ?? null : null;
-  const dice = single && (
-    <button type="button" className={showResult ? 'fr-daus' : 'rg-daus'} onClick={() => setRoll('loading')}
-      disabled={roll === 'loading'} aria-busy={roll === 'loading'}
-      aria-label="Repte a l’atzar" title="Juga un altre RemiGlífic sense puntuació diària">
-      <span className="fr-daus-rodo"><DausIcon /></span>
-      {showResult && <span>Repte a l’atzar</span>}
-    </button>
-  );
-  const rollError = roll === 'error' && 'No s’ha pogut obrir el repte. Torna a tirar el dau.';
-
   const status =
     finished
       ? 'Has buidat el faristol!'
@@ -597,26 +583,16 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
           }];
         }} />
       )}
-      <header className="rg-cap">
-        <button type="button" className="rg-boto-rodo" onClick={onHome} aria-label="Torna a l’inici" title="Torna a l’inici">
-          <BackIcon />
-        </button>
-        <div className="rg-titol">
-          <strong>Remi<span>Glífic</span></strong>
-          <span className="rg-jugada" aria-live="polite">
-            {practice ? 'Repte a l’atzar' : finished ? 'Jeroglífic resolt' : single ? 'Repte del dia' : `Jugada ${turnNumber(play)} de 3`}
-          </span>
-        </div>
-        <div className="rg-cap-accions">
-          <button type="button" className="rg-boto-rodo" onClick={() => setHelp(true)} aria-label="Com es juga" title="Com es juga">
-            <HelpIcon />
-          </button>
-          <SoundToggle kind="effects" on={store.sound} onToggle={() => update((s) => ({ ...s, sound: !s.sound }))} className="rg-boto-rodo" />
-          {!showResult && dice}
-        </div>
-      </header>
+      <Head>
+        <GameTop name="RemiGlífic" onHome={onHome} onRanking={onRanking} sound={store.sound}
+          onSound={() => update((s) => ({ ...s, sound: !s.sound }))} onHelp={() => help.current?.showModal()} />
+        <LevelBar path={path} index={levelIndex} onOpen={onOpen} chooser={chooser}
+          today={{ day: today, done: !!store.results[today], open: onToday, label: day === today ? undefined : `Repte · ${shareDate(day).slice(0, 5)}` }}
+          detail={single ? undefined : finished ? 'Resolt' : `Jugada ${turnNumber(play)} de 3`}
+          left={`${placedCount} de ${PAIR}`} ratio={single || finished ? placedCount / PAIR : (turnNumber(play) - 1) / 3} />
+      </Head>
 
-      {otherDay && !(practice && showResult) && (
+      {otherDay && (
         <p className="rg-altre-dia">
           <span>{otherDay.text}</span>
           <button type="button" className="link" onClick={otherDay.go}>
@@ -660,9 +636,7 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
         {single && (
           <div className="rg-objectiu-breu">
             <strong>{finished ? 'Parella trobada!' : 'Baixa exactament dues fitxes'}</strong>
-            <span className={placedCount === PAIR ? 'rg-parella completa' : 'rg-parella'} aria-live="polite">
-              {placedCount} de 2
-            </span>
+            <span>{final ? `${final.moves} moviments` : `Moviments · ${pendingMoves(play)}`}</span>
           </div>
         )}
         {!single && <p className="error-slot rg-avis" role="alert">
@@ -710,51 +684,30 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
           )}
         </div>
 
-        <div className="row actions rg-botons">
-          {(!single || !finished) && <>
-            <button type="button" className="secondary" onClick={onUndo} disabled={!interactive || play.history.length <= 1} aria-label="Desfés" title="Desfés">
-              <UndoIcon />
-              <span className="btn-text">Desfés</span>
-            </button>
-            <button
-              type="button"
-              className={hintOpen ? 'secondary rg-pista oberta' : 'secondary rg-pista'}
-              onClick={onHint}
-              disabled={!interactive}
-              aria-expanded={hintOpen}
-              aria-label={level === 0 ? 'Pista' : `Pista (${level} de 2 consultades)`}
-              title="Pista"
-            >
-              <span aria-hidden="true">💡</span>
-              <span className="btn-text">Pista</span>
-              {level > 0 && <span className="rg-pista-compte">{level}/2</span>}
-            </button>
-            <button type="button" onClick={onConfirm} disabled={!interactive} aria-label={lastTurn ? 'Acaba' : 'Confirma'} title={lastTurn ? 'Acaba' : 'Confirma'}>
-              <CheckIcon />
-              <span className="btn-text">{lastTurn ? 'Acaba' : 'Confirma'}</span>
-            </button>
-          </>}
-          {final && !showResult && !celebrate && (
-            <button type="button" onClick={() => setShowResult(true)}>
-              Resultat
-            </button>
-          )}
-        </div>
-
         {single && (
           <>
             <div className="rg-detall">
-              <span className="rg-avis" role="alert">{rollError || notice}</span>
-              {!rollError && !notice && <span>{finished ? 'Les dues fitxes noves tenen un marc turquesa.'
-                : selected ? 'Tria el destí de la fitxa.'
-                : pendingMoves(play) ? `Moviments · ${pendingMoves(play)}` : 'Toca una fitxa i després el destí.'}</span>}
-              {interactive && <button className="link" type="button" disabled={play.history.length < 2} onClick={restart}>Reinicia</button>}
+              <span className="rg-avis" role="alert">{notice}</span>
+              {!notice && <span>{finished ? 'Les dues fitxes noves tenen un marc turquesa.'
+                : selected ? 'Tria el destí de la fitxa.' : 'Toca una fitxa i després el destí.'}</span>}
             </div>
             {hint && hintOpen && level >= 1 && interactive && (
               <HintPanel hint={hint} level={level} single onMore={moreHint} onClose={() => setHintOpen(false)} />
             )}
           </>
         )}
+
+        <div className="rg-botons">
+          {finished ? !inLevels && final && !celebrate && (
+            <div className="mj mj-tools"><button type="button" className="mj-gold" onClick={() => setShowResult(true)}>Mostra el resultat</button></div>
+          ) : (
+            <Tools onUndo={onUndo} onHint={onHint} onReset={restart} canUndo={interactive && play.history.length > 1} canHint={interactive}
+              hint={hintOpen ? 'Tanca' : level ? `Pista ${level}/${HINT_LEVELS}` : 'Pista'}>
+              <button type="button" className="mj-gold" onClick={onConfirm} disabled={!interactive}><CheckIcon /> {lastTurn ? 'Acaba' : 'Confirma'}</button>
+            </Tools>
+          )}
+          {inLevels && <SeriesDots path={path} index={levelIndex} />}
+        </div>
       </div>
 
       {celebrate && (
@@ -771,8 +724,12 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
         </div>
       )}
 
-      {final && showResult && (
-        <div className="rg-capa" onClick={(e) => e.target === e.currentTarget && setShowResult(false)}>
+      {inLevels && final && showResult && <LevelWin path={path} index={levelIndex} title="Parella trobada!"
+        effort={effortOf(play, final.seconds * 1000, final.moves)} third={`${final.moves} moviments (mínim ${minimum})`}
+        chooser={chooser} onOpen={onOpen} onHome={onHome} />}
+
+      {!inLevels && final && showResult && (
+        <div className="mj-overlay" onClick={(e) => e.target === e.currentTarget && setShowResult(false)}>
           <ResultWindow
             section="remiglific"
             className="rg-final"
@@ -780,15 +737,15 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
             icon={<RemiglificIcon />}
             kicker="RemiGlífic"
             title="Has guanyat!"
-            subtitle={practice ? 'Repte a l’atzar · Sense classificació' : `${shareDate(final.day)} · repte ${final.id}`}
+            subtitle={`${shareDate(final.day)} · repte ${final.id}`}
             figure={final.hints}
             unit={final.hints === 1 ? 'pista' : 'pistes'}
             figureColor={final.hints === 0 ? 'blava' : 'taronja'}
             headline={single ? 'Has trobat la parella!' : '🧩 Faristol buidat en tres jugades'}
             detail={rivals ? `${rivals[0].name} i ${rivals[1].name} es queden amb una fitxa cadascun.`
-              : `Mínim del repte · ${hintFor(game, 0).toMove.size + PAIR} moviments`}
+              : `Mínim del repte · ${minimum} moviments`}
             extra={
-              !practice && streak > 0 ? (
+              streak > 0 ? (
                 <span className="rg-final-ratxa">
                   <span aria-hidden="true">🔥</span> {streak} {streak === 1 ? 'dia' : 'dies seguits'}
                 </span>
@@ -798,25 +755,16 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
               { label: 'Pistes', value: final.hints },
               { label: 'Moviments', value: final.moves },
               { label: 'Temps', value: formatDuration(final.seconds) },
-              ...(practice ? [] : [
-                { label: 'Ratxa', value: streak },
-                { label: 'Millor ratxa', value: best },
-              ]),
+              { label: 'Ratxa', value: streak },
+              { label: 'Millor ratxa', value: best },
             ]}
-            statsClassName={practice ? undefined : 'rg-final-dades'}
+            statsClassName="rg-final-dades"
             actions={
               <>
-                {practice ? (
-                  <button type="button" className="fr-enllac" onClick={() => onPractice(null)}>
-                    <BackIcon /> Torna al repte del dia
-                  </button>
-                ) : (
-                  <button type="button" className="fr-enllac" onClick={onRanking}>
-                    <RankingIcon /> Classificació
-                  </button>
-                )}
-                {dice}
-                {rollError && <span role="alert">{rollError}</span>}
+                <NextLevel path={path} onOpen={onOpen} />
+                <button type="button" className="fr-enllac" onClick={onRanking}>
+                  <RankingIcon /> Classificació
+                </button>
                 <button type="button" className="fr-enllac" onClick={() => setShowResult(false)}>
                   Mira el tauler
                 </button>
@@ -825,7 +773,7 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
                 </button>
               </>
             }
-            share={!practice && (
+            share={(
               <ResultShare text={shareText(final, streak, url)} title="RemiGlífic · Remigi">
                 Comparteix
               </ResultShare>
@@ -834,7 +782,9 @@ function GlyphGame({ guideVisit, day, today, game, version, practice, onPractice
         </div>
       )}
 
-      {help && <RemiglificHelp single={single} onClose={() => setHelp(false)} />}
+      <HelpDialog box={help} third="si no fas cap moviment de més">
+        <RemiglificRules single={single} />
+      </HelpDialog>
     </section>
   );
 }

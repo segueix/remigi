@@ -1,61 +1,81 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { BackIcon, CheckIcon, DausIcon, HelpIcon, HintIcon, PencilIcon, ResetIcon, TrashIcon, UndoIcon } from '../components/icons';
-import { dayKey, msUntilNextDay } from '../dia/daily';
+import { CheckIcon, PencilIcon, RemisospitaIcon, TrashIcon } from '../components/icons';
+import { ResultWindow } from '../components/ResultWindow';
+import { useToday } from '../dia/useToday';
+import { load, play, restore, save, type Game } from '../remisospita/game';
+import levels from '../remisospita/levels';
+import { readCases, recordCase, series, type Play } from '../remisospita/progress';
 import { digits, duplicates, generate, hint, solved, type Hint } from '../remisospita/puzzle';
-import { recordCase } from '../remisospita/progress';
-import { load, play, save, start } from '../remisospita/game';
+import { GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, SeriesDots, Tools } from '../series/Frame';
+import { useSeries } from '../series/useSeries';
+import { dayStreak } from '../state/playerProgress';
+import { plural } from '../ui/format';
 import './Remisospita.css';
 
 const colors = ['vermell', 'blau', 'groc', 'negre'];
 const coord = (i: number) => `${'ABCD'[i % 4]}${1 + (i >> 2)}`;
 const noteList = (mask: number) => digits.filter(n => mask & (1 << (n - 1)));
+const levelCase = (index: number) => generate('nivell-' + levels[index]);
 
-interface Props { onHome?(): void }
-
-export function RemisospitaScreen({ onHome }: Props) {
-  const [day, setDay] = useState(dayKey);
-  const [practice, setPractice] = useState('');
-  useEffect(() => {
-    let timer: number;
-    function refresh() {
-      window.clearTimeout(timer);
-      setDay(dayKey());
-      timer = window.setTimeout(refresh, Math.min(msUntilNextDay() + 50, 60_000));
-    }
-    refresh();
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, []);
-  return <Case key={practice || day} day={day} practice={practice} onHome={onHome}
-    roll={() => setPractice('dau-' + Math.random())} today={() => setPractice('')} />;
+export function RemisospitaScreen({ onHome }: { onHome(): void }) {
+  const day = useToday();
+  const [inLevels, setInLevels] = useState(false);
+  const [round, setRound] = useState(0);
+  const run = useSeries({ series, steps: () => 16, onOpen: () => setRound(n => n + 1),
+    restore: (index, saved) => ({ hints: 0, undos: 0, elapsed: 0, ...saved, game: restore(levelCase(index), saved?.game) }) });
+  return <Case key={inLevels ? round : day} day={day} run={run} index={inLevels ? run.index : null} onHome={onHome}
+    onDaily={() => setInLevels(false)} onOpen={index => { run.open(index); setInLevels(true); }} />;
 }
 
-function Case({ day, practice, onHome, roll, today }: Props & {
-  day: string; practice: string; roll(): void; today(): void;
-}) {
-  const seed = practice || day;
-  const p = useMemo(() => generate(seed), [seed]);
-  const [game, setGame] = useState(() => practice ? start(p) : load(day, p));
+interface Props {
+  day: string;
+  run: ReturnType<typeof useSeries<Play>>;
+  index: number | null;
+  onHome(): void;
+  onDaily(): void;
+  onOpen(index: number): void;
+}
+
+function Case({ day, run, index, onHome, onDaily, onOpen }: Props) {
+  const p = useMemo(() => index === null ? generate(day) : levelCase(index), [day, index]);
+  const [daily, setDaily] = useState(() => index === null ? load(day, p) : null);
+  const game = daily ?? run.play.game;
   const { current, base } = game;
   const { values, notes, suspect } = current;
   const [selected, select] = useState(() => values.indexOf(0));
   const [pencil, setPencil] = useState(false);
   const [tip, setTip] = useState<Hint>();
   const help = useRef<HTMLDialogElement>(null);
+  const chooser = useRef<HTMLDialogElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const repeats = duplicates(p, values);
   const done = solved(p, values, suspect);
+  const [shown, setShown] = useState(done);
   const full = !values.includes(0);
+  const filled = values.filter(Boolean).length;
   const marked = suspect === null ? null : p.sums[suspect];
-  const date = day.slice(8) + '/' + day.slice(5, 7);
 
   useEffect(() => {
-    if (!practice) save(day, game);
-    if (done) recordCase(day, practice, game);
-  }, [day, done, game, practice]);
+    if (daily) save(day, daily);
+    if (daily && done) recordCase(day, daily);
+  }, [day, done, daily]);
+  // El resultat espera que s’acabi l’últim gest. Així el toc no arriba als botons.
+  useEffect(() => {
+    if (!done) return;
+    const timer = window.setTimeout(() => setShown(true), 450);
+    return () => window.clearTimeout(timer);
+  }, [done]);
+
+  function store(next: Game, back: boolean) {
+    const finished = solved(p, next.current.values, next.current.suspect);
+    if (daily) {
+      setDaily(next);
+      if (finished) [0, 2, 4, 7].forEach((n, i) => run.tone(5 + n, .12 + i * .1));
+      return;
+    }
+    run.commit({ game: next, hints: next.hints, undos: run.play.undos + Number(back) },
+      { started: next.history.length > 0, finished });
+  }
 
   function act(action: Parameters<typeof play>[2]) {
     if (action.type === 'hint' && tip) {
@@ -68,7 +88,10 @@ function Case({ day, practice, onHome, roll, today }: Props & {
       setPencil(false);
     }
     setTip(next);
-    setGame(g => play(p, g, action));
+    const after = play(p, game, action);
+    if (after === game) return;
+    run.tone(action.type === 'write' ? action.n : action.type === 'suspect' ? 6 : 0);
+    store(after, ['undo', 'reset', 'discard'].includes(action.type));
     if (action.type === 'reset') {
       select(p.given === 0 ? 1 : 0);
       setPencil(false);
@@ -106,18 +129,13 @@ function Case({ day, practice, onHome, roll, today }: Props & {
 
   return (
     <section className="rs" aria-label="RemiSospita">
-      <header className="rs-top">
-        {onHome && <button onClick={onHome} aria-label="Inici"><BackIcon /></button>}
-        <h1>Remi<span>Sospita</span></h1>
-        <button onClick={() => help.current?.showModal()} aria-label="Com es juga"><HelpIcon /></button>
-        <button className="rs-dice" onClick={roll} aria-label="Tauler a l’atzar"><DausIcon /></button>
-      </header>
+      <Head>
+        <GameTop name="RemiSospita" onHome={onHome} sound={run.sound} onSound={run.toggleSound} onHelp={() => help.current?.showModal()} />
+        <LevelBar path={run.path} index={index} onOpen={onOpen} chooser={chooser} left={`${filled} de 16`} ratio={filled / 16}
+          today={{ day, done: !!readCases().daily[day], open: onDaily }} />
+      </Head>
       <div className="rs-layout">
         <div className="rs-heading">
-          <div className="rs-case">
-            {practice ? 'Cas a l’atzar' : 'Cas del dia · ' + date}
-            {practice && <button onClick={today}>Torna a avui</button>}
-          </div>
           <h2>{done ? 'Cas resolt!' : 'Quina suma menteix?'}</h2>
           <p>De l’1 al 4, sense repetir cap número a cada fila, columna i zona de color.</p>
         </div>
@@ -158,11 +176,10 @@ function Case({ day, practice, onHome, roll, today }: Props & {
         </div>
         <div className="rs-controls">
           {done && marked ? (
-            <div className="rs-result" role="status">
+            <div className="rs-result">
               <strong>El {marked.total} era fals.</strong>
               <span>{values[marked.a]} + {values[marked.b]} = {values[marked.a] + values[marked.b]}</span>
-              <p>{game.trials === 1 ? '1 hipòtesi' : game.trials + ' hipòtesis'} · {game.hints === 1 ? '1 pista' : game.hints + ' pistes'}</p>
-              <button onClick={roll}><DausIcon /> Un altre cas</button>
+              {daily && <div className="mj mj-tools"><button className="mj-gold" onClick={() => setShown(true)}>Mostra el resultat</button></div>}
             </div>
           ) : (
             <>
@@ -174,34 +191,40 @@ function Case({ day, practice, onHome, roll, today }: Props & {
                 ))}
                 <button aria-label="Esborra" onClick={() => write(0)} disabled={!values[selected] && !notes[selected]}><TrashIcon /></button>
               </div>
-              <div className="rs-tools">
-                <button disabled={!game.history.length} onClick={() => act({ type: 'undo' })}><UndoIcon /> Desfés</button>
+              <div className="rs-message" role="status" data-tip={!!tip || undefined}>{message}</div>
+              <Tools onUndo={() => act({ type: 'undo' })} onReset={() => act({ type: 'reset' })} onHint={() => act({ type: 'hint' })}
+                canUndo={game.history.length > 0} canHint hint={tip?.question ? 'Revela' : tip ? 'Tanca' : 'Pista'}>
                 <button aria-pressed={pencil} onClick={() => { setPencil(!pencil); setTip(undefined); }}><PencilIcon /> Notes</button>
-                <button onClick={() => act({ type: 'hint' })}><HintIcon /> {tip?.question ? 'Revela' : tip ? 'Tanca' : 'Pista'}</button>
-              </div>
-              <div className="rs-actions">
                 {base ? <>
                   <button onClick={() => act({ type: 'discard' })}>Descarta</button>
-                  <button onClick={() => act({ type: 'keep' })}><CheckIcon /> Conserva</button>
-                </> : <button onClick={() => act({ type: 'try' })}>Prova una hipòtesi</button>}
-              </div>
-              <div className="rs-message" role="status" data-tip={!!tip || undefined}>{message}</div>
+                  <button className="mj-gold" onClick={() => act({ type: 'keep' })}><CheckIcon /> Conserva</button>
+                </> : <button onClick={() => act({ type: 'try' })}>Prova</button>}
+              </Tools>
             </>
           )}
+          {index !== null && <SeriesDots path={run.path} index={index} />}
         </div>
       </div>
-      <dialog ref={help} aria-labelledby="rs-how">
-        <h2 id="rs-how">Com es juga</h2>
+      {index !== null && run.won && <LevelWin path={run.path} index={index} title="Cas resolt!" effort={run.play} chooser={chooser} onOpen={onOpen} onHome={onHome} />}
+      {daily && done && marked && shown && <div className="mj-overlay">
+        <ResultWindow section="remisospita" icon={<RemisospitaIcon />} kicker="RemiSospita" dialog="Resultat del RemiSospita"
+          title="Repte del dia" subtitle={day.split('-').reverse().join('/')} figure={marked.total} unit="era falsa" headline="Cas resolt!"
+          detail={`${values[marked.a]} + ${values[marked.b]} = ${values[marked.a] + values[marked.b]}`}
+          stats={[{ label: 'Pistes', value: game.hints }, { label: 'Proves', value: game.trials },
+            { label: 'Ratxa', value: plural(dayStreak([...Object.keys(readCases().daily), day], day).current, 'dia', 'dies') }]}
+          actions={<>
+            <NextLevel path={run.path} onOpen={onOpen} />
+            <button onClick={() => setShown(false)}>Mira el tauler</button>
+            <button onClick={onHome}>Inici</button>
+          </>} />
+      </div>}
+      <HelpDialog box={help}>
         <p>Omple les 16 caselles. Cada fila, columna i color ha de tenir un 1, un 2, un 3 i un 4. La fitxa amb el diamant és fixa.</p>
         <p>Cada medalló suma les dues fitxes que toca. <strong>Un de sol menteix.</strong> Toca’l per ratllar-lo. El cas es resol quan el marques i tot el tauler quadra.</p>
         <div className="rs-example" aria-label="Un més tres fan quatre"><b>1</b><span>4</span><b>3</b></div>
         <p>Si un 4 diu la veritat, només hi caben l’1 i el 3. Dos 2 repetirien número a la mateixa línia.</p>
-        <p>Amb «Notes» apunta candidats. Prem «Prova una hipòtesi» abans de fer un assaig. «Descarta» recupera el tauler i les notes anteriors. «Conserva» manté els canvis.</p>
-        <form method="dialog">
-          {!done && <button type="button" onClick={() => { act({ type: 'reset' }); help.current?.close(); }}><ResetIcon /> Reinicia</button>}
-          <button>Entesos</button>
-        </form>
-      </dialog>
+        <p>Amb «Notes» apunta candidats. Prem «Prova» abans de fer un assaig. «Descarta» recupera el tauler i les notes anteriors. «Conserva» manté els canvis.</p>
+      </HelpDialog>
     </section>
   );
 }

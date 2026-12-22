@@ -2,12 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
 import { createPortal } from 'react-dom';
 import { usePianoMusic } from '../piano/usePianoMusic';
-import { useMusicPrefs } from '../musica/useMusicPrefs';
-import { SoundToggle } from '../components/SoundToggle';
-import { BackIcon, DausIcon, HelpIcon, PencilIcon, RemicodiIcon, StatsIcon, TrashIcon, UndoIcon } from '../components/icons';
+import { PencilIcon, RemicodiIcon, StatsIcon } from '../components/icons';
 import { ResultShare, ResultWindow } from '../components/ResultWindow';
-import { dayKey, msUntilNextDay } from '../dia/daily';
+import { dayKey } from '../dia/daily';
+import { useToday } from '../dia/useToday';
 import { holdUpdates } from '../pwa/updates';
+import { deduce } from '../remicodi/pista';
+import { extraTries, levelPlay, levelSpec, RULES_LABEL, series, STAR_TRIES, type LevelPlay } from '../remicodi/series';
+import { GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, SeriesDots, Tools } from '../series/Frame';
+import { usePath } from '../series/usePath';
+import { plural } from '../ui/format';
 import { modeShareUrl } from '../ui/shareUrl';
 import { gameUrl } from '../ui/gameUrl';
 import {
@@ -16,7 +20,6 @@ import {
   cycleMark,
   emptyRow,
   excessAt,
-  dailyRulesVersion,
   feedback,
   formatDuration,
   gameStatus,
@@ -51,8 +54,6 @@ import {
   dailyStats,
   loadStore,
   newPlay,
-  randomSpec,
-  randomStats,
   recordResult,
   resultOf,
   rulesOf,
@@ -84,24 +85,6 @@ interface Props {
 /** Temps entre el marc d'una fitxa i el de la següent quan apareixen (segons). */
 const MARK_STEP = 0.18;
 
-/**
- * El mode de prova de les regles de 15 fitxes: s'obre amb `?regles=15` (i es
- * tanca amb `?regles=10`) i dura tota la sessió del navegador. Les partides
- * del dau fan servir les regles noves; el repte del dia no canvia.
- */
-export const TRIAL_KEY = 'remigi:remicodi:prova';
-
-function readTrial(): boolean {
-  try {
-    const param = new URLSearchParams(window.location.search).get('regles');
-    if (param === '15') sessionStorage.setItem(TRIAL_KEY, '1');
-    else if (param === '10') sessionStorage.removeItem(TRIAL_KEY);
-    return sessionStorage.getItem(TRIAL_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
 /** Els senyals de l'estat automàtic de les fitxes del faristol (no depenen només del color). */
 const STATE_SIGN: Record<'verda' | 'blava' | 'nova', string> = { verda: '✓', blava: '↔', nova: '•' };
 const STATE_LABEL: Record<'verda' | 'blava' | 'vermella' | 'nova', string> = {
@@ -115,38 +98,12 @@ const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia
 
 /**
  * El RemiCodi: endevinar el faristol de l'oponent. Un repte al dia, igual per
- * a tothom, i després partides a l'atzar amb el dau. Tot es desa en aquest
- * aparell després de cada acció.
+ * a tothom, i nivells en ordre. Tot es desa en aquest aparell després de cada acció.
  */
 export function RemicodiScreen({ onHome, tileStyle, onTileStyle }: Props) {
   const guideVisit = useRef(false);
-  const [today, setToday] = useState(() => dayKey());
-  useEffect(() => {
-    let timer: number;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      setToday(dayKey());
-      timer = window.setTimeout(refresh, Math.min(60000, msUntilNextDay() + 50));
-    };
-    refresh();
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('pageshow', refresh);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('pageshow', refresh);
-    };
-  }, []);
-
-  /* Mode de prova: només té sentit mentre el repte del dia encara és de 10 fitxes. */
-  const [trial] = useState(() => readTrial() && dailyRulesVersion(dayKey()) !== 3);
-  const [store, setStore] = useState(() => {
-    const s = loadStore(today);
-    if (!trial || s.random.play?.spec.rules === 3) return s;
-    const next = { ...s, random: { ...s.random, play: newPlay(randomSpec(today, undefined, 3)) } };
-    saveStore(next);
-    return next;
-  });
+  const today = useToday();
+  const [store, setStore] = useState(() => loadStore(today));
   const storeRef = useRef(store);
   const update = useCallback((fn: (s: RemicodiStore) => RemicodiStore) => {
     const next = fn(storeRef.current);
@@ -164,10 +121,10 @@ export function RemicodiScreen({ onHome, tileStyle, onTileStyle }: Props) {
     setLoadedDay(today);
   }, [today, loadedDay]);
 
-  const [kind, setKind] = useState<'diari' | 'atzar'>(trial ? 'atzar' : 'diari');
-  /** La darrera partida a l'atzar acabada (el resultat es veu fins que se'n tira una altra). */
-  const [randomDone, setRandomDone] = useState<Result | null>(null);
-  const [help, setHelp] = useState(false);
+  const path = usePath(series);
+  const [index, setIndex] = useState<number | null>(null);
+  /** Cada cop que s'obre un nivell, el tauler comença net. */
+  const [round, setRound] = useState(0);
   const [stats, setStats] = useState(false);
 
   const [sound] = useState(() => createRemicodiSound(store.sound));
@@ -177,58 +134,36 @@ export function RemicodiScreen({ onHome, tileStyle, onTileStyle }: Props) {
   useEffect(() => () => sound.setEnabled(false), [sound]);
   useEffect(() => holdUpdates(), []);
 
-  const roll = useCallback(() => {
-    // Des del repte, recupera el dau a mitges. Des del mateix dau, torna a tirar.
-    if (kind === 'atzar' || !storeRef.current.random.play) {
-      update((s) => ({ ...s, random: { ...s.random, play: newPlay(randomSpec(dayKey(), undefined, trial ? 3 : undefined)) } }));
-    }
-    setRandomDone(null);
-    setKind('atzar');
-  }, [update, trial, kind]);
-
-  const daily = loadedDay === today;
-  const dailyDone = store.daily[today] ?? null;
-  let spec: GameSpec;
-  let initial: Play | null;
-  let done: Result | null;
-  if (kind === 'atzar' && (store.random.play || randomDone)) {
-    initial = store.random.play;
-    done = initial ? null : randomDone;
-    spec = initial?.spec ?? randomDone!.spec;
-  } else {
-    done = dailyDone;
-    initial = done ? null : store.play ?? newPlay(dailySpec(today));
-    spec = initial?.spec ?? dailyDone!.spec;
-  }
-  const gameKey = spec.kind === 'diari' ? `diari-${spec.day}` : `atzar-${spec.seed}`;
+  const done = index === null ? store.daily[today] ?? null : null;
+  const saved = index === null ? undefined : levelPlay(index, path.plays[index]);
+  const spec = index === null ? done?.spec ?? dailySpec(today) : levelSpec(index);
+  const initial = done ? null : index === null ? store.play ?? newPlay(spec) : saved?.play ?? newPlay(spec);
 
   return (
     <section className={tileStyle === 'invers' ? 'cd cd-color' : 'cd'} data-no-app-swipe>
       <SoftBackground />
-      {daily && (
+      {loadedDay === today && (
         <CodeGame
           guideVisit={guideVisit}
-          key={gameKey}
+          key={index === null ? today : round}
           spec={spec}
           initial={initial}
+          saved={saved}
           done={done}
           store={store}
           update={update}
           today={today}
           sound={sound}
-          dailyDone={!!dailyDone}
+          index={index}
+          path={path}
           onHome={onHome}
-          onRoll={roll}
-          onDaily={() => setKind('diari')}
-          onRandomDone={setRandomDone}
-          onHelp={() => setHelp(true)}
+          onDaily={() => setIndex(null)}
+          onOpen={(level) => { path.open(level); setIndex(level); setRound((n) => n + 1); }}
           onStats={() => setStats(true)}
-          onStale={() => setToday(dayKey())}
           tileStyle={tileStyle}
           onTileStyle={onTileStyle}
         />
       )}
-      {help && <HowToPlay rules={spec.rules} onClose={() => setHelp(false)} />}
       {stats && <StatsDialog store={store} today={today} onClose={() => setStats(false)} />}
     </section>
   );
@@ -271,7 +206,7 @@ function Clock({ elapsed, running, fixed }: { elapsed(): number; running: boolea
     return () => window.clearInterval(timer);
   }, [elapsed, running]);
   return (
-    <time className="cd-rellotge" aria-label={`Temps de joc: ${formatDuration(seconds)}`}>
+    <time aria-label={`Temps de joc: ${formatDuration(seconds)}`}>
       {formatTime(seconds)}
     </time>
   );
@@ -286,23 +221,27 @@ interface GameProps {
   update(fn: (s: RemicodiStore) => RemicodiStore): void;
   today: string;
   sound: RemicodiSound;
-  dailyDone: boolean;
+  /** El nivell obert. Sense nivell, es juga el repte del dia. */
+  index: number | null;
+  /** El que ja s'havia gastat al nivell. */
+  saved?: LevelPlay;
+  path: ReturnType<typeof usePath<LevelPlay>>;
   onHome(): void;
-  onRoll(): void;
   onDaily(): void;
-  onRandomDone(result: Result): void;
-  onHelp(): void;
+  onOpen(index: number): void;
   onStats(): void;
-  onStale(): void;
   tileStyle: TileStyle;
   onTileStyle(style: TileStyle): void;
 }
 
 function CodeGame(props: GameProps) {
   usePianoMusic('remidoku');
-  const [music, setMusic] = useMusicPrefs();
-  const toggleMusic = () => setMusic({ ...music, on: !music.on, volume: music.volume > 0 ? music.volume : 60 });
-  const { spec, initial, done, store, update, today, sound, dailyDone, onHome, onRoll, onDaily, onRandomDone, onHelp, onStats, onStale, tileStyle, onTileStyle } = props;
+  const { spec, initial, saved, done, store, update, today, sound, index, path, onHome, onDaily, onOpen, onStats, tileStyle, onTileStyle } = props;
+  const inLevel = index !== null;
+  const help = useRef<HTMLDialogElement>(null);
+  const chooser = useRef<HTMLDialogElement>(null);
+  /** L'exemple animat comença de nou cada cop que s'obre l'ajuda. */
+  const [helped, setHelped] = useState(0);
   const secret = useMemo(() => secretOf(spec), [spec]);
   const rules = rulesOf(spec);
   const [play, setPlay] = useState<Play>(() => initial ?? { ...newPlay(spec), guesses: done!.guesses, started: true });
@@ -312,6 +251,10 @@ function CodeGame(props: GameProps) {
   const [target, setTarget] = useState<number | null>(null);
   const [marking, setMarking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [tip, setTip] = useState<string | null>(null);
+  const hints = useRef(saved?.hints ?? 0);
+  // En perdre es desa una partida nova. El recompte d'aquesta no canvia fins que es torna a obrir.
+  const [spent] = useState(saved?.spent ?? 0);
   const [fresh, setFresh] = useState<number | null>(null);
   const [shake, setShake] = useState(0);
   const [lifted, setLifted] = useState<DragSource | null>(null);
@@ -330,18 +273,15 @@ function CodeGame(props: GameProps) {
   const playing = !final;
   const latest = useRef(play);
   latest.current = play;
-  const persist = useCallback(
-    (p: Play) => {
-      const saved: Play = { ...p, elapsedMs: elapsed() };
-      update((s) => {
-        if (saved.spec.kind === 'diari') return { ...s, play: saved };
-        // La pausa en desmuntar la pantalla no ha de sobreescriure el dau nou.
-        if (s.random.play?.spec.seed !== saved.spec.seed) return s;
-        return { ...s, random: { ...s.random, play: saved } };
-      });
-    },
-    [update, elapsed],
-  );
+  const effort = (tries: number) => ({ hints: hints.current, undos: extraTries(tries), elapsed: elapsed() });
+  const keep = (p: Play) => {
+    const next: Play = { ...p, elapsedMs: elapsed() };
+    if (inLevel) path.save(index, { ...effort(spent + p.guesses.length), play: next, spent }, p.started);
+    else update((s) => ({ ...s, play: next }));
+  };
+  const keepRef = useRef(keep);
+  keepRef.current = keep;
+  const persist = useCallback((p: Play) => keepRef.current(p), []);
   useEffect(() => {
     if (!playing) return;
     const resume = () => {
@@ -371,14 +311,12 @@ function CodeGame(props: GameProps) {
 
   /** Aplica una acció: es desa a l'instant (amb les anotacions i el temps). */
   const act = (next: Play) => {
-    if (spec.kind === 'diari' && dayKey() !== spec.day) {
-      onStale();
-      return false;
-    }
+    if (!inLevel && dayKey() !== spec.day) return false;
     if (!next.started) {
       next = { ...next, started: true };
       if (!document.hidden) clock.current.since = performance.now();
     }
+    setTip(null);
     setPlay(next);
     persist(next);
     return true;
@@ -537,6 +475,18 @@ function CodeGame(props: GameProps) {
     setTarget(null);
   };
 
+  /** La pista surt només dels marcs que ja es veuen. */
+  const onHint = () => {
+    if (final) return;
+    if (tip) return setTip(null);
+    sound.unlock();
+    hints.current++;
+    if (!act(play)) return;
+    setMessage(null);
+    setTarget(null);
+    setTip(deduce(cluesOf(secret, play.guesses), rules, knowledge));
+  };
+
   const error = final ? 'acabada' : validationError(rules, secret, play.guesses, play.row);
   const validate = () => {
     sound.unlock();
@@ -566,12 +516,12 @@ function CodeGame(props: GameProps) {
     setFresh(next.guesses.length - 1);
     setTarget(null);
     sound.validate();
-    const hints = tileHints(secret, guess);
-    sound.marks(hints, MARK_STEP);
+    const marks = tileHints(secret, guess);
+    sound.marks(marks, MARK_STEP);
     if (status === 'jugant') {
       if (!act(next)) return;
       if (rules.pair) {
-        const extra = guess.findIndex((_, i) => excessAt(guess, hints, i));
+        const extra = guess.findIndex((_, i) => excessAt(guess, marks, i));
         const explanation = extra >= 0
           ? `Només hi ha un ${tileLabel(guess[extra])}. Sobra la còpia amb marc vermell.`
           : nextKnowledge.double !== null && knowledge.double === null
@@ -588,20 +538,22 @@ function CodeGame(props: GameProps) {
       return;
     }
     // Final: el rellotge s'atura, el resultat es desa i les fitxes de l'oponent es giren.
-    if (spec.kind === 'diari' && dayKey() !== spec.day) {
-      onStale();
-      return;
-    }
+    if (!inLevel && dayKey() !== spec.day) return;
     const seconds = elapsed() / 1000;
     clock.current = { ms: elapsed(), since: null };
     const result = resultOf(next, seconds)!;
     setPlay(next);
-    update((s) => recordResult(s, result));
+    setTip(null);
+    if (!inLevel) update((s) => recordResult(s, result));
+    else if (result.solved) path.finish(index, effort(spent + result.tries), CODE_LENGTH);
+    // Un nivell que no surt es torna a provar. Els intents i les pistes ja gastats hi compten.
+    else path.save(index, { ...effort(spent + result.tries), play: { ...newPlay(spec), elapsedMs: elapsed(), started: true }, spent: spent + result.tries });
     setFinal(result);
-    if (spec.kind === 'atzar') onRandomDone(result);
-    setMessage(result.solved ? 'Has endevinat el faristol de l’oponent!' : 'No l’has endevinat. Mira què amagava l’oponent.');
+    setMessage(result.solved ? 'Has endevinat el faristol de l’oponent!' : inLevel
+      ? 'S’han acabat els vuit intents. Torna-hi: el faristol amagat és el mateix.'
+      : 'No l’has endevinat. Mira què amagava l’oponent.');
     later(() => {
-      setRevealed(true);
+      if (result.solved || !inLevel) setRevealed(true);
       if (result.solved) sound.win();
       else sound.lose();
     }, pegsTime);
@@ -613,11 +565,12 @@ function CodeGame(props: GameProps) {
   const activeRow = final ? -1 : tries;
   const used = new Set(play.row.filter((v): v is number => v !== null));
   const solved = final?.solved ?? false;
-  const stats = spec.kind === 'diari' ? dailyStats(store.daily, today, store.previous) : randomStats(store.random);
-  const streak = spec.kind === 'diari' ? stats.current : 0;
+  const stats = dailyStats(store.daily, today, store.previous);
+  const streak = stats.current;
 
   let status: string;
-  if (message) status = message;
+  if (tip) status = tip;
+  else if (message) status = message;
   else if (marking) status = 'Toca una fitxa del faristol: descartada, probable o sense marca.';
   else if (target !== null) status = `Tria la fitxa de la casella ${target + 1}.`;
   else if (!play.row.includes(null)) status = error === 'regla' ? `${issueText(knowledge, rowIssue(knowledge, play.row)!)}` : 'Fila completa. Valida-la quan vulguis.';
@@ -628,8 +581,6 @@ function CodeGame(props: GameProps) {
     status = `Intent ${tries + 1} de ${MAX_TRIES}. Toca un intent anterior per copiar-lo${hasGreens ? ' o ✓ per posar-hi les verdes' : ''}.`;
   else status = `Intent ${tries + 1} de ${MAX_TRIES}.`;
 
-  const trialGame = spec.kind === 'atzar' && spec.rules === 3 && dailyRulesVersion(today) !== 3;
-  const modeName = spec.kind === 'diari' ? 'Repte del dia' : trialGame ? 'Prova de 15 fitxes' : 'Partida a l’atzar';
   const url = modeShareUrl(gameUrl(), 'remicodi');
 
   return (
@@ -646,84 +597,22 @@ function CodeGame(props: GameProps) {
           }];
         }} />
       )}
-      <header className="cd-cap">
-        <button type="button" className="cd-rodo" onClick={onHome} aria-label="Torna a l’inici" title="Inici">
-          <BackIcon />
-        </button>
-        <div className="cd-marca">
-          <h2 className="cd-titol" aria-label="RemiCodi">
-            <RemicodiIcon />
-            <span>
-              Remi<b>Codi</b>
-            </span>
-          </h2>
-          <p className="cd-subtitol">Endevina el faristol de l’oponent</p>
-        </div>
-        <div className="cd-cap-dreta">
-          <button type="button" className="cd-rodo" onClick={onHelp} aria-label="Com es juga" title="Com es juga">
-            <HelpIcon />
-          </button>
-          <button type="button" className="cd-rodo" onClick={onStats} aria-label="Estadístiques i historial" title="Estadístiques i historial">
-            <StatsIcon />
-          </button>
-          <SoundToggle kind="music" on={music.on && music.volume > 0} onToggle={toggleMusic} className="cd-rodo" />
-          <SoundToggle
-            kind="effects"
-            on={store.sound}
-            label="So"
-            className="cd-rodo"
-            onToggle={() => {
-              const on = !store.sound;
-              sound.setEnabled(on);
-              update((s) => ({ ...s, sound: on }));
-              sound.unlock();
-            }}
-          />
-        </div>
-      </header>
-
-      <div className="cd-barra">
-        <span className="cd-mode">
-          <strong>{modeName}</strong>
-          <span>
-            {spec.kind === 'diari' ? shareDate(spec.day) : trialGame ? 'Regles noves' : rules.pair ? 'Parella opcional' : 'Progrés personal'}
-          </span>
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={tileStyle === 'invers'}
-          className="cd-interruptor"
-          onClick={() => onTileStyle(tileStyle === 'invers' ? 'classic' : 'invers')}
-          aria-label="Fitxes de color amb el número blanc"
-          title={tileStyle === 'invers' ? 'Fitxes de color: toca per passar-les a crema' : 'Fitxes de crema: toca per passar-les a color'}
-        >
-          <span className="cd-interruptor-text" aria-hidden="true">
-            Color
-          </span>
-          <span className="cd-interruptor-pista" aria-hidden="true">
-            <span className="cd-interruptor-bola">
-              <CodeTile id={0} />
-            </span>
-          </span>
-        </button>
-        {spec.kind === 'atzar' && (
-          <button type="button" className="cd-pindola" onClick={onDaily}>
-            Repte del dia
-          </button>
-        )}
-        {(dailyDone || spec.kind === 'atzar') && (
-          <button type="button" className="cd-daus" onClick={onRoll} aria-label="Partida a l’atzar" title="Juga una partida a l’atzar">
-            <span className="fr-daus-rodo">
-              <DausIcon />
-            </span>
-          </button>
-        )}
-        <span className="cd-comptador" aria-label={`Intents: ${tries} de ${MAX_TRIES}`}>
-          {tries}/{MAX_TRIES}
-        </span>
-        <Clock elapsed={elapsed} running={playing && play.started} fixed={final?.seconds} />
-      </div>
+      <Head>
+        <GameTop name="RemiCodi" onHome={onHome} sound={store.sound} onSound={() => {
+          const on = !store.sound;
+          sound.setEnabled(on);
+          update((s) => ({ ...s, sound: on }));
+          sound.unlock();
+        }} onHelp={() => { setHelped((n) => n + 1); help.current?.showModal(); }} />
+        <LevelBar path={path} index={index} onOpen={onOpen} chooser={chooser}
+          today={{ day: today, done: !!store.daily[today], open: onDaily }}
+          detail={inLevel ? RULES_LABEL[spec.rules] : <Clock elapsed={elapsed} running={playing && play.started} fixed={final?.seconds} />}
+          left={`${tries} de ${MAX_TRIES}`} ratio={tries / MAX_TRIES}>
+          <div className="mj-tools">
+            <button type="button" onClick={() => { chooser.current?.close(); onStats(); }}><StatsIcon /> Estadístiques</button>
+          </div>
+        </LevelBar>
+      </Head>
 
       <div className="cd-oponent-zona">
         <div
@@ -834,7 +723,7 @@ function CodeGame(props: GameProps) {
         </ol>
       </div>
 
-      <div className={['cd-missatge', final && (solved ? 'guanya' : 'perd')].filter(Boolean).join(' ')}>
+      <div data-tip={!!tip || undefined} className={['cd-missatge', final && (solved ? 'guanya' : 'perd')].filter(Boolean).join(' ')}>
         <span role="status">{status}</span>
       </div>
 
@@ -893,52 +782,41 @@ function CodeGame(props: GameProps) {
           })}
         </div>
 
-        {final ? (
-          <div className="cd-accions cd-accions-final">
-            <button type="button" className="secondary" onClick={onHome}>
-              <BackIcon /> <span>Inici</span>
-            </button>
-            {!showResult && (
-              <button type="button" className="cd-valida" onClick={() => setShowResult(true)}>
-                Resultat
-              </button>
-            )}
-            <button type="button" className="secondary" onClick={onRoll}>
-              <DausIcon /> <span>A l’atzar</span>
-            </button>
+        {final ? !(inLevel && solved) && (
+          <div className="mj mj-tools">
+            {inLevel ? <button type="button" className="mj-gold" onClick={() => onOpen(index)}>Torna-hi</button>
+              : <button type="button" className="mj-gold" onClick={() => setShowResult(true)}>Mostra el resultat</button>}
           </div>
         ) : (
-          <div className="cd-accions">
-            <button type="button" className="secondary" onClick={undo} disabled={!play.undo.length} title="Desfés l’última acció">
-              <UndoIcon /> <span>Desfés</span>
-            </button>
-            <button type="button" className="secondary" onClick={clearRow} disabled={sameRow(play.row, cleared)} title="Buida la fila">
-              <TrashIcon /> <span>Buida</span>
-            </button>
+          <Tools onUndo={undo} onHint={onHint} onReset={clearRow} canUndo={play.undo.length > 0} canHint
+            canReset={!sameRow(play.row, cleared)} hint={tip ? 'Tanca' : 'Pista'}>
             <button
               type="button"
-              className="secondary"
               aria-pressed={marking}
               onClick={() => {
                 setMarking((m) => !m);
                 setMessage(null);
+                setTip(null);
                 setTarget(null);
               }}
               title="Anota les fitxes: descartada o probable"
             >
-              <PencilIcon /> <span>Anota</span>
+              <PencilIcon /> Anota
             </button>
-            <button type="button" className="cd-valida" onClick={validate} disabled={error === 'incompleta' || error === 'acabada'}>
-              Valida
-            </button>
-          </div>
+            <button type="button" className="mj-gold" onClick={validate} disabled={error === 'incompleta' || error === 'acabada'}>Valida</button>
+          </Tools>
         )}
+        {inLevel && <SeriesDots path={path} index={index} />}
       </div>
 
       {createPortal(<div className={tileStyle === 'invers' ? 'cd-fantasma cd-color' : 'cd-fantasma'} ref={ghost} aria-hidden="true" />, document.body)}
 
-      {final && showResult && (
-        <div className="cd-capa cd-capa-resultat" onClick={(e) => e.target === e.currentTarget && setShowResult(false)}>
+      {inLevel && final?.solved && showResult && <LevelWin path={path} index={index} title="Faristol endevinat!"
+        effort={{ hints: hints.current, undos: extraTries(spent + final.tries), elapsed: final.seconds * 1000 }}
+        third={plural(spent + final.tries, 'intent', 'intents')} chooser={chooser} onOpen={onOpen} onHome={onHome} />}
+
+      {!inLevel && final && showResult && (
+        <div className="mj-overlay cd-capa-resultat" onClick={(e) => e.target === e.currentTarget && setShowResult(false)}>
           <ResultWindow
             section="remicodi"
             tone={solved ? 'guanya' : 'neutre'}
@@ -946,8 +824,8 @@ function CodeGame(props: GameProps) {
             dialog="Resultat del RemiCodi"
             icon={<RemicodiIcon />}
             kicker="RemiCodi"
-            title={modeName}
-            subtitle={spec.kind === 'diari' ? shareDate(spec.day) : 'Progrés personal'}
+            title="Repte del dia"
+            subtitle={shareDate(spec.day)}
             figure={solved ? final.tries : 'X'}
             unit={`de ${MAX_TRIES}`}
             figureColor={solved ? 'blava' : 'negra'}
@@ -955,12 +833,10 @@ function CodeGame(props: GameProps) {
             detail={
               solved
                 ? `En ${final.tries} ${final.tries === 1 ? 'intent' : 'intents'} i ${formatDuration(final.seconds)}.`
-                : spec.kind === 'diari'
-                  ? 'Demà, un faristol nou.'
-                  : 'Tira el dau i prova’n un altre.'
+                : 'Demà, un faristol nou.'
             }
             extra={
-              spec.kind === 'diari' && streak > 0 ? (
+              streak > 0 ? (
                 <span className="cd-final-ratxa">
                   <span aria-hidden="true">🔥</span> {streak} {streak === 1 ? 'dia' : 'dies seguits'}
                 </span>
@@ -969,22 +845,16 @@ function CodeGame(props: GameProps) {
             stats={[
               { label: 'Intents', value: `${solved ? final.tries : 'X'}/${MAX_TRIES}` },
               { label: 'Temps', value: formatTime(final.seconds) },
-              ...(spec.kind === 'diari'
-                ? [
-                    { label: 'Ratxa', value: stats.current },
-                    { label: 'Millor ratxa', value: stats.best },
-                  ]
-                : [{ label: 'Partides', value: stats.played }]),
+              { label: 'Ratxa', value: stats.current },
+              { label: 'Millor ratxa', value: stats.best },
               { label: 'Victòries', value: `${stats.winRate} %` },
             ]}
             statsClassName="cd-final-dades"
             actions={
               <>
-                <button type="button" className="fr-daus" onClick={onRoll} aria-label="Partida a l’atzar" title="Juga una partida a l’atzar">
-                  <span className="fr-daus-rodo">
-                    <DausIcon />
-                  </span>
-                  <span>Partida a l’atzar</span>
+                <NextLevel path={path} onOpen={onOpen} />
+                <button type="button" className="fr-enllac" onClick={() => setShowResult(false)}>
+                  Mira el tauler
                 </button>
                 <button type="button" className="fr-enllac" onClick={onHome}>
                   Inici
@@ -1003,12 +873,14 @@ function CodeGame(props: GameProps) {
               ))}
             </div>
             <Distribution dist={stats.dist} highlight={solved ? final.tries : null} />
-            <button type="button" className="cd-mira" onClick={() => setShowResult(false)}>
-              Mira el tauler
-            </button>
           </ResultWindow>
         </div>
       )}
+
+      <HelpDialog box={help} music third={`si el resols en ${STAR_TRIES} intents o menys`}
+        extra={<button type="button" onClick={() => onTileStyle(tileStyle === 'invers' ? 'classic' : 'invers')}>Fitxes {tileStyle === 'classic' ? 'de color' : 'clàssiques'}</button>}>
+        {helped > 0 && <HowToPlay key={helped} rules={spec.rules} />}
+      </HelpDialog>
     </>
   );
 }

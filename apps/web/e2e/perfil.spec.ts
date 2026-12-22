@@ -252,7 +252,7 @@ test('el perfil global combina els desats, separa els entrenaments i conserva el
   await page.goto('./');
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
   await expect(page.locator('.journey-level')).toContainText('Nivell global 2');
-  await expect(page.locator('.journey-level')).toContainText('5 de 51 medalles');
+  await expect(page.locator('.journey-level')).toContainText('5 de 75 medalles');
   await expect(page.locator('.journey-figures b')).toHaveText(['11', '10', '10', '0']);
   await page.getByRole('button', { name: '28 dies' }).click();
   await expect(page.locator('.journey-days button')).toHaveCount(28);
@@ -260,7 +260,7 @@ test('el perfil global combina els desats, separa els entrenaments i conserva el
   await expect(page.locator('.journey-day')).toContainText('RemiQuatre · 15 moviments');
   await page.locator('.journey-medals summary').click();
   await expect(page.locator('.journey-pins')).toContainText('Hivern 2026–2027');
-  await page.locator('.journey-games summary').filter({ hasText: 'RemiDoku' }).click();
+  await page.locator('.journey-games summary').filter({ hasText: 'RemiDoku' }).first().click();
   await expect(page.locator('.journey-games .journey-comparison')).toContainText('5 anteriors');
   await page.getByLabel('Filtra les partides').selectOption('lliga');
   await expect(page.locator('.history li')).toHaveCount(1);
@@ -286,7 +286,7 @@ test('Togans té una corba i una ratxa pròpies sense alterar el RemiGraons ni e
   await page.goto('./');
   await expect(page.locator('.home-summary')).toContainText('0 de 5');
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
-  await expect(page.locator('.journey-level')).toContainText('1 de 51 medalles');
+  await expect(page.locator('.journey-level')).toContainText('1 de 75 medalles');
   await expect(page.locator('.journey-figures b')).toHaveText(['0', '0', '0', '0']);
   const games = page.locator('.journey-games details');
   await expect(games.filter({ hasText: 'RemiGraons' }).locator('summary')).toContainText('0 de 60');
@@ -294,15 +294,15 @@ test('Togans té una corba i una ratxa pròpies sense alterar el RemiGraons ni e
   await expect(game.locator('summary')).toContainText('2 de 176');
   await game.locator('summary').click();
   await expect(game.locator('dd')).toHaveText(['2', '2', '2', '1']);
-  await expect(game).toContainText('Repte 216');
+  await expect(game).toContainText('Nivell 176');
   await game.getByRole('slider').press('ArrowLeft');
-  await expect(game).toContainText('Repte 59');
+  await expect(game).toContainText('Nivell 19');
   await game.getByRole('slider').press('ArrowLeft');
   await expect(game).toContainText('Avançat · Repte 1');
   await expect(game.getByRole('img', { name: 'Segons per fitxa · 3 → 2 → 4' })).toBeVisible();
 });
 
-test('el primer repte expert ignora la partida avançada i en respecta el so', async ({ page }) => {
+test('el Togans ignora la partida avançada antiga i en respecta el so', async ({ page }) => {
   await page.addInitScript(() => {
     const win = { day: '2026-12-19', level: 18, seconds: 80, hints: 0, tiles: 30 };
     localStorage.setItem('remigi:togans:progres:v2', JSON.stringify({
@@ -311,13 +311,10 @@ test('el primer repte expert ignora la partida avançada i en respecta el so', a
     localStorage.setItem('remigi:togans:v2', JSON.stringify({ sound: false, plays: { 20: { steps: 4 } } }));
   });
   await page.goto('./togans/');
-  await expect(page.locator('.togans #level')).toContainText('Repte 59');
-  await expect(page.locator('.togans #sound')).toHaveAttribute('aria-label', 'Activa el so');
-  await page.locator('.togans #choose').click();
-  await expect(page.locator('.togans .eyebrow')).toHaveText('0 de 176 resolts');
-  await expect(page.locator('.togans .pick i')).toHaveCount(0);
-  await page.locator('.togans [data-act="go-0"]').click();
-  await page.reload();
-  await expect(page.locator('.togans #level')).toHaveText('Repte 41');
+  await expect(page.locator('.mj-level')).toContainText('Nivell 1');
+  await expect(page.getByRole('button', { name: 'Activa el so' })).toBeVisible();
+  await page.locator('.mj-level').click();
+  await expect(page.locator('.mj-chooser > p')).toContainText('0 de 176 resolts');
+  await expect(page.locator('.mj-list [data-solved]')).toHaveCount(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:togans:v2')!).plays[20].steps)).toBe(4);
 });

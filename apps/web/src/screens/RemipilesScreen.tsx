@@ -178,7 +178,7 @@ export function RemipilesScreen({ onHome }: { onHome(): void }) {
   }
 
   return (
-    <SeriesScreen name="Piles" winTitle="Tot endreçat!" game={game} onHome={onHome}
+    <SeriesScreen name="RemiPiles" winTitle="Tot endreçat!" game={game} onHome={onHome}
       shape={{ cols, rows }} stuck={stuck} ratio={placed / total}
       left={done ? 'Tot endreçat!' : `${placed} de ${total} fitxes a lloc`}
       status={message || (stuck ? 'No queda cap moviment. Desfés i prova un altre ordre.' :

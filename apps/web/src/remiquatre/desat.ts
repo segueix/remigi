@@ -1,5 +1,6 @@
 import { isDayKey } from '../dia/daily';
-import { COUNT, dailyId, puzzle, validBoard, type Board, type Play } from './game';
+import { createSeries, LEVELS, type Effort } from '../series/progress';
+import { COUNT, dailyId, hint, levelId, puzzle, validBoard, type Board, type Play } from './game';
 
 export const STORE_KEY = 'remigi:remiquatre:v1';
 export interface Result {
@@ -12,23 +13,28 @@ export interface Result {
 export interface Store {
   daily: Record<string, Result>;
   play: Play | null;
-  random: Play | null;
+  /** Partides resoltes amb el dau, abans que hi hagués nivells. */
   randomWins: number;
   sound: boolean;
   sortByNumber: boolean;
 }
 
 const valid = (n: number) => Number.isSafeInteger(n) && n >= 0;
+export type LevelPlay = Play & Effort;
 interface Rules {
   key: string;
+  game: 'remiquatre' | 'remiponts';
+  /** Quants taulers hi ha, comptant els dels nivells. */
   count: number;
   dailyId(day: string): number;
+  levelId(index: number): number;
   puzzle(id: number): Board;
+  hint(board: Board, id: number): { index: number; tile: number; text: string };
   solved(board: Board, id: number): boolean;
 }
 
-export function makeStore({ key, count, dailyId, puzzle, solved }: Rules) {
-  const ponts = key !== STORE_KEY;
+export function makeStore({ key, game, count, dailyId, levelId, puzzle, hint, solved }: Rules) {
+  const ponts = game === 'remiponts';
   const minimum = (id: number) => puzzle(id).filter(t => t < 0).length;
 
   function readPlay(p?: Play | null) {
@@ -52,11 +58,9 @@ export function makeStore({ key, count, dailyId, puzzle, solved }: Rules) {
       daily[day] = { board: r.board, moves: r.moves, seconds: r.seconds, minimum: minimum(id), hints: ponts && valid(r.hints) ? r.hints : 0 };
     }
     const play = readPlay(data.play);
-    const random = readPlay(data.random);
     return {
       sound: data.sound !== false, sortByNumber: data.sortByNumber === true, daily,
       play: play && !daily[today] && play.id === dailyId(today) && !solved(play.board, play.id) ? play : null,
-      random: random?.id === dailyId(today) ? null : random,
       randomWins: data.randomWins && valid(data.randomWins) ? data.randomWins : 0,
     };
   }
@@ -65,9 +69,8 @@ export function makeStore({ key, count, dailyId, puzzle, solved }: Rules) {
     try { localStorage.setItem(key, JSON.stringify(store)); } catch { /* Continua en memòria. */ }
   }
 
-  function record(store: Store, day: string, play: Play, practice: boolean): Store {
+  function record(store: Store, day: string, play: Play): Store {
     const done = solved(play.board, play.id);
-    if (practice) return { ...store, random: play, randomWins: store.randomWins + (done ? 1 : 0) };
     if (store.daily[day] || play.id !== dailyId(day)) return store;
     if (!done) return { ...store, play };
     const result: Result = {
@@ -76,10 +79,18 @@ export function makeStore({ key, count, dailyId, puzzle, solved }: Rules) {
     };
     return { ...store, play: null, daily: { ...store.daily, [day]: result } };
   }
-  return { loadStore, saveStore, record, dailyId, puzzle, solved, count };
+  const series = createSeries<LevelPlay>(`${game}:nivells`, play => Array.isArray(play.board));
+  /** La partida d’un nivell, o el tauler de sortida si no n’hi ha cap de vàlida. */
+  function levelPlay(index: number, saved?: Play): Play {
+    const play = readPlay(saved);
+    const id = levelId(index);
+    return play?.id === id && !solved(play.board, id) ? play : { id, board: puzzle(id), history: [], moves: 0, elapsedMs: 0 };
+  }
+  return { loadStore, saveStore, record, dailyId, puzzle, solved, hint, minimum, series, levelPlay };
 }
 
 export const fourStore = makeStore({
-  key: STORE_KEY, count: COUNT, dailyId, puzzle, solved: board => !board.includes(-1),
+  key: STORE_KEY, game: 'remiquatre', count: COUNT + LEVELS, dailyId, levelId, puzzle,
+  hint: (board, id) => hint(board, puzzle(id)), solved: board => !board.includes(-1),
 });
 export const { loadStore, saveStore, record } = fourStore;

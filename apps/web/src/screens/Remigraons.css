@@ -1,0 +1,84 @@
+/* El RemiGraons i el Togans: camins de colors que omplen un feltre. */
+body:has(.rj-graons) { --light: #0b7a68; --mid: #02483f; --deep: #01292c; --soft: #c9f3e8; }
+body:has(.rj-togans) { --light: #1b6d86; --mid: #0c3a55; --deep: #0c1932; --soft: #d5f1f8; }
+.rj-board.st-board { display: grid; grid-template-columns: repeat(var(--cols), 1fr); isolation: isolate; }
+.st-board[data-trial] { outline: 4px solid #cda8ff; }
+
+[data-path="0"] { --base: #0785ed; --dark: #0052a8; --lit: #79dcff; }
+[data-path="1"] { --base: #f5173f; --dark: #a8002d; --lit: #ff91a4; }
+[data-path="2"] { --base: #ffc200; --dark: #c87805; --lit: #ffe065; --num: #4c2800; }
+[data-path="3"] { --base: #30364e; --dark: #17192c; --lit: #b9c5e0; }
+[data-path="4"] { --base: #9849ee; --dark: #581db2; --lit: #daa9ff; }
+[data-path="5"] { --base: #3bd570; --dark: #008948; --lit: #87ffb4; --num: #003925; }
+[data-path="6"] { --base: #ff7417; --dark: #b73c00; --lit: #ffb96a; --num: #501800; }
+
+.rj button.st-cell, .st-demo .st-cell {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  opacity: 1;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  touch-action: none;
+}
+.rj button.st-cell::before { content: ''; position: absolute; inset: 6%; border-radius: 19%; background: #0000003d; box-shadow: inset 1px 2px 6px #0008; }
+.st-tile {
+  position: absolute;
+  inset: 6% 6% 9%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 19%;
+  color: var(--num, #fff);
+  font: 900 calc(var(--cell) * .47)/1 system-ui;
+  background: linear-gradient(145deg, #ffffff38, transparent 50%, #0002), var(--base);
+  box-shadow: inset 0 .06em .07em #fff7, 0 .08em 0 var(--dark), 0 .15em .2em #0008;
+  pointer-events: none;
+}
+.st-tile small { position: absolute; right: 9%; bottom: 7%; font-size: .3em; line-height: 1; opacity: .85; }
+.st-cell[data-fixed] .st-tile { outline: calc(var(--cell) * .045) solid #fff; outline-offset: calc(var(--cell) * -.09); }
+.st-cell[data-trying] .st-tile { outline: 2px dashed #fff; outline-offset: -5px; }
+.st-cell[data-current] .st-tile { box-shadow: 0 0 0 3px var(--lit), 0 0 .5em var(--lit); z-index: 3; }
+.st-cell[data-bad] .st-tile { box-shadow: 0 0 0 4px #ff2847, 0 0 14px 5px red; z-index: 4; }
+.st-link { position: absolute; left: 50%; top: 34%; width: 100%; height: 30%; background: var(--base); box-shadow: 0 2px 1px var(--dark); pointer-events: none; }
+.st-link[data-down] { top: 50%; left: 35%; width: 30%; height: 100%; }
+.st-cell[data-tip]::after {
+  content: attr(data-next);
+  position: absolute;
+  inset: 8%;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--lit);
+  border-radius: 18%;
+  color: #fff;
+  font: 900 calc(var(--cell) * .4)/1 system-ui;
+  background: var(--dark);
+  animation: rj-pulse .8s infinite alternate;
+}
+
+.st-paths { display: flex; justify-content: center; gap: 7px; }
+.rj .st-paths button {
+  width: 38px;
+  min-height: 34px;
+  padding: 0;
+  color: var(--num, #fff);
+  font: 850 1rem/1 system-ui;
+  background: var(--base);
+  border: 1px solid var(--lit);
+  border-radius: 10px;
+  box-shadow: 0 2px var(--dark);
+  opacity: 1;
+}
+.rj .st-paths [aria-pressed="true"] { outline: 2px solid #fff; outline-offset: 1px; }
+.st-demo { --cell: 54px; display: grid; grid-template: repeat(2, var(--cell)) / repeat(4, var(--cell)); justify-content: center; margin: 1rem 0; }
+/* La fila de colors també demana lloc. */
+@media (orientation: portrait), (min-height: 561px) {
+  .rj:has(.st-board) .rj-frame { width: min(100%, max(210px, 100dvh - 385px)); }
+}
+@media (max-height: 600px) {
+  .rj .st-paths button { min-height: 28px; }
+}

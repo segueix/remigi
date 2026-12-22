@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
 import { usePianoMusic } from '../piano/usePianoMusic';
-import { useMusicPrefs } from '../musica/useMusicPrefs';
-import { SoundToggle } from '../components/SoundToggle';
-import { BackIcon, DausIcon, HelpIcon, BurstIcon } from '../components/icons';
+import { BurstIcon } from '../components/icons';
 import { ResultShare, ResultWindow } from '../components/ResultWindow';
-import { dayKey, msUntilNextDay } from '../dia/daily';
+import { dayKey } from '../dia/daily';
+import { useToday } from '../dia/useToday';
 import { holdUpdates } from '../pwa/updates';
+import { GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, SeriesDots, Tools } from '../series/Frame';
+import type { Effort } from '../series/progress';
+import { usePath } from '../series/usePath';
 import { modeShareUrl } from '../ui/shareUrl';
 import { gameUrl } from '../ui/gameUrl';
 import { useGridSwipe, cellFromTarget, type GridPos } from '../ui/useGridSwipe';
@@ -17,6 +19,7 @@ import {
   rackDrops,
   findCombos,
   shapeMask,
+  suggestMove,
   type Action,
   type Game,
   type Grid,
@@ -25,7 +28,8 @@ import {
   type Pos,
   type TilePiece,
 } from '../remicrackdia/motor';
-import { dailyGame, trainingGame } from '../remicrackdia/diari';
+import { dailyGame } from '../remicrackdia/diari';
+import { goalOf, openLevel, replayLevel, series, type LevelPlay } from '../remicrackdia/series';
 import { pieceName } from '../remicrackdia/noms';
 import { dailyStart, exportHistory, loadStore, restore, resultOf, saveStore, shareDate, shareText, storeGame, type RcdStore, type Result } from '../remicrackdia/desat';
 import { CHAIN_BOOST, HELPS, LAST_MOVES, TOTAL_MOVES, type HelpId } from '../remicrackdia/regles';
@@ -59,27 +63,11 @@ const HELP_NAME: Record<HelpId, string> = { pista: 'Pista', canvi: 'Canvia-les t
  * camí del RemiCrack. 15 jugades per fer tants punts com es pugui, amb el
  * faristol compacte de tres fitxes obert des de la primera jugada. Es desa
  * després de cada acció i es reprèn exactament; un sol intent puntuable per
- * dia. Després, entrenaments a l'atzar sense classificació.
+ * dia. Després, nivells en ordre: el mateix joc amb un objectiu de punts.
  */
 export function RemicrackDiaScreen({ onHome }: Props) {
   const guideVisit = useRef(false);
-  const [today, setToday] = useState(() => dayKey());
-  useEffect(() => {
-    let timer: number;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      setToday(dayKey());
-      timer = window.setTimeout(refresh, Math.min(60000, msUntilNextDay() + 50));
-    };
-    refresh();
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('pageshow', refresh);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('pageshow', refresh);
-    };
-  }, []);
+  const today = useToday();
 
   const [store, setStore] = useState(() => loadStore(today));
   const storeRef = useRef(store);
@@ -96,55 +84,50 @@ export function RemicrackDiaScreen({ onHome }: Props) {
     storeRef.current = fresh;
     setStore(fresh);
     setLoadedDay(today);
-    setKind('diari');
   }, [today, loadedDay]);
 
-  const [kind, setKind] = useState<'diari' | 'entrenament'>('diari');
-  const [help, setHelp] = useState(false);
+  const path = usePath(series);
+  const [index, setIndex] = useState<number | null>(null);
+  /** Cada cop que s'obre un nivell, el tauler comença de nou. */
+  const [round, setRound] = useState(0);
   const [sound] = useState(() => createRcdSound(store.sound));
   useEffect(() => sound.setEnabled(store.sound), [sound, store.sound]);
   useEffect(() => () => sound.setEnabled(false), [sound]);
   useEffect(() => holdUpdates(), []);
 
   const dailyDone = store.daily[today] ?? null;
-  /** L'entrenament en curs (el que hi havia a mitges o un de nou). */
-  const [training, setTraining] = useState<Game | null>(null);
-  const train = useCallback(() => {
-    const play = storeRef.current.training.play;
-    setTraining(play ? restore(play) : trainingGame(dayKey()));
-    setKind('entrenament');
-  }, []);
-
   // La partida del dia es reprodueix un cop per dia (després, l'estat és al joc).
   const daily = useMemo(() => {
     const s = storeRef.current;
     const done = s.daily[today];
     if (done) return restore({ start: dailyStart(today), version: done.version, actions: done.actions });
     return s.play ? restore(s.play) : dailyGame(today);
-    // També en tornar de l'entrenament: el repte pot haver avançat o acabat.
+    // També en tornar dels nivells: el repte pot haver avançat o acabat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [today, kind]);
-  const initial = kind === 'entrenament' && training ? training : daily;
-  const gameKey = initial.kind === 'diari' ? `diari-${initial.day}` : `entrenament-${initial.seed}`;
+  }, [today, index === null]);
+  // Un nivell es reprodueix en obrir-lo. Desar-lo no el torna a començar.
+  const level = useMemo(() => index === null ? null : openLevel(index, path.plays[index]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [index, round]);
 
   return (
-    <section className="rcd" data-mode={initial.kind} data-no-app-swipe>
+    <section className="rcd" data-mode={level ? 'entrenament' : 'diari'} data-no-app-swipe>
       <DiaGame
         guideVisit={guideVisit}
-        key={gameKey}
-        initial={initial}
+        key={index === null ? daily.day : round}
+        initial={level?.game ?? daily}
+        spent={level?.spent}
+        index={index}
+        path={path}
         today={today}
         store={store}
         update={update}
         sound={sound}
         dailyDone={dailyDone}
         onHome={onHome}
-        onHelp={() => setHelp(true)}
-        onTrain={train}
-        onDaily={() => setKind('diari')}
-        onStale={() => setToday(dayKey())}
+        onDaily={() => setIndex(null)}
+        onOpen={(target) => { path.open(target); setIndex(target); setRound((n) => n + 1); }}
       />
-      {help && <HowToPlay legacy={initial.version === 'rcd-3'} onClose={() => setHelp(false)} onExport={() => exportHistory(storeRef.current, today)} />}
     </section>
   );
 }
@@ -152,16 +135,19 @@ export function RemicrackDiaScreen({ onHome }: Props) {
 interface GameProps {
   guideVisit: GuideVisit;
   initial: Game;
+  /** El que ja s'havia gastat al nivell. */
+  spent?: Effort;
+  /** El nivell obert. Sense nivell, es juga el repte del dia. */
+  index: number | null;
+  path: ReturnType<typeof usePath<LevelPlay>>;
   today: string;
   store: RcdStore;
   update(fn: (s: RcdStore) => RcdStore): void;
   sound: RcdSound;
   dailyDone: Result | null;
   onHome(): void;
-  onHelp(): void;
-  onTrain(): void;
   onDaily(): void;
-  onStale(): void;
+  onOpen(index: number): void;
 }
 
 type Sel = (({ kind: 'board'; pos: Pos } | { kind: 'rack'; slot: number }) & { target?: Pos }) | null;
@@ -176,10 +162,10 @@ interface View {
   popup: { text: string; row: number; col: number; chain: boolean } | null;
 }
 
-function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, onHome, onHelp, onTrain, onDaily, onStale }: GameProps) {
+function DiaGame({ guideVisit, initial, spent, index, path, today, store, update, sound, dailyDone, onHome, onDaily, onOpen }: GameProps) {
   usePianoMusic('remicrack');
-  const [music, setMusic] = useMusicPrefs();
-  const toggleMusic = () => setMusic({ ...music, on: !music.on, volume: music.volume > 0 ? music.volume : 60 });
+  const help = useRef<HTMLDialogElement>(null);
+  const chooser = useRef<HTMLDialogElement>(null);
   const [game, setGame] = useState(initial);
   const gameRef = useRef(game);
   gameRef.current = game;
@@ -198,11 +184,49 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
   useEffect(() => () => void (alive.current = false), []);
   const times = reducedMotion() ? QUICK : TIMES;
 
-  const daily = game.kind === 'diari';
-  const result = useMemo(() => (game.finished ? (daily ? dailyDone ?? resultOf(game) : resultOf(game)) : null), [game, daily, dailyDone]);
+  const daily = index === null;
+  const result = useMemo(() => (daily && game.finished ? dailyDone ?? resultOf(game) : null), [game, daily, dailyDone]);
+  const goal = daily ? 0 : goalOf(index);
+  const [won, setWon] = useState<Effort | null>(null);
+
+  /* ---------- El que es gasta en un nivell ---------- */
+  const effort = useRef(spent ?? { hints: 0, undos: 0, elapsed: 0 });
+  const since = useRef(performance.now());
+  const spend = (add: Partial<Effort> = {}) => {
+    const now = performance.now();
+    const { hints, undos, elapsed } = effort.current;
+    effort.current = { hints: hints + (add.hints ?? 0), undos: undos + (add.undos ?? 0), elapsed: elapsed + now - since.current };
+    since.current = now;
+    return effort.current;
+  };
+  const pause = useRef(() => {});
+  pause.current = () => {
+    if (daily || won) return;
+    if (!document.hidden) {
+      since.current = performance.now();
+      return;
+    }
+    const total = spend();
+    if (gameRef.current.actions.length) path.save(index, { ...total, actions: gameRef.current.actions });
+  };
+  useEffect(() => {
+    const listener = () => pause.current();
+    document.addEventListener('visibilitychange', listener);
+    return () => document.removeEventListener('visibilitychange', listener);
+  }, []);
 
   /** Desa la partida (després de cada acció). */
-  const persist = (next: Game) => update((s) => storeGame(s, next));
+  const persist = (next: Game, add?: Partial<Effort>) => {
+    if (daily) {
+      update((s) => storeGame(s, next));
+      return;
+    }
+    const total = spend(add);
+    if (next.score >= goal) {
+      setWon(total);
+      path.finish(index, total, TOTAL_MOVES);
+    } else path.save(index, { ...total, actions: next.actions }, next.actions.length > 0);
+  };
 
   const flashError = (cells: Pos[]) => {
     sound.reject();
@@ -296,7 +320,9 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
       window.setTimeout(() => alive.current && setJokerFlash(null), 1400);
     }
     busy.current = false;
-    if (res.game.finished) {
+    if (!daily) {
+      if (res.game.score >= goal) sound.finish();
+    } else if (res.game.finished) {
       sound.finish();
       window.setTimeout(() => alive.current && setShowResult(true), reducedMotion() ? 200 : 700);
     }
@@ -306,11 +332,9 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
   const act = (action: Action): Outcome | null => {
     if (busy.current) return null;
     const current = gameRef.current;
-    if (current.finished) return null;
-    if (current.kind === 'diari' && dayKey() !== current.day) {
-      onStale();
-      return null;
-    }
+    if (current.finished || won) return null;
+    // A mitjanit la pantalla ja passa sola al repte nou.
+    if (daily && dayKey() !== current.day) return null;
     sound.unlock();
     const out = applyAction(current, action);
     if (!out.ok) return out;
@@ -367,7 +391,7 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
     if (out && !out.ok) flashError([at]);
   };
 
-  const live = !game.finished && !view;
+  const live = !game.finished && !view && !won;
   const swipe = useGridSwipe({
     canStart: (pos) => live && !busy.current && isActive(mask, pos),
     canSwipe: () => sel?.kind !== 'rack',
@@ -458,17 +482,40 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
   };
 
   /* ---------- Ajudes ---------- */
+  const show = (hint: ReturnType<typeof suggestMove>) => {
+    if (!hint) return;
+    setTool(null);
+    setSel('slot' in hint ? { kind: 'rack', slot: hint.slot, target: hint.at } : { kind: 'board', pos: hint.a, target: hint.b });
+    sound.tap();
+  };
+  /** Als nivells, el segon toc fa la jugada marcada. */
+  const levelHint = () => {
+    if (!live || busy.current) return;
+    if (sel?.target) {
+      if (sel.kind === 'rack') tryRack(sel.slot, sel.target);
+      else void trySwap(sel.pos, sel.target);
+      return;
+    }
+    sound.unlock();
+    show(suggestMove(game));
+    persist(game, { hints: 1 });
+  };
+  /** Torna a jugar el nivell fins a l'acció anterior, o des del principi. */
+  const goBack = (actions: Action[]) => {
+    if (busy.current || view || daily) return;
+    const next = replayLevel(index, actions);
+    setSel(null);
+    setTool(null);
+    setGame(next);
+    persist(next, { undos: 1 });
+  };
+
   const pickHelp = (id: HelpId) => {
     if (!live || busy.current) return;
     sound.unlock();
     if (id === 'pista') {
       const out = act({ t: 'pista' });
-      const hint = out?.ok ? out.result.hint : undefined;
-      if (hint) {
-        setTool(null);
-        setSel('slot' in hint ? { kind: 'rack', slot: hint.slot, target: hint.at } : { kind: 'board', pos: hint.a, target: hint.b });
-        sound.tap();
-      }
+      if (out?.ok) show(out.result.hint);
       return;
     }
     if (id === 'lliure') {
@@ -493,6 +540,7 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
   const moves = view?.moves ?? {};
   const selKey = sel?.kind === 'board' ? key(sel.pos) : null;
   const last = game.movesLeft > 0 && game.movesLeft <= LAST_MOVES;
+  const stuck = !daily && game.finished && !won;
   const url = modeShareUrl(gameUrl(), 'remicrackdia');
 
   return (
@@ -512,43 +560,37 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
           return second ? [...drops, ...swaps] : [...swaps, ...drops];
         }} />
       )}
-      <header className="rcd-cap">
-        <button type="button" className="rcd-rodo" onClick={onHome} aria-label="Torna a l’inici" title="Inici">
-          <BackIcon />
-        </button>
-        <div className="rcd-marca">
-          <h2 className="rcd-titol">RemiCrack del dia</h2>
-          <p className="rcd-subtitol">{daily ? shareDate(game.day) : 'Entrenament'}</p>
-        </div>
-        <div className="rcd-cap-dreta">
-          <button type="button" className="rcd-rodo" onClick={onHelp} aria-label="Com es juga" title="Com es juga">
-            <HelpIcon />
-          </button>
-          <SoundToggle kind="music" on={music.on && music.volume > 0} onToggle={toggleMusic} className="rcd-rodo" />
-          <SoundToggle kind="effects" on={store.sound} onToggle={() => update((s) => ({ ...s, sound: !s.sound }))} className="rcd-rodo" />
-        </div>
-      </header>
-
-      <div className="rcd-marcador">
-        <span className="rcd-xifra" aria-label={`Punts: ${game.score}`}>
-          <strong key={game.score}>{game.score}</strong>
-          <small>punts</small>
-        </span>
-        <span className="rcd-estat" role="status">
-          {view?.label ?? (tool === 'lliure'
-            ? 'Intercanvi lliure: dues fitxes veïnes'
-            : sel?.target ? 'Toca la fitxa marcada en verd' : note ?? (game.finished ? 'Partida acabada' : last ? `Últimes ${LAST_MOVES} jugades` : game.boost > 0 ? `Cadenes ×2 · ${game.boost}` : ''))}
-        </span>
-        <span className={last ? 'rcd-xifra rcd-jugades darreres' : 'rcd-xifra rcd-jugades'} aria-label={`Jugades que queden: ${game.movesLeft} de ${TOTAL_MOVES}`}>
-          <strong key={game.movesLeft}>{game.movesLeft}</strong>
-          <span className="rcd-jugades-info">
-            {game.movesLeft === 1 ? 'jugada' : 'jugades'}
-            <span className="rcd-reserva" aria-hidden="true">
-              <span style={{ width: `${100 * game.movesLeft / TOTAL_MOVES}%` }} />
+      <Head>
+        <GameTop name={daily ? 'RemiCrack del dia' : 'RemiCrack'} onHome={onHome} sound={store.sound}
+          onSound={() => update((s) => ({ ...s, sound: !s.sound }))} onHelp={() => help.current?.showModal()} />
+        <LevelBar path={path} index={index} onOpen={onOpen} chooser={chooser}
+          today={{ day: today, done: !!dailyDone, open: onDaily }}
+          ratio={daily ? 1 - game.movesLeft / TOTAL_MOVES : Math.min(1, game.score / goal)}
+          left={
+            <span className="rcd-marcador">
+              <span className="rcd-xifra" aria-label={`Punts: ${game.score}${daily ? '' : ' de ' + goal}`}>
+                <strong key={game.score}>{game.score}</strong>
+                <small>{daily ? 'punts' : 'de ' + goal}</small>
+              </span>
+              <span className={last ? 'rcd-xifra rcd-jugades darreres' : 'rcd-xifra rcd-jugades'} aria-label={`Jugades que queden: ${game.movesLeft} de ${TOTAL_MOVES}`}>
+                <strong key={game.movesLeft}>{game.movesLeft}</strong>
+                <span className="rcd-jugades-info">
+                  {game.movesLeft === 1 ? 'jugada' : 'jugades'}
+                  <span className="rcd-reserva" aria-hidden="true">
+                    <span style={{ width: `${100 * game.movesLeft / TOTAL_MOVES}%` }} />
+                  </span>
+                </span>
+              </span>
             </span>
-          </span>
-        </span>
-      </div>
+          } />
+      </Head>
+      <span className="rcd-estat" role="status">
+        {view?.label ?? (tool === 'lliure'
+          ? 'Intercanvi lliure: dues fitxes veïnes'
+          : sel?.target ? 'Toca la fitxa marcada en verd' : note ?? (won ? 'Objectiu aconseguit!' : stuck ? 'No queden jugades. Desfés-ne alguna o reinicia.'
+            : game.finished ? 'Partida acabada' : last ? `Últimes ${LAST_MOVES} jugades` : game.boost > 0 ? `Cadenes ×2 · ${game.boost}`
+            : daily ? 'Fes tants punts com puguis' : `Fes ${goal} punts`))}
+      </span>
 
       <div className="rcd-joc" style={{ '--rcd-n': 8 } as CSSProperties}>
         <div className="rcd-previsions" aria-label="Les fitxes que entraran">
@@ -624,8 +666,8 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
           <Faristol rack={game.rack} pick={sel?.kind === 'rack' ? sel.slot : null} fresh={false} compact onPick={pickRack} />
         </div>
 
-        <div className="rc-ajudes rcd-ajudes" role="group" aria-label="Ajudes del dia">
-          {(['pista', 'canvi', 'lliure', 'cadenes'] as const).map((id) => {
+        <div className="rc-ajudes rcd-ajudes" role="group" aria-label="Ajudes">
+          {(daily ? ['pista', 'canvi', 'lliure', 'cadenes'] as const : ['canvi', 'lliure', 'cadenes'] as const).map((id) => {
             const left = game.helps[id];
             const active = (id === 'lliure' && tool === 'lliure') || (id === 'cadenes' && game.boost > 0);
             return (
@@ -653,21 +695,20 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
           })}
         </div>
 
-        {(!daily || (game.finished && !showResult)) && (
-          <div className="rcd-peu">
-            {!daily && (
-              <button type="button" className="rcd-torna-repte" onClick={onDaily}>
-                Repte del dia
-              </button>
-            )}
-            {game.finished && !showResult && (
-              <button type="button" className="rcd-torna-repte" onClick={() => setShowResult(true)}>
-                Resultat
-              </button>
-            )}
-          </div>
+        {!daily && <div className="rcd-peu">
+          <Tools onUndo={() => goBack(game.actions.slice(0, -1))} onReset={() => goBack([])} onHint={levelHint} stuck={stuck}
+            canUndo={!view && !won && game.actions.length > 0} canHint={live} hint={sel?.target ? 'Fes-la' : 'Pista'} />
+          <SeriesDots path={path} index={index} />
+        </div>}
+        {result && !showResult && (
+          <div className="mj rcd-peu"><button type="button" className="mj-gold" onClick={() => setShowResult(true)}>Mostra el resultat</button></div>
         )}
       </div>
+
+      {won && index !== null && <LevelWin path={path} index={index} title={`${game.score} punts!`} effort={won} chooser={chooser} onOpen={onOpen} onHome={onHome} />}
+      <HelpDialog box={help} music extra={<button type="button" onClick={() => exportHistory(store, today)}>Baixa l’historial (JSON)</button>}>
+        <HowToPlay legacy={game.version === 'rcd-3'} />
+      </HelpDialog>
 
       {ghost && (
         <span className="rcd-fantasma" style={{ left: ghost.x, top: ghost.y }} aria-hidden="true">
@@ -695,7 +736,7 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
       )}
 
       {result && showResult && (
-        <div className="rcd-capa" onClick={(e) => e.target === e.currentTarget && setShowResult(false)}>
+        <div className="mj-overlay" onClick={(e) => e.target === e.currentTarget && setShowResult(false)}>
           <ResultWindow
             section="remicrackdia"
             tone="guanya"
@@ -703,13 +744,13 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
             dialog="Resultat del RemiCrack del dia"
             icon={<BurstIcon />}
             kicker="RemiCrack del dia"
-            title={daily ? 'Repte del dia' : 'Entrenament'}
-            subtitle={daily ? shareDate(result.day) : 'Progrés personal'}
+            title="Repte del dia"
+            subtitle={shareDate(result.day)}
             figure={result.score}
             unit="punts"
             figureColor="blava"
             headline={`${result.score} punts en ${TOTAL_MOVES} jugades`}
-            detail={daily ? 'Demà, un tauler nou.' : 'Tira els daus per jugar-ne un altre.'}
+            detail="Demà, un tauler nou."
             statsClassName="rcd-final-dades"
             stats={[
               { label: 'Millor jugada', value: result.best },
@@ -719,12 +760,8 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
             ]}
             actions={
               <>
-                <button type="button" className="fr-daus" onClick={onTrain} aria-label="Partida a l’atzar" title="Juga un entrenament a l’atzar">
-                  <span className="fr-daus-rodo">
-                    <DausIcon />
-                  </span>
-                  <span>Partida a l’atzar</span>
-                </button>
+                <NextLevel path={path} onOpen={onOpen} />
+                <button type="button" onClick={() => setShowResult(false)}>Mira el tauler</button>
                 <button type="button" className="fr-enllac" onClick={onHome}>
                   Inici
                 </button>
@@ -735,11 +772,7 @@ function DiaGame({ guideVisit, initial, today, store, update, sound, dailyDone, 
                 Comparteix
               </ResultShare>
             }
-          >
-            <button type="button" className="rcd-mira" onClick={() => setShowResult(false)}>
-              Mira el tauler
-            </button>
-          </ResultWindow>
+          />
         </div>
       )}
     </>

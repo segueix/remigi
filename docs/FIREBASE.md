@@ -18,7 +18,8 @@ El codi que hi parla és a `apps/web/src/cloud/firebase.ts`. El SDK es baixa a d
 | `remicrack/{uid}` | Progrés privat del RemiCrack | Només el jugador | El jugador |
 | `perfils/{uid}` | Nom, nivell i lliga en curs | Només el jugador | El jugador |
 | `remidoku/{AAAAMMDD}/indexos/{uid}` | Resultat publicat del RemiDoku del dia (vegeu a sota) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
-| `remiponts/{AAAAMMDD}/indexos/{uid}` | Índex del RemiPonts del dia | Llista pública (≤ 50) i resultat propi | El jugador, un sol cop |
+| `remicolles/{AAAAMMDD}/resultats/{uid}` | Resultat del RemiColles del dia: `alias`, `hints`, `seconds`, `score`, `at` (vegeu [FIREBASE-REMICOLLES.md](FIREBASE-REMICOLLES.md)) | Llista pública (≤ 50) i resultat propi | El jugador, un sol cop |
+| `remiponts/{AAAAMMDD}/indexos/{uid}` | Històric. Índex del RemiPonts fins que va passar a Altres jocs | Llista pública (≤ 50) i resultat propi | El jugador, un sol cop |
 | `remiquatre/{AAAAMMDD}/indexos/{uid}` | Índex del RemiQuatre del dia | Llista pública (≤ 50) i resultat propi | El jugador, un sol cop |
 | `remicodi/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiCodi del dia (vegeu [El document del RemiCodi](#el-document-del-remicodi)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
 | `remicrackdia/{AAAAMMDD}/resultats/{uid}` | Resultat publicat del RemiCrack del dia: `alias`, `points`, `at` (vegeu [El RemiCrack del dia](#el-remicrack-del-dia)) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
@@ -105,17 +106,24 @@ Les regles no reprodueixen la partida: és una classificació amistosa. Qui sàp
 
 El RemiQuatre desa l’índex amb el format del RemiDoku en una col·lecció independent.
 El mínim de moviments és 13. Les tres fitxes fixes formen part del tauler i el camp
-`hints` val sempre 0. La partida del dau i la disposició de les fitxes es queden al dispositiu.
+`hints` val sempre 0. Els nivells i la disposició de les fitxes es queden al dispositiu.
 
 Per activar la classificació en línia cal publicar el bloc `match /remiquatre/{day}/indexos/{uid}`
 de [firestore.rules](../firestore.rules). No cal cap índex compost. La ruta anterior
 `remicodi` es conserva per als resultats històrics.
 
+## El RemiColles del dia
+
+Substitueix el RemiPonts als reptes d’Avui. Les regles que cal publicar, els camps i les
+comprovacions són a [FIREBASE-REMICOLLES.md](FIREBASE-REMICOLLES.md).
+
 ## El document del RemiPonts
 
-Per activar la classificació en línia, incorpora el bloc `match /remiponts/{day}/indexos/{uid}`
-de [firestore.rules](../firestore.rules) a les regles del Remigi i publica-les a Firestore.
-Aprofita les funcions del RemiDoku. El 19 de desembre de 2026 correspon al dia 20806
+El RemiPonts ja no publica resultats. Conserva aquest bloc per als que hi ha desats i per a
+les apps sense actualitzar.
+
+La classificació fa servir el bloc `match /remiponts/{day}/indexos/{uid}`
+de [firestore.rules](../firestore.rules). Aprofita les funcions del RemiDoku. El 19 de desembre de 2026 correspon al dia 20806
 des de l’1 de gener de 1970. A partir d’aquell dia, el mínim de moviments és de 9, 10,
 11 i 12 en cicles de quatre dies, segons la data de Barcelona. El document conté
 l’índex, l’àlies, els moviments, el mínim, el temps, les pistes i la data de publicació.
@@ -218,7 +226,7 @@ remicrackdiaSetmana / 20261214 / jugadors / {uid}   { alias: "Anna", days: { "20
 2. **Índexs**: cap de nou. L’ordre per un sol camp d’una col·lecció (`points`, `total`) el fa Firestore sol. Si la consola en demanés un (un enllaç a l’error de la consulta), s’ha d’afegir també a [`firestore.indexes.json`](../firestore.indexes.json).
 3. **Authentication**: res de nou.
 
-Sense les regles noves, el repte es juga igual al dispositiu (partida, desat, resultat, entrenaments i historial); només publicar i llegir la classificació dona `permission-denied`.
+Sense les regles noves, el repte es juga igual al dispositiu (partida, desat, resultat, nivells i historial); només publicar i llegir la classificació dona `permission-denied`.
 
 ### Provar les regles amb l’emulador
 

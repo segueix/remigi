@@ -27,8 +27,8 @@ test('buida el tauler, enllaça amb el següent repte i només puntua al perfil'
   const win = page.getByRole('dialog', { name: 'Tauler buidat!' });
   await expect(win).toBeVisible();
   await expect(win.getByRole('img', { name: '3 estrelles de 3' })).toBeVisible();
-  await win.getByRole('button', { name: 'Repte 2' }).click();
-  await expect(page.locator('.rj-level')).toContainText('Repte 2');
+  await win.getByRole('button', { name: 'Nivell 2' }).click();
+  await expect(page.locator('.mj-level')).toContainText('Nivell 2');
   await solve(page, 1);
   await expect(win).toBeVisible();
   await win.getByRole('button', { name: 'Inici' }).click();
@@ -38,7 +38,7 @@ test('buida el tauler, enllaça amb el següent repte i només puntua al perfil'
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
   await expect(page.locator('.journey-games summary').filter({ hasText: 'RemiSalts' })).toContainText('2 de 120 resolts');
   await page.goto('./remisalts/');
-  await expect(page.locator('.rj-level')).toContainText('Repte 3');
+  await expect(page.locator('.mj-level')).toContainText('Nivell 3');
 });
 
 test('rebutja els salts que no lliguen, desa la partida i avisa quan no hi ha sortida', async ({ page }) => {
@@ -52,9 +52,9 @@ test('rebutja els salts que no lliguen, desa la partida i avisa quan no hi ha so
   };
   const wrong = dead([level.path[0]])!;
   await page.goto('./remisalts/');
-  await page.locator('.rj-level').click();
-  await expect(page.getByRole('button', { name: 'Repte 4, tancat' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Repte 3', exact: true }).click();
+  await page.locator('.mj-level').click();
+  await expect(page.getByRole('button', { name: 'Nivell 4, tancat' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Nivell 3', exact: true }).click();
   const options = jumps(level, [level.path[0]]);
   const illegal = level.path.find((i, n) => n && !options.includes(i))!;
   await cell(page, illegal).click();
@@ -88,13 +88,13 @@ test('la pista recula fins a l’últim punt amb sortida', async ({ page }) => {
   const [good, ...wrong] = falseStart(id);
   await page.addInitScript(solvedUntil, id);
   await page.goto('./remisalts/');
-  await expect(page.locator('.rj-level')).toContainText('Repte ' + (id + 1));
+  await expect(page.locator('.mj-level')).toContainText('Nivell ' + (id + 1));
   for (const i of [...boards[id].path.slice(1, good), ...wrong]) await cell(page, i).click();
   await page.getByRole('button', { name: 'Pista' }).click();
   await expect(page.locator('.rj-message')).toContainText('Els últims 2 salts');
   await expect(current(page)).toHaveAttribute('data-cell', String(boards[id].path[good - 1]));
   await solve(page, id, good);
-  await expect(page.locator('.rj-win')).toBeVisible();
+  await expect(page.locator('.mj-win')).toBeVisible();
 });
 
 test('es pot jugar amb les fletxes i lliscant', async ({ page }) => {
@@ -125,17 +125,17 @@ for (let first = 0; first < boards.length; first += 20) {
     await page.addInitScript(solvedUntil, first);
     await page.goto('./remisalts/');
     for (let i = first; i < first + 20; i++) {
-      await expect(page.locator('.rj-level')).toContainText('Repte ' + (i + 1) + ' ');
+      await expect(page.locator('.mj-level')).toContainText('Nivell ' + (i + 1) + ' ');
       await page.evaluate(async cells => {
         for (const x of cells) {
           document.querySelector<HTMLButtonElement>('.rj [data-cell="' + x + '"]')!.click();
           await new Promise(requestAnimationFrame);
         }
       }, boards[i].path.slice(1));
-      const win = page.locator('.rj-win');
+      const win = page.locator('.mj-win');
       await expect(win).toBeVisible();
-      if (i + 1 < boards.length) await win.locator('.rj-primary').click();
-      else await expect(win).toContainText('Has resolt els 120 reptes!');
+      if (i + 1 < boards.length) await win.locator('.mj-primary').click();
+      else await expect(win).toContainText('Has resolt els 120 nivells!');
     }
   });
 }
@@ -145,7 +145,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 800]])
     await page.setViewportSize({ width, height });
     await page.goto('./remisalts/');
     await expect(page.locator('.rj-board')).toBeVisible();
-    for (const target of ['.rj-board', '.rj > .rj-tools']) {
+    for (const target of ['.rj-board', '.rj .mj-controls']) {
       const box = (await page.locator(target).boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.y).toBeGreaterThanOrEqual(0);

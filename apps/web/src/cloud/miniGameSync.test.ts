@@ -16,7 +16,10 @@ vi.mock('../remidoku/diari', async importOriginal => ({
   ...await importOriginal<typeof import('../remidoku/diari')>(),
   loadStore: () => ({ daily: { [today]: { moves: 15, minimum: 15, seconds: 45, hints: 0 } } }),
 }));
-vi.mock('../remiponts/desat', () => ({ loadStore: () => ({ daily: { [today]: { ...four, minimum: 11 } } }) }));
+vi.mock('../remicolles/diari', async importOriginal => ({
+  ...await importOriginal<typeof import('../remicolles/diari')>(),
+  loadStore: () => ({ daily: { [today]: { hints: 1, undos: 4, seconds: 95 } }, play: null }),
+}));
 vi.mock('../remiquatre/desat', () => ({ loadStore: () => ({ daily: { [today]: four } }) }));
 vi.mock('../remiglific/desat', () => ({ loadStore: () => ({ results: { [today]: glyph, [yesterday]: glyph } }) }));
 vi.mock('../remicrackdia/desat', () => ({ loadStore: () => ({ daily: { [today]: { kind: 'diari', score: 1234 } } }) }));
@@ -37,12 +40,12 @@ it('envia els quatre resultats nous un sol cop, sense solucions ni taulers', asy
   await syncMiniGames('u', 'Pau', today);
   expect(publishRemidoku).not.toHaveBeenCalled();
   localStorage.setItem('remigi:pendent:remicrackdia:0', JSON.stringify({ day: today, uid: null }));
-  for (const game of ['remidoku', 'remiquatre', 'remiponts', 'remiglific'] as const) queueDailyResult(game, today);
+  for (const game of ['remidoku', 'remiquatre', 'remicolles', 'remiglific'] as const) queueDailyResult(game, today);
   await Promise.all([syncMiniGames('u', 'Pau', today), syncMiniGames('u', 'Pau', today)]);
   await syncMiniGames('u', 'Pau', today);
-  expect(publishRemidoku).toHaveBeenCalledTimes(3);
-  expect(publishRemidoku).toHaveBeenCalledWith('u', today, expect.objectContaining({ minimum: 11 }), 'remiponts');
-  expect(publishRemiglific).toHaveBeenCalledTimes(1);
+  expect(publishRemidoku).toHaveBeenCalledTimes(2);
+  expect(publishRemiglific).toHaveBeenCalledTimes(2);
+  expect(publishRemiglific).toHaveBeenCalledWith('u', today, { alias: 'Pau', hints: 1, seconds: 95, score: 9_899_905 }, 'remicolles');
   expect(publishRemidoku).toHaveBeenCalledWith('u', today, expect.objectContaining({ alias: 'Pau', moves: 15 }));
   expect(publishRemidoku).toHaveBeenCalledWith('u', today,
     { alias: 'Pau', moves: 13, minimum: 13, seconds: 45, hints: 0, score: expect.any(Number) }, 'remiquatre');
@@ -69,8 +72,10 @@ it('només el RemiGlífic permet completar també el repte anterior', async () =
   expect(publishRemicrackDia).not.toHaveBeenCalled();
 });
 
-it('no publica el RemiQuatre d’una altra data', async () => {
+it('no publica el RemiQuatre ni el RemiColles d’una altra data', async () => {
   queueDailyResult('remiquatre', yesterday);
+  queueDailyResult('remicolles', yesterday);
   await syncMiniGames('u', 'Pau', today);
   expect(publishRemidoku).not.toHaveBeenCalled();
+  expect(publishRemiglific).not.toHaveBeenCalled();
 });

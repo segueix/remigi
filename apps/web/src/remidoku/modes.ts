@@ -1,3 +1,4 @@
+import levels from './levels';
 import { generatePuzzle, LEVELS, hashSeed, type GenerateOptions, type LevelId } from './remidoku';
 import { dailyPlan } from './diari';
 
@@ -19,18 +20,12 @@ export function puzzleFor(spec: GameSpec) {
   return generatePuzzle(LEVELS[spec.level], spec.seed, spec.options);
 }
 
-/** El nom del tauler a l'atzar. No diu el nivell: el dau sempre en treu un dels exigents. */
-export const RANDOM_LABEL = 'Tauler a l’atzar';
-
-/** Fitxes mínimes del tauler a l'atzar: tres de cada quatre taulers de 6 × 6 en tenen 20 o més. */
-export const RANDOM_MIN_TILES = 20;
-
 /**
- * El dau (el mateix del camí del RemiCrack): un tauler nou amb una llavor a
- * l'atzar, sempre del nivell més exigent, amb tres números fixos com els caps
- * de setmana i com a mínim `RANDOM_MIN_TILES` fitxes per posar.
+ * Un nivell: vint taulers de cada grau, de 5 × 5 amb cinc números fixos a
+ * 6 × 6 amb tres. La data és fixa perquè la partida desada no depengui del dia.
  */
-export function randomSpec(day: string): GameSpec {
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  return { day, level: 'dificil', seed, label: RANDOM_LABEL, options: { clues: 3, minTiles: RANDOM_MIN_TILES } };
+export function levelSpec(index: number): GameSpec {
+  const grade = Math.floor(index / 20);
+  return { day: '2026-12-23', level: grade < 3 ? 'normal' : 'dificil', seed: levels[index],
+    label: 'Nivell ' + (index + 1), options: { clues: 5 - grade % 3 } };
 }

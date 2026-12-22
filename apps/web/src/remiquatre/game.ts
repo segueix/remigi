@@ -1,3 +1,5 @@
+import levels from './levels';
+
 /** -1 és un buit. Cada fitxa de 0 a 15 representa un únic parell (color, número). */
 export type Board = readonly number[];
 export const cells = Array.from({ length: 16 }, (_, i) => i);
@@ -6,6 +8,8 @@ export const color = (tile: number) => tile >> 2;
 export const numberOf = (tile: number) => 1 + tile % 4;
 export const label = (tile: number) => numberOf(tile) + ' ' + colors[color(tile)];
 export const COUNT = 55296;
+/** Els nivells van darrere dels taulers diaris. Només tenen una solució. */
+export const levelId = (index: number) => COUNT + index;
 
 // 4 files possibles per deixar sense pista. Les columnes, els colors i els números
 // tenen cadascun 4 × 3 × 2 assignacions ordenades. La quarta posició queda lliure.
@@ -15,6 +19,7 @@ function permutation(index: number) {
 }
 
 export function puzzle(id: number): Board {
+  if (id >= COUNT) return [...levels[id - COUNT]].map(c => c === '.' ? -1 : parseInt(c, 16));
   const rows = [0, 1, 2, 3].filter(r => r !== id % 4);
   const columns = permutation(Math.floor(id / 4));
   const inks = permutation(Math.floor(id / 96));
@@ -28,13 +33,6 @@ export function puzzle(id: number): Board {
 export function dailyId(day: string) {
   const serial = Math.floor(Date.parse(day) / 86400000);
   return ((serial * 19373 + 739) % COUNT + COUNT) % COUNT;
-}
-
-export function randomId(daily: number, last: number | undefined, count = COUNT) {
-  const skip = last === undefined || last === daily ? [daily] : [daily, last].sort((a,b) => a-b);
-  let id = Math.floor(Math.random() * (count - skip.length));
-  for (const n of skip) if (id >= n) id++;
-  return id;
 }
 
 export interface Play {
@@ -81,7 +79,10 @@ export function change(play: Play, move: Move, bridgeStart?: Board): Play | stri
   if (!bridgeStart && !board.includes(-1)) return play;
   if (move === 'undo') return history.length ? { ...play, board: history[history.length - 1], history: history.slice(0, -1) } : play;
   const start = bridgeStart ?? puzzle(play.id);
-  if (move === 'reset') return { ...play, board: start, history: [], trial: undefined };
+  if (move === 'reset') {
+    const full = [...play.trial?.history ?? [], ...history, board].slice(-80);
+    return { ...play, board: start, history: full, trial: undefined };
+  }
   const { from, to } = move;
   const src = 'cell' in from ? from.cell : null;
   if ((src !== null && start[src] !== -1) || (to !== null && start[to] !== -1)) return 'Les fitxes amb marc blanc són fixes.';
@@ -126,4 +127,22 @@ export function solutions(board: Board): Board[] {
   }
   visit(0, used);
   return result;
+}
+
+/** Una fitxa que barra el pas o la casella amb menys opcions, amb la fitxa que hi va. */
+export function hint(board: Board, start: Board): { index: number; tile: number; text: string } {
+  const [answer] = solutions(board);
+  if (!answer) {
+    const placed = cells.filter(i => board[i] >= 0 && start[i] < 0);
+    const wrong = placed.find(i => solutions(board.map((t, j) => j === i ? -1 : t)).length);
+    return { index: wrong ?? placed[placed.length - 1], tile: -1, text: 'Aquesta fitxa no deixa acabar el tauler. Prova de retornar-la al faristol.' };
+  }
+  const free = cells.filter(t => !board.includes(t));
+  const options = cells.filter(i => board[i] < 0).map(index =>
+    ({ index, fits: free.filter(t => !conflict(board.map((old, i) => i === index ? t : old))) }))
+    .sort((a, b) => a.fits.length - b.fits.length);
+  const only = options.find(o => options.filter(p => p.fits.includes(answer[o.index])).length === 1);
+  const { index, fits } = options[0].fits.length > 1 && only ? only : options[0];
+  return { index, tile: answer[index], text: fits.length === 1 ? 'Aquí només hi encaixa una fitxa.' :
+    only ? 'Busca la fitxa que no encaixa en cap altra casella.' : 'Aquí hi encaixen ' + fits.length + ' fitxes. Prova quina deixa sortida a la resta.' };
 }
