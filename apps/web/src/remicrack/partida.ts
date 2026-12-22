@@ -18,8 +18,8 @@ import {
   type Rng,
   type StarKind,
 } from './remicrack';
-import { ELEMENTS, ELEMENT_ORDER, SEASON_ELEMENTS, dicedAsBulbs, isSeasonElement, seasonOfPieces, spawnExtras, withCover, withMonthly, withSeason, type ElementId, type SeasonId } from './elements';
-import { festaForLevel, readFestaMark, writeFestaMark } from './festes';
+import { ELEMENTS, SEASON_ELEMENTS, dicedAsBulbs, isSeasonElement, seasonOfPieces, spawnExtras, withCover, withMonthly, withSeason, type ElementId, type SeasonId } from './elements';
+import { type FestaId, festaForLevel, readFestaMark, writeFestaMark } from './festes';
 import { movesFor, levelParams, objectiveShare, type Progress, type Rhythm } from './dificultat';
 import { OBJECTIVE_POINTS, levelObjective, moveProgress, starsWithObjective, type Objective } from './objectius';
 import { dealRack, hasRack, type Rack } from './faristol';
@@ -186,9 +186,34 @@ export interface State {
 export const starsOf = (c: { score: number; target: number; objective?: Objective; objectiveDone: number }) =>
   starsWithObjective(starsFor(c.score, c.target), c.objective, c.objectiveDone);
 
-/** Les fitxes especials de la franja de dalt: les que ajuden; per Nadal, només la bombeta i l'estrella; al gener, la llufa i el tortell. */
-export function specialTiles(season: SeasonId | null): ElementId[] {
-  return season ? [...SEASON_ELEMENTS[season]] : ELEMENT_ORDER.filter((id) => ELEMENTS[id].group === 'ajuda');
+/** La franja reflecteix les dues capes visibles, també després de cada cascada. */
+export function specialTiles({ grid, cells, layout }: State) {
+  const visible = new Set<ElementId>();
+  let festa: FestaId | undefined;
+  for (const [r, row] of grid.entries()) {
+    for (const [c, p] of row.entries()) {
+      if (!layout.mask[r]?.[c]) continue;
+      const cell = cells[r]?.[c];
+      if (cell) visible.add(cell.kind);
+      if (!p) continue;
+      if (p.kind === 'tile') {
+        if (p.hidden) {
+          visible.add('tapada');
+          continue;
+        }
+        if (p.guard) visible.add(p.guard);
+        const id = p.special;
+        if (id === 'festa') festa = p.festa ?? layout.festa;
+        else if (id) visible.add(id === 'fletxaH' || id === 'fletxaV' ? 'fletxa' : id);
+      } else if (p.kind === 'die') {
+        if (p.trucat) visible.add('trucat');
+      } else if (p.kind === 'caixa' && p.hp === 2) visible.add('caixa2');
+      else visible.add(p.kind === 'cadenat' ? 'clau' : p.kind);
+    }
+  }
+  // Ordre estable encara que les fitxes canviïn de lloc.
+  const ids = (Object.keys(ELEMENTS) as ElementId[]).filter(id => visible.has(id));
+  return { ids, festa };
 }
 /** Quant dura l'intercanvi (i el dau que roda). */
 export const SWAP_MS = 200;
