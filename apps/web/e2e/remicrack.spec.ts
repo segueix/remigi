@@ -1003,18 +1003,25 @@ test('mode complet: als mòbils potents no canvia res', async ({ page }) => {
   await expect(page.locator('.rc-mapa-terra')).toHaveCount(3);
 });
 
-test('franja: a dalt de la partida hi ha tots els tipus de fitxes especials, i en tocar-ne una s’explica', async ({ page }) => {
+test('franja: només hi ha els símbols del tauler i cadascun obre la seva explicació', async ({ page }) => {
   await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('remigi:remicrack', JSON.stringify({ step: 1, fails: 0, level: 2, best: 0, recent: [] }));
+    localStorage.setItem('remigi:remicrack:estrelles', JSON.stringify({ 1: 3 }));
+  });
+  await page.reload();
   await obre(page);
   await page.getByRole('button', { name: 'Juga', exact: true }).click();
   const franja = page.getByRole('group', { name: 'Fitxes especials' });
-  await expect(franja).toBeVisible();
-  await expect(franja.getByRole('button', { name: 'Comodí: com funciona' })).toBeVisible();
-  await expect(franja.getByRole('button', { name: /Bomba: com funciona/ })).toBeVisible();
-  // Fora de Nadal, ni la bombeta ni l'estrella.
-  await expect(franja.getByRole('button', { name: /Estrella de Nadal/ })).toHaveCount(0);
-  await franja.getByRole('button', { name: 'Comodí: com funciona' }).click();
-  await expect(page.getByRole('dialog', { name: 'Comodí' })).toBeVisible();
+  await expect(franja.getByRole('button', { name: /Estrella de Nadal|Bomba:|Comodí:/ })).toHaveCount(0);
+  await expect(franja.getByRole('button', { name: /Sorra/ })).toBeVisible();
+  for (const button of await franja.getByRole('button').all()) {
+    const name = await button.getAttribute('title');
+    await button.click();
+    const dialog = page.getByRole('dialog', { name: name!, exact: true });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Tanca' }).click();
+  }
 });
 
 test('cofres: un al camí cada 5 nivells; s’obre una vegada, el tauler de 5×5 dona ajudes i queda gris', async ({ page }) => {
@@ -1189,6 +1196,14 @@ test('Nadal: la nadala es pot silenciar, el camí explica els elements nous i hi
   await expect(page.locator('.remicrack-cel[aria-label^="Neu"]').first()).toBeVisible();
   await expect(page.locator('.remicrack-cel[aria-label^="Dau"]')).toHaveCount(0);
   await expect(page.locator('.remicrack-cel[aria-label^="Bombeta"]').first()).toBeVisible();
+  const franja = page.getByRole('group', { name: 'Fitxes especials' });
+  for (const name of ['Bombeta de l’arbre', 'Estrella de Nadal', 'Neu']) {
+    await expect(franja.getByRole('button', { name: name + ': com funciona' })).toHaveCount(1);
+  }
+  await franja.getByRole('button', { name: 'Neu: com funciona' }).click();
+  const neu = page.getByRole('dialog', { name: 'Neu' });
+  await expect(neu).toContainText('Com funciona');
+  await neu.getByRole('button', { name: 'Tanca' }).click();
   // També a la partida es pot tornar a fer sonar.
   // A la partida, la melodia del capítol.
   await page.getByRole('button', { name: 'Música', exact: true }).click();

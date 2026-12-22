@@ -39,14 +39,14 @@ import {
   type Piece,
   type Pos,
 } from '../remicrack/remicrack';
-import { ELEMENTS, isChristmasDate, seasonOf, type ElementId } from '../remicrack/elements';
+import { ELEMENTS, isChristmasDate, type ElementId } from '../remicrack/elements';
 import { firstVisit, rememberVisit, Guide, VideoLesson, VideoLink } from './RemiCrackApren';
 import { CAROL, pauseForVideo, musicOn, musicVolume, setMusicOn, setMusicVolume, startSong, stopSong } from '../remicrack/nadala';
 import { chapterPianoStart, chapterSong } from '../remicrack/melodies';
 import { pianoEngine } from '../piano/motor';
 import { usePianoMusic } from '../piano/usePianoMusic';
 import { chapterOfLevel } from '../remicrack/capitols';
-import { FESTA } from '../remicrack/festes';
+import { FESTA, type FestaId } from '../remicrack/festes';
 import { afterLevel, type Progress } from '../remicrack/dificultat';
 import { OPENING_VALUE, moveProgress, objectiveText } from '../remicrack/objectius';
 import { ObjectiveBar, ObjectiveCard } from './RemiCrackObjectiu';
@@ -100,7 +100,7 @@ import { RemiCrackCofre } from './RemiCrackCofre';
 import type { Chest } from '../remicrack/cofres';
 import { RemiCrackEntrada } from './RemiCrackEntrada';
 import { RemiCrackNivell } from './RemiCrackNivell';
-import { ElementCard, ElementList, ElementSample, PieceView, RollingDie, TortellArt, CorArt, ConfetiArt, LlufaArt, FestaBanner, label } from './RemiCrackPeces';
+import { ElementCard, ElementList, ElementSample, PieceView, RollingDie, TortellArt, CorArt, ConfetiArt, LlufaArt, FestaArt, FestaBanner, label } from './RemiCrackPeces';
 import {
   GENERATOR_VERSION,
   chapterName,
@@ -211,7 +211,6 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [music, setMusic] = useState(musicOn);
   const [volume, setVolume] = useState(musicVolume);
   const christmas = isChristmasDate(new Date());
-  const season = seasonOf(new Date());
   const [lesson, setLesson] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const [guide, setGuide] = useState(3);
@@ -256,7 +255,9 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const [chest, setChest] = useState<Chest | null>(null);
   /** Els elements que ja s'han presentat, i la presentació oberta (en tocar un element). */
   const [seen, setSeen] = useState(readSeen);
-  const [card, setCard] = useState<ElementId | null>(null);
+  const [opened, setCard] = useState<ElementId | { festa: FestaId } | null>(null);
+  const card = typeof opened === 'string' ? opened : null;
+  const festaCard = opened && typeof opened === 'object' ? opened.festa : null;
   /** Les ajudes guanyades en acabar el nivell (tantes com estrelles). */
   const [won, setWon] = useState<PrizeId[]>([]);
   // El premi del capítol de la quinzena acabat (per a la pantalla final).
@@ -1411,6 +1412,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
     }
   };
 
+  const specials = specialTiles(s);
+  const festaId = specials.festa;
   const mask = s.layout.mask;
   /** La mida de la vista: 8×8 (9×9 només per a les partides d'abans). Les peces sempre fan la mateixa mida dins d'un tauler. */
   const size = maskSize(mask);
@@ -1454,7 +1457,7 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   const introId = s.phase === 'ready' ? (s.layout.elements.find((id) => !seen.has(id)) ?? null) : null;
   const introLeft = s.phase === 'ready' ? s.layout.elements.filter((id) => !seen.has(id)).length : 0;
   // Amb l'ajuda, una explicació o el camí al davant, el temps de decisió no corre.
-  blocking.current = lesson || view !== 'joc' || help || card !== null || introId !== null || preview !== null;
+  blocking.current = lesson || view !== 'joc' || help || opened !== null || introId !== null || preview !== null;
   const closeIntro = () => {
     if (!introId) return;
     markSeen([introId]);
@@ -1598,16 +1601,22 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
 
       {video}
       <div className="rc-columna">
-        {/* A dalt de tot, tots els tipus de fitxes especials (per Nadal, la bombeta i l'estrella; al gener, la llufa i el tortell); en tocar-les, s'expliquen. */}
-        {guide < 3 && s.phase === 'playing' && !s.tool && !help && !card && !lesson && !s.hint ?
-          <Guide game={s} step={guide} stop={() => setGuide(3)} /> :
-        <div className="rc-especials" role="group" aria-label="Fitxes especials">
-          {specialTiles(season).map((id) => (
-            <button key={id} type="button" className="rc-especials-boto" aria-label={`${ELEMENTS[id].name}: com funciona`} title={ELEMENTS[id].name} onClick={() => setCard(id)}>
-              <ElementSample id={id} />
-            </button>
-          ))}
-        </div>}
+        {guide < 3 && s.phase === 'playing' && !s.tool && !help && !opened && !lesson && !s.hint &&
+          <Guide game={s} step={guide} stop={() => setGuide(3)} />}
+        {(specials.ids.length > 0 || festaId) && (
+          <div className="rc-especials" role="group" aria-label="Fitxes especials">
+            {specials.ids.map((id) => (
+              <button key={id} type="button" className="rc-especials-boto" aria-label={`${ELEMENTS[id].name}: com funciona`} title={ELEMENTS[id].name} onClick={() => setCard(id)}>
+                <ElementSample id={id} />
+              </button>
+            ))}
+            {festaId && (
+              <button type="button" className="rc-especials-boto" aria-label={`${FESTA[festaId].piece}: com funciona`} title={FESTA[festaId].piece} onClick={() => setCard({ festa: festaId })}>
+                <span className="rc-mostra"><FestaArt id={festaId} /></span>
+              </button>
+            )}
+          </div>
+        )}
         <header className="rc-cap">
           <button type="button" className="rc-boto-rodo" aria-label="Camí" onClick={toMap}>
             <BackIcon />
@@ -1907,17 +1916,17 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
               </div>
             </div>
           )}
-          {card && !help && !introId && (
-            <div className="remicrack-capa rc-capa-presentacio" role="dialog" aria-label={ELEMENTS[card].name} onClick={() => setCard(null)}>
+          {(card || festaCard) && !help && !introId && (
+            <div className="remicrack-capa rc-capa-presentacio" role="dialog" aria-label={card ? ELEMENTS[card].name : festaCard ? FESTA[festaCard].piece : undefined} onClick={() => setCard(null)}>
               <div className="rc-targeta rc-targeta-presentacio" onClick={(e) => e.stopPropagation()}>
-                <ElementCard id={card} />
+                {card ? <ElementCard id={card} /> : festaCard && <FestaBanner id={festaCard} />}
                 <button type="button" className="rc-boto-gran" onClick={() => setCard(null)}>
                   Tanca
                 </button>
               </div>
             </div>
           )}
-          {s.phase === 'ready' && !help && !introId && !card && (
+          {s.phase === 'ready' && !help && !introId && !opened && (
             <div className="remicrack-capa rc-capa-entrada">
               <div className={s.layout.elements.length ? 'rc-targeta rc-amb-elements' : 'rc-targeta'}>
                 <p className="rc-capitol-nom">
