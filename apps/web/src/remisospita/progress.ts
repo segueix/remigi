@@ -1,11 +1,19 @@
 import { isDayKey } from '../dia/daily';
+import { createSeries, type Effort } from '../series/progress';
 import type { Game } from './game';
+
+/** La partida d’un nivell. `undos` compta els passos enrere. */
+export interface Play extends Effort {
+  game: Game;
+}
+export const series = createSeries<Play>('remisospita:nivells', play => !!play.game && typeof play.game === 'object');
 
 export const caseKey = 'remigi:remisospita:v1';
 const progressKey = 'remigi:remisospita:progres:v1';
 type Result = Pick<Game, 'hints' | 'trials'>;
 interface Progress {
   daily: Record<string, Result>;
+  /** Casos resolts amb el dau, abans que hi hagués nivells. */
   practiceWins: number;
   lastPractice?: string;
 }
@@ -35,16 +43,10 @@ export function caseStarted(day: string) {
 }
 
 // Reobrir un cas resolt no ha de donar una segona victòria.
-export function recordCase(day: string, practice: string, { hints, trials }: Result) {
+export function recordCase(day: string, { hints, trials }: Result) {
   const progress = readCases();
-  if (practice) {
-    if (practice === progress.lastPractice) return;
-    progress.lastPractice = practice;
-    progress.practiceWins++;
-  } else {
-    if (progress.daily[day]) return;
-    progress.daily[day] = { hints, trials };
-  }
+  if (progress.daily[day]) return;
+  progress.daily[day] = { hints, trials };
   try { localStorage.setItem(progressKey, JSON.stringify(progress)); }
   catch { /* El joc continua encara que l’espai local s’hagi exhaurit. */ }
 }

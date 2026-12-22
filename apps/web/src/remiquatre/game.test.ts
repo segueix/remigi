@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cells, change, color, COUNT, dailyId, newPlay, numberOf, puzzle, randomId, solutions, validBoard, type Play } from './game';
+import { cells, change, color, COUNT, dailyId, newPlay, numberOf, puzzle, solutions, validBoard, type Play } from './game';
 import { loadStore, record, type Store } from './desat';
 
 const day = '2026-12-19';
@@ -19,7 +19,6 @@ describe('RemiQuatre', () => {
     }
     expect(seen.size).toBe(55296);
     expect(dailyId(day)).not.toBe(dailyId('2026-12-18'));
-    expect([id, id+1]).not.toContain(randomId(id, id+1));
   });
 
   it('accepta totes dues solucions i en comprova els encreuaments', () => {
@@ -38,8 +37,7 @@ describe('RemiQuatre', () => {
       expect(play.board).toEqual(answer);
       expect(play.moves).toBe(13);
       const store: Store = loadStore(day);
-      expect(record(store, day, play, false).daily[day].board).toEqual(answer);
-      expect(record(store, day, play, true).daily).toEqual({});
+      expect(record(store, day, play).daily[day].board).toEqual(answer);
     }
   });
 

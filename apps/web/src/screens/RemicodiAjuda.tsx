@@ -71,8 +71,8 @@ const STEPS4: typeof STEPS3 = [
   { rows: 3, marks: 4, text: 'Intercanvia les dues últimes fitxes. Ara les quatre són al seu lloc!' },
 ];
 
-export function HowToPlay({ rules, onClose }: { rules: RulesVersion; onClose(): void }) {
-  return rules === 2 ? <HowToPlayClassic onClose={onClose} /> : <HowToPlay3 pair={rules === 4} onClose={onClose} />;
+export function HowToPlay({ rules }: { rules: RulesVersion }) {
+  return rules === 2 ? <HowToPlayClassic /> : <HowToPlay3 pair={rules === 4} />;
 }
 
 function useSteps(count: number) {
@@ -101,7 +101,7 @@ function StepDots({ count, step, onStep }: { count: number; step: number; onStep
 }
 
 /** «Com es juga» de les regles de 15 fitxes, amb la regla de les descobertes i l'excepció de les tres. */
-function HowToPlay3({ pair, onClose }: { pair: boolean; onClose(): void }) {
+function HowToPlay3({ pair }: { pair: boolean }) {
   const steps = pair ? STEPS4 : STEPS3;
   const secret = pair ? EXAMPLE4_SECRET : EXAMPLE3_SECRET;
   const guesses = pair ? EXAMPLE4_GUESSES : EXAMPLE3_GUESSES;
@@ -109,11 +109,10 @@ function HowToPlay3({ pair, onClose }: { pair: boolean; onClose(): void }) {
   const current = steps[step];
   const tiles = RULES[pair ? 4 : 3].tiles;
   return (
-    <Modal label="Com es juga" onClose={onClose} className="cd-ajuda">
-      <h3>Com es juga</h3>
+    <>
       <p className="cd-ajuda-intro">
         L’oponent amaga <strong>4 fitxes</strong> de les {tiles} del teu faristol (cinc colors, de l’1 al 3){pair
-          ? '. En una de cada tres partides del dau hi ha una parella del mateix número i color. Descobreix si n’hi ha una!'
+          ? '. Hi pot haver una parella del mateix número i color. Descobreix si n’hi ha una!'
           : ', sense repetir-ne cap.'}{' '}
         Endevina quines són i en quin ordre en <strong>{MAX_TRIES} intents</strong>.
       </p>
@@ -182,31 +181,21 @@ function HowToPlay3({ pair, onClose }: { pair: boolean; onClose(): void }) {
         <li>Toca una fitxa per posar-la a la fila, o tria abans la casella. Arrossega-les per moure-les o intercanviar-les; toca-les a la fila per treure-les. Toca un intent anterior per copiar-lo, o ✓ per posar-hi les verdes.</li>
         <li>Al faristol, ✓ marca les verdes, ↔ les blaves i un punt les fitxes que encara no has provat. Mantén premuda una fitxa (o activa «Anota») per fer-hi les teves marques.</li>
         <li>Una fila que no compleix les regles, o ja provada, no gasta cap intent: un missatge t’explica què falta.</li>
-        <li>El perfil mostra l’evolució personal del repte diari i les victòries de les partides a l’atzar per separat.</li>
+        <li>La pista ordena el que ja diuen els marcs. No revela res del faristol amagat.</li>
       </ul>
-      <button type="button" className="cd-ajuda-som-hi" onClick={onClose}>
-        Som-hi!
-      </button>
-    </Modal>
+    </>
   );
 }
 
 /** «Com es juga» de les regles de 10 fitxes: l'exemple animat (pas a pas, o tot de cop amb moviment reduït) i les regles en poques línies. */
-function HowToPlayClassic({ onClose }: { onClose(): void }) {
-  const [step, setStep] = useState(0);
-  const [auto, setAuto] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  useEffect(() => {
-    if (!auto) return;
-    const timer = window.setInterval(() => setStep((s) => (s + 1) % STEPS.length), 2800);
-    return () => window.clearInterval(timer);
-  }, [auto]);
+function HowToPlayClassic() {
+  const [step, go] = useSteps(STEPS.length);
   const hints = tileHints(EXAMPLE_SECRET, EXAMPLE_GUESS);
   const current = STEPS[step];
   const focus = typeof current.pos === 'number' ? current.pos : null;
   const focusHint: Hint | null = focus === null ? null : hints[focus];
   return (
-    <Modal label="Com es juga" onClose={onClose} className="cd-ajuda">
-      <h3>Com es juga</h3>
+    <>
       <p className="cd-ajuda-intro">
         L’oponent amaga <strong>4 fitxes</strong> de les {RULES[2].tiles} del teu faristol (cinc colors, amb el lila, i l’1 i el 2), sense
         repetir-ne cap. Endevina quines són i en quin ordre en <strong>{MAX_TRIES} intents</strong>.
@@ -235,20 +224,7 @@ function HowToPlayClassic({ onClose }: { onClose(): void }) {
         <p className="cd-exemple-text" aria-live="polite">
           {current.text}
         </p>
-        <div className="cd-exemple-passos">
-          {STEPS.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-label={`Pas ${i + 1} de l’exemple`}
-              aria-current={i === step ? 'step' : undefined}
-              onClick={() => {
-                setAuto(false);
-                setStep(i);
-              }}
-            />
-          ))}
-        </div>
+        <StepDots count={STEPS.length} step={step} onStep={go} />
       </div>
       <ul className="cd-llegenda">
         <li><HintSample hint="green" /> Al seu lloc</li>
@@ -261,16 +237,13 @@ function HowToPlayClassic({ onClose }: { onClose(): void }) {
         <li>Quan en tens tres al lloc, buscar la quarta d’una en una pot gastar molts intents. Sovint és millor apartar-les i jugar quatre fitxes noves alhora: la que s’encengui és la que falta.</li>
         <li>Mantén premuda una fitxa del faristol (o activa «Anota») per marcar-la com a descartada o probable. Les marques només t’ajuden a recordar i es conserven tota la partida.</li>
         <li>Valida quan la fila sigui completa. Una combinació ja provada no gasta cap intent.</li>
-        <li>El perfil mostra l’evolució personal del repte diari i les victòries de les partides a l’atzar per separat.</li>
+        <li>La pista ordena el que ja diuen els marcs. No revela res del faristol amagat.</li>
       </ul>
-      <button type="button" className="cd-ajuda-som-hi" onClick={onClose}>
-        Som-hi!
-      </button>
-    </Modal>
+    </>
   );
 }
 
-/** Les estadístiques (repte del dia i partides a l'atzar, separades) i l'historial exportable. */
+/** Les estadístiques (repte del dia i, a part, les partides a l'atzar d'abans dels nivells) i l'historial exportable. */
 export function StatsDialog({ store, today, onClose }: { store: RemicodiStore; today: string; onClose(): void }) {
   const daily = dailyStats(store.daily, today, store.previous);
   const random = randomStats(store.random);
@@ -284,12 +257,14 @@ export function StatsDialog({ store, today, onClose }: { store: RemicodiStore; t
         <div><dt>Millor ratxa</dt><dd>{daily.best}</dd></div>
       </dl>
       <Distribution dist={daily.dist} />
+      {random.played > 0 && <>
       <h3>Partides a l’atzar</h3>
       <dl className="cd-xifres">
         <div><dt>Jugades</dt><dd>{random.played}</dd></div>
         <div><dt>Victòries</dt><dd>{random.winRate} %</dd></div>
       </dl>
-      {random.played > 0 && <Distribution dist={random.dist} />}
+      <Distribution dist={random.dist} />
+      </>}
       <h3>Últimes partides</h3>
       {store.log.length ? (
         <ol className="cd-historial">

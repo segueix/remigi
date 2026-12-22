@@ -1,23 +1,23 @@
 import { queueDailyResult } from '../cloud/miniGameSync';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GestureGuide, type GuideVisit } from '../components/GestureGuide';
-import { SoundToggle } from '../components/SoundToggle';
-import { useMusicPrefs } from '../musica/useMusicPrefs';
 import { usePianoMusic } from '../piano/usePianoMusic';
 import { createPortal } from 'react-dom';
 import { COLOR_LABELS } from '@remigi/core';
-import { DausIcon, FlameIcon, HelpIcon, HintIcon, PencilIcon, RankingIcon, RemidokuIcon, ResetIcon, UndoIcon } from '../components/icons';
+import { PencilIcon, RemidokuIcon } from '../components/icons';
 import { ResultShare, ResultWindow } from '../components/ResultWindow';
 import { holdUpdates } from '../pwa/updates';
 import { preparePuzzle } from '../remidoku/prepare';
 import { modeShareUrl } from '../ui/shareUrl';
 import { gameUrl } from '../ui/gameUrl';
-import { dayKey, msUntilNextDay } from '../dia/daily';
+import { dayKey } from '../dia/daily';
+import { useToday } from '../dia/useToday';
 import {
   boardTiles,
   canPlace,
   cellPos,
   checkBoard,
+  LEVELS,
   moveTile,
   rackIds,
   RACK,
@@ -26,13 +26,14 @@ import {
   type Puzzle,
   type RTile,
 } from '../remidoku/remidoku';
-import { dailySpec, randomSpec, RANDOM_LABEL, type GameSpec } from '../remidoku/modes';
-import { loadStore, restoreBoard, saveStore, streaks, type DailyResult, type SavedPlay } from '../remidoku/desat';
+import { dailySpec, levelSpec } from '../remidoku/modes';
+import { loadStore, restoreBoard, saveStore, series, streaks, type DailyResult, type LevelPlay, type SavedPlay } from '../remidoku/desat';
 import { nextHint, hintText, type Hint } from '../remidoku/pistes';
-import { DailyRanking } from './RemidokuRanking';
 import { createRemidokuSound } from '../remidoku/so';
 import { RemidokuExport, RemidokuHistory } from './RemidokuHistory';
-import { RemidokuLogo } from './RemidokuLogo';
+import { Clock, GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, SeriesDots, Tools } from '../series/Frame';
+import { usePath } from '../series/usePath';
+import { plural } from '../ui/format';
 import { useRemidokuDrag } from './useRemidokuDrag';
 import { useRemidokuSession } from './useRemidokuSession';
 import { formatTime, scoreFor } from '../remidoku/ranking';
@@ -41,7 +42,7 @@ import './Remidoku.css';
 
 interface Props {
   onHome(): void;
-  playerName: string;
+  onRanking(): void;
 }
 
 interface Game extends SavedPlay {
@@ -77,47 +78,16 @@ export function RemidokuScreen(props: Props) {
   const guideVisit = useRef(false);
   // La música de piano del RemiDoku: minimalista, per pensar (vegeu piano/perfils.ts).
   usePianoMusic('remidoku');
-  const [today, setToday] = useState(() => dayKey());
-  useEffect(() => {
-    let timer: number;
-    const refresh = () => {
-      window.clearTimeout(timer);
-      setToday(dayKey());
-      // Comprovació periòdica també els dies del canvi d'hora.
-      timer = window.setTimeout(refresh, Math.min(60000, msUntilNextDay() + 50));
-    };
-    refresh();
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('pageshow', refresh);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('pageshow', refresh);
-    };
-  }, []);
+  const today = useToday();
   const [past, setPast] = useState<string | null>(null);
-  const [rankingRequested, setRankingRequested] = useState(false);
-  const [practice, setPractice] = useState<GameSpec>();
-  const day = practice?.day ?? past ?? today;
-  const choose = useCallback((d: string) => {
-    setPractice(undefined);
-    setPast(d === today ? null : d);
-  }, [today]);
-  return <DailyGame guideVisit={guideVisit} key={practice ? 'practice-' + practice.seed : day} {...props} today={today} day={day}
-    choose={choose} practice={practice} startPractice={setPractice}
-    rankingRequested={rankingRequested} onRanking={() => { choose(today); setRankingRequested(true); }}
-    onRankingShown={() => setRankingRequested(false)} />;
-}
-
-function Clock({ elapsed }: { elapsed(): number }) {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const update = () => setSeconds(Math.floor(elapsed() / 1000));
-    const timer = window.setInterval(update, 500);
-    update();
-    return () => window.clearInterval(timer);
-  }, [elapsed]);
-  return <time className="rd-time" aria-label="Temps de joc">{formatTime(seconds)}</time>;
+  const [index, setIndex] = useState<number | null>(null);
+  // Cada cop que s’obre un nivell, el tauler comença net.
+  const [round, setRound] = useState(0);
+  const path = usePath(series);
+  const day = past ?? today;
+  return <Board guideVisit={guideVisit} key={index === null ? day : round} {...props} today={today} day={day} path={path} index={index}
+    choose={d => { setIndex(null); setPast(d === today ? null : d); }}
+    onOpen={level => { path.open(level); setIndex(level); setRound(n => n + 1); }} />;
 }
 
 interface DailyProps extends Props {
@@ -125,25 +95,33 @@ interface DailyProps extends Props {
   today: string;
   day: string;
   choose(d: string): void;
-  practice?: GameSpec;
-  startPractice(spec: GameSpec): void;
-  rankingRequested: boolean;
-  onRanking(): void;
-  onRankingShown(): void;
+  path: ReturnType<typeof usePath<LevelPlay>>;
+  /** El nivell obert, o `null` al repte d’un dia. */
+  index: number | null;
+  onOpen(index: number): void;
 }
 
-function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practice, startPractice, rankingRequested, onRanking, onRankingShown }: DailyProps) {
-  const [music, setMusic] = useMusicPrefs();
-  const toggleMusic = () => setMusic({ ...music, on: !music.on, volume: music.volume > 0 ? music.volume : 60 });
+function Board({ guideVisit, onHome, onRanking, today, day, choose, path, index, onOpen }: DailyProps) {
+  const inLevel = index !== null;
+  const help = useRef<HTMLDialogElement>(null);
+  const chooser = useRef<HTMLDialogElement>(null);
   const [store, setStore] = useState(() => loadStore(today));
-  const spec = useMemo(() => practice ?? dailySpec(day), [day, practice]);
-  const [practiceResult, setPracticeResult] = useState<DailyResult>();
+  const spec = useMemo(() => index === null ? dailySpec(day) : levelSpec(index), [day, index]);
+  const [levelResult, setLevelResult] = useState<DailyResult>();
   const [game, setGame] = useState<Game | null>(null);
   const [retry, setRetry] = useState(0);
   const [failed, setFailed] = useState(false);
-  const result = practice ? practiceResult : store.daily[day] ?? store.archive[day];
-  const mode = practice ? 'practice' : day === today ? 'daily' : 'archive';
-  const { elapsed, record, flush, finishSession, snapshot, pauseForGuide } = useRemidokuSession(game, store, spec, mode);
+  const result = inLevel ? levelResult : store.daily[day] ?? store.archive[day];
+  const mode = inLevel ? 'practice' : day === today ? 'daily' : 'archive';
+  const [shown, setShown] = useState(!!result);
+  // La sessió desa la partida quan canvia. Amb una funció nova a cada pintada, desaria sense parar.
+  const { save } = path;
+  const saver = useRef(save);
+  saver.current = save;
+  const saveLevel = useCallback((play: SavedPlay) => {
+    if (index !== null) saver.current(index, { ...play, undos: 0, elapsed: play.elapsedMs ?? 0 });
+  }, [index]);
+  const { elapsed, record, flush, finishSession, snapshot, pauseForGuide } = useRemidokuSession(game, store, spec, mode, saveLevel);
   const stats = useMemo(() => streaks(store.daily, today), [store.daily, today]);
   const [target, setTarget] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -151,24 +129,41 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
   const [openHint, setOpenHint] = useState<OpenHint | null>(null);
   const [pulse, setPulse] = useState<Pulse | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  /** La classificació plegada no es carrega fins que s'obre (cada càrrega són lectures al núvol). */
-  const [rankingOpen, setRankingOpen] = useState(false);
   const [sound] = useState(() => createRemidokuSound(store.sound));
   useEffect(() => {
     sound.setEnabled(store.sound);
     return () => sound.setEnabled(false);
   }, [sound, store.sound]);
+  useEffect(() => holdUpdates(), []);
   useEffect(() => {
-    if (result) return;
     window.scrollTo(0, 0);
-    const release = holdUpdates();
-    const cancel = preparePuzzle(spec, (puzzle) => {
+    return preparePuzzle(spec, (puzzle) => {
       if (!puzzle) return setFailed(true);
-      const initial = restoreBoard(puzzle, spec, practice ? undefined : store.games[day]);
-      setGame({ ...initial, puzzle, history: [], finished: false });
+      if (result) {
+        // Un repte ja resolt ensenya la solució.
+        const free = new Set(puzzle.pool.keys());
+        const placed: Placement = {};
+        puzzle.solution.forEach((tile, cell) => {
+          const id = tile && [...free].find(i => tileKey(puzzle.pool[i]) === tileKey(tile));
+          if (id === null || id === undefined) return;
+          free.delete(id);
+          placed[cell] = id;
+        });
+        setGame({ ...restoreBoard(puzzle, spec), ...result, placed, puzzle, history: [], finished: true });
+        return;
+      }
+      const saved = index === null ? store.games[day] : path.plays[index];
+      setGame({ ...restoreBoard(puzzle, spec, saved), puzzle, history: [], finished: false });
     });
-    return () => { cancel(); release(); };
-  }, [spec, retry, result, store.games, day, practice]);
+    // El tauler només es prepara en obrir-lo. En acabar, es queda com l’ha deixat el jugador.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spec, retry]);
+  // El resultat espera que s’acabi l’últim gest. Així el toc no arriba als botons.
+  useEffect(() => {
+    if (!result) return;
+    const timer = window.setTimeout(() => setShown(true), 450);
+    return () => window.clearTimeout(timer);
+  }, [result]);
 
   /* ---------- Jugar ---------- */
   const puzzle = game?.puzzle;
@@ -185,7 +180,11 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
     sound.solved();
     const completed = { seconds: Math.max(1, Math.ceil(elapsed() / 1000)), hints: g.hints, moves: g.moves, minimum: g.puzzle.pool.length };
     finishSession(g, completed);
-    if (practice) return setPracticeResult(completed);
+    if (index !== null) {
+      setLevelResult(completed);
+      path.finish(index, { hints: g.hints, undos: g.moves - completed.minimum, elapsed: completed.seconds * 1000 }, completed.minimum);
+      return;
+    }
     const group = day === today ? 'daily' : 'archive';
     const games = { ...store.games };
     delete games[day];
@@ -193,7 +192,7 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
     saveStore(next);
     if (group === 'daily') queueDailyResult('remidoku', day);
     setStore(next);
-  }, [sound, store, today, day, practice, elapsed, finishSession]);
+  }, [sound, store, today, day, index, path, elapsed, finishSession]);
 
   // El moviment ja és efectiu quan comença la transició. Els botons queden
   // al lloc i només s'anima la fitxa, sense esperar abans del següent gest.
@@ -219,7 +218,7 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
   /** Aplica un canvi de fitxes: historial, combinacions noves, so i final. */
   const commit = useCallback(
     (id: number, movedTo: number, kind: 'move' | 'drag' | 'assist' = 'move') => {
-      if (!game || game.finished || (!practice && dayKey() !== today)) return;
+      if (!game || game.finished || (!inLevel && dayKey() !== today)) return;
       const placed = moveTile(game.puzzle, game.placed, id, movedTo);
       record(placed === game.placed ? 'invalid' : kind, id, movedTo);
       if (placed === game.placed) {
@@ -264,7 +263,7 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
       } else sound.place();
       if (after.solved) finish(next);
     },
-    [game, check, finish, sound, today, practice, record, cellOf],
+    [game, check, finish, sound, today, inLevel, record, cellOf],
   );
 
   const clearFocus = () => {
@@ -383,167 +382,78 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
     sound.setEnabled(next.sound);
     sound.unlock();
     setStore(next);
-    if (!game || result || practice) saveStore(next);
+    if (!game || result || inLevel) saveStore(next);
   };
 
   const shareText = result
-    ? `RemiDoku · ${practice ? RANDOM_LABEL : day} · ${result.seconds ? scoreFor(result) + ' punts · ' + formatTime(result.seconds) + ' · ' : ''}${result.moves} moviments · ${result.hints ? result.hints + (result.hints === 1 ? ' pista' : ' pistes') : 'sense pistes'}\nRatxa de ${stats.current} ${stats.current === 1 ? 'dia' : 'dies'} · ${modeShareUrl(gameUrl(), 'remidoku')}`
+    ? `RemiDoku · ${day} · ${result.seconds ? scoreFor(result) + ' punts · ' + formatTime(result.seconds) + ' · ' : ''}${result.moves} moviments · ${result.hints ? result.hints + (result.hints === 1 ? ' pista' : ' pistes') : 'sense pistes'}\nRatxa de ${stats.current} ${stats.current === 1 ? 'dia' : 'dies'} · ${modeShareUrl(gameUrl(), 'remidoku')}`
     : '';
 
-  /** El dau: un tauler nou a l'atzar (la partida del dia queda desada on era). */
-  const roll = () => {
-    flush(false);
-    startPractice(randomSpec(today));
-  };
-
-  /* ---------- Capçalera: els botons a l'esquerra i el nom del joc a dalt a la dreta ---------- */
-  const header = (
-    <div className="row mode-cap rd-cap">
-      <div className="rd-cap-botons">
-        <button type="button" className="secondary rd-inici" onClick={onHome}>← Inici</button>
-        {game && !result && <button type="button" className="secondary rd-desfes" onClick={undo} title="Torna enrere un moviment" disabled={!game.history.length}>
-          <UndoIcon /><span>Desfés</span>
-        </button>}
-        <SoundToggle kind="music" on={music.on && music.volume > 0} onToggle={toggleMusic} className="secondary rd-so" />
-        <SoundToggle kind="effects" on={store.sound} onToggle={toggleSound} label="So" className="secondary rd-so" />
-        <button type="button" className="rd-daus" onClick={roll} aria-label="Tauler a l’atzar" title="Juga un tauler a l’atzar">
-          <span className="fr-daus-rodo"><DausIcon /></span>
-        </button>
-      </div>
-      <h2 className="rd-titol" aria-label="RemiDoku"><RemidokuLogo /></h2>
-    </div>
-  );
-
-  const minimum = result?.minimum ?? (puzzle ? puzzle.pool.length : undefined);
+  const minimum = result?.minimum ?? puzzle?.pool.length ?? 0;
   const downloadHistory = useCallback((format: HistoryFormat) => {
     exportHistory(store, today, format, snapshot());
   }, [store, today, snapshot]);
-  const history = useMemo(() => <RemidokuHistory today={today} day={day} store={store}
-    choose={d => { flush(false); choose(d); }}
-    onExport={result ? undefined : downloadHistory} />, [today, day, store, choose, flush, result, downloadHistory]);
-  const modeName = practice ? RANDOM_LABEL : day === today ? 'Tauler del dia' : 'Repte anterior';
-  const summary = (
-    <div className="rd-resum">
-      <span className="rd-resum-mode">
-        <strong>{modeName}</strong>
-        <span>{practice ? 'Sense classificació' : spec.label}</span>
-      </span>
-      {mode !== 'daily' && (
-        <button type="button" className="secondary rd-avui" onClick={() => { flush(false); choose(today); }}>
-          Torna a avui
-        </button>
-      )}
-      {!practice && (
-        <span className="rd-ratxa" aria-label={`Ratxa ${stats.current} · Rècord ${stats.best}`}>
-          <span className={stats.current > 0 ? 'rd-flama encesa' : 'rd-flama'} aria-hidden="true"><FlameIcon /></span>
-          <span>Ratxa <b>{stats.current}</b> · Rècord <b>{stats.best}</b></span>
-        </span>
-      )}
-      {history}
-    </div>
+  const total = puzzle?.pool.length ?? 0;
+  const done = result ? total : total - rack.length;
+  const date = (d: string) => d.split('-').reverse().join('/');
+  const header = (
+    <Head>
+      <GameTop name="RemiDoku" onHome={onHome} onRanking={onRanking} sound={store.sound} onSound={toggleSound} onHelp={() => help.current?.showModal()} />
+      <LevelBar path={path} index={index} chooser={chooser} onOpen={level => { flush(false); onOpen(level); }}
+        left={total ? `${done} de ${total}` : ''} ratio={total ? done / total : 0}
+        detail={inLevel ? `${LEVELS[spec.level].size} × ${LEVELS[spec.level].size}` :
+          result ? !!result.seconds && <time>{formatTime(result.seconds)}</time> : <Clock elapsed={elapsed} />}
+        today={{ day: today, done: !!store.daily[today], label: day === today ? undefined : date(day).slice(0, 5), open: () => { flush(false); choose(today); } }}>
+        <RemidokuHistory today={today} day={day} store={store} onExport={downloadHistory}
+          choose={d => { flush(false); chooser.current?.close(); choose(d); }} />
+      </LevelBar>
+    </Head>
   );
-
-  const resultCard = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (!result) return;
-    const card = resultCard.current;
-    if (!card) return;
-    /*
-     * El centre es calcula amb la posició de la maquetació (`offsetTop`), no
-     * amb la de la pantalla: la finestra entra amb una animació que la
-     * desplaça uns píxels. La classificació de sota es carrega després i
-     * canvia d'alçada: es torna a centrar mentre el jugador no hagi tocat res
-     * (si ha baixat a mirar la classificació, no se'l mou).
-     */
-    let touched = false;
-    const center = () => {
-      let top = 0;
-      for (let node: HTMLElement | null = card; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
-      window.scrollTo({ top: top + card.offsetHeight / 2 - window.innerHeight / 2, behavior: 'instant' });
-    };
-    const recenter = () => {
-      if (!touched) center();
-    };
-    const touch = () => {
-      touched = true;
-    };
-    const gestures = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-    center();
-    window.addEventListener('resize', center);
-    for (const type of gestures) window.addEventListener(type, touch, { passive: true });
-    const page = card.closest('.rd-results');
-    const observer = typeof ResizeObserver === 'undefined' || !page ? null : new ResizeObserver(recenter);
-    if (page) observer?.observe(page);
-    return () => {
-      window.removeEventListener('resize', center);
-      for (const type of gestures) window.removeEventListener(type, touch);
-      observer?.disconnect();
-    };
-  }, [result]);
-
-  useLayoutEffect(() => {
-    if (!rankingRequested || mode !== 'daily') return;
-    const ranking = document.getElementById('rd-ranking');
-    if (!ranking) return;
-    if (ranking instanceof HTMLDetailsElement) ranking.open = true;
-    ranking.scrollIntoView({ block: 'start', behavior: 'instant' });
-    onRankingShown();
-  }, [rankingRequested, mode, result, game, onRankingShown]);
-
-  if (result) {
-    const score = scoreFor(result);
-    const perfect = result.moves === minimum && !result.hints;
-    return (
-      <section className="rd rd-results">
-        <div className="rd-results-cap">{header}{summary}</div>
-        <ResultWindow
-          section="remidoku"
-          className="rd-final"
-          dialog="Trencaclosques resolt"
-          windowRef={resultCard}
-          icon={<RemidokuIcon />}
-          kicker="RemiDoku"
-          title={modeName}
-          subtitle={practice ? 'Sense classificació' : spec.label}
-          figure={score ?? result.moves}
-          unit={score !== undefined ? 'punts' : 'moviments'}
-          figureClassName="rd-score"
-          headline={perfect ? '🏆 Perfecte!' : '🏆 Resolt!'}
-          detail={practice ? 'Tira el dau i resol-ne un altre.' : day === today ? 'Demà, un repte nou.' : 'Repte completat.'}
-          extra={!practice && day === today && stats.current > 0 ? (
-            <span className="rd-final-ratxa"><span aria-hidden="true">🔥</span> Ratxa de {stats.current} {stats.current === 1 ? 'dia' : 'dies'}</span>
-          ) : undefined}
-          stats={[
-            { label: 'Moviments', value: result.moves },
-            ...(minimum !== undefined ? [{ label: 'Mínim', value: minimum }] : []),
-            { label: 'Pistes', value: result.hints },
-            ...(result.seconds !== undefined ? [{ label: 'Temps', value: formatTime(result.seconds) }] : []),
-          ]}
-          statsClassName="rd-final-dades"
-          actions={<>
-            {mode === 'daily' && (
-              <button type="button" className="fr-enllac" onClick={onRanking}>
-                <RankingIcon /> Classificació
-              </button>
-            )}
-            <button type="button" className="fr-daus" onClick={roll} aria-label="Tauler a l’atzar" title="Juga un tauler a l’atzar">
-              <span className="fr-daus-rodo"><DausIcon /></span>
-              <span>Tauler a l’atzar</span>
-            </button>
-          </>}
-          share={<ResultShare text={shareText} title="RemiDoku · Remigi">Comparteix</ResultShare>}
-        >
-          <RemidokuExport onExport={downloadHistory} />
-        </ResultWindow>
-        {mode === 'daily' && <div id="rd-ranking"><DailyRanking day={today} result={result} playerName={playerName} /></div>}
-      </section>
-    );
-  }
+  const score = result && scoreFor(result);
+  const dialogs = <>
+    {!inLevel && result && shown && <div className="mj-overlay">
+      <ResultWindow
+        section="remidoku"
+        className="rd-final"
+        dialog="Trencaclosques resolt"
+        icon={<RemidokuIcon />}
+        kicker="RemiDoku"
+        title={day === today ? 'Repte del dia' : 'Repte anterior'}
+        subtitle={date(day)}
+        figure={score ?? result.moves}
+        unit={score !== undefined ? 'punts' : 'moviments'}
+        figureClassName="rd-score"
+        headline={result.moves === minimum && !result.hints ? 'Perfecte!' : 'Resolt!'}
+        detail={day === today && stats.current > 0 ? 'Ratxa de ' + plural(stats.current, 'dia', 'dies') : undefined}
+        stats={[
+          { label: 'Moviments', value: result.moves },
+          ...(minimum ? [{ label: 'Mínim', value: minimum }] : []),
+          { label: 'Pistes', value: result.hints },
+          ...(result.seconds !== undefined ? [{ label: 'Temps', value: formatTime(result.seconds) }] : []),
+        ]}
+        statsClassName="rd-final-dades"
+        actions={<>
+          <NextLevel path={path} onOpen={onOpen} />
+          {day === today ? <button type="button" onClick={onRanking}>Classificació</button>
+            : <button type="button" onClick={() => choose(today)}>Repte del dia</button>}
+          <button type="button" onClick={() => setShown(false)}>Mira el tauler</button>
+          <button type="button" onClick={onHome}>Inici</button>
+        </>}
+        share={<ResultShare text={shareText} title="RemiDoku · Remigi">Comparteix</ResultShare>}
+      />
+    </div>}
+    {index !== null && result && <LevelWin path={path} index={index} title="Resolt!" chooser={chooser} onOpen={onOpen} onHome={onHome}
+      effort={{ hints: result.hints, undos: result.moves - minimum, elapsed: (result.seconds ?? 0) * 1000 }}
+      third={result.moves > minimum ? plural(result.moves - minimum, 'moviment de més', 'moviments de més') : 'sense moviments de més'} />}
+    <HelpDialog box={help} music third="sense moviments de més"><Rules /></HelpDialog>
+  </>;
 
   if (!game) return (
     <section className="rd rd-preparant">
+      {/* La capçalera és el segon fill a les dues vistes. Així el selector continua obert quan arriba el tauler. */}
+      {null}
       {header}
-      {summary}
+      {dialogs}
       <div className="rd-carregant">
         {failed ? <button type="button" onClick={() => { setFailed(false); setRetry(retry + 1); }}>
           Torna a preparar el repte
@@ -562,11 +472,10 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
   const focusCell = target ?? selectedCell;
   const track = new Set(focusCell === undefined ? [] : p.runs.filter((r) => r.includes(focusCell)).flat());
   const pulseCells = new Set(pulse?.cells ?? []);
-  const total = p.pool.length;
-  const done = total - rack.length;
 
   let status: string;
-  if (message) status = message;
+  if (game.finished) status = '';
+  else if (message) status = message;
   else if (hintTxt) status = openHint!.step === 1 ? hintTxt.look : hintTxt.why;
   else if (target !== null) status = notesMode
     ? 'Toca les fitxes del faristol per afegir o treure notes aquí.'
@@ -583,7 +492,7 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
 
   return (
     <section className="rd rd-joc" data-no-app-swipe>
-      {!game.finished && !game.moves && !game.hints && !Object.keys(game.notes).length && !rankingRequested && (
+      {!game.finished && !game.moves && !game.hints && !Object.keys(game.notes).length && (
         <GestureGuide game="remidoku" visit={guideVisit} onActive={pauseForGuide} gestures={(second) => {
           // Primer el número blanc, després una casella lliure. Sense consultar la solució.
           const cells = p.open.map((_, cell) => cell).filter(cell => p.open[cell]);
@@ -600,23 +509,10 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
         }} />
       )}
       {header}
-      {summary}
+      {dialogs}
       {createPortal(<div className="rd-ghost" ref={ghost} aria-hidden="true" />, document.body)}
       <div className="rd-taula">
         <div className="rd-esquerra">
-          <div className="rd-barra">
-            <span className="rd-etiqueta">{game.moves} {game.moves === 1 ? 'moviment' : 'moviments'} · Mínim {minimum}</span>
-            <Clock elapsed={elapsed} />
-            <span className="rd-progres" aria-label={`Fitxes col·locades: ${done} de ${total}`}>
-              <span className="rd-progres-text">
-                {done} / {total}
-              </span>
-              <span className="rd-progres-barra" aria-hidden="true">
-                <span style={{ width: `${(done / Math.max(1, total)) * 100}%` }} />
-              </span>
-            </span>
-          </div>
-
           <div
             ref={board}
             className="rd-tauler"
@@ -684,7 +580,7 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
 
           <div className="rd-faristol-cap">
             <span>Faristol</span>
-            <span>{rack.length ? `${rack.length} ${rack.length === 1 ? 'fitxa' : 'fitxes'} per posar` : 'Arrossega aquí per tornar-hi fitxes'}</span>
+            <span className="rd-etiqueta">{game.moves} {game.moves === 1 ? 'moviment' : 'moviments'} · Mínim {minimum}</span>
           </div>
           <div
             className="rd-faristol"
@@ -707,22 +603,14 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
               </button>
             ))}
           </div>
-          <div className="rd-accions">
-            <button type="button" className="secondary" disabled={selectedCell === undefined}
-              onClick={() => { if (selected !== null) commit(selected, RACK); }}><UndoIcon /><span>Retira</span></button>
-            <button type="button" className="secondary" aria-pressed={notesMode} onClick={() => { clearFocus(); setNotesMode((v) => !v); }}>
-              <PencilIcon /><span>Notes</span>
-            </button>
-            <button type="button" className="secondary" onClick={restart}><ResetIcon /><span>Reinicia</span></button>
-            <button type="button" className="rd-pista" onClick={askHint}>
-              <HintIcon /><span>{!openHint ? 'Pista' : openHint.step === 1 ? 'Mostra' : 'Fes-ho'}</span>
-            </button>
-          </div>
-          {mode === 'daily' && <details id="rd-ranking" className="rd-regles" onToggle={(e) => setRankingOpen(e.currentTarget.open)}>
-            <summary><RankingIcon /> Classificació del dia</summary>
-            {rankingOpen && <DailyRanking day={today} playerName={playerName} />}
-          </details>}
-          <ComEsJugaRemidoku />
+          {!result ? <Tools onUndo={undo} onHint={askHint} onReset={restart} canUndo={game.history.length > 0} canHint
+            canReset={Object.keys(game.placed).length > Object.keys(p.start).length || Object.keys(game.notes).length > 0}
+            hint={!openHint ? 'Pista' : openHint.step === 1 ? 'Mostra' : 'Fes-ho'}>
+            <button type="button" disabled={selectedCell === undefined}
+              onClick={() => { if (selected !== null) commit(selected, RACK); }}>Retira</button>
+            <button type="button" aria-pressed={notesMode} onClick={() => { clearFocus(); setNotesMode((v) => !v); }}><PencilIcon /> Notes</button>
+          </Tools> : !inLevel && <div className="mj mj-tools"><button type="button" className="mj-gold" onClick={() => setShown(true)}>Mostra el resultat</button></div>}
+          {index !== null && <SeriesDots path={path} index={index} />}
         </div>
       </div>
     </section>
@@ -730,11 +618,10 @@ function DailyGame({ guideVisit, onHome, playerName, today, day, choose, practic
 }
 
 /** Les regles, amb fitxes de debò. */
-function ComEsJugaRemidoku() {
+function Rules() {
   const ex = (list: [RTile['c'], number][]) => list.map(([c, n]) => ({ c, n }));
   return (
-    <details className="rd-regles">
-      <summary><HelpIcon /> Com es juga</summary>
+    <>
       <p>
         Posa totes les fitxes del faristol al tauler. Cada tira de <strong>tres o quatre caselles</strong>, en fila o en
         columna, ha de ser una combinació del Remigi:
@@ -768,17 +655,15 @@ function ComEsJugaRemidoku() {
         </span>
       </div>
       <ul>
-        <li>Per entrenar-te, toca el dau: cada tirada és un tauler nou a l’atzar, sense classificació.</li>
         <li>Tothom té el mateix tauler fins a mitjanit, hora de Barcelona.</li>
         <li>Arrossega una fitxa o toca primer la fitxa i després el destí. Del faristol només es va a un buit.</li>
         <li>El número blanc és una pista fixa. Només s’hi admet aquell número. Dedueix-ne el color.</li>
         <li>Mou les fitxes lliurement o intercanvia-les respectant els números fixos. Arrossega-les al faristol o selecciona’n una i prem «Retira». «Desfés» recula pas a pas.</li>
-        <li>A «Historial» pots recuperar reptes anteriors. Només el d’avui compta per a la ratxa i la classificació.</li>
-        <li>Baixa el CSV per obrir l’historial en un full de càlcul o el JSON per analitzar les jugades. Els botons també apareixen en acabar la partida.</li>
+        <li>Al selector de nivells trobaràs «Altres dies», amb els reptes anteriors. Només el d’avui compta per a la ratxa i la classificació.</li>
         <li>Als encreuaments cal completar les dues tires. Quan hagis posat totes les fitxes, el vermell indicarà quines convé revisar. Si un color es repeteix en un grup, es marquen les dues còpies.</li>
         <li>Les notes són gratuïtes. Cada pista compta en obrir-la. Desfer o reiniciar no esborra els moviments ni les pistes acumulats.</li>
         <li>L’índex parteix de 10.000 punts multiplicats pel mínim de moviments i dividits pels moviments fets més els segons de joc dividits per deu. Les pistes no resten punts. El temps compta mentre el tauler és visible.</li>
       </ul>
-    </details>
+    </>
   );
 }

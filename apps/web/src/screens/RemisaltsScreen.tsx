@@ -119,7 +119,7 @@ export function RemisaltsScreen({ onHome }: { onHome(): void }) {
   }
 
   return (
-    <SeriesScreen name="Salts" winTitle="Tauler buidat!" game={game} onHome={onHome}
+    <SeriesScreen name="RemiSalts" winTitle="Tauler buidat!" game={game} onHome={onHome}
       shape={{ cols: level.size, rows: level.size }} stuck={stuck} ratio={(route.length - 1) / (total - 1)}
       left={done ? 'Tauler buidat!' : left === 1 ? 'Queda 1 salt' : `Queden ${left} salts`}
       status={message || (stuck ? 'Sense sortida. Desfés i prova un altre ordre.' :
@@ -133,7 +133,7 @@ export function RemisaltsScreen({ onHome }: { onHome(): void }) {
           <li>La nova fitxa ha de tenir el <strong>mateix número</strong> o ser l’anterior o la següent del <strong>mateix color</strong>.</li>
           <li>Les fitxes a què pots saltar tenen el marc clar. Toca-les, llisca el dit pel tauler o fes servir les fletxes.</li>
         </ul>
-        <p>Cada repte té una única solució. Busca les fitxes amb una sola parella possible. O hi passes ara o seran l’última.</p>
+        <p>Cada nivell té una única solució. Busca les fitxes amb una sola parella possible. O hi passes ara o seran l’última.</p>
       </>}>
       <div className="rj-board" role="group" aria-label="Tauler del RemiSalts" data-stuck={stuck || undefined} key={index}
         onPointerDown={event => { swiped.current = false; swipe.current = { x: event.clientX, y: event.clientY }; }}

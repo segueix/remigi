@@ -8,7 +8,7 @@
  *
  * Un sol intent puntuable per dia (hora de Barcelona): la partida del dia,
  * començada, es reprèn sempre; acabada, és el resultat del dia i no se'n pot
- * tornar a jugar cap. Els entrenaments van a part (sense classificació) i no
+ * tornar a jugar cap. Els nivells van a part (`series.ts`) i no
  * toquen el resultat del dia ni les ajudes del repte.
  */
 import type { Family } from '../remicrack/nivells';
@@ -116,10 +116,15 @@ function parseStart(raw: unknown): NewGame | null {
 export function parsePlay(raw: unknown): SavedPlay | null {
   const p = raw as SavedPlay | null;
   const start = parseStart(p?.start);
-  if (!p || !start || !Array.isArray(p.actions) || p.actions.length > MAX_ACTIONS) return null;
-  const actions = p.actions.map(parseAction);
-  if (actions.some((a) => !a)) return null;
-  return { start, version: p.version === RULES_VERSION ? RULES_VERSION : 'rcd-3', actions: actions as Action[] };
+  const actions = parseActions(p?.actions);
+  if (!p || !start || !actions) return null;
+  return { start, version: p.version === RULES_VERSION ? RULES_VERSION : 'rcd-3', actions };
+}
+
+export function parseActions(raw: unknown): Action[] | null {
+  if (!Array.isArray(raw) || raw.length > MAX_ACTIONS) return null;
+  const actions = raw.map(parseAction);
+  return actions.some((a) => !a) ? null : actions as Action[];
 }
 
 /**

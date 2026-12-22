@@ -491,7 +491,7 @@ export const InstallIcon = () => (
 );
 
 /**
- * Dos daus: el tauler a l'atzar (el del camí del RemiCrack i el del RemiDoku).
+ * Dos daus: el tauler a l'atzar del camí del RemiCrack.
  * Amb farciment blanc i el color del botó per als punts.
  */
 export function DausIcon() {

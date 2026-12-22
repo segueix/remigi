@@ -1,7 +1,8 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { DRAW_KEY } from '../src/remiglific/atzar';
-import { reconstruct, type CatalogFile } from '../src/remiglific/cataleg';
+import { openLevel, openToday } from './nivells';
+import { parseCatalog, reconstruct, type CatalogFile } from '../src/remiglific/cataleg';
+import { levelId } from '../src/remiglific/series';
 import { STORE_KEY, emptyStore, withPlay } from '../src/remiglific/desat';
 import { ALL_TILES, codeOfTile, indexOfCode } from '../src/remiglific/fitxes';
 import { applyMove, confirm, draftOf, newPlay, robotStep, type Play } from '../src/remiglific/partida';
@@ -20,6 +21,8 @@ import { applyMove, confirm, draftOf, newPlay, robotStep, type Play } from '../s
 const TODAY = '2026-12-16';
 const CATALOG = JSON.parse(readFileSync(new URL('../src/remiglific/cataleg/RemiGlific-365.json', import.meta.url), 'utf8')) as CatalogFile;
 const GAME1 = reconstruct(CATALOG.games[0]);
+const SINGLES = parseCatalog(JSON.parse(readFileSync(new URL('../src/remiglific/cataleg/RemiGlific-dau.json', import.meta.url), 'utf8')));
+const LEVEL1 = SINGLES.games.find(g => g.id === levelId(0))!;
 
 const idOf = (code: string) => ALL_TILES[indexOfCode(code)].id;
 type Step = [string, 'new' | 'rack' | string];
@@ -30,7 +33,9 @@ const TURN3: Step[] = [['B4', 'new'], ['B5', 'B4'], ['B6', 'B4'], ['G6', 'G5'], 
 /** La fitxa a la taula o al faristol (no la del panell de la pista). */
 const tile = (page: Page, code: string) => page.locator(`.rg :is(.board, .rack) [data-tile="${idOf(code)}"]`).first();
 const button = (page: Page, name: string) => page.locator('.rg-botons').getByRole('button', { name, exact: true });
-const turnLabel = (page: Page) => page.locator('.rg-jugada');
+const turnLabel = (page: Page) => page.locator('.rg .mj-detail');
+/** El repte del dia o el número del nivell. */
+const levelName = (page: Page) => page.locator('.mj-level');
 const notice = (page: Page) => page.locator('.rg-avis');
 const rackTiles = (page: Page) => page.locator('.rg .rack .tile');
 
@@ -169,7 +174,7 @@ test('la solució de referència guanya: resultat, compartir sense revelar l’e
   expect(shared.text).not.toMatch(/vermell|blau|groc|negre/);
   // Un sol resultat per dia: tornar-hi mostra el tauler resolt i el mateix resultat.
   await page.reload();
-  await expect(turnLabel(page)).toHaveText('Jeroglífic resolt');
+  await expect(turnLabel(page)).toHaveText('Resolt');
   const store = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
   expect(Object.keys(store.results)).toEqual([TODAY]);
   expect(store.results[TODAY]).toMatchObject({ id: 1, hints: 0, moves: 13 });
@@ -231,21 +236,22 @@ test('una combinació que no val no es pot confirmar i no revela la parella', as
 
 test('dues pistes progressives per torn, comptades un sol cop', async ({ page }) => {
   await open(page);
-  const hint = page.locator('.rg-botons .rg-pista');
+  const hint = page.locator('.rg-botons .mj-tools button').nth(1);
   await hint.click();
   const panel = page.getByRole('region', { name: 'Pista' });
   await expect(panel).toBeVisible();
   // La forma amb dos buits: on aniran les dues fitxes, sense dir quines són.
   await expect(panel.locator('.quiz-buit')).toHaveCount(2);
-  await expect(hint).toHaveAccessibleName('Pista (1 de 2 consultades)');
+  await expect(hint).toHaveText('Tanca');
   await panel.getByRole('button', { name: /Segona pista/ }).click();
-  await expect(hint).toHaveAccessibleName('Pista (2 de 2 consultades)');
   // Les fitxes de la taula que convé moure queden marcades (el G1).
   await expect(page.locator(`.rg .board [data-tile="${idOf('G1')}"]`)).toHaveAttribute('aria-label', /recol·locava/);
   // Tancar-la i tornar-la a obrir no torna a comptar.
   await hint.click();
+  await expect(hint).toHaveText('Pista 2/2');
   await hint.click();
-  await expect(hint).toHaveAccessibleName('Pista (2 de 2 consultades)');
+  await hint.click();
+  await expect(hint).toHaveText('Pista 2/2');
   await solve(page);
   await expect(result(page)).toBeVisible({ timeout: 10_000 });
   const store = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
@@ -410,74 +416,69 @@ test('una jugada, set moviments i dues fitxes que es queden al faristol', async 
   await button(page, 'Confirma').click();
   await expect(result(page)).toContainText('Mínim del repte · 7 moviments');
   await page.reload();
-  await expect(turnLabel(page)).toHaveText('Jeroglífic resolt');
+  await expect(result(page)).toBeVisible();
   await expect(rackTiles(page)).toHaveCount(2);
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY);
   expect(saved.results['2026-12-18']).toMatchObject({ version: 2, id: 1, hints: 0, moves: 7, turnMoves: [7] });
-  await result(page).getByRole('button', { name: 'Repte a l’atzar' }).click();
-  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
+  await result(page).getByRole('button', { name: 'Nivell 1' }).click();
+  await expect(levelName(page)).toContainText('Nivell 1');
   await expect(rackTiles(page)).toHaveCount(4);
   await button(page, 'Pista').click();
-  await page.getByRole('button', { name: 'Torna al repte del dia' }).click();
+  await openToday(page);
   await expect(result(page)).toContainText('Mínim del repte · 7 moviments');
   expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORE_KEY)).toEqual(saved);
 });
 
-test('practicar directament no inicia el repte diari i les tirades es recorden en recarregar', async ({ page }) => {
-  await openSingle(page);
-  const dice = page.getByRole('button', { name: 'Repte a l’atzar' });
-  const original = await boardCodes(page);
-  const saved = () => page.evaluate((key) => localStorage.getItem(key), STORE_KEY);
-  const daily = await saved();
-  await dice.click();
-  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
-  const first = await boardCodes(page);
-  await button(page, 'Pista').click();
-  await page.reload();
-  await expect(turnLabel(page)).toHaveText('Repte del dia');
-  expect(await boardCodes(page)).toBe(original);
-  expect(await saved()).toBe(daily);
-  await dice.click();
-  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
-  expect(await boardCodes(page)).not.toBe(first);
-  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), DRAW_KEY)).toHaveLength(2);
-});
-
-test('el dau permet encadenar reptes sense alterar la partida del dia a mitges', async ({ page }) => {
+test('els nivells no alteren la partida del dia a mitges i conserven les pistes', async ({ page }) => {
   await openSingle(page);
   await move(page, ['G2', 'G3']);
   await button(page, 'Pista').click();
   const board = await boardCodes(page);
-  // Deixem només el primer repte del dau, amb el mateix id que el del dia.
-  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify(Array.from({ length: 199 }, (_, i) => i + 2))), DRAW_KEY);
-  const dice = page.getByRole('button', { name: 'Repte a l’atzar' });
-  await dice.click();
-  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
-  await expect(page.locator('.rg-pista-compte')).toHaveCount(0);
-  const first = await boardCodes(page);
   const daily = () => page.evaluate((key) => localStorage.getItem(key), STORE_KEY);
-  const saved = await daily();
-  await moves(page, [['G4', 'V4'], ['N4', 'N5'], ['G1', 'G2'], ['N7', 'new'], ['V7', 'N7'], ['B7', 'N7']]);
-  await button(page, 'Confirma').click();
-  await expect(result(page)).toContainText('Mínim del repte · 6 moviments');
-  await expect(result(page)).toContainText('Sense classificació');
-  await expect(result(page)).not.toContainText('Ratxa');
-  await expect(result(page).getByRole('button', { name: /Classificació|Comparteix/ })).toHaveCount(0);
-  expect(await daily()).toBe(saved);
-  await dice.click();
-  await expect(result(page)).toHaveCount(0);
+  await openLevel(page, 1);
+  await expect(levelName(page)).toContainText('Nivell 1');
   await expect(rackTiles(page)).toHaveCount(4);
-  expect(await boardCodes(page)).not.toBe(first);
+  await expect(button(page, 'Pista')).toBeVisible();
+  const saved = await daily();
+  const first = await boardCodes(page);
   await button(page, 'Pista').click();
-  await dice.click();
-  await expect(page.locator('.rg-pista-compte')).toHaveCount(0);
+  await openLevel(page, 2);
+  await expect(levelName(page)).toContainText('Nivell 2');
+  expect(await boardCodes(page)).not.toBe(first);
+  await openLevel(page, 1);
+  await expect(button(page, 'Pista 1/2')).toBeVisible();
+  expect(await boardCodes(page)).toBe(first);
   expect(await daily()).toBe(saved);
-  await page.getByRole('button', { name: 'Torna al repte del dia' }).click();
-  await expect(turnLabel(page)).toHaveText('Repte del dia');
-  await expect(page.locator('.rg-pista-compte')).toHaveText('1/2');
+  await openToday(page);
+  await expect(levelName(page)).toContainText('Avui · 18/12');
+  await expect(button(page, 'Pista 1/2')).toBeVisible();
   expect(await boardCodes(page)).toBe(board);
   await button(page, 'Desfés').click();
   await expect(rackTiles(page)).toHaveCount(4);
+});
+
+test('un nivell resolt amb el mínim dona tres estrelles i obre el següent', async ({ page }) => {
+  await openSingle(page);
+  // El nivell 1 és el tauler 41 del catàleg. Els passos surten de la solució de referència.
+  await openLevel(page, 1);
+  await expect(levelName(page)).toContainText('Nivell 1');
+  const target = LEVEL1.states[1].board.map(row => row.map(tile => tile.id));
+  for (const row of target) {
+    const here = () => page.locator('.rg .board .meld').evaluateAll(rows => rows.map(r => [...r.querySelectorAll('[data-tile]')].map(t => t.getAttribute('data-tile')!)));
+    let base = (await here()).filter(ids => ids.every(id => row.includes(id))).sort((a, b) => b.length - a.length)[0]?.[0];
+    for (const id of row) {
+      if (id === base || (await here()).some(ids => ids.includes(id) && base && ids.includes(base))) continue;
+      await page.locator(`.rg :is(.board, .rack) [data-tile="${id}"]`).first().click();
+      if (base) await page.locator(`.rg .board [data-tile="${base}"]`).first().click();
+      else { await page.locator('.rg .new-meld').click(); base = id; }
+    }
+  }
+  await button(page, 'Confirma').click();
+  const win = page.locator('.mj-win');
+  await expect(win.locator('.mj-stars')).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remiglific:')))).toBe(false);
+  await win.getByRole('button', { name: 'Nivell 2' }).click();
+  await expect(levelName(page)).toContainText('Nivell 2');
 });
 
 test('la segona pista mostra dos buits i reiniciar conserva les pistes', async ({ page }) => {
@@ -506,7 +507,7 @@ test('la segona pista mostra dos buits i reiniciar conserva les pistes', async (
   await page.reload();
   await expect(rackTiles(page)).toHaveCount(4);
   expect(await boardCodes(page)).toBe(original);
-  await expect(page.locator('.rg-pista-compte')).toHaveText('2/2');
+  await expect(button(page, 'Pista 2/2')).toBeVisible();
 });
 
 test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', async ({ page }) => {
@@ -516,7 +517,7 @@ test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', a
     const field = page.locator('.rg .board');
     // En mòbil el quocient d’IntersectionObserver s’arrodoneix a píxels
     // físics. Comprovem les quatre vores i les retallades dels contenidors.
-    for (const control of [button(page, 'Confirma'), page.locator('.rg .rack'), page.locator('.rg-daus')]) {
+    for (const control of [button(page, 'Confirma'), page.locator('.rg .rack'), page.locator('.mj-level')]) {
       await expect(control).toBeVisible();
       await expect.poll(() => control.evaluate((el) => {
         const rect = el.getBoundingClientRect();
@@ -549,7 +550,7 @@ test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', a
   }
 });
 
-test('al mòbil hi caben la pista i les fitxes del repte diari i del dau', async ({ page }) => {
+test('al mòbil hi caben la pista i les fitxes del repte diari i dels nivells', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openSingle(page);
   const field = page.locator('.rg .board');
@@ -559,8 +560,8 @@ test('al mòbil hi caben la pista i les fitxes del repte diari i del dau', async
   await expect.poll(() => field.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   await expect(button(page, 'Confirma')).toBeInViewport({ ratio: .99 });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Repte a l’atzar' }).click();
-  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
+  await openLevel(page, 1);
+  await expect(levelName(page)).toContainText('Nivell 1');
   await expect.poll(() => field.locator('.tile').first().evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(52);
   await expect.poll(() => field.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   await expect(button(page, 'Confirma')).toBeInViewport({ ratio: .99 });
@@ -576,15 +577,15 @@ test('una partida a mitges del dia 17 es conserva en estrenar el catàleg el dia
   await expect(rackTiles(page)).toHaveCount(6);
   await page.getByRole('button', { name: 'Ves al d’avui' }).click();
   await expect(rackTiles(page)).toHaveCount(4);
-  await expect(turnLabel(page)).toHaveText('Repte del dia');
+  await expect(levelName(page)).toContainText('Avui · 18/12');
   await move(page, ['G2', 'G3']);
   await page.getByRole('button', { name: 'Acaba’l' }).click();
   await expect(rackTiles(page)).toHaveCount(6);
-  await expect(page.locator('.rg-pista-compte')).toHaveText('1/2');
+  await expect(button(page, 'Pista 1/2')).toBeVisible();
   expect(await boardCodes(page)).toBe(old);
   await page.getByRole('button', { name: 'Ves al d’avui' }).click();
   await expect(rackTiles(page)).toHaveCount(3);
-  await expect(page.locator('.rg-pista-compte')).toHaveCount(0);
+  await expect(button(page, 'Pista')).toBeVisible();
 });
 
 test('la taula, el faristol i les pistes respecten l’estil de fitxes del Remigi', async ({ page }) => {
@@ -598,14 +599,14 @@ test('la taula, el faristol i les pistes respecten l’estil de fitxes del Remig
       const tiles = page.locator('.rg ' + area + ' .tile');
       await expect(tiles.locator('.tile-forma:visible')).toHaveCount(await tiles.count());
     }
-    await page.locator('.rg-pista').click();
+    await button(page, 'Pista').or(button(page, 'Pista 1/2')).click();
     const panel = page.getByRole('region', { name: 'Pista' });
     if (style === 'invers') await panel.getByRole('button', { name: 'Segona pista' }).click();
     await expect(panel.locator('.tile-forma').first()).toBeVisible();
   }
 });
 
-test('les escales sempre pugen al repte del dia, al dau, en recarregar i en desfer', async ({ page }) => {
+test('les escales sempre pugen al repte del dia, als nivells, en recarregar i en desfer', async ({ page }) => {
   await openSingle(page);
   const order = () => page.locator('.rg .board .meld').evaluateAll(rows =>
     rows.map(row => [...row.querySelectorAll('[data-tile]')].map(t => Number(t.textContent))));
@@ -621,8 +622,8 @@ test('les escales sempre pugen al repte del dia, al dau, en recarregar i en desf
   expect(await order()).toEqual(extended);
   await button(page, 'Desfés').click();
   expect(await order()).toEqual(initial);
-  await page.getByRole('button', { name: 'Repte a l’atzar' }).click();
-  await expect(turnLabel(page)).toHaveText('Repte a l’atzar');
+  await openLevel(page, 1);
+  await expect(levelName(page)).toContainText('Nivell 1');
   expect(ascending(await order())).toBe(true);
 });
 

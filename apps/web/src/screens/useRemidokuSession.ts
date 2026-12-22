@@ -8,7 +8,7 @@ import { scoreFor } from '../remidoku/ranking';
 interface Play extends SavedPlay { puzzle: Puzzle; finished: boolean }
 
 /** El rellotge només avança amb el tauler visible. Cap repintat del joc per segon. */
-export function useRemidokuSession(game: Play | null, store: RemidokuStore, spec: GameSpec, mode: Session['mode']) {
+export function useRemidokuSession(game: Play | null, store: RemidokuStore, spec: GameSpec, mode: Session['mode'], saveLevel: (play: SavedPlay) => void) {
   const session = useRef<Session | null>(null);
   const clock = useRef({ ms: 0, since: null as number | null });
   const elapsed = useCallback(() => {
@@ -22,8 +22,8 @@ export function useRemidokuSession(game: Play | null, store: RemidokuStore, spec
   const record = (kind: Action['kind'], id?: number, to?: number) => {
     session.current?.actions.push({ ms: elapsed(), kind, id, to });
   };
-  const latest = useRef({ game, store });
-  useEffect(() => { latest.current = { game, store }; }, [game, store]);
+  const latest = useRef({ game, store, saveLevel });
+  useEffect(() => { latest.current = { game, store, saveLevel }; }, [game, store, saveLevel]);
 
   // L'exportació inclou els darrers tocs i el rellotge sense escriure ni desplaçar cap partida del desat.
   const snapshot = useCallback((): Session | null => {
@@ -35,14 +35,14 @@ export function useRemidokuSession(game: Play | null, store: RemidokuStore, spec
   }, [elapsed]);
 
   const flush = useCallback((trace = true) => {
-    const { game: g, store: s } = latest.current;
+    const { game: g, store: s, saveLevel: save } = latest.current;
     if (!g || g.finished || session.current?.result) return;
     const { day, seed, placed, notes, moves, hints } = g;
     const elapsedMs = elapsed();
-    if (mode !== 'practice') {
-      const saved = { day, seed, placed, notes, moves, hints, elapsedMs };
-      saveStore({ ...s, games: { ...s.games, [day]: saved } });
-    }
+    const saved = { day, seed, placed, notes, moves, hints, elapsedMs };
+    if (mode !== 'practice') saveStore({ ...s, games: { ...s.games, [day]: saved } });
+    // Un nivell obert sense jugar no compta com a començat.
+    else if (moves || hints || Object.keys(notes).length) save(saved);
     if (trace && session.current) {
       session.current.progress = { moves, hints, placed, elapsedMs };
       saveSession(session.current);

@@ -1,4 +1,3 @@
-import { useEffect, useRef, type ReactNode } from 'react';
 import type { TileColor } from '@remigi/core';
 import { PieceView } from './RemiCrackPeces';
 import { CHAIN_BOOST, HELPS, POINTS, TOTAL_MOVES, MOVES } from '../remicrackdia/regles';
@@ -25,42 +24,12 @@ function Example({ tiles, label }: { tiles: TilePiece[]; label: string }) {
   );
 }
 
-function Dialog({ label, onClose, children }: { label: string; onClose(): void; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    box.current?.focus();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', key);
-    return () => {
-      window.removeEventListener('keydown', key);
-      previous?.focus?.();
-    };
-  }, [onClose]);
-  return (
-    <div className="rcd-capa" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className="rcd-dialeg" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
-        <button type="button" className="rcd-tanca" onClick={onClose} aria-label="Tanca">
-          ×
-        </button>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 /** «Com es juga»: les regles en poques línies, amb exemples. És l'única explicació del faristol. */
-export function HowToPlay({ onClose, onExport, legacy }: { legacy?: boolean; onClose(): void; onExport?(): void }) {
+export function HowToPlay({ legacy }: { legacy?: boolean }) {
   return (
-    <Dialog label="Com es juga" onClose={onClose}>
-      <h3>Com es juga</h3>
+    <>
       <p>
-        El mateix tauler per a tothom. Tens <strong>{TOTAL_MOVES} jugades</strong> ({MOVES.base} + {MOVES.extra}, ja comptades) per fer tants punts com
+        Al repte del dia hi ha el mateix tauler per a tothom. Tens <strong>{TOTAL_MOVES} jugades</strong> ({MOVES.base} + {MOVES.extra}, ja comptades) per fer tants punts com
         puguis. Un sol intent puntuable al dia.
       </p>
       <ul className="rcd-regles">
@@ -101,12 +70,9 @@ export function HowToPlay({ onClose, onExport, legacy }: { legacy?: boolean; onC
           ×{HELPS.cadenes} (les cascades de les {CHAIN_BOOST.moves} jugades següents valen el doble). No gasten jugades.
         </li>
       </ul>
-      <p className="rcd-ajuda-peu">Quan acabis, pots fer entrenaments amb altres taulers. El perfil en mostra els resultats per separat.</p>
-      {onExport && (
-        <button type="button" className="rcd-exporta" onClick={onExport}>
-          Baixa l’historial (JSON)
-        </button>
-      )}
-    </Dialog>
+      <p>
+        Als <strong>nivells</strong> has d’arribar als punts que demanen abans d’acabar les jugades. Hi pots desfer jugades i demanar totes les pistes que vulguis.
+      </p>
+    </>
   );
 }

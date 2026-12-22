@@ -9,7 +9,9 @@ import { loadStore as loadGlyph } from '../remiglific/desat';
 import { loadStore as loadCodi, dailyStats as codeStats } from '../remicodi/desat';
 import { readProgress as readStairs, LEVELS, type Progress as PathProgress } from '../remigraons/progress';
 import { readProgress as readTogans, readAdvanced, LEVELS as TOGANS_LEVELS } from '../togans/progress';
-import { FIRST as FIRST_TOGANS, ORIGINALS } from '../togans/catalog';
+import { ORIGINALS } from '../togans/catalog';
+import { levelGames } from '../series/levelGames';
+import { LEVELS as DAILY_LEVELS } from '../series/progress';
 import { readProgress as readJumps, LEVELS as JUMP_LEVELS } from '../remisalts/progress';
 import { readProgress as readColles, LEVELS as COLLES_LEVELS } from '../remicolles/progress';
 import { readProgress as readPiles, LEVELS as PILES_LEVELS } from '../remipiles/progress';
@@ -49,11 +51,11 @@ export function readGames(today: string) {
   const crack = loadCrack(today);
   const codes = loadCodi(today);
   const cases = readCases();
-  function pathResults(progress: PathProgress, first = 1, advanced?: PathProgress) {
+  function pathResults(progress: PathProgress, advanced?: PathProgress) {
     // Conservem la corba i les ratxes. Només les victòries del catàleg actual
     // completen els taulers que ofereix el selector.
     const recent = [
-      ...progress.recent.map(r => ({ ...r, title: 'Repte ' + (r.level + first) })),
+      ...progress.recent.map(r => ({ ...r, title: 'Nivell ' + (r.level + 1) })),
       ...(advanced?.recent ?? []).map(r => ({ ...r, title: 'Avançat · Repte ' + (r.level + 1) })),
     ].filter(r => r.day <= today).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 60);
     return {
@@ -74,10 +76,11 @@ export function readGames(today: string) {
     codes: codeStats(codes.daily, today, codes.previous), randomCodes: codes.random,
     solvedCodes: entries({ ...codes.previous, ...codes.daily }, today).filter(([, r]) => r.solved),
     stairs: pathResults(readStairs()),
-    togans: pathResults(readTogans(), FIRST_TOGANS, readAdvanced()),
+    togans: pathResults(readTogans(), readAdvanced()),
     jumps: pathResults(readJumps()),
     colles: pathResults(readColles()),
     piles: pathResults(readPiles()),
+    levels: levelGames.map(({ name, read }) => ({ name, ...pathResults(read()) })),
     cases: entries(cases.daily, today), practiceWins: cases.practiceWins,
     crack: entries(crack.daily, today), training: crack.training,
     postcards: Object.values(readAlbum()).filter(Boolean).length, chests: readOpenedChests().size,
@@ -141,9 +144,10 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     { game: 'RemiSospita', metric: 'Casos diaris resolts', value: games.cases.length, targets: [1, 7, 30] },
     { game: 'RemiGraons', metric: 'Taulers diferents resolts', value: games.stairs.solved.length, targets: [1, 15, LEVELS] },
     { game: 'Togans', metric: 'Taulers diferents resolts', value: games.togans.solved.length + games.togans.archived, targets: [1, 15, ORIGINALS] },
-    { game: 'RemiSalts', metric: 'Reptes diferents resolts', value: games.jumps.solved.length, targets: [1, 30, JUMP_LEVELS] },
-    { game: 'RemiColles · 120 reptes', metric: 'Reptes diferents resolts', value: games.colles.solved.length, targets: [1, 30, COLLES_LEVELS] },
-    { game: 'RemiPiles', metric: 'Reptes diferents resolts', value: games.piles.solved.length, targets: [1, 30, PILES_LEVELS] },
+    { game: 'RemiSalts', metric: 'Nivells diferents resolts', value: games.jumps.solved.length, targets: [1, 30, JUMP_LEVELS] },
+    { game: 'RemiColles · nivells', metric: 'Nivells diferents resolts', value: games.colles.solved.length, targets: [1, 30, COLLES_LEVELS] },
+    { game: 'RemiPiles', metric: 'Nivells diferents resolts', value: games.piles.solved.length, targets: [1, 30, PILES_LEVELS] },
+    ...games.levels.map(({ name, solved }): Goal => ({ game: name + ' · nivells', metric: 'Nivells diferents resolts', value: solved.length, targets: [1, 30, DAILY_LEVELS] })),
     { game: 'RemiCrack Aventura', metric: 'Nivells superats', value: adventure.level - 1, targets: [1, 25, 100] },
     { game: 'Tretigis', metric: 'Rècord de punts', value: record, targets: fallingScores },
     { game: 'Remigi TV', metric: 'Estrelles', value: stars.stars, targets: [1, 15, 75] },
@@ -188,8 +192,9 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     pathSummary('RemiGraons', 'Segons per graó', LEVELS, games.stairs),
     pathSummary('Togans', 'Segons per fitxa', TOGANS_LEVELS, games.togans),
     pathSummary('RemiSalts', 'Segons per salt', JUMP_LEVELS, games.jumps),
-    pathSummary('RemiColles · 120 reptes', 'Segons per fitxa', COLLES_LEVELS, games.colles),
+    pathSummary('RemiColles · nivells', 'Segons per fitxa', COLLES_LEVELS, games.colles),
     pathSummary('RemiPiles', 'Segons per fitxa', PILES_LEVELS, games.piles),
+    ...games.levels.map(game => pathSummary(game.name + ' · nivells', 'Segons per pas', DAILY_LEVELS, game)),
     { name: 'RemiCrack Aventura', highlight: 'Nivell ' + adventure.level,
       details: [['Rècord', points(adventure.best)], ['Estrelles', games.stars.reduce((sum, n) => sum + n, 0)],
         ['Nivells amb tres estrelles', games.stars.filter(n => n === 3).length],

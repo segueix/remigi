@@ -50,7 +50,7 @@ export function RemidokuHistory({ today, day, store, choose, onExport }: Props) 
       <div className="rd-history-bar">
         <button type="button" className="rd-history-toggle" aria-expanded={expanded} aria-controls="rd-calendar"
           onClick={() => setExpanded(!expanded)}>
-          <HistoryIcon /> Historial
+          <HistoryIcon /> Altres dies
         </button>
         {onExport && <RemidokuExport onExport={onExport} compact />}
       </div>

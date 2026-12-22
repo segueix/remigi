@@ -1,84 +1,55 @@
 import { useRef, useState } from 'react';
-import { dayKey } from '../dia/daily';
-import {
-  isOpen, LEVELS, nextLevel, PER_SERIES, recordFinish, starsFor, type createSeries, type Effort,
-} from './progress';
+import type { Effort, Series } from './progress';
+import { usePath } from './usePath';
 import { useTone } from './useTone';
 
 // Una pausa llarga no compta com a temps de joc.
 const LONGEST_THOUGHT = 120_000;
 
 interface Options<P extends Effort> {
-  series: ReturnType<typeof createSeries<P>>;
+  series: Series<P>;
   /** La partida desada si encara és vàlida, o una de nova. */
   restore(index: number, play?: P): P;
-  /** Quants passos té el repte, per comparar-ne el temps. */
+  /** Quants passos té el nivell, per comparar-ne el temps. */
   steps(index: number): number;
-  /** Neteja els avisos quan s’obre un altre repte. */
+  /** Neteja els avisos quan s’obre un altre nivell. */
   onOpen(): void;
 }
 
-/** El recorregut pels reptes: desat, estrelles, repte següent i so. */
+/** La partida dels jocs que només tenen nivells. */
 export function useSeries<P extends Effort>({ series, restore, steps, onOpen }: Options<P>) {
-  const [store, setStore] = useState(series.loadStore);
-  const [progress, setProgress] = useState(series.readProgress);
-  const [index, setIndex] = useState(() => isOpen(progress, progress.current) ? progress.current : nextLevel(progress, LEVELS - 1));
-  const [play, setPlay] = useState(() => restore(index, store.plays[index]));
+  const path = usePath(series);
+  const [index, setIndex] = useState(path.current);
+  const [play, setPlay] = useState(() => restore(index, path.plays[index]));
   const [won, setWon] = useState(false);
   const lastAction = useRef(performance.now());
-  const tone = useTone(store.sound);
+  const tone = useTone(path.sound);
 
-  /** Desa un canvi de la partida i, si el repte s’ha acabat, el resultat. */
+  /** Desa un canvi de la partida i, si el nivell s’ha acabat, el resultat. */
   function commit(change: Partial<P>, { started, finished = false }: { started: boolean; finished?: boolean }) {
     const now = performance.now();
     const updated: P = { ...play, ...change, elapsed: play.elapsed + Math.min(now - lastAction.current, LONGEST_THOUGHT) };
     lastAction.current = now;
-    const plays = { ...store.plays };
-    const stars = { ...store.stars };
-    const next = { ...progress, best: { ...progress.best }, days: [...progress.days], current: index,
-      started: !finished && (started || updated.undos + updated.hints > 0) };
-    if (finished) {
-      delete plays[index];
-      stars[index] = Math.max(stars[index] ?? 0, starsFor(updated));
-      recordFinish(next, { day: dayKey(), level: index, hints: updated.hints, tiles: steps(index),
-        seconds: Math.max(1, Math.round(updated.elapsed / 1000)) });
-      // En tornar-hi, s’obre directament el següent repte pendent.
-      const pending = nextLevel(next, index);
-      if (pending >= 0) next.current = pending;
-      setWon(true);
-      [0, 2, 4, 7].forEach((n, i) => tone(5 + n, .12 + i * .1));
-    } else plays[index] = updated;
-    const nextStore = { ...store, plays, stars };
     setPlay(updated);
-    setStore(nextStore);
-    series.saveStore(nextStore);
-    setProgress(next);
-    series.saveProgress(next);
+    if (!finished) {
+      path.save(index, updated, started || updated.undos + updated.hints > 0);
+      return;
+    }
+    path.finish(index, updated, steps(index));
+    setWon(true);
+    [0, 2, 4, 7].forEach((n, i) => tone(5 + n, .12 + i * .1));
   }
 
   function open(target: number) {
+    path.open(target);
     setIndex(target);
-    setPlay(restore(target, store.plays[target]));
+    setPlay(restore(target, path.plays[target]));
     setWon(false);
     onOpen();
     lastAction.current = performance.now();
-    const updated = { ...progress, current: target, started: !!store.plays[target] };
-    setProgress(updated);
-    series.saveProgress(updated);
   }
 
-  function toggleSound() {
-    const updated = { ...store, sound: !store.sound };
-    setStore(updated);
-    series.saveStore(updated);
-  }
-
-  const number = Math.floor(index / PER_SERIES);
-  return {
-    index, play, won, sound: store.sound, stars: store.stars, progress, next: nextLevel(progress, index),
-    group: { number, solved: Array.from({ length: PER_SERIES }, (_, i) => !!progress.best[number * PER_SERIES + i]) },
-    tone, commit, open, toggleSound,
-  };
+  return { index, play, won, path, sound: path.sound, toggleSound: path.toggleSound, tone, commit, open };
 }
 
-export type SeriesState = Omit<ReturnType<typeof useSeries<Effort>>, 'commit'>;
+export type SeriesState = Omit<ReturnType<typeof useSeries<Effort>>, 'commit' | 'path'> & { path: Omit<ReturnType<typeof usePath<Effort>>, 'save'> };

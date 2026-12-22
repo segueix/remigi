@@ -8,6 +8,7 @@ import { STORE_KEY as colles } from '../remicolles/progress';
 import { STORE_KEY as piles } from '../remipiles/progress';
 import { STORE_KEY as ponts } from '../remiponts/desat';
 import { STORE_KEY as codi, loadStore as loadCodi } from '../remicodi/desat';
+import { series as sospita } from '../remisospita/progress';
 import { STORE_KEY as quatre } from '../remiquatre/desat';
 import { STORE_KEY as glyph } from '../remiglific/desat';
 import { STORE_KEY as crack } from '../remicrackdia/desat';
@@ -28,6 +29,7 @@ const games = [
   { key: salts, label: 'RemiSalts' },
   { key: colles, label: 'RemiColles' },
   { key: piles, label: 'RemiPiles' },
+  { key: sospita.STORE_KEY, label: 'RemiSospita' },
   { key: crack, label: 'RemiCrack del dia' },
 ] as const;
 

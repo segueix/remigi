@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { ArrowIcon, CheckIcon, DailyIcon, RankingIcon, RemicollesIcon } from '../components/icons';
+import { CheckIcon, RemicollesIcon } from '../components/icons';
 import { ResultShare, ResultWindow } from '../components/ResultWindow';
-import { dayKey, msUntilNextDay } from '../dia/daily';
+import { useToday } from '../dia/useToday';
 import { holdUpdates } from '../pwa/updates';
 import daily from '../remicolles/daily';
 import { dailyId, loadStore } from '../remicolles/diari';
 import levels from '../remicolles/levels';
-import { LEVELS, series, type Play } from '../remicolles/progress';
+import { series, type Play } from '../remicolles/progress';
 import { candidates, decode, extend, neighbours, sameColla, type Level } from '../remicolles/puzzle';
 import { useDaily } from '../remicolles/useDaily';
 import { formatTime } from '../remidoku/diari';
-import { BoardFrame, place, plural, SeriesScreen, TileFace, tileName, type BoardProps } from '../series/SeriesScreen';
-import { useSeries } from '../series/useSeries';
+import { Clock, NextLevel } from '../series/Frame';
+import { place, plural, SeriesScreen, TileFace, tileName, type BoardProps } from '../series/SeriesScreen';
+import { useSeries, type SeriesState } from '../series/useSeries';
 import { dayStreak } from '../state/playerProgress';
 import { gameUrl } from '../ui/gameUrl';
 import { modeShareUrl } from '../ui/shareUrl';
@@ -276,30 +277,27 @@ function CollesGame({ level, game, render }: GameProps) {
   });
 }
 
-function Series({ onHome, onDaily }: { onHome(): void; onDaily(): void }) {
-  // Cada cop que s’obre un repte, el tauler comença net.
-  const [round, setRound] = useState(0);
-  const game = useSeries({ series, steps: i => decode(levels[i]).tiles.length, onOpen: () => setRound(n => n + 1),
-    restore: (index, play) => restore(decode(levels[index]), play) });
-  const level = useMemo(() => decode(levels[game.index]), [game.index]);
-  return <CollesGame key={round} level={level} game={game} render={board => (
-    <SeriesScreen {...board} name="Colles" winTitle="Tothom té colla!" game={game} onHome={onHome}
-      extra={<button onClick={onDaily} aria-label="Repte del dia"><DailyIcon /></button>} />
+interface Mode {
+  day: string;
+  game: SeriesState;
+  onHome(): void;
+  onRanking(): void;
+  onDaily(): void;
+}
+
+function Level({ day, game, commit, ...frame }: Mode & Pick<GameProps['game'], 'commit'>) {
+  const { index, play, tone } = game;
+  const level = useMemo(() => decode(levels[index]), [index]);
+  return <CollesGame level={level} game={{ play: play as Play, tone, commit }} render={board => (
+    <SeriesScreen {...board} name="RemiColles" winTitle="Tothom té colla!" game={game} onHome={frame.onHome} onRanking={frame.onRanking}
+      today={{ day, done: !!loadStore(day).daily[day], open: frame.onDaily }} />
   )} />;
 }
 
-function Clock({ elapsed }: { elapsed(): number }) {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const timer = window.setInterval(() => tick(n => n + 1), 500);
-    return () => window.clearInterval(timer);
-  }, []);
-  return <time>{formatTime(Math.floor(elapsed() / 1000))}</time>;
-}
-
-function Daily({ day, onHome, onRanking, onSeries }: { day: string; onHome(): void; onRanking(): void; onSeries(): void }) {
+function Daily({ day, game: levelsGame, onHome, onRanking, onDaily, onLevel }: Mode & { onLevel(index: number): void }) {
   const level = useMemo(() => decode(daily[dailyId(day)]), [day]);
-  const game = useDaily(day, level.solution, play => restore(level, play));
+  const { path, sound, toggleSound, tone } = levelsGame;
+  const game = useDaily(day, level.solution, tone, play => restore(level, play));
   const { result } = game;
   const [shown, setShown] = useState(!!result);
   // El resultat espera que s’acabi l’últim gest. Així el toc no arriba als botons.
@@ -313,25 +311,23 @@ function Daily({ day, onHome, onRanking, onSeries }: { day: string; onHome(): vo
   const run = result ? dayStreak(Object.keys(loadStore(day).daily), day).current : 0;
 
   return <>
-    <CollesGame level={level} game={game} render={board => (
-      <BoardFrame {...board} name="Colles" sound={game.sound} onSound={game.toggleSound} onHome={onHome}
-        extra={<button onClick={onRanking} aria-label="Classificació del RemiColles"><RankingIcon /></button>}
-        info={<span className="rj-day"><strong>Avui · {date.slice(0, 5)}</strong>
-          {result ? <time>{formatTime(result.seconds)}</time> : <Clock elapsed={game.elapsed} />}</span>}
+    <CollesGame level={level} game={{ ...game, tone }} render={board => (
+      <SeriesScreen {...board} name="RemiColles" winTitle="" game={{ ...levelsGame, sound, toggleSound }} onHome={onHome} onRanking={onRanking}
+        today={{ day, done: !!result, open: onDaily }}
+        daily={{ open: onLevel, info: result ? <time>{formatTime(result.seconds)}</time> : <Clock elapsed={game.elapsed} /> }}
         action={result ? <button onClick={() => setShown(true)}>Mostra el resultat</button> : board.action}
-        footer={<button className="rj-more" onClick={onSeries}>{LEVELS} reptes per practicar <ArrowIcon /></button>}
         help={<>{board.help}
-          <p>Tothom té el mateix tauler. El de dilluns és el més petit i el de diumenge, el més gran. A la classificació passa davant qui fa servir menys pistes i, després, qui triga menys.</p></>} />
+          <p>Tothom té el mateix repte del dia. El de dilluns és el més petit i el de diumenge, el més gran. A la classificació passa davant qui fa servir menys pistes i, després, qui triga menys.</p></>} />
     )} />
-    {result && shown && <div className="rj-overlay">
+    {result && shown && <div className="mj-overlay">
       <ResultWindow section="remicolles" icon={<RemicollesIcon />} kicker="RemiColles" dialog="Resultat del RemiColles"
         title="Repte del dia" subtitle={date} figure={formatTime(result.seconds)} unit="temps" headline="Tothom té colla!"
         detail={[hints, result.undos ? plural(result.undos, 'cop enrere', 'cops enrere') : 'sense fer cap pas enrere'].join(' · ')}
         stats={[{ label: 'Pistes', value: result.hints }, { label: 'Ratxa', value: plural(run, 'dia', 'dies') }]}
         actions={<>
-          <button onClick={() => setShown(false)}>Veure el tauler</button>
+          <NextLevel path={path} onOpen={onLevel} />
           <button onClick={onRanking}>Classificació</button>
-          <button onClick={onSeries}>{LEVELS} reptes</button>
+          <button onClick={() => setShown(false)}>Mira el tauler</button>
           <button onClick={onHome}>Inici</button>
         </>}
         share={<ResultShare title="RemiColles" text={`RemiColles · ${date}\n${hints} en ${formatTime(result.seconds)}\n${modeShareUrl(gameUrl(), 'remicolles')}`} />} />
@@ -340,26 +336,15 @@ function Daily({ day, onHome, onRanking, onSeries }: { day: string; onHome(): vo
 }
 
 export function RemicollesScreen({ onHome, onRanking }: { onHome(): void; onRanking(): void }) {
-  const [practice, setPractice] = useState(false);
-  const [day, setDay] = useState(dayKey);
-  useEffect(() => {
-    let timer: number;
-    function refresh() {
-      window.clearTimeout(timer);
-      setDay(dayKey());
-      timer = window.setTimeout(refresh, Math.min(60_000, msUntilNextDay() + 50));
-    }
-    refresh();
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('pageshow', refresh);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('pageshow', refresh);
-    };
-  }, []);
+  const day = useToday();
+  const [inLevels, setInLevels] = useState(false);
+  // Cada cop que s’obre un nivell, el tauler comença net.
+  const [round, setRound] = useState(0);
+  const { commit, ...game } = useSeries({ series, steps: i => decode(levels[i]).tiles.length, onOpen: () => setRound(n => n + 1),
+    restore: (index, play) => restore(decode(levels[index]), play) });
   useEffect(() => holdUpdates(), []);
-  return practice
-    ? <Series onHome={onHome} onDaily={() => setPractice(false)} />
-    : <Daily key={day} day={day} onHome={onHome} onRanking={onRanking} onSeries={() => setPractice(true)} />;
+  const frame = { day, game, onHome, onRanking, onDaily: () => setInLevels(false) };
+  return inLevels
+    ? <Level key={round} {...frame} commit={commit} />
+    : <Daily key={day} {...frame} onLevel={index => { game.open(index); setInLevels(true); }} />;
 }

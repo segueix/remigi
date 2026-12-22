@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dailyPlan, dailySummary, LEVEL_NAMES, LEVEL_SIZES, parseStore } from './diari';
-import { dailySpec, puzzleFor, randomSpec, RANDOM_LABEL, RANDOM_MIN_TILES } from './modes';
+import { dailySpec } from './modes';
 import { commonMinimum, dailyEntry, remidokuTopRanking } from './ranking';
 import { LEVELS } from './remidoku';
 
@@ -63,25 +63,6 @@ describe('el resum del bàner de l’inici', () => {
     expect(summary.score).toBe(5660);
     expect(summary.streak).toBe(2);
     expect(summary.best).toBe(2);
-  });
-});
-
-describe('el dau: tauler a l’atzar', () => {
-  it('no diu el nivell i demana el tauler gran amb poques pistes', () => {
-    const spec = randomSpec('2026-12-15');
-    expect(spec.label).toBe(RANDOM_LABEL);
-    expect(spec.label.toLowerCase()).not.toMatch(/dif[ií]cil|mitj/);
-    expect(spec.level).toBe('dificil');
-    expect(spec.options).toEqual({ clues: 3, minTiles: RANDOM_MIN_TILES });
-  });
-
-  // Genera dotze taulers grans: amb totes les proves alhora, pot passar dels 5 s per defecte.
-  it('sempre treu com a mínim 20 fitxes per posar', { timeout: 30_000 }, () => {
-    for (let seed = 1; seed <= 12; seed++) {
-      const puzzle = puzzleFor({ ...randomSpec('2026-12-15'), seed: seed * 7919 });
-      expect(puzzle.size).toBe(6);
-      expect(puzzle.pool.length).toBeGreaterThanOrEqual(RANDOM_MIN_TILES);
-    }
   });
 });
 

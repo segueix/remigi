@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openLevel, openToday } from './nivells';
 import { completions, discrepancies, generate, initialValues } from '../src/remisospita/puzzle';
 
 const day = '2026-12-19';
@@ -11,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date(day + 'T12:00:00Z'));
 });
 
-test('entra des de la portada i reprèn una hipòtesi amb notes després del dau', async ({ page }) => {
+test('entra des de la portada i reprèn una hipòtesi amb notes després d’un nivell', async ({ page }) => {
   await page.goto('./');
   await page.locator('.home-more summary').click();
   await button(page, 'RemiSospita').click();
@@ -19,7 +20,7 @@ test('entra des de la portada i reprèn una hipòtesi amb notes després del dau
   await expect(cell(page, puzzle.given)).toBeDisabled();
   await expect(page.locator('.rs-sum')).toHaveCount(6);
   await expect(page.locator('.rs-frame')).toBeInViewport({ ratio: 1 });
-  await expect(button(page, 'Prova una hipòtesi')).toBeInViewport({ ratio: 1 });
+  await expect(button(page, 'Prova')).toBeInViewport({ ratio: 1 });
   await button(page, 'Com es juga').click();
   await button(page, 'Entesos').click();
   const i = (puzzle.given + 1) % 16;
@@ -28,11 +29,12 @@ test('entra des de la portada i reprèn una hipòtesi amb notes després del dau
   await button(page, 'Número 2').click();
   await button(page, 'Número 4').click();
   await button(page, 'Notes').click();
-  await button(page, 'Prova una hipòtesi').click();
+  await button(page, 'Prova').click();
   await button(page, 'Número 3').click();
   await sum(page, 0).click();
-  await button(page, 'Tauler a l’atzar').click();
-  await button(page, 'Torna a avui').click();
+  await openLevel(page, 1);
+  await expect(page.locator('.mj-level')).toContainText('Nivell 1');
+  await openToday(page);
   await expect(cell(page, i)).toHaveText('3');
   await expect(sum(page, 0)).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Descarta').click();
@@ -41,7 +43,7 @@ test('entra des de la portada i reprèn una hipòtesi amb notes després del dau
   await button(page, 'Desfés').click();
   await expect(cell(page, i)).toHaveText('3');
   await button(page, 'Conserva').click();
-  await button(page, 'Inici').click();
+  await button(page, 'Torna a l’inici').click();
   await page.locator('.home-more summary').click();
   await button(page, 'RemiSospita').click();
   await expect(cell(page, i)).toHaveText('3');
@@ -70,9 +72,9 @@ test('la suma ratllada decideix el resultat i a mitjanit hi ha un cas nou', asyn
   await expect(page.locator('.rs-result')).toBeVisible();
   await page.clock.setFixedTime(new Date('2026-12-19T23:00:01Z'));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect(page.locator('.rs-case')).toContainText('20/12');
+  await expect(page.locator('.mj-level')).toContainText('20/12');
   await expect(page.locator('.rs-result')).toHaveCount(0);
-  await button(page, 'Inici').click();
+  await button(page, 'Torna a l’inici').click();
   await expect(page.locator('.home-summary')).toContainText('0 de 5');
   await button(page, 'Historial').click();
   await expect(page.locator('.journey-games summary').filter({ hasText: 'RemiSospita' })).toContainText('1 cas resolt');
@@ -83,7 +85,7 @@ test('distribueix els controls i les sumes en pantalles petites i horitzontals',
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1024, 768]]) {
     await page.setViewportSize({ width, height });
     await expect(page.locator('.rs-frame')).toBeInViewport({ ratio: 1 });
-    await expect(button(page, 'Prova una hipòtesi')).toBeInViewport({ ratio: 1 });
+    await expect(button(page, 'Prova')).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     for (const [i, s] of puzzle.sums.entries()) {
       const centers = await Promise.all([cell(page, s.a), cell(page, s.b), sum(page, i)].map(async el => {

@@ -276,7 +276,7 @@
   --vora: var(--perfil-marc);
 }
 
-[data-perfil] :is(.rd, .rg-unica .rg-botons, .rg-unica .rg-capa) {
+[data-perfil] .rd {
   --accent: var(--perfil-llum);
   --accent-text: var(--perfil-fons);
 }

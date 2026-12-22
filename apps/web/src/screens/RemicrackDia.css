@@ -6,7 +6,7 @@
  */
 .rcd {
   /* La casella: cap a l'ample (8 caselles) i cap a l'alt (deixant lloc a la capçalera, el faristol i les ajudes). */
-  --rcd-reservat: 16.65rem;
+  --rcd-reservat: 18.1rem;
   --rcd-cel: min(4.6rem, calc((100vw - 1.2rem - 12px) / 8), calc((100dvh - var(--rcd-reservat) - max(0px, env(safe-area-inset-top) - 0.45rem) - max(0px, env(safe-area-inset-bottom) - 0.45rem)) / 8.5));
   --rcd-safata: #103547;
   position: fixed;
@@ -31,91 +31,46 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Quan hi ha botons sota les ajudes, reservem una sola fila. */
-.rcd:has(.rcd-torna-repte) {
-  --rcd-reservat: 19.1rem;
+/* Els botons de sota les ajudes demanen una fila més. */
+.rcd:has(.rcd-peu) {
+  --rcd-reservat: 21.6rem;
 }
 
 .rcd-peu {
-  display: flex;
+  display: grid;
   gap: 0.5rem;
+  width: max(23rem, var(--rcd-cel) * 8 + 12px);
+  max-width: 100%;
+  margin-top: 0.35rem;
 }
 
-.rcd > :not(.rcd-joc) {
+.rcd-peu .mj-series { display: none; }
+
+@media (min-height: 760px) {
+  .rcd:has(.rcd-peu .mj-series) { --rcd-reservat: 23.6rem; }
+  .rcd-peu .mj-series { display: flex; }
+}
+
+.rcd > :not(.rcd-joc, dialog, .mj-overlay) {
   flex: none;
 }
 
 /* ---------- Capçalera i marcador ---------- */
 
-.rcd-cap {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.4rem;
+.rcd > .mj-head {
   width: 100%;
   max-width: 34rem;
+  gap: 0.35rem;
 }
 
-.rcd .rcd-rodo {
-  display: inline-grid;
-  place-items: center;
-  width: 2.3rem;
-  height: 2.3rem;
-  min-height: 0;
-  padding: 0;
-  border: 1px solid rgb(255 255 255 / 0.3);
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.08);
-  color: #e0e7ff;
-  box-shadow: none;
-}
-
-.rcd .rcd-rodo .icona {
-  width: 1.1rem;
-  height: 1.1rem;
-}
-
-@media (max-width: 430px) {
-  .rcd .rcd-rodo { width: 2rem; height: 2rem; }
-}
-
-.rcd-cap-dreta {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.rcd-marca {
-  min-width: 0;
-  text-align: center;
-}
-
-.rcd-titol {
-  margin: 0;
-  overflow: hidden;
-  font-size: clamp(1rem, 4.6vw, 1.3rem);
-  font-weight: 900;
-  line-height: 1.1;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.rcd-subtitol {
-  margin: 0.05rem 0 0;
-  overflow: hidden;
-  font-size: 0.7rem;
-  color: rgb(224 231 255 / 0.75);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.rcd .mj-left {
+  color: inherit;
 }
 
 .rcd-marcador {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
-  box-sizing: border-box;
-  width: calc(var(--rcd-cel) * 8 + 12px);
-  max-width: 100%;
+  gap: 0.4rem;
 }
 
 .rcd-xifra {
@@ -185,10 +140,9 @@
 }
 
 .rcd-estat {
-  overflow: hidden;
-  font-size: 0.74rem;
+  min-height: 1.15rem;
+  font-size: 0.85rem;
   line-height: 1.15;
-  max-height: 2.3em;
   font-weight: 700;
   color: #fde68a;
   text-align: center;
@@ -204,6 +158,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.2rem;
+  width: 100%;
   min-height: 0;
   padding-bottom: 0.5rem;
 }
@@ -579,7 +534,9 @@
 }
 
 .rcd .rc-ajudes.rcd-ajudes {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   width: max(23rem, var(--rcd-cel) * 8 + 12px);
   max-width: 100%;
   box-sizing: border-box;
@@ -589,24 +546,6 @@
 .rcd .rc-ajudes .rcd-ajuda {
   min-height: 3.4rem;
   font-size: clamp(0.62rem, 2.6vw, 0.78rem);
-}
-
-.rcd-torna-repte,
-.rcd-mira,
-.rcd-exporta {
-  min-height: 2.2rem;
-  padding: 0.25rem 0.9rem;
-  border: 1px solid rgb(255 255 255 / 0.35);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.1);
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 800;
-}
-
-.rcd-mira {
-  display: block;
-  margin: 0.6rem auto 0;
 }
 
 /* ---------- Capes i diàlegs ---------- */
@@ -623,14 +562,11 @@
   backdrop-filter: blur(3px);
 }
 
-.rcd-capa > .fr,
-.rcd-dialeg,
 .rcd-avis {
   width: min(26rem, 100%);
   margin: auto;
 }
 
-.rcd-dialeg,
 .rcd-avis {
   position: relative;
   box-sizing: border-box;
@@ -640,33 +576,6 @@
   background: #111c33;
   color: #f8fafc;
   box-shadow: 0 18px 40px rgb(0 0 0 / 0.5);
-}
-
-.rcd-dialeg h3 {
-  margin: 0 0 0.5rem;
-  font-size: 1.2rem;
-}
-
-.rcd-dialeg p {
-  margin: 0 0 0.6rem;
-  font-size: 0.88rem;
-  line-height: 1.4;
-}
-
-.rcd-tanca {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  width: 2.2rem;
-  height: 2.2rem;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.1);
-  color: #fff;
-  font-size: 1.3rem;
-  line-height: 1;
 }
 
 .rcd-regles {
@@ -690,10 +599,6 @@
   place-items: center;
   width: var(--rc-cel);
   height: var(--rc-cel);
-}
-
-.rcd-ajuda-peu {
-  color: rgb(224 231 255 / 0.75);
 }
 
 .rcd-avis p {
@@ -740,4 +645,36 @@
 .rcd-final-dades dt {
   font-size: 0.64rem;
   letter-spacing: 0.02em;
+}
+
+/* La fila del nivell, els punts i les jugades en pantalles estretes. */
+.rcd .rcd-xifra { white-space: nowrap; }
+@media (max-width: 350px) {
+  .rcd-marcador { gap: 0.25rem; }
+  .rcd-xifra { padding-inline: 0.45rem; }
+  .rcd-xifra strong { font-size: 1.15rem; }
+  .rcd .rcd-jugades strong { font-size: 1.7rem; }
+  .rcd-xifra small { font-size: 0.64rem; }
+  .rcd-jugades { gap: 0.25rem; padding-inline: 0.35rem 0.5rem; }
+}
+
+/* En horitzontal i amb poca alçada: el tauler a l’esquerra i la resta al costat. */
+@media (orientation: landscape) and (max-height: 600px) and (min-width: 540px) {
+  .rcd, .rcd:has(.rcd-peu), .rcd:has(.rcd-peu .mj-series) {
+    --rcd-cel: min(calc((100dvh - 2.2rem) / 8.6), calc((100vw - 20rem) / 8));
+    display: grid;
+    grid-template-columns: auto minmax(0, 23rem);
+    align-content: center;
+    justify-content: center;
+    column-gap: 1.2rem;
+  }
+  .rcd > .rcd-joc { display: contents; }
+  .rcd-previsions { grid-area: 1 / 1; align-self: start; }
+  .rcd-tauler { grid-area: 1 / 1 / span 5; align-self: start; margin-top: calc(var(--rcd-cel) * 0.5 + 0.2rem); }
+  .rcd > .mj-head, .rcd > .rcd-estat, .rcd-faristol, .rcd-ajudes, .rcd-peu { grid-column: 2; }
+  .rcd-faristol { justify-self: center; }
+  .rcd > .mj-head { grid-template-columns: minmax(0, 1fr); }
+  .rcd > .mj-head > .mj-meter { grid-column: auto; }
+  .rcd .rc-ajudes.rcd-ajudes, .rcd-peu { width: 100%; }
+  .rcd .rc-ajudes .rcd-ajuda { font-size: 0.6rem; }
 }

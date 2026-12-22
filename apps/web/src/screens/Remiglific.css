@@ -6,6 +6,9 @@
  */
 
 .rg {
+  --light: #247d63;
+  --mid: #14453a;
+  --deep: #082621;
   position: relative;
 }
 
@@ -19,67 +22,6 @@
   gap: 0.8rem;
   justify-items: center;
   text-align: center;
-}
-
-/* ---------- Capçalera ---------- */
-
-.rg-cap {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.rg-titol {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.1rem 0.7rem;
-}
-
-.rg-titol strong {
-  font-size: 1.15rem;
-  letter-spacing: 0.02em;
-}
-
-.rg-jugada {
-  color: var(--text-suau);
-  font-size: 0.9rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.rg-cap-accions {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.rg-daus {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  box-shadow: none;
-}
-.rg-daus .fr-daus-rodo { width: 2.75rem; height: 2.75rem; border-width: 2px; }
-.rg-daus .rc-daus-icona { width: 1.7rem; height: 1.7rem; }
-.rg-daus:hover:not(:disabled) .fr-daus-rodo { transform: rotate(-12deg) scale(1.06); }
-
-.rg-boto-rodo {
-  display: inline-grid;
-  place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  min-height: 0;
-  padding: 0;
-  border: 1px solid var(--vora);
-  border-radius: 50%;
-  background: var(--superficie);
-  color: var(--text);
-  box-shadow: none;
 }
 
 .rg-altre-dia {
@@ -207,20 +149,6 @@
   min-height: 4.3rem;
 }
 
-.rg-pista {
-  position: relative;
-}
-
-.rg-pista.oberta {
-  border-color: var(--robada);
-}
-
-.rg-pista-compte {
-  font-size: 0.72rem;
-  font-weight: 700;
-  opacity: 0.8;
-}
-
 .rg-silueta {
   margin: 0.4rem 0 0;
 }
@@ -245,82 +173,25 @@
   animation-duration: 1.2s;
 }
 
-/* ---------- Finestres ---------- */
+/* ---------- Resultat ---------- */
 
-.rg-capa {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  box-sizing: border-box;
-  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
-  overflow-y: auto;
-  background: rgb(4 10 8 / 0.6);
-  backdrop-filter: blur(3px);
-  animation: rg-apareix 0.2s ease-out;
-}
-
-.rg-capa > .fr,
-.rg-dialeg {
-  width: min(26rem, 100%);
-  margin: auto;
-}
-
-.rg-dialeg {
-  position: relative;
-  box-sizing: border-box;
-  padding: 1.1rem 1.1rem 1rem;
-  border: 1px solid var(--vora);
-  border-radius: 1rem;
-  background: var(--superficie);
-  color: var(--text);
-  box-shadow: 0 20px 50px rgb(0 0 0 / 0.4);
-  user-select: text;
-  -webkit-user-select: text;
-}
-
-.rg-dialeg .tanca {
-  position: absolute;
-  top: 0.7rem;
-  right: 0.7rem;
-}
-
-.rg-dialeg h2 {
-  margin: 0.2rem 0 0.6rem;
-  font-size: 1.25rem;
-}
-
-.rg-dialeg ul {
-  margin: 0.4rem 0 0.8rem;
-  padding-left: 1.1rem;
-  display: grid;
-  gap: 0.45rem;
-  font-size: 0.92rem;
-  line-height: 1.4;
-}
-
-.rg-objectiu {
-  margin: 0;
-  font-weight: 700;
-}
-
-.rg-capa .fr .rg-final-dades {
+.rg .fr .rg-final-dades {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.3rem;
 }
 
-.rg-capa .fr .rg-final-dades > div {
+.rg .fr .rg-final-dades > div {
   min-width: 0;
   padding: 0.4rem 0.15rem;
 }
 
-.rg-capa .fr .rg-final-dades dt {
+.rg .fr .rg-final-dades dt {
   font-size: 0.58rem;
   line-height: 1.15;
 }
 
-.rg-capa .fr .rg-final-dades dd {
+.rg .fr .rg-final-dades dd {
   font-size: 0.95rem;
 }
 
@@ -328,12 +199,6 @@
   display: block;
   margin-top: 0.2rem;
   font-weight: 700;
-}
-
-@keyframes rg-apareix {
-  from {
-    opacity: 0;
-  }
 }
 
 /* ---------- Mides ---------- */
@@ -380,7 +245,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rg .board .tile.highlighted,
-  .rg-capa,
   .rg-rival {
     animation: none;
     transition: none;
@@ -417,12 +281,8 @@
   gap: 0;
 }
 
-.rg-unica .rg-cap { grid-area: cap; padding: 0 0 0.6rem; }
+.rg-unica .mj-head { grid-area: cap; margin-bottom: .6rem; }
 .rg-unica .rg-altre-dia { grid-area: dia; margin: 0 0 0.45rem; align-items: center; justify-content: space-between; }
-.rg-unica .rg-boto-rodo { height: 2.75rem; width: 2.75rem; }
-.rg-unica .rg-titol strong { font: bold 1.65rem/1.1 Georgia, serif; letter-spacing: -0.035em; }
-.rg-unica .rg-titol strong span, .rg-unica button.link { color: var(--rg-or); }
-.rg-unica .rg-jugada { font-size: 0.8rem; }
 .app-joc .rg-unica .board-zona {
   grid-area: feltre;
   margin: 0;
@@ -534,27 +394,13 @@
   border: 1px dashed #ffedc57d;
   box-shadow: inset 0 2px 6px #34170580;
 }
-.rg-unica .rg-botons, .rg-unica .rg-capa {
-  --accent: #f0cb86;
-  --accent-text: #322009;
-}
-.rg-unica .rg-botons { gap: 0.45rem; }
-.rg-unica .rg-botons button {
-  flex: 1 1 0;
-  padding: 0.4rem 0.25rem;
-  gap: 0.3rem;
-  min-height: 2.75rem;
-  font-size: 0.92rem;
-}
-.rg-unica .rg-botons button:last-child { flex-grow: 1.15; }
-.rg-unica .rg-botons .btn-text { display: inline; }
+.rg-botons { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; margin-top: .3rem; }
 .rg-unica .rg-detall {
   font-size: 0.83rem;
   color: var(--text-suau);
   min-height: 2.75rem;
   font-variant-numeric: tabular-nums;
 }
-.rg-unica .rg-detall .link { flex: none; min-height: 2.75rem; }
 .rg-unica .rg-avis { color: #ffc2af; }
 .rg-unica .rg-avis:empty { display: none; }
 .rg-unica .rg-silueta {
@@ -579,18 +425,10 @@
   }
   .app-joc .rg-unica .rg-controls { align-self: safe center; margin: 0; max-height: 100%; overflow: auto; }
   .rg-unica .rg-silueta { max-height: none; }
-  .rg-unica .rg-botons button { font-size: 0.83rem; }
-  .rg-unica .rg-botons .icona, .rg-unica .rg-pista > span[aria-hidden] { display: none; }
 }
 @media (max-width: 24rem), (max-height: 35rem) {
-  .rg-unica .rg-cap { gap: 0.4rem; padding-bottom: 0.4rem; }
-  .rg-unica .rg-cap-accions { gap: 0.2rem; }
   .rg-unica .rg-altre-dia { padding: 0 0.4rem; font-size: 0.75rem; gap: 0.2rem; }
   .rg-unica .rg-altre-dia .link { font-size: inherit; }
-  .rg-unica .rg-titol strong { font-size: 1.35rem; }
-  .rg-unica .rg-jugada { font-size: 0.75rem; }
-  .rg-unica .rg-botons button { font-size: 0.83rem; }
-  .rg-unica .rg-botons .icona, .rg-unica .rg-pista > span[aria-hidden] { display: none; }
   .rg-unica .rg-objectiu-breu { font-size: 0.8rem; }
 }
 @media (max-height: 35rem) {
@@ -607,13 +445,9 @@
       max(.25rem, env(safe-area-inset-bottom)) max(.3rem, env(safe-area-inset-left));
   }
   .app-joc .game.rg-unica { height: 100%; }
-  .rg-unica .rg-cap { padding: 0 .15rem .35rem; gap: .45rem; }
-  .rg-unica .rg-cap-accions { gap: .25rem; }
-  .rg-unica .rg-titol { row-gap: 0; }
-  .rg-unica .rg-titol strong { font-size: clamp(1.3rem, 6vw, 1.55rem); }
   .rg-unica .rack { margin-top: .2rem; padding: .38rem .3rem .8rem; }
   .rg-unica .rg-botons { margin-top: .4rem; }
-  .rg-unica .rg-detall, .rg-unica .rg-detall .link { min-height: 2.25rem; }
+  .rg-unica .rg-detall { min-height: 2.25rem; }
   .rg-unica .rg-detall { padding-inline: .3rem; }
   .rg-unica .rg-objectiu-breu { padding-inline: .35rem; }
   .rg-unica .rg-llocs { gap: clamp(.5rem, 2.8vw, .9rem); }

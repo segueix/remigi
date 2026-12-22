@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { queueDailyResult } from '../cloud/miniGameSync';
 import { dayKey } from '../dia/daily';
-import { useTone } from '../series/useTone';
 import { loadStore, recordResult, savePlay, type Result } from './diari';
-import { series, type Play } from './progress';
+import type { Play } from './progress';
 
 /** La partida del dia. El temps corre mentre el tauler és a la vista i es desa en sortir-ne. */
-export function useDaily(day: string, solution: number[][], restore: (play?: Play) => Play) {
+export function useDaily(day: string, solution: number[][],
+  tone: (step: number, delay?: number) => void, restore: (play?: Play) => Play) {
   const [result, setResult] = useState<Result | undefined>(() => loadStore(day).daily[day]);
   const [play, setPlay] = useState<Play>(() => result
     ? { colles: solution, hints: result.hints, undos: result.undos, elapsed: result.seconds * 1000 }
     : restore(loadStore(day).play ?? undefined));
-  const [sound, setSound] = useState(() => series.loadStore().sound);
-  const tone = useTone(sound);
   const latest = useRef(play);
   const since = useRef<number | null>(null);
   const finished = !!result;
@@ -56,10 +54,5 @@ export function useDaily(day: string, solution: number[][], restore: (play?: Pla
     [0, 2, 4, 7].forEach((n, i) => tone(5 + n, .12 + i * .1));
   }
 
-  function toggleSound() {
-    series.saveStore({ ...series.loadStore(), sound: !sound });
-    setSound(!sound);
-  }
-
-  return { play, result, sound, tone, commit, elapsed, toggleSound };
+  return { play, result, commit, elapsed };
 }

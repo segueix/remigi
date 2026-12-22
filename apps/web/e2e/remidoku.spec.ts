@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openLevel, openToday } from './nivells';
 
 const board = (page: Page) => page.getByRole('grid', { name: 'Tauler del Remidoku' });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -15,6 +16,14 @@ async function downloadCsv(page: Page) {
   return csv.trim().split('\r\n').slice(1).map(row => row.split(';'));
 }
 
+/** L’historial i les exportacions són al selector de nivells. */
+async function openHistory(page: Page) {
+  await page.locator('.mj-level').click();
+  const toggle = page.getByText('Altres dies', { exact: true });
+  if (!await page.locator('.rd-dates').isVisible()) await toggle.click();
+}
+const closeChooser = (page: Page) => page.locator('.mj-chooser').getByRole('button', { name: 'Tanca' }).click();
+
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
 });
@@ -23,7 +32,7 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   await page.goto('./');
   await button(page, 'RemiDoku del dia').click();
   await expect(board(page)).toBeVisible();
-  await expect(page.locator('.rd-resum')).toContainText('Tauler del dia');
+  await expect(page.locator('.mj-level')).toContainText('Avui · 14/12');
   await expect(page.locator('.rd-missatge')).toContainText('número blanc');
   await expect(page.locator('.rd-etiqueta')).toContainText('Mínim 15');
   for (let i = 0; i < 15; i++) {
@@ -31,15 +40,16 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   }
   const final = page.getByRole('dialog', { name: 'Trencaclosques resolt' });
   await expect(final.locator('dd')).toHaveText(['15', '15', '15', /^\d+:\d{2}$/]);
-  await expect(page.locator('.rd-resum')).toContainText('Ratxa 1');
+  await expect(final).toContainText('Ratxa de 1 dia');
   await expect(page.locator('.rd-score')).toContainText('punts');
   // La finestra de resultats comuna, amb el color del RemiDoku.
   await expect(final).toHaveClass(/fr-remidoku/);
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remidoku:')))).toBe(true);
   await expect(final.getByRole('button', { name: 'Classificació' })).toBeVisible();
-  await expect(final.getByRole('button', { name: 'Tauler a l’atzar' })).toBeVisible();
+  await expect(final.getByRole('button', { name: 'Nivell 1' })).toBeVisible();
   await expect(final.getByRole('button', { name: 'Comparteix' })).toBeVisible();
-  await expect(final.getByRole('button', { name: 'Exporta l’historial (JSON)' })).toBeVisible();
+  await final.getByRole('button', { name: 'Mira el tauler' }).click();
+  await openHistory(page);
   const [solved, duplicate] = await downloadCsv(page);
   expect(duplicate).toBeUndefined();
   expect(solved.slice(0, 3)).toEqual(['2026-12-14', 'Repte del dia', 'Resolta']);
@@ -48,13 +58,8 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   expect(solved[15]).toBe('15');
   // El nom del joc, a dalt a la dreta.
   await expect(page.getByRole('heading', { name: 'RemiDoku' })).toBeVisible();
-  // La classificació de debò (la mateixa taula que a la pantalla de classificacions), sense jugadors ficticis.
-  const classificacio = page.locator('.rd-classificacio');
-  await expect(classificacio.getByRole('heading', { name: 'Classificació del dia' })).toBeVisible();
-  await expect(classificacio).not.toContainText('ficticis');
   await page.goto('./remidoku/');
   await expect(final).toBeVisible();
-  await expect(board(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Següent repte RemiQuatre' }).click();
   await expect(page.locator('.rq')).toBeVisible();
   await page.goto('./remidoku/');
@@ -62,8 +67,7 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   await page.clock.setFixedTime(new Date('2026-12-14T23:00:01Z'));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(board(page)).toBeVisible();
-  await expect(page.locator('.rd-resum')).toContainText('Dimarts 15/12');
-  await expect(page.locator('.rd-resum')).toContainText('Ratxa 1');
+  await expect(page.locator('.mj-level')).toContainText('Avui · 15/12');
 });
 
 test('el número és fix, el color és lliure i el desat el conserva', async ({ page }) => {
@@ -148,7 +152,7 @@ test('l’historial conserva el progrés i separa els resultats antics', async (
   await page.goto('./remidoku/');
   await page.locator('.rd-faristol-fitxa').first().click();
   await cell(page, 3).click();
-  await page.getByText('Historial', { exact: true }).click();
+  await openHistory(page);
   await page.locator('.rd-dates button').nth(1).click();
   await expect(board(page)).toBeVisible();
   const minimum = Number((await page.locator('.rd-etiqueta').innerText()).split(' ').pop());
@@ -156,24 +160,21 @@ test('l’historial conserva el progrés i separa els resultats antics', async (
     for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
   }
   await expect(page.locator('.rd-final')).toBeVisible();
-  await expect(page.locator('.rd-classificacio')).toHaveCount(0);
-  await button(page, 'Torna a avui').click();
+  await expect(page.locator('.rd-final')).toContainText('Repte anterior');
+  await page.locator('.rd-final').getByRole('button', { name: 'Repte del dia' }).click();
   await expect(cell(page, 3)).toHaveClass(/mobil/);
-  await expect(page.locator('.rd-resum')).toContainText('Ratxa 0');
-  await page.getByText('Historial', { exact: true }).click();
+  await openHistory(page);
   await expect(page.locator('.rd-dates button').nth(1)).toContainText('✓ Fet');
 });
 
-test('exporta el progrés sense obrir el calendari ni alterar el tauler', async ({ page }) => {
+test('exporta el progrés des del selector sense alterar el tauler', async ({ page }) => {
   await page.goto('./remidoku/');
   await expect(board(page)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Historial', exact: true })).toHaveAttribute('aria-expanded', 'false');
-  for (const name of ['CSV', 'JSON']) {
-    await expect(button(page, 'Exporta l’historial (' + name + ')')).toBeInViewport();
-  }
   await page.locator('.rd-faristol-fitxa').first().click();
   await cell(page, 3).click();
+  await openHistory(page);
   const rows = await downloadCsv(page);
+  await closeChooser(page);
   expect(rows).toHaveLength(1);
   expect(rows[0].slice(0, 5)).toEqual(['2026-12-14', 'Repte del dia', 'Sense acabar', 'Mitjà', '5 × 5']);
   expect(rows[0].slice(6, 10)).toEqual(['1', '15', '', '0']);
@@ -184,66 +185,41 @@ test('exporta el progrés sense obrir el calendari ni alterar el tauler', async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
 });
 
-test('taulers a l’atzar il·limitats, progrés diari independent i exportació sense perfil', async ({ page }) => {
+test('els nivells tenen progrés propi i no alteren el repte del dia', async ({ page }) => {
   await page.goto('./remidoku/');
   await page.locator('.rd-faristol-fitxa').first().click();
   await cell(page, 3).click();
-  const dau = page.locator('.rd-cap').getByRole('button', { name: 'Tauler a l’atzar' });
-  await dau.click();
-  await expect(board(page)).toBeVisible();
-  // El dau sempre treu el tauler gran i no en diu el nivell.
-  await expect(page.locator('.rd-resum')).toContainText('Tauler a l’atzar');
-  await expect(page.locator('.rd-resum-mode')).not.toContainText(/Difícil|Mitjà/);
-  await expect(page.locator('.rd-casella')).toHaveCount(36);
-  expect(Number((await page.locator('.rd-etiqueta').innerText()).split(' ').pop())).toBeGreaterThanOrEqual(20);
-  await dau.click();
-  await expect(page.locator('.rd-casella')).toHaveCount(36);
-  await button(page, 'Pista').click();
-  await button(page, 'Torna a avui').click();
-  await expect(cell(page, 3)).toHaveClass(/mobil/);
-  await page.getByText('Historial', { exact: true }).click();
-  const download = page.waitForEvent('download');
-  await button(page, 'Exporta l’historial (JSON)').click();
-  const file = await download;
-  const { readFile } = await import('node:fs/promises');
-  const data = JSON.parse(await readFile(await file.path(), 'utf8'));
-  expect(data.sessions.map((s: { mode: string }) => s.mode)).toEqual(['daily', 'practice', 'practice']);
-  expect(data.sessions[0].actions[0]).toMatchObject({ kind: 'move', to: 3 });
-  expect(data.sessions[1].actions[0].kind).toBe('hint');
-  expect(JSON.stringify(data)).not.toMatch(/playerName|email|uid/);
-  const rows = await downloadCsv(page);
-  expect(rows.map(r => r[1])).toEqual(['Repte del dia', 'Dau', 'Dau']);
-  expect(rows[1][9]).toBe('1');
-});
-
-test('el tauler a l’atzar es resol, el dau en treu un altre i no altera la ratxa', async ({ page }) => {
-  await page.goto('./remidoku/');
-  await page.locator('.rd-cap').getByRole('button', { name: 'Tauler a l’atzar' }).click();
+  await openLevel(page, 1);
+  await expect(page.locator('.mj-level')).toContainText('Nivell 1');
+  await expect(page.locator('.mj-detail')).toHaveText('5 × 5');
   await expect(board(page)).toBeVisible();
   const minimum = Number((await page.locator('.rd-etiqueta').innerText()).split(' ').pop());
+  await button(page, 'Pista').click();
+  await openToday(page);
+  await expect(cell(page, 3)).toHaveClass(/mobil/);
+  await openLevel(page, 1);
+  await expect(board(page)).toBeVisible();
   for (let i = 0; i < minimum; i++) {
     for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
   }
-  await expect(page.locator('.rd-score')).toBeVisible();
-  await expect(page.locator('.rd-classificacio')).toHaveCount(0);
-  const final = page.getByRole('dialog', { name: 'Trencaclosques resolt' });
-  await expect(final.getByRole('button', { name: 'Classificació' })).toHaveCount(0);
+  const win = page.locator('.mj-win');
+  await expect(win.getByRole('img', { name: '2 estrelles de 3' })).toBeVisible();
+  await expect(win).toContainText('sense moviments de més');
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remidoku:')))).toBe(false);
-  await expect(final.getByRole('button', { name: 'Següent repte RemiQuatre' })).toBeVisible();
-  await final.getByRole('button', { name: 'Tauler a l’atzar' }).click();
-  await expect(page.locator('.rd-resum')).toContainText('Tauler a l’atzar');
+  await win.getByRole('button', { name: 'Nivell 2' }).click();
+  await expect(page.locator('.mj-level')).toContainText('Nivell 2');
   await expect(page.locator('.rd-etiqueta')).toContainText('0 moviments');
-  await button(page, 'Torna a avui').click();
-  await expect(page.locator('.rd-resum')).toContainText('Ratxa 0');
+  await openToday(page);
+  await expect(cell(page, 3)).toHaveClass(/mobil/);
 });
 
 test('resultats centrats a la tauleta i rellotge persistent', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('./remidoku/');
   await expect(board(page)).toBeVisible();
-  await expect(page.locator('.rd-time')).not.toHaveText('0:00');
+  await expect(page.locator('.mj-detail time')).not.toHaveText('0:00');
   await page.reload();
-  await expect(page.locator('.rd-time')).toHaveText(/0:0[1-9]/);
+  await expect(page.locator('.mj-detail time')).toHaveText(/0:0[1-9]/);
   for (let i = 0; i < 15; i++) {
     for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
   }
@@ -253,7 +229,7 @@ test('resultats centrats a la tauleta i rellotge persistent', async ({ page }) =
       const card = (await page.locator('.rd-final').boundingBox())!;
       return Math.abs(card.y + card.height / 2 - height / 2);
     }).toBeLessThan(2);
-    for (const selector of ['.rd-final', '.rd-final-dades', '.rd-classificacio']) {
+    for (const selector of ['.rd-final', '.rd-final-dades']) {
       const box = (await page.locator(selector).boundingBox())!;
       expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2);
     }
@@ -271,7 +247,7 @@ test('retira una fitxa tocant-la i recupera-la amb la fletxa superior', async ({
   await a.click();
   await button(page, 'Retira').click();
   await expect(a.locator('.rd-number')).toHaveText('2');
-  await page.locator('.rd-cap').getByRole('button', { name: 'Desfés' }).click();
+  await button(page, 'Desfés').click();
   await expect(a.locator('.tile-red')).toHaveCSS('color', color);
 });
 

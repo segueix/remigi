@@ -1,9 +1,9 @@
 import { createProgressStore } from '../remigraons/progress';
-import { FIRST, LEVELS, OPENING } from './catalog';
+import { LEVELS } from './catalog';
 
 export { LEVELS };
 export { recordFinish, type Finish, type Progress } from '../remigraons/progress';
-export const { STORE_KEY, readProgress, saveProgress } = createProgressStore('togans', LEVELS, 'v3', OPENING - FIRST);
+export const { STORE_KEY, readProgress, saveProgress } = createProgressStore('togans', LEVELS, 'v3');
 
 // Els resultats avançats es poden consultar al perfil, sense obrir els antics taulers.
 const previous = createProgressStore('togans', 21, 'v2');

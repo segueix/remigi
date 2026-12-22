@@ -19,7 +19,11 @@ export interface Progress {
 
 const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 
-export function createProgressStore(game: 'remigraons' | 'togans' | 'remisalts' | 'remicolles' | 'remipiles', levelCount: number, version = 'v1', initial = 0) {
+/** Els jocs amb repte diari desen els nivells a part, sota el seu nom. */
+export type LevelGame = 'remigraons' | 'togans' | 'remisalts' | 'remicolles' | 'remipiles' |
+  `${'remidoku' | 'remiquatre' | 'remiglific' | 'remiponts' | 'remicodi' | 'remisospita' | 'remicrack-dia'}:nivells`;
+
+export function createProgressStore(game: LevelGame, levelCount: number, version = 'v1') {
   const STORE_KEY = 'remigi:' + game + ':' + version;
   const progressKey = 'remigi:' + game + ':progres:' + version;
   const levelId = (n: unknown): n is number => count(n) && n < levelCount;
@@ -30,7 +34,7 @@ export function createProgressStore(game: 'remigraons' | 'togans' | 'remisalts' 
 
   // La portada i el perfil no han de carregar els taulers ni els passos desfets.
   function readProgress(): Progress {
-    const progress: Progress = { best: {}, days: [], recent: [], current: initial, started: false };
+    const progress: Progress = { best: {}, days: [], recent: [], current: 0, started: false };
     try {
       const data = JSON.parse(localStorage.getItem(progressKey) ?? 'null');
       if (levelId(data?.current)) progress.current = data.current;

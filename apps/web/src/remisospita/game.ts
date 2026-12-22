@@ -70,14 +70,20 @@ function valid(p: Puzzle, pos: Position) {
     (suspect === null || (Number.isInteger(suspect) && !!p.sums[suspect]));
 }
 
+/** Recupera una partida desada només si encara és vàlida per a aquest cas. */
+export function restore(p: Puzzle, g?: Game): Game {
+  const step = (s: Step) => valid(p, s.current) && (s.base === null || valid(p, s.base));
+  try {
+    if (g && step(g) && Array.isArray(g.history) && g.history.length <= 100 && g.history.every(step) &&
+        [g.hints, g.trials].every(n => Number.isSafeInteger(n) && n >= 0)) return g;
+  } catch { /* Dades malmeses. */ }
+  return start(p);
+}
+
 export function load(day: string, p: Puzzle): Game {
   try {
     const data = JSON.parse(localStorage.getItem(caseKey) ?? 'null');
-    const g: Game = data?.game;
-    const step = (s: Step) => valid(p, s.current) && (s.base === null || valid(p, s.base));
-    if (data?.day === day && step(g) &&
-        Array.isArray(g.history) && g.history.length <= 100 && g.history.every(step) &&
-        [g.hints, g.trials].every(n => Number.isSafeInteger(n) && n >= 0)) return g;
+    if (data?.day === day) return restore(p, data.game);
   } catch { /* Emmagatzematge bloquejat o dades malmeses. */ }
   return start(p);
 }

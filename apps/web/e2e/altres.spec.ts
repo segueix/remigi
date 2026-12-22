@@ -41,6 +41,6 @@ test('Togans comparteix fila amb RemiGraons i mostra només els sisos com a pist
   expect(stairs.right).toBeLessThan(togans.left);
   await expect(banners.last().locator('[data-fixed]')).toHaveText(['6', '6']);
   await banners.last().getByRole('button', { name: 'Togans' }).click();
-  await expect(page.locator('.togans #board .slot')).toHaveCount(36);
-  await expect(page.locator('.togans #board .fixed')).toHaveText(['6', '6', '6', '6', '6', '6']);
+  await expect(page.locator('.st-board .st-cell')).toHaveCount(36);
+  await expect(page.locator('.st-board [data-fixed]')).toContainText(['6', '6', '6', '6', '6', '6']);
 });

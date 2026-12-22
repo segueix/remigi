@@ -47,9 +47,9 @@ it('un tauler ple amb errors encara es pot corregir i no puntua', () => {
   [board[a],board[b]] = [board[b],board[a]];
   const play = { ...newPlay(id, start), board, moves: 9 };
   const store = bridgeStore.loadStore(day);
-  expect(bridgeStore.record(store,day,play,false).daily).toEqual({});
+  expect(bridgeStore.record(store,day,play).daily).toEqual({});
   expect(hint(board, solution(id)).index).toBe(a);
   const fixed = change(play,{from:{cell:a},to:b},start) as Play;
   expect(solved(fixed.board,id)).toBe(true);
-  expect(bridgeStore.record(store,day,fixed,false).daily[day].minimum).toBe(9);
+  expect(bridgeStore.record(store,day,fixed).daily[day].minimum).toBe(9);
 });

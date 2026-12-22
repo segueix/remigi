@@ -1092,7 +1092,7 @@ export function App() {
       {!overlay && view === 'remidoku' && (
         <FirstPlay game="remidoku">
           <Suspense fallback={<div className="rd-carrega" role="status" aria-label="Carregant el Remidoku" />}>
-            <RemidokuScreen playerName={profile.profile.name} onHome={() => goTo('home')} />
+            <RemidokuScreen onHome={() => goTo('home')} onRanking={() => openRanking('remidoku')} />
           </Suspense>
         </FirstPlay>
       )}
