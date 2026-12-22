@@ -23,6 +23,9 @@ test('buida el tauler, enllaça amb el següent repte i només puntua al perfil'
   await page.goto('./');
   await page.locator('.home-more summary').click();
   await page.locator('.home-more').getByRole('button', { name: 'RemiSalts' }).click();
+  await expect(page.locator('.rj-board')).toBeVisible();
+  // Sense res per desfer, el retrocés no ha de comptar com un pas enrere.
+  await page.keyboard.press('Backspace');
   await solve(page, 0);
   const win = page.getByRole('dialog', { name: 'Tauler buidat!' });
   await expect(win).toBeVisible();

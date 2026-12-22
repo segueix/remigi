@@ -49,6 +49,9 @@ test('desfulla la pinya, enllaça amb el següent nivell i només puntua al perf
   await page.goto('./');
   await page.locator('.home-more summary').click();
   await page.locator('.home-more').getByRole('button', { name: 'RemiPinya' }).click();
+  await expect(page.locator('.rj-board')).toBeVisible();
+  // Sense res per desfer, el retrocés no ha de comptar com un pas enrere.
+  await page.keyboard.press('Backspace');
   await solveLevel(page, 0);
   const win = page.getByRole('dialog', { name: 'Pinya desfullada!' });
   await expect(win.getByRole('img', { name: '3 estrelles de 3' })).toBeVisible();

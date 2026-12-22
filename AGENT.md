@@ -6739,3 +6739,6 @@ Problemes trobats
   d’aquest repositori no el toca.
 - [2026-12-22] Jugant de pressa, la fitxa que volava cap al faristol es podia
   quedar el toc de la següent. Ara no intercepta tocs, amb una prova que ho comprova.
+- [2026-12-22] Prémer retrocés sense haver jugat res comptava com un pas enrere i
+  feia perdre la tercera estrella. Al RemiSalts també esborrava la fitxa de
+  sortida. Corregit a tots dos, amb prova.

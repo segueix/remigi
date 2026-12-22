@@ -85,7 +85,7 @@ export function RemipinyaScreen({ onHome }: { onHome(): void }) {
   }
 
   function backTo(length: number) {
-    if (done || route.length <= length) return;
+    if (done || length < 0 || route.length <= length) return;
     clear();
     game.commit({ route: route.slice(0, length), undos: play.undos + 1 }, { started: length > 0 });
   }
