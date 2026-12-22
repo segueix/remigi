@@ -320,6 +320,13 @@
 .repte-ratxa i { height:.7cqi; width:9cqi; border-radius:1cqi; background:linear-gradient(90deg,transparent,#fffc); }
 .repte-vent .repte-fitxa { width:8.4cqi; height:9cqi; font-size:6.8cqi; border-radius:1.5cqi; }
 
+.repte-pinya { --llum:#d39b32; --fons:#4a3214; }
+.repte-pinya .repte-art { display:grid; grid-template-columns:auto; justify-items:center; gap:0; padding:1.2cqi; transform:rotate(3deg); }
+.repte-escames { position:relative; display:flex; gap:.3cqi; }
+.repte-escames + .repte-escames { margin-top:-2.6cqi; }
+.repte-pinya .repte-fitxa { width:7.8cqi; height:7.8cqi; font-size:4.8cqi; line-height:1; padding-top:.5cqi; align-items:start; align-content:start; border-radius:1.6cqi; box-sizing:border-box; }
+.repte-escames:not(:last-child) .repte-fitxa { filter:brightness(.72); }
+
 .repte-stairs { --llum:#da8431; --fons:#612342; }
 .repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
 .repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }

@@ -1,7 +1,7 @@
 # El marc comú dels minijocs
 
 RemiDoku, RemiQuatre, RemiGlífic, RemiColles, RemiPonts, RemiCodi, RemiSospita,
-RemiCrack del dia, RemiGraons, Togans, RemiSalts, RemiPiles i RemiVent
+RemiCrack del dia, RemiGraons, Togans, RemiSalts, RemiPiles, RemiVent i RemiPinya
 comparteixen les mateixes peces. El codi és a `apps/web/src/series/`.
 
 ## Pantalla

@@ -100,6 +100,7 @@ interface Props {
   onRemicolles(): void;
   onRemipiles(): void;
   onRemivent(): void;
+  onRemipinya(): void;
   /** Obre el RemiGlífic des de la graella de reptes. */
   onRemiglific(): void;
 }
@@ -171,6 +172,7 @@ export function HomeScreen({
   onRemicolles,
   onRemipiles,
   onRemivent,
+  onRemipinya,
   onRemiglific,
   tretigisRecord,
 }: Props) {
@@ -203,7 +205,7 @@ export function HomeScreen({
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
   }, []);
-  const { doku, quatre, glific, ponts, crack, codi, sospita, stairs, togans, salts, colles, piles, vent } = useMemo(() => readChallenges(today), [today, revision]);
+  const { doku, quatre, glific, ponts, crack, codi, sospita, stairs, togans, salts, colles, piles, vent, pinya } = useMemo(() => readChallenges(today), [today, revision]);
   const { plan, score, streak: dokuStreak, best: dokuBest, result } = doku.summary;
   const dokuLabel = `${plan.weekday} · ${plan.label.split(' · ')[1]} · ${plan.size}×${plan.size}`;
   const dokuDetail = score !== undefined ? `${score} punts · Ratxa ${dokuStreak}`
@@ -587,6 +589,7 @@ export function HomeScreen({
       }}>
         <summary>Altres jocs <span aria-hidden="true">⌄</span></summary>
         <nav className="home-more-grid" aria-label="Altres jocs">
+          <RepteBanner mode="pinya" onPlay={onRemipinya} progress={pinya.status} detail={pinya.detail} />
           <RepteBanner mode="vent" onPlay={onRemivent} progress={vent.status} detail={vent.detail} />
           <RepteBanner mode="crack" onPlay={onRemicrackDia} progress={crack.status} detail={crack.detail} />
           <RepteBanner mode="codi" onPlay={onRemicodi} progress={codi.status} detail={codi.detail} />

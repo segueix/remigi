@@ -232,7 +232,7 @@
 /* Les mides dels bàners prenen com a referència l’amplada de dues targetes. */
 @container more-games (min-width: 650px) {
   .home-more-grid {
-    width:50%; grid-template-columns:repeat(3,calc(50% - .4rem)); justify-content:center;
+    width:37%; grid-template-columns:repeat(5,calc(50% - .4rem)); justify-content:center;
   }
   .home-more-grid > :first-child:nth-last-child(odd) { grid-column:auto; width:100%; }
 }

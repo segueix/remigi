@@ -5,6 +5,7 @@ import { readProgress as readJumps, LEVELS as JUMP_LEVELS } from '../remisalts/p
 import { loadStore as loadColles, touched } from '../remicolles/diari';
 import { readProgress as readPiles, LEVELS as PILES_LEVELS } from '../remipiles/progress';
 import { readProgress as readWinds, LEVELS as WIND_LEVELS } from '../remivent/progress';
+import { readProgress as readPinya, LEVELS as PINYA_LEVELS } from '../remipinya/progress';
 import { caseStarted, readCases } from '../remisospita/progress';
 import { dailySummary, formatTime } from '../remidoku/diari';
 import { loadStore as loadPonts } from '../remiponts/desat';
@@ -72,6 +73,7 @@ export function readChallenges(today: string) {
     salts: pathStatus(readJumps(), JUMP_LEVELS),
     piles: pathStatus(readPiles(), PILES_LEVELS),
     vent: pathStatus(readWinds(), WIND_LEVELS),
+    pinya: pathStatus(readPinya(), PINYA_LEVELS),
     sospita: {
       status: statusOf(!!solved, caseStarted(today)),
       detail: solved ? 'Cas resolt' : undefined,

@@ -60,6 +60,13 @@ const rules = {
       'Quan tres fitxes o més queden de costat en línia recta i fan un grup o una escala, marxen. Un grup té el mateix número en colors diferents. L’escala, com la de l’exemple, és d’un sol color.',
       'No facis marxar una fitxa que et faci falta després. Si en sobra alguna, desfés i prova un altre vent.'],
   },
+  remipinya: {
+    title: 'RemiPinya', tiles: [1, 5, 9],
+    goal: 'Desfulla la pinya fitxa a fitxa fins que no en quedi cap.',
+    lines: ['Toca una fitxa que no en tingui cap a sobre. Les que pots agafar es veuen il·luminades.',
+      'La fitxa va al faristol. Quan n’hi ha tres o més que fan un grup, com a l’exemple, o una escala del mateix color, marxen soles. No cal que estiguin de costat.',
+      'El faristol té pocs llocs. Si s’omple, desfés i prova un altre ordre.'],
+  },
   remisospita: {
     title: 'RemiSospita', tiles: [0, 1, 2, 3],
     goal: 'Completa el tauler i descobreix quina de les sis sumes és falsa.',
