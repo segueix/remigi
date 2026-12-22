@@ -37,6 +37,17 @@ const today = '2026-12-27'; // Diumenge, el tauler més gran.
 const board = decode(daily[dailyId(today)]);
 const store = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicolles:diari:v1')!));
 
+/** Avança el rellotge. Amb l’ordinador carregat, el de Playwright pot tornar enrere just després del salt. */
+async function skip(page: Page, ms: number) {
+  const now = () => page.evaluate(() => Date.now());
+  const end = await now() + ms;
+  await expect(async () => {
+    await page.clock.fastForward(Math.max(0, end - await now()));
+    await page.waitForTimeout(50);
+    expect(await now()).toBeGreaterThanOrEqual(end);
+  }).toPass();
+}
+
 test('el repte del dia es resol, compta a Avui i queda pendent de publicar un sol cop', async ({ page }) => {
   await page.clock.install({ time: new Date(today + 'T12:00:00Z') });
   await page.goto('./');
@@ -47,10 +58,10 @@ test('el repte del dia es resol, compta a Avui i queda pendent de publicar un so
   await trace(page, first);
   await expect(joined(page)).toHaveCount(first.length);
   // El temps es para fora del joc i continua en tornar-hi.
-  await page.clock.fastForward(60_000);
+  await skip(page, 60_000);
   await page.getByRole('button', { name: 'Torna a l’inici', exact: true }).click();
   await expect(page.locator('.repte-colles .repte-juga')).toHaveText('Continua');
-  await page.clock.fastForward(600_000);
+  await skip(page, 600_000);
   await page.locator('.repte-colles .repte-juga').click();
   await expect(joined(page)).toHaveCount(first.length);
   await page.getByRole('button', { name: 'Pista' }).click();
