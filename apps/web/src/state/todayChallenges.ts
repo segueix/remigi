@@ -25,7 +25,7 @@ function pathStatus({ best, started }: PathProgress, levels: number) {
   };
 }
 
-/** Només la partida oficial del dia. L'arxiu, el dau i els entrenaments van a part. */
+/** Només la partida oficial del dia. L'arxiu i els nivells van a part. */
 export function readChallenges(today: string) {
   const doku = dailySummary(today);
   const four = loadFour(today);

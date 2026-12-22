@@ -11,13 +11,15 @@ un en horitzontal o vertical. Cada escala acaba al número que correspon a la
 mida del tauler. Les fitxes amb marc blanc són fixes. Des d’una arribada
 visible també pots anar enrere.
 
-Hi ha 20 reptes per mida (5 × 5, 6 × 6 i 7 × 7). En cada grup, els cinc
+Hi ha 60 nivells en ordre, 20 per mida (5 × 5, 6 × 6 i 7 × 7). En cada grup, els cinc
 primers mostren dues arribades, els cinc següents en mostren una i els deu
 últims les amaguen totes.
 
 Toca o arrossega per dibuixar els camins. Amb «Prova» pots explorar una
 hipòtesi i després descartar-la o conservar-la. «Comprova» marca en vermell
 els errors durant dos segons i retira els trams que cal refer.
+
+El selector, les estrelles i els botons són els de [tots els minijocs](MINIJOCS.md).
 
 ## Historial personal
 

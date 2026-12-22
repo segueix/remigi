@@ -145,14 +145,20 @@ function Trend({ label, values, lower, notes }: NonNullable<GameSummary['trend']
   );
 }
 
-const icons = [DailyIcon, RemidokuIcon, RemiquatreIcon, RemiglificIcon, RemicollesIcon, RemipontsIcon, BurstIcon, RemicodiIcon, RemisospitaIcon, RemigraonsIcon, TogansIcon, RemisaltsIcon, RemicollesIcon, RemipilesIcon, FlameIcon, FallingIcon, ChallengeIcon, LeagueIcon];
+const icons: Record<string, typeof DailyIcon> = {
+  'Partida del dia': DailyIcon, RemiDoku: RemidokuIcon, RemiQuatre: RemiquatreIcon, 'RemiGlífic': RemiglificIcon,
+  RemiColles: RemicollesIcon, RemiPonts: RemipontsIcon, 'RemiCrack del dia': BurstIcon, RemiCodi: RemicodiIcon,
+  RemiSospita: RemisospitaIcon, RemiGraons: RemigraonsIcon, Togans: TogansIcon, RemiSalts: RemisaltsIcon,
+  RemiPiles: RemipilesIcon, 'RemiCrack Aventura': FlameIcon, Tretigis: FallingIcon, Repte: ChallengeIcon, Lliga: LeagueIcon,
+};
 
 function Games({ summaries }: Pick<Report, 'summaries'>) {
   return (
     <section className="journey-games">
       <h3>Progrés per joc</h3>
-      {summaries.map(({ name, highlight, details, trend }, i) => {
-        const Icon = icons[i];
+      {summaries.map(({ name, highlight, details, trend }) => {
+        // «RemiDoku · nivells» porta la icona del RemiDoku.
+        const Icon = icons[name.split(' · ')[0]] ?? StatsIcon;
         return (
           <details key={name}>
             <summary><Icon /><strong>{name}</strong><span>{highlight}</span></summary>

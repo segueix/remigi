@@ -67,7 +67,7 @@ test('la suma ratllada decideix el resultat i a mitjanit hi ha un cas nou', asyn
   }
   await expect(page.locator('.rs-message')).toContainText('Encara no quadra');
   await sum(page, falseIndex).click();
-  await expect(page.locator('.rs-result')).toContainText('1 pista');
+  await expect(page.locator('.mj-overlay')).toContainText(/Pistes\s*1/);
   await page.reload();
   await expect(page.locator('.rs-result')).toBeVisible();
   await page.clock.setFixedTime(new Date('2026-12-19T23:00:01Z'));
@@ -77,7 +77,7 @@ test('la suma ratllada decideix el resultat i a mitjanit hi ha un cas nou', asyn
   await button(page, 'Torna a l’inici').click();
   await expect(page.locator('.home-summary')).toContainText('0 de 5');
   await button(page, 'Historial').click();
-  await expect(page.locator('.journey-games summary').filter({ hasText: 'RemiSospita' })).toContainText('1 cas resolt');
+  await expect(page.locator('.journey-games summary').filter({ hasText: 'RemiSospita' }).first()).toContainText('1 cas resolt');
 });
 
 test('distribueix els controls i les sumes en pantalles petites i horitzontals', async ({ page }) => {

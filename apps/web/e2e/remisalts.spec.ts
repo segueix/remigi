@@ -135,7 +135,7 @@ for (let first = 0; first < boards.length; first += 20) {
       const win = page.locator('.mj-win');
       await expect(win).toBeVisible();
       if (i + 1 < boards.length) await win.locator('.mj-primary').click();
-      else await expect(win).toContainText('Has resolt els 120 reptes!');
+      else await expect(win).toContainText('Has resolt els 120 nivells!');
     }
   });
 }

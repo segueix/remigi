@@ -38,10 +38,10 @@ Només compta el primer resultat del dia. Les regles de Firestore són a
 El banc té 364 taulers, 52 setmanes senceres, i després torna a començar. Cap no
 coincideix amb els 120 reptes.
 
-## Reptes i estrelles
+## Nivells i estrelles
 
-S’obren amb «120 reptes per practicar». El calendari de dalt torna al repte del dia. Hi ha 120 reptes en dotze sèries de deu, de 3 × 3 a 6 × 6 caselles. Les
-estrelles, els tres reptes pendents oberts i el cim de cada sèrie funcionen com
+Es trien tocant «Avui» a la capçalera, i el mateix selector torna al repte del dia. Hi ha 120 nivells en dotze sèries de deu, de 3 × 3 a 6 × 6 caselles. Les
+estrelles, els tres nivells pendents oberts i el cim de cada sèrie funcionen com
 al [RemiSalts](REMISALTS.md). Tots dos jocs comparteixen `apps/web/src/series/`.
 
 ## Generació

@@ -549,7 +549,7 @@ test('la configuració recorda el volum, els efectes i les indicacions sense esb
   await expect(hand).not.toBeChecked();
   await expect(volume).toHaveValue('100');
   await page.goto('./remidoku/');
-  await expect(page.getByRole('button', { name: 'So', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Activa el so' })).toBeVisible();
   await expect(page.locator('.rd-tauler')).toBeVisible();
   await page.waitForTimeout(600);
   await expect(page.locator('[data-gest]')).toHaveCount(0);

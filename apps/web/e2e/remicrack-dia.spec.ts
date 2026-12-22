@@ -137,7 +137,7 @@ test('perfil nou: el faristol compacte i actiu, sense instruccions, i la primera
   const rack = page.getByRole('group', { name: 'Faristol (obert)' });
   await expect(rack).toBeVisible();
   await expect(rack.locator('.rc-faristol-cap')).toHaveCount(0);
-  await expect(page.getByText(/surt amb|Faristol$/)).toHaveCount(0);
+  await expect(page.locator('.rcd-joc').getByText(/surt amb|Faristol$/)).toHaveCount(0);
   expect(await rackNames(page)).toEqual(game.rack.tiles.map((t) => `Fitxa del faristol: ${pieceName(t)}`));
   await expect(movesLeft(page)).toHaveText('15');
 

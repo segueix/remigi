@@ -22,24 +22,18 @@ comprova que els colors del costat encara tinguin lloc per arribar a l’1.
 - «Pista» assenyala una casella i «Posa-la» hi col·loca el número.
 - «Comprova» marca en vermell els errors durant dos segons i retira els
   trams a partir del primer error. També pots desfer aquesta correcció.
-- El selector et deixa triar qualsevol repte. El dau en proposa un a l’atzar.
 
-## Com triar entre els 176 reptes
+## Els 176 nivells
 
-La primera partida s’obre al repte 59. Després, el joc recorda el darrer
-tauler obert. Toca el número per triar un repte. Amb les fletxes canvies de
-pàgina i amb el desplegable saltes a l’interval que vulguis. El punt verd
-indica un repte resolt. L’estrella identifica els taulers que exigeixen
-anar més enllà de les deduccions amb tres colors.
+S’obren en ordre, de menys a més difícils, amb tres de pendents oberts. El
+selector, les estrelles i els botons són els de [tots els minijocs](MINIJOCS.md).
 
-- Del 41 al 60 es conserven els 20 taulers originals, inclosos els colors,
-  la numeració i les sis estrelles dels reptes 43, 44, 47, 51, 59 i 60.
-- Del 61 al 216 hi ha 156 reptes nous amb estrella, ordenats per dificultat
-  estimada. A tots sis colors els queda més d’una sortida fins i tot després
-  de comprovar els camins de tres en tres. La solució global és única.
+- Els 20 primers són els taulers originals (abans, reptes 41 a 60).
+- Del 21 al 176 (abans, 61 a 216) a tots sis colors els queda més d’una sortida
+  fins i tot després de comprovar els camins de tres en tres. La solució global
+  és única.
 
-«Següent repte» obre el següent tauler pendent. Quan els has completat tots,
-tornes al selector. El dau prioritza els reptes que encara no has començat.
+Els taulers resolts i les partides a mitges d’abans es conserven.
 
 ## Selecció i dificultat
 
@@ -75,11 +69,11 @@ solucions, les estrelles i l’absència de repeticions.
 
 Les partides es desen al navegador, separades de les de RemiGraons. A
 «Historial» pots veure quants reptes has resolt, quants sense pistes, les
-ratxes de dies i l’evolució dels segons per fitxa. Cada repte té 30 fitxes
+ratxes de dies i l’evolució dels segons per fitxa. Cada nivell té 30 fitxes
 per col·locar. El rècord prioritza haver fet servir menys pistes i, en cas
 d’empat, haver trigat menys temps.
 
-Els 176 reptes comparteixen el mateix desat. Les partides dels 20 originals
+Els 176 nivells comparteixen el mateix desat. Les partides dels 20 originals
 es mantenen i el llindar de la medalla d’or continua en 20 taulers diferents.
 Els resultats avançats anteriors es conserven al perfil i continuen comptant
 per a les ratxes i les medalles personals. La corba els identifica amb el nom

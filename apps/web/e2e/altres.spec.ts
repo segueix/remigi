@@ -25,8 +25,8 @@ test('Altres jocs conserva el resultat del RemiCodi només al perfil', async ({ 
   await expect(more.locator('.repte-codi')).toContainText('1 intent');
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
   const games = page.locator('.journey-games summary');
-  await expect(games.filter({ hasText: 'RemiCodi' })).toContainText('1 de 1 resolts');
-  await expect(games.filter({ hasText: 'RemiCrack del dia' })).toBeVisible();
+  await expect(games.filter({ hasText: 'RemiCodi' }).first()).toContainText('1 de 1 resolts');
+  await expect(games.filter({ hasText: 'RemiCrack del dia' }).first()).toBeVisible();
   await page.goto('./remicode/');
   await expect(result).toBeVisible();
 });

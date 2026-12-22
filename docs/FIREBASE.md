@@ -106,7 +106,7 @@ Les regles no reprodueixen la partida: és una classificació amistosa. Qui sàp
 
 El RemiQuatre desa l’índex amb el format del RemiDoku en una col·lecció independent.
 El mínim de moviments és 13. Les tres fitxes fixes formen part del tauler i el camp
-`hints` val sempre 0. La partida del dau i la disposició de les fitxes es queden al dispositiu.
+`hints` val sempre 0. Els nivells i la disposició de les fitxes es queden al dispositiu.
 
 Per activar la classificació en línia cal publicar el bloc `match /remiquatre/{day}/indexos/{uid}`
 de [firestore.rules](../firestore.rules). No cal cap índex compost. La ruta anterior
@@ -226,7 +226,7 @@ remicrackdiaSetmana / 20261214 / jugadors / {uid}   { alias: "Anna", days: { "20
 2. **Índexs**: cap de nou. L’ordre per un sol camp d’una col·lecció (`points`, `total`) el fa Firestore sol. Si la consola en demanés un (un enllaç a l’error de la consulta), s’ha d’afegir també a [`firestore.indexes.json`](../firestore.indexes.json).
 3. **Authentication**: res de nou.
 
-Sense les regles noves, el repte es juga igual al dispositiu (partida, desat, resultat, entrenaments i historial); només publicar i llegir la classificació dona `permission-denied`.
+Sense les regles noves, el repte es juga igual al dispositiu (partida, desat, resultat, nivells i historial); només publicar i llegir la classificació dona `permission-denied`.
 
 ### Provar les regles amb l’emulador
 

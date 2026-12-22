@@ -475,7 +475,7 @@
     .rg-unica .board { --rg-ratio: 1.12; }
   }
   /* Amb el mòbil girat o amb la pista oberta, aprofitem també l'amplada. */
-  @container (min-aspect-ratio: 8/7) {
+  @container (min-aspect-ratio: 6/5) {
     .rg-unica .board {
       --rg-files: 2;
       --rg-min: 1.65rem;
@@ -532,4 +532,13 @@
   width: var(--rg-width);
   height: min(calc(var(--rg-width) * 1.25), calc(var(--fitxa-alta) * var(--escala-fitxa)));
   font-size: min(calc(var(--rg-width) * .59), calc(var(--fitxa-lletra) * var(--escala-fitxa)));
+}
+
+/* En un mòbil petit, «Confirma» va a la mateixa fila perquè les fitxes no s’encongeixin. */
+@media (max-width: 370px) and (max-height: 660px) {
+  .rg-unica .rg-detall { min-height: 1.3rem; }
+  .rg-unica .rg-botons .mj-controls { display: flex; gap: 5px; }
+  .rg-unica .rg-botons .mj-tools { flex: 3.1 1 0; gap: 5px; min-width: 0; }
+  .rg-unica .rg-botons .mj-tools + .mj-tools { flex-grow: 1.15; }
+  .rg-unica .rg-botons .mj-tools button { font-size: .82rem; }
 }

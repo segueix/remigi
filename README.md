@@ -28,7 +28,7 @@ o amb el dit i deixar una partida a mitges per continuar-la després.
 La portada té dos apartats. **Avui** mostra el progrés dels cinc reptes oficials.
 El botó reprèn primer els que tens a mitges. Després proposa el primer pendent
 en aquest ordre: partida del dia, RemiDoku, RemiQuatre, RemiGlífic i RemiColles.
-Cada resultat compta una vegada, també si perds. Els entrenaments, les aleatòries
+Cada resultat compta una vegada, també si perds. Els nivells, les partides aleatòries
 i l’arxiu en queden fora. Amb els cinc resultats, el botó obre el perfil.
 Les dreceres permeten saltar d’un apartat a l’altre amb un toc.
 
@@ -59,21 +59,21 @@ directament al joc. Detall a [`docs/REMICRACK.md`](docs/REMICRACK.md).
 El **RemiDoku** té una única partida del dia, igual per a tothom, amb el seu
 bàner a l'inici al costat de la partida del dia. Combina
 escales, trios i quartets. Les pistes fixen el número i cal deduir
-el color. Les fitxes poden tornar al faristol. Taulers a l'atzar il·limitats amb el dau, historial exportable i classificació voluntària
+el color. Les fitxes poden tornar al faristol. Té 120 nivells, historial exportable i classificació voluntària
 per moviments i temps (també a la pantalla de classificacions, just després de la partida del dia). Detall a [`docs/REMIDOKU.md`](docs/REMIDOKU.md)
 i el document de Firebase a [`docs/FIREBASE.md`](docs/FIREBASE.md).
 
 El **RemiQuatre** és un tauler de 4 × 4 amb una fitxa per cada parella de color i número.
 Les tres fitxes amb marc blanc són fixes. Cal posar les altres tretze sense repetir cap color
 ni cap número a les files i les columnes. Les dues solucions són vàlides.
-Tothom juga el mateix repte del dia a `eltauler.cat/remigi/remiquatre/`. El dau serveix per
-practicar. La classificació compta els moviments i el temps, com al RemiDoku.
+Tothom juga el mateix repte del dia a `eltauler.cat/remigi/remiquatre/`. Després hi ha
+120 nivells en ordre. La classificació compta els moviments i el temps, com al RemiDoku.
 
 Al **RemiColles** reparteixes totes les fitxes del tauler en grups i escales, resseguint-los
 amb el dit. El repte del dia, a `eltauler.cat/remigi/remicolles/`, és el mateix per a tothom
 i té una única solució. El de dilluns fa 4 × 4 i el de diumenge, 6 × 6. A la classificació
-passa davant qui fa servir menys pistes i, després, qui triga menys. A dins hi ha 120 reptes
-més per practicar. Detall a [`docs/REMICOLLES.md`](docs/REMICOLLES.md).
+passa davant qui fa servir menys pistes i, després, qui triga menys. A dins hi ha 120 nivells
+més, en ordre. Detall a [`docs/REMICOLLES.md`](docs/REMICOLLES.md).
 
 Al **RemiPonts** cal omplir un tauler de 4 × 4 amb les setze fitxes diferents.
 Dues caselles veïnes en horitzontal o vertical comparteixen color o número si hi ha
@@ -81,7 +81,10 @@ pont. Sense pont han de diferir en totes dues coses. Cada casella té almenys un
 El trobaràs a «Altres jocs», amb un repte nou cada dia a `eltauler.cat/remigi/remiponts/`. Els quatre nivells
 s’alternen amb set, sis, cinc i quatre fitxes fixes. «Prova» permet explorar una
 hipòtesi. Quan prems «Comprova» o omples el tauler, les fitxes mal posades queden
-emmarcades en vermell durant dos segons i tornen soles al faristol. El dau obre una partida de pràctica.
+emmarcades en vermell durant dos segons i tornen soles al faristol. També té 120 nivells en ordre.
+
+Tots els minijocs de tauler tenen la mateixa capçalera, els mateixos botons i el
+mateix selector de nivells. Detall a [`docs/MINIJOCS.md`](docs/MINIJOCS.md).
 
 Quan obres cada minijoc per primera vegada, llegeix les instruccions i prem «Entesos».
 El navegador ho recorda per separat per a cadascun dels catorze minijocs.
@@ -98,12 +101,12 @@ per als cinc reptes d’Avui.
 - Al [RemiGraons](docs/REMIGRAONS.md) dedueixes les arribades de les escales
   en 60 taulers de 5 × 5, 6 × 6 i 7 × 7.
 - A [Togans](docs/TOGANS.md) parteixes de sis sisos. Troba el camí de cada
-  color fins a l’1 sense deixar cap buit. Hi ha 176 reptes experts amb solució única.
+  color fins a l’1 sense deixar cap buit. Hi ha 176 nivells amb solució única.
 - Al [RemiSalts](docs/REMISALTS.md) saltes de fitxa en fitxa, per número o per
-  escala, fins que només en queda una. Hi ha 120 reptes amb solució única.
+  escala, fins que només en queda una. Hi ha 120 nivells amb solució única.
 - Al RemiPonts uneixes les fitxes que comparteixen color o número.
 - Al [RemiPiles](docs/REMIPILES.md) mous la fitxa de dalt de cada pila fins que
-  totes són un grup o una escala. Té 120 reptes més.
+  totes són un grup o una escala. Té 120 nivells.
 
 A **Historial**, obre la fitxa del joc per veure la ratxa actual i la millor.
 La corba mostra fins a 14 resultats recents. Toca un punt per consultar la partida.
@@ -111,8 +114,8 @@ La corba mostra fins a 14 resultats recents. Toca un punt per consultar la parti
 El **RemiCrack del dia** (en proves) és un repte diari independent del camí del
 RemiCrack. Tothom juga el mateix tauler cada dia i té 15 jugades per fer tants punts com pugui. Hi ha
 l’1, el 2 i el 3 en quatre colors i comodins, i el faristol de tres fitxes està
-obert des del principi. Hi ha un sol intent puntuable al dia, entrenament
-il·limitat i un historial personal. Té l’adreça `eltauler.cat/remigi/remicrack-del-dia/` (amb
+obert des del principi. Hi ha un sol intent al dia, 120 nivells amb un
+objectiu de punts i un historial personal. Té l’adreça `eltauler.cat/remigi/remicrack-del-dia/` (amb
 `noindex` mentre és en proves). Detall a
 [`docs/REMICRACK-DIA.md`](docs/REMICRACK-DIA.md) i la simulació a
 [`docs/REMICRACK-DIA-SIMULACIO.md`](docs/REMICRACK-DIA-SIMULACIO.md).

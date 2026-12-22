@@ -22,7 +22,7 @@ async function openHistory(page: Page) {
   const toggle = page.getByText('Altres dies', { exact: true });
   if (!await page.locator('.rd-dates').isVisible()) await toggle.click();
 }
-const closeChooser = (page: Page) => page.locator('.mj-chooser').getByRole('button', { name: 'Tanca' }).click();
+const closeChooser = (page: Page) => page.locator('.mj-chooser').getByRole('button', { name: 'Tanca', exact: true }).click();
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
@@ -227,7 +227,8 @@ test('resultats centrats a la tauleta i rellotge persistent', async ({ page }) =
     await page.setViewportSize({ width, height });
     await expect.poll(async () => {
       const card = (await page.locator('.rd-final').boundingBox())!;
-      return Math.abs(card.y + card.height / 2 - height / 2);
+      // Si no hi cap, comença a dalt i la resta es llegeix desplaçant-la.
+      return card.height + 24 > height ? Math.abs(card.y - 12) : Math.abs(card.y + card.height / 2 - height / 2);
     }).toBeLessThan(2);
     for (const selector of ['.rd-final', '.rd-final-dades']) {
       const box = (await page.locator(selector).boundingBox())!;

@@ -103,11 +103,13 @@ Les mateixes per a tothom i independents de l’inventari del mapa. El +3 ja és
 - **So**: suau i curt, diferent per a files (sinus) i columnes (campana). Sense explosions, sacsejades, flaixos ni partícules.
 - Es respecta el so apagat i el moviment reduït (`prefers-reduced-motion`). Durant les caigudes no s’accepta cap gest (el tauler porta `aria-busy`).
 
-### Resultat, evolució personal i entrenament
+### Resultat, evolució personal i nivells
 
-- **Finestra de resultat**: la comuna de les seccions (`ResultWindow`), centrada, amb els punts totals destacats, la millor jugada, els quartets, els dobles i la cadena més llarga. Botons «Comparteix», «Partida a l’atzar» i «Inici». Els dos daus de «Partida a l’atzar» només són la icona del botó.
-- El perfil personal mostra el rècord, les partides del dia, les cadenes i els entrenaments. El joc no envia resultats a les classificacions.
-- **Entrenament**: després del repte, partides il·limitades amb altres taulers (llavor a l’atzar i una de les set formes). Tenen les seves ajudes i no toquen el resultat del dia, les ajudes de la partida del dia.
+- **Finestra de resultat**: la comuna de les seccions (`ResultWindow`), centrada, amb els punts totals destacats, la millor jugada, els quartets, els dobles i la cadena més llarga. Botons «Comparteix», el del nivell següent, «Mira el tauler» i «Inici».
+- El perfil personal mostra el rècord, les partides del dia, les cadenes, els nivells i els entrenaments d’abans. El joc no envia resultats a les classificacions.
+- **Nivells**: 120 taulers fixos en ordre, amb les mateixes 15 jugades i un objectiu de punts, de 8.500 a 25.000. No toquen el resultat ni les ajudes del dia.
+  - Les pistes no s’acaben i es pot desfer. Totes dues coses compten per a les [estrelles](MINIJOCS.md). El repte del dia té un sol intent i no es pot desfer.
+  - Els objectius surten d’un jugador automàtic que tria la jugada amb més punts directes, sense ajudes. Cada tauler li dona prou punts per arribar-hi (`npx tsx tools/remicrack-dia-nivells.ts`).
 
 ## Desat i historial
 
@@ -145,13 +147,13 @@ Tots a `apps/web/src/remicrackdia/regles.ts`. Canviar-ne un que afecti el tauler
   - el faristol: el repartiment, la baixada al mateix lloc sense puntuar, una baixada que no val, baixades seguides fins a l’última jugada i el comodí recuperat;
   - els comodins: els inicials, el pas de 47 a 48 reposicions, la reserva amb dos comodins (també al faristol), la conversió i el límit;
   - les previsions, la darrera cascada, les quatre ajudes, el determinisme (reproduir dona el mateix) i les set formes;
-  - la rotació de formes, el desat i la represa, un sol intent, el canvi de dia, l’entrenament, la classificació i els empats.
+  - la rotació de formes, el desat i la represa, un sol intent, el canvi de dia, l’entrenament d’abans, la classificació i els empats.
 - **Navegador** (`apps/web/e2e/remicrack-dia.spec.ts`, escriptori i mòbil):
   - l’enllaç de l’inici i la ruta `noindex`;
   - el faristol compacte i actiu en un perfil nou, la primera jugada des del faristol amb bonificació de línia, la fitxa al mateix lloc, una baixada que no val, tocar i arrossegar;
   - l’intercanvi lliscant, un intercanvi que no combina i la represa exacta;
   - les ajudes;
-  - una partida sencera (també la darrera jugada des del faristol), el resultat, la recàrrega sense un altre intent i l’entrenament;
+  - una partida sencera (també la darrera jugada des del faristol), el resultat, la recàrrega sense un altre intent i els nivells;
   - les quatre mides sense desplaçar la pàgina.
 - **Regles de Firestore**: [`tools/remicrack-dia-regles.mjs`](../tools/remicrack-dia-regles.mjs) amb l’emulador.
 

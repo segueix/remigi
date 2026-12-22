@@ -260,7 +260,7 @@ test('el perfil global combina els desats, separa els entrenaments i conserva el
   await expect(page.locator('.journey-day')).toContainText('RemiQuatre · 15 moviments');
   await page.locator('.journey-medals summary').click();
   await expect(page.locator('.journey-pins')).toContainText('Hivern 2026–2027');
-  await page.locator('.journey-games summary').filter({ hasText: 'RemiDoku' }).click();
+  await page.locator('.journey-games summary').filter({ hasText: 'RemiDoku' }).first().click();
   await expect(page.locator('.journey-games .journey-comparison')).toContainText('5 anteriors');
   await page.getByLabel('Filtra les partides').selectOption('lliga');
   await expect(page.locator('.history li')).toHaveCount(1);

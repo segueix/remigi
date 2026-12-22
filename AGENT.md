@@ -6651,3 +6651,32 @@ Problemes trobats
   RemiColles. Si aquell dia s’han fet tots dos, només compta el RemiColles.
 - [2026-12-22] El perfil passa de 51 a 54 medalles possibles. Les aconseguides i el
   nivell global no canvien.
+
+## Els minijocs, amb el mateix marc i nivells en ordre · ✅ Feta (2026-12-22)
+
+- [x] Els dotze minijocs de tauler comparteixen la capçalera, la línia del nivell, la
+  barra de progrés, «Desfés · Pista · Reinicia», l’ajuda, el resultat i el selector.
+  Guia a [docs/MINIJOCS.md](docs/MINIJOCS.md).
+- [x] 120 nivells en ordre a RemiDoku, RemiQuatre, RemiGlífic, RemiPonts, RemiCodi,
+  RemiSospita i RemiCrack del dia, en lloc del dau. RemiGraons i Togans conserven els
+  taulers i adopten els tres nivells pendents oberts.
+- [x] RemiGraons i Togans passen de codi HTML propi a React (`remigraons/puzzle.ts`).
+- [x] El progrés dels nivells surt al perfil, amb 21 medalles noves (de 54 a 75).
+- [x] Generadors `tools/nivells-genera.ts` i `tools/remicrack-dia-nivells.ts`, amb les
+  comprovacions a `apps/web/src/series/levels.test.ts`.
+- [x] Els resultats, els nivells resolts i les partides del dia a mitges d’abans es conserven.
+
+### Problemes trobats
+
+- [2026-12-22] L’Historial s’aturava amb un error perquè les icones dels jocs anaven
+  per posició i els jocs nous no en tenien. Ara van pel nom.
+- [2026-12-22] Amb els objectius del RemiCrack calculats amb les pistes, els nivells
+  demanaven massa punts. Es calculen amb un jugador que només mira els punts directes.
+- [2026-12-22] El repte del dia del RemiCrack no té «Desfés» ni «Reinicia», perquè
+  només hi ha un intent. Els nivells sí.
+- [2026-12-22] En un mòbil de 320 × 568, la línia del nivell deixa les fitxes del
+  RemiGlífic a 33 píxels (abans 36). «Confirma» hi comparteix fila amb els altres botons.
+- [2026-12-22] Les partides de pràctica del dau que eren a mitges no es reprenen.
+  Les victòries que ja comptaven al perfil es mantenen.
+- [2026-12-22] Les proves de navegador necessiten la compilació amb `VITE_BOT_DELAY=0`.
+  Sense aquesta variable, les del joc lliure esgoten el temps.

@@ -99,7 +99,7 @@ test('el tutorial: bàner sota els reptes per a qui no ha jugat, exercicis amb f
   await expect(modes.locator('.tuto-mode')).toHaveCount(8);
   await modes.getByRole('button', { name: /^RemiDoku/ }).click();
   await expect(modes).toHaveCount(0);
-  await expect(page.locator('.rd-cap')).toBeVisible();
+  await expect(page.locator('.rd .mj-top')).toBeVisible();
 });
 
 test('la música i el so tenen el mateix botó a totes les seccions', async ({ page }) => {
@@ -112,12 +112,11 @@ test('la música i el so tenen el mateix botó a totes les seccions', async ({ p
   await page.getByRole('button', { name: '← Inici' }).click();
 
   await page.getByRole('button', { name: 'RemiDoku del dia' }).first().click();
-  const remidoku = page.locator('.rd-cap');
-  const so = remidoku.getByRole('button', { name: 'So', exact: true });
-  await expect(so).toHaveClass(/boto-so/);
+  const remidoku = page.locator('.rd .mj-top');
+  const so = remidoku.getByRole('button', { name: 'Silencia el so' });
   await expect(so.locator('svg.icona')).toBeVisible();
   await so.click();
-  await expect(so).toHaveAttribute('aria-pressed', 'false');
+  await expect(remidoku.getByRole('button', { name: 'Activa el so' })).toBeVisible();
   // Cap emoji de so a les capçaleres.
   await expect(remidoku).not.toContainText('🔊');
 });

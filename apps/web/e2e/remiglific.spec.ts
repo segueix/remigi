@@ -412,7 +412,7 @@ async function openSingle(page: Page) {
 test('una jugada, set moviments i dues fitxes que es queden al faristol', async ({ page }) => {
   await openSingle(page);
   await moves(page, [['N7', 'V7'], ['B6', 'N6'], ['G6', 'N6'], ['N5', 'new'], ['G5', 'N5'], ['V5', 'N5'], ['G2', 'G3']]);
-  await expect(page.locator('.rg-detall')).toContainText('Moviments · 7');
+  await expect(page.locator('.rg-objectiu-breu')).toContainText('Moviments · 7');
   await button(page, 'Confirma').click();
   await expect(result(page)).toContainText('Mínim del repte · 7 moviments');
   await page.reload();
@@ -538,10 +538,10 @@ test('el tauler compacte i les accions caben en mòbil, tauleta i escriptori', a
     const rack = (await page.locator('.rg .rack').boundingBox())!;
     expect(board.width).toBeLessThanOrEqual(545);
     if (width <= 430) {
-      expect(board.y).toBeLessThan(72);
-      expect(board.height).toBeGreaterThan(height - 300);
+      expect(board.y).toBeLessThan(128);
+      expect(board.height).toBeGreaterThan(height - 400);
       const piece = field.locator('.tile').first();
-      const minWidth = width >= 390 ? 52 : height >= 640 ? 44 : 36;
+      const minWidth = width >= 390 ? 52 : height >= 640 ? 44 : 33;
       await expect.poll(() => piece.evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(minWidth);
       expect(await piece.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(minWidth / 2);
     }
@@ -599,7 +599,7 @@ test('la taula, el faristol i les pistes respecten l’estil de fitxes del Remig
       const tiles = page.locator('.rg ' + area + ' .tile');
       await expect(tiles.locator('.tile-forma:visible')).toHaveCount(await tiles.count());
     }
-    await button(page, 'Pista').or(button(page, 'Pista 1/2')).click();
+    await page.locator('.rg-botons').getByRole('button', { name: /^Pista/ }).click();
     const panel = page.getByRole('region', { name: 'Pista' });
     if (style === 'invers') await panel.getByRole('button', { name: 'Segona pista' }).click();
     await expect(panel.locator('.tile-forma').first()).toBeVisible();

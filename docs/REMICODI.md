@@ -48,7 +48,7 @@ El 16 de desembre de 2026 (el dia abans de `RULES_V3_FROM`): **10 fitxes** (els 
 Tota la pantalla, sense desplaçament vertical (el tauler agafa l’espai que queda i les fitxes s’hi adapten amb unitats de contenidor):
 
 1. **Capçalera**: tornar a l’inici, el nom «RemiCodi» amb el subtítol «Endevina el faristol de l’oponent», «Com es juga», les estadístiques i l’historial, i el so.
-2. **Barra**: el mode (repte del dia, amb la data, o partida a l’atzar), l’interruptor «Color» de l’aspecte de les fitxes, el dau (quan el repte del dia ja és acabat), el comptador d’intents i un rellotge discret.
+2. **Línia del nivell**: el repte del dia o el nivell, un rellotge o les regles, i els intents. L’aspecte de les fitxes es canvia a «Com es juga».
 3. **El faristol de l’oponent**, de fusta i en perspectiva, amb les quatre fitxes del revés: de crema, amb «Remi» i «Codi» en dues línies (com el títol) i un filet daurat. En acabar, giren una rere l’altra amb una animació 3D (`rotateY`). Si s’ha endevinat, una llum daurada fa de pany que s’obre. Les fitxes no són a la pàgina fins que es giren.
 4. **El tauler** (feltre verd amb detalls daurats): les vuit files, l’activa ressaltada amb el filet daurat, i les fitxes dels intents validats amb el seu marc. Els marcs apareixen d’un en un, d’esquerra a dreta. A la dreta de la fila activa, quan ja hi ha alguna fitxa amb marc verd, hi ha el **botó ✓** (amb forma de casella i marc verd); les altres files hi guarden un espai buit de la mateixa mida.
 5. **El missatge**: què fer, què demana la regla per a la fila activa («Fes servir la descoberta i tres fitxes noves»), per què no es pot fer una acció, o el recompte dels marcs de l’últim intent dit en paraules. La primera vegada que se’n descobreixen tres: «Ja en saps tres. Pots deixar-ne una fora per provar dues fitxes noves.»
@@ -60,7 +60,7 @@ Tota la pantalla, sense desplaçament vertical (el tauler agafa l’espai que qu
    - a la fila activa: atenuada i amb una ratlla daurada a sota.
 
    Les anotacions del jugador (✕ i ★) van a la cantonada de dalt a la dreta i no es barregen amb aquests senyals. A la fila activa, les verdes porten un ✓ (de traç continu si són fixes, de guions si es poden retirar).
-7. **Botons**: «Desfés», «Buida», «Anota» i «Valida».
+7. **Botons**: «Desfés», «Pista», «Reinicia», «Anota» i «Valida». «Pista» només ordena el que ja diuen els marcs.
 
 Les fitxes són les del Remigi, amb gruix, dibuixades amb CSS i sense les formes geomètriques del racó. El lila és el del dau (`#8b5cf6`), i amb les fitxes de crema el número és lila fosc (`#7b3fc4`). L’interruptor «Color» de la barra canvia a l’instant entre fitxes **de color amb el número blanc** (el groc, amb el número gairebé negre), com a la resta de l’app, i fitxes **de crema amb el número del color**. La bola de l’interruptor és una fitxa petita que mostra l’aspecte triat. És la mateixa preferència de la configuració general (`remigi:fitxes`): canviar-la aquí la canvia a tota l’app.
 
@@ -105,9 +105,9 @@ Amb les regles de 15 fitxes, això és l’excepció de les tres (vegeu la regla
 - Ratxa: dies seguits amb el faristol endevinat. Una derrota o un dia sense jugar la tornen a zero.
 - **Les regles d’abans** (`remigi:remicodi:v1`, amb 8, 10 o 12 fitxes i un marc per fitxa): del desat vell només es conserven el so i el resultat del repte de cada dia (`previous`), perquè la ratxa i les estadístiques continuïn. Les partides a mitges, les partides a l’atzar i l’historial eren d’unes altres regles i no es passen al desat nou. El desat vell no es toca.
 
-## Partides a l’atzar
+## Nivells
 
-Acabat el repte diari, el dau obre partides il·limitades, sense classificació ni ratxa. Si hi ha una partida a mitges, el dau del repte la reprèn. Tirar el dau des d’una partida a l’atzar en comença una altra. Les partides antigues conserven la llavor i les regles originals. Les noves partides del dau de 15 fitxes fan servir les regles 4 i es desen al dispositiu. La classificació i les regles de Firebase es mantenen igual.
+Hi ha 120 nivells en ordre, sense classificació ni ratxa ([detall](MINIJOCS.md)). Els 30 primers tenen 10 fitxes, els 50 següents en tenen 15 i els 40 últims poden amagar una parella. La tercera estrella és per encertar-lo en sis intents o menys, comptant els de les vegades anteriors. Les estadístiques de les partides a l’atzar d’abans es conserven.
 
 ### Una parella possible
 
@@ -117,16 +117,16 @@ Hi ha vuit intents. L’oponent amaga quatre fitxes diferents o bé dues d’igu
 - Cada còpia amagada dona com a màxim un encert. Primer s’assignen els marcs verds i després els blaus, d’esquerra a dreta. Un marc vermell al costat d’un encert de la mateixa fitxa descarta només la còpia de més. Dos marcs vermells descarten la fitxa.
 - Dos encerts de la mateixa fitxa en un intent confirmen la parella. Cada còpia descoberta compta una vegada. Amb tres descobertes es manté l’excepció de deixar-ne una fora per fer dues proves quan sigui possible. Les dues verdes de la mateixa fitxa es conserven a les caselles respectives.
 
-### Calibratge del dau
+### Calibratge amb parelles
 
 Executa `npx tsx tools/remicodi-parelles.ts` per recórrer tots els secrets amb dues estratègies. Totes dues comencen amb els quatre primers uns. La de referència minimitza la mida esperada del grup de solucions restants entre les files que avalua. L’altra tria a l’atzar una solució compatible amb totes les pistes, amb llavor fixa.
 
-| Estratègia | Repte sense parelles en 8 intents | Dau en 8 intents |
+| Estratègia | Repte sense parelles en 8 intents | Amb parelles en 8 intents |
 | --- | ---: | ---: |
 | Referència | 32.760 de 32.760 | 48.828 de 49.140 |
 | Candidat a l’atzar | 29.400 de 32.760 | 38.059 de 49.140 |
 
-Amb el dau, la primera estratègia necessita un novè intent en 312 casos. És el resultat d’una estratègia concreta. El simulador continua després del vuitè intent per mesurar la dificultat, mentre que el joc s’acaba al vuitè.
+Amb parelles, la primera estratègia necessita un novè intent en 312 casos. És el resultat d’una estratègia concreta. El simulador continua després del vuitè intent per mesurar la dificultat, mentre que el joc s’acaba al vuitè.
 
 ## Provar les regles noves abans de l’activació
 
@@ -134,7 +134,7 @@ Amb el dau, la primera estratègia necessita un novè intent en 312 casos. És e
 
 ## Resultat i compartir
 
-La finestra de resultats comuna (`ResultWindow`, secció `remicodi`, sempre centrada) mostra el faristol revelat, els intents, el temps, la ratxa i la millor ratxa, el percentatge de victòries i la distribució dels intents de les victòries. Permet triar «Partida a l’atzar», «Inici» i «Comparteix». «Mira el tauler» la tanca per veure les files; «Resultat» la torna a obrir.
+La finestra de resultats comuna (`ResultWindow`, secció `remicodi`, sempre centrada) mostra el faristol revelat, els intents, el temps, la ratxa i la millor ratxa, el percentatge de victòries i la distribució dels intents de les victòries. Permet obrir el nivell següent, tornar a l’inici i compartir. «Mira el tauler» la tanca i «Mostra el resultat» la torna a obrir.
 
 El text per compartir porta el marc de cada fitxa de cada intent, en ordre, sense cap fitxa:
 
