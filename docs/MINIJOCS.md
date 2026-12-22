@@ -1,8 +1,8 @@
 # El marc comú dels minijocs
 
 RemiDoku, RemiQuatre, RemiGlífic, RemiColles, RemiPonts, RemiCodi, RemiSospita,
-RemiCrack del dia, RemiGraons, Togans, RemiSalts i RemiPiles comparteixen les
-mateixes peces. El codi és a `apps/web/src/series/`.
+RemiCrack del dia, RemiGraons, Togans, RemiSalts, RemiPiles i RemiVent
+comparteixen les mateixes peces. El codi és a `apps/web/src/series/`.
 
 ## Pantalla
 
@@ -26,7 +26,7 @@ El RemiCrack del dia té un sol intent al dia. Per això al repte no hi ha «Des
 - Una estrella és per resoldre’l, una altra per no fer servir pistes i una altra per
   no fer passos enrere. Al RemiDoku, el RemiQuatre, el RemiPonts i el RemiGlífic la
   tercera és per no fer cap moviment de més, i al RemiCodi, per resoldre’l en sis
-  intents o menys.
+  intents o menys. Al RemiVent és per fer servir el mínim de vents.
 - La partida de cada nivell es desa al dispositiu. No compten per als reptes d’Avui
   ni per a les classificacions. El perfil en mostra el progrés i dona medalles amb
   1, 30 i 120 nivells resolts.

@@ -87,9 +87,9 @@ Tots els minijocs de tauler tenen la mateixa capçalera, els mateixos botons i e
 mateix selector de nivells. Detall a [`docs/MINIJOCS.md`](docs/MINIJOCS.md).
 
 Quan obres cada minijoc per primera vegada, llegeix les instruccions i prem «Entesos».
-El navegador ho recorda per separat per a cadascun dels catorze minijocs.
+El navegador ho recorda per separat per a cadascun dels quinze minijocs.
 
-A **Altres jocs**, al final de la portada, trobaràs vuit jocs amb evolució personal.
+A **Altres jocs**, al final de la portada, trobaràs nou jocs amb evolució personal.
 Les partides es desen al navegador. No s’envien a les classificacions ni compten
 per als cinc reptes d’Avui.
 
@@ -107,6 +107,8 @@ per als cinc reptes d’Avui.
 - Al RemiPonts uneixes les fitxes que comparteixen color o número.
 - Al [RemiPiles](docs/REMIPILES.md) mous la fitxa de dalt de cada pila fins que
   totes són un grup o una escala. Té 120 nivells.
+- Al [RemiVent](docs/REMIVENT.md) el vent empeny totes les fitxes alhora. Ajunta-les
+  en grups i escales fins que no en quedi cap. Té 120 nivells.
 
 A **Historial**, obre la fitxa del joc per veure la ratxa actual i la millor.
 La corba mostra fins a 14 resultats recents. Toca un punt per consultar la partida.

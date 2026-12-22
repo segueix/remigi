@@ -314,6 +314,12 @@
 .repte-pila:first-child { background:#ffd56a; }
 .repte-pila .repte-fitxa { width:8.4cqi; height:5.6cqi; font-size:4.9cqi; border-radius:1.1cqi; }
 
+.repte-vent { --llum:#dc7a4a; --fons:#57233a; }
+.repte-vent .repte-art { grid-template-columns:auto auto auto; gap:.8cqi; transform:rotate(-4deg); }
+.repte-ratxa { display:grid; justify-items:end; gap:.8cqi; }
+.repte-ratxa i { height:.7cqi; width:9cqi; border-radius:1cqi; background:linear-gradient(90deg,transparent,#fffc); }
+.repte-vent .repte-fitxa { width:8.4cqi; height:9cqi; font-size:6.8cqi; border-radius:1.5cqi; }
+
 .repte-stairs { --llum:#da8431; --fons:#612342; }
 .repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
 .repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }

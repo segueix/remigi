@@ -15,6 +15,7 @@ import { LEVELS as DAILY_LEVELS } from '../series/progress';
 import { readProgress as readJumps, LEVELS as JUMP_LEVELS } from '../remisalts/progress';
 import { readProgress as readColles, LEVELS as COLLES_LEVELS } from '../remicolles/progress';
 import { readProgress as readPiles, LEVELS as PILES_LEVELS } from '../remipiles/progress';
+import { readProgress as readWinds, LEVELS as WIND_LEVELS } from '../remivent/progress';
 import { readCases } from '../remisospita/progress';
 import { loadStore as loadCrack } from '../remicrackdia/desat';
 import { readProgress, readStars, readMarks, formatPlayTime, readAlbum, readOpenedChests } from '../remicrack/desat';
@@ -80,6 +81,7 @@ export function readGames(today: string) {
     jumps: pathResults(readJumps()),
     colles: pathResults(readColles()),
     piles: pathResults(readPiles()),
+    winds: pathResults(readWinds()),
     levels: levelGames.map(({ name, read }) => ({ name, ...pathResults(read()) })),
     cases: entries(cases.daily, today), practiceWins: cases.practiceWins,
     crack: entries(crack.daily, today), training: crack.training,
@@ -147,6 +149,7 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     { game: 'RemiSalts', metric: 'Nivells diferents resolts', value: games.jumps.solved.length, targets: [1, 30, JUMP_LEVELS] },
     { game: 'RemiColles · nivells', metric: 'Nivells diferents resolts', value: games.colles.solved.length, targets: [1, 30, COLLES_LEVELS] },
     { game: 'RemiPiles', metric: 'Nivells diferents resolts', value: games.piles.solved.length, targets: [1, 30, PILES_LEVELS] },
+    { game: 'RemiVent', metric: 'Nivells diferents resolts', value: games.winds.solved.length, targets: [1, 30, WIND_LEVELS] },
     ...games.levels.map(({ name, solved }): Goal => ({ game: name + ' · nivells', metric: 'Nivells diferents resolts', value: solved.length, targets: [1, 30, DAILY_LEVELS] })),
     { game: 'RemiCrack Aventura', metric: 'Nivells superats', value: adventure.level - 1, targets: [1, 25, 100] },
     { game: 'Tretigis', metric: 'Rècord de punts', value: record, targets: fallingScores },
@@ -194,6 +197,7 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     pathSummary('RemiSalts', 'Segons per salt', JUMP_LEVELS, games.jumps),
     pathSummary('RemiColles · nivells', 'Segons per fitxa', COLLES_LEVELS, games.colles),
     pathSummary('RemiPiles', 'Segons per fitxa', PILES_LEVELS, games.piles),
+    pathSummary('RemiVent', 'Segons per vent', WIND_LEVELS, games.winds),
     ...games.levels.map(game => pathSummary(game.name + ' · nivells', 'Segons per pas', DAILY_LEVELS, game)),
     { name: 'RemiCrack Aventura', highlight: 'Nivell ' + adventure.level,
       details: [['Rècord', points(adventure.best)], ['Estrelles', games.stars.reduce((sum, n) => sum + n, 0)],

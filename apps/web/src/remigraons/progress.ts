@@ -20,7 +20,7 @@ export interface Progress {
 const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 
 /** Els jocs amb repte diari desen els nivells a part, sota el seu nom. */
-export type LevelGame = 'remigraons' | 'togans' | 'remisalts' | 'remicolles' | 'remipiles' |
+export type LevelGame = 'remigraons' | 'togans' | 'remisalts' | 'remicolles' | 'remipiles' | 'remivent' |
   `${'remidoku' | 'remiquatre' | 'remiglific' | 'remiponts' | 'remicodi' | 'remisospita' | 'remicrack-dia'}:nivells`;
 
 export function createProgressStore(game: LevelGame, levelCount: number, version = 'v1') {

@@ -6686,3 +6686,26 @@ Problemes trobats
 - [2026-12-22] Al servidor de proves la lletra del sistema és DejaVu, més ampla que la
   d’aquí. En mòbils de 320 px partia dos textos del RemiGlífic i encongia el tauler.
   Es reprodueix amb un `FONTCONFIG_FILE` que només contingui DejaVu.
+
+## RemiVent a Altres jocs · ✅ Feta (2026-12-22)
+
+- [x] Afegir un joc nou amb una mecànica que no tenia cap altre: el vent empeny
+  totes les fitxes alhora i marxen els grups i les escales que queden en línia.
+- [x] Generar 120 nivells en ordre, d’1 a 15 vents, amb la solució més curta
+  comprovada (`npx tsx tools/remivent-genera.ts`).
+- [x] Fer servir el marc comú. La tercera estrella és pel mínim de vents, i
+  `SeriesScreen` accepta ara una tercera estrella pròpia (`third`).
+- [x] Integrar portada, enllaç directe, instruccions, so, perfil, medalles i
+  memòria sense connexió, fora de les classificacions i dels cinc reptes d’Avui.
+- [x] Verificar amb `npm run typecheck`, `npm test` (1.274 proves superades i 7
+  omeses) i proves de navegador en mòbil i escriptori, amb els 120 nivells completats.
+  Detall a [docs/REMIVENT.md](docs/REMIVENT.md).
+
+### Problemes trobats
+
+- [2026-12-22] Les pedres no es veien: el dibuix de les caselles era a
+  `Remisalts.css`, que només es carrega en obrir el RemiSalts. Ara el RemiVent té el seu.
+- [2026-12-22] Amb nou jocs, en pantalles amples el Togans quedava sol en una
+  fila. La graella passa de quatre a tres columnes.
+- [2026-12-22] El perfil passa de 75 a 78 medalles possibles. Les aconseguides i
+  el nivell global no canvien.
