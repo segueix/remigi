@@ -57,46 +57,20 @@ body:has(.rd) {
 
 .rd > .mj-head { margin-bottom: 0.7rem; }
 
-/* L'historial: el desplegable ocupa tota la franja. */
+/* L'historial, dins de «Tria un dia». La llista es desplaça i «Tanca» queda sempre a la vista. */
 .rd-history {
-  margin-top: 0.7rem;
+  flex: 1;
+  min-height: 0;
+  margin: 0.7rem 0;
+  overflow-y: auto;
   font-size: 0.9rem;
 }
 
-.rd-history-bar,
 .rd-export {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.3rem;
-}
-
-.rd-history-bar {
-  justify-content: space-between;
-}
-
-.rd-history .rd-history-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  padding: 0.25rem 0.2rem;
-  min-height: 2.45rem;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--text);
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-
-.rd-history-toggle .icona {
-  width: 1.15rem;
-  height: 1.15rem;
-  color: var(--accent);
-}
-
-.rd-history-toggle[aria-expanded="true"] {
-  color: var(--accent);
 }
 
 .rd-export {
@@ -134,37 +108,35 @@ body:has(.rd) {
   line-height: 1.4;
 }
 
-.rd-month,
-.rd-dates button {
+.rd-month {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 0.25rem;
 }
 
-.rd-month button {
-  min-width: 2.6rem;
+.rd-month strong::first-letter {
+  text-transform: uppercase;
 }
 
 .rd-month strong {
-  text-transform: capitalize;
+  display: inline-block;
 }
 
 .rd-dates {
-  max-height: 38dvh;
-  overflow-y: auto;
+  display: grid;
+  gap: 6px;
+  margin: 0.6rem 2px 1rem;
 }
 
-.rd-dates button {
+.mj.mj .rd-dates button {
+  justify-content: space-between;
   width: 100%;
-  border: 1px solid var(--vora);
-  background: var(--superficie);
-  color: var(--text);
-  font-size: 0.88rem;
+  font-size: 0.92rem;
+  text-align: left;
 }
 
-.rd-dates [aria-current] {
-  border-color: var(--accent);
+.mj.mj .rd-dates [aria-current] {
+  border-color: var(--mj-gold);
 }
 
 .rd-dates span {

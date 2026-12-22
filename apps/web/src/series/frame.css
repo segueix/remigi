@@ -45,6 +45,7 @@
 
 .mj-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mj.mj-info .mj-level { white-space: nowrap; }
+.mj-level svg { color: var(--mj-gold); }
 .mj-detail { font-size: .85rem; font-weight: 650; color: var(--mj-gold); text-align: center; }
 .mj-left { font-size: .95rem; font-weight: 750; font-variant-numeric: tabular-nums; text-align: right; color: var(--soft, #d9f3ea); }
 .mj-meter { height: 8px; border-radius: 9px; background: #0000004d; overflow: hidden; }
@@ -55,12 +56,22 @@
 .mj.mj .mj-tools button { flex: 1; padding: 0 .3em; }
 .mj.mj .mj-tools .boto-so { flex: none; width: 44px; padding: 0; border-radius: 50%; }
 
-.mj-series { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: .84rem; font-weight: 750; color: var(--soft, #d9f3ea); }
-.mj-series span { margin-right: 5px; }
-.mj-series i { width: 11px; height: 11px; box-sizing: border-box; border-radius: 4px; background: #0000004d; border: 1px solid #ffffff33; }
-.mj-series i:last-child { width: 15px; height: 15px; }
-.mj-series [data-on] { background: linear-gradient(#ffeb9b, #ffbe3e); border-color: #ffefb0; }
-.mj-series [data-here] { outline: 2px solid #fff; outline-offset: 1px; }
+/* Els daus: el mateix botó lila als quatre reptes d’Avui. */
+.mj.mj button.mj-dice, .fr button.mj-dice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  color: #fff;
+  background: linear-gradient(#b893ff, #7c45dd);
+  border: 1px solid #e0ccff;
+  box-shadow: inset 0 1px #fff6, 0 3px #4b2391, 0 5px 9px #0006;
+}
+.mj.mj button.mj-dice svg { width: 1.9em; height: 1.9em; color: #57289f; }
+.fr button.mj-dice svg { width: 1.7em; height: 1.7em; color: #57289f; flex: none; }
+.mj.mj-dice-end button.mj-dice { width: 56px; padding: 0; }
+.mj.mj .mj-dice-main button.mj-dice { width: 100%; min-height: 54px; font-size: 1.12rem; font-weight: 850; }
+.mj-day { font-weight: 750; white-space: nowrap; }
 
 .mj.mj-dialog {
   box-sizing: border-box;
@@ -79,24 +90,14 @@
 .mj.mj-dialog ul { list-style: disc; padding-left: 1.2em; margin: .8rem 0; }
 .mj.mj-dialog li { margin-bottom: .5rem; font-size: .95rem; }
 .mj-help > .mj-tools { margin-bottom: 1rem; }
+.mj-past[open] { display: flex; flex-direction: column; }
 .mj-win { text-align: center; }
-.mj-win .mj-series, .mj-win .mj-tools { margin: 1rem 0; }
-.mj-win .mj-tools { margin-bottom: 0; }
+.mj-win .mj-tools { margin-top: 1rem; }
 .mj-stars { display: flex; justify-content: center; gap: .1em; font-size: 3.4rem; line-height: 1; margin-top: .7rem; }
 .mj-stars span { color: #0006; -webkit-text-stroke: 1px #ffe49a66; }
 .mj-stars [data-on] { color: #ffd34b; text-shadow: 0 0 .3em #ffce3c88; animation: mj-star .45s backwards cubic-bezier(.4, 1.8, .6, 1); }
 .mj-stars span:nth-child(2) { animation-delay: .16s; }
 .mj-stars span:nth-child(3) { animation-delay: .32s; }
-.mj-chooser > p { text-align: center; }
-.mj.mj button.mj-today { width: 100%; justify-content: space-between; padding: 0 1em; }
-.mj-today small { color: var(--mj-gold); }
-.mj-list { max-height: 48svh; overflow: auto; padding: 3px; margin-bottom: 1rem; }
-.mj-list h3 { margin: .7rem 0 .4rem; font: 750 .88rem/1.2 system-ui, sans-serif; color: var(--soft, #d9f3ea); }
-.mj-list section div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
-.mj.mj .mj-list button { flex-direction: column; gap: 1px; min-height: 48px; padding: 0; font-variant-numeric: tabular-nums; }
-.mj-list small { font-size: .62rem; line-height: 1; color: var(--mj-gold); }
-.mj.mj .mj-list [data-solved] { background: #a7d85033; }
-.mj.mj [aria-current] { border: 2px solid var(--mj-gold); }
 /* El resultat del repte del dia. */
 .mj-overlay { position: fixed; inset: 0; z-index: 101; display: flex; padding: 12px; overflow-y: auto; background: #04150fd6; }
 .mj-overlay .fr { width: min(100%, 460px); margin: auto; }
@@ -118,7 +119,13 @@
   .mj-head { gap: 6px; }
   .mj-controls { gap: 6px; }
   .mj-meter { height: 5px; }
-  :not(.mj-win) > .mj-series { display: none; }
+}
+/* En apaïsat, la victòria hi cap sencera. */
+@media (max-height: 420px) {
+  .mj.mj-win { padding: .8rem 1.3rem; }
+  .mj-win .mj-stars { font-size: 2.6rem; margin-top: .3rem; }
+  .mj.mj-win p { margin: .4rem 0; }
+  .mj-win .mj-tools { margin-top: .7rem; }
 }
 @media (max-height: 510px) and (min-width: 530px) {
   .mj-head:not(.rj *) { grid-template-columns: 1fr auto; align-items: center; }

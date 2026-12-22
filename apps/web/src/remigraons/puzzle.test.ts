@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import slides from '../togans/levels';
+import slides from '../togans/circuit';
 import stairs from './levels';
 import { complete, finished, fits, legal, pickAt, put, start, targetOf, tipFor, trim, wrong, type Level } from './puzzle';
 
@@ -16,7 +16,7 @@ function follow(level: Level) {
 }
 
 it('les pistes porten a la solució, amb arribades visibles o sense', () => {
-  for (const level of [stairs[0], stairs[25], stairs[59], slides[0], slides[175]]) {
+  for (const level of [stairs[0], stairs[30], stairs[139], slides[0], slides[139]]) {
     const { rows, steps } = follow(level);
     expect(rows).toEqual(level.paths);
     expect(finished(rows)).toBe(true);
@@ -26,7 +26,7 @@ it('les pistes porten a la solució, amb arribades visibles o sense', () => {
 });
 
 it('un camí amb l’arribada visible creix pels dos extrems', () => {
-  const level = stairs[0], path = level.visible[0], rows = start(level), goal = level.paths[path], last = goal.length - 1;
+  const level = stairs[30], path = level.visible[0], rows = start(level), goal = level.paths[path], last = goal.length - 1;
   expect(targetOf(rows, pickAt(level, rows, path, 0))).toMatchObject({ rung: 1, step: 1, from: goal[0] });
   expect(targetOf(rows, pickAt(level, rows, path, last))).toMatchObject({ rung: last - 1, step: -1, from: goal[last] });
   // Quan només falta un graó, ha de tocar els dos trams.
@@ -36,7 +36,7 @@ it('un camí amb l’arribada visible creix pels dos extrems', () => {
 });
 
 it('«Comprova» conserva els trams correctes', () => {
-  const level = slides[0];
+  const level = { ...slides[0], visible: [] };
   const [first] = level.paths;
   let rows = put(start(level), 0, 1, first[1]);
   const target = targetOf(rows, { path: 0, step: 1 })!;

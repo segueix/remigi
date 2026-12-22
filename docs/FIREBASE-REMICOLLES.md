@@ -63,7 +63,7 @@ remicolles / 20261223 / resultats / {uid}
 
 Passa davant qui fa servir menys pistes i, després, qui triga menys. Amb els
 mateixos valors, es comparteix posició. El tauler i les colles no surten mai del
-dispositiu, i els 120 reptes de pràctica no es publiquen.
+dispositiu, i les partides a l’atzar no es publiquen.
 
 Cada jugador només pot crear el seu document, el mateix dia (hora de Barcelona) i
 una sola vegada. La llista és pública, amb un màxim de 50 files.

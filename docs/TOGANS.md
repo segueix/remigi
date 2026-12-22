@@ -11,8 +11,9 @@ el dit o tocant una casella cada vegada. El joc hi posa els números per ordre.
 Pots girar a la dreta, a l’esquerra, amunt o avall. Els camins no poden anar
 en diagonal, creuar-se ni compartir caselles. Cal omplir les 36 caselles.
 
-Les sis arribades estan amagades. Abans d’allargar un camí,
-comprova que els colors del costat encara tinguin lloc per arribar a l’1.
+Als 70 primers nivells es veuen dues arribades i als altres, una. La resta estan
+amagades. Abans d’allargar un camí, comprova que els colors del costat encara tinguin
+lloc per arribar a l’1.
 
 - Els botons de colors sota el tauler indiquen fins on has arribat.
   Toca’n un per reprendre el seu camí. Una marca indica que ja té sis números.
@@ -23,17 +24,13 @@ comprova que els colors del costat encara tinguin lloc per arribar a l’1.
 - «Comprova» marca en vermell els errors durant dos segons i retira els
   trams a partir del primer error. També pots desfer aquesta correcció.
 
-## Els 176 nivells
+## Els 140 nivells
 
-S’obren en ordre, de menys a més difícils, amb tres de pendents oberts. El
-selector, les estrelles i els botons són els de [tots els minijocs](MINIJOCS.md).
+Són en un [mapa](MINIJOCS.md) i s’obren d’un en un. Surten dels 140 primers dels 176 taulers
+de `levels.ts`, en el mateix ordre. Sense cap arribada a la vista eren d’expert. Amb
+una o dues queden de dificultat mitjana i mitjana-difícil (`circuit.ts`).
 
-- Els 20 primers són els taulers originals (abans, reptes 41 a 60).
-- Del 21 al 176 (abans, 61 a 216) a tots sis colors els queda més d’una sortida
-  fins i tot després de comprovar els camins de tres en tres. La solució global
-  és única.
-
-Els taulers resolts i les partides a mitges d’abans es conserven.
+Qui venia dels 176 nivells comença el mapa després del mateix nombre de taulers resolts.
 
 ## Selecció i dificultat
 
@@ -43,7 +40,7 @@ els reflexos i els canvis de color. Per a cada candidat busca una cobertura
 completa amb sis camins sense solapar-se. Descarta els taulers amb més d’una
 solució, menys de sis girs en total o més d’un camí recte.
 
-Al primer grup cada 6 en toca un altre i les sortides formen un o dos grups
+Als 20 primers cada 6 en toca un altre i les sortides formen un o dos grups
 molt propers. Als reptes nous, tots els sisos es poden connectar en una xarxa
 amb enllaços de fins a tres passos horitzontals o verticals. Aquesta distància
 només afecta la selecció de taulers. Durant la partida sempre s’avança una
@@ -73,8 +70,8 @@ ratxes de dies i l’evolució dels segons per fitxa. Cada nivell té 30 fitxes
 per col·locar. El rècord prioritza haver fet servir menys pistes i, en cas
 d’empat, haver trigat menys temps.
 
-Els 176 nivells comparteixen el mateix desat. Les partides dels 20 originals
-es mantenen i el llindar de la medalla d’or continua en 20 taulers diferents.
+El nivell assolit i els resultats es desen a `remigi:togans:progres:v4`. El llindar de
+la medalla d’or continua en 20 taulers.
 Els resultats avançats anteriors es conserven al perfil i continuen comptant
 per a les ratxes i les medalles personals. La corba els identifica amb el nom
 «Avançat» i el número del repte antic. El joc respecta la preferència de so.

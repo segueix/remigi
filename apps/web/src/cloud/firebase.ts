@@ -453,6 +453,21 @@ export async function submitCloudSave(uid: string, data: Record<string, unknown>
   await setDoc(doc(db, 'perfils', uid), { ...data, at: serverTimestamp() });
 }
 
+/** El nivell assolit a cada mapa (`nivells/{uid}`, privat); null si encara no n'hi ha. */
+export async function fetchLevels(uid: string): Promise<unknown> {
+  const { db } = await load();
+  const { doc, getDoc } = await import('firebase/firestore/lite');
+  const snap = await getDoc(doc(db, 'nivells', uid));
+  return snap.exists() ? snap.data() : null;
+}
+
+/** Hi afegeix només els jocs que han avançat. La resta del document no canvia. */
+export async function submitLevels(uid: string, reached: Record<string, number>): Promise<void> {
+  const { db } = await load();
+  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore/lite');
+  await setDoc(doc(db, 'nivells', uid), { reached, at: serverTimestamp() }, { merge: true });
+}
+
 /** El progrés privat de RemiCrack (`remicrack/{uid}`): nivell, ajudes, estrelles i cofres. */
 export async function fetchRemiCrack(uid: string): Promise<unknown> {
   const { db } = await load();

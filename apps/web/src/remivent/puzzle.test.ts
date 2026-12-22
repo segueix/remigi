@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS, PER_SERIES } from '../series/progress';
+import { LEVELS, MILESTONE } from '../series/progress';
 import levels from './levels';
 import { blow, canClear, decode, encode, search, sets, tilesLeft, type Board } from './puzzle';
 
@@ -47,7 +47,7 @@ describe('RemiVent', () => {
     expect(search(top(3, 13, 0, 0)).path).toBeNull();
   });
 
-  it('té 120 nivells diferents, sense fitxes repetides ni combinacions fetes', () => {
+  it('té 140 nivells diferents, sense fitxes repetides ni combinacions fetes', () => {
     expect(new Set(levels).size).toBe(LEVELS);
     boards.forEach((level, i) => {
       const tiles = level.board.filter(tile => tile > 0);
@@ -58,10 +58,10 @@ describe('RemiVent', () => {
     });
   });
 
-  // Repartits per sèries: les últimes tenen milers de posicions.
-  for (let s = 0; s < LEVELS / PER_SERIES; s++) {
-    it(`els nivells de la sèrie ${s + 1} es resolen amb el mínim de vents que diuen`, () => {
-      for (let i = s * PER_SERIES; i < (s + 1) * PER_SERIES; i++) {
+  // Repartits de deu en deu: els últims tenen milers de posicions.
+  for (let first = 0; first < LEVELS; first += MILESTONE) {
+    it(`els nivells ${first + 1}–${first + MILESTONE} es resolen amb el mínim de vents que diuen`, () => {
+      for (let i = first; i < first + MILESTONE; i++) {
         const { path } = search(boards[i].board, 15_000);
         expect(path, 'nivell ' + (i + 1)).toHaveLength(boards[i].shortest);
         expect(tilesLeft(path!.reduce((board, wind) => blow(board, wind).board, boards[i].board))).toBe(0);
@@ -69,9 +69,10 @@ describe('RemiVent', () => {
     }, 20_000);
   }
 
-  it('cada sèrie demana més vents que l’anterior', () => {
-    const sums = Array.from({ length: LEVELS / PER_SERIES }, (_, s) =>
-      boards.slice(s * PER_SERIES, (s + 1) * PER_SERIES).reduce((sum, level) => sum + level.shortest, 0));
-    sums.slice(1).forEach((n, i) => expect(n).toBeGreaterThan(sums[i]));
+  it('cap tram del mapa demana menys vents que l’anterior, i tots són prou llargs', () => {
+    const sums = Array.from({ length: LEVELS / MILESTONE }, (_, s) =>
+      boards.slice(s * MILESTONE, (s + 1) * MILESTONE).reduce((sum, level) => sum + level.shortest, 0));
+    sums.slice(1).forEach((n, i) => expect(n).toBeGreaterThanOrEqual(sums[i]));
+    expect(Math.min(...boards.map(level => level.shortest))).toBeGreaterThanOrEqual(5);
   });
 });

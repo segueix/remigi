@@ -6745,3 +6745,39 @@ Problemes trobats
 - [2026-12-22] La prova de gener del RemiCrack esperava dos símbols a la franja i ja
   fallava a `main`: ara la franja també mostra la fitxa de festa del tauler. La
   prova comprova quins símbols hi ha.
+
+## Mapes, daus liles i progrés al compte · ✅ Feta (2026-12-22)
+
+Es van dibuixar quatre models de mapa amb el RemiVent i es va triar el primer: el tauler
+de fitxes, amb elements de cada joc als espais buits.
+
+- [x] Als quatre reptes d’Avui (RemiDoku, RemiQuatre, RemiGlífic i RemiColles), treure els
+  nivells i posar-hi els mateixos daus liles. Obren un de 140 taulers de dificultat
+  mitjana-difícil, sense repetir-ne cap mentre en quedin.
+- [x] Als altres deu jocs, canviar el selector per un mapa de 140 nivells que s’obre en
+  entrar. El número fet queda marcat i s’obre el següent.
+- [x] Dibuixar el decorat propi de cada joc amb les seves peces (`series/decor.tsx`).
+- [x] Tornar a generar els nivells de tots els jocs, de dificultat mitjana a
+  mitjana-difícil. Els taulers del repte del dia no han canviat.
+- [x] Sincronitzar el nivell assolit amb el compte (`nivells/{uid}`), sense estrelles ni
+  partides. Es queda sempre el valor més alt.
+- [x] Conservar el progrés anterior: el mapa comença després del mateix nombre de nivells
+  resolts. Les medalles, les ratxes i les corbes del perfil es mantenen.
+- [x] Verificar amb `npm run typecheck`, `npm test`, l’emulador de regles i les proves de
+  navegador en mòbil i escriptori, amb els 140 nivells completats als jocs que ja ho
+  comprovaven. Detall a [docs/MINIJOCS.md](docs/MINIJOCS.md).
+- [ ] Publicar a la consola el bloc de regles de
+  [docs/FIREBASE-NIVELLS.md](docs/FIREBASE-NIVELLS.md). Fins aleshores, cada dispositiu
+  porta el seu compte.
+
+### Problemes trobats
+
+- [2026-12-22] Al RemiGraons, els taulers de 6 × 6 sense cap arribada a la vista i els de
+  7 × 7 amb una gairebé mai tenen una única solució. Ara són 5 × 5 sense cap, 6 × 6 amb
+  una i 7 × 7 amb dues. El generador és nou: `tools/remigraons-genera.ts`.
+- [2026-12-22] Els taulers del Togans són tots d’expert. Per baixar-los a mitjana i
+  mitjana-difícil, es veuen dues arribades fins al nivell 70 i una a partir d’allà.
+- [2026-12-22] El catàleg del RemiGlífic només té 200 taulers. Als daus hi ha els 140 més
+  difícils.
+- [2026-12-22] La fitxa que toca al mapa batega sempre, i les proves de navegador
+  esperaven que s’aturés. Els ajudants de `e2e/nivells.ts` ja ho tenen en compte.

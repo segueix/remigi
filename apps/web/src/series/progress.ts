@@ -1,28 +1,8 @@
-import { createProgressStore, type LevelGame, type Progress } from '../remigraons/progress';
+import { circuits, circuitStore, createProgressStore, LEVELS, type CircuitId } from './store';
 
-// El que comparteixen tots els minijocs: nivells en ordre, en sèries de deu.
-export { recordFinish, type Progress } from '../remigraons/progress';
-/** Tots els jocs en tenen 120, tret del RemiGraons (60) i del Togans (176). */
-export const LEVELS = 120;
-export const PER_SERIES = 10;
-
-/** Sempre hi ha tres nivells pendents oberts, per si un s’encalla. */
-export const OPEN_AHEAD = 3;
-export function isOpen({ best }: Pick<Progress, 'best'>, level: number, levels = LEVELS) {
-  if (best[level]) return true;
-  let pending = 0;
-  for (let i = 0; i < level; i++) if (!best[i]) pending++;
-  return level < levels && pending < OPEN_AHEAD;
-}
-
-/** El següent nivell pendent, primer cap endavant. És -1 quan estan tots resolts. */
-export function nextLevel({ best }: Pick<Progress, 'best'>, from: number, levels = LEVELS) {
-  for (let i = 1; i <= levels; i++) {
-    const level = (from + i) % levels;
-    if (!best[level] && isOpen({ best }, level, levels)) return level;
-  }
-  return -1;
-}
+export { LEVELS, recordFinish, type Progress } from './store';
+/** Cada deu nivells hi ha una fita, amb la vora daurada al mapa. */
+export const MILESTONE = 10;
 
 export interface Effort {
   hints: number;
@@ -36,7 +16,6 @@ export const starsFor = ({ hints, undos }: Pick<Effort, 'hints' | 'undos'>) => 1
 export interface Store<P extends Effort> {
   sound: boolean;
   plays: Record<number, P>;
-  stars: Record<number, number>;
 }
 
 const record = <T,>(value: Record<string, T> | undefined) =>
@@ -44,23 +23,20 @@ const record = <T,>(value: Record<string, T> | undefined) =>
 const count = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 /** `shaped` comprova la part de la partida que és pròpia de cada joc. */
-export function createSeries<P extends Effort>(game: LevelGame, shaped: (play: Partial<P>) => boolean,
-  { levels = LEVELS, version = 'v1', sound = (): boolean => true } = {}) {
-  const { STORE_KEY, readProgress, saveProgress } = createProgressStore(game, levels, version);
+type Shaped<P> = (play: Partial<P>) => boolean;
+
+function createStore<P extends Effort>(base: ReturnType<typeof createProgressStore>, levels: number, shaped: Shaped<P>, sound: () => boolean) {
+  const { STORE_KEY, readProgress, saveProgress } = base;
 
   function loadStore(): Store<P> {
-    const store: Store<P> = { sound: true, plays: {}, stars: {} };
+    const store: Store<P> = { sound: true, plays: {} };
     try {
       const data = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null');
       store.sound = data ? data.sound !== false : sound();
-      for (const [level, n] of Object.entries(record<unknown>(data?.stars))) {
-        if (n === 1 || n === 2 || n === 3) store.stars[Number(level)] = n;
-      }
       for (const [level, play] of Object.entries(record<Partial<P> | null>(data?.plays))) {
         if (!play || !shaped(play)) continue;
-        // Les partides antigues del RemiGraons i del Togans no comptaven els passos enrere.
-        const { hints, undos = 0, elapsed } = play;
-        if ([hints, undos, elapsed].every(count)) store.plays[Number(level)] = { ...play, undos } as P;
+        const { hints, undos, elapsed } = play;
+        if ([hints, undos, elapsed].every(count)) store.plays[Number(level)] = play as P;
       }
     } catch { /* Desat inaccessible o malmès. */ }
     return store;
@@ -74,4 +50,19 @@ export function createSeries<P extends Effort>(game: LevelGame, shaped: (play: P
   return { STORE_KEY, levels, readProgress, saveProgress, loadStore, saveStore };
 }
 
+/** El circuit d’un joc: 140 nivells en ordre, de dificultat mitjana a mitjana-difícil. */
+export function createSeries<P extends Effort>(id: CircuitId, shaped: Shaped<P>) {
+  const base = circuitStore(id);
+  return { id, name: circuits[id].name, previousSound: base.previousSound, ...createStore(base, LEVELS, shaped, () => base.previousSound().sound) };
+}
 export type Series<P extends Effort> = ReturnType<typeof createSeries<P>>;
+
+/** Les partides a l’atzar dels reptes d’Avui. Els daus trien un dels taulers del banc. */
+export type DiceGame = 'remidoku' | 'remiquatre' | 'remiglific' | 'remicolles';
+/** Els taulers de cada banc, de dificultat mitjana-difícil. */
+export const DICE_BOARDS = 140;
+export const diceStore = (game: DiceGame) => createProgressStore(game + ':atzar', DICE_BOARDS);
+export function createDice<P extends Effort>(game: DiceGame, shaped: Shaped<P>, sound = (): boolean => true) {
+  return createStore(diceStore(game), DICE_BOARDS, shaped, sound);
+}
+export type Dice<P extends Effort> = ReturnType<typeof createDice<P>>;

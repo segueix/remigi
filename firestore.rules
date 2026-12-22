@@ -92,6 +92,19 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Fins a quin nivell ha arribat cada jugador als mapes dels altres jocs.
+    // És privat. Els noms dels jocs no es comproven, perquè un joc nou no
+    // obligui a tornar a publicar les regles.
+    match /nivells/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['reached', 'at'])
+        && request.resource.data.reached is map
+        && request.resource.data.reached.size() <= 60
+        && request.resource.data.at == request.time;
+    }
+
     // El rècord del Tretigis de cada jugador: tothom el pot llegir; només el
     // propi jugador el pot escriure, i només a l'alça (una partida pitjor no
     // el pot rebaixar). L'àlies sí que es pot canviar amb el mateix rècord.

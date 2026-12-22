@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { dailyId, puzzle, solution } from '../src/remiponts/game';
+import { openToday, playNext } from './nivells';
 
 test.describe('Instruccions de cada minijoc', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -7,7 +8,10 @@ test.describe('Instruccions de cada minijoc', () => {
     await page.goto('./remiponts/');
     const dialog = page.getByRole('dialog');
     for (const first of [true, false]) {
-      if (!first) await page.getByRole('button', { name: 'Com es juga' }).click();
+      if (!first) {
+        await playNext(page);
+        await page.getByRole('button', { name: 'Com es juga' }).click();
+      }
       const tiles = dialog.locator('.first-tiles span');
       await expect(tiles).toHaveText(['2', '2', '4', '3']);
       expect(await tiles.evaluateAll(items => items.map(el => [
@@ -58,6 +62,7 @@ test('RemiPonts marca els errors dos segons i torna només les fitxes incorrecte
   await page.goto('./');
   await page.locator('.home-more summary').click();
   await page.locator('.home-more .repte-ponts .repte-juga').click();
+  await openToday(page);
   await expect(page.getByRole('button', { name: 'Classificació del RemiPonts' })).toHaveCount(0);
   const id = dailyId(day);
   const answer = solution(id);
@@ -103,6 +108,7 @@ test('RemiPonts marca els errors dos segons i torna només les fitxes incorrecte
   await expect(page.locator('.rp [data-fixed] .rq-tile')).toHaveCount(7);
   await page.clock.resume();
   await page.goto('./remiponts/');
+  await openToday(page);
   await expect(cell(a)).toBeEmpty();
   await expect(cell(correct)).not.toBeEmpty();
   await page.getByRole('button', { name: 'Desfés' }).click();

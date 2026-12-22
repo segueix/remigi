@@ -6,7 +6,7 @@ import { ResultShare, ResultWindow } from '../components/ResultWindow';
 import { dayKey } from '../dia/daily';
 import { useToday } from '../dia/useToday';
 import { holdUpdates } from '../pwa/updates';
-import { GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, SeriesDots, Tools } from '../series/Frame';
+import { GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, Tools } from '../series/Frame';
 import type { Effort } from '../series/progress';
 import { usePath } from '../series/usePath';
 import { modeShareUrl } from '../ui/shareUrl';
@@ -87,7 +87,7 @@ export function RemicrackDiaScreen({ onHome }: Props) {
   }, [today, loadedDay]);
 
   const path = usePath(series);
-  const [index, setIndex] = useState<number | null>(null);
+  const [index, setIndex] = useState<number | null>(path.current);
   /** Cada cop que s'obre un nivell, el tauler comença de nou. */
   const [round, setRound] = useState(0);
   const [sound] = useState(() => createRcdSound(store.sound));
@@ -165,7 +165,7 @@ interface View {
 function DiaGame({ guideVisit, initial, spent, index, path, today, store, update, sound, dailyDone, onHome, onDaily, onOpen }: GameProps) {
   usePianoMusic('remicrack');
   const help = useRef<HTMLDialogElement>(null);
-  const chooser = useRef<HTMLDialogElement>(null);
+  const map = useRef<HTMLDialogElement>(null);
   const [game, setGame] = useState(initial);
   const gameRef = useRef(game);
   gameRef.current = game;
@@ -563,7 +563,7 @@ function DiaGame({ guideVisit, initial, spent, index, path, today, store, update
       <Head>
         <GameTop name={daily ? 'RemiCrack del dia' : 'RemiCrack'} onHome={onHome} sound={store.sound}
           onSound={() => update((s) => ({ ...s, sound: !s.sound }))} onHelp={() => help.current?.showModal()} />
-        <LevelBar path={path} index={index} onOpen={onOpen} chooser={chooser}
+        <LevelBar path={path} index={index} onOpen={onOpen} onHome={onHome} map={map}
           today={{ day: today, done: !!dailyDone, open: onDaily }}
           ratio={daily ? 1 - game.movesLeft / TOTAL_MOVES : Math.min(1, game.score / goal)}
           left={
@@ -698,14 +698,13 @@ function DiaGame({ guideVisit, initial, spent, index, path, today, store, update
         {!daily && <div className="rcd-peu">
           <Tools onUndo={() => goBack(game.actions.slice(0, -1))} onReset={() => goBack([])} onHint={levelHint} stuck={stuck}
             canUndo={!view && !won && game.actions.length > 0} canHint={live} hint={sel?.target ? 'Fes-la' : 'Pista'} />
-          <SeriesDots path={path} index={index} />
         </div>}
         {result && !showResult && (
           <div className="mj rcd-peu"><button type="button" className="mj-gold" onClick={() => setShowResult(true)}>Mostra el resultat</button></div>
         )}
       </div>
 
-      {won && index !== null && <LevelWin path={path} index={index} title={`${game.score} punts!`} effort={won} chooser={chooser} onOpen={onOpen} onHome={onHome} />}
+      {won && index !== null && <LevelWin path={path} index={index} title={`${game.score} punts!`} effort={won} map={map} onOpen={onOpen} onHome={onHome} />}
       <HelpDialog box={help} music extra={<button type="button" onClick={() => exportHistory(store, today)}>Baixa l’historial (JSON)</button>}>
         <HowToPlay legacy={game.version === 'rcd-3'} />
       </HelpDialog>

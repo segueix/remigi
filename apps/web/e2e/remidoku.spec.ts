@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openLevel, openToday } from './nivells';
+import { rollDice, rolledBoard } from './nivells';
 
 const board = (page: Page) => page.getByRole('grid', { name: 'Tauler del Remidoku' });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -16,13 +16,12 @@ async function downloadCsv(page: Page) {
   return csv.trim().split('\r\n').slice(1).map(row => row.split(';'));
 }
 
-/** L’historial i les exportacions són al selector de nivells. */
+/** L’historial i les exportacions s’obren des del dia. */
 async function openHistory(page: Page) {
   await page.locator('.mj-level').click();
-  const toggle = page.getByText('Altres dies', { exact: true });
-  if (!await page.locator('.rd-dates').isVisible()) await toggle.click();
+  await expect(page.locator('.rd-dates')).toBeVisible();
 }
-const closeChooser = (page: Page) => page.locator('.mj-chooser').getByRole('button', { name: 'Tanca', exact: true }).click();
+const closeHistory = (page: Page) => page.getByRole('dialog', { name: 'Tria un dia' }).getByRole('button', { name: 'Tanca', exact: true }).click();
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
@@ -46,7 +45,7 @@ test('l’inici obre només la partida del dia i les pistes la resolen sense rep
   await expect(final).toHaveClass(/fr-remidoku/);
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remidoku:')))).toBe(true);
   await expect(final.getByRole('button', { name: 'Classificació' })).toBeVisible();
-  await expect(final.getByRole('button', { name: 'Nivell 1' })).toBeVisible();
+  await expect(final.getByRole('button', { name: 'Partida a l’atzar' })).toBeVisible();
   await expect(final.getByRole('button', { name: 'Comparteix' })).toBeVisible();
   await final.getByRole('button', { name: 'Mira el tauler' }).click();
   await openHistory(page);
@@ -167,14 +166,14 @@ test('l’historial conserva el progrés i separa els resultats antics', async (
   await expect(page.locator('.rd-dates button').nth(1)).toContainText('✓ Fet');
 });
 
-test('exporta el progrés des del selector sense alterar el tauler', async ({ page }) => {
+test('exporta el progrés des del selector de dies sense alterar el tauler', async ({ page }) => {
   await page.goto('./remidoku/');
   await expect(board(page)).toBeVisible();
   await page.locator('.rd-faristol-fitxa').first().click();
   await cell(page, 3).click();
   await openHistory(page);
   const rows = await downloadCsv(page);
-  await closeChooser(page);
+  await closeHistory(page);
   expect(rows).toHaveLength(1);
   expect(rows[0].slice(0, 5)).toEqual(['2026-12-14', 'Repte del dia', 'Sense acabar', 'Mitjà', '5 × 5']);
   expect(rows[0].slice(6, 10)).toEqual(['1', '15', '', '0']);
@@ -185,19 +184,19 @@ test('exporta el progrés des del selector sense alterar el tauler', async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
 });
 
-test('els nivells tenen progrés propi i no alteren el repte del dia', async ({ page }) => {
+test('les partides a l’atzar tenen progrés propi i no alteren el repte del dia', async ({ page }) => {
   await page.goto('./remidoku/');
   await page.locator('.rd-faristol-fitxa').first().click();
   await cell(page, 3).click();
-  await openLevel(page, 1);
-  await expect(page.locator('.mj-level')).toContainText('Nivell 1');
-  await expect(page.locator('.mj-detail')).toHaveText('5 × 5');
+  const id = await rollDice(page, 'remidoku');
   await expect(board(page)).toBeVisible();
+  await expect(page.locator('.rd-etiqueta')).toContainText('0 moviments');
   const minimum = Number((await page.locator('.rd-etiqueta').innerText()).split(' ').pop());
   await button(page, 'Pista').click();
-  await openToday(page);
+  await button(page, 'Torna al repte del dia').click();
   await expect(cell(page, 3)).toHaveClass(/mobil/);
-  await openLevel(page, 1);
+  // Els daus recuperen la partida a mitges.
+  expect(await rollDice(page, 'remidoku')).toBe(id);
   await expect(board(page)).toBeVisible();
   for (let i = 0; i < minimum; i++) {
     for (const action of ['Pista', 'Mostra', 'Fes-ho']) await button(page, action).click();
@@ -206,10 +205,10 @@ test('els nivells tenen progrés propi i no alteren el repte del dia', async ({ 
   await expect(win.getByRole('img', { name: '2 estrelles de 3' })).toBeVisible();
   await expect(win).toContainText('sense moviments de més');
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:remidoku:')))).toBe(false);
-  await win.getByRole('button', { name: 'Nivell 2' }).click();
-  await expect(page.locator('.mj-level')).toContainText('Nivell 2');
+  await win.getByRole('button', { name: 'Una altra partida a l’atzar' }).click();
   await expect(page.locator('.rd-etiqueta')).toContainText('0 moviments');
-  await openToday(page);
+  expect(await rolledBoard(page, 'remidoku')).not.toBe(id);
+  await button(page, 'Torna al repte del dia').click();
   await expect(cell(page, 3)).toHaveClass(/mobil/);
 });
 

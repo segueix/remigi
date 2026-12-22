@@ -1,4 +1,4 @@
-import { createSeries, type Effort } from '../series/progress';
+import { createDice, type Effort } from '../series/progress';
 import type { SingleCatalog } from './cataleg';
 import levels from './levels';
 import type { Play } from './partida';
@@ -8,7 +8,7 @@ export interface LevelPlay extends Effort {
   /** Es comprova amb `parsePlay` quan ja s’ha baixat el catàleg. */
   play: Play;
 }
-export const series = createSeries<LevelPlay>('remiglific:nivells', ({ play }) => !!play && typeof play === 'object');
+export const series = createDice<LevelPlay>('remiglific', ({ play }) => !!play && typeof play === 'object');
 
 /** El registre de `RemiGlific-dau.json` de cada nivell. */
 export const levelId = (index: number) => levels[index];

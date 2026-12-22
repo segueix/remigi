@@ -107,7 +107,7 @@ Amb les regles de 15 fitxes, això és l’excepció de les tres (vegeu la regla
 
 ## Nivells
 
-Hi ha 120 nivells en ordre, sense classificació ni ratxa ([detall](MINIJOCS.md)). Els 30 primers tenen 10 fitxes, els 50 següents en tenen 15 i els 40 últims poden amagar una parella. La tercera estrella és per encertar-lo en sis intents o menys, comptant els de les vegades anteriors. Les estadístiques de les partides a l’atzar d’abans es conserven.
+Hi ha 140 nivells en un [mapa](MINIJOCS.md), sense classificació ni ratxa. Tots tenen 15 fitxes i, a partir del 71, poden amagar una parella. La tercera estrella és per encertar-lo en sis intents o menys, comptant els de les vegades anteriors. Les estadístiques de les partides a l’atzar d’abans es conserven.
 
 ### Una parella possible
 

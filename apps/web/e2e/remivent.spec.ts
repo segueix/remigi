@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { playNext, startLevel } from './nivells';
 import levels from '../src/remivent/levels';
 import { blow, canClear, decode, search, tilesLeft, winds, type Board, type Wind } from '../src/remivent/puzzle';
 
@@ -13,13 +14,6 @@ const seen = (page: Page) => page.locator('.rv-tile:not([data-gone])').evaluateA
   all.map(t => t.getAttribute('data-tile') + '@' + t.getAttribute('data-cell')).sort());
 const expected = (board: Board) => board.flatMap((tile, cell) => tile > 0 ? [tile + '@' + cell] : []).sort();
 
-function solvedUntil(level: number) {
-  if (localStorage.getItem('remigi:remivent:progres:v1')) return;
-  const best = Object.fromEntries(Array.from({ length: level }, (_, i) =>
-    [i, { day: '2026-12-20', level: i, seconds: 9, hints: 0, tiles: 3 }]));
-  localStorage.setItem('remigi:remivent:progres:v1', JSON.stringify({ best, days: [], recent: [], current: level }));
-}
-
 async function solve(page: Page, level: number) {
   let { board } = boards[level];
   for (const wind of solution(board)) {
@@ -33,20 +27,24 @@ test('neteja el tauler, enllaça amb el següent nivell i només puntua al perfi
   await page.goto('./');
   await page.locator('.home-more summary').click();
   await page.locator('.home-more').getByRole('button', { name: 'RemiVent' }).click();
+  await playNext(page);
   await solve(page, 0);
   const win = page.getByRole('dialog', { name: 'Cel net!' });
   await expect(win).toContainText('Sense pistes · els vents justos');
   await expect(win.getByRole('img', { name: '3 estrelles de 3' })).toBeVisible();
-  await win.getByRole('button', { name: 'Nivell 2' }).click();
+  await expect(win.locator('.mj-strip [data-fresh]')).toHaveText('1✓');
+  await win.getByRole('button', { name: 'Juga el 2' }).click();
   await expect(page.locator('.mj-level')).toContainText('Nivell 2');
   await solve(page, 1);
   await win.getByRole('button', { name: 'Inici' }).click();
   await expect(page.locator('.home-summary')).toContainText('0 de 5');
-  await expect(page.locator('.repte-vent')).toContainText('2 de 120');
+  await expect(page.locator('.repte-vent')).toContainText('2 de 140');
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:')))).toBe(false);
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
-  await expect(page.locator('.journey-games summary').filter({ hasText: 'RemiVent' })).toContainText('2 de 120 resolts');
+  await expect(page.locator('.journey-games summary').filter({ hasText: 'RemiVent' })).toContainText('2 de 140 nivells');
   await page.goto('./remivent/');
+  await expect(page.locator('.mj-map [data-state="now"]')).toHaveText('3');
+  await playNext(page);
   await expect(page.locator('.mj-level')).toContainText('Nivell 3');
 });
 
@@ -55,8 +53,7 @@ test('desar, desfer i els vents que no mouen res', async ({ page }) => {
   const id = boards.findIndex(({ board }, i) => i > 9 && winds.some(w => !blow(board, w).moved));
   const { board, shortest } = boards[id];
   const still = winds.find(w => !blow(board, w).moved)!;
-  await page.addInitScript(solvedUntil, id);
-  await page.goto('./remivent/');
+  await startLevel(page, 'remivent', id);
   await button(page, still).click();
   await expect(message(page)).toContainText('Cap fitxa no es pot moure');
   await expect(page.locator('.mj-detail')).toHaveText('Vents 0/' + shortest);
@@ -66,6 +63,7 @@ test('desar, desfer i els vents que no mouen res', async ({ page }) => {
   await page.keyboard.press(arrows[second]);
   await expect.poll(() => seen(page)).toEqual(expected(after));
   await page.reload();
+  await playNext(page);
   await expect.poll(() => seen(page)).toEqual(expected(after));
   await expect(page.locator('.mj-detail')).toHaveText('Vents 2/' + shortest);
   await page.getByRole('button', { name: 'Desfés' }).click();
@@ -86,8 +84,7 @@ test('un vent de més treu la tercera estrella', async ({ page }) => {
   });
   const id = boards.findIndex(({ board }, i) => i > 9 && slow(board) !== undefined);
   let { board } = boards[id];
-  await page.addInitScript(solvedUntil, id);
-  await page.goto('./remivent/');
+  await startLevel(page, 'remivent', id);
   const wind = slow(board)!;
   board = blow(board, wind).board;
   for (const w of [wind, ...solution(board)]) await button(page, w).click();
@@ -115,8 +112,7 @@ test('la pista indica el vent, i torna enrere quan ja no hi ha sortida', async (
   const id = boards.findIndex(({ board }, i) => i > 9 && spoil(board));
   const { board } = boards[id];
   const route = spoil(board)!;
-  await page.addInitScript(solvedUntil, id);
-  await page.goto('./remivent/');
+  await startLevel(page, 'remivent', id);
   await page.getByRole('button', { name: 'Pista' }).click();
   await expect(message(page)).toContainText('Fes bufar el vent');
   await expect(page.locator('.rv-wind[data-tip]')).toHaveAttribute('data-wind', String(solution(board)[0]));
@@ -131,8 +127,7 @@ test('la pista indica el vent, i torna enrere quan ja no hi ha sortida', async (
 });
 
 test('es pot jugar lliscant el dit pel tauler', async ({ page }) => {
-  await page.addInitScript(solvedUntil, 3);
-  await page.goto('./remivent/');
+  await startLevel(page, 'remivent', 3);
   await expect(page.locator('.rj-board')).toBeVisible();
   const box = (await page.locator('.rj-board').boundingBox())!;
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -153,10 +148,9 @@ test('es pot jugar lliscant el dit pel tauler', async ({ page }) => {
 for (let first = 0; first < boards.length; first += 20) {
   test(`els nivells del ${first + 1} al ${first + 20} es poden completar al navegador`, async ({ page }) => {
     test.slow();
-    await page.addInitScript(solvedUntil, first);
-    await page.goto('./remivent/');
+    await startLevel(page, 'remivent', first);
     for (let i = first; i < first + 20; i++) {
-      await expect(page.locator('.mj-level')).toContainText('Nivell ' + (i + 1) + ' ');
+      await expect(page.locator('.mj-level')).toHaveText('Nivell ' + (i + 1));
       await page.evaluate(async route => {
         for (const w of route) {
           document.querySelector<HTMLButtonElement>(`.rv-wind[data-wind="${w}"]`)!.click();
@@ -166,7 +160,7 @@ for (let first = 0; first < boards.length; first += 20) {
       const win = page.locator('.mj-win');
       await expect(win).toBeVisible();
       if (i + 1 < boards.length) await win.locator('.mj-primary').click();
-      else await expect(win).toContainText('Has resolt els 120 nivells!');
+      else await expect(win).toContainText('Has fet els 140 nivells!');
     }
   });
 }
@@ -174,8 +168,7 @@ for (let first = 0; first < boards.length; first += 20) {
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 800]]) {
   test(`el tauler i els controls hi caben a ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.addInitScript(solvedUntil, 110);
-    await page.goto('./remivent/');
+    await startLevel(page, 'remivent', 110);
     await expect(page.locator('.rj-board')).toBeVisible();
     for (const target of ['.rj-board', '.rj .mj-controls']) {
       const box = (await page.locator(target).boundingBox())!;

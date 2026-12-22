@@ -10,9 +10,11 @@ import { series, type Play } from '../remicolles/progress';
 import { candidates, decode, extend, neighbours, sameColla, type Level } from '../remicolles/puzzle';
 import { useDaily } from '../remicolles/useDaily';
 import { formatTime } from '../remidoku/diari';
-import { Clock, NextLevel } from '../series/Frame';
-import { place, plural, SeriesScreen, TileFace, tileName, type BoardProps } from '../series/SeriesScreen';
-import { useSeries, type SeriesState } from '../series/useSeries';
+import { DiceBar, DiceButton, DiceWin } from '../series/Dice';
+import { Clock } from '../series/Frame';
+import { place, plural, SeriesFrame, TileFace, tileName, type BoardProps } from '../series/SeriesScreen';
+import { useDice } from '../series/usePath';
+import { useSeries } from '../series/useSeries';
 import { dayStreak } from '../state/playerProgress';
 import { gameUrl } from '../ui/gameUrl';
 import { modeShareUrl } from '../ui/shareUrl';
@@ -36,11 +38,11 @@ interface GameProps {
     tone(step: number, delay?: number, volume?: number): void;
     commit(change: Partial<Play>, state: { started: boolean; finished: boolean }): void;
   };
-  /** El marc que envolta el tauler: el dels reptes o el del dia. */
+  /** El marc que envolta el tauler: el dels daus o el del dia. */
   render(board: BoardProps): ReactNode;
 }
 
-/** El tauler i els gestos, iguals als reptes i a la partida del dia. */
+/** El tauler i els gestos, iguals a l’atzar i al repte del dia. */
 function CollesGame({ level, game, render }: GameProps) {
   const [message, setMessage] = useState('');
   const [tip, setTip] = useState<number[]>([]);
@@ -277,26 +279,32 @@ function CollesGame({ level, game, render }: GameProps) {
   });
 }
 
+const useRandom = (onOpen: () => void) => useSeries({ path: useDice(series), onOpen, steps: i => decode(levels[i]).tiles.length,
+  restore: (index, play) => restore(decode(levels[index]), play) });
+
 interface Mode {
   day: string;
-  game: SeriesState;
+  random: ReturnType<typeof useRandom>;
   onHome(): void;
   onRanking(): void;
   onDaily(): void;
+  onDice(index: number): void;
 }
 
-function Level({ day, game, commit, ...frame }: Mode & Pick<GameProps['game'], 'commit'>) {
-  const { index, play, tone } = game;
+/** Una partida a l’atzar. */
+function Random({ day, random, onHome, onRanking, onDaily, onDice }: Mode) {
+  const { index, path, play, won } = random;
   const level = useMemo(() => decode(levels[index]), [index]);
-  return <CollesGame level={level} game={{ play: play as Play, tone, commit }} render={board => (
-    <SeriesScreen {...board} name="RemiColles" winTitle="Tothom té colla!" game={game} onHome={frame.onHome} onRanking={frame.onRanking}
-      today={{ day, done: !!loadStore(day).daily[day], open: frame.onDaily }} />
+  return <CollesGame level={level} game={random} render={board => (
+    <SeriesFrame {...board} name="RemiColles" dice onHome={onHome} onRanking={onRanking} sound={path.sound} onSound={path.toggleSound}
+      bar={info => <DiceBar {...info} path={path} index={index} onOpen={onDice} today={{ day, open: onDaily }} />}
+      win={won && <DiceWin path={path} index={index} title="Tothom té colla!" effort={play} onOpen={onDice} onToday={onDaily} onHome={onHome} />} />
   )} />;
 }
 
-function Daily({ day, game: levelsGame, onHome, onRanking, onDaily, onLevel }: Mode & { onLevel(index: number): void }) {
+function Daily({ day, random, onHome, onRanking, onDaily, onDice }: Mode) {
   const level = useMemo(() => decode(daily[dailyId(day)]), [day]);
-  const { path, sound, toggleSound, tone } = levelsGame;
+  const { path, tone } = random;
   const game = useDaily(day, level.solution, tone, play => restore(level, play));
   const { result } = game;
   const [shown, setShown] = useState(!!result);
@@ -312,9 +320,9 @@ function Daily({ day, game: levelsGame, onHome, onRanking, onDaily, onLevel }: M
 
   return <>
     <CollesGame level={level} game={{ ...game, tone }} render={board => (
-      <SeriesScreen {...board} name="RemiColles" winTitle="" game={{ ...levelsGame, sound, toggleSound }} onHome={onHome} onRanking={onRanking}
-        today={{ day, done: !!result, open: onDaily }}
-        daily={{ open: onLevel, info: result ? <time>{formatTime(result.seconds)}</time> : <Clock elapsed={game.elapsed} /> }}
+      <SeriesFrame {...board} name="RemiColles" dice onHome={onHome} onRanking={onRanking} sound={path.sound} onSound={path.toggleSound}
+        bar={info => <DiceBar {...info} path={path} index={null} onOpen={onDice} today={{ day, open: onDaily }}
+          detail={result ? <time>{formatTime(result.seconds)}</time> : <Clock elapsed={game.elapsed} />} />}
         action={result ? <button onClick={() => setShown(true)}>Mostra el resultat</button> : board.action}
         help={<>{board.help}
           <p>Tothom té el mateix repte del dia. El de dilluns és el més petit i el de diumenge, el més gran. A la classificació passa davant qui fa servir menys pistes i, després, qui triga menys.</p></>} />
@@ -325,7 +333,7 @@ function Daily({ day, game: levelsGame, onHome, onRanking, onDaily, onLevel }: M
         detail={[hints, result.undos ? plural(result.undos, 'cop enrere', 'cops enrere') : 'sense fer cap pas enrere'].join(' · ')}
         stats={[{ label: 'Pistes', value: result.hints }, { label: 'Ratxa', value: plural(run, 'dia', 'dies') }]}
         actions={<>
-          <NextLevel path={path} onOpen={onLevel} />
+          <DiceButton path={path} index={null} onOpen={onDice}>Partida a l’atzar</DiceButton>
           <button onClick={onRanking}>Classificació</button>
           <button onClick={() => setShown(false)}>Mira el tauler</button>
           <button onClick={onHome}>Inici</button>
@@ -337,14 +345,11 @@ function Daily({ day, game: levelsGame, onHome, onRanking, onDaily, onLevel }: M
 
 export function RemicollesScreen({ onHome, onRanking }: { onHome(): void; onRanking(): void }) {
   const day = useToday();
-  const [inLevels, setInLevels] = useState(false);
-  // Cada cop que s’obre un nivell, el tauler comença net.
+  const [dice, setDice] = useState(false);
+  // Cada cop que s’obre una partida a l’atzar, el tauler comença net.
   const [round, setRound] = useState(0);
-  const { commit, ...game } = useSeries({ series, steps: i => decode(levels[i]).tiles.length, onOpen: () => setRound(n => n + 1),
-    restore: (index, play) => restore(decode(levels[index]), play) });
+  const random = useRandom(() => setRound(n => n + 1));
   useEffect(() => holdUpdates(), []);
-  const frame = { day, game, onHome, onRanking, onDaily: () => setInLevels(false) };
-  return inLevels
-    ? <Level key={round} {...frame} commit={commit} />
-    : <Daily key={day} {...frame} onLevel={index => { game.open(index); setInLevels(true); }} />;
+  const frame = { day, random, onHome, onRanking, onDaily: () => setDice(false), onDice: (index: number) => { random.open(index); setDice(true); } };
+  return dice ? <Random key={round} {...frame} /> : <Daily key={day} {...frame} />;
 }

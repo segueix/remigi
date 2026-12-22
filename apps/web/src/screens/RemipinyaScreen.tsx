@@ -3,6 +3,7 @@ import levels from '../remipinya/levels';
 import { series, type Play } from '../remipinya/progress';
 import { decode, freeScales, isDone, isFree, isFull, solve, start, take, type Level, type State } from '../remipinya/puzzle';
 import { plural, SeriesScreen, TileFace, tileName } from '../series/SeriesScreen';
+import { usePath } from '../series/usePath';
 import { useSeries } from '../series/useSeries';
 import './Remipinya.css';
 
@@ -29,7 +30,7 @@ export function RemipinyaScreen({ onHome }: { onHome(): void }) {
   const [message, setMessage] = useState('');
   const [tip, setTip] = useState(-1);
   const [refused, setRefused] = useState({ scale: -1, id: 0 });
-  const game = useSeries({ series, restore, steps: i => decode(levels[i]).scales.length, onOpen: clear });
+  const game = useSeries({ path: usePath(series), restore, steps: i => decode(levels[i]).scales.length, onOpen: clear });
   const { index, play } = game;
   const { route } = play;
   const level = useMemo(() => decode(levels[index]), [index]);
@@ -124,7 +125,7 @@ export function RemipinyaScreen({ onHome }: { onHome(): void }) {
   }, []);
 
   return (
-    <SeriesScreen name="RemiPinya" winTitle="Pinya desfullada!" game={game} onHome={onHome}
+    <SeriesScreen winTitle="Pinya desfullada!" game={game} onHome={onHome}
       shape={{ cols, rows: top + 1 }} stuck={stuck} ratio={gone.size / total}
       detail={`Faristol ${state.rack.length}/${level.slots}`}
       left={done ? 'Fet!' : plural(left, 'fitxa', 'fitxes')}

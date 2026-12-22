@@ -6,7 +6,7 @@ import type { Game } from './game';
 export interface Play extends Effort {
   game: Game;
 }
-export const series = createSeries<Play>('remisospita:nivells', play => !!play.game && typeof play.game === 'object');
+export const series = createSeries<Play>('remisospita', play => !!play.game && typeof play.game === 'object');
 
 export const caseKey = 'remigi:remisospita:v1';
 const progressKey = 'remigi:remisospita:progres:v1';

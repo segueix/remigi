@@ -13,7 +13,7 @@ Toca una fitxa i el destí o arrossega-la. Amb «+ Jugada nova» pots començar 
 - «Confirma» comprova que hi hagi dues fitxes noves, totes les inicials i només combinacions vàlides. L’ordre de les combinacions és lliure. Es pot corregir qualsevol error.
 - El resultat compara els moviments amb el mínim del repte. El text compartit manté en secret les fitxes i la solució.
 
-Al mòbil, tant el repte diari com els nivells aprofiten l’alçada visible i respecten els marges de seguretat. La mida de les fitxes i els números s’ajusta al nombre de files i a l’espai que queda entre la capçalera i els controls. Si el tauler és prou ample respecte a l’alçada, les combinacions es reparteixen en dues columnes. En horitzontal, el faristol i les accions queden a la dreta a partir de 32 rem d’amplada en pantalles baixes.
+Al mòbil, tant el repte diari com les partides a l’atzar aprofiten l’alçada visible i respecten els marges de seguretat. La mida de les fitxes i els números s’ajusta al nombre de files i a l’espai que queda entre la capçalera i els controls. Si el tauler és prou ample respecte a l’alçada, les combinacions es reparteixen en dues columnes. En horitzontal, el faristol i les accions queden a la dreta a partir de 32 rem d’amplada en pantalles baixes.
 
 ## Calendari i desat
 
@@ -21,9 +21,9 @@ La sèrie original (`RemiGlific-365.json`, versió 1) comença el 16 de desembre
 
 L’app carrega només el catàleg necessari quan s’obre el joc. A `remigi:remiglific:v1` es conserven la data, la versió i l’identificador, l’historial per desfer, les pistes, el temps actiu i els resultats. Si hi ha un repte anterior pendent es pot reprendre o passar al d’avui. Es conserven les partides a mitges set dies. Només compta el primer resultat de cada dia per a la ratxa.
 
-## Nivells
+## Partides a l’atzar
 
-Hi ha 120 nivells en ordre, triats dels 200 taulers de `RemiGlific-dau.json` i ordenats per les fitxes que cal moure i la mida de la taula. El catàleg es carrega en obrir el primer nivell. Cap tauler és equivalent als 365 del calendari, ni canviant els colors o invertint la numeració. Tots tenen una única solució. La tercera estrella és per no fer cap moviment de més. Queden fora de la ratxa i la classificació. Vegeu [MINIJOCS.md](MINIJOCS.md).
+Els daus liles obren un dels 140 taulers més difícils dels 200 de `RemiGlific-dau.json`, mesurats per les fitxes que cal moure i la mida de la taula. El catàleg es carrega en tirar els daus per primer cop. Cap tauler és equivalent als 365 del calendari, ni canviant els colors o invertint la numeració. Tots tenen una única solució. La tercera estrella és per no fer cap moviment de més. Queden fora de la ratxa i la classificació. Vegeu [MINIJOCS.md](MINIJOCS.md).
 
 ## Generació i control de qualitat
 

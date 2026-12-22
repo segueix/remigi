@@ -1,17 +1,12 @@
 import { loadStore as loadCodi } from '../remicodi/desat';
-import { readProgress as readStairs, LEVELS, type Progress as PathProgress } from '../remigraons/progress';
-import { readProgress as readTogans, LEVELS as TOGANS_LEVELS } from '../togans/progress';
-import { readProgress as readJumps, LEVELS as JUMP_LEVELS } from '../remisalts/progress';
 import { loadStore as loadColles, touched } from '../remicolles/diari';
-import { readProgress as readPiles, LEVELS as PILES_LEVELS } from '../remipiles/progress';
-import { readProgress as readWinds, LEVELS as WIND_LEVELS } from '../remivent/progress';
-import { readProgress as readPinya, LEVELS as PINYA_LEVELS } from '../remipinya/progress';
-import { caseStarted, readCases } from '../remisospita/progress';
-import { dailySummary, formatTime } from '../remidoku/diari';
 import { loadStore as loadPonts } from '../remiponts/desat';
+import { loadStore as loadCrack } from '../remicrackdia/desat';
+import { caseStarted, readCases } from '../remisospita/progress';
+import { circuitStore, LEVELS, type CircuitId } from '../series/store';
+import { dailySummary, formatTime } from '../remidoku/diari';
 import { loadStore as loadFour } from '../remiquatre/desat';
 import { loadStore as loadGlyph } from '../remiglific/desat';
-import { loadStore as loadCrack } from '../remicrackdia/desat';
 
 export type ChallengeStatus = 'pending' | 'started' | 'done';
 
@@ -19,30 +14,30 @@ export function statusOf(done: boolean, started: boolean): ChallengeStatus {
   return done ? 'done' : started ? 'started' : 'pending';
 }
 
-function pathStatus({ best, started }: PathProgress, levels: number) {
-  const completed = Object.keys(best).length;
+/** Fins on s’ha arribat al mapa d’un joc. Si també té repte del dia i ja s’ha fet, `result` és el resultat. */
+function mapStatus(id: CircuitId, result?: string, dailyStarted = false) {
+  const { reached, started } = circuitStore(id).readProgress();
   return {
-    status: statusOf(completed === levels && !started, started || completed > 0),
-    detail: completed ? completed + ' de ' + levels + ' resolts' : undefined,
+    status: statusOf(reached === LEVELS && !started && !dailyStarted, started || reached > 0 || !!result || dailyStarted),
+    detail: result ? 'Avui · ' + result : reached ? reached + ' de ' + LEVELS + ' nivells' : undefined,
   };
 }
 
-/** Només la partida oficial del dia. L'arxiu i els nivells van a part. */
+/** Dels reptes d’Avui, només la partida oficial del dia. Dels altres jocs, el repte del dia fet o el mapa. */
 export function readChallenges(today: string) {
   const doku = dailySummary(today);
   const four = loadFour(today);
   const glyph = loadGlyph(today);
+  const colles = loadColles(today);
   const crack = loadCrack(today);
   const codes = loadCodi(today);
-  const code = codes.daily[today];
-  const solved = readCases().daily[today];
   const bridges = loadPonts(today);
-  const colles = loadColles(today);
   const d = colles.daily[today];
-  const p = bridges.daily[today];
   const c = four.daily[today];
   const g = glyph.results[today];
-  const r = crack.daily[today];
+  const score = crack.daily[today]?.score;
+  const code = codes.daily[today];
+  const p = bridges.daily[today];
   return {
     doku: {
       status: statusOf(!!doku.result, doku.inProgress !== null),
@@ -56,32 +51,20 @@ export function readChallenges(today: string) {
       status: statusOf(!!g, !!glyph.plays[today]),
       detail: g ? (g.hints === 0 ? 'Sense pistes' : g.hints === 1 ? '1 pista' : g.hints + ' pistes') : undefined,
     },
-    ponts: {
-      status: statusOf(!!p, !!bridges.play?.moves),
-      detail: p ? p.moves + ' moviments' : undefined,
-    },
     colles: {
       status: statusOf(!!d, touched(colles.play)),
       detail: d ? formatTime(d.seconds) + (d.hints === 0 ? ' · Sense pistes' : d.hints === 1 ? ' · 1 pista' : ' · ' + d.hints + ' pistes') : undefined,
     },
-    codi: {
-      status: statusOf(!!code, !!codes.play?.started),
-      detail: code ? code.solved ? code.tries === 1 ? '1 intent' : code.tries + ' intents' : 'Codi no resolt' : undefined,
-    },
-    stairs: pathStatus(readStairs(), LEVELS),
-    togans: pathStatus(readTogans(), TOGANS_LEVELS),
-    salts: pathStatus(readJumps(), JUMP_LEVELS),
-    piles: pathStatus(readPiles(), PILES_LEVELS),
-    vent: pathStatus(readWinds(), WIND_LEVELS),
-    pinya: pathStatus(readPinya(), PINYA_LEVELS),
-    sospita: {
-      status: statusOf(!!solved, caseStarted(today)),
-      detail: solved ? 'Cas resolt' : undefined,
-    },
-    crack: {
-      status: statusOf(!!r, !!crack.play),
-      detail: r ? r.score.toLocaleString('ca-ES') + ' punts' : undefined,
-    },
+    pinya: mapStatus('remipinya'),
+    vent: mapStatus('remivent'),
+    crack: mapStatus('remicrackdia', score === undefined ? undefined : score.toLocaleString('ca-ES') + ' punts', !!crack.play),
+    codi: mapStatus('remicodi', code && (code.solved ? code.tries === 1 ? '1 intent' : code.tries + ' intents' : 'Codi no resolt'), !!codes.play?.started),
+    sospita: mapStatus('remisospita', readCases().daily[today] && 'Cas resolt', caseStarted(today)),
+    salts: mapStatus('remisalts'),
+    ponts: mapStatus('remiponts', p && p.moves + ' moviments', !!bridges.play?.moves),
+    piles: mapStatus('remipiles'),
+    stairs: mapStatus('remigraons'),
+    togans: mapStatus('togans'),
   };
 }
 

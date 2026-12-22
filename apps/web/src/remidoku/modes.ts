@@ -21,11 +21,11 @@ export function puzzleFor(spec: GameSpec) {
 }
 
 /**
- * Un nivell: vint taulers de cada grau, de 5 × 5 amb cinc números fixos a
- * 6 × 6 amb tres. La data és fixa perquè la partida desada no depengui del dia.
+ * Una partida a l’atzar: 40 taulers de 5 × 5 amb tres números fixos, 50 de
+ * 6 × 6 amb cinc i 50 més amb quatre. La data és fixa perquè la partida desada
+ * no depengui del dia.
  */
-export function levelSpec(index: number): GameSpec {
-  const grade = Math.floor(index / 20);
-  return { day: '2026-12-23', level: grade < 3 ? 'normal' : 'dificil', seed: levels[index],
-    label: 'Nivell ' + (index + 1), options: { clues: 5 - grade % 3 } };
+export function diceSpec(index: number): GameSpec {
+  return { day: '2026-12-24', level: index < 40 ? 'normal' : 'dificil', seed: levels[index],
+    label: 'A l’atzar', options: { clues: index < 40 ? 3 : index < 90 ? 5 : 4 } };
 }

@@ -16,6 +16,7 @@ test('entra des de la portada i reprèn una hipòtesi amb notes després d’un 
   await page.goto('./');
   await page.locator('.home-more summary').click();
   await button(page, 'RemiSospita').click();
+  await openToday(page);
   await expect(page.getByRole('heading', { name: 'RemiSospita' })).toBeVisible();
   await expect(cell(page, puzzle.given)).toBeDisabled();
   await expect(page.locator('.rs-sum')).toHaveCount(6);
@@ -33,7 +34,7 @@ test('entra des de la portada i reprèn una hipòtesi amb notes després d’un 
   await button(page, 'Número 3').click();
   await sum(page, 0).click();
   await openLevel(page, 1);
-  await expect(page.locator('.mj-level')).toContainText('Nivell 1');
+  await expect(page.locator('.mj-level')).toHaveText('Nivell 1');
   await openToday(page);
   await expect(cell(page, i)).toHaveText('3');
   await expect(sum(page, 0)).toHaveAttribute('aria-pressed', 'true');
@@ -46,11 +47,14 @@ test('entra des de la portada i reprèn una hipòtesi amb notes després d’un 
   await button(page, 'Torna a l’inici').click();
   await page.locator('.home-more summary').click();
   await button(page, 'RemiSospita').click();
+  await expect(page.locator('.mj-today')).toContainText('Pendent');
+  await openToday(page);
   await expect(cell(page, i)).toHaveText('3');
 });
 
 test('la suma ratllada decideix el resultat i a mitjanit hi ha un cas nou', async ({ page }) => {
   await page.goto('./remisospita/');
+  await openToday(page);
   await button(page, 'Pista').click();
   await expect(page.locator('.rs-cell[data-tip]')).toHaveCount(1);
   await expect(page.locator('.rs-message')).toContainText('Quin número');
@@ -69,6 +73,8 @@ test('la suma ratllada decideix el resultat i a mitjanit hi ha un cas nou', asyn
   await sum(page, falseIndex).click();
   await expect(page.locator('.mj-overlay')).toContainText(/Pistes\s*1/);
   await page.reload();
+  await expect(page.locator('.mj-today')).toContainText('✓ Fet');
+  await openToday(page);
   await expect(page.locator('.rs-result')).toBeVisible();
   await page.clock.setFixedTime(new Date('2026-12-19T23:00:01Z'));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -82,6 +88,7 @@ test('la suma ratllada decideix el resultat i a mitjanit hi ha un cas nou', asyn
 
 test('distribueix els controls i les sumes en pantalles petites i horitzontals', async ({ page }) => {
   await page.goto('./remisospita/');
+  await openToday(page);
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1024, 768]]) {
     await page.setViewportSize({ width, height });
     await expect(page.locator('.rs-frame')).toBeInViewport({ ratio: 1 });

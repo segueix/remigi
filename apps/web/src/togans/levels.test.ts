@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { FEATURED, FIRST, LEVELS } from './catalog';
+import circuit from './circuit';
 import levels from './levels';
 
 const dist = (a: number, b: number) =>
@@ -166,4 +167,13 @@ it('els 156 nous tenen estrella i cada color admet almenys dos primers passos de
   }
   expect(featured).toEqual([43, 44, 47, 51, 59, 60, ...Array.from({ length: addedCount }, (_, i) => 61 + i)]);
   expect(new Set(featured)).toEqual(FEATURED);
+});
+
+it('el mapa mostra dues arribades a la primera meitat i una a la segona', () => {
+  expect(circuit).toHaveLength(140);
+  circuit.forEach(({ paths, visible }, i) => {
+    expect(paths).toBe(levels[i].paths);
+    expect(new Set(visible).size).toBe(i < 70 ? 2 : 1);
+    expect(visible.every(color => color >= 0 && color < 6)).toBe(true);
+  });
 });

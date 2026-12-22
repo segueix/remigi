@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS, PER_SERIES } from '../series/progress';
+import { DICE_BOARDS } from '../series/progress';
 import levels from './levels';
 import { candidates, countSolutions, decode, deductions, encode, extend, sameColla, valid } from './puzzle';
 
@@ -27,9 +27,9 @@ describe('RemiColles', () => {
     expect(countSolutions(level)).toBe(1);
   });
 
-  it('té 120 reptes diferents que cobreixen tot el tauler d’una única manera', () => {
-    expect(levels).toHaveLength(LEVELS);
-    expect(new Set(levels).size).toBe(LEVELS);
+  it('té 140 taulers per als daus, diferents, que cobreixen tot el tauler d’una única manera', () => {
+    expect(levels).toHaveLength(DICE_BOARDS);
+    expect(new Set(levels).size).toBe(DICE_BOARDS);
     boards.forEach((level, i) => {
       const { tiles, solution } = level;
       const name = 'repte ' + (i + 1);
@@ -43,12 +43,10 @@ describe('RemiColles', () => {
     });
   });
 
-  it('els taulers creixen i cada sèrie té més colles falses al final que al principi', () => {
-    for (let s = 0; s < LEVELS / PER_SERIES; s++) {
-      const series = boards.slice(s * PER_SERIES, (s + 1) * PER_SERIES);
-      if (s) expect(series[0].tiles.length).toBeGreaterThanOrEqual(boards[s * PER_SERIES - 1].tiles.length);
-      const decoys = series.map(level => candidates(level).length - level.solution.length);
-      expect(decoys[PER_SERIES - 1]).toBeGreaterThan(decoys[0]);
+  it('cap tauler és petit ni surt sense haver de triar entre colles', () => {
+    for (const level of boards) {
+      expect(level.tiles.length).toBeGreaterThanOrEqual(20);
+      expect(candidates(level).length).toBeGreaterThan(2 * level.solution.length);
     }
   });
 });

@@ -97,10 +97,10 @@ const rules = {
   },
   remicrackdia: {
     title: 'RemiCrack del dia', tiles: [1, 5, 9],
-    goal: 'Suma tants punts com puguis amb les jugades del dia.',
+    goal: 'Fes combinacions i suma punts abans d’esgotar les 15 jugades.',
     lines: ['Intercanvia dues fitxes veïnes o substitueix-ne una per una del faristol.',
       'Forma una escala del mateix color o ajunta tres o quatre números iguals de colors diferents. Desapareix tota la fila o columna.',
-      'Encadena combinacions per multiplicar els punts. Només tens un intent puntuable al dia.'],
+      'Encadena combinacions per multiplicar els punts. Cada nivell del mapa té un objectiu. El repte del dia només es pot jugar un cop.'],
   },
   remicrack: {
     title: 'RemiCrack', tiles: [4, 5, 6],

@@ -1,6 +1,6 @@
 # RemiSospita
 
-A «Altres jocs», al final de la portada, o a la ruta `/remisospita/` dins de Remigi. Té un cas al dia i 120 nivells en ordre ([detall](MINIJOCS.md)). El dia canvia a mitjanit de Barcelona. Queda fora dels cinc reptes puntuables i funciona sense compte ni classificació.
+A «Altres jocs», al final de la portada, o a la ruta `/remisospita/` dins de Remigi. Té un cas al dia i 140 nivells en un [mapa](MINIJOCS.md). El dia canvia a mitjanit de Barcelona. Queda fora dels cinc reptes puntuables i funciona sense compte ni classificació.
 
 ## Com es juga
 
@@ -20,4 +20,4 @@ La llavor de la data fixa la forma de les quatre zones, els colors, la fitxa ini
 
 Les pistes parteixen de les fitxes que hi ha al tauler. Busquen el conjunt més petit de sumes que permet fer una deducció, admetent com a màxim una mentida dins del conjunt. El verificador independent de les proves recorre els 576 quadrats llatins de mida quatre.
 
-El navegador desa el cas del dia a `remigi:remisospita:v1` amb els últims 100 passos, la hipòtesi oberta i el recompte de proves i pistes. El perfil desa el primer resultat de cada dia amb pistes i hipòtesis a `remigi:remisospita:progres:v1`. Els nivells es desen a `remigi:remisospita:nivells`.
+El navegador desa el cas del dia a `remigi:remisospita:v1` amb els últims 100 passos, la hipòtesi oberta i el recompte de proves i pistes. El perfil desa el primer resultat de cada dia amb pistes i hipòtesis a `remigi:remisospita:progres:v1`. Els nivells es desen a `remigi:remisospita:nivells:v2`.

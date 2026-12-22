@@ -1,4 +1,4 @@
-import { createSeries, type Effort } from '../series/progress';
+import { createSeries, LEVELS, type Effort } from '../series/progress';
 import { MAX_TRIES, type RulesVersion } from './codi';
 import { parsePlay, randomSpec, type GameSpec, type Play } from './desat';
 
@@ -9,18 +9,18 @@ export interface LevelPlay extends Effort {
   spent: number;
 }
 const shaped = ({ play, spent }: Partial<LevelPlay>) => Number.isSafeInteger(spent) && spent! >= 0 && !!parsePlay(play);
-export const series = createSeries<LevelPlay>('remicodi:nivells', shaped);
+export const series = createSeries<LevelPlay>('remicodi', shaped);
 
 /** La tercera estrella demana encertar-lo en sis intents. */
 export const STAR_TRIES = 6;
 export const extraTries = (tries: number) => Math.max(0, tries - STAR_TRIES);
 
-/** Tres sèries de 10 fitxes, cinc de 15 i quatre que poden amagar una parella. */
-export const levelRules = (index: number): RulesVersion => index < 30 ? 2 : index < 80 ? 3 : 4;
+/** La meitat dels nivells són de 15 fitxes i l’altra meitat, a més, poden amagar una parella. */
+export const levelRules = (index: number): RulesVersion => index < LEVELS / 2 ? 3 : 4;
 export const RULES_LABEL: Record<RulesVersion, string> = { 2: '10 fitxes', 3: '15 fitxes', 4: 'Amb parelles' };
 
 /** El faristol surt del número del nivell. És el mateix per a tothom. */
-export const levelSpec = (index: number): GameSpec => randomSpec('2026-12-22', index + 1, levelRules(index));
+export const levelSpec = (index: number): GameSpec => randomSpec('2026-12-24', index + 1, levelRules(index));
 
 /** La partida desada, si és d’aquest nivell. */
 export function levelPlay(index: number, saved?: LevelPlay) {

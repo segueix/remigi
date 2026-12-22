@@ -9,7 +9,7 @@ import { useToday } from '../dia/useToday';
 import { holdUpdates } from '../pwa/updates';
 import { deduce } from '../remicodi/pista';
 import { extraTries, levelPlay, levelSpec, RULES_LABEL, series, STAR_TRIES, type LevelPlay } from '../remicodi/series';
-import { GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, SeriesDots, Tools } from '../series/Frame';
+import { GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, Tools } from '../series/Frame';
 import { usePath } from '../series/usePath';
 import { plural } from '../ui/format';
 import { modeShareUrl } from '../ui/shareUrl';
@@ -122,7 +122,8 @@ export function RemicodiScreen({ onHome, tileStyle, onTileStyle }: Props) {
   }, [today, loadedDay]);
 
   const path = usePath(series);
-  const [index, setIndex] = useState<number | null>(null);
+  /** El nivell obert, o `null` al repte del dia. */
+  const [index, setIndex] = useState<number | null>(path.current);
   /** Cada cop que s'obre un nivell, el tauler comença net. */
   const [round, setRound] = useState(0);
   const [stats, setStats] = useState(false);
@@ -239,7 +240,7 @@ function CodeGame(props: GameProps) {
   const { spec, initial, saved, done, store, update, today, sound, index, path, onHome, onDaily, onOpen, onStats, tileStyle, onTileStyle } = props;
   const inLevel = index !== null;
   const help = useRef<HTMLDialogElement>(null);
-  const chooser = useRef<HTMLDialogElement>(null);
+  const map = useRef<HTMLDialogElement>(null);
   /** L'exemple animat comença de nou cada cop que s'obre l'ajuda. */
   const [helped, setHelped] = useState(0);
   const secret = useMemo(() => secretOf(spec), [spec]);
@@ -604,13 +605,11 @@ function CodeGame(props: GameProps) {
           update((s) => ({ ...s, sound: on }));
           sound.unlock();
         }} onHelp={() => { setHelped((n) => n + 1); help.current?.showModal(); }} />
-        <LevelBar path={path} index={index} onOpen={onOpen} chooser={chooser}
+        <LevelBar path={path} index={index} onOpen={onOpen} onHome={onHome} map={map}
           today={{ day: today, done: !!store.daily[today], open: onDaily }}
           detail={inLevel ? RULES_LABEL[spec.rules] : <Clock elapsed={elapsed} running={playing && play.started} fixed={final?.seconds} />}
           left={`${tries} de ${MAX_TRIES}`} ratio={tries / MAX_TRIES}>
-          <div className="mj-tools">
-            <button type="button" onClick={() => { chooser.current?.close(); onStats(); }}><StatsIcon /> Estadístiques</button>
-          </div>
+          <button type="button" onClick={() => { map.current?.close(); onStats(); }} aria-label="Estadístiques"><StatsIcon /></button>
         </LevelBar>
       </Head>
 
@@ -806,14 +805,13 @@ function CodeGame(props: GameProps) {
             <button type="button" className="mj-gold" onClick={validate} disabled={error === 'incompleta' || error === 'acabada'}>Valida</button>
           </Tools>
         )}
-        {inLevel && <SeriesDots path={path} index={index} />}
       </div>
 
       {createPortal(<div className={tileStyle === 'invers' ? 'cd-fantasma cd-color' : 'cd-fantasma'} ref={ghost} aria-hidden="true" />, document.body)}
 
       {inLevel && final?.solved && showResult && <LevelWin path={path} index={index} title="Faristol endevinat!"
         effort={{ hints: hints.current, undos: extraTries(spent + final.tries), elapsed: final.seconds * 1000 }}
-        third={plural(spent + final.tries, 'intent', 'intents')} chooser={chooser} onOpen={onOpen} onHome={onHome} />}
+        third={plural(spent + final.tries, 'intent', 'intents')} map={map} onOpen={onOpen} onHome={onHome} />}
 
       {!inLevel && final && showResult && (
         <div className="mj-overlay cd-capa-resultat" onClick={(e) => e.target === e.currentTarget && setShowResult(false)}>

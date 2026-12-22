@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS, PER_SERIES } from '../series/progress';
+import { LEVELS } from '../series/progress';
 import levels from './levels';
 import { apply, canMove, decode, encode, HEIGHT, isDone, moves, solve, solved, type Move } from './puzzle';
 
@@ -33,7 +33,7 @@ describe('RemiPiles', () => {
     expect(solve([[1], [12], [23]])).toBeNull();
   });
 
-  it('té 120 reptes diferents que es poden endreçar', () => {
+  it('té 140 reptes diferents que es poden endreçar', () => {
     expect(levels).toHaveLength(LEVELS);
     expect(new Set(levels.map(([piles]) => piles)).size).toBe(LEVELS);
     boards.forEach(({ piles, path }, i) => {
@@ -53,7 +53,7 @@ describe('RemiPiles', () => {
   });
 
   it('els reptes tenen cada vegada més fitxes', () => {
-    for (let i = PER_SERIES; i < LEVELS; i++) {
+    for (let i = 1; i < LEVELS; i++) {
       expect(boards[i].piles.flat().length).toBeGreaterThanOrEqual(boards[i - 1].piles.flat().length);
     }
   });

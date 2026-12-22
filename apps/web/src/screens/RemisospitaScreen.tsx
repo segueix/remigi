@@ -4,9 +4,10 @@ import { ResultWindow } from '../components/ResultWindow';
 import { useToday } from '../dia/useToday';
 import { load, play, restore, save, type Game } from '../remisospita/game';
 import levels from '../remisospita/levels';
-import { readCases, recordCase, series, type Play } from '../remisospita/progress';
+import { readCases, recordCase, series } from '../remisospita/progress';
 import { digits, duplicates, generate, hint, solved, type Hint } from '../remisospita/puzzle';
-import { GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, SeriesDots, Tools } from '../series/Frame';
+import { GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, Tools } from '../series/Frame';
+import { usePath } from '../series/usePath';
 import { useSeries } from '../series/useSeries';
 import { dayStreak } from '../state/playerProgress';
 import { plural } from '../ui/format';
@@ -17,19 +18,21 @@ const coord = (i: number) => `${'ABCD'[i % 4]}${1 + (i >> 2)}`;
 const noteList = (mask: number) => digits.filter(n => mask & (1 << (n - 1)));
 const levelCase = (index: number) => generate('nivell-' + levels[index]);
 
+const useCases = (onOpen: () => void) => useSeries({ path: usePath(series), steps: () => 16, onOpen,
+  restore: (index, saved) => ({ hints: 0, undos: 0, elapsed: 0, ...saved, game: restore(levelCase(index), saved?.game) }) });
+
 export function RemisospitaScreen({ onHome }: { onHome(): void }) {
   const day = useToday();
-  const [inLevels, setInLevels] = useState(false);
+  const [inLevels, setInLevels] = useState(true);
   const [round, setRound] = useState(0);
-  const run = useSeries({ series, steps: () => 16, onOpen: () => setRound(n => n + 1),
-    restore: (index, saved) => ({ hints: 0, undos: 0, elapsed: 0, ...saved, game: restore(levelCase(index), saved?.game) }) });
+  const run = useCases(() => setRound(n => n + 1));
   return <Case key={inLevels ? round : day} day={day} run={run} index={inLevels ? run.index : null} onHome={onHome}
     onDaily={() => setInLevels(false)} onOpen={index => { run.open(index); setInLevels(true); }} />;
 }
 
 interface Props {
   day: string;
-  run: ReturnType<typeof useSeries<Play>>;
+  run: ReturnType<typeof useCases>;
   index: number | null;
   onHome(): void;
   onDaily(): void;
@@ -46,7 +49,7 @@ function Case({ day, run, index, onHome, onDaily, onOpen }: Props) {
   const [pencil, setPencil] = useState(false);
   const [tip, setTip] = useState<Hint>();
   const help = useRef<HTMLDialogElement>(null);
-  const chooser = useRef<HTMLDialogElement>(null);
+  const map = useRef<HTMLDialogElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const repeats = duplicates(p, values);
   const done = solved(p, values, suspect);
@@ -130,8 +133,8 @@ function Case({ day, run, index, onHome, onDaily, onOpen }: Props) {
   return (
     <section className="rs" aria-label="RemiSospita">
       <Head>
-        <GameTop name="RemiSospita" onHome={onHome} sound={run.sound} onSound={run.toggleSound} onHelp={() => help.current?.showModal()} />
-        <LevelBar path={run.path} index={index} onOpen={onOpen} chooser={chooser} left={`${filled} de 16`} ratio={filled / 16}
+        <GameTop name="RemiSospita" onHome={onHome} sound={run.path.sound} onSound={run.path.toggleSound} onHelp={() => help.current?.showModal()} />
+        <LevelBar path={run.path} index={index} onOpen={onOpen} onHome={onHome} map={map} left={`${filled} de 16`} ratio={filled / 16}
           today={{ day, done: !!readCases().daily[day], open: onDaily }} />
       </Head>
       <div className="rs-layout">
@@ -202,10 +205,9 @@ function Case({ day, run, index, onHome, onDaily, onOpen }: Props) {
               </Tools>
             </>
           )}
-          {index !== null && <SeriesDots path={run.path} index={index} />}
         </div>
       </div>
-      {index !== null && run.won && <LevelWin path={run.path} index={index} title="Cas resolt!" effort={run.play} chooser={chooser} onOpen={onOpen} onHome={onHome} />}
+      {index !== null && run.won && <LevelWin path={run.path} index={index} title="Cas resolt!" effort={run.play} map={map} onOpen={onOpen} onHome={onHome} />}
       {daily && done && marked && shown && <div className="mj-overlay">
         <ResultWindow section="remisospita" icon={<RemisospitaIcon />} kicker="RemiSospita" dialog="Resultat del RemiSospita"
           title="Repte del dia" subtitle={day.split('-').reverse().join('/')} figure={marked.total} unit="era falsa" headline="Cas resolt!"

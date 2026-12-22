@@ -4,6 +4,7 @@ import levels from '../remivent/levels';
 import { series, type Play } from '../remivent/progress';
 import { blow, canClear, decode, ROCK, search, tilesLeft, winds, type Board, type Wind } from '../remivent/puzzle';
 import { place, plural, SeriesScreen, TileFace, tileName } from '../series/SeriesScreen';
+import { usePath } from '../series/usePath';
 import { useSeries } from '../series/useSeries';
 import './Remivent.css';
 
@@ -31,7 +32,7 @@ export function RemiventScreen({ onHome }: { onHome(): void }) {
   const [message, setMessage] = useState('');
   const [tip, setTip] = useState(-1);
   const [refused, setRefused] = useState(0);
-  const game = useSeries({ series, restore, steps: i => decode(levels[i]).shortest, onOpen: clear });
+  const game = useSeries({ path: usePath(series), restore, steps: i => decode(levels[i]).shortest, onOpen: clear });
   const { index, play } = game;
   const { route } = play;
   const level = useMemo(() => decode(levels[index]), [index]);
@@ -133,7 +134,7 @@ export function RemiventScreen({ onHome }: { onHome(): void }) {
   }
 
   return (
-    <SeriesScreen name="RemiVent" winTitle="Cel net!" game={game} onHome={onHome}
+    <SeriesScreen winTitle="Cel net!" game={game} onHome={onHome}
       shape={{ cols: level.size, rows: level.size }} stuck={stuck} ratio={gone.size / total}
       detail={`Vents ${route.length}/${level.shortest}`}
       left={done ? 'Cel net!' : plural(left, 'fitxa', 'fitxes')}
