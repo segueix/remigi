@@ -6742,3 +6742,6 @@ Problemes trobats
 - [2026-12-22] Prémer retrocés sense haver jugat res comptava com un pas enrere i
   feia perdre la tercera estrella. Al RemiSalts també esborrava la fitxa de
   sortida. Corregit a tots dos, amb prova.
+- [2026-12-22] La prova de gener del RemiCrack esperava dos símbols a la franja i ja
+  fallava a `main`: ara la franja també mostra la fitxa de festa del tauler. La
+  prova comprova quins símbols hi ha.

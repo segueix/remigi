@@ -735,11 +735,13 @@ test('presentació: al gener, la llufa dels Innocents i el tortell de Reis subst
   const tortell = page.getByRole('dialog', { name: 'Element nou: Tortell de Reis' });
   await expect(tortell).toContainText('esclata tot el tauler');
   await tortell.getByRole('button', { name: 'Entesos' }).click();
-  // Al tauler, un sol tortell, llufes i cap estrella, bombeta ni dau; a la franja de dalt, els dos de gener.
+  // Al tauler, un sol tortell, llufes i cap estrella, bombeta ni dau.
   await expect(page.locator('.remicrack-cel[aria-label^="Tortell de Reis"]')).toHaveCount(1);
   await expect(page.locator('.remicrack-cel[aria-label^="Llufa"]').first()).toBeVisible();
   await expect(page.locator('.remicrack-cel[aria-label^="Estrella de Nadal"], .remicrack-cel[aria-label^="Bombeta"], .remicrack-cel[aria-label^="Dau"]')).toHaveCount(0);
-  await expect(page.locator('.rc-especials-boto')).toHaveCount(2);
+  // A la franja de dalt, els dos elements de gener i la fitxa de festa que hi ha al tauler.
+  await expect.poll(() => page.locator('.rc-especials-boto').evaluateAll((all) => all.map((b) => b.getAttribute('title'))))
+    .toEqual(['Llufa dels Innocents', 'Tortell de Reis', 'La corona dels Reis']);
   // Fora de Nadal, a la partida sona la melodia del títol del capítol (també es pot silenciar).
   await expect(page.getByRole('button', { name: 'Música', exact: true })).toHaveAttribute('title', /^Música: la melodia de «/);
 });
