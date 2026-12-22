@@ -1,0 +1,35 @@
+/* El RemiVent: un cel de capvespre, pedres que aturen i ratxes que travessen el tauler. */
+body:has(.rj-vent) { --light: #b5613c; --mid: #632f38; --deep: #26162c; --soft: #ffe3cf; }
+.rv-board .rj-hole { display: grid; place-items: center; }
+.rv-board .rj-hole::after { content: ''; width: 84%; height: 84%; border-radius: 20%; background: #ffffff0b; }
+.rv-board .rv-rock::after {
+  width: 82%;
+  height: 78%;
+  border-radius: 46% 54% 42% 58% / 58% 50% 50% 42%;
+  background: radial-gradient(ellipse at 35% 25%, #c9bfc4, #857a86 45%, #4e4655);
+  box-shadow: inset 0 -.25em .4em #2a2233, 0 .2em .3em #0008;
+}
+.rv-tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+  transform: translate(calc(var(--x) * var(--cell)), calc(var(--y) * var(--cell)));
+  transition: transform .2s cubic-bezier(.3, .1, .4, 1);
+}
+/* Primer arriben al lloc i després marxen. */
+.rv-tile[data-gone] > span { opacity: 0; scale: .3; rotate: 25deg; transition: opacity .2s .2s, scale .22s .18s cubic-bezier(.5, -.6, .8, .6), rotate .22s .18s; }
+.rv-gust { position: absolute; inset: 0; overflow: hidden; border-radius: 17px; pointer-events: none; rotate: var(--turn); }
+.rv-gust i { position: absolute; left: -45%; width: 40%; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #fff9); opacity: 0; animation: rv-gust .42s ease-out; }
+.rv-gust i:nth-child(1) { top: 22%; }
+.rv-gust i:nth-child(2) { top: 51%; animation-delay: .05s; }
+.rv-gust i:nth-child(3) { top: 77%; animation-delay: .02s; }
+@keyframes rv-gust { from { opacity: 1; } to { opacity: .3; transform: translateX(360%); } }
+.rj button.rv-wind svg { display: block; width: 1.5em; height: 1.5em; }
+.rv-wind[data-wind="0"] svg { rotate: -90deg; }
+.rv-wind[data-wind="2"] svg { rotate: 90deg; }
+.rv-wind[data-wind="3"] svg { rotate: 180deg; }
+.rj button.rv-wind[data-tip] { border-color: #6ffcff; box-shadow: 0 0 0 2px #6ffcff; animation: rj-pulse .8s infinite alternate; }

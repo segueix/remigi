@@ -566,6 +566,12 @@ export const RemipilesIcon = () => (
   </Icon>
 );
 
+export const RemiventIcon = () => (
+  <Icon>
+    <path d="M2 9h12a3 3 0 1 0-3-3M2 13h16a3 3 0 1 1-3 3M2 17h7a2 2 0 1 1-2 2" />
+  </Icon>
+);
+
 export const RemigraonsIcon = () => (
   <Icon>
     <path d="M2 19h6v-5h6V9h6V4M3 10l6-6m-5 0h5v5" />

@@ -15,6 +15,7 @@ export const reptes = {
   salts: ['RemiSalts', 'Salta i buida el tauler'],
   colles: ['RemiColles', 'Cap fitxa sola'],
   piles: ['RemiPiles', 'Endreça les fitxes'],
+  vent: ['RemiVent', 'Empeny les fitxes'],
   sospita: ['RemiSospita', 'Troba la suma falsa'],
   crack: ['RemiCrack del dia', 'Encadena línies'],
 } as const;
@@ -47,6 +48,11 @@ function Miniatura({ mode }: { mode: Mode }) {
       {([['orange', 'red', 'blue'], ['black', 'black'], ['black']] as const).map((pile, i) => <span key={i} className="repte-pila">
         {pile.map((color, n) => <span key={n} className={'repte-fitxa tile-' + color}>{i ? 7 - i - n : 7}</span>)}
       </span>)}
+    </span>;
+  }
+  if (mode === 'vent') {
+    return <span className="repte-art" aria-hidden="true">
+      {[3, 4, 5].map(n => <span key={n} className="repte-ratxa"><i /><span className="repte-fitxa tile-red">{n}</span><i /></span>)}
     </span>;
   }
   if (mode === 'stairs') {

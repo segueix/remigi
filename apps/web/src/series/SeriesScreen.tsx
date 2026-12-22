@@ -43,6 +43,8 @@ export interface BoardProps {
   below?: ReactNode;
   /** Els botons propis del joc. */
   tools?: ReactNode;
+  /** Què dona la tercera estrella, als jocs on no és per no fer cap pas enrere. */
+  third?: { rule: string; result(extra: number): string };
   help: ReactNode;
   children: ReactNode;
 }
@@ -60,7 +62,7 @@ interface Props extends BoardProps {
 
 /** El marc dels jocs de sèries. El tauler, el posa cada joc. */
 export function SeriesScreen({ name, winTitle, game, onHome, onRanking, today, daily, left, ratio, status, stuck, tone, detail, shape,
-  canUndo, canHint, canReset, onUndo, onReset, onHint, hint, action, below, tools, help, children }: Props) {
+  canUndo, canHint, canReset, onUndo, onReset, onHint, hint, action, below, tools, third, help, children }: Props) {
   const { path, play, won } = game;
   const index = daily ? null : game.index;
   const helpBox = useRef<HTMLDialogElement>(null);
@@ -80,8 +82,8 @@ export function SeriesScreen({ name, winTitle, game, onHome, onRanking, today, d
       <div className="rj-message" data-stuck={stuck || tone === 'bad' || undefined} data-ok={tone === 'ok' || undefined}><span role="status">{status}</span>{action}</div>
       <Tools onUndo={onUndo} onHint={onHint} onReset={onReset} canUndo={canUndo} canHint={canHint} canReset={canReset} hint={hint} stuck={stuck}>{tools}</Tools>
       {index !== null && <SeriesDots path={path} index={index} />}
-      {index !== null && won && <LevelWin path={path} index={index} title={winTitle} effort={play} chooser={chooser} onOpen={open} onHome={onHome} />}
-      <HelpDialog box={helpBox}>{help}</HelpDialog>
+      {index !== null && won && <LevelWin path={path} index={index} title={winTitle} effort={play} third={third?.result(play.undos)} chooser={chooser} onOpen={open} onHome={onHome} />}
+      <HelpDialog box={helpBox} third={third?.rule}>{help}</HelpDialog>
     </section>
   );
 }

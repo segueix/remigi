@@ -53,6 +53,13 @@ const rules = {
       'Deixa-la en un lloc buit o damunt d’una fitxa amb el mateix número, o amb l’anterior o la següent del mateix color. A cada pila n’hi caben quatre.',
       'Un grup té el mateix número en colors diferents, com a l’exemple. Una escala va per ordre, pujant o baixant. Procura guardar un lloc buit.'],
   },
+  remivent: {
+    title: 'RemiVent', tiles: [4, 5, 6],
+    goal: 'Fes bufar el vent fins que no quedi cap fitxa al tauler.',
+    lines: ['Llisca el dit pel tauler o toca una fletxa. El vent empeny totes les fitxes alhora fins que topen amb la vora, una pedra o una altra fitxa.',
+      'Quan tres fitxes o més queden de costat en línia recta i fan un grup o una escala, marxen. Un grup té el mateix número en colors diferents. L’escala, com la de l’exemple, és d’un sol color.',
+      'No facis marxar una fitxa que et faci falta després. Si en sobra alguna, desfés i prova un altre vent.'],
+  },
   remisospita: {
     title: 'RemiSospita', tiles: [0, 1, 2, 3],
     goal: 'Completa el tauler i descobreix quina de les sis sumes és falsa.',

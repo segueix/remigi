@@ -252,7 +252,7 @@ test('el perfil global combina els desats, separa els entrenaments i conserva el
   await page.goto('./');
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
   await expect(page.locator('.journey-level')).toContainText('Nivell global 2');
-  await expect(page.locator('.journey-level')).toContainText('5 de 75 medalles');
+  await expect(page.locator('.journey-level')).toContainText('5 de 78 medalles');
   await expect(page.locator('.journey-figures b')).toHaveText(['11', '10', '10', '0']);
   await page.getByRole('button', { name: '28 dies' }).click();
   await expect(page.locator('.journey-days button')).toHaveCount(28);
@@ -286,7 +286,7 @@ test('Togans té una corba i una ratxa pròpies sense alterar el RemiGraons ni e
   await page.goto('./');
   await expect(page.locator('.home-summary')).toContainText('0 de 5');
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
-  await expect(page.locator('.journey-level')).toContainText('1 de 75 medalles');
+  await expect(page.locator('.journey-level')).toContainText('1 de 78 medalles');
   await expect(page.locator('.journey-figures b')).toHaveText(['0', '0', '0', '0']);
   const games = page.locator('.journey-games details');
   await expect(games.filter({ hasText: 'RemiGraons' }).locator('summary')).toContainText('0 de 60');
