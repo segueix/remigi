@@ -91,3 +91,24 @@ test('un nivell resolt es pot repetir', async ({ page }) => {
   await expect(page.locator('.mj-level')).toContainText('Nivell 1');
   await expect(page.locator('.st-board .st-tile')).toHaveCount(7);
 });
+
+test('el temps no corre amb l’app amagada', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-22T12:00:00Z') });
+  await page.goto('./remigraons/');
+  const [start, next, third] = levels[0].paths[0];
+  const hide = (hidden: boolean) => page.evaluate(hidden => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+  const elapsed = () => page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remigraons:v1')!).plays[0].elapsed as number);
+  await cell(page, start).click();
+  await cell(page, next).click();
+  await expect(cell(page, next)).not.toBeEmpty();
+  const before = await elapsed();
+  await hide(true);
+  await page.clock.fastForward(100_000);
+  await hide(false);
+  await cell(page, third).click();
+  await expect(cell(page, third)).not.toBeEmpty();
+  expect(await elapsed() - before).toBeLessThan(20_000);
+});

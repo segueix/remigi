@@ -6680,3 +6680,6 @@ Problemes trobats
   Les victòries que ja comptaven al perfil es mantenen.
 - [2026-12-22] Les proves de navegador necessiten la compilació amb `VITE_BOT_DELAY=0`.
   Sense aquesta variable, les del joc lliure esgoten el temps.
+- [2026-12-22] Als jocs amb `useSeries`, el temps continuava comptant amb l’app amagada
+  (fins a dos minuts). Ho va detectar la revisió de la proposta. Ara s’atura
+  (`series/useHiddenPause.ts`), amb una prova al RemiGraons.

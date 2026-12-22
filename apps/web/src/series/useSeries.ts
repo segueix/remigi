@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Effort, Series } from './progress';
+import { useHiddenPause } from './useHiddenPause';
 import { usePath } from './usePath';
 import { useTone } from './useTone';
 
@@ -24,6 +25,7 @@ export function useSeries<P extends Effort>({ series, restore, steps, onOpen }: 
   const [won, setWon] = useState(false);
   const lastAction = useRef(performance.now());
   const tone = useTone(path.sound);
+  useHiddenPause(lastAction);
 
   /** Desa un canvi de la partida i, si el nivell s’ha acabat, el resultat. */
   function commit(change: Partial<P>, { started, finished = false }: { started: boolean; finished?: boolean }) {
