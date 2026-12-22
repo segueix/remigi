@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(`${process.env.EMU_DIR ?? process.cwd()}/`);
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, deleteDoc, collection, getDocs, limit, query, serverTimestamp } = require('firebase/firestore');
+const { doc, getDoc, setDoc, deleteDoc, collection, getDocs, limit, query, runTransaction, serverTimestamp } = require('firebase/firestore');
 
 const env = await initializeTestEnvironment({
   projectId: 'remigi-proves',
@@ -41,6 +41,16 @@ await check('un altre joc s’hi afegeix', assertSucceeds(push(anna, { remipinya
 await check('i conserva el que ja hi havia', (async () => {
   const { reached } = (await getDoc(ref(anna))).data();
   if (reached.remivent !== 12 || reached.remipinya !== 3) throw new Error(JSON.stringify(reached));
+})());
+await check('dos dispositius alhora: es queda el nivell més alt', (async () => {
+  // Com `submitLevels`: es torna a llegir el document abans d'escriure-hi.
+  const raise = (level) => runTransaction(anna, async (tx) => {
+    const saved = (await tx.get(ref(anna))).data().reached;
+    if (!(saved.remivent >= level)) tx.set(ref(anna), { reached: { remivent: level }, at: serverTimestamp() }, { merge: true });
+  });
+  await Promise.all([raise(15), raise(14), raise(13)]);
+  const { reached } = (await getDoc(ref(anna))).data();
+  if (reached.remivent !== 15 || reached.remipinya !== 3) throw new Error(JSON.stringify(reached));
 })());
 await check('un joc que encara no existeix també hi cap', assertSucceeds(push(anna, { jocfutur: 1 })));
 await check('un altre compte no el llegeix', assertFails(getDoc(ref(biel))));

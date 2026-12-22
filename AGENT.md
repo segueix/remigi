@@ -6784,3 +6784,5 @@ de fitxes, amb elements de cada joc als espais buits.
 - [2026-12-22] Amb l’ordinador molt carregat, el `fastForward` del rellotge simulat de
   Playwright pot perdre el salt si coincideix amb l’avanç normal del temps. La prova del
   repte del dia del RemiColles ara comprova que l’hora hagi avançat abans de continuar.
+- [2026-12-22] Dos dispositius que pujaven alhora nivells diferents del mateix joc podien
+  deixar al compte el més baix. `submitLevels` ara ho fa amb una transacció.

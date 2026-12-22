@@ -52,8 +52,9 @@ jugador pot llegir i escriure el seu document.
 
 - En obrir l’app amb la sessió iniciada, i en tornar-hi, es llegeix el document. De cada
   joc es queda el nivell més alt, sigui del compte o del dispositiu.
-- Quatre segons després de fer un nivell nou, s’escriu el progrés d’aquell joc. Els altres no es toquen, i dos
-  dispositius que juguen alhora a jocs diferents no es trepitgen.
+- Quatre segons després de fer un nivell nou, s’escriu el progrés d’aquell joc. Els altres
+  no es toquen. Es fa amb una transacció: si dos dispositius pugen alhora, es queda el
+  nivell més alt.
 - Mai no recula. Repetir un nivell no canvia res.
 - Sense connexió o sense sessió, el progrés es queda al dispositiu i es puja la
   vegada següent que s’obre l’app amb la sessió iniciada.
@@ -68,7 +69,7 @@ A **Reglas → Zona de pruebas**, amb un usuari autenticat:
 | El mateix amb un altre `uid` o sense sessió | Denegat |
 | Un camp de més, com ara `estrelles` | Denegat |
 
-La prova automàtica, [`tools/nivells-regles.mjs`](../tools/nivells-regles.mjs), fa 17
+La prova automàtica, [`tools/nivells-regles.mjs`](../tools/nivells-regles.mjs), fa 18
 comprovacions amb l’emulador, sense tocar producció. Van passar totes el 22 de
 desembre de 2026.
 
@@ -82,5 +83,5 @@ res: el progrés es puja la vegada següent que s’obre l’app.
 
 ## Quota
 
-Una lectura cada cop que s’obre l’app o s’hi torna amb la sessió iniciada, i una lectura
+Una lectura cada cop que s’obre l’app o s’hi torna amb la sessió iniciada, i dues lectures
 i una escriptura per cada nivell nou.
