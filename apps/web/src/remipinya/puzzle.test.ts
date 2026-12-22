@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS, PER_SERIES } from '../series/progress';
+import { LEVELS, MILESTONE } from '../series/progress';
 import levels from './levels';
 import { decode, encode, freeScales, isDone, isFull, sets, solve, start, take, type Level } from './puzzle';
 
@@ -35,7 +35,7 @@ describe('RemiPinya', () => {
     expect(solve(level, start)).toMatchObject({ path: null, complete: true });
   });
 
-  it('té 120 nivells diferents, simètrics i sense fitxes repetides', () => {
+  it('té 140 nivells diferents, simètrics i sense fitxes repetides', () => {
     expect(new Set(levels).size).toBe(LEVELS);
     boards.forEach((level, i) => {
       const name = 'nivell ' + (i + 1);
@@ -60,9 +60,9 @@ describe('RemiPinya', () => {
     });
   });
 
-  it('cada sèrie té almenys tantes fitxes com l’anterior', () => {
-    const sums = Array.from({ length: LEVELS / PER_SERIES }, (_, s) =>
-      boards.slice(s * PER_SERIES, (s + 1) * PER_SERIES).reduce((sum, level) => sum + level.scales.length, 0));
+  it('cada tram del mapa té almenys tantes fitxes com l’anterior', () => {
+    const sums = Array.from({ length: LEVELS / MILESTONE }, (_, s) =>
+      boards.slice(s * MILESTONE, (s + 1) * MILESTONE).reduce((sum, level) => sum + level.scales.length, 0));
     sums.slice(1).forEach((n, i) => expect(n).toBeGreaterThanOrEqual(sums[i]));
   });
 });

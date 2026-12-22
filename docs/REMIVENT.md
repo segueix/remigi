@@ -25,7 +25,7 @@ l’últim punt des d’on encara n’hi havia.
 
 ## Nivells i estrelles
 
-Hi ha 120 nivells en dotze sèries de deu, de tres a tretze fitxes i d’1 a 15 vents.
+Hi ha 140 nivells en un [mapa](MINIJOCS.md), de sis a dotze fitxes i de 5 a 13 vents.
 Dalt del tauler hi ha els vents que portes i el mínim possible.
 
 Una estrella és per resoldre el nivell, una altra per fer-ho sense pistes i una
@@ -39,19 +39,19 @@ pedres a l’atzar i explora totes les posicions fins a trobar la solució més 
 Descarta els taulers que passen de 15.000 posicions, perquè la pista fa la
 mateixa cerca al mòbil.
 
-Cada sèrie demana més vents que l’anterior. Amb els mateixos vents, van
+Cada grup de deu demana els mateixos vents que l’anterior o més. Amb els mateixos vents, van
 primer els nivells on les combinacions surten més aviat. És una mesura
 lògica, no surt de temps de jugadors.
 
-Les proves de `apps/web/src/remivent/puzzle.test.ts` tornen a resoldre els 120
+Les proves de `apps/web/src/remivent/puzzle.test.ts` tornen a resoldre els 140
 nivells i en comproven el mínim.
 
 ## Desat i historial
 
-La partida, les estrelles i el so es desen a `remigi:remivent:v1`. Els
-resultats, a `remigi:remivent:progres:v1`, amb el mateix format que el
-RemiSalts. A «Historial» hi ha els nivells resolts, les ratxes i la corba de
-segons per vent. Les medalles són per 1, 30 i 120 nivells diferents.
+La partida i el so es desen a `remigi:remivent:v2`. El nivell assolit i els
+resultats, a `remigi:remivent:progres:v2`, amb el mateix format que el
+RemiSalts. A «Historial» hi ha els nivells fets, les ratxes i la corba de
+segons per vent. Les medalles són per 1, 30 i 120 nivells.
 
 El joc no envia resultats a les classificacions ni compta per als cinc reptes
 d’Avui.

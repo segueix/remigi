@@ -16,6 +16,7 @@ El codi que hi parla és a `apps/web/src/cloud/firebase.ts`. El SDK es baixa a d
 | `tretigis/{uid}` | Rècord del Tretigis (només puja) | Tothom | El jugador |
 | `remicrackNivells/{uid}` | Classificació del RemiCrack: nivell i estrelles | Tothom | El jugador |
 | `remicrack/{uid}` | Progrés privat del RemiCrack | Només el jugador | El jugador |
+| `nivells/{uid}` | Els nivells fets als mapes dels altres jocs: `reached`, `at` (vegeu [FIREBASE-NIVELLS.md](FIREBASE-NIVELLS.md)) | Només el jugador | El jugador |
 | `perfils/{uid}` | Nom, nivell i lliga en curs | Només el jugador | El jugador |
 | `remidoku/{AAAAMMDD}/indexos/{uid}` | Resultat publicat del RemiDoku del dia (vegeu a sota) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
 | `remicolles/{AAAAMMDD}/resultats/{uid}` | Resultat del RemiColles del dia: `alias`, `hints`, `seconds`, `score`, `at` (vegeu [FIREBASE-REMICOLLES.md](FIREBASE-REMICOLLES.md)) | Llista pública (≤ 50) i resultat propi | El jugador, un sol cop |
@@ -106,7 +107,7 @@ Les regles no reprodueixen la partida: és una classificació amistosa. Qui sàp
 
 El RemiQuatre desa l’índex amb el format del RemiDoku en una col·lecció independent.
 El mínim de moviments és 13. Les tres fitxes fixes formen part del tauler i el camp
-`hints` val sempre 0. Els nivells i la disposició de les fitxes es queden al dispositiu.
+`hints` val sempre 0. Les partides a l’atzar i la disposició de les fitxes es queden al dispositiu.
 
 Per activar la classificació en línia cal publicar el bloc `match /remiquatre/{day}/indexos/{uid}`
 de [firestore.rules](../firestore.rules). No cal cap índex compost. La ruta anterior

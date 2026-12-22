@@ -20,19 +20,18 @@ buits no compten.
 següent. Si no n’hi ha cap, o costa massa de trobar, torna enrere fins a
 l’última posició d’una solució coneguda.
 
-## Reptes i estrelles
+## Nivells i estrelles
 
-Hi ha 120 reptes en dotze sèries de deu, de dues a vuit combinacions, amb un o
-dos llocs buits. Les sèries amb un sol lloc buit demanen més planificació. Les
-estrelles, els tres reptes pendents oberts i el cim de cada sèrie funcionen com
-al [RemiSalts](REMISALTS.md) i comparteixen `apps/web/src/series/`.
+Hi ha 140 nivells en un [mapa](MINIJOCS.md), de quatre a set combinacions, amb un o
+dos llocs buits. Amb un sol lloc buit cal planificar més. Les estrelles funcionen com al
+[RemiSalts](REMISALTS.md).
 
 ## Generació
 
 `npx tsx tools/remipiles-genera.ts` torna a crear
 `apps/web/src/remipiles/levels.ts` amb una llavor fixa, en un minut. Barreja
 grups i escales de quatre fitxes i només es queda els repartiments que el
-cercador sap endreçar. De cada sèrie tria els que demanen més moviments. Com al
+cercador sap endreçar. De cada grup de deu tria els que demanen més moviments. Com al
 Remigi, no hi ha més de dues fitxes iguals.
 
 Hi pot haver més d’una manera d’acabar. La solució desada és curta, però no
@@ -41,8 +40,8 @@ a les pistes.
 
 ## Desat i historial
 
-La partida, les estrelles i el so es desen a `remigi:remipiles:v1`. Els
-resultats, a `remigi:remipiles:progres:v1`. A «Historial» hi ha els reptes
-resolts, les ratxes i la corba de segons per fitxa. Les medalles són per 1, 30
-i 120 reptes diferents. El joc no envia resultats a les classificacions ni
+La partida i el so es desen a `remigi:remipiles:v2`. El nivell assolit i els
+resultats, a `remigi:remipiles:progres:v2`. A «Historial» hi ha els nivells
+fets, les ratxes i la corba de segons per fitxa. Les medalles són per 1, 30
+i 120 nivells. El joc no envia resultats a les classificacions ni
 compta per als cinc reptes d’Avui.

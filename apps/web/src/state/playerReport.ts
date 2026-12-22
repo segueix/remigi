@@ -7,16 +7,9 @@ import { loadStore as loadPonts } from '../remiponts/desat';
 import { loadStore as loadFour } from '../remiquatre/desat';
 import { loadStore as loadGlyph } from '../remiglific/desat';
 import { loadStore as loadCodi, dailyStats as codeStats } from '../remicodi/desat';
-import { readProgress as readStairs, LEVELS, type Progress as PathProgress } from '../remigraons/progress';
-import { readProgress as readTogans, readAdvanced, LEVELS as TOGANS_LEVELS } from '../togans/progress';
-import { ORIGINALS } from '../togans/catalog';
-import { levelGames } from '../series/levelGames';
-import { LEVELS as DAILY_LEVELS } from '../series/progress';
-import { readProgress as readJumps, LEVELS as JUMP_LEVELS } from '../remisalts/progress';
-import { readProgress as readColles, LEVELS as COLLES_LEVELS } from '../remicolles/progress';
-import { readProgress as readPiles, LEVELS as PILES_LEVELS } from '../remipiles/progress';
-import { readProgress as readWinds, LEVELS as WIND_LEVELS } from '../remivent/progress';
-import { readProgress as readPinya, LEVELS as PINYA_LEVELS } from '../remipinya/progress';
+import { readAdvanced } from '../togans/progress';
+import { diceGames } from '../series/diceGames';
+import { circuitIds, circuits, circuitStore, LEVELS, type CircuitId, type Progress as PathProgress } from '../series/store';
 import { readCases } from '../remisospita/progress';
 import { loadStore as loadCrack } from '../remicrackdia/desat';
 import { readProgress, readStars, readMarks, formatPlayTime, readAlbum, readOpenedChests } from '../remicrack/desat';
@@ -46,6 +39,17 @@ function entries<T>(data: Record<string, T>, today: string) {
   return Object.keys(data).filter(day => day <= today).sort().reverse().map(day => [day, data[day]] as const);
 }
 
+/**
+ * Els objectius de cada mapa. El de plata i el d’or són els de quan els jocs
+ * tenien sèries, perquè ningú no perdi cap medalla.
+ */
+const mapTargets: Partial<Record<CircuitId, Goal['targets']>> = { remigraons: [1, 15, 60], togans: [1, 15, 20] };
+/** Els jocs amb mapa que també tenen repte del dia, amb una altra targeta al perfil. */
+const withDaily = ['remiponts', 'remicrackdia', 'remicodi', 'remisospita'];
+const mapName = (id: CircuitId) => circuits[id].name + (withDaily.includes(id) ? ' · mapa' : '');
+/** Un pas de cada joc, per comparar el temps de taulers de mides diferents. */
+const stepNames: Partial<Record<CircuitId, string>> = { remigraons: 'graó', remivent: 'vent', remisalts: 'salt' };
+
 export function readGames(today: string) {
   const doku = loadDoku(today);
   const four = loadFour(today);
@@ -53,18 +57,16 @@ export function readGames(today: string) {
   const crack = loadCrack(today);
   const codes = loadCodi(today);
   const cases = readCases();
-  function pathResults(progress: PathProgress, advanced?: PathProgress) {
-    // Conservem la corba i les ratxes. Només les victòries del catàleg actual
-    // completen els taulers que ofereix el selector.
-    const recent = [
-      ...progress.recent.map(r => ({ ...r, title: 'Nivell ' + (r.level + 1) })),
-      ...(advanced?.recent ?? []).map(r => ({ ...r, title: 'Avançat · Repte ' + (r.level + 1) })),
-    ].filter(r => r.day <= today).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 60);
+  /** `old` són els taulers que ja no s’ofereixen. Compten per a la corba i les ratxes. */
+  function pathResults(progress: PathProgress, title: string, old?: { progress: PathProgress; title: string }) {
+    const named = (results: PathProgress['recent'], label: string) => results.map(r => ({ ...r, title: label + (r.level + 1) }));
     return {
+      reached: progress.reached,
       solved: Object.values(progress.best).filter(r => r.day <= today),
-      archived: advanced ? Object.values(advanced.best).filter(r => r.day <= today).length : 0,
-      recent,
-      run: dayStreak([...progress.days, ...(advanced?.days ?? [])], today),
+      archived: old ? Object.values(old.progress.best).filter(r => r.day <= today).length : 0,
+      recent: [...named(progress.recent, title), ...old ? named(old.progress.recent, old.title) : []]
+        .filter(r => r.day <= today).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 60),
+      run: dayStreak([...progress.days, ...(old?.progress.days ?? [])], today),
     };
   }
   const record = readRecord();
@@ -77,14 +79,10 @@ export function readGames(today: string) {
     glyph: entries(glyph.results, today),
     codes: codeStats(codes.daily, today, codes.previous), randomCodes: codes.random,
     solvedCodes: entries({ ...codes.previous, ...codes.daily }, today).filter(([, r]) => r.solved),
-    stairs: pathResults(readStairs()),
-    togans: pathResults(readTogans(), readAdvanced()),
-    jumps: pathResults(readJumps()),
-    colles: pathResults(readColles()),
-    piles: pathResults(readPiles()),
-    winds: pathResults(readWinds()),
-    pinya: pathResults(readPinya()),
-    levels: levelGames.map(({ name, read }) => ({ name, ...pathResults(read()) })),
+    maps: circuitIds.map(id => ({ id, ...pathResults(circuitStore(id).readProgress(), 'Nivell ',
+      id === 'togans' ? { progress: readAdvanced(), title: 'Avançat · Repte ' } : undefined) })),
+    dice: diceGames.map(({ name, read, readOld }) => ({ name: name + ' · a l’atzar',
+      ...pathResults(read(), 'Tauler ', { progress: readOld(), title: 'Nivell ' }) })),
     cases: entries(cases.daily, today), practiceWins: cases.practiceWins,
     crack: entries(crack.daily, today), training: crack.training,
     postcards: Object.values(readAlbum()).filter(Boolean).length, chests: readOpenedChests().size,
@@ -106,13 +104,13 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     const { current, best } = dayStreak(entries.map(([day]) => day), today);
     return [['Ratxa actual', current], ['Millor ratxa', best]];
   }
-  function pathSummary(name: string, label: string, levels: number, { solved, archived, recent, run }: typeof games.stairs): GameSummary {
+  function pathSummary(name: string, highlight: string, step: string, archive: string, { solved, archived, recent, run }: Omit<typeof games.dice[number], 'name'>): GameSummary {
     return {
-      name, highlight: solved.length + ' de ' + levels + ' resolts',
+      name, highlight,
       details: [['Ratxa actual (dies)', run.current], ['Millor ratxa (dies)', run.best],
         ['Sense pistes', solved.filter(r => !r.hints).length],
-        ...(archived ? [['Avançats resolts', archived] as [string, number]] : [])],
-      trend: { label, lower: true, values: recent.map(r => r.seconds / r.tiles),
+        ...(archived ? [[archive, archived] as [string, number]] : [])],
+      trend: { label: 'Segons per ' + step, lower: true, values: recent.map(r => r.seconds / r.tiles),
         notes: recent.map(r => r.title + ' · ' + formatTime(r.seconds) + ' · ' + hints(r.hints)) },
     };
   }
@@ -146,14 +144,10 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     { game: 'RemiCrack del dia', metric: 'Partides acabades', value: crack.length, targets: [1, 7, 30] },
     { game: 'RemiCodi', metric: 'Codis diaris resolts', value: games.codes.won, targets: [1, 7, 30] },
     { game: 'RemiSospita', metric: 'Casos diaris resolts', value: games.cases.length, targets: [1, 7, 30] },
-    { game: 'RemiGraons', metric: 'Taulers diferents resolts', value: games.stairs.solved.length, targets: [1, 15, LEVELS] },
-    { game: 'Togans', metric: 'Taulers diferents resolts', value: games.togans.solved.length + games.togans.archived, targets: [1, 15, ORIGINALS] },
-    { game: 'RemiSalts', metric: 'Nivells diferents resolts', value: games.jumps.solved.length, targets: [1, 30, JUMP_LEVELS] },
-    { game: 'RemiColles · nivells', metric: 'Nivells diferents resolts', value: games.colles.solved.length, targets: [1, 30, COLLES_LEVELS] },
-    { game: 'RemiPiles', metric: 'Nivells diferents resolts', value: games.piles.solved.length, targets: [1, 30, PILES_LEVELS] },
-    { game: 'RemiVent', metric: 'Nivells diferents resolts', value: games.winds.solved.length, targets: [1, 30, WIND_LEVELS] },
-    { game: 'RemiPinya', metric: 'Nivells diferents resolts', value: games.pinya.solved.length, targets: [1, 30, PINYA_LEVELS] },
-    ...games.levels.map(({ name, solved }): Goal => ({ game: name + ' · nivells', metric: 'Nivells diferents resolts', value: solved.length, targets: [1, 30, DAILY_LEVELS] })),
+    ...games.maps.map(({ id, reached, archived }): Goal =>
+      ({ game: mapName(id), metric: 'Nivells del mapa', value: reached + archived, targets: mapTargets[id] ?? [1, 30, 120] })),
+    ...games.dice.map(({ name, solved, archived }): Goal =>
+      ({ game: name, metric: 'Taulers diferents resolts', value: solved.length + archived, targets: [1, 30, 120] })),
     { game: 'RemiCrack Aventura', metric: 'Nivells superats', value: adventure.level - 1, targets: [1, 25, 100] },
     { game: 'Tretigis', metric: 'Rècord de punts', value: record, targets: fallingScores },
     { game: 'Remigi TV', metric: 'Estrelles', value: stars.stars, targets: [1, 15, 75] },
@@ -195,14 +189,10 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
       details: [...runs(games.cases), ['Sense pistes', games.cases.filter(([, r]) => !r.hints).length],
         ['Hipòtesis provades', games.cases.reduce((sum, [, r]) => sum + r.trials, 0)], ['Casos a l’atzar resolts', games.practiceWins]],
       trend: { label: 'Pistes per cas', lower: true, values: games.cases.map(([, r]) => r.hints) } },
-    pathSummary('RemiGraons', 'Segons per graó', LEVELS, games.stairs),
-    pathSummary('Togans', 'Segons per fitxa', TOGANS_LEVELS, games.togans),
-    pathSummary('RemiSalts', 'Segons per salt', JUMP_LEVELS, games.jumps),
-    pathSummary('RemiColles · nivells', 'Segons per fitxa', COLLES_LEVELS, games.colles),
-    pathSummary('RemiPiles', 'Segons per fitxa', PILES_LEVELS, games.piles),
-    pathSummary('RemiVent', 'Segons per vent', WIND_LEVELS, games.winds),
-    pathSummary('RemiPinya', 'Segons per fitxa', PINYA_LEVELS, games.pinya),
-    ...games.levels.map(game => pathSummary(game.name + ' · nivells', 'Segons per pas', DAILY_LEVELS, game)),
+    ...games.maps.map(game => pathSummary(mapName(game.id), game.reached + ' de ' + LEVELS + ' nivells',
+      stepNames[game.id] ?? (withDaily.includes(game.id) ? 'pas' : 'fitxa'), 'Avançats resolts', game)),
+    ...games.dice.map(game => pathSummary(game.name, game.solved.length + (game.solved.length === 1 ? ' tauler resolt' : ' taulers resolts'),
+      game.name.startsWith('RemiColles') ? 'fitxa' : 'pas', 'Nivells d’abans', game)),
     { name: 'RemiCrack Aventura', highlight: 'Nivell ' + adventure.level,
       details: [['Rècord', points(adventure.best)], ['Estrelles', games.stars.reduce((sum, n) => sum + n, 0)],
         ['Nivells amb tres estrelles', games.stars.filter(n => n === 3).length],

@@ -10,8 +10,8 @@ export function dailyId(day: string) {
   return ((offset % COUNT) + COUNT) % COUNT;
 }
 
-/** Trenta nivells de cada dificultat, trets del final del banc per no repetir els taulers diaris. */
-export const levelId = (index: number) => COUNT - 4 * (index % 30 + 1) + Math.floor(index / 30);
+/** Setanta nivells mitjans i setanta de difícils, trets del final del banc per no repetir els taulers diaris. */
+export const levelId = (index: number) => COUNT - 4 * (index % 70 + 31) + 1 + Math.floor(index / 70);
 
 export function solution(id: number) {
   return cells.map(i => parseInt(boards[id][i], 16));

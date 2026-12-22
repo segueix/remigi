@@ -1,6 +1,6 @@
 /**
- * Els 120 nivells del RemiCrack del dia: el mateix joc de 15 jugades, amb un
- * objectiu de punts que puja.
+ * Els 140 nivells del RemiCrack del dia: el mateix joc de 15 jugades, amb un
+ * objectiu de punts que puja, de dificultat mitjana a mitjana-difícil.
  * Execució: npx tsx tools/remicrack-dia-nivells.ts
  *
  * Un jugador automàtic tria sempre la jugada que fa més punts directes, sense
@@ -16,9 +16,9 @@ import { applyAction, boardMoves, createGame, rackDrops, shapeMask, type Action,
 import { levelStart } from '../apps/web/src/remicrackdia/nivells';
 import { SHAPES } from '../apps/web/src/remicrackdia/regles';
 
-const LEVELS = 120;
-const POOL = 24;
-const FROM = .3, TO = .9;
+const LEVELS = 140;
+const POOL = 28;
+const FROM = .5, TO = .8;
 
 function autoScore(seed: number, index: number) {
   let game = createGame(levelStart(index, seed));
@@ -38,7 +38,7 @@ function autoScore(seed: number, index: number) {
 
 interface Sample { seed: number; score: number }
 const samples = (shape: number): Sample[] => Array.from({ length: POOL }, (_, i) => {
-  const seed = 1000 * (shape + 1) + i;
+  const seed = 1000 * (shape + 1) + 100 + i;
   return { seed, score: autoScore(seed, shape) };
 });
 if (process.argv[2]) {

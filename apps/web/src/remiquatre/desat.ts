@@ -1,5 +1,5 @@
 import { isDayKey } from '../dia/daily';
-import { createSeries, LEVELS, type Effort } from '../series/progress';
+import { createDice, DICE_BOARDS, type Effort } from '../series/progress';
 import { COUNT, dailyId, hint, levelId, puzzle, validBoard, type Board, type Play } from './game';
 
 export const STORE_KEY = 'remigi:remiquatre:v1';
@@ -21,6 +21,7 @@ export interface Store {
 
 const valid = (n: number) => Number.isSafeInteger(n) && n >= 0;
 export type LevelPlay = Play & Effort;
+export const shaped = (play: Partial<LevelPlay>) => Array.isArray(play.board);
 interface Rules {
   key: string;
   game: 'remiquatre' | 'remiponts';
@@ -79,18 +80,18 @@ export function makeStore({ key, game, count, dailyId, levelId, puzzle, hint, so
     };
     return { ...store, play: null, daily: { ...store.daily, [day]: result } };
   }
-  const series = createSeries<LevelPlay>(`${game}:nivells`, play => Array.isArray(play.board));
   /** La partida d’un nivell, o el tauler de sortida si no n’hi ha cap de vàlida. */
   function levelPlay(index: number, saved?: Play): Play {
     const play = readPlay(saved);
     const id = levelId(index);
     return play?.id === id && !solved(play.board, id) ? play : { id, board: puzzle(id), history: [], moves: 0, elapsedMs: 0 };
   }
-  return { loadStore, saveStore, record, dailyId, puzzle, solved, hint, minimum, series, levelPlay };
+  return { loadStore, saveStore, record, dailyId, puzzle, solved, hint, minimum, levelPlay };
 }
 
 export const fourStore = makeStore({
-  key: STORE_KEY, game: 'remiquatre', count: COUNT + LEVELS, dailyId, levelId, puzzle,
+  key: STORE_KEY, game: 'remiquatre', count: COUNT + DICE_BOARDS, dailyId, levelId, puzzle,
   hint: (board, id) => hint(board, puzzle(id)), solved: board => !board.includes(-1),
 });
 export const { loadStore, saveStore, record } = fourStore;
+export const fourDice = createDice<LevelPlay>('remiquatre', shaped);

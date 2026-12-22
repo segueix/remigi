@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { queueDailyResult } from '../cloud/miniGameSync';
 import { TileExample } from '../components/FirstPlay';
 import { GestureGuide } from '../components/GestureGuide';
@@ -10,12 +10,14 @@ import { usePianoMusic } from '../piano/usePianoMusic';
 import { holdUpdates } from '../pwa/updates';
 import { formatTime, scoreFor } from '../remidoku/diari';
 import { createRemidokuSound } from '../remidoku/so';
-import { bridgeStore } from '../remiponts/desat';
+import { bridgeSeries, bridgeStore } from '../remiponts/desat';
 import { bridges, solution, mistakes, difficulties, neighbors, joins } from '../remiponts/game';
-import { fourStore, type LevelPlay, type Store } from '../remiquatre/desat';
+import { fourDice, fourStore, type LevelPlay, type Store } from '../remiquatre/desat';
 import { cells, change, color, label, numberOf, solutions, type Move, type Play, type Source } from '../remiquatre/game';
-import { Clock, GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, SeriesDots, Tools } from '../series/Frame';
-import { usePath } from '../series/usePath';
+import { DiceBar, DiceButton, DiceWin } from '../series/Dice';
+import { Clock, GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, Tools, type InfoProps } from '../series/Frame';
+import type { Effort } from '../series/progress';
+import { useDice, usePath } from '../series/usePath';
 import type { TileStyle } from '../state/useTileStyle';
 import { plural } from '../ui/format';
 import { gameUrl } from '../ui/gameUrl';
@@ -48,29 +50,59 @@ interface Drag {
 const HINT_MOVES = 3;
 
 export function RemiquatreScreen(props: Props) {
-  const day = useToday();
-  const visit = useRef(false);
-  const [index, setIndex] = useState<number | null>(null);
-  // Cada cop que s’obre un nivell, el tauler comença net.
-  const [round, setRound] = useState(0);
-  const path = usePath((props.ponts ? bridgeStore : fourStore).series);
   useEffect(() => holdUpdates(), []);
   usePianoMusic('remidoku');
-  return <Game {...props} key={index === null ? day : round} day={day} visit={visit} path={path} index={index}
-    onDaily={() => setIndex(null)} onOpen={level => { path.open(level); setIndex(level); setRound(n => n + 1); }} />;
+  return props.ponts ? <Bridges {...props} /> : <Four {...props} />;
+}
+
+/** El tauler obert: un nivell, un dels daus o, amb `null`, el repte del dia. */
+function useBoard(open: (index: number) => void, first: number | null) {
+  const day = useToday();
+  const visit = useRef(false);
+  const [index, setIndex] = useState(first);
+  // Cada cop que s’obre un tauler, comença net.
+  const [round, setRound] = useState(0);
+  return { day, visit, index, id: index === null ? day : round, onDaily: () => setIndex(null),
+    onOpen: (next: number) => { open(next); setIndex(next); setRound(n => n + 1); } };
+}
+
+/** El RemiQuatre és un repte d’Avui: el tauler del dia i, després, els daus. */
+function Four(props: Props) {
+  const path = useDice(fourDice);
+  const { id, ...board } = useBoard(path.open, null);
+  const { index, onOpen, onDaily } = board;
+  return <Game {...props} {...board} key={id} path={path}
+    bar={(info, today) => <DiceBar {...info} path={path} index={index} onOpen={onOpen} today={{ ...today, open: onDaily }} />}
+    next={<DiceButton path={path} index={index} onOpen={onOpen}>Partida a l’atzar</DiceButton>}
+    win={result => index !== null && <DiceWin {...result} path={path} index={index} onOpen={onOpen} onToday={onDaily} onHome={props.onHome} />} />;
+}
+
+/** El RemiPonts té circuit, i també repte del dia. */
+function Bridges(props: Props) {
+  const path = usePath(bridgeSeries);
+  const map = useRef<HTMLDialogElement>(null);
+  const { id, ...board } = useBoard(path.open, path.current);
+  const { index, onOpen, onDaily } = board;
+  const way = { path, map, onOpen, onHome: props.onHome };
+  return <Game {...props} {...board} key={id} path={path}
+    bar={(info, today) => <LevelBar {...info} {...way} index={index} today={{ ...today, open: onDaily }} />}
+    next={<NextLevel path={path} onOpen={onOpen} />}
+    win={result => index !== null && <LevelWin {...result} {...way} index={index} />} />;
 }
 
 interface GameProps extends Props {
   day: string;
   visit: React.RefObject<boolean>;
-  path: ReturnType<typeof usePath<LevelPlay>>;
+  path: Pick<ReturnType<typeof usePath<LevelPlay>>, 'plays' | 'save'> & { finish(index: number, effort: Effort, tiles: number): unknown };
   /** El nivell obert, o `null` al repte del dia. */
   index: number | null;
-  onDaily(): void;
-  onOpen(index: number): void;
+  bar(info: InfoProps, today: { day: string; done: boolean }): ReactNode;
+  /** El botó que continua després del repte del dia. */
+  next: ReactNode;
+  win(result: { title: string; effort: Effort; third: string }): ReactNode;
 }
 
-function Game({ day, visit, path, index, ponts, onHome, onRanking, onDaily, onOpen, tileStyle, onTileStyle }: GameProps) {
+function Game({ day, visit, path, index, bar, next, win, ponts, onHome, onRanking, tileStyle, onTileStyle }: GameProps) {
   const { loadStore, saveStore, record, dailyId, puzzle, solved, hint, minimum: minimumOf, levelPlay } = ponts ? bridgeStore : fourStore;
   const mode = ponts ? 'remiponts' : 'remiquatre';
   const name = ponts ? 'RemiPonts' : 'RemiQuatre';
@@ -86,7 +118,6 @@ function Game({ day, visit, path, index, ponts, onHome, onRanking, onDaily, onOp
   const ghost = useRef<HTMLDivElement>(null);
   const suppress = useRef(false);
   const help = useRef<HTMLDialogElement>(null);
-  const chooser = useRef<HTMLDialogElement>(null);
   const daily = index === null;
   const result = daily ? store.daily[day] : undefined;
   const [play, setPlay] = useState<Play>(() => {
@@ -324,8 +355,10 @@ function Game({ day, visit, path, index, ponts, onHome, onRanking, onDaily, onOp
         <Head>
           <GameTop name={name} onHome={onHome} onRanking={onRanking} sound={store.sound}
             onSound={() => update({ ...saved.current, sound: !store.sound })} onHelp={() => help.current?.showModal()} />
-          <LevelBar path={path} index={index} onOpen={onOpen} chooser={chooser} detail={ponts ? difficulties[play.id % 4] : daily && <Clock elapsed={() => done || clock.current === null ? live.current.elapsedMs : live.current.elapsedMs + performance.now() - clock.current} />}
-            left={count + ' de 16'} ratio={count / 16} today={{ day, done: !!store.daily[day], open: onDaily }} />
+          {bar({
+            detail: ponts ? difficulties[play.id % 4] : daily ? <Clock elapsed={() => done || clock.current === null ? live.current.elapsedMs : live.current.elapsedMs + performance.now() - clock.current} /> : undefined,
+            left: count + ' de 16', ratio: count / 16,
+          }, { day, done: !!store.daily[day] })}
         </Head>
         {ponts ? <div className="rq-rule rp-rule">
           <span><b>Amb pont</b> · Mateix color o número</span>
@@ -375,7 +408,6 @@ function Game({ day, visit, path, index, ponts, onHome, onRanking, onDaily, onOp
               <button className="mj-gold" disabled={returning} onClick={play.trial ? () => trial(true) : check}><CheckIcon />{play.trial ? 'Conserva' : 'Comprova'}</button>
             </Tools>
           </>}
-          {!daily && <SeriesDots path={path} index={index} />}
         </div>
       </div>
       <span className="rq-tile rq-ghost" ref={ghost} hidden aria-hidden="true" />
@@ -385,7 +417,7 @@ function Game({ day, visit, path, index, ponts, onHome, onRanking, onDaily, onOp
           from: '[data-rq-tile="' + example[i] + '"]', to: '[data-rq-cell="' + i + '"]', piece: <Tile tile={example[i]} />,
         }));
       }} />}
-      <HelpDialog box={help} music third="sense moviments de més"
+      <HelpDialog box={help} music dice={!ponts} third="sense moviments de més"
         extra={<button onClick={() => onTileStyle(tileStyle === 'classic' ? 'invers' : 'classic')}>Fitxes {tileStyle === 'classic' ? 'de color' : 'clàssiques'}</button>}>
         {ponts ? <>
           <TileExample game="remiponts" />
@@ -397,19 +429,19 @@ function Game({ day, visit, path, index, ponts, onHome, onRanking, onDaily, onOp
         </> : <>
         <p>Les fitxes amb <b>marc blanc</b> són fixes. Col·loca les altres. Cada fila i cada columna ha de tenir els quatre colors i els números de l’1 al 4.</p>
         <p>Arrossega una fitxa o toca-la i tria una casella. Per tornar-la al faristol, toca-la dues vegades. També pots intercanviar dues fitxes.</p>
-        <p>El repte del dia té dues solucions i cada nivell, una. «Comprova» et diu si encara hi ha sortida.</p>
+        <p>El repte del dia té dues solucions i les partides a l’atzar, una. «Comprova» et diu si encara hi ha sortida.</p>
         <p>«Pista» marca una casella i «Mostra» la fitxa. L’índex té en compte el temps i els moviments, i cada pista hi suma {HINT_MOVES} moviments. Tornar a començar no els esborra.</p>
         </>}
       </HelpDialog>
-      {!daily && done && <LevelWin path={path} index={index} title="Ben jugat!" effort={effort} chooser={chooser} onOpen={onOpen} onHome={onHome}
-        third={effort.undos ? plural(effort.undos, 'moviment de més', 'moviments de més') : 'sense moviments de més'} />}
+      {!daily && done && win({ title: 'Ben jugat!', effort,
+        third: effort.undos ? plural(effort.undos, 'moviment de més', 'moviments de més') : 'sense moviments de més' })}
       {daily && done && showResult && <div className="mj-overlay">
         <ResultWindow section={mode} tone="guanya" icon={ponts ? <RemipontsIcon /> : <RemiquatreIcon />} kicker={name}
           dialog={'Resultat del ' + name} title="Repte del dia" subtitle={date}
           figure={moves} unit="moviments" headline="Ben jugat!" detail={ponts ? 'Totes les fitxes encaixen amb els ponts.' : 'Has completat les quatre files i les quatre columnes.'}
           stats={[{label:'Temps',value:formatTime(seconds)},{label:'Índex',value:scoreFor({ moves, seconds, minimum, hints:play.hints ?? 0 })}]}
           actions={<>
-            <NextLevel path={path} onOpen={onOpen} />
+            {next}
             {onRanking && <button onClick={onRanking}>Classificació</button>}
             <button onClick={() => setShowResult(false)}>Mira el tauler</button>
             <button onClick={onHome}>Inici</button>

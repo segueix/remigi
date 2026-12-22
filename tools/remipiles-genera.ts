@@ -3,7 +3,8 @@
  *
  * Tria grups i escales de quatre fitxes, les barreja i comprova amb el
  * cercador que es poden tornar a endreçar. Es conserven els repartiments amb
- * la solució més llarga dins de cada sèrie, de menys a més moviments.
+ * la solució més llarga dins de cada sèrie, de menys a més moviments. Són 140
+ * reptes de dificultat mitjana a mitjana-difícil.
  */
 import { writeFileSync } from 'node:fs';
 import { apply, decode, encode, HEIGHT, isDone, solve, solved, type Move, type Piles } from '../apps/web/src/remipiles/puzzle';
@@ -11,11 +12,11 @@ import { apply, decode, encode, HEIGHT, isDone, solve, solved, type Move, type P
 const PER_SERIES = 10;
 // Combinacions del primer i de l'últim repte, llocs buits i número més alt.
 const series = [
-  [2, 3, 1, 5], [3, 3, 1, 6], [4, 4, 2, 6], [4, 4, 1, 7], [5, 5, 2, 7], [5, 5, 1, 7],
-  [6, 6, 2, 8], [6, 6, 1, 8], [7, 7, 2, 9], [7, 7, 1, 9], [8, 8, 2, 9], [8, 8, 1, 9],
+  [4, 4, 2, 6], [4, 4, 1, 6], [4, 4, 1, 7], [5, 5, 2, 7], [5, 5, 1, 7], [5, 5, 1, 8], [5, 6, 2, 8],
+  [6, 6, 2, 8], [6, 6, 1, 8], [6, 6, 1, 9], [6, 7, 2, 9], [7, 7, 2, 9], [7, 7, 1, 9], [7, 7, 1, 9],
 ];
 
-let seed = 20261223;
+let seed = 20261224;
 function random() {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import levels from '../src/remigraons/levels';
-import { openLevel } from './nivells';
+import { openLevel, playNext, reachLevel, startLevel } from './nivells';
 
 const cell = (page: Page, i: number) => page.locator('.rj-graons [data-cell="' + i + '"]');
 
@@ -13,27 +13,29 @@ async function solve(page: Page, index: number) {
 }
 
 test('la prova i els extrems ocults es conserven quan es torna a obrir el RemiGraons', async ({ page }) => {
+  const [start, second] = levels[0].paths[0];
   await page.goto('./');
   await page.locator('.home-more summary').click();
   await page.getByRole('button', { name: 'RemiGraons', exact: true }).click();
-  await expect(page.locator('.st-board [data-fixed]')).toHaveCount(7);
+  await playNext(page);
+  await expect(page.locator('.st-board [data-fixed]')).toHaveCount(5);
   await page.getByRole('button', { name: 'Prova', exact: true }).click();
-  await cell(page, 5).click();
-  await cell(page, 0).click();
+  await cell(page, start).click();
+  await cell(page, second).click();
   await expect(page.locator('.st-board [data-trying]')).toHaveCount(1);
   await page.getByRole('button', { name: 'Torna a l’inici' }).click();
   await page.goto('./remigraons/');
-  await expect(cell(page, 0).locator('.st-tile')).toContainText('2');
+  await playNext(page);
+  await expect(cell(page, second).locator('.st-tile')).toContainText('2');
   await page.getByRole('button', { name: 'Descarta' }).click();
-  await expect(cell(page, 0)).toBeEmpty();
-  // Els nivells s’obren en ordre, de tres en tres.
+  await expect(cell(page, second)).toBeEmpty();
+  // Al mapa només es pot obrir el nivell que toca.
   await page.locator('.mj-level').click();
-  const list = page.locator('.mj-list button');
-  await expect(list).toHaveCount(60);
-  await expect(list.nth(2)).toBeEnabled();
-  await expect(list.nth(3)).toBeDisabled();
-  await list.nth(2).click();
-  await expect(page.locator('.mj-level')).toContainText('Nivell 3');
+  const steps = page.locator('.mj-map button.mj-step');
+  await expect(steps).toHaveCount(140);
+  await expect(steps.nth(0)).toBeEnabled();
+  await expect(steps.nth(1)).toBeDisabled();
+  await steps.nth(0).click({ force: true });
   await page.getByRole('button', { name: 'Pista', exact: true }).click();
   await expect(page.locator('.st-board [data-tip]')).toHaveCount(1);
   await page.getByRole('button', { name: 'Posa-la' }).click();
@@ -41,7 +43,7 @@ test('la prova i els extrems ocults es conserven quan es torna a obrir el RemiGr
 });
 
 test('«Comprova» retira les fitxes mal posades i «Reinicia» es pot desfer', async ({ page }) => {
-  await page.goto('./remigraons/');
+  await startLevel(page, 'remigraons');
   const [start, right] = levels[0].paths[0];
   const wrong = [start - 1, start + 1, start - 5, start + 5].find(x => x !== right && x >= 0 && x < 25 &&
     Math.abs(x % 5 - start % 5) < 2 && !levels[0].paths.some((p, c) => p[0] === x || levels[0].visible.includes(c) && p[4] === x))!;
@@ -62,15 +64,16 @@ test('«Comprova» retira les fitxes mal posades i «Reinicia» es pot desfer', 
 test('dos dies amb victòria dibuixen la corba personal sense sumar cap repte oficial', async ({ page }) => {
   test.slow();
   await page.clock.setFixedTime(new Date('2026-12-19T12:00:00Z'));
-  await page.goto('./remigraons/');
+  await startLevel(page, 'remigraons');
   await solve(page, 0);
   await page.reload();
   await page.clock.setFixedTime(new Date('2026-12-20T12:00:00Z'));
-  await expect(page.locator('.mj-level')).toContainText('Nivell 2');
+  await playNext(page);
+  await expect(page.locator('.mj-level')).toHaveText('Nivell 2');
   await solve(page, 1);
   await page.getByRole('dialog').getByRole('button', { name: 'Inici' }).click();
   await expect(page.locator('.home-summary')).toContainText('0 de 5');
-  await expect(page.locator('.repte-stairs')).toContainText('2 de 60');
+  await expect(page.locator('.repte-stairs')).toContainText('2 de 140');
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:')))).toBe(false);
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
   const game = page.locator('.journey-games details').filter({ hasText: 'RemiGraons' });
@@ -84,23 +87,22 @@ test('dos dies amb victòria dibuixen la corba personal sense sumar cap repte of
 });
 
 test('un nivell resolt es pot repetir', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('remigi:remigraons:progres:v1', JSON.stringify({ current: 0,
-    best: { 0: { day: '2026-12-20', level: 0, seconds: 40, hints: 0, tiles: 18 } } })));
+  await reachLevel(page, 'remigraons', 1);
   await page.goto('./remigraons/');
   await openLevel(page, 1);
-  await expect(page.locator('.mj-level')).toContainText('Nivell 1');
-  await expect(page.locator('.st-board .st-tile')).toHaveCount(7);
+  await expect(page.locator('.mj-level')).toHaveText('Nivell 1');
+  await expect(page.locator('.st-board .st-tile')).toHaveCount(5);
 });
 
 test('el temps no corre amb l’app amagada', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-22T12:00:00Z') });
-  await page.goto('./remigraons/');
+  await startLevel(page, 'remigraons');
   const [start, next, third] = levels[0].paths[0];
   const hide = (hidden: boolean) => page.evaluate(hidden => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
     document.dispatchEvent(new Event('visibilitychange'));
   }, hidden);
-  const elapsed = () => page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remigraons:v1')!).plays[0].elapsed as number);
+  const elapsed = () => page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remigraons:v2')!).plays[0].elapsed as number);
   await cell(page, start).click();
   await cell(page, next).click();
   await expect(cell(page, next)).not.toBeEmpty();

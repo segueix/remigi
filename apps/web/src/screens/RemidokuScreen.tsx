@@ -17,7 +17,6 @@ import {
   canPlace,
   cellPos,
   checkBoard,
-  LEVELS,
   moveTile,
   rackIds,
   RACK,
@@ -26,13 +25,14 @@ import {
   type Puzzle,
   type RTile,
 } from '../remidoku/remidoku';
-import { dailySpec, levelSpec } from '../remidoku/modes';
+import { dailySpec, diceSpec } from '../remidoku/modes';
 import { loadStore, restoreBoard, saveStore, series, streaks, type DailyResult, type LevelPlay, type SavedPlay } from '../remidoku/desat';
 import { nextHint, hintText, type Hint } from '../remidoku/pistes';
 import { createRemidokuSound } from '../remidoku/so';
-import { RemidokuExport, RemidokuHistory } from './RemidokuHistory';
-import { Clock, GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, SeriesDots, Tools } from '../series/Frame';
-import { usePath } from '../series/usePath';
+import { RemidokuHistory } from './RemidokuHistory';
+import { DiceBar, DiceButton, DiceWin } from '../series/Dice';
+import { Clock, GameTop, Head, HelpDialog, Tools } from '../series/Frame';
+import { useDice } from '../series/usePath';
 import { plural } from '../ui/format';
 import { useRemidokuDrag } from './useRemidokuDrag';
 import { useRemidokuSession } from './useRemidokuSession';
@@ -81,9 +81,9 @@ export function RemidokuScreen(props: Props) {
   const today = useToday();
   const [past, setPast] = useState<string | null>(null);
   const [index, setIndex] = useState<number | null>(null);
-  // Cada cop que s’obre un nivell, el tauler comença net.
+  // Cada cop que s’obre una partida a l’atzar, el tauler comença net.
   const [round, setRound] = useState(0);
-  const path = usePath(series);
+  const path = useDice(series);
   const day = past ?? today;
   return <Board guideVisit={guideVisit} key={index === null ? day : round} {...props} today={today} day={day} path={path} index={index}
     choose={d => { setIndex(null); setPast(d === today ? null : d); }}
@@ -95,8 +95,8 @@ interface DailyProps extends Props {
   today: string;
   day: string;
   choose(d: string): void;
-  path: ReturnType<typeof usePath<LevelPlay>>;
-  /** El nivell obert, o `null` al repte d’un dia. */
+  path: ReturnType<typeof useDice<LevelPlay>>;
+  /** El tauler a l’atzar obert, o `null` al repte d’un dia. */
   index: number | null;
   onOpen(index: number): void;
 }
@@ -104,9 +104,9 @@ interface DailyProps extends Props {
 function Board({ guideVisit, onHome, onRanking, today, day, choose, path, index, onOpen }: DailyProps) {
   const inLevel = index !== null;
   const help = useRef<HTMLDialogElement>(null);
-  const chooser = useRef<HTMLDialogElement>(null);
+  const past = useRef<HTMLDialogElement>(null);
   const [store, setStore] = useState(() => loadStore(today));
-  const spec = useMemo(() => index === null ? dailySpec(day) : levelSpec(index), [day, index]);
+  const spec = useMemo(() => index === null ? dailySpec(day) : diceSpec(index), [day, index]);
   const [levelResult, setLevelResult] = useState<DailyResult>();
   const [game, setGame] = useState<Game | null>(null);
   const [retry, setRetry] = useState(0);
@@ -396,17 +396,16 @@ function Board({ guideVisit, onHome, onRanking, today, day, choose, path, index,
   const total = puzzle?.pool.length ?? 0;
   const done = result ? total : total - rack.length;
   const date = (d: string) => d.split('-').reverse().join('/');
+  const openBoard = (next: number) => { flush(false); onOpen(next); };
   const header = (
     <Head>
       <GameTop name="RemiDoku" onHome={onHome} onRanking={onRanking} sound={store.sound} onSound={toggleSound} onHelp={() => help.current?.showModal()} />
-      <LevelBar path={path} index={index} chooser={chooser} onOpen={level => { flush(false); onOpen(level); }}
+      <DiceBar path={path} index={index} onOpen={openBoard}
         left={total ? `${done} de ${total}` : ''} ratio={total ? done / total : 0}
-        detail={inLevel ? `${LEVELS[spec.level].size} × ${LEVELS[spec.level].size}` :
-          result ? !!result.seconds && <time>{formatTime(result.seconds)}</time> : <Clock elapsed={elapsed} />}
-        today={{ day: today, done: !!store.daily[today], label: day === today ? undefined : date(day).slice(0, 5), open: () => { flush(false); choose(today); } }}>
-        <RemidokuHistory today={today} day={day} store={store} onExport={downloadHistory}
-          choose={d => { flush(false); chooser.current?.close(); choose(d); }} />
-      </LevelBar>
+        detail={inLevel ? undefined : result ? !!result.seconds && <time>{formatTime(result.seconds)}</time> : <Clock elapsed={elapsed} />}
+        today={{ day: today, label: day === today ? undefined : date(day).slice(0, 5), open: () => { flush(false); choose(today); } }}
+        past={{ box: past, content: <RemidokuHistory today={today} day={day} store={store} onExport={downloadHistory}
+          choose={d => { flush(false); past.current?.close(); choose(d); }} /> }} />
     </Head>
   );
   const score = result && scoreFor(result);
@@ -433,7 +432,7 @@ function Board({ guideVisit, onHome, onRanking, today, day, choose, path, index,
         ]}
         statsClassName="rd-final-dades"
         actions={<>
-          <NextLevel path={path} onOpen={onOpen} />
+          <DiceButton path={path} index={index} onOpen={openBoard}>Partida a l’atzar</DiceButton>
           {day === today ? <button type="button" onClick={onRanking}>Classificació</button>
             : <button type="button" onClick={() => choose(today)}>Repte del dia</button>}
           <button type="button" onClick={() => setShown(false)}>Mira el tauler</button>
@@ -442,15 +441,15 @@ function Board({ guideVisit, onHome, onRanking, today, day, choose, path, index,
         share={<ResultShare text={shareText} title="RemiDoku · Remigi">Comparteix</ResultShare>}
       />
     </div>}
-    {index !== null && result && <LevelWin path={path} index={index} title="Resolt!" chooser={chooser} onOpen={onOpen} onHome={onHome}
+    {index !== null && result && <DiceWin path={path} index={index} title="Resolt!" onOpen={onOpen} onToday={() => choose(today)} onHome={onHome}
       effort={{ hints: result.hints, undos: result.moves - minimum, elapsed: (result.seconds ?? 0) * 1000 }}
       third={result.moves > minimum ? plural(result.moves - minimum, 'moviment de més', 'moviments de més') : 'sense moviments de més'} />}
-    <HelpDialog box={help} music third="sense moviments de més"><Rules /></HelpDialog>
+    <HelpDialog box={help} music dice third="sense moviments de més"><Rules /></HelpDialog>
   </>;
 
   if (!game) return (
     <section className="rd rd-preparant">
-      {/* La capçalera és el segon fill a les dues vistes. Així el selector continua obert quan arriba el tauler. */}
+      {/* La capçalera és el segon fill a les dues vistes. Així el calendari continua obert quan arriba el tauler. */}
       {null}
       {header}
       {dialogs}
@@ -610,7 +609,6 @@ function Board({ guideVisit, onHome, onRanking, today, day, choose, path, index,
               onClick={() => { if (selected !== null) commit(selected, RACK); }}>Retira</button>
             <button type="button" aria-pressed={notesMode} onClick={() => { clearFocus(); setNotesMode((v) => !v); }}><PencilIcon /> Notes</button>
           </Tools> : !inLevel && <div className="mj mj-tools"><button type="button" className="mj-gold" onClick={() => setShown(true)}>Mostra el resultat</button></div>}
-          {index !== null && <SeriesDots path={path} index={index} />}
         </div>
       </div>
     </section>
@@ -659,7 +657,7 @@ function Rules() {
         <li>Arrossega una fitxa o toca primer la fitxa i després el destí. Del faristol només es va a un buit.</li>
         <li>El número blanc és una pista fixa. Només s’hi admet aquell número. Dedueix-ne el color.</li>
         <li>Mou les fitxes lliurement o intercanvia-les respectant els números fixos. Arrossega-les al faristol o selecciona’n una i prem «Retira». «Desfés» recula pas a pas.</li>
-        <li>Al selector de nivells trobaràs «Altres dies», amb els reptes anteriors. Només el d’avui compta per a la ratxa i la classificació.</li>
+        <li>Toca la data de dalt per jugar els reptes d’altres dies. Només el d’avui compta per a la ratxa i la classificació.</li>
         <li>Als encreuaments cal completar les dues tires. Quan hagis posat totes les fitxes, el vermell indicarà quines convé revisar. Si un color es repeteix en un grup, es marquen les dues còpies.</li>
         <li>Les notes són gratuïtes. Cada pista compta en obrir-la. Desfer o reiniciar no esborra els moviments ni les pistes acumulats.</li>
         <li>L’índex parteix de 10.000 punts multiplicats pel mínim de moviments i dividits pels moviments fets més els segons de joc dividits per deu. Les pistes no resten punts. El temps compta mentre el tauler és visible.</li>

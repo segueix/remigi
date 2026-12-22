@@ -67,6 +67,7 @@ import { CloudContext, useCloud } from './cloud/useCloud';
 import { NameDialog } from './components/NameDialog';
 import { useMiniGameSync } from './cloud/miniGameSync';
 import { useCloudSync } from './cloud/useCloudSync';
+import { useLevelSync } from './cloud/levelSync';
 import { GameScreen, type ModeFinish } from './screens/GameScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LeagueInterlude } from './screens/LeagueInterlude';
@@ -832,6 +833,7 @@ export function App() {
     onRankingChange: useCallback(() => setRankingVersion((v) => v + 1), []),
     onDailyAdopted,
   });
+  useLevelSync(cloud.user?.uid ?? null);
   useMiniGameSync(cloudReady ? cloud.user?.uid ?? null : null, profile.profile?.name);
   checkDailyRef.current = checkDaily;
 

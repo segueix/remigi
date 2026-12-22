@@ -3,6 +3,7 @@ import levels from '../remipiles/levels';
 import { series, type Play } from '../remipiles/progress';
 import { apply, canMove, decode, HEIGHT, isDone, moves, solve, solved, type Move, type Piles } from '../remipiles/puzzle';
 import { plural, SeriesScreen, TileFace, tileName } from '../series/SeriesScreen';
+import { usePath } from '../series/usePath';
 import { useSeries } from '../series/useSeries';
 import './Remipiles.css';
 
@@ -28,7 +29,7 @@ export function RemipilesScreen({ onHome }: { onHome(): void }) {
   const [selected, setSelected] = useState(-1);
   const [offset, setOffset] = useState<{ x: number; y: number } | null>(null);
   const [refused, setRefused] = useState({ pile: -1, id: 0 });
-  const game = useSeries({ series, restore, steps: i => decode(levels[i][0]).flat().length, onOpen: clear });
+  const game = useSeries({ path: usePath(series), restore, steps: i => decode(levels[i][0]).flat().length, onOpen: clear });
   const { index, play } = game;
   const { history } = play;
   const start = useMemo(() => decode(levels[index][0]), [index]);
@@ -178,7 +179,7 @@ export function RemipilesScreen({ onHome }: { onHome(): void }) {
   }
 
   return (
-    <SeriesScreen name="RemiPiles" winTitle="Tot endreçat!" game={game} onHome={onHome}
+    <SeriesScreen winTitle="Tot endreçat!" game={game} onHome={onHome}
       shape={{ cols, rows }} stuck={stuck} ratio={placed / total}
       left={done ? 'Tot endreçat!' : `${placed} de ${total} fitxes a lloc`}
       status={message || (stuck ? 'No queda cap moviment. Desfés i prova un altre ordre.' :

@@ -5,20 +5,15 @@
  * Després canvia una colla cada vegada per afegir-hi colles falses, sempre que
  * la solució continuï sent única i es pugui trobar sense encadenar hipòtesis.
  *
- * Al final fa el banc del repte del dia, a part: 52 setmanes de dilluns a
- * diumenge, cada dia una mica més gran. No comparteix cap tauler amb els 120.
+ * Fa dos bancs que no comparteixen cap tauler: el del repte del dia, amb 52
+ * setmanes de dilluns a diumenge, cada dia una mica més gran, i el dels daus,
+ * amb 140 taulers de dificultat mitjana-difícil.
  */
 import { writeFileSync } from 'node:fs';
 import { candidates, countSolutions, deductions, encode, neighbours, type Level } from '../apps/web/src/remicolles/puzzle';
 
-const PER_SERIES = 10;
-// Columnes, files, número més alt i canvis que es proven per fer cada tauler més enganyós.
-const series = [
-  [3, 3, 5, 6], [3, 4, 5, 15], [4, 4, 6, 15], [4, 4, 5, 40], [4, 5, 6, 60], [4, 5, 5, 100],
-  [5, 5, 6, 110], [5, 5, 6, 180], [5, 6, 6, 200], [5, 6, 6, 280], [6, 6, 7, 300], [6, 6, 6, 400],
-];
-
-let seed = 20261222;
+// Amb una altra llavor canviarien els reptes de dies que ja s'han jugat.
+let seed = 284366232;
 function random() {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -98,32 +93,12 @@ function build(cols: number, rows: number, high: number, changes: number) {
 /** El tauler sense la solució, per no repetir-ne cap. */
 const boardOf = (text: string) => text.slice(0, text.lastIndexOf(':'));
 
-const levels: string[] = [];
-series.forEach(([cols, rows, high, changes], s) => {
-  const options = new Map<string, { level: Level; score: number }>();
-  for (let tries = 0; options.size < 26 && tries < 5000; tries++) {
-    const made = build(cols, rows, high, changes);
-    if (made && (s === 0 || made.score > 0)) options.set(encode(made.level), made);
-  }
-  const sorted = [...options.values()].sort((a, b) => a.score - b.score);
-  // De cada sèrie se'n treuen els més fluixos i s'acaba amb el més enganyós.
-  const chosen = Array.from({ length: PER_SERIES }, (_, i) =>
-    sorted[Math.round((sorted.length - 1) * (s ? .15 + .85 * i / (PER_SERIES - 1) : i / (PER_SERIES - 1)))]);
-  levels.push(...chosen.map(({ level }) => encode(level)));
-  console.log('Sèrie ' + (s + 1), chosen.map(({ level, score }) => score + '/' + deductions(level)).join(' '));
-});
-if (new Set(levels).size !== series.length * PER_SERIES) throw new Error('Hi ha reptes repetits');
-
-writeFileSync(new URL('../apps/web/src/remicolles/levels.ts', import.meta.url),
-  '// Fitxer generat per tools/remicolles-genera.ts. No l’editis a mà.\n' +
-  'export default [\n' + levels.map(level => `  '${level}',\n`).join('') + '];\n');
-
 // El repte del dia. Les mides segueixen `week`.
 const WEEKS = 52;
 const week = [
   [4, 4, 6, 15], [4, 4, 5, 40], [4, 5, 6, 60], [4, 5, 5, 100], [5, 5, 6, 110], [5, 6, 6, 200], [6, 6, 7, 300],
 ];
-const taken = new Set(levels.map(boardOf));
+const taken = new Set<string>();
 const days = week.map(([cols, rows, high, changes], d) => {
   const options = new Map<string, { level: Level; score: number }>();
   while (options.size < WEEKS * 1.25) {
@@ -135,9 +110,30 @@ const days = week.map(([cols, rows, high, changes], d) => {
   const chosen = shuffle([...options.values()].sort((a, b) => b.score - a.score).slice(0, WEEKS));
   const scores = chosen.map(({ score }) => score).sort((a, b) => a - b);
   console.log('Dia ' + (d + 1), cols + '×' + rows, 'dificultat', scores[0], scores[WEEKS / 2], scores[WEEKS - 1]);
+  chosen.forEach(({ level }) => taken.add(boardOf(encode(level))));
   return chosen.map(({ level }) => encode(level));
 });
 writeFileSync(new URL('../apps/web/src/remicolles/daily.ts', import.meta.url),
   '// Fitxer generat per tools/remicolles-genera.ts. No l’editis a mà.\n' +
   '// 52 setmanes seguides, de dilluns a diumenge.\n' +
   'export default [\n' + Array.from({ length: WEEKS }, (_, w) => days.map(day => `  '${day[w]}',\n`).join('')).join('') + '];\n');
+
+// Els daus. Columnes, files, número més alt, canvis que es proven i taulers.
+seed = 20261224;
+const sizes = [[4, 5, 6, 60, 20], [4, 5, 5, 100, 20], [5, 5, 6, 110, 40], [5, 5, 6, 180, 30], [5, 6, 6, 200, 30]];
+const dice = sizes.flatMap(([cols, rows, high, changes, wanted]) => {
+  const options = new Map<string, { level: Level; score: number }>();
+  while (options.size < wanted * 1.5) {
+    const made = build(cols, rows, high, changes);
+    const board = made && boardOf(encode(made.level));
+    if (made && board && made.score > 0 && !taken.has(board)) options.set(board, made);
+  }
+  // Fora els més fluixos.
+  const chosen = [...options.values()].sort((a, b) => b.score - a.score).slice(0, wanted);
+  chosen.forEach(({ level }) => taken.add(boardOf(encode(level))));
+  console.log('Daus', cols + '×' + rows, 'dificultat', chosen[wanted - 1].score, chosen[wanted / 2].score, chosen[0].score);
+  return chosen.map(({ level }) => encode(level));
+});
+writeFileSync(new URL('../apps/web/src/remicolles/levels.ts', import.meta.url),
+  '// Fitxer generat per tools/remicolles-genera.ts. No l’editis a mà.\n// Els taulers dels daus.\n' +
+  'export default [\n' + dice.map(level => `  '${level}',\n`).join('') + '];\n');

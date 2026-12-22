@@ -3,7 +3,8 @@
  *
  * Cada recorregut es construeix des del final. Afegir una fitxa al davant no
  * altera cap salt posterior, perquè quan es fan ja ha desaparegut. Després de
- * cada pas es comprova que la solució continuï sent única.
+ * cada pas es comprova que la solució continuï sent única. Són 140 reptes, de
+ * dificultat mitjana a mitjana-difícil.
  */
 import { writeFileSync } from 'node:fs';
 import { encode, jumps, links, search, type Level } from '../apps/web/src/remisalts/puzzle';
@@ -13,11 +14,11 @@ const PER_SERIES = 10;
 // de cruïlles amb algun camí fals. Jugant a l'atzar, cada cruïlla parteix les
 // opcions de resoldre'l almenys per la meitat.
 const series = [
-  [4, 5, 8, 4, 1], [4, 8, 10, 5, 2], [5, 10, 12, 5, 2], [5, 12, 13, 6, 3], [5, 13, 15, 6, 3], [5, 15, 16, 6, 4],
-  [6, 16, 17, 7, 4], [6, 17, 18, 7, 5], [6, 18, 20, 7, 5], [6, 20, 21, 8, 6], [6, 21, 23, 8, 6], [6, 23, 25, 9, 7],
+  [5, 10, 11, 5, 2], [5, 11, 12, 5, 2], [5, 12, 12, 6, 3], [5, 12, 13, 6, 3], [5, 13, 13, 6, 3], [5, 13, 14, 6, 3], [5, 14, 15, 6, 4],
+  [5, 15, 15, 6, 4], [5, 15, 16, 6, 4], [6, 16, 16, 7, 4], [6, 16, 17, 7, 4], [6, 17, 17, 7, 5], [6, 17, 18, 7, 5], [6, 18, 19, 7, 5],
 ];
 
-let seed = 20261221;
+let seed = 20261224;
 function random() {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -89,8 +90,7 @@ series.forEach(([size, from, to, high, minimum], s) => {
     const options: { level: Level; score: number }[] = [];
     for (let tries = 0; options.length < 14 && tries < 6000; tries++) {
       const level = build(size, count, high);
-      // Els dos primers reptes poden ser un passeig per aprendre la norma.
-      if (level && (forks(level) >= minimum || (s === 0 && i < 2))) options.push({ level, score: difficulty(level) });
+      if (level && forks(level) >= minimum) options.push({ level, score: difficulty(level) });
     }
     options.sort((a, b) => a.score - b.score);
     // El primer repte de la sèrie és dels suaus i l'últim és el més enganyós.

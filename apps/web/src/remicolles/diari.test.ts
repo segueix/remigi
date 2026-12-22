@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('RemiColles del dia', () => {
-  it('té 52 setmanes de taulers únics, deduïbles i diferents dels 120 reptes', () => {
+  it('té 52 setmanes de taulers únics, deduïbles i diferents dels 140 dels daus', () => {
     expect(daily).toHaveLength(WEEKS * 7);
     const boardOf = (text: string) => text.slice(0, text.lastIndexOf(':'));
     expect(new Set([...daily, ...levels].map(boardOf)).size).toBe(daily.length + levels.length);

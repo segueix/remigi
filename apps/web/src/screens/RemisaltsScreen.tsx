@@ -3,6 +3,7 @@ import levels from '../remisalts/levels';
 import { series, type Play } from '../remisalts/progress';
 import { decode, firstTile, goodJumps, jumps, links, type Direction } from '../remisalts/puzzle';
 import { place, SeriesScreen, TileFace, tileName } from '../series/SeriesScreen';
+import { usePath } from '../series/usePath';
 import { useSeries } from '../series/useSeries';
 import './Remisalts.css';
 
@@ -20,7 +21,7 @@ export function RemisaltsScreen({ onHome }: { onHome(): void }) {
   const [message, setMessage] = useState('');
   const [tip, setTip] = useState(-1);
   const [refused, setRefused] = useState({ cell: -1, id: 0 });
-  const game = useSeries({ series, restore, steps: i => decode(levels[i]).path.length - 1, onOpen: clear });
+  const game = useSeries({ path: usePath(series), restore, steps: i => decode(levels[i]).path.length - 1, onOpen: clear });
   const { index, play } = game;
   const level = useMemo(() => decode(levels[index]), [index]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
@@ -119,7 +120,7 @@ export function RemisaltsScreen({ onHome }: { onHome(): void }) {
   }
 
   return (
-    <SeriesScreen name="RemiSalts" winTitle="Tauler buidat!" game={game} onHome={onHome}
+    <SeriesScreen winTitle="Tauler buidat!" game={game} onHome={onHome}
       shape={{ cols: level.size, rows: level.size }} stuck={stuck} ratio={(route.length - 1) / (total - 1)}
       left={done ? 'Tauler buidat!' : left === 1 ? 'Queda 1 salt' : `Queden ${left} salts`}
       status={message || (stuck ? 'Sense sortida. Desfés i prova un altre ordre.' :

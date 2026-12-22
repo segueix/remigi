@@ -8,7 +8,7 @@ import { levelStart, playLevel } from './nivells';
 export interface LevelPlay extends Effort {
   actions: Action[];
 }
-export const series = createSeries<LevelPlay>('remicrack-dia:nivells', ({ actions }) => !!parseActions(actions), { levels: levels.length });
+export const series = createSeries<LevelPlay>('remicrackdia', ({ actions }) => !!parseActions(actions));
 export const goalOf = (index: number) => levels[index][1];
 
 export function openLevel(index: number, play?: LevelPlay) {

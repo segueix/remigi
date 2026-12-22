@@ -1,5 +1,6 @@
 import { dailyId, puzzle, solutions } from '../src/remiquatre/game';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { openToday } from './nivells';
 
 const games = [
   ['remidoku', 'remidoku', '.rd-tauler'],
@@ -8,6 +9,9 @@ const games = [
   ['remiponts', 'remiponts', '.rp .rq-board'],
   ['remicrackdia', 'remicrack-del-dia', '.rcd-tauler'],
 ];
+
+/** Dos d’aquests jocs s’obren pel mapa. */
+const enter = async (page: Page, game: string) => { if (['remiponts', 'remicrackdia'].includes(game)) await openToday(page); };
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-18T12:00:00Z'));
@@ -19,6 +23,7 @@ for (const [game, path, selector] of games) {
     const board = page.locator(selector);
     const count = () => page.evaluate(g => localStorage.getItem('remigi:' + g + ':gest:v1'), game);
     await page.goto(`./${path}/`);
+    await enter(page, game);
     await expect(board).toBeVisible();
     const before = await board.textContent();
     await expect(guide.locator('.gest-ma')).toBeInViewport();
@@ -43,11 +48,13 @@ for (const [game, path, selector] of games) {
     expect(await board.textContent()).toEqual(before);
 
     await page.reload();
+    await enter(page, game);
     await expect(guide.locator('.gest-ma')).toBeInViewport();
     expect(await count()).toBe('2');
     await expect(guide).toHaveCount(0);
     expect(await board.textContent()).toEqual(before);
     await page.reload();
+    await enter(page, game);
     await expect(board).toBeVisible();
     await page.waitForTimeout(600);
     await expect(guide).toHaveCount(0);

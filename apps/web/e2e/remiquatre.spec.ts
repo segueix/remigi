@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { cells, dailyId, levelId, puzzle, solutions } from '../src/remiquatre/game';
-import { openLevel, openToday } from './nivells';
+import { rollDice, rolledBoard } from './nivells';
 
 const day = '2026-12-19';
 const start = puzzle(dailyId(day));
@@ -35,9 +35,9 @@ test('la portada mostra tres marcs blancs i obre el tauler del dia', async ({ pa
   await expect(page.locator('.rq-board .rq-tile')).toHaveCount(4);
   await page.getByRole('button', { name: 'Desfés' }).click();
   await expect(page.locator('.rq-board .rq-tile')).toHaveCount(3);
-  await openLevel(page, 2);
-  await expect(page.locator('.rq-board [data-fixed]')).toHaveCount(puzzle(levelId(1)).filter(t => t >= 0).length);
-  await openToday(page);
+  const id = await rollDice(page, 'remiquatre');
+  await expect(page.locator('.rq-board [data-fixed]')).toHaveCount(puzzle(levelId(id)).filter(t => t >= 0).length);
+  await page.getByRole('button', { name: 'Torna al repte del dia' }).click();
   await expect(page.locator('.rq-board [data-fixed]')).toHaveCount(3);
   await page.getByRole('button', { name: 'Classificació del RemiQuatre' }).click();
   await expect(page.getByRole('tab', { name: 'RemiQuatre' })).toHaveAttribute('aria-selected', 'true');
@@ -90,16 +90,17 @@ test('el primer toc després de retornar una fitxa arrossegant-la també compta'
   await session.detach();
 });
 
-test('els nivells segueixen el repte del dia i donen estrelles', async ({ page }) => {
+test('les partides a l’atzar segueixen el repte del dia i donen estrelles', async ({ page }) => {
   await page.goto('./remiquatre/');
   for (const j of cells) {
     if (start[j] >= 0) continue;
     await page.locator(tile(answers[0][j])).click();
     await page.locator(cell(j)).click();
   }
-  await page.getByRole('dialog', { name: 'Resultat del RemiQuatre' }).getByRole('button', { name: 'Nivell 1' }).click();
-  await expect(page.locator('.mj-level')).toContainText('Nivell 1');
-  const board = puzzle(levelId(0));
+  await page.getByRole('dialog', { name: 'Resultat del RemiQuatre' }).getByRole('button', { name: 'Partida a l’atzar' }).click();
+  await expect(page.locator('.mj-info')).toContainText('A l’atzar');
+  const id = await rolledBoard(page, 'remiquatre');
+  const board = puzzle(levelId(id));
   const [answer] = solutions(board);
   for (const j of cells) {
     if (board[j] >= 0) continue;
@@ -108,9 +109,9 @@ test('els nivells segueixen el repte del dia i donen estrelles', async ({ page }
   }
   const win = page.locator('.mj-win');
   await expect(win.getByRole('img', { name: '3 estrelles de 3' })).toBeVisible();
-  await win.getByRole('button', { name: 'Nivell 2' }).click();
-  await expect(page.locator('.mj-level')).toContainText('Nivell 2');
+  await win.getByRole('button', { name: 'Una altra partida a l’atzar' }).click();
+  expect(await rolledBoard(page, 'remiquatre')).not.toBe(id);
   await page.reload();
-  // En tornar, el repte del dia continua fet i el camí segueix pel nivell 2.
-  await expect(page.getByRole('dialog', { name: 'Resultat del RemiQuatre' }).getByRole('button', { name: 'Nivell 2' })).toBeVisible();
+  // En tornar, el repte del dia continua fet.
+  await expect(page.getByRole('dialog', { name: 'Resultat del RemiQuatre' }).getByRole('button', { name: 'Partida a l’atzar' })).toBeVisible();
 });

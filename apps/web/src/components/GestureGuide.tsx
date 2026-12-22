@@ -74,12 +74,19 @@ export function GestureGuide({ game, visit, gestures, onActive }: Props) {
         setStep(undefined);
       }
     };
-    const cancel = () => {
+    // Triar un nivell al mapa encara no és jugar.
+    const inDialog = (target?: EventTarget | null) => target instanceof Element && !!target.closest('dialog');
+    const cancel = (event?: Event) => {
+      if (inDialog(event?.target)) return;
       visit.current = true;
       stop();
     };
     const show = () => {
       if (document.hidden || visit.current) return;
+      if (document.querySelector('dialog[open]')) {
+        timer = window.setTimeout(show, 320);
+        return;
+      }
       const count = views(key);
       if (count >= 2) return stop();
       const next = plan(count === 1);

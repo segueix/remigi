@@ -1,16 +1,11 @@
 import { useState } from 'react';
 import { dayKey } from '../dia/daily';
 import { STORE_KEY as doku, loadStore as loadDoku } from '../remidoku/diari';
-import { STORE_KEY as stairs } from '../remigraons/progress';
-import { STORE_KEY as togans, previousSound } from '../togans/progress';
-import { STORE_KEY as salts } from '../remisalts/progress';
-import { STORE_KEY as colles } from '../remicolles/progress';
-import { STORE_KEY as piles } from '../remipiles/progress';
-import { STORE_KEY as vent } from '../remivent/progress';
-import { STORE_KEY as pinya } from '../remipinya/progress';
 import { STORE_KEY as ponts } from '../remiponts/desat';
 import { STORE_KEY as codi, loadStore as loadCodi } from '../remicodi/desat';
-import { series as sospita } from '../remisospita/progress';
+import { circuits, circuitStore, type CircuitId } from '../series/store';
+import { diceStore } from '../series/progress';
+import { previousSound as collesSound } from '../remicolles/progress';
 import { STORE_KEY as quatre } from '../remiquatre/desat';
 import { STORE_KEY as glyph } from '../remiglific/desat';
 import { STORE_KEY as crack } from '../remicrackdia/desat';
@@ -20,20 +15,25 @@ import { readSoundSettings, saveSoundSettings } from '../tretigis/so';
 import { SpeakerIcon } from './icons';
 import { SettingsRow, Switch, Volume } from './SettingsPanel';
 
+const circuit = (id: CircuitId) => {
+  const { STORE_KEY, previousSound } = circuitStore(id);
+  return { key: STORE_KEY, label: circuits[id].name, legacy: previousSound };
+};
+
 const games = [
   { key: doku, label: 'RemiDoku', legacy: loadDoku },
   { key: quatre, label: 'RemiQuatre' },
   { key: glyph, label: 'RemiGlífic' },
   { key: ponts, label: 'RemiPonts' },
   { key: codi, label: 'RemiCodi', legacy: loadCodi },
-  { key: stairs, label: 'RemiGraons' },
-  { key: togans, label: 'Togans', legacy: previousSound },
-  { key: salts, label: 'RemiSalts' },
-  { key: colles, label: 'RemiColles' },
-  { key: piles, label: 'RemiPiles' },
-  { key: vent, label: 'RemiVent' },
-  { key: pinya, label: 'RemiPinya' },
-  { key: sospita.STORE_KEY, label: 'RemiSospita' },
+  circuit('remigraons'),
+  circuit('togans'),
+  circuit('remisalts'),
+  { key: diceStore('remicolles').STORE_KEY, label: 'RemiColles', legacy: collesSound },
+  circuit('remipiles'),
+  circuit('remivent'),
+  circuit('remipinya'),
+  circuit('remisospita'),
   { key: crack, label: 'RemiCrack del dia' },
 ] as const;
 

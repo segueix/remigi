@@ -56,8 +56,9 @@ import {
 } from '../remiglific/partida';
 import { levelCatalog, levelId, series, type LevelPlay } from '../remiglific/series';
 import { createRemiglificSound, type RemiglificSound } from '../remiglific/so';
-import { GameTop, Head, HelpDialog, LevelBar, LevelWin, NextLevel, SeriesDots, Tools } from '../series/Frame';
-import { usePath } from '../series/usePath';
+import { DiceBar, DiceButton, DiceWin } from '../series/Dice';
+import { GameTop, Head, HelpDialog, Tools } from '../series/Frame';
+import { useDice } from '../series/usePath';
 import { gameUrl } from '../ui/gameUrl';
 import { modeShareUrl } from '../ui/shareUrl';
 import { RemiglificRules } from './RemiglificAjuda';
@@ -103,9 +104,9 @@ async function loadGame({ version, id, level }: Source): Promise<ReferenceGame> 
 export function RemiglificScreen({ onHome, onRanking, preferToday }: Props) {
   const guideVisit = useRef(false);
   const today = useToday();
-  const path = usePath(series);
+  const path = useDice(series);
   const [level, setLevel] = useState<number | null>(null);
-  /** Reobrir el mateix nivell també en comença una partida nova. */
+  /** Reobrir el mateix tauler també en comença una partida nova. */
   const [round, setRound] = useState(0);
 
   const [store, setStore] = useState(() => loadStore(today));
@@ -212,9 +213,9 @@ interface GameProps {
   today: string;
   game: ReferenceGame;
   version: number;
-  /** El nivell obert. Sense nivell, es juga el repte del dia. */
+  /** El tauler a l’atzar obert. Si no n’hi ha, es juga el repte del dia. */
   level: number | null;
-  path: ReturnType<typeof usePath<LevelPlay>>;
+  path: ReturnType<typeof useDice<LevelPlay>>;
   onOpen(index: number): void;
   onToday(): void;
   store: Store;
@@ -326,7 +327,6 @@ function GlyphGame({ guideVisit, day, today, game, version, level: levelIndex, p
   const [showResult, setShowResult] = useState(() => final !== null);
   const [hintOpen, setHintOpen] = useState(false);
   const help = useRef<HTMLDialogElement>(null);
-  const chooser = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (fresh.size === 0 && regrouped.size === 0) return;
@@ -586,8 +586,8 @@ function GlyphGame({ guideVisit, day, today, game, version, level: levelIndex, p
       <Head>
         <GameTop name="RemiGlífic" onHome={onHome} onRanking={onRanking} sound={store.sound}
           onSound={() => update((s) => ({ ...s, sound: !s.sound }))} onHelp={() => help.current?.showModal()} />
-        <LevelBar path={path} index={levelIndex} onOpen={onOpen} chooser={chooser}
-          today={{ day: today, done: !!store.results[today], open: onToday, label: day === today ? undefined : `Repte · ${shareDate(day).slice(0, 5)}` }}
+        <DiceBar path={path} index={levelIndex} onOpen={onOpen}
+          today={{ day: today, open: onToday, label: day === today ? undefined : `Repte · ${shareDate(day).slice(0, 5)}` }}
           detail={single ? undefined : finished ? 'Resolt' : `Jugada ${turnNumber(play)} de 3`}
           left={`${placedCount} de ${PAIR}`} ratio={single || finished ? placedCount / PAIR : (turnNumber(play) - 1) / 3} />
       </Head>
@@ -706,7 +706,6 @@ function GlyphGame({ guideVisit, day, today, game, version, level: levelIndex, p
               <button type="button" className="mj-gold" onClick={onConfirm} disabled={!interactive}><CheckIcon /> {lastTurn ? 'Acaba' : 'Confirma'}</button>
             </Tools>
           )}
-          {inLevels && <SeriesDots path={path} index={levelIndex} />}
         </div>
       </div>
 
@@ -724,9 +723,9 @@ function GlyphGame({ guideVisit, day, today, game, version, level: levelIndex, p
         </div>
       )}
 
-      {inLevels && final && showResult && <LevelWin path={path} index={levelIndex} title="Parella trobada!"
+      {inLevels && final && showResult && <DiceWin path={path} index={levelIndex} title="Parella trobada!"
         effort={effortOf(play, final.seconds * 1000, final.moves)} third={`${final.moves} moviments (mínim ${minimum})`}
-        chooser={chooser} onOpen={onOpen} onHome={onHome} />}
+        onOpen={onOpen} onToday={onToday} onHome={onHome} />}
 
       {!inLevels && final && showResult && (
         <div className="mj-overlay" onClick={(e) => e.target === e.currentTarget && setShowResult(false)}>
@@ -761,7 +760,7 @@ function GlyphGame({ guideVisit, day, today, game, version, level: levelIndex, p
             statsClassName="rg-final-dades"
             actions={
               <>
-                <NextLevel path={path} onOpen={onOpen} />
+                <DiceButton path={path} index={levelIndex} onOpen={onOpen}>Partida a l’atzar</DiceButton>
                 <button type="button" className="fr-enllac" onClick={onRanking}>
                   <RankingIcon /> Classificació
                 </button>
@@ -782,7 +781,7 @@ function GlyphGame({ guideVisit, day, today, game, version, level: levelIndex, p
         </div>
       )}
 
-      <HelpDialog box={help} third="si no fas cap moviment de més">
+      <HelpDialog box={help} dice third="si no fas cap moviment de més">
         <RemiglificRules single={single} />
       </HelpDialog>
     </section>

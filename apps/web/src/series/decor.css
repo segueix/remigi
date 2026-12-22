@@ -1,0 +1,63 @@
+/* Les peces de cada joc als buits del circuit. `--u` és una casella. */
+.mj-scene { position: relative; pointer-events: none; }
+.mj-scene > * { position: absolute; }
+.dc-tile, .mj-scene > i {
+  left: calc(var(--dx) * var(--u));
+  top: calc(var(--dy) * var(--u));
+  width: calc(var(--size) * var(--u));
+  height: calc(var(--size) * var(--u));
+  translate: -50% -50%;
+  rotate: var(--turn);
+  box-sizing: border-box;
+}
+.dc-tile {
+  --tile: #0b79da;
+  display: grid;
+  place-items: center;
+  border-radius: 20%;
+  color: #fff;
+  font: 900 calc(var(--size) * var(--u) * .56)/1 system-ui, sans-serif;
+  font-style: normal;
+  background: linear-gradient(145deg, #ffffff38, transparent 50%, #0002), var(--tile);
+  box-shadow: inset 0 1px #fff7, 0 .06em 0 color-mix(in srgb, var(--tile) 58%, black), 0 .15em .25em #0007;
+}
+.dc-tile[data-color="1"] { --tile: #db1f43; }
+.dc-tile[data-color="2"] { --tile: #ffc935; color: #4a2b02; }
+.dc-tile[data-color="3"] { --tile: #2d3145; }
+.dc-tile[data-look="dim"] { filter: brightness(.55) saturate(.75); }
+.dc-tile[data-look="under"] { place-items: start center; font-size: calc(var(--u) * .19); padding-top: .04em; }
+.dc-tile[data-look="lit"] { box-shadow: 0 0 0 .08em #fff6b8, 0 0 .55em .1em #ffd84f; }
+.dc-tile[data-look="back"] { color: #ffe09a; background: repeating-linear-gradient(45deg, #ffffff12 0 3px, transparent 3px 7px), #29435a; box-shadow: inset 0 0 0 .07em #ffe09a, 0 .15em .25em #0007; }
+.dc-tile:is([data-look="ok"], [data-look="near"], [data-look="no"]) { outline: calc(var(--u) * .055) solid var(--mark); outline-offset: calc(var(--u) * .025); }
+.dc-tile[data-look="ok"] { --mark: #4fd16e; }
+.dc-tile[data-look="near"] { --mark: #6cb4ff; outline-style: dashed; }
+.dc-tile[data-look="no"] { --mark: #e4576a; }
+.dc-tile[data-look="crown"] { outline: calc(var(--u) * .045) solid #ffd84f; outline-offset: calc(var(--u) * .02); }
+.dc-tile[data-look="crown"]::before { content: '♛'; position: absolute; top: -.72em; left: -.4em; rotate: -18deg; font-size: .9em; color: #ffe672; text-shadow: 0 1px 2px #331c00; }
+
+.dc-rock { border-radius: 46% 54% 42% 58% / 58% 50% 50% 42%; background: radial-gradient(ellipse at 35% 25%, #c9bfc4, #857a86 45%, #4e4655); box-shadow: inset 0 -.25em .4em #2a2233, 0 .2em .3em #0008; }
+.dc-spark { background: #fff3b0; clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%); }
+.dc-sum {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #35240a;
+  font: 850 calc(var(--size) * var(--u) * .58)/1 system-ui, sans-serif;
+  background: #f3c65f;
+  box-shadow: inset 0 0 0 .1em #fff4be, 0 0 0 .1em #4b3310, 0 .18em .25em #0009;
+  z-index: 1;
+}
+.dc-false { background: #fff1db; }
+.dc-false::after { content: ''; position: absolute; width: 122%; height: .16em; rotate: -48deg; border-radius: 9px; background: #cf0022; box-shadow: 0 0 0 1px #fff; }
+.dc-dot { border-radius: 50%; background: #ffe89066; }
+.mj-scene > .dc-bridge { height: calc(var(--u) * .2); background: repeating-linear-gradient(90deg, #a96014 0, #ffdf86 7%, #e79c2c 26%, #87430f 33.333%); border-block: 2px solid #ffcc5e; box-shadow: 0 2px 4px #0008; }
+.dc-slot { border-radius: 20%; background: #0003; border: 2px dashed #ffffff47; }
+
+.dc-drawing { inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.dc-flip { scale: -1 1; }
+.dc-gust { stroke: #ffffff9c; stroke-width: 4; }
+.dc-jump { stroke: #ffe672; stroke-width: 5; }
+.dc-jump path:first-child { stroke-dasharray: 1 11; stroke-width: 6; }
+.dc-stairs { fill: color-mix(in srgb, var(--light, #1d7a68) 62%, #0000); stroke: #ffdf7e8c; stroke-width: 3; }
+.dc-slide { stroke: color-mix(in srgb, var(--light, #1d7a68) 70%, #fff); stroke-width: 17; }
+.dc-slide .dc-ladder { stroke: #d8a65e; stroke-width: 6; }

@@ -107,7 +107,7 @@ Les mateixes per a tothom i independents de l’inventari del mapa. El +3 ja és
 
 - **Finestra de resultat**: la comuna de les seccions (`ResultWindow`), centrada, amb els punts totals destacats, la millor jugada, els quartets, els dobles i la cadena més llarga. Botons «Comparteix», el del nivell següent, «Mira el tauler» i «Inici».
 - El perfil personal mostra el rècord, les partides del dia, les cadenes, els nivells i els entrenaments d’abans. El joc no envia resultats a les classificacions.
-- **Nivells**: 120 taulers fixos en ordre, amb les mateixes 15 jugades i un objectiu de punts, de 8.500 a 25.000. No toquen el resultat ni les ajudes del dia.
+- **Nivells**: 140 taulers fixos en un [mapa](MINIJOCS.md), que s’obre en entrar al joc. Tenen les mateixes 15 jugades i un objectiu de punts, de 14.500 a 23.000. No toquen el resultat ni les ajudes del dia.
   - Les pistes no s’acaben i es pot desfer. Totes dues coses compten per a les [estrelles](MINIJOCS.md). El repte del dia té un sol intent i no es pot desfer.
   - Els objectius surten d’un jugador automàtic que tria la jugada amb més punts directes, sense ajudes. Cada tauler li dona prou punts per arribar-hi (`npx tsx tools/remicrack-dia-nivells.ts`).
 

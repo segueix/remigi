@@ -10,6 +10,7 @@ import {
   robaFinsAlFinal,
   tancaMenu,
 } from './ajudants';
+import { playNext } from './nivells';
 
 const habilitat = (page: import('@playwright/test').Page) =>
   page.evaluate((clau) => JSON.parse(localStorage.getItem(clau) ?? 'null')?.rating, PROFILE_KEY);
@@ -275,12 +276,12 @@ test('Togans té una corba i una ratxa pròpies sense alterar el RemiGraons ni e
   await page.addInitScript(() => {
     const first = { day: '2026-12-19', level: 0, seconds: 90, hints: 1, tiles: 30 };
     const expert = { ...first, level: 18, day: '2026-12-20', seconds: 60, hints: 0 };
-    const last = { ...expert, level: 175, seconds: 120 };
+    const last = { ...expert, level: 118, seconds: 120 };
     localStorage.setItem('remigi:togans:progres:v2', JSON.stringify({
       best: { 0: first }, recent: [first], days: [first.day],
     }));
     localStorage.setItem('remigi:togans:progres:v3', JSON.stringify({
-      best: { 18: expert, 175: last }, recent: [last, expert], days: [expert.day],
+      best: { 18: expert, 118: last }, recent: [last, expert], days: [expert.day],
     }));
   });
   await page.goto('./');
@@ -289,12 +290,12 @@ test('Togans té una corba i una ratxa pròpies sense alterar el RemiGraons ni e
   await expect(page.locator('.journey-level')).toContainText('1 de 81 medalles');
   await expect(page.locator('.journey-figures b')).toHaveText(['0', '0', '0', '0']);
   const games = page.locator('.journey-games details');
-  await expect(games.filter({ hasText: 'RemiGraons' }).locator('summary')).toContainText('0 de 60');
+  await expect(games.filter({ hasText: 'RemiGraons' }).locator('summary')).toContainText('0 de 140');
   const game = games.filter({ hasText: 'Togans' });
-  await expect(game.locator('summary')).toContainText('2 de 176');
+  await expect(game.locator('summary')).toContainText('2 de 140');
   await game.locator('summary').click();
   await expect(game.locator('dd')).toHaveText(['2', '2', '2', '1']);
-  await expect(game).toContainText('Nivell 176');
+  await expect(game).toContainText('Nivell 119');
   await game.getByRole('slider').press('ArrowLeft');
   await expect(game).toContainText('Nivell 19');
   await game.getByRole('slider').press('ArrowLeft');
@@ -311,10 +312,10 @@ test('el Togans ignora la partida avançada antiga i en respecta el so', async (
     localStorage.setItem('remigi:togans:v2', JSON.stringify({ sound: false, plays: { 20: { steps: 4 } } }));
   });
   await page.goto('./togans/');
-  await expect(page.locator('.mj-level')).toContainText('Nivell 1');
+  await expect(page.locator('.mj-map-foot')).toContainText('0 de 140 nivells fets');
+  await expect(page.locator('.mj-map [data-state="done"]')).toHaveCount(0);
+  await playNext(page);
+  await expect(page.locator('.mj-level')).toHaveText('Nivell 1');
   await expect(page.getByRole('button', { name: 'Activa el so' })).toBeVisible();
-  await page.locator('.mj-level').click();
-  await expect(page.locator('.mj-chooser > p')).toContainText('0 de 176 resolts');
-  await expect(page.locator('.mj-list [data-solved]')).toHaveCount(0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('remigi:togans:v2')!).plays[20].steps)).toBe(4);
 });

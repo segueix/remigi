@@ -7,19 +7,24 @@ import { levelSpec as codeSpec, extraTries } from '../remicodi/series';
 import crackLevels from '../remicrackdia/levels';
 import { boardMoves, shapeMask } from '../remicrackdia/motor';
 import { openLevel, replayLevel } from '../remicrackdia/series';
-import { levelSpec as dokuSpec, puzzleFor } from '../remidoku/modes';
+import stairs from '../remigraons/levels';
+import { diceSpec as dokuSpec, puzzleFor } from '../remidoku/modes';
 import { levelId as glyphId } from '../remiglific/series';
 import { COUNT as BRIDGES, dailyId, levelId as bridgeId } from '../remiponts/game';
 import { cells, color, conflict, COUNT, levelId as fourId, numberOf, puzzle, solutions } from '../remiquatre/game';
 import caseLevels from '../remisospita/levels';
 import { completions, discrepancies, generate, initialValues } from '../remisospita/puzzle';
-import { LEVELS } from './progress';
+import { DICE_BOARDS, LEVELS } from './progress';
 
 const all = Array.from({ length: LEVELS }, (_, i) => i);
 const distinct = (values: unknown[]) => new Set(values.map(v => JSON.stringify(v))).size;
 
-// Cada joc té 120 nivells diferents, i cap no canvia amb la data.
-describe('els nivells dels jocs amb repte diari', () => {
+// Cada joc té 140 taulers diferents, al mapa o als daus, i cap no canvia amb la data.
+describe('els taulers dels mapes i dels daus', () => {
+  it('els daus tenen tants taulers com els mapes', () => {
+    expect(DICE_BOARDS).toBe(LEVELS);
+  });
+
   it('RemiQuatre: només una solució i cap pista en conflicte', () => {
     const boards = all.map(i => puzzle(fourId(i)));
     expect(distinct(boards)).toBe(LEVELS);
@@ -33,14 +38,14 @@ describe('els nivells dels jocs amb repte diari', () => {
     }
   });
 
-  it('RemiPonts: trenta taulers de cada dificultat, lluny dels diaris', () => {
+  it('RemiPonts: setanta taulers mitjans i setanta de difícils, lluny dels diaris', () => {
     const ids = all.map(bridgeId);
     expect(distinct(ids)).toBe(LEVELS);
     expect(ids.every(id => id >= 0 && id < BRIDGES)).toBe(true);
     // El repte diari comença pel principi del banc. Hi ha marge per a anys.
     expect(dailyId('2026-12-19')).toBe(0);
     expect(Math.min(...ids)).toBeGreaterThan(365);
-    expect(ids.map(id => id % 4)).toEqual(all.map(i => Math.floor(i / 30)));
+    expect(ids.map(id => id % 4)).toEqual(all.map(i => 1 + Math.floor(i / 70)));
   });
 
   it('RemiSospita: cada cas té una sola resposta', () => {
@@ -52,11 +57,11 @@ describe('els nivells dels jocs amb repte diari', () => {
     }
   });
 
-  it('RemiDoku: la mida i els números fixos segueixen el grau', () => {
+  it('RemiDoku: una part són de 5 × 5 i la resta, de 6 × 6', () => {
     expect(distinct(all.map(i => dokuSpec(i).seed))).toBe(LEVELS);
-    for (const i of [0, 45, 60, 119]) {
+    for (const i of [0, 39, 40, 139]) {
       const p = puzzleFor(dokuSpec(i));
-      expect(p.size).toBe(i < 60 ? 5 : 6);
+      expect(p.size).toBe(i < 40 ? 5 : 6);
       expect(p.pool.length).toBeGreaterThan(10);
     }
   }, 30_000);
@@ -68,12 +73,26 @@ describe('els nivells dels jocs amb repte diari', () => {
     expect(ids.every(id => games.some((g: { id: number }) => g.id === id))).toBe(true);
   });
 
-  it('RemiCodi: el faristol no canvia i les regles s’amplien', () => {
+  it('RemiCodi: el faristol no canvia i la segona meitat pot amagar una parella', () => {
     expect(distinct(all.map(i => codeSpec(i).seed))).toBe(LEVELS);
     expect(secretOf(codeSpec(7))).toEqual(secretOf(codeSpec(7)));
-    expect([0, 29, 30, 79, 80, 119].map(i => rulesOf(codeSpec(i)).tiles)).toEqual([10, 10, 15, 15, 15, 15]);
-    expect([0, 79, 80].map(i => !!rulesOf(codeSpec(i)).pair)).toEqual([false, false, true]);
+    expect([0, 69, 70, 139].map(i => rulesOf(codeSpec(i)).tiles)).toEqual([15, 15, 15, 15]);
+    expect([0, 69, 70].map(i => !!rulesOf(codeSpec(i)).pair)).toEqual([false, false, true]);
     expect([4, 6, 7, 10].map(extraTries)).toEqual([0, 0, 1, 4]);
+  });
+
+  it('RemiGraons: tots els taulers són diferents i plens, amb més arribades com més grans', () => {
+    expect(stairs).toHaveLength(LEVELS);
+    expect(distinct(stairs.map(({ paths }) => [...paths].sort((a, b) => a[0] - b[0])))).toBe(LEVELS);
+    stairs.forEach(({ paths, visible }, i) => {
+      const n = i < 30 ? 5 : i < 90 ? 6 : 7;
+      expect(visible).toHaveLength(n - 5);
+      expect(paths.flat().sort((a, b) => a - b)).toEqual(Array.from({ length: n * n }, (_, x) => x));
+      for (const p of paths) {
+        expect(p).toHaveLength(n);
+        expect(p.slice(1).every((x, j) => Math.abs(x % n - p[j] % n) + Math.abs(Math.floor(x / n) - Math.floor(p[j] / n)) === 1)).toBe(true);
+      }
+    });
   });
 
   it('RemiCrack: els objectius pugen i el nivell es torna a jugar igual', () => {

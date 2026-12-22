@@ -453,6 +453,29 @@ export async function submitCloudSave(uid: string, data: Record<string, unknown>
   await setDoc(doc(db, 'perfils', uid), { ...data, at: serverTimestamp() });
 }
 
+/** El nivell assolit a cada mapa (`nivells/{uid}`, privat); null si encara no n'hi ha. */
+export async function fetchLevels(uid: string): Promise<unknown> {
+  const { db } = await load();
+  const { doc, getDoc } = await import('firebase/firestore/lite');
+  const snap = await getDoc(doc(db, 'nivells', uid));
+  return snap.exists() ? snap.data() : null;
+}
+
+/**
+ * Hi afegeix els jocs que han avançat. La transacció torna a llegir el compte:
+ * si un altre dispositiu ha pujat més mentrestant, es queda el nivell més alt.
+ */
+export async function submitLevels(uid: string, reached: Record<string, number>): Promise<void> {
+  const { db } = await load();
+  const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore/lite');
+  const ref = doc(db, 'nivells', uid);
+  await runTransaction(db, async (tx) => {
+    const saved = (await tx.get(ref)).data()?.reached ?? {};
+    const ahead = Object.entries(reached).filter(([id, level]) => !(saved[id] >= level));
+    if (ahead.length) tx.set(ref, { reached: Object.fromEntries(ahead), at: serverTimestamp() }, { merge: true });
+  });
+}
+
 /** El progrés privat de RemiCrack (`remicrack/{uid}`): nivell, ajudes, estrelles i cofres. */
 export async function fetchRemiCrack(uid: string): Promise<unknown> {
   const { db } = await load();

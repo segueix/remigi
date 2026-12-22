@@ -3,7 +3,13 @@ import { dailyGame } from '../src/remicrackdia/diari';
 import { applyAction, boardMoves, rackDrops, shapeMask, type Action, type Game } from '../src/remicrackdia/motor';
 import { pieceName } from '../src/remicrackdia/noms';
 import { openLevel as levelGame, goalOf } from '../src/remicrackdia/series';
-import { openLevel, openToday } from './nivells';
+import { openLevel, openToday, playNext } from './nivells';
+
+/** El repte del dia s’obre des del mapa. */
+async function openDaily(page: Page) {
+  await page.goto('./remicrack-del-dia/');
+  await openToday(page);
+}
 
 /*
  * El RemiCrack del dia. El tauler del dia surt del motor (el mateix codi que
@@ -93,20 +99,22 @@ test('els bàners segueixen la seqüència diària i obren el tauler del dia', a
   await expect(codi).toBeVisible();
   await expect(page.locator('.home-more')).toHaveCount(1);
   await dia.click();
+  await openToday(page);
+  await expect(page.locator('.mj-level')).toContainText('Avui · ');
   await expect(page.getByRole('heading', { name: 'RemiCrack del dia' })).toBeVisible();
   await expect(page.getByRole('grid', { name: /Tauler/ })).toBeVisible();
 });
 
-test('la ruta pròpia obre el repte directament i no s’indexa', async ({ page, request }) => {
+test('la ruta pròpia obre el mapa i no s’indexa', async ({ page, request }) => {
   await page.goto('./remicrack-del-dia/');
-  await expect(page.getByRole('heading', { name: 'RemiCrack del dia' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'RemiCrack del dia' })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   const sitemap = await (await request.get('./sitemap.xml')).text();
   expect(sitemap).not.toContain('remicrack-del-dia');
 });
 
 test('descompta de seguida i mostra la combinació abans de sumar i escombrar', async ({ page }) => {
-  await page.goto('./remicrack-del-dia/');
+  await openDaily(page);
   const game = dailyGame(TODAY);
   const drop = rackDrops(game.grid, shapeMask(game.shape), game.rack)[0]!;
   const out = applyAction(game, { t: 'rack', slot: drop.slot, at: drop.at });
@@ -130,7 +138,7 @@ test('descompta de seguida i mostra la combinació abans de sumar i escombrar', 
 });
 
 test('perfil nou: el faristol compacte i actiu, sense instruccions, i la primera jugada pot ser una baixada', async ({ page }) => {
-  await page.goto('./remicrack-del-dia/');
+  await openDaily(page);
   let game = dailyGame(TODAY);
   const mask = shapeMask(game.shape);
   // Només la fusta i les tres fitxes: cap capçalera, cadenat ni text.
@@ -181,7 +189,7 @@ test('perfil nou: el faristol compacte i actiu, sense instruccions, i la primera
 });
 
 test('intercanvi lliscant, intercanvi que no combina i represa exacta', async ({ page }) => {
-  await page.goto('./remicrack-del-dia/');
+  await openDaily(page);
   let game = dailyGame(TODAY);
   const mask = shapeMask(game.shape);
   // Dues veïnes que no combinen: tornen al lloc i no gasten cap jugada.
@@ -212,6 +220,7 @@ test('intercanvi lliscant, intercanvi que no combina i represa exacta', async ({
   const board = await page.locator('.rcd-casella').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
   const rack = await rackNames(page);
   await page.reload();
+  await openToday(page);
   await expect(movesLeft(page)).toHaveText('14');
   await expect(score(page)).toHaveText(String(game.score));
   expect(await page.locator('.rcd-casella').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(board);
@@ -219,7 +228,7 @@ test('intercanvi lliscant, intercanvi que no combina i represa exacta', async ({
 });
 
 test('la pista marca el destí, es desa i no gasta jugades', async ({ page }) => {
-  await page.goto('./remicrack-del-dia/');
+  await openDaily(page);
   test.setTimeout(45_000);
   const hint = page.getByRole('button', { name: /^Pista \(/ });
   await expect(hint).toHaveAccessibleName('Pista (en queda 1 de 1)');
@@ -230,13 +239,14 @@ test('la pista marca el destí, es desa i no gasta jugades', async ({ page }) =>
   await page.locator('.rcd-casella.pista-desti').click();
   await settle(page);
   await page.reload();
+  await openToday(page);
   await expect(hint).toHaveAccessibleName('Pista (en queden 0 de 1)');
   await expect(hint).toBeDisabled();
   await expect(movesLeft(page)).toHaveText('14');
 });
 
 test('ajudes: «Intercanvi lliure» no gasta jugades, «Canvia-les totes» no toca el faristol', async ({ page }) => {
-  await page.goto('./remicrack-del-dia/');
+  await openDaily(page);
   const game = dailyGame(TODAY);
   const mask = shapeMask(game.shape);
   const lliure = page.getByRole('button', { name: /^Intercanvi lliure/ });
@@ -265,7 +275,7 @@ test('ajudes: «Intercanvi lliure» no gasta jugades, «Canvia-les totes» no to
 test('una partida sencera: un sol intent al dia, el resultat i els nivells', async ({ page }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./remicrack-del-dia/');
+  await openDaily(page);
   let game = dailyGame(TODAY);
   const mask = shapeMask(game.shape);
   let i = 0;
@@ -298,6 +308,7 @@ test('una partida sencera: un sol intent al dia, el resultat i els nivells', asy
 
   // Recarregar no dona cap altre intent: torna el resultat.
   await page.reload();
+  await openToday(page);
   await expect(page.getByRole('dialog', { name: 'Resultat del RemiCrack del dia' })).toContainText(`${game.score} punts`);
   await expect(movesLeft(page)).toHaveText('0');
 
@@ -368,7 +379,7 @@ test('el tauler, el faristol i les ajudes caben sense desplaçar la pàgina', as
     { width: 1440, height: 900 },
   ]) {
     await page.setViewportSize(size);
-    await page.goto('./remicrack-del-dia/');
+    await openDaily(page);
     await expect(page.locator('.rcd-tauler')).toBeVisible();
     await checkCounter(page);
     const box = await page.locator('.rcd-ajudes').boundingBox();
@@ -384,13 +395,13 @@ test('un nivell es desfà, es reprèn i es guanya en arribar als punts', async (
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./remicrack-del-dia/');
-  await openLevel(page, 1);
+  await playNext(page);
+  await expect(page.locator('.mj-level')).toHaveText('Nivell 1');
   let game = levelGame(0).game;
   const first = boardMoves(game.grid, shapeMask(game.shape))[0]!;
   await play(page, game, { t: 'swap', a: first.a, b: first.b });
   await expect(movesLeft(page)).toHaveText('14');
   await page.reload();
-  await page.getByRole('grid', { name: /Tauler/ }).waitFor();
   await openLevel(page, 1);
   await expect(movesLeft(page)).toHaveText('14');
   await page.getByRole('button', { name: 'Desfés' }).click();
@@ -405,8 +416,8 @@ test('un nivell es desfà, es reprèn i es guanya en arribar als punts', async (
     if (Number(await score(page).textContent()) >= goalOf(0)) break;
   }
   await expect(win.getByRole('img', { name: '1 estrella de 3' })).toBeVisible();
-  await win.getByRole('button', { name: 'Nivell 2' }).click();
-  await expect(page.locator('.mj-level')).toContainText('Nivell 2');
+  await win.getByRole('button', { name: 'Juga el 2' }).click();
+  await expect(page.locator('.mj-level')).toHaveText('Nivell 2');
   await openToday(page);
   await expect(movesLeft(page)).toHaveText('15');
 });

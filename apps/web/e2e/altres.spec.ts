@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { dailyCode } from '../src/remicodi/codi';
+import { openToday, playNext } from './nivells';
 
 test('Altres jocs conserva el resultat del RemiCodi només al perfil', async ({ page }) => {
   const day = '2026-12-19';
@@ -9,6 +10,7 @@ test('Altres jocs conserva el resultat del RemiCodi només al perfil', async ({ 
   await more.locator('summary').click();
   await expect(more.locator('strong')).toHaveText(['RemiPinya', 'RemiVent', 'RemiCrack del dia', 'RemiCodi', 'RemiSospita', 'RemiSalts', 'RemiPonts', 'RemiPiles', 'RemiGraons', 'Togans']);
   await more.getByRole('button', { name: 'RemiCodi' }).click();
+  await openToday(page);
   const rack = page.locator('.cd-faristol-fitxa');
   await expect(rack).toHaveCount(15);
   for (const [i, id] of dailyCode(day, 15).entries()) {
@@ -28,6 +30,7 @@ test('Altres jocs conserva el resultat del RemiCodi només al perfil', async ({ 
   await expect(games.filter({ hasText: 'RemiCodi' }).first()).toContainText('1 de 1 resolts');
   await expect(games.filter({ hasText: 'RemiCrack del dia' }).first()).toBeVisible();
   await page.goto('./remicode/');
+  await openToday(page);
   await expect(result).toBeVisible();
 });
 
@@ -41,6 +44,7 @@ test('Togans comparteix fila amb RemiGraons i mostra només els sisos com a pist
   expect(stairs.right).toBeLessThan(togans.left);
   await expect(banners.last().locator('[data-fixed]')).toHaveText(['6', '6']);
   await banners.last().getByRole('button', { name: 'Togans' }).click();
+  await playNext(page);
   await expect(page.locator('.st-board .st-cell')).toHaveCount(36);
   await expect(page.locator('.st-board [data-fixed]')).toContainText(['6', '6', '6', '6', '6', '6']);
 });

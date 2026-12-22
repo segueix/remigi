@@ -13,6 +13,10 @@ El nivell global comença a 1 i puja cada tres medalles, fins al nivell 10. Cada
 | RemiDoku, RemiQuatre i RemiGlífic diaris resolts, per joc | 1 | 7 | 30 |
 | RemiCrack del dia acabats | 1 | 7 | 30 |
 | Nivells superats de l’Aventura | 1 | 25 | 100 |
+| Nivells del mapa dels altres jocs, per joc | 1 | 30 | 120 |
+| Nivells del mapa del RemiGraons | 1 | 15 | 60 |
+| Nivells del mapa del Togans | 1 | 15 | 20 |
+| Taulers a l’atzar resolts als reptes d’Avui, per joc | 1 | 30 | 120 |
 | Rècord de punts del Tretigis | 100 | 1.000 | 5.000 |
 | Estrelles de Remigi TV | 1 | 15 | 75 |
 
@@ -24,4 +28,4 @@ Els períodes de 7 o 28 dies inclouen avui i es comparen amb el període immedia
 
 ## Dades i privacitat
 
-El resum es calcula en obrir el perfil amb els registres disponibles al dispositiu i el progrés que ja ha recuperat cada joc. No crea escriptures, lectures addicionals de Firebase ni classificacions públiques. L’historial complet no viatja al núvol. Les medalles i les ratxes es recalculen a partir de les dades conservades, de manera que en esborrar-les o canviar d’aparell el resultat pot variar.
+El resum es calcula en obrir el perfil amb els registres disponibles al dispositiu i el progrés que ja ha recuperat cada joc. No crea escriptures, lectures addicionals de Firebase ni classificacions públiques. L’historial complet no viatja al núvol. Amb el compte de Google, el nivell assolit a cada mapa sí ([FIREBASE-NIVELLS.md](FIREBASE-NIVELLS.md)). Per això el perfil d’un altre dispositiu mostra els mateixos nivells fets, però no els temps ni les pistes. Les medalles i les ratxes es recalculen a partir de les dades conservades, de manera que en esborrar-les o canviar d’aparell el resultat pot variar.

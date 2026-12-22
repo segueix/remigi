@@ -3,10 +3,11 @@ import { CheckIcon } from '../components/icons';
 import stairLevels from '../remigraons/levels';
 import { begun, complete, finished, fits, find, isFixed, legal, near, pickAt, put, start, targetOf, tipFor, trim, wrong,
   type Level, type Paths, type Pick, type Tip } from '../remigraons/puzzle';
-import { slides, stairs, type Play, type Snapshot } from '../remigraons/series';
+import { slides, stairs, type Play, type Snapshot } from '../remigraons/progress';
 import { SeriesScreen } from '../series/SeriesScreen';
+import { usePath } from '../series/usePath';
 import { useSeries } from '../series/useSeries';
-import slideLevels from '../togans/levels';
+import slideLevels from '../togans/circuit';
 import './Remigraons.css';
 
 const colors = ['blau', 'vermell', 'groc', 'negre', 'lila', 'verd', 'taronja'];
@@ -28,14 +29,13 @@ export function RemigraonsScreen({ onHome, mode = 'remigraons' }: { onHome(): vo
   function restore(index: number, play?: Play): Play {
     const level = levels[index];
     const keep = (s: Snapshot): Snapshot => ({ rows: s.rows, history: s.history.filter(rows => legal(level, rows)) });
-    // Els taulers acabats abans que hi hagués nivells es van desar plens. Es tornen a jugar des del principi.
     if (!play || !legal(level, play.rows) || !play.trial && finished(play.rows)) {
       return { rows: start(level), history: [], trial: null, hints: 0, undos: 0, elapsed: 0 };
     }
     const trial = play.trial && legal(level, play.trial.rows) && Array.isArray(play.trial.history) ? keep(play.trial) : null;
     return { ...play, ...keep(play), trial };
   }
-  const game = useSeries({ series: down ? slides : stairs, restore, onOpen: clear,
+  const game = useSeries({ path: usePath(down ? slides : stairs), restore, onOpen: clear,
     steps: i => levels[i].paths.length * (levels[i].paths.length - 1) - levels[i].visible.length });
   const { index, play, won } = game;
   const level = levels[index];
@@ -265,11 +265,11 @@ export function RemigraonsScreen({ onHome, mode = 'remigraons' }: { onHome(): vo
     target ? `Posa ${the(target.rung)} ${colors[target.path]} en una casella veïna.` :
     pick ? 'Camí complet. Tria un altre color o prem «Esborra».' :
     play.trial ? 'Estàs fent una prova. Pots conservar-la o descartar-la.' :
-    down ? 'Comença en un 6 i baixa fins a l’1. Omple les 36 caselles.' :
+    down ? `Hi ha ${hidden} arribades ocultes. Comença en un 6 i baixa fins a l’1.` :
     `${level.visible.length ? `Hi ha ${hidden} arribades ocultes.` : 'Totes les arribades són ocultes.'} Traça cada escala de l’1 al ${n}.`);
 
   return (
-    <SeriesScreen name={down ? 'Togans' : 'RemiGraons'} winTitle="Tauler complet!" game={game} onHome={onHome}
+    <SeriesScreen winTitle="Tauler complet!" game={game} onHome={onHome}
       shape={{ cols: n, rows: n }} ratio={filled / (n * n)} detail={`${n}×${n}`} left={`${done} de ${n}`} status={status} tone={note?.kind}
       canUndo={!locked && history.length > 0} canHint={!locked} canReset={!locked && rows.some((_, path) => begun(level, rows, path))}
       hint={tip ? 'Posa-la' : 'Pista'} onUndo={undo} onReset={reset} onHint={hint}
@@ -330,7 +330,7 @@ function Help({ n, down, back }: { n: number; down: boolean; back: boolean }) {
     </div>
     <ul>
       <li>{down ? <>Toca un <strong>6 amb marc blanc</strong> i dibuixa el camí fins a l’<strong>1</strong>. Els números baixen sols.</>
-        : <>Comença per un <strong>1</strong> i col·loca els números seguits.{back && <> Si veus un {n} amb marc blanc, també pots començar per aquest extrem.</>}</>}</li>
+        : <>Comença per un <strong>1</strong> i col·loca els números seguits.</>}{back && <> Si veus un {down ? 1 : n} amb marc blanc, també pots començar per aquest extrem.</>}</li>
       <li>Arrossega el dit o toca les caselles veïnes. Pots girar, però no anar en diagonal ni passar per sobre d’una altra fitxa. Has d’omplir totes les caselles.</li>
       <li>Amb <strong>Prova</strong> pots assajar un camí i després conservar-lo o descartar-lo. <strong>Comprova</strong> retira les fitxes mal posades.</li>
     </ul>

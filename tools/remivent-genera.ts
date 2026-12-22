@@ -3,6 +3,7 @@
  *
  * Reparteix grups, escales i pedres a l'atzar i busca la solució més curta
  * explorant totes les posicions. Cada nivell demana un nombre concret de vents.
+ * Són 140 nivells de dificultat mitjana, que al final arriben a mitjana-difícil.
  */
 import { writeFileSync } from 'node:fs';
 import { blow, encode, EMPTY, ROCK, search, sets, tilesLeft, type Board, type Wind } from '../apps/web/src/remivent/puzzle';
@@ -12,12 +13,13 @@ const PER_SERIES = 10;
 const LIMIT = 15_000;
 // Mida, fitxes de cada combinació, pedres, número més alt i vents del primer i de l'últim nivell.
 const series: [number, number[], number, number, number, number][] = [
-  [4, [3], 1, 5, 1, 4], [4, [3, 3], 1, 5, 3, 5], [5, [3, 3], 2, 6, 4, 6], [5, [4, 3], 2, 6, 5, 7],
-  [5, [3, 3], 4, 7, 6, 8], [5, [3, 3, 3], 2, 7, 7, 9], [6, [3, 3, 3], 4, 7, 8, 10], [6, [4, 3, 3], 4, 8, 9, 11],
-  [6, [3, 3, 3], 6, 8, 10, 12], [6, [3, 3, 3, 3], 4, 8, 11, 13], [6, [4, 3, 3, 3], 3, 9, 12, 14], [7, [3, 3, 3, 3], 5, 9, 13, 15],
+  [5, [3, 3], 2, 6, 5, 6], [5, [4, 3], 2, 6, 5, 7], [5, [3, 3], 4, 7, 6, 7], [5, [4, 3], 3, 7, 6, 8],
+  [5, [3, 3, 3], 2, 7, 7, 8], [5, [3, 3, 3], 3, 7, 7, 9], [6, [4, 3], 5, 7, 8, 9], [6, [3, 3, 3], 4, 7, 8, 10],
+  [6, [3, 3, 3], 5, 8, 9, 10], [6, [4, 3, 3], 4, 8, 9, 11], [6, [4, 3, 3], 5, 8, 10, 11], [6, [3, 3, 3], 6, 8, 10, 12],
+  [6, [3, 3, 3, 3], 3, 8, 11, 12], [6, [3, 3, 3, 3], 4, 8, 11, 13],
 ];
 
-let seed = 20261222;
+let seed = 20261224;
 function random() {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);

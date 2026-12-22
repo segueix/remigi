@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openLevel } from './nivells';
+import { leaveBoards, rollDice, rolledBoard } from './nivells';
 import levels from '../src/remicolles/levels';
 import daily from '../src/remicolles/daily';
 import { dailyId } from '../src/remicolles/diari';
@@ -8,12 +8,6 @@ import { candidates, decode, neighbours, sameColla } from '../src/remicolles/puz
 const boards = levels.map(decode);
 const cell = (page: Page, i: number) => page.locator('.rj [data-cell="' + i + '"]');
 const joined = (page: Page) => page.locator('.rj [data-joined]');
-
-function solvedUntil(level: number) {
-  const best = Object.fromEntries(Array.from({ length: level }, (_, i) =>
-    [i, { day: '2026-12-20', level: i, seconds: 9, hints: 0, tiles: 9 }]));
-  localStorage.setItem('remigi:remicolles:progres:v1', JSON.stringify({ best, days: [], recent: [], current: level }));
-}
 
 async function trace(page: Page, cells: number[], steps = 3) {
   for (const [i, c] of cells.entries()) {
@@ -24,11 +18,11 @@ async function trace(page: Page, cells: number[], steps = 3) {
   await page.mouse.up();
 }
 
-/** Els 120 reptes s’obren des del repte del dia. */
-async function openSeries(page: Page, number = 1) {
+/** Des del repte del dia, els daus obren una partida a l’atzar. En aquesta prova només poden treure els taulers triats. */
+async function openRandom(page: Page, ...boards: number[]) {
+  await leaveBoards(page, 'remicolles', boards);
   await page.goto('./remicolles/');
-  await openLevel(page, number);
-  await expect(page.locator('.mj-level')).toBeVisible();
+  return rollDice(page, 'remicolles');
 }
 
 async function solve(page: Page, level: number, board = boards[level]) {
@@ -43,20 +37,31 @@ const today = '2026-12-27'; // Diumenge, el tauler més gran.
 const board = decode(daily[dailyId(today)]);
 const store = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('remigi:remicolles:diari:v1')!));
 
+/** Avança el rellotge. Amb l’ordinador carregat, el de Playwright pot tornar enrere just després del salt. */
+async function skip(page: Page, ms: number) {
+  const now = () => page.evaluate(() => Date.now());
+  const end = await now() + ms;
+  await expect(async () => {
+    await page.clock.fastForward(Math.max(0, end - await now()));
+    await page.waitForTimeout(50);
+    expect(await now()).toBeGreaterThanOrEqual(end);
+  }).toPass();
+}
+
 test('el repte del dia es resol, compta a Avui i queda pendent de publicar un sol cop', async ({ page }) => {
   await page.clock.install({ time: new Date(today + 'T12:00:00Z') });
   await page.goto('./');
   await page.locator('.reptes-dia').getByRole('button', { name: 'RemiColles' }).click();
-  await expect(page.locator('.mj-level')).toContainText('Avui · 27/12');
+  await expect(page.locator('.mj-day')).toHaveText('Avui · 27/12');
   await expect(page.locator('.rj [data-cell]')).toHaveCount(36);
   const [first, ...rest] = board.solution;
   await trace(page, first);
   await expect(joined(page)).toHaveCount(first.length);
   // El temps es para fora del joc i continua en tornar-hi.
-  await page.clock.fastForward(60_000);
+  await skip(page, 60_000);
   await page.getByRole('button', { name: 'Torna a l’inici', exact: true }).click();
   await expect(page.locator('.repte-colles .repte-juga')).toHaveText('Continua');
-  await page.clock.fastForward(600_000);
+  await skip(page, 600_000);
   await page.locator('.repte-colles .repte-juga').click();
   await expect(joined(page)).toHaveCount(first.length);
   await page.getByRole('button', { name: 'Pista' }).click();
@@ -86,7 +91,7 @@ test('el repte del dia es resol, compta a Avui i queda pendent de publicar un so
   await expect(result).toBeVisible();
   await page.clock.setSystemTime(new Date('2026-12-27T23:01:00Z'));
   await page.goto('./remicolles/');
-  await expect(page.locator('.mj-level')).toContainText('Avui · 28/12');
+  await expect(page.locator('.mj-day')).toHaveText('Avui · 28/12');
   await expect(page.locator('.rj [data-cell]')).toHaveCount(16);
   await expect(joined(page)).toHaveCount(0);
 });
@@ -107,29 +112,27 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 800]])
   });
 }
 
-test('ressegueix les colles, enllaça amb el següent repte i només puntua al perfil', async ({ page }) => {
-  await openSeries(page);
-  await solve(page, 0);
+test('els daus obren partides diferents, que només puntuen al perfil', async ({ page }) => {
+  const first = await openRandom(page, 0, 1);
+  await solve(page, first);
   const win = page.getByRole('dialog', { name: 'Tothom té colla!' });
   await expect(win).toBeVisible();
   await expect(win.getByRole('img', { name: '3 estrelles de 3' })).toBeVisible();
-  await win.getByRole('button', { name: 'Nivell 2' }).click();
-  await expect(page.locator('.mj-level')).toContainText('Nivell 2');
+  await win.getByRole('button', { name: 'Una altra partida a l’atzar' }).click();
   await expect(joined(page)).toHaveCount(0);
-  await solve(page, 1);
+  expect(await rolledBoard(page, 'remicolles')).toBe(1 - first);
+  await solve(page, 1 - first);
   await win.getByRole('button', { name: 'Inici' }).click();
   await expect(page.locator('.home-summary')).toContainText('0 de 5');
   await expect(page.locator('.repte-colles')).toHaveAttribute('data-progress', 'pending');
   await expect(page.locator('.repte-salts')).toHaveAttribute('data-progress', 'pending');
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:')))).toBe(false);
   await page.getByRole('button', { name: 'Historial', exact: true }).click();
-  await expect(page.locator('.journey-games summary').filter({ hasText: 'RemiColles · nivells' })).toContainText('2 de 120 resolts');
-  await openSeries(page, 3);
-  await expect(page.locator('.mj-level')).toContainText('Nivell 3');
+  await expect(page.locator('.journey-games summary').filter({ hasText: 'RemiColles · a l’atzar' })).toContainText('140 taulers resolts');
 });
 
 test('es pot jugar amb tocs i amb el teclat', async ({ page }) => {
-  await openSeries(page);
+  await openRandom(page, 0);
   const [first, second, ...rest] = boards[0].solution;
   // Es comença pel mig i s’allarga per tots dos caps.
   for (const c of [first[1], first[2], first[0], ...first.slice(3)]) await cell(page, c).click();
@@ -145,25 +148,28 @@ test('es pot jugar amb tocs i amb el teclat', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Tothom té colla!' })).toBeVisible();
 });
 
-test('rebutja els traços curts, desfà una colla tocant-la i recupera la partida', async ({ page }) => {
-  await openSeries(page);
+test('rebutja els traços curts, desfà una colla tocant-la i els daus recuperen la partida', async ({ page }) => {
+  await openRandom(page, 0, 1, 2, 3);
+  const id = await rolledBoard(page, 'remicolles');
   await expect(page.locator('.rj-board')).toBeVisible();
-  const { solution } = boards[0];
+  const { solution } = boards[id];
   await trace(page, solution[0].slice(0, 2));
   await expect(page.locator('.rj-message')).toContainText('tres fitxes o més');
   await expect(joined(page)).toHaveCount(0);
   await trace(page, solution[0]);
   await expect(joined(page)).toHaveCount(solution[0].length);
-  await openSeries(page);
+  await page.getByRole('button', { name: 'Torna al repte del dia' }).click();
+  await expect(joined(page)).toHaveCount(0);
+  expect(await rollDice(page, 'remicolles')).toBe(id);
   await expect(joined(page)).toHaveCount(solution[0].length);
   await cell(page, solution[0][0]).click();
   await expect(joined(page)).toHaveCount(0);
-  await solve(page, 0);
+  await solve(page, id);
   await expect(page.getByRole('img', { name: '2 estrelles de 3' })).toBeVisible();
 });
 
 test('un traç que torna enrere s’escurça i no accepta fitxes que no encaixen', async ({ page }) => {
-  await openSeries(page);
+  await openRandom(page, 0);
   await expect(page.locator('.rj-board')).toBeVisible();
   const level = boards[0];
   const colla = level.solution[0];
@@ -182,14 +188,7 @@ test('la pista desfà les colles falses i després assenyala una de bona', async
   const id = 12;
   const level = boards[id];
   const wrong = candidates(level).find(c => !level.solution.some(good => sameColla(good, c)))!;
-  await page.addInitScript(level => {
-    if (!localStorage.getItem('remigi:remicolles:progres:v1')) {
-      localStorage.setItem('remigi:remicolles:progres:v1', JSON.stringify({ current: level, days: [], recent: [],
-        best: Object.fromEntries(Array.from({ length: level }, (_, i) => [i, { day: '2026-12-20', level: i, seconds: 9, hints: 0, tiles: 9 }])) }));
-    }
-  }, id);
-  await openSeries(page, 13);
-  await expect(page.locator('.mj-level')).toContainText('Nivell 13');
+  await openRandom(page, id);
   await trace(page, wrong);
   await expect(joined(page)).toHaveCount(wrong.length);
   await page.getByRole('button', { name: 'Pista' }).click();
@@ -202,7 +201,7 @@ test('la pista desfà les colles falses i després assenyala una de bona', async
 
 test('el gest tàctil ressegueix les colles sense desplaçar la pàgina', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Només en pantalles tàctils');
-  await openSeries(page);
+  await openRandom(page, 0);
   await expect(page.locator('.rj-board')).toBeVisible();
   const client = await page.context().newCDPSession(page);
   for (const colla of boards[0].solution) {
@@ -215,8 +214,8 @@ test('el gest tàctil ressegueix les colles sense desplaçar la pàgina', async 
   }
   await expect(page.getByRole('dialog', { name: 'Tothom té colla!' })).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  await page.getByRole('button', { name: 'Nivell 2' }).tap();
-  const [first] = boards[1].solution;
+  await page.getByRole('dialog').getByRole('button', { name: 'Una altra partida a l’atzar' }).tap();
+  const [first] = boards[await rolledBoard(page, 'remicolles')].solution;
   for (const c of first) await cell(page, c).tap();
   await page.getByRole('button', { name: 'Fes la colla' }).tap();
   await expect(joined(page)).toHaveCount(first.length);
@@ -224,13 +223,15 @@ test('el gest tàctil ressegueix les colles sense desplaçar la pàgina', async 
 
 // Repartits en blocs perquè es puguin resoldre en paral·lel.
 for (let first = 0; first < boards.length; first += 20) {
-  test(`els reptes del ${first + 1} al ${first + 20} es poden completar resseguint el tauler`, async ({ page }) => {
+  test(`els taulers del ${first + 1} al ${first + 20} surten als daus i es poden completar resseguint-los`, async ({ page }) => {
     test.slow();
-    await page.addInitScript(solvedUntil, first);
-    await openSeries(page, first + 1);
-    for (let i = first; i < first + 20; i++) {
-      await expect(page.locator('.mj-level')).toContainText('Nivell ' + (i + 1) + ' ');
-      const { cols, tiles, solution } = boards[i];
+    const left = new Set(Array.from({ length: 20 }, (_, i) => first + i));
+    let id = await openRandom(page, ...left);
+    for (;;) {
+      // Cap tauler no es repeteix mentre en quedin per fer.
+      expect(left.delete(id)).toBe(true);
+      const { cols, tiles, solution } = boards[id];
+      await expect(cell(page, 0)).toHaveAccessibleName(new RegExp('^' + tiles[0] % 10 + ' '));
       const box = (await page.locator('.rj-board').boundingBox())!;
       const size = box.width / cols;
       expect(Math.abs(box.height / size - tiles.length / cols)).toBeLessThan(.05);
@@ -243,8 +244,10 @@ for (let first = 0; first < boards.length; first += 20) {
       }
       const win = page.locator('.mj-win');
       await expect(win).toBeVisible();
-      if (i + 1 < boards.length) await win.locator('.mj-primary').click();
-      else await expect(win).toContainText('Has resolt els 120 nivells!');
+      if (!left.size) break;
+      await win.locator('.mj-dice').click();
+      await expect(win).toHaveCount(0);
+      id = await rolledBoard(page, 'remicolles');
     }
   });
 }
@@ -252,8 +255,7 @@ for (let first = 0; first < boards.length; first += 20) {
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 800]]) {
   test(`el tauler més gran hi cap a ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.addInitScript(solvedUntil, 85);
-    await openSeries(page, 86);
+    await openRandom(page, boards.reduce((best, level, i) => level.tiles.length > boards[best].tiles.length ? i : best, 0));
     await expect(page.locator('.rj-board')).toBeVisible();
     for (const target of ['.rj-board', '.rj .mj-controls']) {
       const box = (await page.locator(target).boundingBox())!;

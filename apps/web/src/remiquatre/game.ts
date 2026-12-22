@@ -8,7 +8,7 @@ export const color = (tile: number) => tile >> 2;
 export const numberOf = (tile: number) => 1 + tile % 4;
 export const label = (tile: number) => numberOf(tile) + ' ' + colors[color(tile)];
 export const COUNT = 55296;
-/** Els nivells van darrere dels taulers diaris. Només tenen una solució. */
+/** Els taulers dels daus van darrere dels diaris. Només tenen una solució. */
 export const levelId = (index: number) => COUNT + index;
 
 // 4 files possibles per deixar sense pista. Les columnes, els colors i els números

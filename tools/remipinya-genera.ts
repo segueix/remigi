@@ -4,7 +4,8 @@
  * Reparteix grups i escales a l'atzar en una pinya simètrica i hi canvia fitxes
  * de lloc fins que té la dificultat que toca i es pot buidar. La dificultat és
  * quantes partides guanya un jugador simulat que agafa sempre el que fa marxar
- * fitxes o el que més lliga amb el faristol.
+ * fitxes o el que més lliga amb el faristol. Els 140 nivells van de dificultat
+ * mitjana a mitjana-difícil: aquell jugador en guanya de sis de cada deu a un.
  */
 import { writeFileSync } from 'node:fs';
 import { decode, encode, freeScales, isDone, isFull, partners, solve, start, take, type Level } from '../apps/web/src/remipinya/puzzle';
@@ -15,9 +16,10 @@ const LIMIT = 5_000;
 // Fitxes del primer i de l'últim nivell, amplada màxima, número més alt, llocs
 // del faristol i partides guanyades del primer i de l'últim nivell.
 const series: [number, number, number, number, number, number, number][] = [
-  [6, 9, 3, 5, 4, 1, .8], [9, 12, 4, 5, 5, .85, .6], [12, 12, 4, 6, 5, .7, .45], [12, 15, 5, 6, 5, .6, .35],
-  [15, 15, 5, 7, 5, .5, .25], [15, 18, 5, 7, 5, .4, .18], [18, 18, 5, 7, 5, .3, .13], [18, 21, 5, 8, 6, .24, .1],
-  [21, 21, 6, 8, 6, .18, .07], [21, 24, 6, 8, 6, .14, .05], [24, 27, 6, 9, 6, .1, .03], [27, 30, 6, 9, 6, .07, .02],
+  [12, 12, 4, 6, 5, .6, .48], [12, 15, 5, 6, 5, .55, .42], [15, 15, 5, 6, 5, .5, .38], [15, 15, 5, 7, 5, .46, .34],
+  [15, 18, 5, 7, 5, .42, .3], [15, 18, 5, 7, 5, .38, .27], [18, 18, 5, 7, 5, .35, .24], [18, 18, 5, 7, 5, .32, .22],
+  [18, 21, 5, 8, 6, .29, .2], [18, 21, 6, 8, 6, .27, .18], [21, 21, 6, 8, 6, .25, .16], [21, 21, 6, 8, 6, .22, .14],
+  [21, 24, 6, 8, 6, .2, .12], [21, 24, 6, 8, 6, .18, .1],
 ];
 
 let seed = 0;
@@ -121,7 +123,7 @@ function reach(level: Level) {
 
 const levels: string[] = [];
 series.forEach(([from, to, widest, high, slots, easy, hard], s) => {
-  seed = 20261222 + s;
+  seed = 20261324 + s;
   const report: string[] = [];
   for (let i = 0; i < PER_SERIES; i++) {
     const part = i / (PER_SERIES - 1);

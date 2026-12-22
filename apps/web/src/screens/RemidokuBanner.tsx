@@ -11,7 +11,7 @@ export const reptes = {
   ponts: ['RemiPonts', 'Connecta les fitxes'],
   codi: ['RemiCodi', 'Endevina el codi'],
   stairs: ['RemiGraons', 'Troba les arribades'],
-  togans: ['Togans', 'Expert · Del 6 a l’1'],
+  togans: ['Togans', 'Baixa del 6 a l’1'],
   salts: ['RemiSalts', 'Salta i buida el tauler'],
   colles: ['RemiColles', 'Cap fitxa sola'],
   piles: ['RemiPiles', 'Endreça les fitxes'],

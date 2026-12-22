@@ -1,14 +1,19 @@
 import { useRef, useState } from 'react';
-import type { Effort, Series } from './progress';
+import type { Effort } from './progress';
 import { useHiddenPause } from './useHiddenPause';
-import { usePath } from './usePath';
+import type { usePath } from './usePath';
 import { useTone } from './useTone';
 
 // Una pausa llarga no compta com a temps de joc.
 const LONGEST_THOUGHT = 120_000;
 
-interface Options<P extends Effort> {
-  series: Series<P>;
+/** El desat d’un circuit (`usePath`) o el de les partides a l’atzar (`useDice`). */
+interface Saved<P extends Effort> extends Pick<ReturnType<typeof usePath<P>>, 'plays' | 'save' | 'open' | 'sound' | 'current'> {
+  finish(index: number, effort: Effort, tiles: number): unknown;
+}
+
+interface Options<P extends Effort, S> {
+  path: S & Saved<P>;
   /** La partida desada si encara és vàlida, o una de nova. */
   restore(index: number, play?: P): P;
   /** Quants passos té el nivell, per comparar-ne el temps. */
@@ -17,9 +22,8 @@ interface Options<P extends Effort> {
   onOpen(): void;
 }
 
-/** La partida dels jocs que només tenen nivells. */
-export function useSeries<P extends Effort>({ series, restore, steps, onOpen }: Options<P>) {
-  const path = usePath(series);
+/** La partida dels jocs amb el marc de `SeriesScreen`. */
+export function useSeries<P extends Effort, S>({ path, restore, steps, onOpen }: Options<P, S>) {
   const [index, setIndex] = useState(path.current);
   const [play, setPlay] = useState(() => restore(index, path.plays[index]));
   const [won, setWon] = useState(false);
@@ -51,7 +55,5 @@ export function useSeries<P extends Effort>({ series, restore, steps, onOpen }: 
     lastAction.current = performance.now();
   }
 
-  return { index, play, won, path, sound: path.sound, toggleSound: path.toggleSound, tone, commit, open };
+  return { index, play, won, path, tone, commit, open };
 }
-
-export type SeriesState = Omit<ReturnType<typeof useSeries<Effort>>, 'commit' | 'path'> & { path: Omit<ReturnType<typeof usePath<Effort>>, 'save'> };

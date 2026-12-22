@@ -36,13 +36,13 @@ Només compta el primer resultat del dia. Les regles de Firestore són a
 [FIREBASE-REMICOLLES.md](FIREBASE-REMICOLLES.md).
 
 El banc té 364 taulers, 52 setmanes senceres, i després torna a començar. Cap no
-coincideix amb els 120 reptes.
+coincideix amb els dels daus.
 
-## Nivells i estrelles
+## Partides a l’atzar
 
-Es trien tocant «Avui» a la capçalera, i el mateix selector torna al repte del dia. Hi ha 120 nivells en dotze sèries de deu, de 3 × 3 a 6 × 6 caselles. Les
-estrelles, els tres nivells pendents oberts i el cim de cada sèrie funcionen com
-al [RemiSalts](REMISALTS.md). Tots dos jocs comparteixen `apps/web/src/series/`.
+Els daus liles de la dreta obren un dels 140 taulers del banc, de 4 × 5 a 5 × 6 caselles,
+tots de dificultat mitjana-difícil. «Avui» torna al repte del dia. Funcionen igual als
+[quatre reptes d’Avui](MINIJOCS.md).
 
 ## Generació
 
@@ -57,14 +57,14 @@ col·locar les fitxes que només tenen una colla possible i descartar una colla
 quan, seguint aquesta norma, deixa una altra fitxa sola. La dificultat compta
 les colles falses i, amb més pes, les que cal descartar així.
 
-Les proves de `apps/web/src/remicolles/puzzle.test.ts` comproven les 120
+Les proves de `apps/web/src/remicolles/puzzle.test.ts` comproven les 140
 solucions, que són úniques, i que es poden deduir.
 
 ## Desat i historial
 
 El repte del dia es desa a `remigi:remicolles:diari:v1`, amb les pistes, els passos
-enrere i els segons de cada dia. Dels 120 reptes, la partida, les estrelles i el so es desen a `remigi:remicolles:v1`. Els
-resultats, a `remigi:remicolles:progres:v1`. A «Historial» surten per separat. El
+enrere i els segons de cada dia. Les partides a l’atzar es desen a `remigi:remicolles:atzar:v1`. Els
+resultats, a `remigi:remicolles:atzar:progres:v1`. A «Historial» surten per separat. El
 repte del dia té medalles per 1, 7 i 30 taulers, i la pràctica, per 1, 30 i 120
-reptes diferents. Els 120 reptes no compten per a la classificació ni per als cinc
-reptes d’Avui.
+taulers diferents. Les partides a l’atzar no compten per a la classificació ni per als
+cinc reptes d’Avui.

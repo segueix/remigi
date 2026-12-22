@@ -1,4 +1,4 @@
-import { createSeries, type Effort } from '../series/progress';
+import { createDice, type Effort } from '../series/progress';
 import { tileKey, type Puzzle, type Placement } from './remidoku';
 import type { GameSpec } from './modes';
 import type { SavedPlay } from './diari';
@@ -34,4 +34,4 @@ export function restoreBoard(p: Puzzle, spec: GameSpec, saved?: SavedPlay): Save
 }
 
 export type LevelPlay = SavedPlay & Effort;
-export const series = createSeries<LevelPlay>('remidoku:nivells', play => !!play.placed && typeof play.placed === 'object');
+export const series = createDice<LevelPlay>('remidoku', play => !!play.placed && typeof play.placed === 'object');
