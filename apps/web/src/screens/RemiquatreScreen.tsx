@@ -23,7 +23,8 @@ import './Remiquatre.css';
 interface Props {
   ponts?: boolean;
   onHome(): void;
-  onRanking(): void;
+  /** El RemiPonts és a Altres jocs i no té classificació. */
+  onRanking?(): void;
   tileStyle: TileStyle;
   onTileStyle(style: TileStyle): void;
 }
@@ -221,7 +222,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
     if (complete) {
       sound.solved();
       setShowResult(true);
-      if (!practice) queueDailyResult(mode, day);
+      if (!practice && !ponts) queueDailyResult('remiquatre', day);
     } else sound.place();
   }
   function tap(src: Source) {
@@ -330,7 +331,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
         <header className="rq-header">
           <button aria-label="Torna a l’inici" onClick={onHome}><BackIcon /></button>
           <h1><span>Remi</span>{ponts ? 'Ponts' : 'Quatre'}</h1>
-          <button aria-label={'Classificació del ' + name} onClick={onRanking}><RankingIcon /></button>
+          {onRanking && <button aria-label={'Classificació del ' + name} onClick={onRanking}><RankingIcon /></button>}
           <button aria-label="Com es juga" onClick={() => help.current?.showModal()}><HelpIcon /></button>
           <button className="rq-dice" disabled={returning} aria-label="Partida a l’atzar" onClick={() => ask('roll')}><DausIcon /></button>
         </header>
@@ -439,7 +440,7 @@ function Game({ day, visit, ponts, onHome, onRanking, tileStyle, onTileStyle }: 
           stats={[{label:'Temps',value:formatTime(seconds)},{label:'Índex',value:scoreFor({ moves, seconds, minimum, hints:play.hints ?? 0 })}]}
           actions={<>
             <button onClick={() => setShowResult(false)}>Veure el tauler</button>
-            {!practice && <button onClick={onRanking}>Classificació</button>}
+            {!practice && onRanking && <button onClick={onRanking}>Classificació</button>}
             <button onClick={roll}><DausIcon />Partida a l’atzar</button>
             <button onClick={onHome}>Inici</button>
           </>}

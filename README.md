@@ -27,7 +27,7 @@ o amb el dit i deixar una partida a mitges per continuar-la després.
 
 La portada té dos apartats. **Avui** mostra el progrés dels cinc reptes oficials.
 El botó reprèn primer els que tens a mitges. Després proposa el primer pendent
-en aquest ordre: partida del dia, RemiDoku, RemiQuatre, RemiGlífic i RemiPonts.
+en aquest ordre: partida del dia, RemiDoku, RemiQuatre, RemiGlífic i RemiColles.
 Cada resultat compta una vegada, també si perds. Els entrenaments, les aleatòries
 i l’arxiu en queden fora. Amb els cinc resultats, el botó obre el perfil.
 Les dreceres permeten saltar d’un apartat a l’altre amb un toc.
@@ -69,10 +69,16 @@ ni cap número a les files i les columnes. Les dues solucions són vàlides.
 Tothom juga el mateix repte del dia a `eltauler.cat/remigi/remiquatre/`. El dau serveix per
 practicar. La classificació compta els moviments i el temps, com al RemiDoku.
 
+Al **RemiColles** reparteixes totes les fitxes del tauler en grups i escales, resseguint-los
+amb el dit. El repte del dia, a `eltauler.cat/remigi/remicolles/`, és el mateix per a tothom
+i té una única solució. El de dilluns fa 4 × 4 i el de diumenge, 6 × 6. A la classificació
+passa davant qui fa servir menys pistes i, després, qui triga menys. A dins hi ha 120 reptes
+més per practicar. Detall a [`docs/REMICOLLES.md`](docs/REMICOLLES.md).
+
 Al **RemiPonts** cal omplir un tauler de 4 × 4 amb les setze fitxes diferents.
 Dues caselles veïnes en horitzontal o vertical comparteixen color o número si hi ha
 pont. Sense pont han de diferir en totes dues coses. Cada casella té almenys un pont.
-El repte canvia cada dia a `eltauler.cat/remigi/remiponts/`. Els quatre nivells
+El trobaràs a «Altres jocs», amb un repte nou cada dia a `eltauler.cat/remigi/remiponts/`. Els quatre nivells
 s’alternen amb set, sis, cinc i quatre fitxes fixes. «Prova» permet explorar una
 hipòtesi. Quan prems «Comprova» o omples el tauler, les fitxes mal posades queden
 emmarcades en vermell durant dos segons i tornen soles al faristol. El dau obre una partida de pràctica.
@@ -95,8 +101,7 @@ per als cinc reptes d’Avui.
   color fins a l’1 sense deixar cap buit. Hi ha 176 reptes experts amb solució única.
 - Al [RemiSalts](docs/REMISALTS.md) saltes de fitxa en fitxa, per número o per
   escala, fins que només en queda una. Hi ha 120 reptes amb solució única.
-- Al [RemiColles](docs/REMICOLLES.md) reparteixes totes les fitxes del tauler en
-  grups i escales, resseguint-los amb el dit. També té 120 reptes.
+- Al RemiPonts uneixes les fitxes que comparteixen color o número.
 - Al [RemiPiles](docs/REMIPILES.md) mous la fitxa de dalt de cada pila fins que
   totes són un grup o una escala. Té 120 reptes més.
 

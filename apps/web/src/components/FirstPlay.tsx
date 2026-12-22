@@ -44,7 +44,7 @@ const rules = {
     goal: 'Reparteix totes les fitxes en grups i escales. No se’n pot quedar cap de sola.',
     lines: ['Ressegueix amb el dit tres fitxes o més que es toquin en horitzontal o vertical. Pots girar.',
       'Una colla és un grup del mateix número en colors diferents, com a l’exemple, o una escala del mateix color resseguida per ordre.',
-      'Hi ha una única manera de repartir-les totes. Si et sobren fitxes, toca una colla per desfer-la i prova una altra combinació.'],
+      'Hi ha una única manera de repartir-les totes. Si et sobren fitxes, toca una colla per desfer-la. A la classificació compten les pistes i, després, el temps.'],
   },
   remipiles: {
     title: 'RemiPiles', tiles: [2, 6, 10, 14],

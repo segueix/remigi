@@ -16,3 +16,11 @@ body:has(.rj-colles) {
 /* Durant el gest, l’animació no ha d’anar per darrere del dit. */
 .rj-board[data-drawing] .rj-tile > span { transition-duration: .1s; }
 @keyframes rj-join { from { opacity: 0; } }
+/* El repte del dia. */
+.rj-day { display: flex; align-items: center; gap: .7em; min-height: 44px; }
+.rj-day strong { color: var(--gold); }
+.rj-day time { font-weight: 750; font-variant-numeric: tabular-nums; }
+.rj button.rj-more { justify-self: center; background: none; border-color: transparent; box-shadow: none; color: var(--soft); font-size: .88rem; }
+.rj-overlay { position: fixed; inset: 0; z-index: 101; display: flex; padding: 12px; overflow-y: auto; background: #1a0719d6; }
+.rj-overlay .fr { width: min(100%, 460px); margin: auto; }
+.rj-overlay .fr-accions button { min-height: 40px; }

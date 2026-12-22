@@ -1,14 +1,16 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { ArrowIcon, BackIcon, HelpIcon, HintIcon, ResetIcon, SpeakerIcon, UndoIcon } from '../components/icons';
+import { plural } from '../ui/format';
 import { colorOf, numberOf } from '../remisalts/puzzle';
 import { isOpen, LEVELS, PER_SERIES, starsFor } from './progress';
 import type { SeriesState } from './useSeries';
 import './series.css';
 
+export { plural };
+
 const colors = ['blau', 'vermell', 'groc', 'negre'];
 const symbols = ['●', '◆', '▲', '■'];
 export const tileName = (tile: number) => numberOf(tile) + ' ' + colors[colorOf(tile)];
-export const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
 export const place = (cell: number, cols: number) =>
   ({ '--x': cell % cols, '--y': Math.floor(cell / cols) } as CSSProperties);
 
@@ -31,12 +33,8 @@ function Group({ game: { group, index }, hidden }: { game: SeriesState; hidden?:
   </div>;
 }
 
-interface Props {
-  /** La segona meitat del nom, després de «Remi». */
-  name: string;
-  winTitle: string;
-  game: SeriesState;
-  onHome(): void;
+/** El que cada joc diu del tauler, sigui d’una sèrie o del repte del dia. */
+export interface BoardProps {
   left: string;
   /** Part feta del repte, de 0 a 1. */
   ratio: number;
@@ -54,11 +52,70 @@ interface Props {
   children: ReactNode;
 }
 
-/** El marc comú dels jocs de sèries. El tauler, el posa cada joc. */
-export function SeriesScreen({ name, winTitle, game, onHome, left, ratio, status, stuck, shape, canUndo, canHint,
-  onUndo, onReset, onHint, action, help, children }: Props) {
-  const { index, play, won, next, progress, stars } = game;
+interface FrameProps extends BoardProps {
+  /** La segona meitat del nom, després de «Remi». */
+  name: string;
+  sound: boolean;
+  onSound(): void;
+  onHome(): void;
+  /** Un botó més a la capçalera. */
+  extra?: ReactNode;
+  /** El que surt a l’esquerra del recompte de fitxes. */
+  info: ReactNode;
+  footer: ReactNode;
+  dialogs?: ReactNode;
+}
+
+/** El marc del tauler: capçalera, avisos, controls i ajuda. */
+export function BoardFrame({ name, sound, onSound, onHome, extra, info, footer, dialogs, left, ratio, status, stuck, shape,
+  canUndo, canHint, onUndo, onReset, onHint, action, help, children }: FrameProps) {
   const helpBox = useRef<HTMLDialogElement>(null);
+  return (
+    <section className={'rj rj-' + name.toLowerCase()} aria-label={'Remi' + name} data-no-app-swipe>
+      <header className="rj-top">
+        <button onClick={onHome} aria-label="Inici"><BackIcon /></button>
+        <h1>Remi<span>{name}</span></h1>
+        {extra}
+        <button onClick={onSound} aria-label={sound ? 'Silencia el so' : 'Activa el so'}><SpeakerIcon off={!sound} /></button>
+        <button onClick={() => helpBox.current?.showModal()} aria-label="Com es juga"><HelpIcon /></button>
+      </header>
+      <div className="rj-info">
+        {info}
+        <span className="rj-left">{left}</span>
+      </div>
+      <div className="rj-meter" aria-hidden="true"><i style={{ width: 100 * ratio + '%' }} /></div>
+      <div className="rj-frame" style={{ '--cols': shape.cols, '--rows': shape.rows, '--shape': shape.cols / shape.rows } as CSSProperties}>
+        {children}
+      </div>
+      <div className="rj-message" data-stuck={stuck || undefined}><span role="status">{status}</span>{action}</div>
+      <div className="rj-tools">
+        <button onClick={onUndo} disabled={!canUndo} data-pulse={stuck || undefined}><UndoIcon /> Desfés</button>
+        <button onClick={onHint} disabled={!canHint}><HintIcon /> Pista</button>
+        <button onClick={onReset} disabled={!canUndo}><ResetIcon /> Reinicia</button>
+      </div>
+      {footer}
+      {dialogs}
+      <dialog ref={helpBox} aria-labelledby="rj-how">
+        <h2 id="rj-how">Com es juga</h2>
+        {help}
+        <form method="dialog"><button className="rj-primary">Entesos</button></form>
+      </dialog>
+    </section>
+  );
+}
+
+interface Props extends BoardProps {
+  name: string;
+  winTitle: string;
+  game: SeriesState;
+  onHome(): void;
+  extra?: ReactNode;
+}
+
+/** El marc comú dels jocs de sèries. El tauler, el posa cada joc. */
+export function SeriesScreen({ winTitle, game, help, ...board }: Props) {
+  const { index, play, won, next, progress, stars } = game;
+  const { onHome } = board;
   const chooser = useRef<HTMLDialogElement>(null);
   const win = useRef<HTMLDialogElement>(null);
   const earned = starsFor(play);
@@ -82,29 +139,12 @@ export function SeriesScreen({ name, winTitle, game, onHome, left, ratio, status
   }
 
   return (
-    <section className={'rj rj-' + name.toLowerCase()} aria-label={'Remi' + name} data-no-app-swipe>
-      <header className="rj-top">
-        <button onClick={onHome} aria-label="Inici"><BackIcon /></button>
-        <h1>Remi<span>{name}</span></h1>
-        <button onClick={game.toggleSound} aria-label={game.sound ? 'Silencia el so' : 'Activa el so'}><SpeakerIcon off={!game.sound} /></button>
-        <button onClick={() => helpBox.current?.showModal()} aria-label="Com es juga"><HelpIcon /></button>
-      </header>
-      <div className="rj-info">
-        <button className="rj-level" onClick={choose} aria-label={`Repte ${index + 1}, tria’n un altre`}>Repte {index + 1} <span aria-hidden="true">⌄</span></button>
-        <span className="rj-left">{left}</span>
-      </div>
-      <div className="rj-meter" aria-hidden="true"><i style={{ width: 100 * ratio + '%' }} /></div>
-      <div className="rj-frame" style={{ '--cols': shape.cols, '--rows': shape.rows, '--shape': shape.cols / shape.rows } as CSSProperties}>
-        {children}
-      </div>
-      <div className="rj-message" data-stuck={stuck || undefined}><span role="status">{status}</span>{action}</div>
-      <div className="rj-tools">
-        <button onClick={onUndo} disabled={!canUndo} data-pulse={stuck || undefined}><UndoIcon /> Desfés</button>
-        <button onClick={onHint} disabled={!canHint}><HintIcon /> Pista</button>
-        <button onClick={onReset} disabled={!canUndo}><ResetIcon /> Reinicia</button>
-      </div>
-      <Group game={game} />
-
+    <BoardFrame {...board} sound={game.sound} onSound={game.toggleSound}
+      info={<button className="rj-level" onClick={choose} aria-label={`Repte ${index + 1}, tria’n un altre`}>Repte {index + 1} <span aria-hidden="true">⌄</span></button>}
+      footer={<Group game={game} />}
+      help={<>{help}
+        <p>★ Resolt · ★★ Sense pistes o sense desfer · ★★★ Sense cap de les dues coses. Sempre tens tres reptes pendents oberts.</p></>}
+      dialogs={<>
       <dialog ref={win} aria-labelledby="rj-won" className="rj-win">
         <h2 id="rj-won">{index % PER_SERIES === PER_SERIES - 1 ? 'Cim de la sèrie superat!' : winTitle}</h2>
         <Stars count={earned} />
@@ -141,13 +181,6 @@ export function SeriesScreen({ name, winTitle, game, onHome, left, ratio, status
         </div>
         <form method="dialog"><button className="rj-primary">Tanca</button></form>
       </dialog>
-
-      <dialog ref={helpBox} aria-labelledby="rj-how">
-        <h2 id="rj-how">Com es juga</h2>
-        {help}
-        <p>★ Resolt · ★★ Sense pistes o sense desfer · ★★★ Sense cap de les dues coses. Sempre tens tres reptes pendents oberts.</p>
-        <form method="dialog"><button className="rj-primary">Entesos</button></form>
-      </dialog>
-    </section>
+      </>} />
   );
 }

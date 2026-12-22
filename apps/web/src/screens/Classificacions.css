@@ -25,11 +25,11 @@
   --rk-accent: #4f46e5;
 }
 
-.rk-tauler:is(.rk-remiquatre,.rk-remiponts) {
+.rk-tauler.rk-remiquatre {
   --rk-accent: #a16207;
 }
 
-:root[data-theme='dark'] .rk-tauler:is(.rk-remiquatre,.rk-remiponts) {
+:root[data-theme='dark'] .rk-tauler.rk-remiquatre {
   --rk-accent: #f2c94c;
 }
 
@@ -39,6 +39,14 @@
 
 :root[data-theme='dark'] .rk-tauler.rk-remiglific {
   --rk-accent: #34d399;
+}
+
+.rk-tauler.rk-remicolles {
+  --rk-accent: #a62b69;
+}
+
+:root[data-theme='dark'] .rk-tauler.rk-remicolles {
+  --rk-accent: #ff9fcb;
 }
 
 .rk-tauler.rk-remicrack {
@@ -152,11 +160,11 @@
   --rk-joc: #4f46e5;
 }
 
-:is(.rk-joc-remiquatre,.rk-joc-remiponts) {
+.rk-joc-remiquatre {
   --rk-joc: #a16207;
 }
 
-:root[data-theme='dark'] :is(.rk-joc-remiquatre,.rk-joc-remiponts) {
+:root[data-theme='dark'] .rk-joc-remiquatre {
   --rk-joc: #f2c94c;
 }
 
@@ -166,6 +174,14 @@
 
 :root[data-theme='dark'] .rk-joc-remiglific {
   --rk-joc: #34d399;
+}
+
+.rk-joc-remicolles {
+  --rk-joc: #a62b69;
+}
+
+:root[data-theme='dark'] .rk-joc-remicolles {
+  --rk-joc: #ff9fcb;
 }
 
 .rk-joc-remicrack {

@@ -6619,3 +6619,35 @@ Problemes trobats
   hi clica mai si espera que s’aturi. La prova hi clica amb `force`.
 - [2026-12-21] «mai més de dos comodins…» (`remicrackdia/motor.test.ts`) pot
   passar dels cinc segons si alhora corren proves de navegador. Sola passa.
+
+## RemiColles als reptes d’Avui, en lloc del RemiPonts · ✅ Feta (2026-12-22)
+
+- [x] El RemiColles ocupa el quart bàner diari, amb un tauler igual per a tothom.
+  La mida creix de dilluns (4 × 4) a diumenge (6 × 6). Els 120 reptes i el
+  progrés es conserven dins del joc, com a pràctica.
+- [x] Generar un banc de 364 taulers amb solució única, deduïbles i diferents dels
+  120 (`npx tsx tools/remicolles-genera.ts`).
+- [x] Temps, desat, resultat, compartir, seqüència de reptes i classificació per
+  pistes i temps (Avui i Ahir).
+- [x] El RemiPonts passa a «Altres jocs» amb el repte diari, el dau, l’historial i les
+  medalles. Ja no publica resultats ni surt a les classificacions.
+- [x] Regles de Firestore i guia per publicar-les a
+  [docs/FIREBASE-REMICOLLES.md](docs/FIREBASE-REMICOLLES.md). Les 24 comprovacions
+  de `tools/remicolles-regles.mjs` han passat amb l’emulador.
+- [ ] Publicar el bloc de regles a la consola. Ho ha de fer l’usuari. Sense aquest
+  pas, la classificació dona `permission-denied` i la resta funciona.
+- [x] Verificar amb `npm run typecheck`, la compilació, 1.069 proves unitàries de la
+  web (7 omeses) i les proves de navegador del RemiColles, la portada, Altres jocs,
+  els reptes diaris, el perfil i les classificacions, en mòbil i escriptori.
+  Revisat també a 320, 390, 844 i 1.280 píxels.
+
+### Problemes trobats
+
+- [2026-12-22] L’índex del RemiPonts no resta les pistes. Al RemiColles una pista
+  ensenya una colla sencera i es podria guanyar demanant-les totes. Per això ordena
+  primer per pistes i no comparteix el document del RemiDoku.
+- [2026-12-22] A l’activitat del perfil, el cinquè repte és el RemiPonts fins al dia
+  del relleu (`launchDay` a `remicolles/diari.ts`, 23 de desembre) i després el
+  RemiColles. Si aquell dia s’han fet tots dos, només compta el RemiColles.
+- [2026-12-22] El perfil passa de 51 a 54 medalles possibles. Les aconseguides i el
+  nivell global no canvien.

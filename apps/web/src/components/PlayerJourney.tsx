@@ -145,7 +145,7 @@ function Trend({ label, values, lower, notes }: NonNullable<GameSummary['trend']
   );
 }
 
-const icons = [DailyIcon, RemidokuIcon, RemiquatreIcon, RemiglificIcon, RemipontsIcon, BurstIcon, RemicodiIcon, RemisospitaIcon, RemigraonsIcon, TogansIcon, RemisaltsIcon, RemicollesIcon, RemipilesIcon, FlameIcon, FallingIcon, ChallengeIcon, LeagueIcon];
+const icons = [DailyIcon, RemidokuIcon, RemiquatreIcon, RemiglificIcon, RemicollesIcon, RemipontsIcon, BurstIcon, RemicodiIcon, RemisospitaIcon, RemigraonsIcon, TogansIcon, RemisaltsIcon, RemicollesIcon, RemipilesIcon, FlameIcon, FallingIcon, ChallengeIcon, LeagueIcon];
 
 function Games({ summaries }: Pick<Report, 'summaries'>) {
   return (

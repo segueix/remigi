@@ -123,7 +123,7 @@ test('el bàner explica com funciona i porta a les classificacions de tots els j
   // A dalt, el joc; a sota, el període (només quan n'hi ha més d'un).
   const jocs = page.getByRole('tablist', { name: 'Joc' });
   const periodes = page.getByRole('tablist', { name: 'Període' });
-  await expect(jocs.getByRole('tab')).toHaveText(['Partida del dia', 'RemiDoku', 'RemiQuatre', 'RemiGlífic', 'RemiPonts', 'Tretigis', 'RemiCrack', 'Remigi TV']);
+  await expect(jocs.getByRole('tab')).toHaveText(['Partida del dia', 'RemiDoku', 'RemiQuatre', 'RemiGlífic', 'RemiColles', 'Tretigis', 'RemiCrack', 'Remigi TV']);
   await expect(jocs.getByRole('tab', { name: 'Partida del dia' })).toHaveAttribute('aria-selected', 'true');
   await expect(periodes.getByRole('tab')).toHaveText(['Avui', 'Ahir', 'Setmana', 'Mes', 'Ratxes']);
   await expect(periodes.getByRole('tab', { name: 'Avui' })).toHaveAttribute('aria-selected', 'true');

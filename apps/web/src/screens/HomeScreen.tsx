@@ -211,7 +211,7 @@ export function HomeScreen({
     { name: reptes.doku[0], status: doku.status, open: onRemidoku },
     { name: reptes.quatre[0], status: quatre.status, open: onRemiquatre },
     { name: reptes.glific[0], status: glific.status, open: onRemiglific },
-    { name: reptes.ponts[0], status: ponts.status, open: onRemiponts },
+    { name: reptes.colles[0], status: colles.status, open: onRemicolles },
   ];
   const { completed, next } = dailyPlan(games);
   const action = next ? (next.status === 'started' ? 'Continua' : 'Comença') : 'Progrés';
@@ -428,7 +428,7 @@ export function HomeScreen({
           </div>
           <div className="home-pair">
             <RepteBanner mode="glific" onPlay={onRemiglific} progress={glific.status} detail={glific.detail} />
-            <RepteBanner mode="ponts" onPlay={onRemiponts} progress={ponts.status} detail={ponts.detail} />
+            <RepteBanner mode="colles" onPlay={onRemicolles} progress={colles.status} detail={colles.detail} />
           </div>
         </nav>
         <div className="mode-card-embolcall">
@@ -589,7 +589,7 @@ export function HomeScreen({
           <RepteBanner mode="codi" onPlay={onRemicodi} progress={codi.status} detail={codi.detail} />
           <RepteBanner mode="sospita" onPlay={onRemisospita} progress={sospita.status} detail={sospita.detail} />
           <RepteBanner mode="salts" onPlay={onRemisalts} progress={salts.status} detail={salts.detail} />
-          <RepteBanner mode="colles" onPlay={onRemicolles} progress={colles.status} detail={colles.detail} />
+          <RepteBanner mode="ponts" onPlay={onRemiponts} progress={ponts.status} detail={ponts.detail} />
           <RepteBanner mode="piles" onPlay={onRemipiles} progress={piles.status} detail={piles.detail} />
           <RepteBanner mode="stairs" onPlay={onRemigraons} progress={stairs.status} detail={stairs.detail} />
           <RepteBanner mode="togans" onPlay={onTogans} progress={togans.status} detail={togans.detail} />

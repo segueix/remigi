@@ -507,7 +507,7 @@ export function wasSignedIn(): boolean {
 }
 
 /** Amb sessió, la publicació és automàtica. La transacció conserva el primer resultat del compte. */
-export async function publishRemidoku(uid: string, day: string, entry: ReturnType<typeof import('../remidoku/ranking').dailyEntry>, game: 'remidoku' | 'remiquatre' | 'remiponts' = 'remidoku') {
+export async function publishRemidoku(uid: string, day: string, entry: ReturnType<typeof import('../remidoku/ranking').dailyEntry>, game: 'remidoku' | 'remiquatre' = 'remidoku') {
   const { db } = await load();
   const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore/lite');
   const ref = doc(db, game, day.replaceAll('-', ''), 'indexos', uid);
@@ -526,7 +526,7 @@ export async function publishRemidoku(uid: string, day: string, entry: ReturnTyp
  * deixen llegir el propi document. Serveix per saber si ja hi ets quan no
  * surts entre els 50 primers.
  */
-export async function fetchOwnRemidoku(uid: string, day: string, game: 'remidoku' | 'remiquatre' | 'remiponts' = 'remidoku'): Promise<RawRow | null> {
+export async function fetchOwnRemidoku(uid: string, day: string, game: 'remidoku' | 'remiquatre' = 'remidoku'): Promise<RawRow | null> {
   const { db } = await load();
   const { doc, getDoc } = await import('firebase/firestore/lite');
   const snap = await getDoc(doc(db, game, day.replaceAll('-', ''), 'indexos', uid));
@@ -538,7 +538,7 @@ export async function fetchOwnRemidoku(uid: string, day: string, game: 'remidoku
  * rànquings: la classificació surt al joc, a la finestra del resultat i a la
  * pantalla de classificacions sense tornar a llegir Firestore cada cop.
  */
-export function fetchRemidokuRanking(day: string, game: 'remidoku' | 'remiquatre' | 'remiponts' = 'remidoku'): Promise<RawRow[]> {
+export function fetchRemidokuRanking(day: string, game: 'remidoku' | 'remiquatre' = 'remidoku'): Promise<RawRow[]> {
   return cached(`${game}:${day}`, async () => {
     const { db } = await load();
     const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
@@ -587,18 +587,20 @@ export function fetchRemicodiRanking(day: string): Promise<RawRow[]> {
 }
 
 /*
- * El RemiGlífic del dia, com el RemiCodi: un document per compte i dia a
+ * El RemiGlífic i el RemiColles del dia, com el RemiCodi: un document per compte i dia a
  * `remiglific/{AAAAMMDD}/resultats/{uid}` amb l'àlies, les pistes, els
  * moviments, el temps i l'índex. Ni el tauler, ni els faristols, ni la
  * solució no surten mai de l'aparell. Amb sessió es publica el
  * mateix dia o, si el repte es va acabar després de mitjanit, l'endemà (ho
  * comproven les regles). La transacció només crea: un segon intent (per
- * exemple, després d'una connexió fallida) no duplica res.
+ * exemple, després d'una connexió fallida) no duplica res. El RemiColles té la
+ * seva col·lecció, sense moviments i només el mateix dia.
  */
-export async function publishRemiglific(uid: string, day: string, entry: import('../remiglific/ranking').RemiglificEntry) {
+export async function publishRemiglific(uid: string, day: string,
+  entry: import('../remiglific/ranking').RemiglificEntry | import('../remicolles/ranking').RemicollesEntry, game: 'remiglific' | 'remicolles' = 'remiglific') {
   const { db } = await load();
   const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore/lite');
-  const ref = doc(db, 'remiglific', day.replaceAll('-', ''), 'resultats', uid);
+  const ref = doc(db, game, day.replaceAll('-', ''), 'resultats', uid);
   const created = await runTransaction(db, async (tx) => {
     if ((await tx.get(ref)).exists()) return false;
     tx.set(ref, { ...entry, at: serverTimestamp() });
@@ -609,19 +611,19 @@ export async function publishRemiglific(uid: string, day: string, entry: import(
 }
 
 /** El teu resultat del RemiGlífic d'un dia, si l'has publicat (les regles només deixen llegir el propi). */
-export async function fetchOwnRemiglific(uid: string, day: string): Promise<RawRow | null> {
+export async function fetchOwnRemiglific(uid: string, day: string, game: 'remiglific' | 'remicolles' = 'remiglific'): Promise<RawRow | null> {
   const { db } = await load();
   const { doc, getDoc } = await import('firebase/firestore/lite');
-  const snap = await getDoc(doc(db, 'remiglific', day.replaceAll('-', ''), 'resultats', uid));
+  const snap = await getDoc(doc(db, game, day.replaceAll('-', ''), 'resultats', uid));
   return snap.exists() ? { id: snap.id, data: snap.data() } : null;
 }
 
 /** Els 50 primers del RemiGlífic d'un dia (una sola consulta, desada 10 minuts). */
-export function fetchRemiglificRanking(day: string): Promise<RawRow[]> {
-  return cached(`remiglific:${day}`, async () => {
+export function fetchRemiglificRanking(day: string, game: 'remiglific' | 'remicolles' = 'remiglific'): Promise<RawRow[]> {
+  return cached(`${game}:${day}`, async () => {
     const { db } = await load();
     const { collection, getDocs, limit, orderBy, query } = await import('firebase/firestore/lite');
-    const rows = collection(db, 'remiglific', day.replaceAll('-', ''), 'resultats');
+    const rows = collection(db, game, day.replaceAll('-', ''), 'resultats');
     const snap = await getDocs(query(rows, orderBy('score', 'desc'), limit(50)));
     return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
   });

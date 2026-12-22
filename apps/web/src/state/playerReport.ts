@@ -2,6 +2,7 @@ import type { PlayerProfile } from '@remigi/core';
 import { currentStreak, bestStreak, type DailyState } from '../dia/daily';
 import { loadStore as loadDoku, scoreFor, streaks, formatTime } from '../remidoku/diari';
 import { launchDay } from '../remiponts/game';
+import { launchDay as collesDay, loadStore as loadDailyColles } from '../remicolles/diari';
 import { loadStore as loadPonts } from '../remiponts/desat';
 import { loadStore as loadFour } from '../remiquatre/desat';
 import { loadStore as loadGlyph } from '../remiglific/desat';
@@ -65,6 +66,7 @@ export function readGames(today: string) {
   const record = readRecord();
   return {
     doku: entries(doku.daily, today), dokuStreak: streaks(doku.daily, today), archive: Object.keys(doku.archive).length,
+    dailyColles: entries(loadDailyColles(today).daily, today),
     ponts: entries(loadPonts(today).daily, today),
     four: entries(four.daily, today),
     fourStreak: streaks(four.daily, today), randomWins: four.randomWins,
@@ -118,8 +120,10 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     { name: 'RemiDoku', days: Object.fromEntries(doku.map(([d, r]) => [d, r.moves + ' moviments · ' + hints(r.hints) + duration(r)])) },
     { name: 'RemiQuatre', days: Object.fromEntries(four.map(([d, r]) => [d, r.moves + ' moviments' + duration(r)])) },
     { name: 'RemiGlífic', days: Object.fromEntries(glyph.map(([d, r]) => [d, hints(r.hints) + duration(r)])) },
-    { name: 'RemiPonts', days: Object.fromEntries(games.ponts.map(([d, r]) => [d, r.moves + ' moviments · ' + hints(r.hints) + duration(r)])) },
-    // El cinquè repte abans del llançament era el RemiCrack del dia.
+    { name: 'RemiColles', days: Object.fromEntries(games.dailyColles.map(([d, r]) => [d, hints(r.hints) + duration(r)])) },
+    // El cinquè repte va ser el RemiPonts fins al relleu. El dia del canvi només en compta un.
+    { name: 'RemiPonts', days: Object.fromEntries(games.ponts.filter(([d]) => d <= collesDay && !games.dailyColles.some(([c]) => c === d)).map(([d, r]) => [d, r.moves + ' moviments · ' + hints(r.hints) + duration(r)])) },
+    // I abans del RemiPonts, el RemiCrack del dia.
     { name: 'RemiCrack', days: Object.fromEntries(crack.filter(([d]) => d < launchDay).map(([d, r]) => [d, points(r.score)])) },
   ], 5);
 
@@ -130,6 +134,7 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     { game: 'RemiDoku', metric: 'Taulers diaris resolts', value: doku.length, targets: [1, 7, 30] },
     { game: 'RemiQuatre', metric: 'Taulers diaris resolts', value: four.length, targets: [1, 7, 30] },
     { game: 'RemiGlífic', metric: 'Enigmes diaris resolts', value: glyph.length, targets: [1, 7, 30] },
+    { game: 'RemiColles', metric: 'Taulers diaris resolts', value: games.dailyColles.length, targets: [1, 7, 30] },
     { game: 'RemiPonts', metric: 'Taulers diaris resolts', value: games.ponts.length, targets: [1, 7, 30] },
     { game: 'RemiCrack del dia', metric: 'Partides acabades', value: crack.length, targets: [1, 7, 30] },
     { game: 'RemiCodi', metric: 'Codis diaris resolts', value: games.codes.won, targets: [1, 7, 30] },
@@ -137,7 +142,7 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     { game: 'RemiGraons', metric: 'Taulers diferents resolts', value: games.stairs.solved.length, targets: [1, 15, LEVELS] },
     { game: 'Togans', metric: 'Taulers diferents resolts', value: games.togans.solved.length + games.togans.archived, targets: [1, 15, ORIGINALS] },
     { game: 'RemiSalts', metric: 'Reptes diferents resolts', value: games.jumps.solved.length, targets: [1, 30, JUMP_LEVELS] },
-    { game: 'RemiColles', metric: 'Reptes diferents resolts', value: games.colles.solved.length, targets: [1, 30, COLLES_LEVELS] },
+    { game: 'RemiColles · 120 reptes', metric: 'Reptes diferents resolts', value: games.colles.solved.length, targets: [1, 30, COLLES_LEVELS] },
     { game: 'RemiPiles', metric: 'Reptes diferents resolts', value: games.piles.solved.length, targets: [1, 30, PILES_LEVELS] },
     { game: 'RemiCrack Aventura', metric: 'Nivells superats', value: adventure.level - 1, targets: [1, 25, 100] },
     { game: 'Tretigis', metric: 'Rècord de punts', value: record, targets: fallingScores },
@@ -161,6 +166,10 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     { name: 'RemiGlífic', highlight: glyph.length + (glyph.length === 1 ? ' resolt' : ' resolts'),
       details: [...runs(glyph), ['Sense pistes', glyph.filter(([, r]) => !r.hints).length]],
       trend: { label: 'Pistes per enigma', lower: true, values: glyph.map(([, r]) => r.hints) } },
+    { name: 'RemiColles', highlight: games.dailyColles.length + (games.dailyColles.length === 1 ? ' resolt' : ' resolts'),
+      details: [...runs(games.dailyColles), ['Sense pistes', games.dailyColles.filter(([, r]) => !r.hints).length],
+        ['Sense fer cap pas enrere', games.dailyColles.filter(([, r]) => !r.undos).length]],
+      trend: { label: 'Segons per tauler', lower: true, values: games.dailyColles.map(([, r]) => r.seconds) } },
     { name: 'RemiPonts', highlight: games.ponts.length + (games.ponts.length === 1 ? ' resolt' : ' resolts'),
       details: [...runs(games.ponts), ['Sense pistes', games.ponts.filter(([, r]) => !r.hints).length]],
       trend: { label: 'Moviments per tauler', lower: true, values: games.ponts.map(([, r]) => r.moves) } },
@@ -179,7 +188,7 @@ export function playerReport({ profile, daily, today, league, challenge, stars }
     pathSummary('RemiGraons', 'Segons per graó', LEVELS, games.stairs),
     pathSummary('Togans', 'Segons per fitxa', TOGANS_LEVELS, games.togans),
     pathSummary('RemiSalts', 'Segons per salt', JUMP_LEVELS, games.jumps),
-    pathSummary('RemiColles', 'Segons per fitxa', COLLES_LEVELS, games.colles),
+    pathSummary('RemiColles · 120 reptes', 'Segons per fitxa', COLLES_LEVELS, games.colles),
     pathSummary('RemiPiles', 'Segons per fitxa', PILES_LEVELS, games.piles),
     { name: 'RemiCrack Aventura', highlight: 'Nivell ' + adventure.level,
       details: [['Rècord', points(adventure.best)], ['Estrelles', games.stars.reduce((sum, n) => sum + n, 0)],

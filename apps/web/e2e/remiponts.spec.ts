@@ -54,7 +54,9 @@ test('RemiPonts marca els errors dos segons i torna només les fitxes incorrecte
   await page.clock.install({ time: new Date(day + 'T12:00:00Z') });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
-  await page.locator('.repte-ponts .repte-juga').click();
+  await page.locator('.home-more summary').click();
+  await page.locator('.home-more .repte-ponts .repte-juga').click();
+  await expect(page.getByRole('button', { name: 'Classificació del RemiPonts' })).toHaveCount(0);
   const id = dailyId(day);
   const answer = solution(id);
   const [a, b, correct, ...rest] = puzzle(id).flatMap((t, i) => t < 0 ? [i] : []);
@@ -110,6 +112,8 @@ test('RemiPonts marca els errors dos segons i torna només les fitxes incorrecte
   await place(a);
   await place(b);
   await expect(page.getByRole('dialog', { name: 'Resultat del RemiPonts' })).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('remigi:pendent:')))).toBe(false);
   await page.getByRole('button', { name: 'Inici', exact: true }).last().click();
-  await expect(page.locator('.home-summary')).toContainText('1 de 5');
+  await expect(page.locator('.home-summary')).toContainText('0 de 5');
+  await expect(page.locator('.repte-ponts')).toContainText('moviments');
 });

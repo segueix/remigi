@@ -1,32 +1,51 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
-import { CheckIcon } from '../components/icons';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { ArrowIcon, CheckIcon, DailyIcon, RankingIcon, RemicollesIcon } from '../components/icons';
+import { ResultShare, ResultWindow } from '../components/ResultWindow';
+import { dayKey, msUntilNextDay } from '../dia/daily';
+import { holdUpdates } from '../pwa/updates';
+import daily from '../remicolles/daily';
+import { dailyId, loadStore } from '../remicolles/diari';
 import levels from '../remicolles/levels';
-import { series, type Play } from '../remicolles/progress';
+import { LEVELS, series, type Play } from '../remicolles/progress';
 import { candidates, decode, extend, neighbours, sameColla, type Level } from '../remicolles/puzzle';
-import { place, plural, SeriesScreen, TileFace, tileName } from '../series/SeriesScreen';
+import { useDaily } from '../remicolles/useDaily';
+import { formatTime } from '../remidoku/diari';
+import { BoardFrame, place, plural, SeriesScreen, TileFace, tileName, type BoardProps } from '../series/SeriesScreen';
 import { useSeries } from '../series/useSeries';
+import { dayStreak } from '../state/playerProgress';
+import { gameUrl } from '../ui/gameUrl';
+import { modeShareUrl } from '../ui/shareUrl';
 import './Remicolles.css';
 
 const isColla = (level: Level, cells: number[]) => cells.length >= 3 &&
   !!cells.reduce<number[] | null>((trace, cell) => trace && cell in level.tiles ? extend(level, trace, cell) : null, []);
 
 /** Recupera la partida només si totes les colles desades encara són vàlides. */
-function restore(index: number, play?: Play): Play {
-  const level = decode(levels[index]);
+function restore(level: Level, play?: Play): Play {
   const cells = play?.colles.flat() ?? [];
   const legal = play && cells.length < level.tiles.length && new Set(cells).size === cells.length &&
     play.colles.every(colla => isColla(level, colla));
   return legal ? play : { colles: [], hints: 0, undos: 0, elapsed: 0 };
 }
 
-export function RemicollesScreen({ onHome }: { onHome(): void }) {
+interface GameProps {
+  level: Level;
+  game: {
+    play: Play;
+    tone(step: number, delay?: number, volume?: number): void;
+    commit(change: Partial<Play>, state: { started: boolean; finished: boolean }): void;
+  };
+  /** El marc que envolta el tauler: el dels reptes o el del dia. */
+  render(board: BoardProps): ReactNode;
+}
+
+/** El tauler i els gestos, iguals als reptes i a la partida del dia. */
+function CollesGame({ level, game, render }: GameProps) {
   const [message, setMessage] = useState('');
   const [tip, setTip] = useState<number[]>([]);
   const [trace, setTrace] = useState<number[]>([]);
   const [refused, setRefused] = useState({ cell: -1, id: 0 });
-  const game = useSeries({ series, restore, steps: i => decode(levels[i]).tiles.length, onOpen: clear });
-  const { index, play } = game;
-  const level = useMemo(() => decode(levels[index]), [index]);
+  const { play } = game;
   const { cols, tiles } = level;
   const rows = tiles.length / cols;
   const board = useRef<HTMLDivElement>(null);
@@ -217,25 +236,25 @@ export function RemicollesScreen({ onHome }: { onHome(): void }) {
   }
 
   const points = (cells: number[]) => cells.map(c => `${c % cols + .5},${Math.floor(c / cols) + .5}`).join(' ');
-  return (
-    <SeriesScreen name="Colles" winTitle="Tothom té colla!" game={game} onHome={onHome}
-      shape={{ cols, rows }} stuck={stuck} ratio={used.size / tiles.length}
-      left={done ? 'Tothom té colla!' : left === 1 ? 'Queda 1 fitxa' : `Queden ${left} fitxes`}
-      status={message || (stuck ? 'No surt cap més colla. Desfés-ne alguna i torna-ho a provar.' :
-        trace.length >= 3 ? '' : colles.length || trace.length ? '' : 'Ressegueix amb el dit tres fitxes o més que facin un grup o una escala.')}
-      action={trace.length >= 3 && !drag.current && <button onClick={() => join(live.current)}><CheckIcon /> Fes la colla</button>}
-      canUndo={!done && colles.length + trace.length > 0} canHint={!done && !tip.length}
-      onUndo={undo} onReset={() => colles.length ? dissolve([]) : clear()} onHint={hint}
-      help={<>
-        <p>Reparteix totes les fitxes en colles. No se’n pot quedar cap de sola.</p>
-        <ul>
-          <li>Una colla és un <strong>grup</strong> del mateix número en tres o quatre colors diferents, o una <strong>escala</strong> de tres números seguits o més del mateix color.</li>
-          <li>Les fitxes s’han de tocar. Ressegueix-les amb el dit en horitzontal o vertical. Pots girar. Les escales, per ordre, pujant o baixant.</li>
-          <li>També les pots tocar una a una i prémer <strong>Fes la colla</strong>. Si toques una colla feta, es desfà.</li>
-        </ul>
-        <p>Cada repte té una única solució. Comença per les fitxes que només poden anar amb una colla. Sovint són a les cantonades.</p>
-      </>}>
-      <div className="rj-board" ref={board} role="group" aria-label="Tauler del RemiColles" key={index} data-drawing={trace.length > 0 || undefined}
+  return render({
+    shape: { cols, rows }, stuck, ratio: used.size / tiles.length,
+    left: done ? 'Tothom té colla!' : left === 1 ? 'Queda 1 fitxa' : `Queden ${left} fitxes`,
+    status: message || (stuck ? 'No surt cap més colla. Desfés-ne alguna i torna-ho a provar.' :
+      colles.length || trace.length ? '' : 'Ressegueix amb el dit tres fitxes o més que facin un grup o una escala.'),
+    action: trace.length >= 3 && !drag.current && <button onClick={() => join(live.current)}><CheckIcon /> Fes la colla</button>,
+    canUndo: !done && colles.length + trace.length > 0, canHint: !done && !tip.length,
+    onUndo: undo, onReset: () => colles.length ? dissolve([]) : clear(), onHint: hint,
+    help: <>
+      <p>Reparteix totes les fitxes en colles. No se’n pot quedar cap de sola.</p>
+      <ul>
+        <li>Una colla és un <strong>grup</strong> del mateix número en tres o quatre colors diferents, o una <strong>escala</strong> de tres números seguits o més del mateix color.</li>
+        <li>Les fitxes s’han de tocar. Ressegueix-les amb el dit en horitzontal o vertical. Pots girar. Les escales, per ordre, pujant o baixant.</li>
+        <li>També les pots tocar una a una i prémer <strong>Fes la colla</strong>. Si toques una colla feta, es desfà.</li>
+      </ul>
+      <p>Hi ha una única solució. Comença per les fitxes que només poden anar amb una colla. Sovint són a les cantonades.</p>
+    </>,
+    children: (
+      <div className="rj-board" ref={board} role="group" aria-label="Tauler del RemiColles" data-drawing={trace.length > 0 || undefined}
         onPointerDown={press} onPointerMove={move} onPointerUp={release} onPointerCancel={cancel}>
         <svg className="rj-links" viewBox={`0 0 ${cols} ${rows}`} aria-hidden="true">
           {colles.map(colla => <g key={colla.join()}><polyline points={points(colla)} /><polyline points={points(colla)} /></g>)}
@@ -253,6 +272,94 @@ export function RemicollesScreen({ onHome }: { onHome(): void }) {
           </button>
         ))}
       </div>
-    </SeriesScreen>
-  );
+    ),
+  });
+}
+
+function Series({ onHome, onDaily }: { onHome(): void; onDaily(): void }) {
+  // Cada cop que s’obre un repte, el tauler comença net.
+  const [round, setRound] = useState(0);
+  const game = useSeries({ series, steps: i => decode(levels[i]).tiles.length, onOpen: () => setRound(n => n + 1),
+    restore: (index, play) => restore(decode(levels[index]), play) });
+  const level = useMemo(() => decode(levels[game.index]), [game.index]);
+  return <CollesGame key={round} level={level} game={game} render={board => (
+    <SeriesScreen {...board} name="Colles" winTitle="Tothom té colla!" game={game} onHome={onHome}
+      extra={<button onClick={onDaily} aria-label="Repte del dia"><DailyIcon /></button>} />
+  )} />;
+}
+
+function Clock({ elapsed }: { elapsed(): number }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => tick(n => n + 1), 500);
+    return () => window.clearInterval(timer);
+  }, []);
+  return <time>{formatTime(Math.floor(elapsed() / 1000))}</time>;
+}
+
+function Daily({ day, onHome, onRanking, onSeries }: { day: string; onHome(): void; onRanking(): void; onSeries(): void }) {
+  const level = useMemo(() => decode(daily[dailyId(day)]), [day]);
+  const game = useDaily(day, level.solution, play => restore(level, play));
+  const { result } = game;
+  const [shown, setShown] = useState(!!result);
+  // El resultat espera que s’acabi l’últim gest. Així el toc no arriba als botons.
+  useEffect(() => {
+    if (!result) return;
+    const timer = window.setTimeout(() => setShown(true), 450);
+    return () => window.clearTimeout(timer);
+  }, [result]);
+  const date = day.split('-').reverse().join('/');
+  const hints = result?.hints ? plural(result.hints, 'pista', 'pistes') : 'Sense pistes';
+  const run = result ? dayStreak(Object.keys(loadStore(day).daily), day).current : 0;
+
+  return <>
+    <CollesGame level={level} game={game} render={board => (
+      <BoardFrame {...board} name="Colles" sound={game.sound} onSound={game.toggleSound} onHome={onHome}
+        extra={<button onClick={onRanking} aria-label="Classificació del RemiColles"><RankingIcon /></button>}
+        info={<span className="rj-day"><strong>Avui · {date.slice(0, 5)}</strong>
+          {result ? <time>{formatTime(result.seconds)}</time> : <Clock elapsed={game.elapsed} />}</span>}
+        action={result ? <button onClick={() => setShown(true)}>Mostra el resultat</button> : board.action}
+        footer={<button className="rj-more" onClick={onSeries}>{LEVELS} reptes per practicar <ArrowIcon /></button>}
+        help={<>{board.help}
+          <p>Tothom té el mateix tauler. El de dilluns és el més petit i el de diumenge, el més gran. A la classificació passa davant qui fa servir menys pistes i, després, qui triga menys.</p></>} />
+    )} />
+    {result && shown && <div className="rj-overlay">
+      <ResultWindow section="remicolles" icon={<RemicollesIcon />} kicker="RemiColles" dialog="Resultat del RemiColles"
+        title="Repte del dia" subtitle={date} figure={formatTime(result.seconds)} unit="temps" headline="Tothom té colla!"
+        detail={[hints, result.undos ? plural(result.undos, 'cop enrere', 'cops enrere') : 'sense fer cap pas enrere'].join(' · ')}
+        stats={[{ label: 'Pistes', value: result.hints }, { label: 'Ratxa', value: plural(run, 'dia', 'dies') }]}
+        actions={<>
+          <button onClick={() => setShown(false)}>Veure el tauler</button>
+          <button onClick={onRanking}>Classificació</button>
+          <button onClick={onSeries}>{LEVELS} reptes</button>
+          <button onClick={onHome}>Inici</button>
+        </>}
+        share={<ResultShare title="RemiColles" text={`RemiColles · ${date}\n${hints} en ${formatTime(result.seconds)}\n${modeShareUrl(gameUrl(), 'remicolles')}`} />} />
+    </div>}
+  </>;
+}
+
+export function RemicollesScreen({ onHome, onRanking }: { onHome(): void; onRanking(): void }) {
+  const [practice, setPractice] = useState(false);
+  const [day, setDay] = useState(dayKey);
+  useEffect(() => {
+    let timer: number;
+    function refresh() {
+      window.clearTimeout(timer);
+      setDay(dayKey());
+      timer = window.setTimeout(refresh, Math.min(60_000, msUntilNextDay() + 50));
+    }
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
+  }, []);
+  useEffect(() => holdUpdates(), []);
+  return practice
+    ? <Series onHome={onHome} onDaily={() => setPractice(false)} />
+    : <Daily key={day} day={day} onHome={onHome} onRanking={onRanking} onSeries={() => setPractice(true)} />;
 }

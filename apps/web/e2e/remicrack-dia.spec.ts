@@ -70,7 +70,7 @@ test('els bàners segueixen la seqüència diària i obren el tauler del dia', a
   await page.locator('.home-more summary').click();
   await expect(dia).toBeVisible();
   const cards = nav.locator('.repte-card');
-  await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiQuatre', 'RemiGlífic', 'RemiPonts']);
+  await expect(cards.locator('strong')).toHaveText(['RemiDoku', 'RemiQuatre', 'RemiGlífic', 'RemiColles']);
   const trio = page.locator('.repte-crack [data-trio]');
   await expect(trio).toHaveText(['3', '3', '3']);
   const colors = await trio.evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));

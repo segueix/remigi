@@ -136,12 +136,12 @@ export function RepteBanner({ mode, onPlay, onRanking, progress, detail, status 
 }
 
 // La continuació depèn del resultat visible, també si s'ha entrat per un enllaç o pel dau.
-type Destination = 'remidoku' | 'remiquatre' | 'remiglific' | 'remiponts';
+type Destination = 'remidoku' | 'remiquatre' | 'remiglific' | 'remicolles';
 const nextChallenge: Partial<Record<ResultSection, { view: Destination; mode: Mode }>> = {
   dia: { view: 'remidoku', mode: 'doku' },
   remidoku: { view: 'remiquatre', mode: 'quatre' },
   remiquatre: { view: 'remiglific', mode: 'glific' },
-  remiglific: { view: 'remiponts', mode: 'ponts' },
+  remiglific: { view: 'remicolles', mode: 'colles' },
 };
 
 export const ChallengeNavigation = createContext<((view: Destination) => void) | null>(null);

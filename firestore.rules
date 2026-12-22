@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Regles de Firestore del projecte remigi-c37ac: rànquings de la partida del dia,
-// estrelles, Remidoku, RemiQuatre, RemiCrack del dia i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
+// estrelles, Remidoku, RemiQuatre, RemiGlífic, RemiColles, RemiCrack del dia i Tretigis, desat privat del nivell i la lliga en curs i progrés de RemiCrack.
 // S'enganxen a la consola: Firestore Database → Reglas → Publicar.
 // Explicació a docs/PARTIDA-DEL-DIA.md i docs/FIREBASE.md (el RemiDoku).
 service cloud.firestore {
@@ -229,7 +229,8 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // RemiPonts. De quatre a set fitxes fixes. El mínim depèn del dia.
+    // RemiPonts. De quatre a set fitxes fixes. El mínim depèn del dia. El 23 de desembre
+    // de 2026 va passar a Altres jocs: es conserva per als resultats ja publicats.
     match /remiponts/{day}/indexos/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
       allow list: if request.query.limit != null && request.query.limit <= 50;
@@ -296,6 +297,28 @@ service cloud.firestore {
       allow list: if request.query.limit != null && request.query.limit <= 50;
       allow create: if request.auth != null && request.auth.uid == uid
         && validRemiglific(day, request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // El RemiColles del dia: un resultat per compte i dia, creat el mateix dia
+    // (hora de Barcelona) i mai modificat. Només les pistes, el temps i
+    // l'índex, que ha de quadrar: una pista menys sempre passa davant.
+    function validRemicolles(day, d) {
+      let t = barcelonaNow();
+      return day == string(t.year() * 10000 + t.month() * 100 + t.day())
+        && d.keys().hasOnly(['alias', 'hints', 'seconds', 'score', 'at'])
+        && validAlias(d.alias)
+        && count(d.hints, 99)
+        && count(d.seconds, 86399) && d.seconds >= 1
+        && d.score is int && d.score == (100 - d.hints) * 100000 - d.seconds
+        && d.at == request.time;
+    }
+
+    match /remicolles/{day}/resultats/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validRemicolles(day, request.resource.data);
       allow update, delete: if false;
     }
 

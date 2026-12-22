@@ -1,4 +1,5 @@
-import { cleanAlias, type RankRow } from '../cloud/ranking';
+import { cleanAlias } from '../cloud/ranking';
+import { rankRows, topRanking } from '../cloud/topRanking';
 import type { RawRow } from '../cloud/firebase';
 import { MAX_MOVES, MAX_SECONDS } from './partida';
 import type { Result } from './desat';
@@ -44,59 +45,8 @@ export function remiglificEntry(name: string, result: Pick<Result, 'hints' | 'mo
 }
 
 /** Ordena les files llegides i hi posa la posició (els empats exactes la comparteixen). */
-export function remiglificRanking(rows: readonly RawRow[]) {
-  const entries = rows
-    .flatMap(({ id, data }) => {
-      const d = data as RemiglificEntry | null;
-      if (!d || typeof d.alias !== 'string') return [];
-      try {
-        const entry = remiglificEntry(d.alias, d);
-        return entry.score === d.score ? [{ id, ...entry }] : [];
-      } catch {
-        return [];
-      }
-    })
-    .sort((a, b) => b.score - a.score || a.alias.localeCompare(b.alias, 'ca'));
-  let rank = 0;
-  return entries.map((row, i) => {
-    if (row.score !== entries[i - 1]?.score) rank = i + 1;
-    return { ...row, rank };
-  });
-}
+export const remiglificRanking = (rows: readonly RawRow[]) =>
+  rankRows(rows, remiglificEntry).map(({ id, rank, entry }) => ({ id, ...entry, rank }));
 
-/**
- * Els `size` primers i, si hi has jugat amb el compte i no hi surts, la teva
- * fila a sota (amb la posició si l'has publicat i és entre els llegits).
- */
-export function remiglificTopRanking(
-  rows: readonly RawRow[],
-  you: string | null,
-  mine: Result | null,
-  alias: string,
-  size: number,
-  own: RawRow | null = null,
-): RankRow<RemiglificEntry>[] {
-  const ranked = remiglificRanking(rows);
-  const out: RankRow<RemiglificEntry>[] = ranked.slice(0, size).map(({ id, rank, ...entry }) => ({ id, place: rank, entry, you: id === you }));
-  if (!you || out.some((row) => row.you)) return out;
-  const published = ranked.find((row) => row.id === you);
-  if (published) {
-    const { id, rank, ...entry } = published;
-    out.push({ id, place: rank, entry, you: true, gap: true });
-    return out;
-  }
-  const ownEntry = own && own.id === you ? remiglificRanking([own])[0] : undefined;
-  if (ownEntry) {
-    const { id, rank: _rank, ...entry } = ownEntry;
-    out.push({ id, place: 0, entry, you: true, gap: true });
-    return out;
-  }
-  if (mine) {
-    try {
-      out.push({ id: you, place: 0, entry: remiglificEntry(alias, mine), you: true, gap: true });
-    } catch {
-      // Un resultat local que no es pot publicar no hi surt.
-    }
-  }
-  return out;
-}
+export const remiglificTopRanking = (rows: readonly RawRow[], you: string | null, mine: Result | null, alias: string, size: number, own: RawRow | null = null) =>
+  topRanking(rows, remiglificEntry, you, mine && (() => remiglificEntry(alias, mine)), size, own);

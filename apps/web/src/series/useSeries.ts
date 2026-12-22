@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { dayKey } from '../dia/daily';
 import {
   isOpen, LEVELS, nextLevel, PER_SERIES, recordFinish, starsFor, type createSeries, type Effort,
 } from './progress';
+import { useTone } from './useTone';
 
 // Una pausa llarga no compta com a temps de joc.
 const LONGEST_THOUGHT = 120_000;
@@ -25,28 +26,7 @@ export function useSeries<P extends Effort>({ series, restore, steps, onOpen }: 
   const [play, setPlay] = useState(() => restore(index, store.plays[index]));
   const [won, setWon] = useState(false);
   const lastAction = useRef(performance.now());
-  const audio = useRef<AudioContext | null>(null);
-  useEffect(() => () => {
-    void audio.current?.close();
-    audio.current = null;
-  }, []);
-
-  /** Una nota de l’escala pentatònica. */
-  function tone(step: number, delay = 0, volume = .07) {
-    if (!store.sound) return;
-    try {
-      const ctx = audio.current ??= new AudioContext();
-      if (ctx.state === 'suspended') void ctx.resume();
-      const oscillator = ctx.createOscillator(), gain = ctx.createGain(), at = ctx.currentTime + delay;
-      oscillator.type = 'triangle';
-      oscillator.frequency.value = 220 * 2 ** (([0, 2, 4, 7, 9][step % 5] + 12 * Math.floor(step / 5)) / 12);
-      gain.gain.setValueAtTime(volume, at);
-      gain.gain.exponentialRampToValueAtTime(.0001, at + .3);
-      oscillator.connect(gain).connect(ctx.destination);
-      oscillator.start(at);
-      oscillator.stop(at + .32);
-    } catch { /* El navegador no permet reproduir so. */ }
-  }
+  const tone = useTone(store.sound);
 
   /** Desa un canvi de la partida i, si el repte s’ha acabat, el resultat. */
   function commit(change: Partial<P>, { started, finished = false }: { started: boolean; finished?: boolean }) {
