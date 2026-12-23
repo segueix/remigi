@@ -6828,3 +6828,4 @@ de fitxes, amb elements de cada joc als espais buits.
 - [x] Firestore conserva classificacions, autenticació amb Firebase Auth i recuperació manual dels documents antics. Cap escriptura de progrés privat.
 - [x] Proves de recuperació per a cada circuit registrat, conflictes, permisos, daus i RemiCrack.
 - [ ] Verificar amb un compte de prova a Google Cloud que Drive API i el consentiment extern són operatius. La consola no ha estat accessible. El permís web directe caduca i es renova amb un toc. El fitxer vinculat permet conservar el permís quan el navegador ho admet.
+- [2026-12-23] Actualitzada la comprovació del missatge de Drive a «Començar de zero». Prova superada a Chromium mòbil i escriptori.
