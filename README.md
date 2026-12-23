@@ -91,7 +91,7 @@ Amb el compte de Google, el nivell assolit és el mateix a tots els dispositius.
 Quan obres cada minijoc per primera vegada, llegeix les instruccions i prem «Entesos».
 El navegador ho recorda per separat per a cadascun dels setze minijocs.
 
-A **Altres jocs**, al final de la portada, trobaràs deu jocs amb evolució personal.
+A **Altres jocs**, al final de la portada, trobaràs onze jocs amb evolució personal.
 Cadascun té el seu mapa de 140 nivells. Les partides es desen al navegador. No s’envien
 a les classificacions ni compten per als cinc reptes d’Avui.
 
@@ -113,6 +113,8 @@ a les classificacions ni compten per als cinc reptes d’Avui.
   en grups i escales fins que no en quedi cap.
 - Al [RemiPinya](docs/REMIPINYA.md) agafes les fitxes que no en tenen cap a sobre i
   fas grups i escales abans que s’ompli el faristol.
+- Al [RemiSardana](docs/REMISARDANA.md) treus grups i escales d’una rotllana de fitxes. Quan
+  marxen, les del costat es donen la mà i surten combinacions noves.
 
 A **Historial**, obre la fitxa del joc per veure la ratxa actual i la millor.
 La corba mostra fins a 14 resultats recents. Toca un punt per consultar la partida.

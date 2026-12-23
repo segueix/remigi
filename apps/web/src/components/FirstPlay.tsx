@@ -67,6 +67,13 @@ const rules = {
       'La fitxa va al faristol. Quan n’hi ha tres o més que fan un grup, com a l’exemple, o una escala del mateix color, marxen soles. No cal que estiguin de costat.',
       'El faristol té pocs llocs. Si s’omple, desfés i prova un altre ordre.'],
   },
+  remisardana: {
+    title: 'RemiSardana', tiles: [5, 6, 7],
+    goal: 'Treu fitxes de la rotllana fins que no en quedi cap.',
+    lines: ['Ressegueix tres fitxes o més de costat, o toca la primera i l’última. Han de fer una escala d’un color, com a l’exemple, o un grup del mateix número.',
+      'Quan marxen, la rotllana es tanca i les fitxes del costat es donen la mà. Així surten grups i escales nous.',
+      'L’ordre ho és tot. Si et quedes sense combinacions, desfés i prova un altre ordre.'],
+  },
   remisospita: {
     title: 'RemiSospita', tiles: [0, 1, 2, 3],
     goal: 'Completa el tauler i descobreix quina de les sis sumes és falsa.',

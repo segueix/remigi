@@ -56,6 +56,7 @@
 .dc-drawing { inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .dc-flip { scale: -1 1; }
 .dc-gust { stroke: #ffffff9c; stroke-width: 4; }
+.dc-ring { stroke: #ffdf98a6; stroke-width: 6; }
 .dc-jump { stroke: #ffe672; stroke-width: 5; }
 .dc-jump path:first-child { stroke-dasharray: 1 11; stroke-width: 6; }
 .dc-stairs { fill: color-mix(in srgb, var(--light, #1d7a68) 62%, #0000); stroke: #ffdf7e8c; stroke-width: 3; }

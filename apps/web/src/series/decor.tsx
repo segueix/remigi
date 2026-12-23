@@ -38,6 +38,19 @@ interface Turn {
 }
 
 const scenes: Record<CircuitId, (turn: Turn) => ReactNode> = {
+  // Una rotllana de fitxes que es donen la mà. N’hi ha tres que ja poden marxar.
+  remisardana({ lap, pick }) {
+    const color = pick(4), number = 1 + pick(6, 1), group = lap % 2 === 0, first = lap * 4;
+    const ring = [[.98, .24], [1.66, .2], [2.34, .2], [3.02, .24], [3.4, .54], [2.72, .8], [2, .82], [1.28, .8], [.6, .54]];
+    return <>
+      <Drawing className="dc-ring"><path d="M98 24Q200 16 302 24 344 30 340 54 336 76 272 80 200 84 128 80 64 76 60 54 56 30 98 24Z" /></Drawing>
+      {ring.map(([x, y], i) => {
+        const turn = (i + first) % 9, free = turn < 3;
+        return <Tile key={i} n={free ? number + (group ? 0 : turn) : 1 + (number + turn * 4) % 9} color={free ? group ? color + turn : color : color + turn * 3 + lap}
+          look={free ? 'lit' : undefined} x={x} y={y} size={.36} />;
+      })}
+    </>;
+  },
   // Una ratxa empeny una escala o un grup contra una pedra.
   remivent({ lap, side, pick }) {
     const color = pick(4), number = 1 + pick(6, 1), group = lap % 3 === 1, flip = side(0) === 4;

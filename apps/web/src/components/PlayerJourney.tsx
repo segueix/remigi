@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RemigraonsIcon, TogansIcon, RemisaltsIcon, RemicollesIcon, RemipilesIcon, RemiventIcon, RemipinyaIcon, RemicodiIcon, RemisospitaIcon, BurstIcon, ChallengeIcon, DailyIcon, FallingIcon, FlameIcon, LeagueIcon, RankingIcon, RemiquatreIcon, RemipontsIcon, RemidokuIcon, RemiglificIcon, StatsIcon } from './icons';
+import { RemigraonsIcon, TogansIcon, RemisaltsIcon, RemicollesIcon, RemipilesIcon, RemiventIcon, RemipinyaIcon, RemisardanaIcon, RemicodiIcon, RemisospitaIcon, BurstIcon, ChallengeIcon, DailyIcon, FallingIcon, FlameIcon, LeagueIcon, RankingIcon, RemiquatreIcon, RemipontsIcon, RemidokuIcon, RemiglificIcon, StatsIcon } from './icons';
 import { metals, periodActivity, recentComparison, SEASON_GOAL } from '../state/playerProgress';
 import { numberText, playerReport, readGames, type Journey, type GameSummary } from '../state/playerReport';
 import './PlayerJourney.css';
@@ -149,7 +149,7 @@ const icons: Record<string, typeof DailyIcon> = {
   'Partida del dia': DailyIcon, RemiDoku: RemidokuIcon, RemiQuatre: RemiquatreIcon, 'RemiGlífic': RemiglificIcon,
   RemiColles: RemicollesIcon, RemiPonts: RemipontsIcon, 'RemiCrack del dia': BurstIcon, RemiCodi: RemicodiIcon,
   RemiSospita: RemisospitaIcon, RemiGraons: RemigraonsIcon, Togans: TogansIcon, RemiSalts: RemisaltsIcon,
-  RemiPiles: RemipilesIcon, RemiVent: RemiventIcon, RemiPinya: RemipinyaIcon, 'RemiCrack Aventura': FlameIcon, Tretigis: FallingIcon, Repte: ChallengeIcon, Lliga: LeagueIcon,
+  RemiPiles: RemipilesIcon, RemiVent: RemiventIcon, RemiPinya: RemipinyaIcon, RemiSardana: RemisardanaIcon, 'RemiCrack Aventura': FlameIcon, Tretigis: FallingIcon, Repte: ChallengeIcon, Lliga: LeagueIcon,
 };
 
 function Games({ summaries }: Pick<Report, 'summaries'>) {
