@@ -8,7 +8,7 @@ import type { GameMode } from '../game/useGame';
  *
  * El perfil (`GameRecord`, al nucli) només apunta les partides lliures,
  * perquè són les que mouen l'habilitat; aquest registre és de l'aparell
- * (`localStorage`) i no viatja al núvol.
+ * (`localStorage`) i entra a la còpia opcional de Drive.
  */
 export const GAME_LOG_KEY = 'remigi:partides';
 

@@ -1,3 +1,4 @@
+import { DrivePanel } from '../cloud/Drive';
 import { memo, useEffect } from 'react';
 import {
   POINTS,
@@ -149,13 +150,11 @@ export function CompteNuvol({ cloud }: { cloud: CloudHandle }) {
   if (cloud.checking) return null;
   if (cloud.user)
     return (
-      <p className="rc-nuvol small" role="status">
-        Progrés desat al teu compte de Google: el nivell, les ajudes, les estrelles i els cofres es recuperen en qualsevol aparell.
-      </p>
+      <DrivePanel />
     );
   return (
     <div className="rc-nuvol">
-      <p className="small">Entra amb Google i el nivell i les ajudes es desaran al teu compte, per no perdre’ls si canvies de mòbil.</p>
+      <p className="small">Entra amb Google per activar la sincronització amb el teu Drive.</p>
       <button type="button" className="rc-zero-boto" onClick={cloud.signIn}>
         Entra amb Google
       </button>

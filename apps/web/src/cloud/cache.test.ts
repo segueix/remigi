@@ -34,14 +34,3 @@ describe('memòria dels rànquings', () => {
     expect(store.getItem('remigi:profile:local')).toBe('perfil');
   });
 });
-
-import { UPLOAD_EVERY_MS, uploadDelay } from './useCloudSync';
-
-describe('pujar el nivell i la lliga', () => {
-  it('com a molt un cop cada 30 minuts', () => {
-    expect(uploadDelay(null, 1_000)).toBe(2000);
-    const at = 1_000_000;
-    expect(uploadDelay(at, at + 60_000)).toBe(UPLOAD_EVERY_MS - 60_000);
-    expect(uploadDelay(at, at + UPLOAD_EVERY_MS + 1)).toBe(2000);
-  });
-});

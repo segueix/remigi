@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 import { isDayKey } from '../dia/daily';
 
 /** Els nivells del circuit de cada joc. */
@@ -89,7 +90,7 @@ export function createProgressStore(key: string, levels: number, version = 'v1',
       const saved = localStorage.getItem(progressKey);
       // Qui ja hi jugava continua pel nivell que li tocava, amb els taulers nous.
       const old = saved === null ? before?.readProgress() : undefined;
-      const reached = reachedFrom(old && Object.keys(old.best).length);
+      const reached = old ? Math.min(levels, Math.max(old.reached, Object.keys(old.best).length)) : 0;
       const data = old ? { ...old, reached, current: Math.min(reached, levels - 1), started: false } : JSON.parse(saved ?? 'null');
       progress.reached = reachedFrom(data?.reached);
       if (levelId(data?.current)) progress.current = data.current;
@@ -104,7 +105,7 @@ export function createProgressStore(key: string, levels: number, version = 'v1',
   }
 
   function saveProgress(progress: Progress) {
-    try { localStorage.setItem(progressKey, JSON.stringify(progress)); }
+    try { saveLocal(progressKey, progress); }
     catch { /* Sense emmagatzematge persistent. */ }
   }
 

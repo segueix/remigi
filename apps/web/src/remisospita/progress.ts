@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 import { isDayKey } from '../dia/daily';
 import { createSeries, type Effort } from '../series/progress';
 import type { Game } from './game';
@@ -47,6 +48,6 @@ export function recordCase(day: string, { hints, trials }: Result) {
   const progress = readCases();
   if (progress.daily[day]) return;
   progress.daily[day] = { hints, trials };
-  try { localStorage.setItem(progressKey, JSON.stringify(progress)); }
+  try { saveLocal(progressKey, progress); }
   catch { /* El joc continua encara que l’espai local s’hagi exhaurit. */ }
 }

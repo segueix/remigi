@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 import { previousDay } from '../dia/daily';
 import { tileOfId } from './fitxes';
 import { SINGLE_VERSION } from './cataleg';
@@ -128,7 +129,7 @@ export function loadStore(today: string): Store {
 
 export function saveStore(store: Store): void {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    saveLocal(STORE_KEY, store);
   } catch {
     // Sense desat, la partida continua a la memòria.
   }

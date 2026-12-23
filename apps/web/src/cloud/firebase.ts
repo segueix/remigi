@@ -447,12 +447,6 @@ export async function fetchCloudSave(uid: string): Promise<unknown> {
   return snap.exists() ? snap.data() : null;
 }
 
-export async function submitCloudSave(uid: string, data: Record<string, unknown>): Promise<void> {
-  const { db } = await load();
-  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore/lite');
-  await setDoc(doc(db, 'perfils', uid), { ...data, at: serverTimestamp() });
-}
-
 /** El nivell assolit a cada mapa (`nivells/{uid}`, privat); null si encara no n'hi ha. */
 export async function fetchLevels(uid: string): Promise<unknown> {
   const { db } = await load();
@@ -461,44 +455,12 @@ export async function fetchLevels(uid: string): Promise<unknown> {
   return snap.exists() ? snap.data() : null;
 }
 
-/**
- * Hi afegeix els jocs que han avançat. La transacció torna a llegir el compte:
- * si un altre dispositiu ha pujat més mentrestant, es queda el nivell més alt.
- */
-export async function submitLevels(uid: string, reached: Record<string, number>): Promise<void> {
-  const { db } = await load();
-  const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore/lite');
-  const ref = doc(db, 'nivells', uid);
-  await runTransaction(db, async (tx) => {
-    const saved = (await tx.get(ref)).data()?.reached ?? {};
-    const ahead = Object.entries(reached).filter(([id, level]) => !(saved[id] >= level));
-    if (ahead.length) tx.set(ref, { reached: Object.fromEntries(ahead), at: serverTimestamp() }, { merge: true });
-  });
-}
-
 /** El progrés privat de RemiCrack (`remicrack/{uid}`): nivell, ajudes, estrelles i cofres. */
 export async function fetchRemiCrack(uid: string): Promise<unknown> {
   const { db } = await load();
   const { doc, getDoc } = await import('firebase/firestore/lite');
   const snap = await getDoc(doc(db, 'remicrack', uid));
   return snap.exists() ? snap.data() : null;
-}
-
-export async function submitRemiCrack(uid: string, data: Record<string, unknown>): Promise<void> {
-  const { db } = await load();
-  const { doc, setDoc, serverTimestamp } = await import('firebase/firestore/lite');
-  const ref = doc(db, 'remicrack', uid);
-  try {
-    await setDoc(ref, { ...data, at: serverTimestamp() });
-  } catch (error) {
-    // Si la consola de Firebase encara té la regla d'abans de «Cadenes potenciades»,
-    // rebutja el document sencer: es torna a pujar sense aquesta ajuda perquè la
-    // resta del progrés (nivell, ajudes, estrelles…) passi igualment d'aparell.
-    const helps = data.helps as Record<string, unknown> | undefined;
-    if ((error as { code?: string })?.code !== 'permission-denied' || !helps || !('cadenes' in helps)) throw error;
-    const { cadenes: _cadenes, ...rest } = helps;
-    await setDoc(ref, { ...data, helps: rest, at: serverTimestamp() });
-  }
 }
 
 /** La fitxa pública del jugador (àlies i ratxa del rànquing). */
@@ -709,4 +671,18 @@ export function fetchRemicrackDiaWeek(monday: string): Promise<RawRow[]> {
     const snap = await getDocs(query(rows, orderBy('total', 'desc'), limit(50)));
     return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
   });
+}
+
+/** El permís de Drive es demana només a qui activa la còpia privada. */
+export async function authorizeDrive(uid: string): Promise<string> {
+  const { auth, authApi } = ready ?? await load();
+  const user = auth.currentUser;
+  if (!user || user.uid !== uid) throw Error('Compte incorrecte');
+  const provider = new authApi.GoogleAuthProvider();
+  provider.addScope('https://www.googleapis.com/auth/drive.appdata');
+  if (user.email) provider.setCustomParameters({ login_hint: user.email });
+  const result = await authApi.reauthenticateWithPopup(user, provider);
+  const token = authApi.GoogleAuthProvider.credentialFromResult(result)?.accessToken;
+  if (!token || auth.currentUser?.uid !== uid || result.user.uid !== uid) throw Error('Permís denegat');
+  return token;
 }

@@ -86,7 +86,7 @@ emmarcades en vermell durant dos segons i tornen soles al faristol. També té u
 Tots els minijocs de tauler tenen la mateixa capçalera i els mateixos botons. Als quatre
 reptes d’Avui, els daus liles obren una partida a l’atzar de dificultat mitjana-difícil.
 Els altres deu tenen un mapa de 140 nivells, amb peces de cada joc als costats del camí.
-Amb el compte de Google, el nivell assolit és el mateix a tots els dispositius. Detall a [`docs/MINIJOCS.md`](docs/MINIJOCS.md).
+El perfil permet sincronitzar els progressos amb el [Drive de cada jugador](docs/DRIVE.md). Detall a [`docs/MINIJOCS.md`](docs/MINIJOCS.md).
 
 Quan obres cada minijoc per primera vegada, llegeix les instruccions i prem «Entesos».
 El navegador ho recorda per separat per a cadascun dels setze minijocs.

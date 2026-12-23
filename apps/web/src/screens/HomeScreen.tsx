@@ -269,12 +269,12 @@ export function HomeScreen({
             onClick={onHistory}
             aria-label="Historial"
             aria-description="Obre el perfil, les medalles i l’evolució de tots els jocs"
-            title={cloud.user ? 'El teu perfil i historial (sincronitzat amb Google)' : 'El teu perfil i historial'}
+            title={cloud.user ? 'El teu perfil i historial · Google Drive' : 'El teu perfil i historial'}
           >
             <span className="inici-avatar">
               <PlayerAvatar name={profile.name} config={false} />
               {cloud.user && (
-                <span className="avatar-google" title="Sincronitzat amb Google">
+                <span className="avatar-google" title="Sessió de Google iniciada">
                   <GoogleMark />
                 </span>
               )}

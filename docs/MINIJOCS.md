@@ -56,15 +56,13 @@ quedin per fer. Si hi ha una partida a mitges, des del repte del dia la recupere
 
 - El nivell assolit es desa al dispositiu, a `reached` dins de
   `remigi:<joc>:progres:v2` (`v4` al Togans). La partida a mitges és a `remigi:<joc>:v2`.
-- Amb la sessió de Google iniciada, també va a Firestore, a `nivells/{uid}`. En obrir
-  l’app es queda el valor més alt de cada joc, del compte o del dispositiu. No recula
-  mai i no hi van ni les estrelles ni les partides. Vegeu
-  [FIREBASE-NIVELLS.md](FIREBASE-NIVELLS.md).
+- Amb la sincronització activada, els nivells, les marques i les partides a mitges van
+  al [Drive privat del jugador](DRIVE.md). Les dades anteriors es recuperen des del perfil.
 - Qui ja havia fet nivells amb el sistema anterior comença el mapa després del mateix
   nombre de nivells. Les partides a mitges d’aleshores no es passen, perquè els
   taulers són uns altres.
 - Els daus desen les partides a `remigi:<joc>:atzar:v1` i els taulers fets a
-  `remigi:<joc>:atzar:progres:v1`. Només són al dispositiu.
+  `remigi:<joc>:atzar:progres:v1`. També entren a la còpia opcional.
 
 ## Generació
 

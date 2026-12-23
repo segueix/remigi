@@ -6820,3 +6820,11 @@ de fitxes, amb elements de cada joc als espais buits.
   nivell global no canvien.
 - [2026-12-23] Les adreces directes del RemiVent i del RemiPinya encara anunciaven 120
   nivells. Corregit a 140.
+
+## 2026-12-23 · Progrés privat a Drive
+
+- [x] Desat local compartit dels circuits, dels daus i dels reptes. Migració del nivell assolit fins i tot si falten marques antigues.
+- [x] Connexió opcional des del perfil i de RemiCrack. Drive privat per aparell o fitxer vinculat en navegadors compatibles. Vegeu [DRIVE.md](docs/DRIVE.md).
+- [x] Firestore conserva classificacions, autenticació amb Firebase Auth i recuperació manual dels documents antics. Cap escriptura de progrés privat.
+- [x] Proves de recuperació per a cada circuit registrat, conflictes, permisos, daus i RemiCrack.
+- [ ] Verificar amb un compte de prova a Google Cloud que Drive API i el consentiment extern són operatius. La consola no ha estat accessible. El permís web directe caduca i es renova amb un toc. El fitxer vinculat permet conservar el permís quan el navegador ho admet.

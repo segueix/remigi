@@ -43,11 +43,20 @@ initTheme();
 const container = document.getElementById('root');
 if (!container) throw new Error('No s’ha trobat l’element arrel de l’aplicació');
 
-createRoot(container).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const root = createRoot(container);
+let revision = 0;
+function renderApp() {
+  root.render(
+    <StrictMode>
+      <App key={revision} />
+    </StrictMode>,
+  );
+}
+renderApp();
+window.addEventListener('remigi:restaurat', () => {
+  revision++;
+  renderApp();
+});
 
 // Al mòbil, lliscar el dit pel mig de la pantalla porta a El Tauler (app germana).
 initAppSwitch(window);

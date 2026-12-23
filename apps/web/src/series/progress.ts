@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 import { circuits, circuitStore, createProgressStore, LEVELS, type CircuitId } from './store';
 
 export { LEVELS, recordFinish, type Progress } from './store';
@@ -43,7 +44,7 @@ function createStore<P extends Effort>(base: ReturnType<typeof createProgressSto
   }
 
   function saveStore(store: Store<P>) {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+    try { saveLocal(STORE_KEY, store); }
     catch { /* La partida continua en memòria. */ }
   }
 
