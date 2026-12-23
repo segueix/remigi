@@ -6786,3 +6786,37 @@ de fitxes, amb elements de cada joc als espais buits.
   repte del dia del RemiColles ara comprova que l’hora hagi avançat abans de continuar.
 - [2026-12-22] Dos dispositius que pujaven alhora nivells diferents del mateix joc podien
   deixar al compte el més baix. `submitLevels` ara ho fa amb una transacció.
+
+## RemiSardana a Altres jocs · ✅ Feta (2026-12-23)
+
+- [x] Afegir un joc nou i diferent: les fitxes fan una rotllana i se’n treuen grups i
+  escales de costat. La rotllana es tanca i les veïnes fan combinacions noves.
+- [x] Generar 140 nivells de 12 a 24 fitxes, de dificultat mitjana a mitjana-difícil, amb
+  la probabilitat de guanyar calculada exacta (`npx tsx tools/remisardana-genera.ts`).
+- [x] Jugar-hi resseguint les fitxes, amb dos tocs, una a una o amb el teclat.
+- [x] Fer servir el mapa i el marc comuns, amb un decorat propi: rotllanes de fitxes que
+  es donen la mà i tres que ja poden marxar.
+- [x] Integrar portada, enllaç directe, instruccions, so, perfil, medalles, progrés al
+  compte i memòria sense connexió, fora de les classificacions i dels cinc reptes d’Avui.
+- [x] Verificar amb `npm run typecheck`, `npm test` i proves de navegador en mòbil i
+  escriptori, amb els 140 nivells completats. Detall a
+  [docs/REMISARDANA.md](docs/REMISARDANA.md).
+
+### Problemes trobats
+
+- [2026-12-23] La tasca programada de la nit no va poder crear el joc: la sessió nova que
+  obria no tenia permís per escriure al repositori. Ara la tasca corre a la conversa que
+  en té.
+- [2026-12-23] En un cercle rodó, 24 fitxes quedaven massa petites en un telèfon de
+  320 px. La rotllana és una mica quadrada i les fitxes se separen segons l’espai que
+  ocupen en horitzontal i en vertical.
+- [2026-12-23] Un jugador simulat que tria del tot a l’atzar deixava grups de quatre a mitges
+  i feia semblar difícils nivells que no ho eren. Ara agafa conjunts sencers i evita
+  quedar-se sense sortida de seguida.
+- [2026-12-23] Amb onze jocs, en pantalles amples en quedava un de sol a l’última fila i
+  separava RemiGraons i Togans. Ara la fila incompleta és la primera i va centrada, sigui
+  quin sigui el nombre de jocs.
+- [2026-12-23] El perfil passa de 81 a 84 medalles possibles. Les aconseguides i el
+  nivell global no canvien.
+- [2026-12-23] Les adreces directes del RemiVent i del RemiPinya encara anunciaven 120
+  nivells. Corregit a 140.

@@ -4,10 +4,10 @@ El codi compartit és a `apps/web/src/series/`. Hi ha dues famílies:
 
 - **Reptes d’Avui**: RemiDoku, RemiQuatre, RemiGlífic i RemiColles. Tenen el repte
   del dia i uns daus liles, iguals a tots quatre, que obren partides a l’atzar.
-- **Altres jocs**: RemiPinya, RemiVent, RemiCrack del dia, RemiCodi, RemiSospita,
-  RemiSalts, RemiPonts, RemiPiles, RemiGraons i Togans. Tenen un mapa de 140
-  nivells. El RemiCrack del dia, el RemiCodi, el RemiSospita i el RemiPonts també
-  tenen repte del dia, que s’obre des del mapa.
+- **Altres jocs**: RemiSardana, RemiPinya, RemiVent, RemiCrack del dia, RemiCodi,
+  RemiSospita, RemiSalts, RemiPonts, RemiPiles, RemiGraons i Togans. Tenen un mapa
+  de 140 nivells. El RemiCrack del dia, el RemiCodi, el RemiSospita i el RemiPonts
+  també tenen repte del dia, que s’obre des del mapa.
 
 ## Pantalla
 

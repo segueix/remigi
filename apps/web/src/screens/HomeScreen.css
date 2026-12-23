@@ -232,7 +232,15 @@
 /* Les mides dels bàners prenen com a referència l’amplada de dues targetes. */
 @container more-games (min-width: 650px) {
   .home-more-grid {
-    width:37%; grid-template-columns:repeat(5,calc(50% - .4rem)); justify-content:center;
+    width:37%; grid-template-columns:repeat(10,calc(25% - .6rem)); justify-content:center;
   }
-  .home-more-grid > :first-child:nth-last-child(odd) { grid-column:auto; width:100%; }
+  /* Cinc jocs per fila. Els que sobren van centrats a la primera, amb el més nou. */
+  .home-more-grid > * { grid-column:span 2; }
+  .home-more-grid > :nth-last-child(5n) { grid-column:1 / span 2; }
+  .home-more-grid > :first-child:nth-last-child(odd) { width:100%; }
+  .home-more-grid > :first-child:nth-last-child(5n + 1) { grid-column:5 / span 2; }
+  .home-more-grid > :first-child:nth-last-child(5n + 2) { grid-column:4 / span 2; }
+  .home-more-grid > :first-child:nth-last-child(5n + 3) { grid-column:3 / span 2; }
+  .home-more-grid > :first-child:nth-last-child(5n + 4) { grid-column:2 / span 2; }
+  .home-more-grid > :first-child:nth-last-child(5n) { grid-column:1 / span 2; }
 }

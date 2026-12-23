@@ -82,5 +82,8 @@ it('un altre dispositiu pot fer avançar el mapa, però mai recular', () => {
 it('cada circuit desa en un lloc propi, amb una versió nova', () => {
   const keys = circuitIds.map(id => circuitStore(id).STORE_KEY);
   expect(new Set(keys).size).toBe(circuitIds.length);
-  for (const id of circuitIds) expect(circuits[id].version).not.toBe(circuits[id].previous.version);
+  for (const circuit of Object.values(circuits)) {
+    // Els jocs que van néixer amb el mapa no tenen cap desat d’abans.
+    if ('previous' in circuit) expect(circuit.version).not.toBe(circuit.previous.version);
+  }
 });

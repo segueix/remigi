@@ -327,6 +327,17 @@
 .repte-pinya .repte-fitxa { width:7.8cqi; height:7.8cqi; font-size:4.8cqi; line-height:1; padding-top:.5cqi; align-items:start; align-content:start; border-radius:1.6cqi; box-sizing:border-box; }
 .repte-escames:not(:last-child) .repte-fitxa { filter:brightness(.72); }
 
+.repte-sardana { --llum:#d8694a; --fons:#5a241c; }
+.repte-sardana .repte-art { position:relative; grid-template:repeat(3,5.4cqi) / repeat(4,5.4cqi); gap:.7cqi 1.1cqi; border-radius:6cqi; padding:1cqi 1.3cqi; transform:rotate(0); }
+.repte-sardana .repte-art::before { content:''; position:absolute; inset:3.6cqi 3.9cqi; border:.9cqi solid #ffdf98b0; border-radius:3cqi; }
+.repte-sardana .repte-fitxa { position:relative; width:5.4cqi; height:5.4cqi; font-size:4.2cqi; border-radius:1.2cqi; }
+.repte-sardana .repte-fitxa:nth-child(5) { grid-area:2/4; }
+.repte-sardana .repte-fitxa:nth-child(6) { grid-area:3/4; }
+.repte-sardana .repte-fitxa:nth-child(7) { grid-area:3/3; }
+.repte-sardana .repte-fitxa:nth-child(8) { grid-area:3/2; }
+.repte-sardana .repte-fitxa:nth-child(9) { grid-area:3/1; }
+.repte-sardana .repte-fitxa:nth-child(10) { grid-area:2/1; }
+
 .repte-stairs { --llum:#da8431; --fons:#612342; }
 .repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
 .repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }

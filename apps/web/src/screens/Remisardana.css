@@ -1,0 +1,33 @@
+/* El RemiSardana: una rotllana de fitxes que es donen la mà al mig d’una plaça. */
+body:has(.rj-sardana) { --light: #b4553a; --mid: #6b2a23; --deep: #2a1013; --soft: #ffe3cf; }
+.sa-board { background: radial-gradient(circle, #b9a688, #8f7a5e 62%, #64513d); box-shadow: inset 0 3px 12px #2a1808b0; }
+/* Les llambordes de la plaça. */
+.sa-floor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background:
+    repeating-radial-gradient(circle, #0000 0 calc(var(--cell) * .62), #4b381f3d calc(var(--cell) * .62) calc(var(--cell) * .67)),
+    repeating-conic-gradient(#4b381f26 0 1deg, #0000 1deg 15deg);
+}
+.sa-floor::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - var(--cell) * .62);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe9b5 0 18%, #c8842f 19% 26%, #8a4a24 27% 60%, #ffdf9e 61% 68%, #8a4a24 69%);
+  opacity: .55;
+}
+.sa-hands { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.sa-hands polygon { stroke: #5b2f16; stroke-width: .2; animation: sa-hands .3s .12s backwards; }
+.sa-hands polyline { stroke: #fff6cf; stroke-width: 1.02; opacity: .85; }
+.rj button.sa-tile { transition: transform .32s cubic-bezier(.3, .1, .3, 1); }
+.sa-tile > span { width: 84%; height: 84%; font-size: calc(var(--cell) * .5); }
+.sa-board[data-drawing] .sa-tile > span { transition-duration: .1s; }
+.sa-tile[data-chosen] > span { scale: 1.05; }
+.sa-tile[data-tip] > span { outline-width: calc(var(--cell) * .07); }
+.sa-tile[data-gone] { pointer-events: none; z-index: 2; }
+.sa-tile[data-gone] > span { opacity: 0; scale: .35; transition: opacity .2s .14s, scale .3s; }
+.sa-board[data-stuck] .sa-hands polygon { stroke: #c33d2a; }
+@keyframes sa-hands { from { opacity: 0; } }
