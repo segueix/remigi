@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 import { isDayKey } from '../dia/daily';
 import { createDice, DICE_BOARDS, type Effort } from '../series/progress';
 import { COUNT, dailyId, hint, levelId, puzzle, validBoard, type Board, type Play } from './game';
@@ -67,7 +68,7 @@ export function makeStore({ key, game, count, dailyId, levelId, puzzle, hint, so
   }
 
   function saveStore(store: Store) {
-    try { localStorage.setItem(key, JSON.stringify(store)); } catch { /* Continua en memòria. */ }
+    try { saveLocal(key, store); } catch { /* Continua en memòria. */ }
   }
 
   function record(store: Store, day: string, play: Play): Store {

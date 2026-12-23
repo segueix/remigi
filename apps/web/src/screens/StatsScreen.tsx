@@ -1,3 +1,4 @@
+import { DrivePanel } from '../cloud/Drive';
 import { LeagueBanner } from '../components/LeagueBanner';
 import { DIFFICULTIES, STARTING_RATING, adaptiveLevelLabel, difficultyByRating, type GameRecord } from '@remigi/core';
 import { useCloudContext } from '../cloud/useCloud';
@@ -81,6 +82,7 @@ export function StatsScreen({
           Historial del Remigi ↓
         </button>
       </div>
+      <DrivePanel />
       <details className="stats-edita">
         <summary>Edita el perfil</summary>
         <form className="cfg-nom-camp" onSubmit={event => {

@@ -1,21 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { toCloud, type CrackSave } from './nuvol';
+import { expect, it } from 'vitest';
+import { parseCrackSave, toCloud, type CrackSave } from './nuvol';
 import { START_PROGRESS } from './dificultat';
 
-/**
- * La regla de `remicrack/{uid}` a `firestore.rules` ha d'acceptar tot el que
- * puja `toCloud`: si una clau nova no hi és, Firestore rebutja el document
- * sencer i el progrés deixa de passar d'un aparell a l'altre.
- */
 const rules = readFileSync(new URL('../../../../firestore.rules', import.meta.url), 'utf8');
-const block = rules.slice(rules.indexOf('match /remicrack/{uid}'), rules.indexOf('match /classificacio/'));
 
-function allowed(path: string): string[] {
-  const m = block.match(new RegExp(`request\\.resource\\.data${path.replace(/\./g, '\\.')}\\.keys\\(\\)\\.hasOnly\\(\\[([^\\]]*)\\]\\)`));
-  if (!m) throw new Error(`No hi ha hasOnly per a «${path || '/'}» a la regla de remicrack`);
-  return [...m[1]!.matchAll(/'([^']+)'/g)].map((x) => x[1]!);
-}
+it.each(['nivells', 'perfils', 'remicrack'])('%s només permet recuperar o retirar el desat propi', collection => {
+  const block = rules.split('match /' + collection + '/{uid} {')[1].split('}')[0];
+  expect(block.trim()).toBe('allow get, delete: if request.auth != null && request.auth.uid == uid;');
+});
 
 const full: CrackSave = {
   progress: { ...START_PROGRESS, recent: [1, 2] },
@@ -29,20 +22,6 @@ const full: CrackSave = {
   reset: 0,
 };
 
-describe('regla de Firestore del desat de RemiCrack', () => {
-  const doc = toCloud(full);
-
-  it('accepta totes les claus del document', () => {
-    expect(allowed('')).toEqual(expect.arrayContaining([...Object.keys(doc), 'at']));
-  });
-
-  it('accepta totes les ajudes, també «Cadenes potenciades»', () => {
-    expect(allowed('.helps')).toEqual(expect.arrayContaining(Object.keys(doc.helps as object)));
-    for (const id of Object.keys(doc.helps as object).filter((k) => k !== 'gift')) expect(block).toContain(`helps.${id}, 9)`);
-  });
-
-  it('accepta el progrés i les marques', () => {
-    expect(allowed('.progress')).toEqual(expect.arrayContaining(Object.keys(doc.progress as object)));
-    expect(allowed('.marks')).toEqual(expect.arrayContaining(Object.keys(doc.marks as object)));
-  });
+it('Drive conserva tots els camps del format de RemiCrack anterior', () => {
+  expect(parseCrackSave(toCloud(full))).toEqual(full);
 });

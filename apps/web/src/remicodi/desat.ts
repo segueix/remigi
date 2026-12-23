@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 import { previousDay } from '../dia/daily';
 import {
   CODE_LENGTH,
@@ -291,7 +292,7 @@ export function loadStore(today: string): RemicodiStore {
 
 export function saveStore(store: RemicodiStore): void {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    saveLocal(STORE_KEY, store);
   } catch {
     // La partida continua en memòria.
   }

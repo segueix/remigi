@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 import { isDayKey } from '../dia/daily';
 import type { Effort } from '../series/progress';
 import type { Play } from './progress';
@@ -47,7 +48,7 @@ export function loadStore(today: string): Store {
 }
 
 function save(store: Store) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+  try { saveLocal(STORE_KEY, store); }
   catch { /* La partida continua en memòria. */ }
 }
 

@@ -67,7 +67,7 @@ import { CloudContext, useCloud } from './cloud/useCloud';
 import { NameDialog } from './components/NameDialog';
 import { useMiniGameSync } from './cloud/miniGameSync';
 import { useCloudSync } from './cloud/useCloudSync';
-import { useLevelSync } from './cloud/levelSync';
+import { DriveProvider } from './cloud/Drive';
 import { GameScreen, type ModeFinish } from './screens/GameScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LeagueInterlude } from './screens/LeagueInterlude';
@@ -786,9 +786,7 @@ export function App() {
   );
 
   /*
-   * Amb sessió de Google: el nivell i la lliga en curs es desen al compte (i
-   * es recuperen en un altre aparell), i el resultat del dia i la ratxa van
-   * als rànquings. Res més: cap historial (vegeu `cloud/cloudSave.ts`).
+   * Firebase publica els rànquings. El progrés privat és opcional i va al Drive del jugador.
    */
   const clearSaved = savedGames.clear;
   const [nameAskedFor, setNameAskedFor] = useState<string | null>(null);
@@ -827,15 +825,10 @@ export function App() {
   const { ready: cloudReady, checkDaily } = useCloudSync({
     uid: cloud.user?.uid ?? null,
     profile: profile.profile,
-    setProgress: profile.setProgress,
-    setName: profile.setName,
-    league,
     daily,
-    onLeagueReplaced: useCallback(() => clearSaved('lliga'), [clearSaved]),
     onRankingChange: useCallback(() => setRankingVersion((v) => v + 1), []),
     onDailyAdopted,
   });
-  useLevelSync(cloud.user?.uid ?? null);
   useMiniGameSync(cloudReady ? cloud.user?.uid ?? null : null, profile.profile?.name);
   checkDailyRef.current = checkDaily;
 
@@ -995,6 +988,7 @@ export function App() {
 
   return (
     <CloudContext.Provider value={cloud}>
+      <DriveProvider uid={cloud.user?.uid ?? null} safe={!play && !overlay && view === 'home'}>
     <ChallengeNavigation.Provider value={goTo}>
     <main className={classes.join(' ')}>
       {/*
@@ -1375,6 +1369,7 @@ export function App() {
       )}
     </main>
     </ChallengeNavigation.Provider>
+    </DriveProvider>
     </CloudContext.Provider>
   );
 }

@@ -265,21 +265,10 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
   // Els taulers a l'atzar d'avui (per al final d'un tauler a l'atzar).
   const [randomDay, setRandomDay] = useState<RandomDay | null>(null);
   const render = useCallback(() => setVersion((v) => v + 1), []);
-  /*
-   * Amb el compte de Google, el progrés (nivell, ajudes, estrelles i cofres)
-   * es desa també al compte i es recupera en un altre aparell (`remicrack/nuvol.ts`).
-   */
   const cloud = useCloudContext();
   // Estable: RemiCrack es pinta molt sovint (animacions) i només compten aquests canvis.
   const cloudChanges = useMemo(() => [progress, helps, levelStars, openedChests, book], [progress, helps, levelStars, openedChests, book]);
-  const cloudReady = useRemiCrackSync(cloud?.user?.uid ?? null, cloud?.checking ?? false, cloudChanges, () => {
-    setProgress(readProgress());
-    setHelps(readHelps());
-    setLevelStars(readStars());
-    setOpenedChests(readOpenedChests());
-    setMarks(readMarks());
-    setBook(readAlbum());
-  }, playerName);
+  const cloudReady = useRemiCrackSync(cloud?.user?.uid ?? null, cloud?.checking ?? false, cloudChanges, playerName);
   useEffect(() => {
     if (!cloudReady) return;
     const updated = updateAlbum(book, progress.level, openedChests, readAvatar(), dayKey(new Date()));
@@ -2152,8 +2141,8 @@ export function RemiCrackScreen({ onHome, playerName = '' }: Props) {
                 >
                   <summary>Diagnòstic</summary>
                   <p className="small">
-                    Les darreres 50 partides es guarden només en aquest aparell, sense dades personals, i no s’envien enlloc:
-                    serveixen per estudiar com es juga i millorar el joc.
+                    Les darreres 50 partides es guarden en aquest aparell i, si actives la sincronització, al teu Drive.
+                    Serveixen per estudiar com es juga i millorar el joc.
                     {historyCount !== null && ` Ara n’hi ha ${historyCount === 1 ? '1' : historyCount}.`}
                   </p>
                   <div className="row rc-diagnostic-botons">

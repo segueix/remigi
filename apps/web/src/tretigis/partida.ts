@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 /**
  * La partida del Tretigis desada a l'aparell. Si el mòbil tanca l'app (falta
  * de memòria, canvi d'app, una actualització), en tornar-hi es reprèn on era,
@@ -79,7 +80,7 @@ export function loadGame(): SavedGame | null {
 
 export function saveGame(game: SavedGame): void {
   try {
-    localStorage.setItem(GAME_KEY, JSON.stringify(game));
+    saveLocal(GAME_KEY, game);
   } catch {
     // Sense espai: no es desa, però es pot continuar jugant.
   }

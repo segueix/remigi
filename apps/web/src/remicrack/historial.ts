@@ -1,7 +1,6 @@
 /**
  * L'historial local de partides del RemiCrack, per analitzar com es juga de
- * debò (`tools/analitza-historial.ts`). Es desa només a l'aparell (mai no
- * s'envia enlloc) i no porta dades personals: les darreres 50 partides,
+ * debò (`tools/analitza-historial.ts`). Es desa al navegador i, si s'activa, al Drive privat. Inclou les darreres 50 partides,
  * acabades, abandonades o en curs, en un JSON versionat. Es descarrega i
  * s'esborra des de «Com es juga» › Configuració.
  *
@@ -327,7 +326,7 @@ export function newRecordId(now: Date, seed: number): string {
 /** Els llindars de les estrelles tal com es desen. */
 export const starInfo = (thresholds: number[]) => ({ factors: [...STAR_FACTORS], llindars: thresholds });
 
-/** Només per a les proves: oblida el que hi ha a la memòria. */
+/** Oblida la còpia en memòria en recuperar un historial de Drive. */
 export function resetHistoryCache(): void {
   cache = null;
 }

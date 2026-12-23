@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 import { caseKey } from './progress';
 import { initialValues, solved, type Puzzle } from './puzzle';
 
@@ -90,6 +91,6 @@ export function load(day: string, p: Puzzle): Game {
 
 export function save(day: string, game: Game) {
   try {
-    localStorage.setItem(caseKey, JSON.stringify({ day, game }));
+    saveLocal(caseKey, { day, game });
   } catch { /* La partida continua en memòria. */ }
 }

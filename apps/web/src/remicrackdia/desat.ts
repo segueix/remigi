@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 /*
  * El desat local del RemiCrack del dia.
  *
@@ -212,7 +213,7 @@ export function loadStore(today: string): RcdStore {
 
 export function saveStore(store: RcdStore): void {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    saveLocal(STORE_KEY, store);
   } catch {
     // La partida continua en memòria.
   }

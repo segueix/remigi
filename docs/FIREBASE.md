@@ -4,6 +4,8 @@ Tot el que Remigi desa a Firebase: les col·leccions, els documents dels reptes 
 
 El codi que hi parla és a `apps/web/src/cloud/firebase.ts`. El SDK es baixa a demanda: el joc funciona sense compte i sense xarxa, i els resultats es desen primer al dispositiu.
 
+El [Drive privat](DRIVE.md) gestiona els progressos nous. Les tres col·leccions privades anteriors es conserven per importar-les des del perfil.
+
 ## Col·leccions
 
 | Ruta | Què hi ha | Llegeix | Escriu |
@@ -15,9 +17,9 @@ El codi que hi parla és a `apps/web/src/cloud/firebase.ts`. El SDK es baixa a d
 | `estrelles/{uid}` | Estrelles dels jeroglífics de la Remigi TV | Tothom | El jugador |
 | `tretigis/{uid}` | Rècord del Tretigis (només puja) | Tothom | El jugador |
 | `remicrackNivells/{uid}` | Classificació del RemiCrack: nivell i estrelles | Tothom | El jugador |
-| `remicrack/{uid}` | Progrés privat del RemiCrack | Només el jugador | El jugador |
-| `nivells/{uid}` | Els nivells fets als mapes dels altres jocs: `reached`, `at` (vegeu [FIREBASE-NIVELLS.md](FIREBASE-NIVELLS.md)) | Només el jugador | El jugador |
-| `perfils/{uid}` | Nom, nivell i lliga en curs | Només el jugador | El jugador |
+| `remicrack/{uid}` | Progrés privat del RemiCrack | Només el jugador | Tancat a nous desats |
+| `nivells/{uid}` | Els nivells fets als mapes dels altres jocs: `reached`, `at` (vegeu [FIREBASE-NIVELLS.md](FIREBASE-NIVELLS.md)) | Només el jugador | Tancat a nous desats |
+| `perfils/{uid}` | Nom, nivell i lliga en curs | Només el jugador | Tancat a nous desats |
 | `remidoku/{AAAAMMDD}/indexos/{uid}` | Resultat publicat del RemiDoku del dia (vegeu a sota) | Llista pública (≤ 50); el document sencer, el jugador | El jugador, un sol cop |
 | `remicolles/{AAAAMMDD}/resultats/{uid}` | Resultat del RemiColles del dia: `alias`, `hints`, `seconds`, `score`, `at` (vegeu [FIREBASE-REMICOLLES.md](FIREBASE-REMICOLLES.md)) | Llista pública (≤ 50) i resultat propi | El jugador, un sol cop |
 | `remiponts/{AAAAMMDD}/indexos/{uid}` | Històric. Índex del RemiPonts fins que va passar a Altres jocs | Llista pública (≤ 50) i resultat propi | El jugador, un sol cop |

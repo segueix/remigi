@@ -92,17 +92,9 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Fins a quin nivell ha arribat cada jugador als mapes dels altres jocs.
-    // És privat. Els noms dels jocs no es comproven, perquè un joc nou no
-    // obligui a tornar a publicar les regles.
+    // Migració al Drive privat. Només el propietari pot recuperar el seu desat antic.
     match /nivells/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['reached', 'at'])
-        && request.resource.data.reached is map
-        && request.resource.data.reached.size() <= 60
-        && request.resource.data.at == request.time;
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
     }
 
     // El rècord del Tretigis de cada jugador: tothom el pot llegir; només el
@@ -134,65 +126,12 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
-    // El desat privat de cada jugador: nom, nivell i lliga en curs (cap
-    // historial). Només el propi jugador el pot llegir, escriure o esborrar.
+    // Documents anteriors de només recuperació. Els rànquings tenen rutes pròpies.
     match /perfils/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['version', 'name', 'level', 'league', 'at'])
-        && request.resource.data.version == 1
-        && request.resource.data.name is string
-        && request.resource.data.name.size() <= 40
-        && request.resource.data.level is map
-        && request.resource.data.level.keys().hasOnly(['rating', 'gamesPlayed', 'wins', 'ratedGames', 'adaptiveStep', 'adaptiveCalibrating'])
-        && request.resource.data.league is map
-        && request.resource.data.league.keys().hasOnly(['career', 'season', 'seasonsPlayed'])
-        && request.resource.data.at == request.time;
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
     }
-
-    // El progrés privat de RemiCrack de cada jugador: nivell (amb la
-    // dificultat i el rècord), ajudes acumulades (i pistes guardades), estrelles, cofres oberts,
-    // nivells oberts, temps jugat i ratxa. Només el propi jugador el pot llegir, escriure o esborrar.
     match /remicrack/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['version', 'progress', 'helps', 'stars', 'chests', 'open', 'day', 'marks', 'changed', 'reset', 'at'])
-        && request.resource.data.version == 1
-        && request.resource.data.progress is map
-        && request.resource.data.progress.keys().hasOnly(['step', 'fails', 'level', 'best', 'recent'])
-        && count(request.resource.data.progress.level, 1000000)
-        && request.resource.data.progress.level >= 1
-        && request.resource.data.progress.step is number
-        && count(request.resource.data.progress.fails, 1000000)
-        && count(request.resource.data.progress.best, 1000000000)
-        && request.resource.data.progress.recent is list
-        && request.resource.data.progress.recent.size() <= 5
-        && request.resource.data.helps is map
-        && request.resource.data.helps.keys().hasOnly(['martell', 'canvi', 'moviments', 'noves', 'cadenes', 'pista', 'gift'])
-        && count(request.resource.data.helps.martell, 9)
-        && count(request.resource.data.helps.canvi, 9)
-        && count(request.resource.data.helps.moviments, 9)
-        && count(request.resource.data.helps.noves, 9)
-        && (!('cadenes' in request.resource.data.helps) || count(request.resource.data.helps.cadenes, 9))
-        && (!('pista' in request.resource.data.helps) || count(request.resource.data.helps.pista, 9))
-        && request.resource.data.stars is map
-        && request.resource.data.stars.size() <= 100000
-        && request.resource.data.chests is list
-        && request.resource.data.chests.size() <= 20000
-        && count(request.resource.data.open, 1000000)
-        && request.resource.data.day is string
-        && isDay(request.resource.data.day)
-        && request.resource.data.marks is map
-        && request.resource.data.marks.keys().hasOnly(['time', 'streak', 'best'])
-        && request.resource.data.marks.time is int
-        && request.resource.data.marks.time >= 0
-        && count(request.resource.data.marks.streak, 1000000)
-        && count(request.resource.data.marks.best, 1000000)
-        && request.resource.data.changed is int
-        && request.resource.data.reset is int
-        && request.resource.data.at == request.time;
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
     }
 
     // Remidoku. Hora de Barcelona calculada amb l'hora del servidor.

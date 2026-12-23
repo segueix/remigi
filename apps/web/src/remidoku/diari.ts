@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 import { previousDay } from '../dia/daily';
 import type { LevelId, Placement } from './remidoku';
 
@@ -112,7 +113,7 @@ export function loadStore(today: string): RemidokuStore {
 
 export function saveStore(store: RemidokuStore): void {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    saveLocal(STORE_KEY, store);
   } catch {
     // La partida continua en memòria.
   }

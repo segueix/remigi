@@ -1,3 +1,4 @@
+import { saveLocal } from '../storage/progress';
 /**
  * El que RemiCrack desa a l'aparell: el progrés (nivell, grau de dificultat,
  * millor puntuació) i la partida a mitges, per reprendre-la si l'app es tanca.
@@ -293,7 +294,7 @@ export function recordStars(level: number, stars: number): Record<number, number
   if (stars >= 1 && stars > (all[level] ?? 0)) {
     all[level] = Math.min(3, stars);
     try {
-      localStorage.setItem(STARS_KEY, JSON.stringify(all));
+      saveLocal(STARS_KEY, all);
     } catch {
       // Sense espai.
     }
@@ -323,7 +324,7 @@ export function readProgress(): Progress {
 
 export function saveProgress(progress: Progress): void {
   try {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    saveLocal(PROGRESS_KEY, progress);
   } catch {
     // Sense espai: es continua jugant.
   }
@@ -597,7 +598,7 @@ export function loadGame(): SavedGame | null {
 export function saveGame(game: SavedGame): void {
   try {
     // La màscara, com a files de «1» i «0».
-    localStorage.setItem(GAME_KEY, JSON.stringify({ ...game, mask: maskToRows(game.mask) }));
+    saveLocal(GAME_KEY, { ...game, mask: maskToRows(game.mask) });
   } catch {
     // Sense espai.
   }

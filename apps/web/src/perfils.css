@@ -407,3 +407,21 @@
 [data-perfil='gran'] :is(.tuto-baner-mini .tile:last-child, .tretigis-mini-fitxa, .tretigis-mini-dit) {
   animation: none;
 }
+
+.drive-reconnect {
+  position: fixed;
+  inset: auto 1rem calc(1rem + env(safe-area-inset-bottom)) auto;
+  z-index: 20;
+  box-shadow: 0 2px 10px #0003;
+}
+.drive-panel {
+  margin: .75rem 0;
+  padding: .85rem;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.drive-panel .small { margin: .4rem 0 .65rem; }
+.drive-panel summary { cursor: pointer; margin-top: .65rem; }
+.drive-panel button { max-width: 100%; white-space: normal; }
