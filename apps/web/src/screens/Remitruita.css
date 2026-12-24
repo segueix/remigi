@@ -1,0 +1,77 @@
+/* El RemiTruita: una pila de fitxes a la paella, amb la pala i les rajoles de la cuina. */
+body:has(.rj-truita) { --light: #98a03c; --mid: #48511f; --deep: #1a1f0d; --soft: #f5f1c4; }
+/* Un tauler alt i estret, perquè les fitxes siguin gruixudes. */
+@media (max-height: 760px) and (max-width: 639px) {
+  .rj-truita .rj-frame { width: min(100%, max(200px, (100dvh - 236px) * var(--shape))); }
+}
+.tr-board {
+  --left: calc((var(--cols) - var(--wide)) / 2);
+  overflow: hidden;
+  background:
+    linear-gradient(#0000 78%, #1d220f 78%),
+    repeating-linear-gradient(90deg, #ffffff12 0 1px, #0000 1px calc(var(--cell) * 1.7), #0003 calc(var(--cell) * 1.7) calc(var(--cell) * 1.8)),
+    repeating-linear-gradient(#ffffff12 0 1px, #0000 1px calc(var(--cell) * 1.7), #0003 calc(var(--cell) * 1.7) calc(var(--cell) * 1.8)),
+    linear-gradient(160deg, #7f8a4b, #4e5a2c);
+}
+.tr-pan, .tr-spatula {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.tr-pan {
+  width: calc((var(--wide) + 1.1) * var(--cell));
+  height: calc(var(--cell) * .82);
+  transform: translate(calc((var(--left) - .55) * var(--cell)), calc((var(--y) - .22) * var(--cell)));
+  border-radius: 8% 8% 45% 45% / 15% 15% 90% 90%;
+  background: linear-gradient(#6b707c, #2b2e37 30%, #15171d);
+  box-shadow: inset 0 .08em #a9afbd, 0 calc(var(--cell) * .14) calc(var(--cell) * .2) #0009;
+}
+/* El mànec surt per la dreta. */
+.tr-pan::after {
+  content: '';
+  position: absolute;
+  left: 98%;
+  top: 6%;
+  width: 60%;
+  height: 34%;
+  border-radius: 0 9em 9em 0;
+  background: linear-gradient(#4a4e59, #17191f);
+}
+.rj button.tr-tile {
+  width: calc(var(--wide) * var(--cell));
+  transform: translate(calc(var(--left) * var(--cell)), calc(var(--y) * var(--cell)));
+  transition: transform .26s cubic-bezier(.4, 0, .3, 1);
+}
+.tr-tile > span {
+  width: 100%;
+  height: 90%;
+  border-radius: calc(var(--cell) * .36);
+  font-size: calc(var(--cell) * .7);
+  padding-top: .05em;
+  box-sizing: border-box;
+}
+.tr-tile small { position: absolute; right: auto; left: calc(50% + .62em / .55); bottom: auto; font-size: .55em; }
+.tr-tile[data-turn="odd"] > span { animation: tr-turn .26s ease-in-out; }
+.tr-tile[data-turn="even"] > span { animation: tr-again .26s ease-in-out; }
+.tr-tile[data-lift] > span { translate: 0 calc(var(--cell) * -.2); }
+.tr-tile[data-meet] > span { box-shadow: inset 0 0 0 calc(var(--cell) * .08) #fff, 0 .15em .2em #0008; }
+/* Cap al plat. */
+.tr-tile[data-gone] { pointer-events: none; z-index: 2; }
+.tr-tile[data-gone] > span { opacity: 0; translate: 45% -30%; rotate: 5deg; transition: translate .24s ease-in, rotate .24s, opacity .2s .05s; }
+.tr-spatula {
+  z-index: 3;
+  width: calc((var(--left) + var(--wide) + .25) * var(--cell));
+  height: calc(var(--cell) * .19);
+  transform: translateY(calc((var(--y) - .19) * var(--cell)));
+  border-radius: 0 calc(var(--cell) * .12) calc(var(--cell) * .12) 0;
+  background:
+    linear-gradient(90deg, #8a4f22 calc((var(--left) - .9) * var(--cell)), #0000 0),
+    linear-gradient(#f7f9ff, #9aa3b3 60%, #6e7686);
+  box-shadow: 0 .1em .2em #0009;
+}
+.tr-spatula[data-tip] { outline: calc(var(--cell) * .06) solid #6ffcff; animation: tr-glow .8s infinite alternate; }
+/* Sense escala: multiplicaria la translació i baixaria la pala. */
+@keyframes tr-glow { to { box-shadow: 0 0 calc(var(--cell) * .3) calc(var(--cell) * .08) #6ffcff; } }
+@keyframes tr-turn { from { transform: rotateX(180deg); } 50% { transform: rotateX(90deg) scale(1.06); } }
+@keyframes tr-again { from { transform: rotateX(180deg); } 50% { transform: rotateX(90deg) scale(1.06); } }

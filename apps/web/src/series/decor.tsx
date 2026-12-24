@@ -12,8 +12,8 @@ interface TileProps {
   y?: number;
   size?: number;
   turn?: number;
-  /** Com es veu la fitxa: `dim` és tapada, `under` és a sota d’una pila, `lit` brilla i `back` és del revés. */
-  look?: 'dim' | 'under' | 'lit' | 'back' | 'crown' | 'ok' | 'near' | 'no';
+  /** Com es veu la fitxa: `dim` és tapada, `under` és a sota d’una pila, `lit` brilla, `flat` és ampla i `back` és del revés. */
+  look?: 'dim' | 'under' | 'lit' | 'back' | 'crown' | 'ok' | 'near' | 'no' | 'flat' | 'flat lit';
 }
 const at = (x: number, y = .5, size = .54, turn = 0) =>
   ({ '--dx': x, '--dy': y, '--size': size, '--turn': turn + 'deg' } as CSSProperties);
@@ -38,6 +38,22 @@ interface Turn {
 }
 
 const scenes: Record<CircuitId, (turn: Turn) => ReactNode> = {
+  // La pala fa saltar la fitxa de dalt, i al plat n’hi ha tres que ja han sortit.
+  remitruita({ lap, side, pick }) {
+    const color = pick(4), number = 1 + pick(7, 1), group = lap % 2 === 1;
+    return <>
+      <Drawing className={'dc-pan' + (side(0) ? ' dc-flip' : '')}>
+        <path className="dc-iron" d="M58 80h126q-4 17-26 17H84q-22 0-26-17zM60 83H8" />
+        <path className="dc-plate" d="M250 90h112q-14 8-34 8h-44q-20 0-34-8z" />
+        <path className="dc-toss" d="M190 34q24-26 50-8" /><path className="dc-toss" d="m228 12 13 15-19 5" />
+      </Drawing>
+      <Tile n={1 + pick(8, 4)} color={color + 1} look="flat" x={side(1.21)} y={.67} size={.24} />
+      <Tile n={1 + pick(8, 2)} color={color + 2} look="flat" x={side(1.21)} y={.42} size={.24} />
+      <Tile n={1 + pick(8, 3)} color={color + 3} look="flat" x={side(1.3)} y={.15} size={.24} turn={side(0) ? 9 : -9} />
+      {[0, 1, 2].map(i => <Tile key={i} n={group ? number : number + i} color={group ? color + i : color} look="flat lit"
+        x={side(3.06)} y={.78 - i * .25} size={.24} />)}
+    </>;
+  },
   // Una rotllana de fitxes que es donen la mà. N’hi ha tres que ja poden marxar.
   remisardana({ lap, pick }) {
     const color = pick(4), number = 1 + pick(6, 1), group = lap % 2 === 0, first = lap * 4;

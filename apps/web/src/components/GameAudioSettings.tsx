@@ -34,6 +34,7 @@ const games = [
   circuit('remivent'),
   circuit('remipinya'),
   circuit('remisardana'),
+  circuit('remitruita'),
   circuit('remisospita'),
   { key: crack, label: 'RemiCrack del dia' },
 ] as const;

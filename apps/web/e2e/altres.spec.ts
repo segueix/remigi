@@ -8,7 +8,7 @@ test('Altres jocs conserva el resultat del RemiCodi només al perfil', async ({ 
   await page.goto('./');
   const more = page.locator('.home-more');
   await more.locator('summary').click();
-  await expect(more.locator('strong')).toHaveText(['RemiSardana', 'RemiPinya', 'RemiVent', 'RemiCrack del dia', 'RemiCodi', 'RemiSospita', 'RemiSalts', 'RemiPonts', 'RemiPiles', 'RemiGraons', 'Togans']);
+  await expect(more.locator('strong')).toHaveText(['RemiTruita', 'RemiSardana', 'RemiPinya', 'RemiVent', 'RemiCrack del dia', 'RemiCodi', 'RemiSospita', 'RemiSalts', 'RemiPonts', 'RemiPiles', 'RemiGraons', 'Togans']);
   await more.getByRole('button', { name: 'RemiCodi' }).click();
   await openToday(page);
   const rack = page.locator('.cd-faristol-fitxa');

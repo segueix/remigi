@@ -338,6 +338,14 @@
 .repte-sardana .repte-fitxa:nth-child(9) { grid-area:3/1; }
 .repte-sardana .repte-fitxa:nth-child(10) { grid-area:2/1; }
 
+.repte-truita { --llum:#a9ad3f; --fons:#363e17; }
+.repte-truita .repte-art { position:relative; grid-template-columns:auto; gap:.5cqi; padding:1cqi 4.8cqi 3.1cqi; transform:rotate(-3deg); }
+.repte-truita .repte-fitxa { width:13.6cqi; height:3.5cqi; font-size:3.5cqi; line-height:1; border-radius:1.5cqi; }
+.repte-truita .repte-fitxa:nth-child(-n + 2) { translate:.6cqi -.5cqi; rotate:-3deg; }
+.repte-truita .repte-art i { position:absolute; }
+.repte-truita .repte-art i:nth-of-type(1) { left:.4cqi; top:8.5cqi; width:18.4cqi; height:.8cqi; border-radius:0 1cqi 1cqi 0; background:linear-gradient(90deg,#8a4f22 3.4cqi,#e9eefb 0); rotate:-3deg; }
+.repte-truita .repte-art i:nth-of-type(2) { left:3.4cqi; right:3.4cqi; bottom:1cqi; height:2.2cqi; border-radius:.4cqi .4cqi 3cqi 3cqi; background:linear-gradient(#777d8b,#1c1f27); box-shadow:4cqi -.7cqi 0 -.75cqi #3c404b; }
+
 .repte-stairs { --llum:#da8431; --fons:#612342; }
 .repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
 .repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }
