@@ -6920,5 +6920,9 @@ La freqüència de cadenes és la mitjana dels percentatges per nivell.
   pols sense anell i reutilització de tonalitats. El faristol respecta el moviment reduït.
 - [2026-12-24] El silenci es perdia si fallava el desat. Es recorda durant la sessió
   i la reverberació s'omet en mode lleuger, també després de canviar de mode.
-- [ ] Mesurar el mapa en un mòbil lent, completar la postal del 21 i ampliar el mostreig
+- [ ] Mesurar el mapa en un mòbil lent, completar la postal del 21 i contrastar els resultats
   del 308 (4 derrotes en 12 simulacions) abans d'ajustar-lo.
+- [2026-12-24] El rellotge de Playwright també simulava els fotogrames. Descartada
+  la primera lectura. Es desplaça només la data i s'afegeix la mida de tauleta.
+- [2026-12-24] Mostra ampliada del 308 al gener, 23/30/16/31 i 33 % de cadenes.
+  Es manté el nivell pendent de contrast amb partides reals.
