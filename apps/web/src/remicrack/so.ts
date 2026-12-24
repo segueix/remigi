@@ -6,11 +6,15 @@
  * perdre. Cada so es pot programar uns segons més tard (`at`, en segons des
  * d'ara) perquè vagi al compàs de l'animació.
  *
+ * Les cadenes, la creu i les estrelles sonen amb làmines de marimba (`bar`)
+ * dins d'una sala petita, la mateixa per a totes (`createHall`).
+ *
  * A més, cada element té el seu so quan s'activa (`ELEMENT_SFX`, un per a
  * cada `ElementEvent` del motor), i hi ha sons per a l'entrada d'un element
  * nou, el canvi de tema del fons i els darrers moviments.
  */
 import type { State } from './partida';
+import { isLight } from './rendiment';
 import type { ClearStep, ElementEvent } from './remicrack';
 
 const SOUND_KEY = 'remigi:remicrack:so';
@@ -18,6 +22,8 @@ const SOUND_KEY = 'remigi:remicrack:so';
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
+/** L'entrada de la sala: el que hi entra surt net pel mesclador i, a més, amb una mica de reverberació. */
+let hall: GainNode | null = null;
 
 export function soundOn(): boolean {
   try {
@@ -60,6 +66,7 @@ function audio(): AudioContext | null {
     warmth.frequency.value = 3600;
     warmth.gain.value = -3;
     master.connect(warmth).connect(compressor).connect(ctx.destination);
+    hall = createHall(ctx, master, !isLight());
   }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
@@ -72,6 +79,7 @@ export function stopAll(): void {
   ctx = null;
   master = null;
   noise = null;
+  hall = null;
   void old.close().catch(() => undefined);
 }
 
@@ -173,6 +181,60 @@ function hiss({ dur, from, to, filter = 'bandpass', gain = 0.3, at = 0 }: NoiseO
   src.stop(t + dur + 0.02);
 }
 
+/** Quant ressona la sala i quant se'n sent. */
+const HALL_SECONDS = 0.7;
+const HALL_WET = 0.8;
+
+/**
+ * Una sala petita, de fusta: el so net va directe a `output` i una còpia passa
+ * per una reverberació curta, feta aquí mateix (soroll que s'apaga), sense
+ * cap fitxer. N'hi ha una sola per a tots els sons. En mode lleuger no hi és:
+ * la convolució és el que més costa de calcular.
+ */
+export function createHall(c: BaseAudioContext, output: AudioNode, reverb: boolean): GainNode {
+  const input = c.createGain();
+  input.connect(output);
+  if (!reverb) return input;
+  const n = Math.floor(c.sampleRate * HALL_SECONDS);
+  const ir = c.createBuffer(2, n, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = ir.getChannelData(ch);
+    // El primer rebot arriba al cap de 12 ms; després, cada cop més fluix i més fosc.
+    let low = 0;
+    for (let i = Math.floor(c.sampleRate * 0.012); i < n; i++) {
+      const t = i / n;
+      low += (Math.random() * 2 - 1 - low) * (0.75 - 0.55 * t);
+      data[i] = low * (1 - t) ** 3.2;
+    }
+  }
+  const convolver = c.createConvolver();
+  convolver.buffer = ir;
+  const wet = c.createGain();
+  wet.gain.value = HALL_WET;
+  input.connect(convolver).connect(wet).connect(output);
+  return input;
+}
+
+/** On sonen les notes de percussió: a la sala. */
+function inHall(target?: AudioTarget): AudioTarget | undefined {
+  if (target) return target;
+  const c = audio();
+  return c && hall ? { context: c, output: hall } : undefined;
+}
+
+/**
+ * Una nota de marimba: la làmina (la fonamental, que ressona), el parcial
+ * agut de la fusta (dues octaves amunt, que s'apaga de seguida) i, amb
+ * `brill`, una campaneta a sobre.
+ */
+function bar(freq: number, { at = 0, gain = 0.12, dur = 0.34, pan, brill = 0 }: { at?: number; gain?: number; dur?: number; pan?: number; brill?: number } = {}, target?: AudioTarget): void {
+  const out = inHall(target);
+  if (!out) return;
+  tone({ freq, dur, gain, at, pan }, out);
+  tone({ freq: freq * 3.98, dur: dur * 0.26, gain: gain * 0.34, at, pan }, out);
+  if (brill) tone({ freq: freq * 2.01, dur: dur * 1.3, gain: gain * brill, type: 'triangle', at: at + 0.004, pan }, out);
+}
+
 /** Unes quantes notes seguides (arpegi). */
 function arp(freqs: readonly number[], { step = 0.06, dur = 0.16, gain = 0.1, type = 'triangle' as OscillatorType, at = 0 } = {}): void {
   freqs.forEach((freq, i) => tone({ freq, dur, gain, type, at: at + i * step }));
@@ -272,14 +334,15 @@ export const sfx = {
     arp([783.99, 659.25, 880, 783.99, 659.25], { step: 0.11, dur: 0.16, gain: 0.07, type: 'triangle', at: at + 0.12 });
     tone({ freq: 196, to: 98, dur: 0.25, gain: 0.12, at: at + 0.05 });
   },
-  /** La creu (escala i trio que es creuen). */
-  cross(at: number) {
-    for (const [i, f] of [523.25, 659.25, 783.99, 1046.5].entries()) tone({ freq: f, dur: 0.5, gain: 0.1, type: 'triangle', at: at + i * 0.03 });
+  /** La creu (escala i trio que es creuen): l'acord obert, d'una banda a l'altra. */
+  cross(at: number, target?: AudioTarget) {
+    for (const [i, f] of [523.25, 659.25, 783.99, 1046.5].entries()) bar(f, { at: at + i * 0.03, gain: 0.105, dur: 0.5, pan: -0.45 + i * 0.3, brill: i === 3 ? 0.4 : 0 }, target);
   },
-  /** Una cadena: una escala que puja amb cada pas. */
-  chain(chain: number, at: number) {
+  /** Una cadena: una escala de marimba que puja amb cada pas, d'esquerra a dreta; a partir del tercer, amb un baix. */
+  chain(chain: number, at: number, target?: AudioTarget) {
     const base = Math.min(chain - 1, SCALE.length - 3);
-    for (let i = 0; i < 3; i++) tone({ freq: SCALE[base + i]!, dur: 0.14, gain: 0.12, type: 'triangle', at: at + i * 0.07 });
+    for (let i = 0; i < 3; i++) bar(SCALE[base + i]!, { at: at + i * 0.07, gain: 0.095, dur: 0.3 + i * 0.05, pan: -0.4 + i * 0.4, brill: i === 2 ? 0.45 : 0 }, target);
+    if (chain >= 3) tone({ freq: SCALE[base]! / 4, dur: 0.36, gain: Math.min(0.1, 0.04 + chain * 0.01), type: 'triangle', at }, inHall(target));
   },
   /** Les peces noves que cauen i toquen a lloc. */
   land(at: number) {
@@ -299,7 +362,7 @@ export const sfx = {
   },
   /** Una estrella nova (1, 2 o 3). */
   star(stars: number, at = 0) {
-    for (let i = 0; i < stars; i++) tone({ freq: SCALE[4 + i]!, dur: 0.3, gain: 0.14, type: 'triangle', at: at + i * 0.09 });
+    for (let i = 0; i < stars; i++) bar(SCALE[4 + i]!, { at: at + i * 0.09, gain: 0.11, dur: 0.38, brill: 0.5 });
     hiss({ dur: 0.3, from: 6000, filter: 'highpass', gain: 0.06, at });
   },
   start() {

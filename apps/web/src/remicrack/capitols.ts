@@ -14,7 +14,8 @@
  * partida del Remigi, la nit de Reis (capítols 1–10). Després, el viatge
  * d'hivern (11–20): el Pirineu nevat, els volcans de la Garrotxa, el mar amb
  * illetes, el delta de l'Ebre i el Carnestoltes, amb terres pròpies
- * (`pirineu`, `volca`, `mar`, `delta`).
+ * (`pirineu`, `volca`, `mar`, `delta`). El 21 obre el febrer: els ametllers en
+ * flor (`ametllers`), just després del Carnestoltes.
  *
  * **Progressió de terres**: d'un capítol al següent, el camí passa a una terra
  * veïna (`LAND_NEIGHBOURS`: del prat al bosc, del bosc als cims, dels cims al
@@ -43,10 +44,10 @@ export const chapterOfLevel = (level: number) => Math.max(1, Math.ceil(level / C
 /** Les decoracions pròpies de la història (es dibuixen a `cami.ts`). */
 export type KitId =
   | 'capsa' | 'comodins' | 'escales' | 'trios' | 'daus' | 'fitxes' | 'faristols' | 'llufes' | 'estels' | 'festa'
-  | 'trineus' | 'patins' | 'lava' | 'fars' | 'flamencs' | 'carnaval';
+  | 'trineus' | 'patins' | 'lava' | 'fars' | 'flamencs' | 'carnaval' | 'petals';
 export const KIT_IDS: readonly KitId[] = [
   'capsa', 'comodins', 'escales', 'trios', 'daus', 'fitxes', 'faristols', 'llufes', 'estels', 'festa',
-  'trineus', 'patins', 'lava', 'fars', 'flamencs', 'carnaval',
+  'trineus', 'patins', 'lava', 'fars', 'flamencs', 'carnaval', 'petals',
 ];
 
 export interface ChapterTitle {
@@ -75,6 +76,8 @@ const LAND_EDGES: readonly [LandId, LandId][] = [
   // Les illes volcàniques (les Columbretes): la lava arriba al mar.
   ['volca', 'mar'],
   ['mar', 'delta'],
+  // Els ametllers, a les feixes de fora vila, entre el sembrat i les vinyes.
+  ['poble', 'ametllers'], ['prat', 'ametllers'], ['vinya', 'ametllers'], ['desert', 'ametllers'],
 ];
 
 export const LAND_NEIGHBOURS: Readonly<Record<LandId, readonly LandId[]>> = (() => {
@@ -99,7 +102,7 @@ export const STORY_JUMPS: Readonly<Record<number, string>> = {
   11: 'Una ventada s’endú les fitxes de la taula cap al Pirineu.',
 };
 
-/** La història del Remi: els 20 primers capítols (nivells 1–300; dos mesos). Cada mes, l'agent mensual n'hi afegeix 10 (`docs/REMICRACK-MES.md`). */
+/** La història del Remi: 21 capítols (nivells 1–315): dos mesos i el capítol de més, que és el primer del tercer. Cada mes n'entren 10 (`docs/REMICRACK-MES.md`). */
 export const STORY: readonly ChapterTitle[] = [
   { name: 'La capsa del Remi', ground: 'prat', props: ['prat'], themes: ['paisatge'], kit: 'capsa', tale: 'La capsa del joc ha bolcat al prat i les fitxes s’han escampat. El Remi surt a buscar-les.' },
   { name: 'La riera dels comodins', ground: 'prat', props: ['prat', 'illes'], themes: ['paisatge'], kit: 'comodins', tale: 'Per creuar la riera, el Remi salta de comodí en comodí. Un d’ells s’hi apunta!' },
@@ -122,6 +125,8 @@ export const STORY: readonly ChapterTitle[] = [
   { name: 'Els arrossars del delta', ground: 'delta', props: ['delta'], themes: ['paisatge', 'mar'], kit: 'flamencs', tale: 'Al delta, els flamencs guarden fitxes entre l’arròs. Cal anar a poc a poc per no espantar-los.' },
   { name: 'La barraca del comodí', ground: 'delta', props: ['delta', 'illes'], themes: ['paisatge'], kit: 'comodins', tale: 'Una barraca entre el canyís amaga el comodí més vell del joc. El Remi el troba!' },
   { name: 'El Carnestoltes de les fitxes', ground: 'poble', props: ['poble', 'taula'], themes: ['ciutat'], kit: 'carnaval', tale: 'Arriba el Carnestoltes: les fitxes es disfressen i el Remi és el rei de la festa!' },
+  // El tercer mes (febrer): la primavera avançada. El 21 és el capítol de més del gener: l'execució del 9 de gener el continua.
+  { name: 'Els ametllers en flor', ground: 'ametllers', props: ['ametllers'], themes: ['flors', 'paisatge'], kit: 'petals', tale: 'S’ha acabat la festa i encara plou confeti? No: són pètals! L’ametller vell ha florit i guarda fitxes entre les branques.' },
 ];
 
 /** El catàleg del mode automàtic (després de la història): llocs i paisatges de les terres de parla catalana. */

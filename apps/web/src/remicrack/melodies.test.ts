@@ -53,8 +53,9 @@ describe('les melodies de piano dels capítols', () => {
     expect(['harmonica', 'menor']).toContain(generatedTune({ name: 'Els volcans d’Olot', themes: ['volcans'] }).mode);
     expect(generatedTune({ name: 'L’oasi', themes: ['desert'] }).mode).toBe('harmonica');
     // El mateix títol, la mateixa cançó, en qualsevol volta del mode automàtic.
-    const a = Array.from({ length: 300 }, (_, k) => 21 + k).find((c) => chapterSong(c).id === chapterSong(21).id && c !== 21)!;
-    expect(chapterTune(a)).toEqual(chapterTune(21));
+    const primer = STORY.length + 1;
+    const a = Array.from({ length: 300 }, (_, k) => primer + k).find((c) => chapterSong(c).id === chapterSong(primer).id && c !== primer)!;
+    expect(chapterTune(a)).toEqual(chapterTune(primer));
   });
 
   it('la nadala, com a cançó del mateix piano', () => {

@@ -433,8 +433,7 @@ Joan**; juliol–agost, el **gelat** i el **castell de sorra**; setembre, el
   dalt, llums (`glow`) que s'encenen de nit, i provar-ho als mapes (vegeu
   «Captures»). Al desembre tot surt nevat; l'aigua (`illes`, `mar`) es glaça.
   Terres que ja hi ha: prat, taula, illes, bosc, poble, desert, cims, vinya,
-  pirineu, volca, mar, delta. Idees: camps de flors (primavera), cirerers en
-  flor, platja, ciutat de nit, tardor (fulles taronja), castanyers, riu amb
+  pirineu, volca, mar, delta, ametllers. Idees: camps de flors (primavera), platja, ciutat de nit, tardor (fulles taronja), castanyers, riu amb
   ponts, coves, pantà, salines.
 - **Melodies**: 10 a `STORY_TUNES` (`melodies.ts`), una per capítol nou, en
   l'ordre de `STORY`: 8 compassos, to (`key`, MIDI de la tònica, entre 57 i 70),
@@ -548,7 +547,9 @@ La tasca programada s’executa els dies 9 i 24 de cada mes a les 10:38 (hora de
   arrossars i la barraca del delta, el Carnestoltes), amb quatre terres noves
   (`pirineu`, `volca`, `mar`, `delta`) i sis decoracions noves (`trineus`,
   `patins`, `lava`, `fars`, `flamencs`, `carnaval`).
-- Melodies: 20 a mà (capítols 1–20).
+- El capítol de més, el 21 («Els ametllers en flor», terra `ametllers`), i les
+  nou peces del rebost del febrer.
+- Melodies: 21 a mà (capítols 1–21).
 
 ## El que diu l'usuari
 
@@ -578,9 +579,58 @@ tasca al registre.
 
 ## Registre de millores
 
+### 2026-12-24 · El capítol dels ametllers, les illetes refetes i l'esclat nou
+
+Segona quinzena del gener del 2027: el capítol de més (el 21) i les nou peces del febrer.
+
+- **Millorat**:
+  - **Capítol 21, «Els ametllers en flor»**, amb una terra nova (`ametllers`),
+    un kit de sis peces (`petals`), un fons de partida (`flors`), una melodia
+    a mà i nou peces del rebost del 2027-02. L'ametller vell és la idea
+    central; els marges i el rec travessen el capítol, i el confeti del 20 es
+    torna pètals.
+  - **El 16, refet**: un arc de roca, l'illa en esglaons i el rai del Remi en
+    comptes d'un munt d'illetes. `docs/mapes/2026-12-24-illetes.jpg`.
+  - **Tots els kits, amb sis peces** (la festa en té cinc), des del gener.
+  - **Efecte visual**: cada fitxa es trenca en trossos del seu color, amb
+    espurnes i una ona de xoc (`espurnes.ts`). `docs/mapes/2026-12-24-esclat.jpg`.
+  - **Efecte sonor**: la cadena, la creu i l'estrella, amb làmines de marimba
+    dins d'una sala compartida (`bar`, `createHall`); la cadena, amb baix a
+    partir del tercer pas.
+  - **Animacions noves**: el gronxador i els pètals que cauen (21) i l'escuma
+    de l'arc i del rai (16), quietes amb moviment reduït i en mode lleuger.
+  - **Rendiment**: les ombres i els gruixos (`extr`) i els traços repetits del
+    terra (`sembrats`) fan servir menys nodes. Els mapes del desembre en tenen un
+    16 % menys i es veuen exactament igual, píxel a píxel, als nou capítols
+    comparats.
+- **Après**:
+  - Un canvi en un mapa que ja es pot jugar ha d'esperar el seu mes: `c.mes` a
+    les escenes, `pecesDelKit` als kits i `c.rebost` per a les peces posades a mà.
+    Per comprovar-ho, compara `boxes` i `pieces` de `chapterMap(c, …, '2026-12')`
+    amb la versió anterior.
+  - Les peces del mes es veuen més si es posen a mà a l'escena que si es deixen
+    a l'atzar: al 21 hi surten totes nou.
+  - Un fons marí pintat damunt de les roques a l'atzar les deixa mig tapades.
+    L'escena ha de poder apagar els objectes del terra (`propi` a `chapterMap`).
+  - No facis dues tandes de Playwright alhora: comparteixen el servidor. Tampoc
+    vitest i Playwright: les proves del motor esgoten el temps.
+- **Pendent**:
+  - [ ] A partir de l'1 de gener, treure `illetesDesembre` (`escenes.ts`) i la
+        condició de `pecesDelKit`: ja no es veuran.
+  - [ ] La postal del capítol 21 (`selfies/21.webp`). Mentrestant, el joc la
+        compon amb el mapa.
+  - [ ] La franja de taula de baix de l'11 (encara amb objectes de neu a
+        sobre) i la de lava de baix del 16 (amb peixos i rais): que els objectes
+        de la franja siguin de la terra d'abans.
+  - [ ] Comparar les muntanyes de l'11 amb les del 7 i millorar-ne la que quedi
+        més plana.
+  - [ ] El fum del 14 i del 15 i el raig del far del 17, amb moviment.
+  - [ ] Mesurar els mapes en un mòbil lent de debò: aquí només s'han comptat
+        els nodes.
+
 ### 2026-12-12 · Fitxes del Remigi al camí i aigua integrada
 
-El camí ja no és de dòmino: cada fitxa és del Remigi, amb el color i el número (1–13) triats per un atzar fix per pas, i el número en blanc. El tram pendent repeteix les fitxes en gris. La riera del capítol 2 i el rierol del 12 es pinten capa a capa amb els seus gorgs i estanys (`waters`), sense tall a les unions. L’oasi del capítol 5 és una bassa enfonsada, els estanys i llacs de l’atzar tenen una aurèola humida i els illots dels capítols 1–10 porten un faldó que els fon amb el terra. Abans i després: `docs/mapes/2026-12-12-abans.jpg` i `docs/mapes/2026-12-12-nou.jpg`. Pendent: revisar-ho a l’aplicació en tauleta i escriptori, amb el mode lleuger.
+El camí ja no és de dòmino: cada fitxa és del Remigi, amb el color i el número (1–13) triats per un atzar fix per pas, i el número en blanc. El tram pendent repeteix les fitxes en gris. La riera del capítol 2 i el rierol del 12 es pinten capa a capa amb els seus gorgs i estanys (`waters`), sense tall a les unions. L’oasi del capítol 5 és una bassa enfonsada, els estanys i llacs de l’atzar tenen una aurèola humida i els illots dels capítols 1–10 porten un faldó que els fon amb el terra. Abans i després: `docs/mapes/2026-12-12-abans.jpg` i `docs/mapes/2026-12-12-nou.jpg`. Pendent: revisar-ho a l’aplicació en tauleta i escriptori, amb el mode lleuger (fet el 24 de desembre).
 
 ### 2026-12-11 · El camí de fitxes
 
@@ -606,10 +656,12 @@ pendents d'una entrada es fan a l'execució següent, i allà es marquen [x].
   passa del 12 %. Les terres amb menys peces són les que més es noten
   repetides: el mes vinent, prioritza-les.
 - **Pendent**:
-  - [ ] El mes vinent: 9 peces noves o més (prioritza illes, mar, taula i
+  - [x] El mes vinent: 9 peces noves o més (prioritza illes, mar, taula i
         volcans) i una millora del paisatge o de les textures, amb captures.
-  - [ ] Els kits amb 3 o 4 peces (tots menys `capsa` i `festa`): ampliar-los
-        a 6, començant pels dels capítols que es veuen més repetits.
+        Fet el 24 de desembre: nou peces per als ametllers i el 16 refet.
+  - [x] Els kits amb 3 o 4 peces (tots menys `capsa` i `festa`): ampliar-los
+        a 6, començant pels dels capítols que es veuen més repetits. Fet el 24
+        de desembre.
   - [ ] Rendiment: amb el rebost i les parelles, uns 70 ms per capítol a
         l'ordinador (abans, uns 55). Mirar-ho en mòbils lents.
 
@@ -651,9 +703,11 @@ pendents d'una entrada es fan a l'execució següent, i allà es marquen [x].
   idea central a la franja del mòbil, es llegeixen molt millor. Els Supercrack
   i els taulers a l'atzar són automàtics: no cal planificar-los cada mes.
 - **Pendent**:
-  - [ ] Revisar les escenes dels capítols 11–20 amb criteri de «menys
-        elements, més detall» i millorar-ne la que quedi més plena.
+  - [x] Revisar les escenes dels capítols 11–20 amb criteri de «menys
+        elements, més detall» i millorar-ne la que quedi més plena. Fet el 24
+        de desembre: el 16.
   - [ ] Buscar una animació petita per capítol (aigua, fum, fulles, estels)
         que faci el mapa més viu sense afectar el mode lleuger.
-  - [ ] Modernitzar un efecte visual i un de sonor (per exemple, l'esclat
-        d'una línia i el so de la cadena), amb captures d'abans i després.
+  - [x] Modernitzar un efecte visual i un de sonor (per exemple, l'esclat
+        d'una línia i el so de la cadena), amb captures d'abans i després. Fet
+        el 24 de desembre.

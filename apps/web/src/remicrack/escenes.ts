@@ -31,6 +31,8 @@ export interface SceneCtx {
   bottom: number;
   R: () => number;
   christmas: boolean;
+  /** El mes que es veu ('2027-01'): el d'avui al joc i el del capítol a la galeria. Una escena canviada no es veu abans del seu mes. */
+  mes: string;
   /** L'alçada d'una fracció del capítol (0, a baix; 1, a dalt). */
   y(f: number): number;
   /** Per on passa el camí a una alçada. */
@@ -46,6 +48,11 @@ export interface SceneCtx {
    */
   put(svg: string): string;
   maybe(svg: string): string;
+  /**
+   * Una peça del rebost (`rebost.ts`) en un lloc triat, com a peça principal: l'atzar no la torna a posar al capítol.
+   * Abans del mes que l'estrena, torna '' (cap mapa no porta peces d'un mes que encara no ha començat).
+   */
+  rebost(id: string, x: number, y: number, s?: number): string;
 }
 
 export interface Keep {
@@ -272,7 +279,37 @@ function opening(c: SceneCtx, chapter: number): Scene {
   return { ground, landmarks, keep, props: 0.33 };
 }
 
-
+/** La versió del desembre del 2026 de les illetes de la costa: només es veu abans del gener. Es pot treure a partir de llavors. */
+function illetesDesembre(c: SceneCtx): Scene {
+  const { k } = c;
+  let ground = '';
+  // L'aigua clara dels fons de sorra.
+  for (const [x, f, rx, ry, s] of [
+    [190, 0.45, 260, 220, 1], [830, 0.75, 220, 170, 2], [600, 0.15, 200, 120, 3],
+  ] as const)
+    ground += `<path d="${blob(x, c.y(f), rx, ry, s, 0.18)}" fill="#3aa6c9" opacity=".55"/>`;
+  // La ruta dels rais: una línia de boies que va d'illeta en illeta.
+  const route = [0.04, 0.24, 0.44, 0.64, 0.84, 1].map((f) => [c.beside(c.y(f), 140), c.y(f)] as const);
+  ground += `<path d="${smooth(route)}" stroke="#ffffff" stroke-width="2.4" fill="none" stroke-dasharray="3 12" stroke-linecap="round" opacity=".8"/>`;
+  // La illa gran: platja, roca, pins i una caseta de pescadors.
+  const ix = 175;
+  const iy = c.y(0.45);
+  let landmarks = `<path d="${blob(ix, iy, 160, 150, 4, 0.14)}" fill="rgba(255,255,255,.6)"/><path d="${blob(ix, iy, 150, 140, 4, 0.14)}" fill="#f1dca7"/><path d="${blob(ix - 10, iy - 6, 120, 112, 5, 0.18)}" fill="#a49a8c"/><path d="${blob(ix - 14, iy - 10, 100, 92, 6, 0.2)}" fill="#6f9a4a"/>`;
+  // (La illa és el terra d'aquestes peces: no es mesura; les peces de sobre, sí.)
+  landmarks += c.put(k.D.house(ix + 60, r1(iy + 70), 10, '#e8e2d0')) + c.maybe(k.D.boat(ix + 128, r1(iy + 104), -20));
+  for (const [dx, dy, s] of [[-50, -40, 1.2], [10, -60, 1], [40, 10, 1.3], [-30, 40, 1.1], [-70, 5, 0.9]] as const) landmarks += c.maybe(k.D.pine(ix + dx, r1(iy + dy), s));
+  // Una illa a dalt a la dreta, i illetes amb rais al costat del camí.
+  landmarks += c.put(k.E.islet(830, r1(c.y(0.76)), c.R, 3.2) + k.D.pine(820, r1(c.y(0.76) - 10), 1.1)) + c.maybe(k.E.gulls(860, r1(c.y(0.76) - 80)));
+  const keep: Keep[] = [{ x: ix, y: iy, r: 160 }, { x: 830, y: c.y(0.76), r: 90 }];
+  for (const [x, y] of route.slice(1, 5)) {
+    // El rai i la boia, a la banda de l'illeta que no dona al camí (perquè hi càpiguen).
+    const fora = x > c.pathX(y) ? 1 : -1;
+    landmarks += c.put(k.E.islet(r1(x), r1(y), c.R, 1.4)) + c.maybe(k.D.raft(r1(x + fora * 62), r1(y + 12), c.R)) + c.maybe(k.D.buoy(r1(x + fora * 26), r1(y - 44)));
+    keep.push({ x, y, r: 48, solid: true });
+  }
+  landmarks += c.maybe(k.E.sailboat(640, r1(c.y(0.92)), -20, '#e11d48')) + c.maybe(k.E.dolphin(360, r1(c.y(0.08)), 10));
+  return { ground, landmarks, keep, props: 0.2 };
+}
 
 export const SCENES: Readonly<Record<number, SceneFn>> = {
   1: c => opening(c, 1),
@@ -474,36 +511,70 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
     return { ground, landmarks, keep: [{ x: gx, y: gy, r: 50, solid: true }], props: 0.12 };
   },
 
-  /** 16. Les illetes de la costa: una illa gran amb pins, illetes amb rais carregats de fitxes i la ruta que les uneix. */
+  /**
+   * 16. Les illetes de la costa: una illa amb la platja i les casetes dels pescadors, i un arc de roca per on
+   * passa la ruta dels rais. L'aigua, de fonda a clara en capes, amb els bancs de sorra i les praderies de sota.
+   */
   16(c) {
+    if (c.mes < '2027-01') return illetesDesembre(c);
     const { k } = c;
-    let ground = '';
-    // L'aigua clara dels fons de sorra.
-    for (const [x, f, rx, ry, s] of [
-      [190, 0.45, 260, 220, 1], [830, 0.75, 220, 170, 2], [600, 0.15, 200, 120, 3],
-    ] as const)
-      ground += `<path d="${blob(x, c.y(f), rx, ry, s, 0.18)}" fill="#3aa6c9" opacity=".55"/>`;
-    // La ruta dels rais: una línia de boies que va d'illeta en illeta.
-    const route = [0.04, 0.24, 0.44, 0.64, 0.84, 1].map((f) => [c.beside(c.y(f), 140), c.y(f)] as const);
-    ground += `<path d="${smooth(route)}" stroke="#ffffff" stroke-width="2.4" fill="none" stroke-dasharray="3 12" stroke-linecap="round" opacity=".8"/>`;
-    // La illa gran: platja, roca, pins i una caseta de pescadors.
-    const ix = 175;
+    const ix = 84;
     const iy = c.y(0.45);
-    let landmarks = `<path d="${blob(ix, iy, 160, 150, 4, 0.14)}" fill="rgba(255,255,255,.6)"/><path d="${blob(ix, iy, 150, 140, 4, 0.14)}" fill="#f1dca7"/><path d="${blob(ix - 10, iy - 6, 120, 112, 5, 0.18)}" fill="#a49a8c"/><path d="${blob(ix - 14, iy - 10, 100, 92, 6, 0.2)}" fill="#6f9a4a"/>`;
-    // (La illa és el terra d'aquestes peces: no es mesura; les peces de sobre, sí.)
-    landmarks += c.put(k.D.house(ix + 60, r1(iy + 70), 10, '#e8e2d0')) + c.maybe(k.D.boat(ix + 128, r1(iy + 104), -20));
-    for (const [dx, dy, s] of [[-50, -40, 1.2], [10, -60, 1], [40, 10, 1.3], [-30, 40, 1.1], [-70, 5, 0.9]] as const) landmarks += c.maybe(k.D.pine(ix + dx, r1(iy + dy), s));
-    // Una illa a dalt a la dreta, i illetes amb rais al costat del camí.
-    landmarks += c.put(k.E.islet(830, r1(c.y(0.76)), c.R, 3.2) + k.D.pine(820, r1(c.y(0.76) - 10), 1.1)) + c.maybe(k.E.gulls(860, r1(c.y(0.76) - 80)));
-    const keep: Keep[] = [{ x: ix, y: iy, r: 160 }, { x: 830, y: c.y(0.76), r: 90 }];
-    for (const [x, y] of route.slice(1, 5)) {
-      // El rai i la boia, a la banda de l'illeta que no dona al camí (perquè hi càpiguen).
-      const fora = x > c.pathX(y) ? 1 : -1;
-      landmarks += c.put(k.E.islet(r1(x), r1(y), c.R, 1.4)) + c.maybe(k.D.raft(r1(x + fora * 62), r1(y + 12), c.R)) + c.maybe(k.D.buoy(r1(x + fora * 26), r1(y - 44)));
-      keep.push({ x, y, r: 48, solid: true });
+    const ay = c.y(0.485);
+    const ax = c.beside(ay, 262);
+    const rx = c.beside(c.y(0.235), 180);
+    const ry = c.y(0.228);
+    let ground = '';
+    // El fons del mar, en capes com una maqueta: de l'aigua fonda a la clara, al voltant de l'illa i de l'arc.
+    const capes = [['#1a7fb6', 1], ['#2b98c6', 0.8], ['#4bb6d3', 0.61]] as const;
+    for (const [color, f] of capes) {
+      ground += `<path d="${blob(230, c.y(0.48), 430 * f, 345 * f, 11, 0.1)}" fill="${color}"/>`;
+      ground += `<path d="${blob(860, c.y(0.755), 250 * f, 190 * f, 23, 0.18)}" fill="${color}"/>`;
+      ground += `<path d="${blob(840, c.y(0.2), 210 * f, 150 * f, 31, 0.18)}" fill="${color}"/>`;
     }
-    landmarks += c.maybe(k.E.sailboat(640, r1(c.y(0.92)), -20, '#e11d48')) + c.maybe(k.E.dolphin(360, r1(c.y(0.08)), 10));
-    return { ground, landmarks, keep, props: 0.2 };
+    // Els bancs de sorra i les praderies de posidònia que es veuen a través de l'aigua.
+    for (const [x, f, a, b, s] of [[330, 0.36, 120, 44, 3], [840, 0.19, 118, 62, 5], [800, 0.7, 120, 40, 8]] as const)
+      ground += `<path d="${blob(x, c.y(f), a, b, s, 0.2)}" fill="#e9d9a0" opacity=".5"/><path d="M${r1(x - a * 0.55)} ${r1(c.y(f) - 8)}q14 -7 28 0t28 0t28 0M${r1(x - a * 0.35)} ${r1(c.y(f) + 10)}q14 -7 28 0t28 0" stroke="#fff6d2" stroke-width="2.4" fill="none" opacity=".6" stroke-linecap="round"/>`;
+    for (const [x, f, a, b, s] of [[90, 0.65, 92, 40, 4], [470, 0.62, 74, 30, 6], [930, 0.83, 70, 34, 9], [760, 0.13, 66, 26, 12]] as const) {
+      ground += `<path d="${blob(x, c.y(f), a, b, s, 0.26)}" fill="#1c6f86" opacity=".6"/>`;
+      let d = '';
+      for (let i = 0; i < 9; i++) d += `M${r1(x + ((i * 47) % 100 - 50) * a * 0.013)} ${r1(c.y(f) + 8 + ((i * 31) % 30 - 15) * b * 0.03)}q-5 -8 1 -15q5 -7 1 -13`;
+      ground += `<path d="${d}" stroke="#2f9a86" stroke-width="3" fill="none" stroke-linecap="round" opacity=".75"/>`;
+    }
+    // La ruta dels rais: surt del rai del Remi, passa per sota de l'arc i arriba a la cala de dalt.
+    const ruta = [[rx, ry - 10], [(rx + ax) / 2 + 40, c.y(0.36)], [ax + 8, c.y(0.45)], [ax + 6, c.y(0.6)], [610, c.y(0.71)], [770, c.y(0.735)]] as const;
+    ground += `<path d="${smooth(ruta)}" stroke="#fff" stroke-width="4" fill="none" stroke-dasharray="2 14" stroke-linecap="round" opacity=".9"/>`;
+
+    // L'illa gran, en tres esglaons: la platja, la roca i el prat amb els pins.
+    const pis = (dx: number, dy: number, a: number, b: number, s: number, h: number, dalt: string, canto: string) =>
+      `<path d="${blob(ix + dx, iy + dy + h, a, b, s, 0.12)}" fill="${canto}" stroke="#2b2340" stroke-width="3"/><path d="${blob(ix + dx, iy + dy, a, b, s, 0.12)}" fill="${dalt}" stroke="#2b2340" stroke-width="2"/>`;
+    let landmarks = `<path class="rc-ones" d="${blob(ix, iy + 6, 176, 164, 4, 0.12)}" fill="#fff" opacity=".6"/>`;
+    landmarks += pis(0, 0, 160, 146, 4, 7, '#f3dfa8', '#c9a865') + pis(-22, -34, 118, 92, 5, 18, '#b9826a', '#7d4f42') + pis(-26, -44, 106, 78, 6, 7, '#7fae52', '#4f7a34');
+    landmarks += `<path d="M${r1(ix - 90)} ${r1(iy - 66)}q24 -18 52 -16M${r1(ix - 60)} ${r1(iy - 40)}q20 -10 40 -4" stroke="#a9d07a" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    // Els objectes de l'illa van d'enrere endavant; els mesura l'escena perquè l'atzar no s'hi posi a sobre.
+    const posa = (draw: (x: number, y: number) => string, x: number, y: number, s: number) => k.big(draw(r1(x), r1(y)), r1(x), r1(y), s);
+    landmarks += c.put(
+      posa((x, y) => k.D.pine(x, y, 1.1), ix - 96, iy - 58, 1.6) + posa((x, y) => k.D.pine(x, y, 1.2), ix - 14, iy - 84, 1.7) + posa((x, y) => k.D.pine(x, y, 1), ix - 58, iy - 34, 1.6),
+    );
+    landmarks += c.put(posa((x, y) => k.D.house(x, y, -6, '#d9623f'), ix + 44, iy + 74, 1.7) + posa((x, y) => k.D.house(x, y, 5, '#2f8fb8'), ix - 26, iy + 88, 1.6));
+    landmarks += c.maybe(posa((x, y) => k.D.boat(x, y, -18), ix + 112, iy + 48, 1.5));
+    // L'arc de roca, l'escena gran de la franja del mòbil; i el rai del Remi, amb una fitxa per vela.
+    landmarks += c.put(posa((x, y) => k.E.seaArch(x, y), ax, ay, 1.7));
+    landmarks += c.put(posa((x, y) => k.E.tileRaft(x, y), rx, ry, 1.5));
+    // La cala de dalt: una illa menuda amb el moll dels rais.
+    const cx = 868;
+    const cy = c.y(0.765);
+    landmarks += c.put(posa((x, y) => k.E.islet(x, y, c.R, 2.4), cx, cy, 1.5) + posa((x, y) => k.D.pine(x, y, 1.2), cx - 22, cy - 8, 1.5) + posa((x, y) => k.D.pine(x, y, 1), cx + 22, cy - 2, 1.5));
+    landmarks += c.maybe(posa((x, y) => k.D.raft(x, y, c.R), cx - 128, cy + 34, 1.5)) + c.maybe(posa((x, y) => k.E.gulls(x, y), cx - 10, cy - 118, 1.6));
+    // Les fitxes que han baixat fins al mar, mig enfonsades als bancs de sorra.
+    for (const [x, f, rot, color, n] of [[812, 0.215, -14, '#2f6fe4', 9], [888, 0.175, 16, '#f28c1b', 4], [330, 0.375, 10, '#2b2b33', 11]] as const) {
+      const y = c.y(f);
+      landmarks += c.maybe(`<ellipse class="rc-ones" cx="${x}" cy="${r1(y + 14)}" rx="34" ry="12" fill="#fff" opacity=".55"/>` + posa((a, b) => k.D.tile(a, b, rot, color, n), x, y, 1.9));
+    }
+    for (const [x, f] of [[(rx + ax) / 2 + 96, 0.385], [ax - 60, 0.625], [664, 0.66]] as const) landmarks += c.maybe(posa((a, b) => k.D.buoy(a, b), x, c.y(f), 1.5));
+    landmarks += c.maybe(posa((x, y) => k.E.sailboat(x, y, -12, '#e11d48'), c.beside(c.y(0.92), 170), c.y(0.92), 1.7)) + c.maybe(posa((x, y) => k.E.dolphin(x, y, 10), c.beside(c.y(0.11), 170), c.y(0.11), 1.7));
+    const keep: Keep[] = [{ x: ix, y: iy, r: 176 }, { x: ax, y: ay - 40, r: 130, solid: true }, { x: rx, y: ry - 40, r: 100, solid: true }, { x: cx, y: cy, r: 110 }];
+    return { ground, landmarks, keep, props: 0.1 };
   },
 
   /** 17. El far del cap: un cap de roca que entra al mar amb el far a la punta, que de nit escombra el mar. */
@@ -635,5 +706,120 @@ export const SCENES: Readonly<Record<number, SceneFn>> = {
       ground += `<rect x="${r1(px + Math.cos(a) * rr)}" y="${r1(py + Math.sin(a) * rr * 0.65)}" width="4" height="4" fill="${['#e63946', '#ffd23f', '#1fb6e8', '#2a9d4f', '#ff5c8a'][i % 5]}" transform="rotate(${(i * 47) % 360} ${r1(px + Math.cos(a) * rr)} ${r1(py + Math.sin(a) * rr * 0.65)})"/>`;
     }
     return { ground, landmarks, keep, props: 0.12 };
+  },
+
+  /**
+   * 21. Els ametllers en flor: les feixes de pedra seca pugen esglaonades de banda a banda (venen del poble i
+   * continuen amunt), el rec neix de la font de dalt i baixa fins a la bassa, i al mig hi ha l'ametller vell.
+   */
+  21(c) {
+    const { k } = c;
+    const keep: Keep[] = [];
+    // El rec: de la font (a dalt, a l'esquerra) a la bassa, i de la bassa avall, per sota del camí, fins a la dreta.
+    const fy = c.y(0.79);
+    const fx = c.beside(fy, 172);
+    const by = c.y(0.33);
+    const bx = c.beside(by, 186);
+    const rec = [[fx, fy + 22], [fx - 34, c.y(0.735)], [250, c.y(0.66)], [214, c.y(0.55)], [262, c.y(0.44)], [bx - 20, c.y(0.385)], [bx, by]] as const;
+    const avall = [[bx, by], [bx + 26, c.y(0.265)], [c.pathX(c.y(0.2)), c.y(0.2)], [660, c.y(0.13)], [800, c.y(0.08)], [1030, c.y(0.02)]] as const;
+
+    // Les feixes: cada marge és una corba de banda a banda; la terra de sobre, més clara com més amunt.
+    const marges = [0.055, 0.215, 0.415, 0.655, 0.895];
+    const alt = (i: number, x: number) => c.y(marges[i]!) + Math.sin(x / 210 + i * 1.9) * 20 + Math.sin(x / 90 + i) * 5 - (x - 500) * (i % 2 ? 0.05 : -0.045);
+    const corba = (i: number, dy = 0) => {
+      const p: [number, number][] = [];
+      for (let x = -30; x <= 1030; x += 53) p.push([x, alt(i, x) + dy]);
+      return smooth(p);
+    };
+    let ground = '';
+    // Per Nadal, una enfarinada: el verd hi treu el nas entre els solcs.
+    const terres = ['#9ccf74', '#8dc566', '#a5cf78', '#92c96b', '#aad381'].map((t) => (c.christmas ? k.mix(t, '#f4f8ff', 0.78) : t));
+    marges.forEach((_, i) => {
+      const dalt = i < marges.length - 1 ? alt(i + 1, 1030) : c.y(1);
+      if (i < marges.length - 1) {
+        let d = corba(i);
+        for (let x = 1030; x >= -30; x -= 53) d += ` L${x} ${r1(alt(i + 1, x))}`;
+        ground += `<path d="${d}Z" fill="${terres[i]}"/>`;
+      }
+      // Els solcs del sembrat, paral·lels al marge: tots en un sol camí.
+      let solcs = '';
+      const alçada = Math.abs(alt(i, 1030) - dalt);
+      for (let j = 1; j * 25 < Math.min(alçada, 330) - 16; j++) solcs += corba(i, -j * 25);
+      ground += `<path d="${solcs}" stroke="${k.dark(terres[i]!, 0.1)}" stroke-width="3" fill="none" stroke-dasharray="26 9 40 7" opacity=".7"/>`;
+    });
+    // Els murs de pedra seca: l'ombra al peu, la cara fosca, les pedres (un traç discontinu per filada) i la llum de dalt.
+    marges.forEach((_, i) => {
+      const d = corba(i);
+      ground += `<path d="${corba(i, 13)}" stroke="#2f4a22" stroke-width="20" fill="none" opacity=".26"/><path d="${corba(i, 2)}" stroke="#2b2340" stroke-width="22" fill="none"/><path d="${corba(i, 2)}" stroke="#6f6553" stroke-width="18" fill="none"/>`;
+      ground += `<path d="${corba(i, 7)}" stroke="#a3967f" stroke-width="6.4" fill="none" stroke-dasharray="15 2 11 2 19 2"/><path d="${corba(i, 0.6)}" stroke="#bfb29a" stroke-width="6" fill="none" stroke-dasharray="11 2 18 2 13 2" stroke-dashoffset="9"/><path d="${corba(i, -5.4)}" stroke="#ddd2bd" stroke-width="5.6" fill="none" stroke-dasharray="21 2 14 2 17 2" stroke-dashoffset="4"/><path d="${d}" stroke="#fff" stroke-width="1.4" fill="none" opacity=".55" transform="translate(0 -7.4)"/>`;
+      // El portell: on el camí travessa el marge, la terra trepitjada en fa la rampa.
+      let py = c.y(marges[i]!);
+      for (let n = 0; n < 6; n++) py = alt(i, c.pathX(py));
+      ground += `<path d="${blob(c.pathX(py), py + 4, 50, 30, i + 3, 0.12, 12)}" fill="#d9c08f"/><path d="${blob(c.pathX(py), py, 40, 21, i + 5, 0.12, 12)}" fill="#e6d2ac"/>`;
+    });
+    // El rec i la bassa, amb la riba de pedra i els pètals que hi suren.
+    ground += waters([smooth(rec), smooth(avall)], [{ x: bx, y: by, rx: 84, ry: 50, seed: 4 }], [
+      { color: c.christmas ? '#9db8c9' : '#4f8f45', width: 27, grow: 15, dy: 4, opacity: 0.55 },
+      { color: '#cfc3ad', width: 21, grow: 9 },
+      { color: '#2f8fb5', width: 14, grow: 1 },
+      { color: '#62c3e2', width: 8, grow: -5, dy: 4 },
+    ]);
+    // El corrent es dibuixa de baix a dalt: l'animació (`rc-corrent`) el fa baixar.
+    for (const riu of [rec, avall]) ground += `<path class="rc-corrent" d="${smooth([...riu].reverse())}" stroke="#e6f9ff" stroke-width="2.2" fill="none" stroke-dasharray="12 28" stroke-linecap="round" opacity=".85"/>`;
+    // On el rec salta un marge fa un petit saltant, amb l'escuma al peu.
+    for (const [i, x] of [[3, 246], [2, 285]] as const) {
+      const sy = alt(i, x);
+      ground += `<path d="${blob(x, sy + 17, 17, 6.5, i, 0.16, 10)}" fill="#f2fdff" opacity=".9"/><path class="rc-corrent" d="M${x - 4} ${r1(sy + 14)}V${r1(sy - 9)}M${x + 1} ${r1(sy + 16)}V${r1(sy - 9)}M${x + 5} ${r1(sy + 14)}V${r1(sy - 9)}" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="7 3" stroke-linecap="round"/>`;
+    }
+    ground += `<path class="rc-ones" d="M${r1(bx - 44)} ${r1(by + 14)}q8 -4 16 0t16 0 M${r1(bx + 14)} ${r1(by - 14)}q8 -4 16 0t16 0" stroke="#f2fdff" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+    ground += k.E.petalPatch(bx - 6, by + 4, 60, 30, 34, 7) + k.E.petalPatch(250, c.y(0.6), 40, 90, 14, 5);
+
+    // Les peces grans, repartides entre les dues bandes: el carretó de la rua, l'ametller vell, la font i la barraca.
+    const ay = c.y(0.515);
+    const ax = c.beside(c.y(0.555), 197);
+    let landmarks = c.put(k.E.oldAlmond(ax, ay));
+    keep.push({ x: ax, y: ay - 80, r: 104, solid: true });
+    const cy = c.y(0.118);
+    const cx = c.beside(cy, 168);
+    landmarks += c.put(k.big(k.E.disguiseCart(cx, cy), cx, cy, 1.45));
+    keep.push({ x: cx, y: cy, r: 66, solid: true });
+    landmarks += c.put(k.big(k.E.spring(fx, fy), fx, fy + 16, 1.5));
+    keep.push({ x: fx, y: fy, r: 50, solid: true });
+    const hy = c.y(0.725);
+    const hx = 742;
+    landmarks += c.put(k.big(k.E.stoneHut(hx, hy), hx, hy + 14, 1.6));
+    keep.push({ x: hx, y: hy, r: 62, solid: true });
+    keep.push({ x: bx, y: by, r: 92 });
+
+    // Les peces noves del rebost, cadascuna on toca: el senyal a l'entrada, les disfresses esteses a tocar de la barraca,
+    // el carretó i el cabàs al voltant de l'ametller, l'espantaocells al sembrat, la regadora
+    // a tocar de la bassa i l'estel, a dalt, on bufa el vent.
+    landmarks += c.rebost('senyal', c.pathX(c.y(0.075)) - 84, c.y(0.075), 1.6) + c.rebost('estenedor', 866, c.y(0.703), 1.7);
+    landmarks += c.rebost('cabas-ametlles', ax + 46, ay + 78, 1.4) + c.rebost('carreto', 392, c.y(0.452), 1.5);
+    landmarks += c.rebost('espantaocells', 800, c.y(0.352), 1.6) + c.rebost('estel-de-paper', c.beside(c.y(0.945), 150), c.y(0.945), 1.6);
+    landmarks += c.rebost('regadora', bx - 118, c.y(0.3), 1.5) + c.rebost('menjadora', 322, c.y(0.587), 1.5);
+    // L'escala del Remi, al peu de l'ametller; els rengles de fruiters, uns quants a cada feixa.
+    landmarks += c.maybe(k.big(k.D.ladder(ax - 78, ay + 30, -14), ax - 78, ay + 30, 1.3));
+    const rengle: readonly (readonly [number, number, number])[] = [
+      [0.03, 640, 1.5], [0.015, 800, 1.7], [0.02, 250, 1.6], [0.13, 210, 1.8], [0.15, 60, 1.5], [0.16, 905, 1.7], [0.285, 760, 1.9], [0.27, 930, 1.6], [0.3, 180, 1.7], [0.35, 60, 1.6], [0.375, 880, 1.7],
+      [0.47, 800, 1.6], [0.5, 940, 1.8], [0.5, 90, 1.8], [0.6, 60, 1.6], [0.58, 860, 1.7], [0.73, 110, 1.9], [0.7, 920, 1.6], [0.8, 880, 1.8], [0.83, 250, 1.6], [0.84, 70, 1.7], [0.935, 720, 1.8], [0.95, 220, 1.8], [0.94, 900, 1.7], [0.97, 60, 1.6],
+    ];
+    rengle.forEach(([f, x, s], i) => {
+      landmarks += c.maybe(k.E.almond(x, c.y(f), s, i * 3 + 2, i % 3 === 1 ? k.FLOR_BLANCA : k.FLOR_ROSA));
+    });
+    // El confeti de la rua, a baix, que a poc a poc es torna pètals; i els pètals que encara cauen de l'ametller.
+    const colors = ['#e63946', '#ffd23f', '#1fb6e8', '#2a9d4f'];
+    colors.forEach((color, j) => {
+      let d = '';
+      for (let i = 0; i < 17; i++) {
+        const y = c.y(((i * 0.0127 + j * 0.004) * 1.03) % 0.2);
+        d += `M${r1(c.pathX(y) + (((i * 97 + j * 53) % 260) - 130) * 1.1)} ${r1(y)}l4 1.6 -1.8 3.6 -4 -1.6z`;
+      }
+      ground += `<path d="${d}" fill="${color}"/>`;
+    });
+    ground += k.E.petalPatch(c.pathX(c.y(0.27)), c.y(0.27), 210, 120, 46, 3) + k.E.petalPatch(500, c.y(0.68), 330, 170, 60, 9) + k.E.petalPatch(500, c.y(0.93), 380, 120, 46, 13);
+    landmarks += k.E.fallingPetals(ax, ay - 66, 90);
+    // Per Nadal, una mica menys: els guarniments ja omplen, i així no es repeteixen.
+    return { ground, landmarks, keep, props: c.christmas ? 0.09 : 0.12 };
   },
 };

@@ -6503,6 +6503,30 @@ h4.rcn-desada { margin: 0; }
   }
 }
 @keyframes rc-corrent { to { stroke-dashoffset: 40; } }
+/* Els ametllers (capítol 21): el gronxador que es balanceja i els pètals que cauen. Sense moviment, tot queda suspès. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-rc-lleuger]) .rc-mapa-terra .rc-gronxa {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: rc-gronxa 3.4s ease-in-out infinite alternate;
+  }
+  :root:not([data-rc-lleuger]) .rc-mapa-terra .rc-petals {
+    animation: rc-petals 9s linear infinite;
+  }
+  .rc-mapa-terra .rc-petals-1 { animation-delay: -3s; }
+  .rc-mapa-terra .rc-petals-2 { animation-delay: -6s; }
+}
+@keyframes rc-gronxa {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(6deg); }
+}
+@keyframes rc-petals {
+  0% { transform: translate(0, -20px); opacity: 0; }
+  15% { opacity: 1; }
+  50% { transform: translate(9px, 22px); }
+  80% { opacity: 1; }
+  100% { transform: translate(-4px, 66px); opacity: 0; }
+}
 
 /* Al final, perquè les regles de temporada també respectin el moviment reduït. */
 @media (prefers-reduced-motion: reduce) {

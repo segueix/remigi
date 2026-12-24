@@ -140,9 +140,9 @@ function aP(x: number, y: number, rot: number, u: number, v: number, z: number):
 function extr(x: number, y: number, rot: number, h: number, forma: string, dalt: string, canto: string, damunt = '', z0 = 0, ombra = true): string {
   const capes: number[] = [];
   for (let z = 0; z < h; z += 1.1) capes.push(z0 + z);
-  let o = ombra && z0 === 0 ? `<g transform="${pla(x + h * 0.6 + 1.2, y + 1.2, rot, 0)}">${forma} fill="rgba(0,0,0,.24)"/></g>` : '';
-  o += [...capes, z0 + h].map((z) => `<g transform="${pla(x, y, rot, z)}">${forma} fill="${O}" stroke="${O}" stroke-width="${OW}" stroke-linejoin="round"/></g>`).join('');
-  o += capes.map((z, i) => `<g transform="${pla(x, y, rot, z)}">${forma} fill="${i === 0 ? dark(canto, 0.18) : canto}"/></g>`).join('');
+  let o = ombra && z0 === 0 ? `${forma} transform="${pla(x + h * 0.6 + 1.2, y + 1.2, rot, 0)}" fill="rgba(0,0,0,.24)"/>` : '';
+  o += [...capes, z0 + h].map((z) => `${forma} transform="${pla(x, y, rot, z)}" fill="${O}" stroke="${O}" stroke-width="${OW}" stroke-linejoin="round"/>`).join('');
+  o += capes.map((z, i) => `${forma} transform="${pla(x, y, rot, z)}" fill="${i === 0 ? dark(canto, 0.18) : canto}"/>`).join('');
   return `${o}<g transform="${pla(x, y, rot, z0 + h)}">${forma} fill="${dalt}" stroke="${O}" stroke-width="1"/>${damunt}</g>`;
 }
 /** Una llosa rectangular amb les cantonades arrodonides. */
@@ -431,6 +431,53 @@ function pantala(xa: number, xb: number, y: number, d = 18, z = 8): string {
     }
   for (let i = 0; i < n; i++) o += llosa(a + pas * (i + 0.5), y, 0, pas - 1.2, d, 1.6, i % 2 ? '#c98a45' : '#b77d3e', '#7a4a2a', '', z, 0.8);
   return o;
+}
+
+/** Els tons de la flor de l'ametller: tres per a la capçada i el del cor de la flor. */
+export const FLOR_ROSA = ['#f9bfd3', '#fcdbe6', '#f3a3bf', '#d6336c'] as const;
+export const FLOR_BLANCA = ['#fdeef3', '#ffffff', '#f8d3df', '#e0557f'] as const;
+
+/** Pètals escampats en una el·lipse, tots en un sol camí (un node): cada un, una fulleta girada. */
+function petals(x: number, y: number, rx: number, ry: number, n: number, seed: number, s = 1): string {
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = seed * 1.31 + i * 2.39996;
+    const r = Math.sqrt((i + 0.5) / n);
+    const px = x + Math.cos(a) * rx * r;
+    const py = y + Math.sin(a) * ry * r;
+    const g = Math.sin(seed + i * 5.3) * Math.PI;
+    const [ux, uy] = [Math.cos(g) * 2.5 * s, Math.sin(g) * 1.7 * s];
+    const [vx, vy] = [-Math.sin(g) * 1.7 * s, Math.cos(g) * 1.2 * s];
+    d += `M${r1(px - ux)} ${r1(py - uy)}Q${r1(px + vx * 1.6)} ${r1(py + vy * 1.6)} ${r1(px + ux)} ${r1(py + uy)}Q${r1(px - vx * 1.6)} ${r1(py - vy * 1.6)} ${r1(px - ux)} ${r1(py - uy)}Z`;
+  }
+  return d;
+}
+
+/** Flors obertes de cinc pètals, vistes de cara (tres nodes per a totes): els pètals, el cor i els estams. */
+function flowers(at: readonly (readonly [number, number])[], s: number, cor: string): string {
+  let fulles = '';
+  let cors = '';
+  at.forEach(([x, y], i) => {
+    for (let k = 0; k < 5; k++) {
+      const a = i * 0.9 + (k * TAU) / 5;
+      const [cx, cy] = [x + Math.cos(a) * s, y + Math.sin(a) * s];
+      const r = s * 0.82;
+      fulles += `M${r1(cx - r)} ${r1(cy)}a${r1(r)} ${r1(r)} 0 1 0 ${r1(2 * r)} 0a${r1(r)} ${r1(r)} 0 1 0 ${r1(-2 * r)} 0`;
+    }
+    const r = s * 0.55;
+    cors += `M${r1(x - r)} ${r1(y)}a${r1(r)} ${r1(r)} 0 1 0 ${r1(2 * r)} 0a${r1(r)} ${r1(r)} 0 1 0 ${r1(-2 * r)} 0`;
+  });
+  return `<path d="${fulles}" fill="#fff" stroke="${cor}" stroke-opacity=".55" stroke-width="${r1(Math.max(0.5, s * 0.3))}"/><path d="${fulles}" fill="#fff"/><path d="${cors}" fill="${cor}"/>`;
+}
+
+/** Una capçada de flor: boles amb un sol contorn i l'ombra rosada (la grisa de `boles` embrutaria el blanc). */
+function bloom(list: readonly (readonly [number, number, number, string])[], ow = OW): string {
+  return toy(list.map(([x, y, r]) => cir(x, y, r)).join(''), list.map(([x, y, r, c]) => bolaP(x, y, r, c, mix(c, '#b8386f', 0.36))).join(''), ow);
+}
+
+/** Una abella, de perfil. */
+function bee(x: number, y: number): string {
+  return `<ellipse cx="${r1(x + 0.4)}" cy="${r1(y - 1.7)}" rx="1.7" ry="1.2" fill="#e8f6ff" stroke="${O}" stroke-width=".5"/><ellipse cx="${r1(x)}" cy="${r1(y)}" rx="2.3" ry="1.6" fill="#ffd23f" stroke="${O}" stroke-width=".7"/><path d="M${r1(x - 0.6)} ${r1(y - 1.4)} v2.8 M${r1(x + 0.8)} ${r1(y - 1.3)} v2.6" stroke="${O}" stroke-width=".7"/>`;
 }
 
 export const D = {
@@ -1243,6 +1290,218 @@ export const E = {
     }
     return o;
   },
+
+  /* ---- Els ametllers en flor (capítol 21) ---- */
+
+  /** Un ametller florit: el tronc tort que s'obre en branques, la capçada de flor i els pètals que ja han caigut. */
+  almond(x: number, y: number, s: number, seed: number, flor: readonly string[] = FLOR_ROSA) {
+    const by = y + 10 * s;
+    const P = (dx: number, dy: number): [number, number] => [x + dx * s, by - dy * s];
+    const to = (dx: number, dy: number) => `${r1(P(dx, dy)[0])} ${r1(P(dx, dy)[1])}`;
+    // El balanç del tronc: cap a una banda o cap a l'altra, segons la llavor.
+    const t = Math.sin(seed * 2.1) > 0 ? 1 : -1;
+    let o = om(x + 9 * s, by, 18 * s, 5.4 * s);
+    o += `<path d="${petals(x + 2 * s, by + 1.5 * s, 17 * s, 4.6 * s, 9, seed, 0.62 * s + 0.35)}" fill="${flor[1]}" stroke="${dark(flor[1]!, 0.18)}" stroke-width=".5"/>`;
+    const tronc = `M${to(-4, -0.6)} Q${to(0.4 * t - 1.6, 4)} ${to(-1.2 * t - 1.7, 10)} L${to(-1.2 * t + 1.7, 11)} Q${to(0.4 * t + 2.2, 5)} ${to(4.4, -0.4)} Q${to(0, -2)} ${to(-4, -0.6)}Z`;
+    o += traç(`M${to(-1.2 * t, 10)} Q${to(-4 * t, 14)} ${to(-8 * t, 18)}`, 2.8 * s, '#6b4a3a') + traç(`M${to(-1.2 * t, 10)} Q${to(3 * t, 13)} ${to(7 * t, 19)}`, 2.4 * s, '#7d5745');
+    o += toy(`<path d="${tronc}"/>`, `<path d="${tronc}" fill="#6b4a3a"/><path d="M${to(-2.4, 1)} Q${to(0.4 * t - 0.6, 5)} ${to(-1.2 * t - 0.8, 10)}" stroke="#9a7360" stroke-width="${r1(1.3 * s)}" fill="none" stroke-linecap="round"/>`);
+    const llocs: [number, number, number][] = [[-9 * t, 21, 8], [9 * t, 22, 7.6], [-12.5 * t, 27, 5.6], [0, 24, 7.4], [12 * t, 28, 5.2], [-5 * t, 31, 7.6], [5.5 * t, 32, 6.8]];
+    o += bloom(llocs.map(([dx, dy, r], i) => [...P(dx + Math.sin(seed + i * 1.7) * 1.2, dy + Math.cos(seed * 1.3 + i * 2.2)), (r + Math.sin(seed * 1.9 + i) * 0.7) * s, flor[i % 3]!] as const));
+    return o + flowers(llocs.slice(0, 7).map(([dx, dy], i) => [...P(dx + Math.cos(seed + i * 2.6) * 3.4, dy - 1 + Math.sin(seed + i * 2.6) * 2.6)] as const), 1.7 * s, flor[3]!);
+  },
+  /**
+   * L'ametller vell (el lloc principal del capítol 21): uns 210 × 175. El tronc
+   * gruixut i foradat, on s'amaga una fitxa; les branques que surten entre la
+   * flor, els fanalets de paper que han quedat del Carnestoltes, un gronxador
+   * que es mou a poc a poc (`rc-gronxa`) i fitxes enganxades a la capçada.
+   */
+  oldAlmond(x: number, y: number) {
+    const to = (dx: number, dy: number) => `${r1(x + dx)} ${r1(y - dy)}`;
+    let o = `<ellipse cx="${r1(x + 16)}" cy="${r1(y + 1)}" rx="92" ry="22" fill="rgba(60,30,50,.2)"/>`;
+    o += [FLOR_ROSA[0], FLOR_ROSA[1], '#ffffff'].map((c, i) => `<path d="${petals(x + 2, y + 6, 96 - i * 8, 23 - i * 2, 40, i * 17 + 5, 1.25)}" fill="${c}" stroke="#d98aa8" stroke-width=".5"/>`).join('');
+    // Les branques de darrere i la capçada fonda.
+    o += traç(`M${to(-6, 42)} Q${to(-34, 58)} ${to(-66, 70)}`, 9, '#5d3f33') + traç(`M${to(4, 44)} Q${to(30, 66)} ${to(70, 68)}`, 8, '#5d3f33') + traç(`M${to(0, 44)} Q${to(-6, 74)} ${to(6, 100)}`, 10, '#6b4a3a');
+    const fons: [number, number, number, string][] = [[-74, 84, 25, '#ef96b6'], [-44, 104, 29, '#f3a3bf'], [0, 118, 32, '#ef96b6'], [44, 108, 29, '#f3a3bf'], [76, 86, 24, '#ef96b6'], [-20, 86, 22, '#e98aac'], [24, 88, 23, '#e98aac']];
+    const davant: [number, number, number, string][] = [
+      [-88, 74, 17, FLOR_ROSA[1]], [-62, 78, 20, FLOR_ROSA[0]], [-78, 100, 19, FLOR_ROSA[1]], [-50, 122, 22, FLOR_ROSA[1]], [-20, 138, 22, FLOR_ROSA[0]], [12, 146, 21, '#ffffff'],
+      [40, 134, 22, FLOR_ROSA[1]], [66, 114, 20, FLOR_ROSA[0]], [88, 94, 17, FLOR_ROSA[1]], [90, 74, 14, '#ffffff'], [62, 78, 18, FLOR_ROSA[0]], [30, 104, 20, FLOR_ROSA[1]], [-30, 106, 20, '#ffffff'], [0, 112, 18, FLOR_ROSA[0]],
+    ];
+    const at = (l: readonly (readonly [number, number, number, string])[]) => l.map(([dx, dy, r, c]) => [x + dx, y - dy, r, c] as const);
+    o += toy([...at(fons), ...at(davant)].map(([cx, cy, r]) => cir(cx, cy, r)).join(''), '', 5);
+    o += at(fons).map(([cx, cy, r, c]) => bolaP(cx, cy, r, c, mix(c, '#8e2a5c', 0.3))).join('');
+    // Les branques que es veuen entre la flor.
+    o += traç(`M${to(-4, 52)} Q${to(-22, 78)} ${to(-46, 92)} M${to(-30, 82)} Q${to(-34, 96)} ${to(-30, 104)}`, 4.6, '#6b4a3a') + traç(`M${to(4, 54)} Q${to(20, 82)} ${to(52, 96)} M${to(28, 86)} Q${to(30, 98)} ${to(22, 112)}`, 4.2, '#6b4a3a');
+    o += at(davant).map(([cx, cy, r, c]) => bolaP(cx, cy, r, c, mix(c, '#b8386f', 0.34))).join('');
+    // El tronc, amb les arrels i el forat; un ram de flor en tapa l'entroncament.
+    const tronc = `M${to(-30, -5)} Q${to(-15, 4)} ${to(-15, 20)} Q${to(-17, 34)} ${to(-26, 50)} L${to(-12, 56)} Q${to(-2, 48)} ${to(2, 58)} L${to(16, 54)} Q${to(11, 40)} ${to(14, 22)} Q${to(16, 6)} ${to(32, -4)} Q${to(18, -6)} ${to(12, 0)} Q${to(4, -9)} ${to(-6, -2)} Q${to(-16, -9)} ${to(-30, -5)}Z`;
+    o += toy(`<path d="${tronc}"/>`, `<path d="${tronc}" fill="#6b4a3a"/><path d="M${to(-12, 4)} Q${to(-12, 24)} ${to(-20, 48)} M${to(-6, 6)} Q${to(-8, 24)} ${to(-12, 40)}" stroke="#9a7360" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${to(12, 3)} Q${to(6, 24)} ${to(9, 50)}" stroke="#452c23" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`, 4);
+    o += bloom([[x - 9, y - 60, 11, FLOR_ROSA[0]], [x + 8, y - 63, 12, FLOR_ROSA[1]]]);
+    o += `<ellipse cx="${r1(x - 1)}" cy="${r1(y - 27)}" rx="8.6" ry="11" fill="#2f1c18" stroke="${O}" stroke-width="1.6"/><path d="M${to(-9, 30)} Q${to(-8, 39)} ${to(0, 38.6)}" stroke="#a88370" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+    o += `<g transform="translate(${r1(x - 1)} ${r1(y - 22)}) rotate(-9)"><rect x="-5" y="-7" width="10" height="13" rx="2" fill="#f59e0b" stroke="${O}" stroke-width="1.2"/><text x="0" y="3" text-anchor="middle" font-size="9" font-weight="900" font-family="system-ui,sans-serif" fill="#fff" stroke="${O}" stroke-width=".7" paint-order="stroke">8</text></g>` + glow(x - 1, y - 24, 20);
+    // Les flors obertes, en rams, i les fitxes enganxades.
+    o += flowers(([[-84, 78], [-66, 72], [-72, 104], [-52, 128], [-40, 116], [-14, 144], [-26, 104], [8, 152], [22, 138], [46, 140], [36, 100], [64, 118], [80, 104], [90, 80], [58, 74], [4, 108], [-6, 126], [-9, 60], [9, 64]] as const).map(([dx, dy]) => [x + dx, y - dy] as const), 2.7, FLOR_ROSA[3]);
+    const cau = (dx: number, dy: number, gir: number, c: string, n: number) =>
+      `<g transform="translate(${r1(x + dx)} ${r1(y - dy)}) rotate(${gir})"><rect x="-8" y="-9.4" width="16" height="21" rx="3" fill="${dark(c, 0.32)}" stroke="${O}" stroke-width="2.4"/><rect x="-8" y="-11.4" width="16" height="20" rx="3" fill="${c}" stroke="${O}" stroke-width="1"/><text x="0" y="2.6" text-anchor="middle" font-size="12.5" font-weight="900" font-family="system-ui,sans-serif" fill="#fff" stroke="${O}" stroke-width=".8" paint-order="stroke">${n}</text><path d="M-4 5.6 h8" stroke="#fff" stroke-width="1.2" opacity=".7"/></g>`;
+    o += cau(-52, 98, -16, '#e11d48', 5) + cau(14, 126, 12, '#2563eb', 6) + cau(68, 94, 20, '#3f3f46', 7);
+    // Els fanalets i el gronxador, penjats sota la capçada.
+    o += E.paperLantern(x - 82, y - 60, '#e11d48', 6) + E.paperLantern(x - 52, y - 60, '#2563eb', 13) + E.paperLantern(x + 86, y - 62, '#f59e0b', 9);
+    const gx = x + 50;
+    const gy = y - 62;
+    o += `<g class="rc-gronxa"><path d="M${r1(gx - 9)} ${r1(gy)} V${r1(gy + 42)} M${r1(gx + 9)} ${r1(gy)} V${r1(gy + 42)}" stroke="${O}" stroke-width="3"/><path d="M${r1(gx - 9)} ${r1(gy)} V${r1(gy + 42)} M${r1(gx + 9)} ${r1(gy)} V${r1(gy + 42)}" stroke="#e9d3a4" stroke-width="1.3"/>${llosa(gx, gy + 46, 0, 27, 10, 2.4, '#c98a45', '#7a4a2a', '', 0.01)}${fitxaDreta(gx, gy + 45, 0, '#e11d48', 4, 3)}</g>`;
+    return o;
+  },
+  /** Un arc de roca que surt del mar (uns 130 × 95), amb pins a dalt i l'escuma al peu. */
+  seaArch(x: number, y: number) {
+    const P = (dx: number, dy: number) => `${r1(x + dx)} ${r1(y + dy)}`;
+    const roca = `M${P(-64, 8)} Q${P(-72, -26)} ${P(-54, -48)} Q${P(-44, -72)} ${P(-16, -72)} Q${P(8, -84)} ${P(32, -68)} Q${P(58, -58)} ${P(60, -28)} Q${P(70, -8)} ${P(64, 8)} Q${P(46, 18)} ${P(27, 9)} Q${P(32, -30)} ${P(4, -38)} Q${P(-24, -34)} ${P(-20, 9)} Q${P(-42, 18)} ${P(-64, 8)}Z`;
+    let o = `<ellipse cx="${r1(x + 6)}" cy="${r1(y + 10)}" rx="74" ry="18" fill="rgba(8,50,90,.32)"/>`;
+    for (const [dx, rx] of [[-43, 34], [46, 30]] as const) o += `<ellipse class="rc-ones" cx="${r1(x + dx)}" cy="${r1(y + 10)}" rx="${rx}" ry="8.5" fill="#fff" opacity=".8"/>`;
+    o += toy(`<path d="${roca}"/>`, `<path d="${roca}" fill="#b9826a"/>`, 4.4);
+    // L'obaga de la dreta, la cara de dins de l'arc, les esquerdes i la llum de ponent.
+    o += `<path d="M${P(32, -68)} Q${P(58, -58)} ${P(60, -28)} Q${P(70, -8)} ${P(64, 8)} Q${P(54, 14)} ${P(44, 14)} Q${P(50, -30)} ${P(16, -76)} Q${P(26, -74)} ${P(32, -68)}Z" fill="#8c5b4c"/><path d="M${P(-20, 9)} Q${P(-24, -34)} ${P(4, -38)} Q${P(-10, -28)} ${P(-10, 6)} Q${P(-14, 10)} ${P(-20, 9)}Z" fill="#6f4539"/>`;
+    o += `<path d="M${P(-52, -40)} Q${P(-34, -46)} ${P(-24, -58)} M${P(-60, -18)} Q${P(-44, -20)} ${P(-34, -32)} M${P(-56, 0)} Q${P(-44, -4)} ${P(-32, -2)} M${P(36, -40)} l10 -8 M${P(40, -14)} l12 -6" stroke="#6f4539" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M${P(-62, -10)} Q${P(-64, -30)} ${P(-48, -48)} Q${P(-40, -64)} ${P(-18, -67)}" stroke="#eac0a4" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    const herba = `M${P(-46, -58)} Q${P(-34, -76)} ${P(-14, -76)} Q${P(8, -90)} ${P(34, -72)} Q${P(46, -66)} ${P(50, -54)} Q${P(34, -58)} ${P(24, -62)} Q${P(4, -72)} ${P(-10, -62)} Q${P(-28, -66)} ${P(-46, -58)}Z`;
+    o += toy(`<path d="${herba}"/>`, `<path d="${herba}" fill="#6f9a4a"/><path d="M${P(-40, -63)} Q${P(-30, -73)} ${P(-14, -73)} Q${P(4, -84)} ${P(24, -75)}" stroke="#a4cc74" stroke-width="2.4" fill="none" stroke-linecap="round"/>`, 2.4);
+    return o + D.pine(x + 8, y - 80, 0.95) + D.pine(x - 18, y - 76, 1.25) + D.bush(x + 32, y - 68, 0.8);
+  },
+  /** El rai gran del Remi (uns 90 × 110): troncs lligats, el pal i una fitxa per vela, amb la caixa de fitxes a bord. */
+  tileRaft(x: number, y: number, c = '#e11d48', n = 7) {
+    let o = `<ellipse class="rc-ones" cx="${r1(x)}" cy="${r1(y + 12)}" rx="56" ry="15" fill="#fff" opacity=".55"/><ellipse cx="${r1(x + 6)}" cy="${r1(y + 13)}" rx="50" ry="12" fill="rgba(8,50,90,.34)"/>`;
+    let formes = '';
+    let colors = '';
+    for (let i = 0; i < 5; i++) {
+      const ty = y - 8 + i * 6;
+      const w = 44 - Math.abs(i - 2) * 1.5;
+      const tronc = `<rect x="${r1(x - w)}" y="${r1(ty)}" width="${r1(2 * w)}" height="8.4" rx="4.2"`;
+      formes += `${tronc}/>`;
+      colors += `${tronc} fill="${i % 2 ? '#b77d3e' : '#c98a45'}" stroke="${O}" stroke-width="1"/><path d="M${r1(x - w + 6)} ${r1(ty + 2.4)} H${r1(x + w - 12)}" stroke="#ecc487" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><ellipse cx="${r1(x + w - 3.4)}" cy="${r1(ty + 4.2)}" rx="2.6" ry="3.2" fill="#ecc487" stroke="${O}" stroke-width=".8"/>`;
+    }
+    o += toy(formes, colors, 4) + `<path d="M${r1(x - 30)} ${r1(y - 8)} v33 M${r1(x + 28)} ${r1(y - 8)} v33" stroke="#f3e3b8" stroke-width="3" stroke-dasharray="3.4 2.4"/>`;
+    o += traç(`M${r1(x - 6)} ${r1(y + 4)} V${r1(y - 92)}`, 4, '#8a5a34');
+    // La vela, inflada pel vent.
+    const vela = `M${r1(x - 1)} ${r1(y - 84)} Q${r1(x + 30)} ${r1(y - 92)} ${r1(x + 44)} ${r1(y - 78)} Q${r1(x + 50)} ${r1(y - 46)} ${r1(x + 42)} ${r1(y - 18)} Q${r1(x + 26)} ${r1(y - 28)} ${r1(x - 1)} ${r1(y - 20)} Q${r1(x + 8)} ${r1(y - 52)} ${r1(x - 1)} ${r1(y - 84)}Z`;
+    o += toy(`<path d="${vela}"/>`, `<path d="${vela}" fill="${c}"/><path d="M${r1(x + 34)} ${r1(y - 85)} Q${r1(x + 44)} ${r1(y - 82)} ${r1(x + 44)} ${r1(y - 78)} Q${r1(x + 50)} ${r1(y - 46)} ${r1(x + 42)} ${r1(y - 18)} L${r1(x + 32)} ${r1(y - 23)} Q${r1(x + 42)} ${r1(y - 52)} ${r1(x + 34)} ${r1(y - 85)}Z" fill="${dark(c, 0.26)}"/><path d="M${r1(x + 5)} ${r1(y - 80)} Q${r1(x + 22)} ${r1(y - 86)} ${r1(x + 32)} ${r1(y - 81)}" stroke="#fff" stroke-width="2.6" fill="none" opacity=".55" stroke-linecap="round"/><text x="${r1(x + 24)}" y="${r1(y - 39)}" text-anchor="middle" font-size="34" font-weight="900" font-family="system-ui,sans-serif" fill="#fff" stroke="${O}" stroke-width="1.6" paint-order="stroke">${n}</text><path d="M${r1(x + 14)} ${r1(y - 31)} q10 -2.6 20 1" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/>`, 4);
+    o += `<path d="M${r1(x - 6)} ${r1(y - 92)} l-15 4 15 5z" fill="#ffd23f" stroke="${O}" stroke-width="1.2" stroke-linejoin="round"/>`;
+    return o + D.box(x - 26, y - 2, 0) + bolaP(x + 12, y - 5, 3.4, '#ffe9a0') + glow(x + 12, y - 5, 26);
+  },
+  /** Una barraca de pedra seca: les filades de pedra, la volta que es tanca, la porta i el llum de dins. */
+  stoneHut(x: number, y: number) {
+    const by = y + 14;
+    const perfil = `M${r1(x - 24)} ${r1(by)} V${r1(by - 17)} Q${r1(x - 22)} ${r1(by - 34)} ${r1(x - 7)} ${r1(by - 41)} Q${r1(x)} ${r1(by - 44)} ${r1(x + 7)} ${r1(by - 41)} Q${r1(x + 22)} ${r1(by - 34)} ${r1(x + 24)} ${r1(by - 17)} V${r1(by)} Q${r1(x)} ${r1(by + 9)} ${r1(x - 24)} ${r1(by)}Z`;
+    let o = om(x + 14, by + 1, 30, 8) + toy(`<path d="${perfil}"/>`, `<path d="${perfil}" fill="#cfc3ad"/><path d="M${r1(x + 9)} ${r1(by + 4)} Q${r1(x + 15)} ${r1(by - 26)} ${r1(x + 4)} ${r1(by - 42)} Q${r1(x + 21)} ${r1(by - 35)} ${r1(x + 24)} ${r1(by - 17)} V${r1(by)} Q${r1(x + 17)} ${r1(by + 4)} ${r1(x + 9)} ${r1(by + 4)}Z" fill="#a3967f"/>`, 3.4);
+    // Les filades, seguint la volta, i els junts escalonats.
+    let files = '';
+    let junts = '';
+    for (let i = 1; i < 7; i++) {
+      const h = i * 5.8;
+      const w = h < 17 ? 24 : 24 * Math.sqrt(Math.max(0.05, 1 - ((h - 17) / 27) ** 2));
+      const sag = 9 * (1 - h / 48);
+      files += `M${r1(x - w)} ${r1(by - h)} Q${r1(x)} ${r1(by - h + sag)} ${r1(x + w)} ${r1(by - h)}`;
+      for (let k = 0; k < 5; k++) {
+        const t = (k + (i % 2 ? 0.5 : 0.95)) / 5.4;
+        const jx = x - w + 2 * w * t;
+        junts += `M${r1(jx)} ${r1(by - h + sag * 2 * t * (1 - t))} v5`;
+      }
+    }
+    o += `<path d="${files}${junts}" stroke="#7d725f" stroke-width="1.1" fill="none" opacity=".85"/><path d="M${r1(x - 21)} ${r1(by - 15)} Q${r1(x - 19)} ${r1(by - 31)} ${r1(x - 7)} ${r1(by - 38)}" stroke="#f3ecdc" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+    o += `<path d="M${r1(x - 7)} ${r1(by + 3.4)} V${r1(by - 14)} h14 V${r1(by + 3.4)}Z" fill="#3a2a24" stroke="${O}" stroke-width="1.6"/><path d="M${r1(x - 4.6)} ${r1(by + 3)} V${r1(by - 11)} h9 V${r1(by + 3)}Z" fill="#ffca62" opacity=".85"/><rect x="${r1(x - 10)}" y="${r1(by - 18)}" width="20" height="4.4" rx="1.6" fill="#ddd2bd" stroke="${O}" stroke-width="1.4"/>`;
+    return o + glow(x, by - 5, 34);
+  },
+  /** La font del bancal: el mur, el broc i la pica, d'on surt el rec. */
+  spring(x: number, y: number) {
+    const by = y + 10;
+    const pedra = (_i: number, ample: number) => `<path d="M0 8 h${r1(ample)} M0 16 h${r1(ample)} M${r1(ample * 0.3)} 0 v8 M${r1(ample * 0.7)} 0 v8 M${r1(ample * 0.16)} 8 v8 M${r1(ample * 0.84)} 8 v8" stroke="#7d725f" stroke-width="1"/>`;
+    let o = om(x + 12, by + 8, 30, 8) + bloc(x, y, 0, 44, 11, 30, '#cfc3ad', '#8f8370', '', pedra, '#ddd2bd');
+    o += `<path d="M${r1(x - 11)} ${r1(y + 3)} v-12 q0 -9 11 -9 t11 9 v12z" fill="#8f8370" stroke="${O}" stroke-width="1.4"/>`;
+    o += llosa(x, by + 6, 0, 38, 20, 7, '#4fb3d6', '#a3967f', `<rect x="-19" y="-10" width="38" height="20" rx="3" fill="none" stroke="#ddd2bd" stroke-width="4"/><path d="M-9 1 q4 -3 9 0 t9 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".8"/>`);
+    o += `<path class="rc-corrent" d="M${r1(x)} ${r1(by + 1)} V${r1(y - 5)}" stroke="#bfeaff" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="7 3"/>` + toy(`<rect x="${r1(x - 3)}" y="${r1(y - 9)}" width="6" height="5" rx="1.6"/>`, `<rect x="${r1(x - 3)}" y="${r1(y - 9)}" width="6" height="5" rx="1.6" fill="#d99a3a"/>`, 2);
+    return o;
+  },
+  /** El carretó que torna de la rua, ple de disfresses, amb serpentines que hi pengen. */
+  disguiseCart(x: number, y: number) {
+    const roda = (rx: number, ry: number) =>
+      toy(cir(rx, ry, 9), `<circle cx="${r1(rx)}" cy="${r1(ry)}" r="9" fill="#8a5a34"/><circle cx="${r1(rx)}" cy="${r1(ry)}" r="6.2" fill="#e8d6b0"/><path d="M${r1(rx - 7)} ${r1(ry)} h14 M${r1(rx)} ${r1(ry - 7)} v14 M${r1(rx - 5)} ${r1(ry - 5)} l10 10 M${r1(rx + 5)} ${r1(ry - 5)} l-10 10" stroke="#8a5a34" stroke-width="1.6"/><circle cx="${r1(rx)}" cy="${r1(ry)}" r="2.2" fill="#ffd23f" stroke="${O}" stroke-width=".8"/>`);
+    let o = om(x + 8, y + 18, 40, 8) + traç(`M${r1(x + 24)} ${r1(y + 4)} L${r1(x + 48)} ${r1(y + 15)}`, 3, '#a9713c');
+    o += bloc(x, y + 9, 0, 54, 24, 15, '#c98a45', '#6e4327', '', () => '', '#4a2f1f');
+    // El que hi va carregat: robes, un barret de bruixot, una màscara i una fitxa; el tauler del davant en tapa els peus.
+    o += boles([[x - 18, y - 7, 9, '#9b3fd1'], [x - 3, y - 11, 10, '#e11d48'], [x + 10, y - 8, 9, '#1fb6e8'], [x + 21, y - 5, 6, '#ffd23f']], '#9b3fd1');
+    o += con(x - 15, y - 13, 8, 17, '#4c3a9e') + `<circle cx="${r1(x - 16)}" cy="${r1(y - 19)}" r="1.5" fill="#ffd23f"/>` + E.mask(x + 2, y - 11, -10, '#f59e0b') + fitxaDreta(x + 17, y - 1, 0.12, '#2563eb', 7, 0);
+    const [fy, fh] = [y + 9 + 12 * K - 15 * KZ, 15 * KZ];
+    const tauler = `<rect x="${r1(x - 27)}" y="${r1(fy)}" width="54" height="${r1(fh)}"`;
+    o += `${tauler} fill="#b67a3c" stroke="${O}" stroke-width="1.6"/><path d="M${r1(x - 26)} ${r1(fy + fh * 0.5)} h52" stroke="#7a4a2a" stroke-width="1.2"/><path d="M${r1(x - 26)} ${r1(fy + 1.4)} ${'q3.25 6 6.5 0 '.repeat(8)}" stroke="#ffd23f" stroke-width="2.2" fill="none"/>`;
+    o += roda(x - 16, y + 16) + roda(x + 16, y + 16);
+    return o + `<path d="M${r1(x + 26)} ${r1(y - 4)} q7 4 3 9 t4 9 t2 6" stroke="#ff5c8a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M${r1(x - 27)} ${r1(y - 3)} q-6 5 -2 9 t-3 9" stroke="#1fb6e8" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  },
+  /** Pètals que ha deixat el vent: una estesa plana, sense vores. */
+  petalDrift(x: number, y: number, R: Rand, rx = 20) {
+    const seed = Math.floor(R() * 900);
+    return FLOR_ROSA.slice(0, 3).map((c, i) => `<path d="${petals(x, y, rx, rx * 0.42, 7, seed + i * 31, 1.15)}" fill="${c}" stroke="#d98aa8" stroke-width=".5"/>`).join('');
+  },
+  /** Molts pètals en una zona gran, amb dos nodes (el terra de les escenes). */
+  petalPatch(x: number, y: number, rx: number, ry: number, n: number, seed: number) {
+    return `<path d="${petals(x, y, rx, ry, Math.ceil(n * 0.6), seed, 1.3)}" fill="#f9bfd3"/><path d="${petals(x, y, rx, ry, Math.floor(n * 0.4), seed + 40, 1.3)}" fill="#ffffff"/>`;
+  },
+  /** Pètals que cauen (`rc-petals`: tres grups que baixen a poc a poc; sense moviment, es queden suspesos). */
+  fallingPetals(x: number, y: number, rx: number) {
+    return [0, 1, 2].map((i) => `<path class="rc-petals rc-petals-${i}" d="${petals(x, y + i * 14, rx, 38, 7, 60 + i * 23, 1.5)}" fill="${i === 1 ? '#ffffff' : '#fbd0de'}" stroke="#d98aa8" stroke-width=".6"/>`).join('');
+  },
+  /** Ravenisses, les flors grogues i blanques que surten sota els ametllers al febrer. */
+  wildflowers(x: number, y: number, R: Rand) {
+    let o = '';
+    const n = 4 + Math.floor(R() * 3);
+    const c = R() < 0.5 ? '#ffe066' : '#ffffff';
+    for (let i = 0; i < n; i++) {
+      const fx = x + (R() - 0.5) * 30;
+      const fy = y + (R() - 0.5) * 12 + 5;
+      const h = 7 + R() * 5;
+      o += traç(`M${r1(fx)} ${r1(fy)} q1 ${r1(-h / 2)} 0 ${r1(-h)}`, 1, '#4f9a3a') + toy([0, 1, 2, 3].map((k) => cir(fx + Math.cos(k * 1.57) * 1.7, fy - h + Math.sin(k * 1.57) * 1.5, 1.6)).join(''), [0, 1, 2, 3].map((k) => `<circle cx="${r1(fx + Math.cos(k * 1.57) * 1.7)}" cy="${r1(fy - h + Math.sin(k * 1.57) * 1.5)}" r="1.6" fill="${c}"/>`).join('') + `<circle cx="${r1(fx)}" cy="${r1(fy - h)}" r="1" fill="#e8890c"/>`, 1.8);
+    }
+    return o;
+  },
+  /** Un tram solt de marge de pedra seca. */
+  dryWall(x: number, y: number, R: Rand) {
+    const w = 34 + R() * 10;
+    const by = y + 8;
+    let formes = '';
+    let colors = '';
+    const tons = ['#cfc3ad', '#b9ab93', '#ddd2bd', '#a99c86'];
+    for (let fila = 0; fila < 3; fila++) {
+      let px = x - w / 2 + fila * 2.4;
+      const fi = x + w / 2 - fila * 3.2;
+      while (px < fi - 3) {
+        const pw = Math.min(fi - px, 6 + R() * 6);
+        const ph = 5.6 - fila * 0.5;
+        const r = `<rect x="${r1(px)}" y="${r1(by - (fila + 1) * 5.2)}" width="${r1(pw)}" height="${r1(ph)}" rx="1.9"`;
+        const c = tons[Math.floor(R() * 4)]!;
+        formes += `${r}/>`;
+        colors += `${r} fill="${c}" stroke="${O}" stroke-width=".8"/><path d="M${r1(px + 1.6)} ${r1(by - (fila + 1) * 5.2 + 1.3)} h${r1(Math.max(0.5, pw - 4))}" stroke="${light(c, 0.55)}" stroke-width="1" stroke-linecap="round"/>`;
+        px += pw + 0.4;
+      }
+    }
+    return om(x + 7, by, w / 2 + 6, 4) + toy(formes, colors);
+  },
+  /** Un fanalet de paper que penja d'un fil: de nit, encès. */
+  paperLantern(x: number, y: number, c: string, fil = 12) {
+    const cy = y + fil + 7;
+    return (
+      `<path d="M${r1(x)} ${r1(y)} v${r1(fil)}" stroke="${O}" stroke-width="1.6"/>` +
+      ou(x, cy, 6.4, 7.2, c) +
+      `<path d="M${r1(x - 3)} ${r1(cy - 6)} Q${r1(x - 5.4)} ${r1(cy)} ${r1(x - 3)} ${r1(cy + 6)} M${r1(x)} ${r1(cy - 7)} v14 M${r1(x + 3)} ${r1(cy - 6)} Q${r1(x + 5.4)} ${r1(cy)} ${r1(x + 3)} ${r1(cy + 6)}" stroke="${dark(c, 0.3)}" stroke-width=".8" fill="none"/>` +
+      `<rect x="${r1(x - 3)}" y="${r1(cy - 8.6)}" width="6" height="2.4" rx=".8" fill="#ffd23f" stroke="${O}" stroke-width=".8"/><rect x="${r1(x - 2.4)}" y="${r1(cy + 6.2)}" width="4.8" height="2.2" rx=".8" fill="#ffd23f" stroke="${O}" stroke-width=".8"/>` +
+      glow(x, cy, 26)
+    );
+  },
+  /** Una arna de suro amb les abelles que hi volten. */
+  corkHive(x: number, y: number, R: Rand) {
+    const by = y + 8;
+    const c = ['#a9713c', '#8f5b30', '#c08a50'][Math.floor(R() * 3)]!;
+    const h = 15 + R() * 4;
+    let o = om(x + 8, by, 13, 4) + llosa(x, by, 0, 20, 17, 2, '#cfc3ad', '#8f8370') + cil(x, by - 2, 7, h, c, `<ellipse cx="${r1(x)}" cy="${r1(by - 2 - h)}" rx="4.6" ry="1.7" fill="${dark(c, 0.25)}"/>`);
+    o += `<path d="M${r1(x - 6)} ${r1(by - 5)} v${r1(-h + 6)} M${r1(x + 4)} ${r1(by - 4)} v${r1(-h + 5)}" stroke="${dark(c, 0.35)}" stroke-width=".9" stroke-dasharray="3 2"/><ellipse cx="${r1(x - 1)}" cy="${r1(by - 4.4)}" rx="2.4" ry="1.7" fill="${O}"/>`;
+    o += llosa(x, by - 2, 0.1, 19, 16, 2.2, '#b9ab93', '#7d725f', '', h + 1);
+    for (let i = 0; i < 3; i++) o += bee(x + (i - 1) * 9 + R() * 5, by - h - 9 - R() * 9);
+    return o;
+  },
 };
 
 /** Un dibuix més gran al voltant d'on toca a terra; els seus llums, a part (van a la capa de sobre) i també més grans. */
@@ -1268,4 +1527,4 @@ export function moure(draw: string, dx: number, dy: number): string {
  * Les eines del 3D de joguina, per dibuixar les peces noves del rebost
  * (`rebost.ts`) amb el mateix estil que totes les altres.
  */
-export const EINES = { toy, om, cir, ell, pts, bolaP, boles, ou, cil, con, cupula, pla, aP, extr, llosa, bloc, casa, parasol, dau, fitxa, traç, illeta, conca, blob, glow, mix, dark, light, r1, O, OW, K, KZ, TAU } as const;
+export const EINES = { toy, om, cir, ell, pts, bolaP, boles, ou, cil, con, cupula, pla, aP, extr, llosa, bloc, casa, parasol, dau, fitxa, traç, illeta, conca, blob, petals, flowers, bee, glow, mix, dark, light, r1, O, OW, K, KZ, TAU } as const;

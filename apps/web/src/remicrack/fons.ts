@@ -1,7 +1,7 @@
 /**
  * El generador de fons de RemiCrack: un **tema** per capítol de 15 nivells
- * (paisatges, mar, bosc, desert, neu, ciutat, espai, sota l'aigua, volcans i
- * aurora), el del títol del capítol (`capitols.ts`), i, dins del capítol, una **escena diferent a cada nivell**: cada un
+ * (paisatges, mar, bosc, desert, neu, ciutat, espai, sota l'aigua, volcans,
+ * aurora i ametllers en flor), el del títol del capítol (`capitols.ts`), i, dins del capítol, una **escena diferent a cada nivell**: cada un
  * dels 10 nivells té un moment del dia diferent (alba, matí, migdia, tarda,
  * posta, capvespre, nit, boira, tempesta, hora daurada), en un ordre remenat
  * per capítol, i el dibuix (serralades, arbres, edificis, estrelles…) es
@@ -22,7 +22,7 @@ import { chapterOfLevel, chapterTheme, titleOf } from './capitols';
 /** Cada 10 nivells, els 10 moments del dia (el capítol, de 15 nivells, és a `capitols.ts`). */
 export const CHAPTER_LEVELS = 10;
 
-export type ThemeId = 'paisatge' | 'mar' | 'bosc' | 'desert' | 'neu' | 'ciutat' | 'espai' | 'submari' | 'volcans' | 'aurora';
+export type ThemeId = 'paisatge' | 'mar' | 'bosc' | 'desert' | 'neu' | 'ciutat' | 'espai' | 'submari' | 'volcans' | 'aurora' | 'flors';
 
 interface Theme {
   name: string;
@@ -63,6 +63,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     accent: '#14b8a6',
     sky: ['#04101f', '#0a2340', '#123a5c', '#1f4f6e'],
   },
+  flors: { name: 'Ametllers en flor', far: ['#aab4d8', '#8a8fbd'], near: ['#86c264', '#3f7a3a'], accent: '#db2777' },
 };
 
 /** L'ordre dels temes dels 10 primers capítols. */
@@ -280,6 +281,29 @@ function cloudShapes(rng: Rng, count: number, color: string, yMin: number, yMax:
   return out;
 }
 
+/** Un rengle d'ametllers florits: els troncs i les copes d'ombra en un sol camí; la flor, en dos tons. */
+function blossoms(rng: Rng, base: number, count: number, h: number, colors: readonly [string, string, string, string]): Shape[] {
+  let troncs = '';
+  let ombra = '';
+  let flor = '';
+  let clara = '';
+  const bola = (x: number, y: number, r: number) => `M${r1(x - r)} ${r1(y)}a${r1(r)} ${r1(r)} 0 1 0 ${r1(2 * r)} 0a${r1(r)} ${r1(r)} 0 1 0 ${r1(-2 * r)} 0Z`;
+  for (let i = 0; i < count; i++) {
+    const x = ((i + 0.2 + nextRandom(rng) * 0.6) / count) * 214 - 7;
+    const k = h * (0.75 + nextRandom(rng) * 0.45);
+    const y = base + nextRandom(rng) * 4;
+    const t = (nextRandom(rng) - 0.5) * k * 0.2;
+    troncs += `M${r1(x - k * 0.05)} ${r1(y)}L${r1(x + t - k * 0.03)} ${r1(y - k * 0.5)}L${r1(x + t + k * 0.03)} ${r1(y - k * 0.5)}L${r1(x + k * 0.05)} ${r1(y)}Z`;
+    for (const [dx, dy, r] of [[-0.22, 0.52, 0.19], [0.22, 0.54, 0.18], [0, 0.6, 0.22], [-0.12, 0.76, 0.18], [0.13, 0.78, 0.16]] as const) {
+      const [cx, cy, cr] = [x + t + dx * k, y - dy * k, r * k];
+      ombra += bola(cx, cy, cr);
+      flor += bola(cx - cr * 0.12, cy - cr * 0.12, cr * 0.86);
+      clara += bola(cx - cr * 0.32, cy - cr * 0.36, cr * 0.42);
+    }
+  }
+  return [path(troncs, colors[0]), path(ombra, colors[1]), path(flor, colors[2]), path(clara, colors[3], { opacity: 0.75 })];
+}
+
 const path = (d: string, fill: string, extra: Record<string, string | number> = {}): Shape => ({ tag: 'path', attrs: { d, fill, ...extra } });
 
 /* ---------- L'escena ---------- */
@@ -465,6 +489,24 @@ function buildScene(lv: number): Scene {
       }
       layers.push({ blur: 0.6, shapes: lava });
       layers.push({ blur: 0.3, shapes: [path(hills(rng, 196, 5, 4), nearDeep)] });
+      break;
+    }
+    case 'flors': {
+      // Les feixes d'ametllers: la serralada, els turons plens de flor i, a prop, els arbres amb els pètals que cauen.
+      const rosa = (c: string, extra = 0) => lit(c, extra);
+      layers.push({ blur: 2.2, opacity: 0.8, shapes: [path(ridge(rng, 150, 34, 3, 0.7), far)] });
+      layers.push({ blur: 1.4, opacity: 0.95, shapes: [path(hills(rng, 164, 13, 3), farDeep)] });
+      layers.push({ blur: 0.9, shapes: blossoms(rng, 164, 13, 16, [rosa('#6b4a3a'), rosa('#d98aa8'), rosa('#f3b3c8'), rosa('#fbdbe6')]) });
+      layers.push({ blur: 0.6, shapes: [path(hills(rng, 178, 9, 3), near), path(hills(rng, 190, 7, 4), nearDeep, { opacity: 0.55 })] });
+      layers.push({ blur: 0.3, shapes: blossoms(rng, 186, 6, 40, [rosa('#4d3228', 0.1), rosa('#cf6f94'), rosa('#f6a9c4'), rosa('#ffe3ec')]) });
+      let cauen = '';
+      for (let i = 0; i < 26; i++) {
+        const x = 20 + nextRandom(rng) * 160;
+        const y = 96 + nextRandom(rng) * 96;
+        const g = nextRandom(rng) * 2 - 1;
+        cauen += `M${r1(x)} ${r1(y)}q${r1(1.2 + g * 0.3)} ${r1(-1.3)} 2.6 ${r1(g)}q-1 1.3 -2.6 ${r1(-g)}Z`;
+      }
+      layers.push({ blur: 0, shapes: [path(cauen, rosa('#ffe3ec'), { opacity: 0.9 })] });
       break;
     }
     case 'aurora': {
