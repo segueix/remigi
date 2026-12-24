@@ -43,3 +43,11 @@
 .stairs-example span:nth-child(3) { grid-area:2/2; }
 .stairs-example span:nth-child(4) { grid-area:2/3; }
 .stairs-example span:nth-child(5) { grid-area:2/4; }
+
+/* Una pila abans i després de girar les dues de dalt. */
+.first-tiles.truita-example { gap:46px; }
+.truita-example div { position:relative; display:grid; gap:5px; }
+.truita-example span { width:84px; height:30px; font-size:21px; }
+.truita-example div:first-child::before { content:''; position:absolute; z-index:1; left:-20px; top:62px; width:108px; height:6px; border-radius:3px; background:linear-gradient(90deg,#a4622d 16px,#eef2ff 0); box-shadow:0 1px 3px #000a; }
+.truita-example div:first-child::after { content:'→'; position:absolute; left:calc(100% + 11px); top:50%; translate:0 -50%; font:900 26px/1 system-ui; color:#ffe290; }
+.truita-example [data-served] { outline:3px solid #ffe07a; outline-offset:-1px; }

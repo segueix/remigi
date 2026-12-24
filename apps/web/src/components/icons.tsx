@@ -586,6 +586,14 @@ export const RemisardanaIcon = () => (
   </Icon>
 );
 
+export const RemitruitaIcon = () => (
+  <Icon>
+    <path d="M3 15.5h12.5a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM15.5 16h6" />
+    <path d="M5.5 11.7h7.5" strokeWidth="3" />
+    <path d="M4.5 7.5C6 3.5 12 3 14.5 7M15 3.5V7.3h-3.8" />
+  </Icon>
+);
+
 export const RemigraonsIcon = () => (
   <Icon>
     <path d="M2 19h6v-5h6V9h6V4M3 10l6-6m-5 0h5v5" />

@@ -18,6 +18,7 @@ export const reptes = {
   vent: ['RemiVent', 'Empeny les fitxes'],
   pinya: ['RemiPinya', 'Desfulla la pinya'],
   sardana: ['RemiSardana', 'Buida la rotllana'],
+  truita: ['RemiTruita', 'Gira i buida la paella'],
   sospita: ['RemiSospita', 'Troba la suma falsa'],
   crack: ['RemiCrack del dia', 'Encadena línies'],
 } as const;
@@ -64,6 +65,13 @@ function Miniatura({ mode }: { mode: Mode }) {
     return <span className="repte-art" aria-hidden="true">
       {([[9, 'blue'], [4, 'red'], [5, 'red'], [6, 'red'], [1, 'black'], [2, 'blue'], [2, 'orange'], [2, 'black'], [8, 'orange'], [3, 'blue']] as const).map(([n, color], i) =>
         <span key={i} className={'repte-fitxa tile-' + color}>{n}</span>)}
+    </span>;
+  }
+  if (mode === 'truita') {
+    // La pala, sota les dues de dalt d'una pila.
+    return <span className="repte-art" aria-hidden="true">
+      {([[6, 'red'], [2, 'blue'], [5, 'red'], [4, 'red']] as const).map(([n, color]) => <span key={n} className={'repte-fitxa tile-' + color}>{n}</span>)}
+      <i /><i />
     </span>;
   }
   if (mode === 'vent') {

@@ -6829,3 +6829,35 @@ de fitxes, amb elements de cada joc als espais buits.
 - [x] Proves de recuperació per a cada circuit registrat, conflictes, permisos, daus i RemiCrack.
 - [ ] Verificar amb un compte de prova a Google Cloud que Drive API i el consentiment extern són operatius. La consola no ha estat accessible. El permís web directe caduca i es renova amb un toc. El fitxer vinculat permet conservar el permís quan el navegador ho admet.
 - [2026-12-23] Actualitzada la comprovació del missatge de Drive a «Començar de zero». Prova superada a Chromium mòbil i escriptori.
+
+## RemiTruita a Altres jocs · ✅ Feta (2026-12-24)
+
+- [x] Afegir un joc nou i diferent: una pila de fitxes en una paella. La pala es posa sota
+  una fitxa i tot el que té a sobre es capgira. Els grups i les escales de seguides marxen.
+- [x] Generar 140 nivells de 8 a 12 fitxes i de quatre a set girs, de dificultat mitjana a
+  mitjana-difícil calculada exacta (`npx tsx tools/remitruita-genera.ts`).
+- [x] Jugar-hi amb el dit, el ratolí o el teclat, amb la pala que es pot moure abans de girar.
+- [x] Fer servir el mapa i el marc comuns, amb un decorat propi: la paella, una fitxa que
+  salta i el plat amb tres que ja han sortit.
+- [x] Integrar portada, enllaç directe, instruccions, so, perfil, medalles, progrés al Drive
+  privat i memòria sense connexió, fora de les classificacions i dels cinc reptes d’Avui.
+- [x] Verificar amb `npm run typecheck`, `npm test` i proves de navegador en mòbil i
+  escriptori, amb els 140 nivells completats. Detall a
+  [docs/REMITRUITA.md](docs/REMITRUITA.md).
+
+### Problemes trobats
+
+- [2026-12-24] Les escales de cinc fitxes o més no es poden acabar mai: amb tres ja marxen i
+  un gir només pot ajuntar dues parelles. Els nivells només tenen conjunts de tres i de quatre.
+- [2026-12-24] La primera cerca de la pista podia trigar més de mig segon en un ordinador. Ara
+  compta les parelles que falten segons com es poden repartir les fitxes, i el generador
+  descarta els nivells on encara costaria massa.
+- [2026-12-24] La finestra de victòria tapava les combinacions en cadena de l’últim gir. Ara
+  espera que hagin marxat totes.
+- [2026-12-24] L’animació comuna de les pistes engrandeix la peça. A la pala, que té la
+  posició a `transform`, també la baixava i tapava un número. Ara brilla sense escala.
+- [2026-12-24] Amb la mida de tauler dels altres jocs, les fitxes feien 20 píxels d’alt en un
+  telèfon de 320 px. El tauler és més alt i estret i aprofita l’espai que quedava a sota.
+- [2026-12-24] El perfil passa de 84 a 87 medalles possibles. Les aconseguides i el nivell
+  global no canvien.
+- [2026-12-24] El README deia que hi havia setze minijocs i deu mapes. Ara són divuit i dotze.

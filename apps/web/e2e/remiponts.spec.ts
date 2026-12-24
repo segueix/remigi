@@ -38,6 +38,7 @@ test.describe('Instruccions de cada minijoc', () => {
       ['remivent', 'RemiVent', '.rj-board'],
       ['remipinya', 'RemiPinya', '.rj-board'],
       ['remisardana', 'RemiSardana', '.rj-board'],
+      ['remitruita', 'RemiTruita', '.rj-board'],
       ['remisospita', 'RemiSospita', '.rs-grid'],
       ['remicrack-del-dia', 'RemiCrack del dia', '.rcd-tauler'],
       ['tretigis', 'Tretigis', '.tretigis-tauler'],

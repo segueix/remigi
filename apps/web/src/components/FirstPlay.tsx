@@ -74,6 +74,13 @@ const rules = {
       'Quan marxen, la rotllana es tanca i les fitxes del costat es donen la mà. Així surten grups i escales nous.',
       'L’ordre ho és tot. Si et quedes sense combinacions, desfés i prova un altre ordre.'],
   },
+  remitruita: {
+    title: 'RemiTruita', tiles: [7, 0, 6, 5],
+    goal: 'Gira la truita fins que no quedi cap fitxa a la paella.',
+    lines: ['Toca una fitxa per posar-hi la pala a sota. Aquella i totes les de sobre queden capgirades.',
+      'Quan hi ha tres fitxes o més de seguides que fan una escala d’un color, com a l’exemple, o un grup del mateix número, marxen cap al plat.',
+      'Tens els girs comptats. Abans de girar, mira quina fitxa quedarà a dalt.'],
+  },
   remisospita: {
     title: 'RemiSospita', tiles: [0, 1, 2, 3],
     goal: 'Completa el tauler i descobreix quina de les sis sumes és falsa.',
@@ -134,6 +141,11 @@ export function TileExample({ game }: { game: Game }) {
   </div>;
   if (game === 'remigraons') return <div className="first-tiles stairs-example" aria-hidden="true">
     {tiles.map(t => <span key={t}>{t + 1}</span>)}
+  </div>;
+  if (game === 'remitruita') return <div className="first-tiles truita-example" aria-hidden="true">
+    {[tiles, [...tiles.slice(0, 2).reverse(), ...tiles.slice(2)]].map((pile, after) => <div key={after}>
+      {pile.map((t, i) => <span key={t} data-color={t >> 2} data-served={(after && i > 0) || undefined}>{1 + t % 4}</span>)}
+    </div>)}
   </div>;
   const ponts = game === 'remiponts';
   return <div className="first-tiles" data-ponts={ponts || undefined} aria-hidden="true">
