@@ -6,7 +6,7 @@
  *
  * - **Capítols**: un cada 15 nivells, amb el seu títol (`capitols.ts`): el
  *   terra (prat, taula de joc, arxipèlag, bosc, poble, desert, cims,
- *   vinyes, Pirineu nevat, volcans, mar amb illetes o delta), els objectes
+ *   vinyes, Pirineu nevat, volcans, mar amb illetes, delta o ametllers en flor), els objectes
  *   d'una o dues terres i, als de la història del Remi,
  *   la seva decoració (`KITS`: la capsa, els comodins, les escales…). Quan
  *   canvia el terra, el capítol comença amb una franja del d'abans: el canvi és
@@ -31,8 +31,8 @@ import { CHAPTER_LENGTH } from './nivells';
 import { isLight } from './rendiment';
 import { titleOf, type KitId } from './capitols';
 import { SCENES } from './escenes';
-import { D, E, bigger, glow, moure, TILE_COLORS } from './decorat';
-import { pecesDelCapitol } from './rebost';
+import { D, E, FLOR_BLANCA, FLOR_ROSA, bigger, glow, moure, TILE_COLORS } from './decorat';
+import { mesDelCapitol, pecaDelRebost, pecesDelCapitol } from './rebost';
 import { bands, boxDist, boxesTouch, nearBox, svgBox, type Box as Caixa } from './silueta';
 
 export const SPACING = 96;
@@ -105,9 +105,9 @@ function centerline(from: number, to: number, per = 14): { x: number; y: number;
 
 /* ---------- Les terres ---------- */
 
-export type LandId = 'prat' | 'taula' | 'illes' | 'bosc' | 'poble' | 'desert' | 'cims' | 'vinya' | 'pirineu' | 'volca' | 'mar' | 'delta';
+export type LandId = 'prat' | 'taula' | 'illes' | 'bosc' | 'poble' | 'desert' | 'cims' | 'vinya' | 'pirineu' | 'volca' | 'mar' | 'delta' | 'ametllers';
 /** Totes les terres (els terres del camí). */
-export const LAND_ORDER: readonly LandId[] = ['prat', 'taula', 'illes', 'bosc', 'poble', 'desert', 'cims', 'vinya', 'pirineu', 'volca', 'mar', 'delta'];
+export const LAND_ORDER: readonly LandId[] = ['prat', 'taula', 'illes', 'bosc', 'poble', 'desert', 'cims', 'vinya', 'pirineu', 'volca', 'mar', 'delta', 'ametllers'];
 
 export interface Land {
   /** La terra del terra. */
@@ -133,7 +133,7 @@ export const isChristmas = (date: Date) => date.getMonth() === 11;
 /* ---------- Les peces del decorat: en 3D d'estil joguina (`decorat.ts`) ---------- */
 
 /** Les eines de dibuix que reben les escenes fetes a mà (`escenes.ts`). */
-const SCENE_KIT = { D, E, glow, mix, dark, light, TILE_COLORS, big: bigger };
+const SCENE_KIT = { D, E, glow, mix, dark, light, TILE_COLORS, FLOR_BLANCA, FLOR_ROSA, big: bigger };
 export type SceneKit = typeof SCENE_KIT;
 
 /** Per on passa el camí a una alçada (entre dos nivells, en línia recta). */
@@ -164,6 +164,13 @@ interface Box {
   bottom: number;
 }
 
+/** El mateix traç molts cops (brins d'herba, onades), escampat a l'atzar: tots en un sol camí, que és un sol node. */
+function sembrats(R: Rand, box: { top: number; bottom: number }, n: number, tros: string, estil: string): string {
+  let d = '';
+  for (let i = 0; i < n * area(box); i++) d += `M${r1(R() * WORLD_W)} ${r1(box.top + R() * (box.bottom - box.top))}${tros}`;
+  return `<path d="${d}" ${estil} fill="none"/>`;
+}
+
 const patches = (R: Rand, box: Box, colors: readonly string[], n: number, size = 40) => {
   let o = '';
   for (let i = 0; i < n; i++)
@@ -184,7 +191,7 @@ const ART: Record<LandId, LandArt> = {
       const y = box.top + (0.3 + R() * 0.4) * (box.bottom - box.top);
       const d = `M-20 ${r1(y)} C250 ${r1(y - 60)} 400 ${r1(y + 60)} 600 ${r1(y)} S850 ${r1(y - 40)} 1020 ${r1(y + 10)}`;
       if (!ownRiver) o += `<path d="${d}" stroke="#4aa3d8" stroke-width="34" fill="none"/><path d="${d}" stroke="#7cc8f0" stroke-width="20" fill="none"/><path d="${d}" stroke="#fff" stroke-width="2" fill="none" opacity=".55" stroke-dasharray="10 16"/>`;
-      for (let i = 0; i < 160 * area(box); i++) o += `<path d="M${r1(R() * WORLD_W)} ${r1(box.top + R() * (box.bottom - box.top))} l2 -5 l2 5" stroke="#4f9a3a" stroke-width="1.2" fill="none"/>`;
+      o += sembrats(R, box, 160, 'l2 -5l2 5', 'stroke="#4f9a3a" stroke-width="1.2"');
       return o;
     },
     props: [
@@ -227,7 +234,7 @@ const ART: Record<LandId, LandArt> = {
     patches: ['#2aa8d8', '#1a8fbf'],
     ground(R, box, base) {
       let o = fill(box, base) + patches(R, box, this.patches, Math.round(20 * area(box)), 60);
-      for (let i = 0; i < 120 * area(box); i++) o += `<path d="M${r1(R() * WORLD_W)} ${r1(box.top + R() * (box.bottom - box.top))} q5 -3 10 0 t10 0" stroke="rgba(255,255,255,.35)" stroke-width="1.4" fill="none"/>`;
+      o += sembrats(R, box, 120, 'q5 -3 10 0t10 0', 'stroke="rgba(255,255,255,.35)" stroke-width="1.4"');
       return o;
     },
     under(x, y, R, level) {
@@ -394,11 +401,12 @@ const ART: Record<LandId, LandArt> = {
   mar: {
     bases: ['#0f6fa8', '#0e78b0', '#126a9c'],
     patches: ['#1580ba', '#0b5f8f'],
-    ground(R, box, base) {
+    ground(R, box, base, _v, propi) {
       let o = fill(box, base) + patches(R, box, this.patches, Math.round(18 * area(box)), 90);
       // Les ones, més llargues que les de l'arxipèlag: mar obert.
-      for (let i = 0; i < 90 * area(box); i++) o += `<path d="M${r1(R() * WORLD_W)} ${r1(box.top + R() * (box.bottom - box.top))} q8 -4 16 0 t16 0" stroke="rgba(255,255,255,.3)" stroke-width="1.6" fill="none"/>`;
-      // Illetes de roca escampades.
+      o += sembrats(R, box, 90, 'q8 -4 16 0t16 0', 'stroke="rgba(255,255,255,.3)" stroke-width="1.6"');
+      // Illetes de roca escampades (si l'escena pinta el seu fons marí, les hi posa ella).
+      if (propi) return o;
       for (let i = 0; i < 7 * area(box); i++) o += E.islet(r1(R() * WORLD_W), r1(box.top + R() * (box.bottom - box.top)), R, 0.6 + R() * 0.9);
       return o;
     },
@@ -449,7 +457,35 @@ const ART: Record<LandId, LandArt> = {
       (x, y, R) => D.boat(x, y, R() * 80 - 40) + E.reeds(x + 20, y + 6, R),
     ],
   },
+  // Els ametllers en flor (capítol 21): verd de sembrat de febrer, i els pètals que hi ha deixat el vent.
+  ametllers: {
+    bases: ['#8fca66', '#98cc6a', '#a3cc70'],
+    patches: ['#82bf5b', '#a6d67c'],
+    ground(R, box, base) {
+      let o = fill(box, base) + patches(R, box, this.patches, Math.round(34 * area(box)), 62);
+      // L'herba i els pètals van en un sol camí per color (centenars de brins, dos o tres nodes).
+      o += sembrats(R, box, 90, 'l2 -5l2 5', `stroke="${dark(base, 0.24)}" stroke-width="1.2"`);
+      for (const c of ['#fbd0de', '#ffffff']) {
+        let d = '';
+        for (let i = 0; i < 26 * area(box); i++) d += `M${r1(R() * WORLD_W)} ${r1(box.top + R() * (box.bottom - box.top))}q${r1(1 + R())} ${r1(-2 - R())} ${r1(3 + R() * 2)} ${r1(R() - 0.5)}q-1 2 -4 .4z`;
+        o += `<path d="${d}" fill="${c}" opacity=".9"/>`;
+      }
+      return o;
+    },
+    pave: '#e6d2ac',
+    props: [
+      (x, y, R) => E.almond(x, y, 1.05 + R() * 0.25, 1 + Math.floor(R() * 40), FLOR_ROSA),
+      (x, y, R) => E.almond(x, y, 1 + R() * 0.25, 1 + Math.floor(R() * 40), FLOR_BLANCA),
+      (x, y, R) => E.wildflowers(x, y, R),
+      (x, y, R) => E.dryWall(x, y, R),
+      (x, y, R) => E.corkHive(x, y, R),
+      (x, y, R) => E.petalDrift(x, y, R) + D.rock(x + 4, y + 1, 0.6, '#c9bda8'),
+    ],
+  },
 };
+
+/** Un dels quatre colors de les fitxes, a l'atzar. */
+const fitxaColor = (R: Rand) => TILE_COLORS[Math.floor(R() * 4)]!;
 
 /** Les decoracions de la història del Remi (`capitols.ts`), una per capítol. */
 const KITS: Record<KitId, Prop[]> = {
@@ -541,7 +577,94 @@ const KITS: Record<KitId, Prop[]> = {
     (x, y, R) => D.llufa(x, y, R() * 40 - 20, TILE_COLORS[Math.floor(R() * 4)]!) + E.mask(x + 22, y + 6, 15, '#9b3fd1'),
     (x, y) => D.bunting(x, y),
   ],
+  // Les fitxes entre els pètals, i el que ha quedat del Carnestoltes.
+  petals: [
+    (x, y, R) => E.petalDrift(x, y + 3, R, 24) + D.tile(x, y, R() * 60 - 30, fitxaColor(R), 1 + Math.floor(R() * 9)) + E.petalDrift(x + 3, y + 1, R, 11),
+    (x, y, R) => E.almond(x, y, 1.05, 3 + Math.floor(R() * 20), FLOR_BLANCA) + D.ladder(x + 19, y + 9, 12) + E.petalDrift(x + 20, y + 14, R, 9),
+    (x, y, R) => D.basket(x, y) + D.tile(x + 18, y + 6, R() * 50 - 25, fitxaColor(R), 1 + Math.floor(R() * 9)) + E.petalDrift(x + 2, y + 12, R, 16),
+    (x, y, R) => E.petalDrift(x, y + 4, R, 20) + D.confetti(x, y, R) + E.streamers(x + 8, y + 4, R),
+    (x, y, R) => D.bush(x, y, 1, '#5fa04a') + E.mask(x + 1, y - 9, R() * 30 - 15, fitxaColor(R)) + E.petalDrift(x, y + 9, R, 18),
+    (x, y, R) => E.dryWall(x, y, R) + D.tileBack(x + 3, y - 9, R() * 40 - 20),
+  ],
 };
+
+const color = (R: Rand) => TILE_COLORS[Math.floor(R() * 4)]!;
+const fitxeta = (x: number, y: number, R: Rand, obre = 50) => D.tile(x, y, R() * obre - obre / 2, color(R), 1 + Math.floor(R() * 9));
+
+/** Les peces que completen els kits fins a sis (gener del 2027). Com les del rebost, no surten abans del seu mes. */
+const KITS_GENER: Partial<Record<KitId, Prop[]>> = {
+  comodins: [
+    (x, y, R) => D.bush(x - 8, y, 1.1) + D.tile(x + 11, y + 6, R() * 40 - 20, '#7c3aed', '✦'),
+    (x, y, R) => D.lilyPad(x, y, R) + E.heron(x + 15, y - 1),
+    (x, y, R) => D.mushroom(x - 9, y + 2, '#9b3fd1') + D.mushroom(x + 4, y + 7, '#7c3aed') + fitxeta(x + 22, y + 5, R),
+  ],
+  escales: [
+    (x, y, R) => D.bush(x - 10, y + 2, 1.1) + D.ladder(x + 9, y + 2, R() * 24 - 12),
+    (x, y, R) => D.run(x, y, R) + D.mushroom(x + 34, y + 8),
+    (x, y, R) => D.rock(x - 8, y + 4, 1.1) + D.ladder(x + 11, y + 2, 14) + fitxeta(x + 27, y + 9, R),
+  ],
+  trios: [
+    (x, y, R) => E.planter(x, y, R) + fitxeta(x + 27, y + 6, R),
+    (x, y, R) => D.trio(x, y, R) + D.lantern(x + 36, y + 6),
+    (x, y, R) => D.stall(x, y, color(R)) + fitxeta(x + 28, y + 9, R),
+  ],
+  daus: [
+    (x, y, R) => D.amphora(x - 9, y) + D.die(x + 12, y + 7, R() * 60, 1 + Math.floor(R() * 6)),
+    (x, y, R) => D.rock(x - 8, y + 2, 1.1, '#c98a45') + D.die(x + 13, y + 7, R() * 60, 1 + Math.floor(R() * 6)) + fitxeta(x + 32, y + 9, R),
+    (x, y, R) => D.tent(x, y, color(R)) + D.die(x + 30, y + 9, R() * 60, 1 + Math.floor(R() * 6)),
+  ],
+  fitxes: [
+    (x, y, R) => D.boat(x, y, R() * 30 - 15) + fitxeta(x + 1, y - 5, R),
+    (x, y, R) => fitxeta(x - 9, y, R) + fitxeta(x + 13, y + 7, R) + D.fish(x + 34, y + 6, 0),
+    (x, y, R) => D.barrel(x, y) + fitxeta(x + 21, y + 7, R),
+  ],
+  faristols: [
+    (x, y, R) => D.rack(x, y, R) + D.flag(x + 37, y + 9, color(R)),
+    (x, y, R) => D.rock(x - 13, y - 2, 1.2, '#8f9aa8') + fitxeta(x + 10, y + 6, R),
+    (x, y, R) => D.pine(x - 13, y, 1.1, '#2f5a3a') + fitxeta(x + 6, y + 9, R) + fitxeta(x + 25, y + 6, R),
+  ],
+  llufes: [
+    (x, y, R) => D.lantern(x - 9, y + 2) + D.llufa(x + 14, y + 4, R() * 30 - 15, color(R)),
+    (x, y, R) => D.basket(x - 5, y) + D.llufa(x + 18, y + 6, 14, color(R)),
+  ],
+  estels: [
+    (x, y, R) => D.fire(x, y) + fitxeta(x + 25, y + 7, R),
+    (x, y, R) => D.telescope(x, y) + fitxeta(x + 27, y + 10, R),
+    (x, y) => D.tent(x, y, '#5b4bd6') + D.firefly(x + 28, y - 10) + D.firefly(x + 34, y + 4),
+  ],
+  trineus: [
+    (x, y, R) => E.snowPine(x - 11, y, 1.1) + E.sled(x + 17, y + 8, 12, color(R)),
+    (x, y, R) => D.flag(x - 7, y, color(R)) + D.flag(x + 17, y + 8, color(R)),
+    (x, y, R) => D.rock(x - 7, y, 1.1, '#aab6c6') + fitxeta(x + 16, y + 7, R),
+  ],
+  patins: [
+    (x, y, R) => E.snowPine(x - 10, y, 1.1) + E.skate(x + 14, y + 8, R() * 40 - 20, color(R)),
+    (x, y, R) => D.lantern(x - 7, y) + E.skate(x + 14, y + 6, R() * 40 - 20, color(R)),
+    (x, y, R) => E.frozenPond(x, y, R) + D.flag(x + 3, y + 1, color(R)),
+  ],
+  lava: [
+    (x, y, R) => E.fumarole(x - 9, y) + fitxeta(x + 17, y + 8, R),
+    (x, y, R) => D.rock(x - 9, y, 1.2, '#5b4a48') + D.rock(x + 9, y + 6, 0.9, '#6d5a55') + fitxeta(x + 28, y + 8, R),
+    (x, y, R) => D.bush(x - 11, y, 1.1, '#5f8f3a') + E.basalt(x + 13, y + 5, R),
+  ],
+  fars: [
+    (x, y, R) => D.buoy(x - 9, y) + E.sailboat(x + 18, y + 5, R() * 30 - 15, color(R)),
+    (x, y, R) => E.islet(x, y, R, 1.1) + D.lantern(x, y),
+    (x, y, R) => D.boat(x, y, R() * 40 - 20) + D.buoy(x + 25, y + 6),
+  ],
+  flamencs: [
+    (x, y, R) => E.flamingo(x - 7, y, R() < 0.5) + E.reeds(x + 13, y + 6, R),
+    (x, y, R) => D.boat(x, y, R() * 30 - 15) + E.reeds(x + 28, y + 6, R),
+    (x, y, R) => E.flamingo(x - 7, y, false) + fitxeta(x + 14, y + 9, R),
+  ],
+  carnaval: [
+    (x, y, R) => D.stall(x, y, color(R)) + E.mask(x + 30, y + 8, -12, color(R)),
+    (x, y, R) => D.lantern(x - 9, y) + E.streamers(x + 11, y + 6, R),
+  ],
+};
+
+/** Les peces d'un kit que ja es poden veure el mes `mes`. */
+const pecesDelKit = (id: KitId, mes: string): Prop[] => (mes < '2027-01' ? KITS[id] : [...KITS[id], ...(KITS_GENER[id] ?? [])]);
 
 const XMAS_PROPS: Prop[] = [
   (x, y, R) => D.xmasTree(x, y, 1 + R() * 0.4),
@@ -728,8 +851,9 @@ export function chapterMap(chapter: number, christmas: boolean, mes?: string): C
   const R = rand(chapter * 2654435761 + (christmas ? 17 : 0));
   const art = ART[land.ground];
   const box = { top, bottom };
-  // El capítol dels comodins dibuixa la seva pròpia riera.
-  let o = art.ground(R, box, art.bases[variant]!, variant, chapter === 2);
+  // El capítol dels comodins dibuixa la seva pròpia riera; les illetes de la costa, el seu fons marí.
+  const propi = chapter === 2 || (chapter === 16 && (mes ?? mesDelCapitol(chapter)) >= '2027-01');
+  let o = art.ground(R, box, art.bases[variant]!, variant, propi);
 
   // El canvi de terra és progressiu: a baix del primer capítol, encara la terra d'abans, amb una vora ondulada.
   const before = chapter > 1 ? landOf(chapter - 1).ground : null;
@@ -771,6 +895,8 @@ export function chapterMap(chapter: number, christmas: boolean, mes?: string): C
     sceneLost++;
     return '';
   };
+  // Les peces del rebost que l'escena ha posat a mà: compten com les altres, i l'atzar no les repeteix.
+  const triades: string[] = [];
   const sceneFn = SCENES[chapter];
   const scene = sceneFn
     ? sceneFn({
@@ -778,6 +904,7 @@ export function chapterMap(chapter: number, christmas: boolean, mes?: string): C
         bottom,
         R,
         christmas,
+        mes: mes ?? mesDelCapitol(chapter),
         y: (f) => bottom - f * (bottom - top),
         pathX: pathXAt,
         beside: (y, d) => {
@@ -787,6 +914,13 @@ export function chapterMap(chapter: number, christmas: boolean, mes?: string): C
         k: SCENE_KIT,
         put,
         maybe,
+        rebost: (id, x, y, s = PROP_SCALE) => {
+          const p = pecaDelRebost(id);
+          if (p.des > (mes ?? mesDelCapitol(chapter))) return '';
+          const svg = put(bigger(p.draw(r1(x), r1(y), R, variant), r1(x), r1(y), s));
+          triades.push(`rebost:${id}`);
+          return svg;
+        },
       })
     : null;
 
@@ -843,19 +977,20 @@ export function chapterMap(chapter: number, christmas: boolean, mes?: string): C
   if (startBox) boxes.push(startBox);
   // Les peces, en bosses (cap no es repeteix fins que han sortit totes): les de les terres del capítol i
   // les del rebost (`rebost.ts`, que creix cada mes), les de la història i les de Nadal.
-  const pieces: string[] = [];
+  const pieces: string[] = [...triades];
   // Els peixos i les barques de la riera només van dins dels gorgs de l’escena.
   const soils = chapter === 2 ? land.props.filter(id => id !== 'illes') : land.props;
-  const rebost = pecesDelCapitol(chapter, soils, mes);
+  const rebost = pecesDelCapitol(chapter, soils, mes).filter((p) => !triades.includes(`rebost:${p.id}`));
   const landList = [...soils.flatMap((id) => fonts(id, ART[id].props)), ...rebost.map((p) => ({ id: `rebost:${p.id}`, draw: p.draw }))];
   const landBag = bossa(R, landList);
   // Les peces que estrena el mes d'avui surten més sovint: així es veu que el mapa està al dia.
   const fresh = mes ? rebost.filter((p) => p.des === mes).map((p) => ({ id: `rebost:${p.id}`, draw: p.draw })) : [];
   const freshBag = fresh.length ? bossa(R, fresh) : null;
   const pairBag = bossa(R, landList);
-  const kitBag = land.kit ? bossa(R, fonts(`kit:${land.kit}`, KITS[land.kit])) : null;
+  const kit = land.kit ? pecesDelKit(land.kit, mes ?? mesDelCapitol(chapter)) : [];
+  const kitBag = kit.length ? bossa(R, fonts(`kit:${land.kit}`, kit)) : null;
   const xmasBag = bossa(R, fonts('nadal', XMAS_PROPS));
-  const kitShare = land.kit ? Math.min(0.45, KIT_SHARE_PER_PIECE * KITS[land.kit].length) : 0;
+  const kitShare = Math.min(0.45, KIT_SHARE_PER_PIECE * kit.length);
   for (let tries = 0; props.length < target && tries < target * 8; tries++) {
     // La meitat, a la franja del mig (la que es veu al mòbil).
     const x = tries % 2 ? MID - 190 + R() * 380 : 20 + R() * (WORLD_W - 40);

@@ -1074,6 +1074,12 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
     reflex que s'encén, no un filtre de brillantor, que costava de pintar a les
     tauletes.
   - Els raigs són més suaus (centre blanc al 68 %, abans al 90 %, i menys halo).
+  Des del 24 de desembre del 2026, cada fitxa **es trenca en trossos del seu
+  color** que giren i cauen, amb espurnes que deixen estela i una ona de xoc
+  (`remicrack/espurnes.ts`, el càlcul, i `screens/RemiCrackEspurnes.tsx`, el
+  dibuix). La neu i la sorra només fan pols. No dura més que abans
+  (`VIDA_MAX`) i manté el límit de partícules (`MAX_PARTICULES`). El Tretigis
+  el comparteix. En mode lleuger i amb menys moviment, no es dibuixa.
 - **Estrelles**: la barra va fins a les 3 estrelles (×1,6 l'objectiu), amb
   una marca a cada llindar i els valors a sota (★ objectiu, ★★ ×1,25, ★★★
   ×1,6), marcats quan s'assoleixen. Una línia
@@ -1087,6 +1093,11 @@ dels elements d'un nivell queda entre 0,75 i 2,5.
   barra i a «Dades».
 - **Començar de zero**, a l'ajuda: amb confirmació, esborra el nivell, la
   dificultat, el rècord, la partida, la preferència de so i el recompte de partides amb faristol (l'historial de partides, no).
+- **La cadena, la creu i l'estrella sonen amb làmines de marimba** des del 24
+  de desembre del 2026 (`bar`: la nota, el parcial agut i un cop de brillantor),
+  dins d'una sala petita que comparteixen (`createHall`, 0,7 s). La cadena puja
+  amb cada pas i a partir del tercer porta un baix. En mode lleuger, les
+  mateixes notes sense sala.
 - **So** (`remicrack/so.ts`, sintetitzat amb Web Audio, es pot apagar amb el
   botó de l'altaveu): triar, intercanviar, rodar el dau, xoc de daus, jugada
   no vàlida, cada parpelleig del motiu (més agut com més llarga la cadena),
@@ -1234,8 +1245,8 @@ títol (`remicrack/capitols.ts`, `titleOf`). Al camí, un rètol al primer
 nivell del capítol en diu el nom i la història; a la partida i a la finestra
 del nivell, el nom.
 
-Els 20 primers capítols (300 nivells, 60 dies; 10 per mes, i l'agent del dia
-9 n'hi afegeix 10 cada mes, `docs/REMICRACK-MES.md`) fan la **història del
+Els 21 primers capítols (315 nivells, 63 dies; 10 per mes, i l'agent dels dies
+9 i 24 n'hi afegeix 10 cada mes, `docs/REMICRACK-MES.md`) fan la **història del
 Remi** (`STORY`), amb la seva terra, el tema de fons, les decoracions i la
 seva melodia:
 
@@ -1261,6 +1272,7 @@ seva melodia:
 | 18 | 256–270 | Els arrossars del delta | Els flamencs guarden fitxes entre l'arròs. |
 | 19 | 271–285 | La barraca del comodí | El comodí més vell del joc, entre el canyís. |
 | 20 | 286–300 | El Carnestoltes de les fitxes | Les fitxes es disfressen: el Remi és el rei de la festa. |
+| 21 | 301–315 | Els ametllers en flor | Encara plou confeti? No, són pètals: l'ametller vell guarda fitxes entre les branques. |
 
 **Escenes fetes a mà** (`remicrack/escenes.ts`, `SCENES`): els capítols de la
 història des de l'11 tenen una composició dibuixada a mà per al seu conte, que
@@ -1275,14 +1287,21 @@ central a la franja del mòbil i un relleu que travessa el capítol:
 | 13 | Els faigs de coure sota la neu, a banda i banda; el corriol de petjades i la talaia de fusta amb l'escala. |
 | 14 | El Croscat amb la secció de la gredera, un volcà que fumeja i la colada de lava que baixa i travessa el camí; columnes de basalt. |
 | 15 | Un cràter immens; les brases dibuixen el Carro i la W de Cassiopea; la fitxa daurada damunt d'una pedra. |
-| 16 | La illa gran amb platja, pins i caseta; la ruta de boies que va d'illeta en illeta, amb rais carregats de fitxes. |
+| 16 | L'arc de roca, l'illa en tres esglaons amb les casetes dels pescadors i el rai del Remi, amb una fitxa per vela; la ruta dels rais passa per sota de l'arc. El fons del mar, en capes. (Refeta el gener del 2027; abans d'aquell mes es veu la versió anterior, `illetesDesembre`.) |
 | 17 | Un cap de roca que entra al mar on el camí passa més a l'esquerra, amb el far i la casa del faroner; el raig escombra el mar; la costa i el port. |
 | 18 | El riu ample a dalt, la bassa dels flamencs voltada de canyís, la casa de bombes i els martinets. |
 | 19 | Canals i canyissars; la passera de fusta que va del camí a la barraca gran amb la bandera del comodí. |
 | 20 | El carrer de la rua amb cases i garlandes de banda a banda, la plaça empedrada amb confeti i la carrossa del Remi. |
+| 21 | Cinc marges de pedra seca, el rec que baixa de la font a la bassa i l'ametller vell amb fitxes, fanalets i un gronxador; el confeti de la rua es torna pètals. |
 
 `escenes.test.ts` comprova que cada capítol de la història en té una i que cap
 lloc dibuixat tapa cap nivell.
+
+**Canvis en un mapa que ja es pot jugar**: el context de l'escena porta `c.mes`
+(el mes d'avui al joc). Una escena refeta torna la versió d'abans fins al seu mes,
+i `pecesDelKit` fa el mateix amb les peces que completen un kit. `c.rebost(id, x, y)`
+posa a mà una peça del rebost: l'atzar no la repeteix al capítol i no surt abans del
+mes que l'estrena.
 
 **Progressió de terres**: d'un capítol al següent, el camí passa a una terra
 veïna (`LAND_NEIGHBOURS`, `nextLand`: prat ↔ bosc, poble, vinya, delta, illes;
@@ -1301,7 +1320,11 @@ gavines i fars) i **delta** (arrossars en feixes d'aigua i d'arròs, un canal,
 flamencs, martinets, canyís i barraques). Decoracions noves: trineus, patins,
 lava, fars, flamencs i carnaval.
 
-**Mode automàtic** (després de la història: del capítol 21 en endavant, sense fi): els títols surten
+**Terra del tercer mes** (febrer del 2027): els **ametllers** (feixes d'herba
+clara amb pètals, marges de pedra seca, ametllers rosa i blancs). Decoració nova:
+`petals`. Tema de fons nou de les partides: `flors` («Ametllers en flor»).
+
+**Mode automàtic** (després de la història: del capítol 22 en endavant, sense fi): els títols surten
 d'un catàleg de 100 llocs (`TITLES`), cadascun amb la seva terra i el seu
 tema, en voltes remenades amb una llavor fixa, sense repetir mai la terra de
 dos capítols seguits i passant a una terra veïna sempre que es pot (més del

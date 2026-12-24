@@ -144,6 +144,8 @@ export const STORY_TUNES: readonly Tune[] = [
   { key: 62, mode: 'doria', beats: 4, tempo: 112, left: 'passeig', chords: 'i IV i VII III IV VII i', melody: '0 2 3 4 | 5/2 3/2 | 4 2 0 2 | 6/2 4/2 | 2 4 6 4 | 5 3 5 7 | 6 4 1 -1 | 0/4' },
   // 20. El Carnestoltes de les fitxes: un galop.
   { key: 67, mode: 'major', beats: 4, tempo: 152, left: 'passeig', chords: 'I V V I I IV V I', melody: '0/.5 2/.5 4/.5 7/.5 4 2 | 1/.5 3/.5 4/.5 6/.5 4/2 | 1 4 6 4 | 7/2 4/2 | 0/.5 2/.5 4/.5 7/.5 9 7 | 5/.5 7/.5 5 3 5 | 4 6 8 6 | 7/2 r/2' },
+  // 21. Els ametllers en flor: un vals lent; la melodia cau de grau en grau, com els pètals, i torna a pujar amb el vent.
+  { key: 62, mode: 'major', beats: 3, tempo: 96, left: 'vals', chords: 'I iii IV I vi ii V I', melody: '9/1.5 8/.5 7 | 6/2 4 | 7/1.5 5/.5 3 | 4/2 2 | 5/.5 6/.5 7 9 | 8/1.5 5/.5 3 | 4/.5 3/.5 1 -1 | 0/3' },
 ];
 
 /* ---------- El mode automàtic: una melodia per títol ---------- */
@@ -168,6 +170,7 @@ function rand(seed: number): () => number {
 /** El mode de la melodia segons el paisatge del títol. */
 const MODE_OF: Record<ThemeId, readonly Mode[]> = {
   paisatge: ['major', 'major', 'doria'],
+  flors: ['major'],
   mar: ['major', 'major'],
   bosc: ['major', 'doria'],
   desert: ['harmonica'],

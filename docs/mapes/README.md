@@ -14,6 +14,9 @@ Aquestes làmines són renders del generador SVG amb marcadors de nivell simplif
 | Tauleta de 768 px | [Original](abans-tauleta.jpg) | [Els gorgs](nou-tauleta.jpg) |
 | Escriptori de 1.200 px | [Original](abans-escriptori.jpg) | [Les clarianes](nou-escriptori.jpg) |
 | 2026-12-12 · capítols 1 (Nadal), 2 i 12 | [Fitxes de dòmino](2026-12-12-abans.jpg) | [Fitxes del Remigi i aigua unida](2026-12-12-nou.jpg) |
+| 2026-12-24 · capítol 16, escena refeta | [Abans, a l'esquerra](2026-12-24-illetes.jpg) | [Ara, a la dreta](2026-12-24-illetes.jpg) |
+| 2026-12-24 · capítol 21, a l'aplicació | Capítol nou | [Sencer, de dia, de nit i des del nivell 300](2026-12-24-ametllers.jpg) · [Tauleta i escriptori](2026-12-24-ametllers-mides.jpg) |
+| 2026-12-24 · esclat d'una fitxa | [Abans, a dalt](2026-12-24-esclat.jpg) | [Ara, a baix](2026-12-24-esclat.jpg) |
 
 ![Mapa amb neu, gorgs i escales](nou-inici.jpg)
 
@@ -29,7 +32,7 @@ Aquestes làmines són renders del generador SVG amb marcadors de nivell simplif
 
 — Dibuixa cada escena nova a `escenes.ts` segons el conte. Tria la silueta, la paleta i el relleu del lloc. Reserva espais tranquils. Agrupa les peces que tenen relació. L’aigua continua entre els gorgs, els peixos viuen a l’aigua i els edificis reposen sobre terra. Pinta els rius i les basses que s’hi uneixen amb `waters` (capa a capa: riba, sorra, fons i aigua), perquè no quedi cap tall on el riu entra a la bassa. Les basses soles van enfonsades (`basin`, `conca`) amb una aurèola humida, i els illots (`terrace`) porten un faldó que els fon amb el terra.
 
-— Reutilitza `D`, `E`, `EINES` i el catàleg de `rebost.ts`. Fes servir el contorn #2b2340, llum superior esquerra, ombres cap avall a la dreta i cares de color amb un reflex clar. Les formes irregulars utilitzen `blob`. Registra els conjunts amb `put`, les peces secundàries amb `maybe` i els espais lliures amb `keep`. Comprova les siluetes amb neu i sense.
+— Reutilitza `D`, `E`, `EINES` i el catàleg de `rebost.ts`. Fes servir el contorn #2b2340, llum superior esquerra, ombres cap avall a la dreta i cares de color amb un reflex clar. Per posar a mà una peça del rebost, `c.rebost`. Les formes irregulars utilitzen `blob`. Registra els conjunts amb `put`, les peces secundàries amb `maybe` i els espais lliures amb `keep`. Comprova les siluetes amb neu i sense.
 
 — Els llums passen per `glow`. Les animacions han de ser discretes i seguir la preferència de moviment reduït i el mode lleuger. El jugador ha de poder llegir i prémer el nivell mentre es mou el decorat. Conserva l’atzar reproduïble i el dibuix per trams.
 

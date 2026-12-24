@@ -6861,3 +6861,31 @@ de fitxes, amb elements de cada joc als espais buits.
 - [2026-12-24] El perfil passa de 84 a 87 medalles possibles. Les aconseguides i el nivell
   global no canvien.
 - [2026-12-24] El README deia que hi havia setze minijocs i deu mapes. Ara són divuit i dotze.
+
+## 2026-12-24 · RemiCrack: la segona quinzena del gener (capítol 21) ✅
+
+- [x] **Capítol 21, «Els ametllers en flor»**: escena a mà, terra `ametllers`, kit `petals`, fons
+  `flors`, melodia i conte. Des del nivell 300 ja es veu a dalt del mapa.
+- [x] **Nou peces del rebost** per al febrer del 2027 (espantaocells, estenedor, cabàs d’ametlles,
+  estel de paper, regadora, menjadora, conills, carretó i senyal), totes al mapa del 21.
+- [x] **Capítol 16 refet** i kits ampliats a sis peces, tots dos a partir de l’1 de gener.
+- [x] **Esclat nou** de les fitxes (`espurnes.ts`), compartit amb el Tretigis, i **sons de marimba**
+  a la cadena, la creu i l’estrella (`so.ts`).
+- [x] **Mapes més lleugers**: un 16 % menys de nodes als del desembre, sense canviar-ne la imatge.
+- [x] Documentació (`docs/REMICRACK.md`, `docs/REMICRACK-MES.md`, `docs/mapes/README.md`) i làmines
+  d’abans i després a `docs/mapes/2026-12-24-*.jpg`.
+
+**Criteris d’acceptació**: `npx tsc --noEmit -p .`, `npx vitest run` i `npx vite build` en verd;
+`e2e/remicrack.spec.ts`, `e2e/remicrack-app.spec.ts` i `e2e/compartir.spec.ts` en verd; els mapes 1–20
+amb data del desembre conserven les mateixes peces als mateixos llocs; mapa revisat a l’aplicació en
+mòbil, tauleta i escriptori, i en mòbil també de nit i en mode lleuger.
+
+### Problemes trobats
+
+- [2026-12-24] Les peces noves no sortien totes al capítol 21 si es deixaven a l’atzar. `c.rebost` les
+  posa a mà i no les ensenya abans del seu mes.
+- [2026-12-24] Les millores de mapes que ja es poden jugar s’haurien vist abans de l’1 de gener. Ara
+  depenen del mes que es mira. La versió antiga del 16 es pot treure a la propera execució.
+- [2026-12-24] El so nou de la cadena sortia el doble de fort que l’antic. S’han abaixat els guanys fins
+  a deixar el pic per sota del de la creu.
+- [2026-12-24] Queda pendent mesurar els mapes en un mòbil lent de debò i la postal del capítol 21.
