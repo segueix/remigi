@@ -59,6 +59,54 @@ describe('els sons de percussió, amb làmines de marimba', () => {
     expect(Math.min(...tres)).toBeLessThan(200);
   });
 
+  it('manté el silenci encara que el navegador bloquegi el desat', async () => {
+    const { sfx, setSoundOn, soundOn, ELEMENT_SFX } = await carrega('complet');
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem() { throw new Error('Bloquejat'); } });
+    setSoundOn(false);
+    expect(soundOn()).toBe(false);
+    for (const effect of Object.values(ELEMENT_SFX)) effect(0);
+    sfx.chain(4, 0);
+    expect(web.nodes).toHaveLength(0);
+    setSoundOn(true);
+    sfx.select();
+    expect(web.notes.length).toBeGreaterThan(0);
+  });
+
+  it('ajorna la sala fins que cal i respecta un canvi de mode en plena partida', async () => {
+    const { sfx } = await carrega('complet');
+    const { setGraphicsMode } = await import('./rendiment');
+    sfx.select();
+    setGraphicsMode('lleuger');
+    sfx.chain(2, 0);
+    expect(web.nodes).not.toContain('sala');
+    setGraphicsMode('complet');
+    sfx.chain(3, 0);
+    expect(web.nodes.filter(n => n === 'sala')).toHaveLength(1);
+  });
+
+  it('cada efecte de partida i de temporada respecta el silenci', async () => {
+    const { ELEMENT_SFX, sfx, sfxMore, setSoundOn } = await carrega('complet');
+    const partida: Record<keyof typeof sfx | keyof typeof sfxMore, () => void> = {
+      ...sfx, ...sfxMore,
+      blink: () => sfx.blink(2, 0), ray: () => sfx.ray(0, 'row'), pop: () => sfx.pop(0),
+      boom: () => sfx.boom(0), bulb: () => sfx.bulb(0), llufa: () => sfx.llufa(0),
+      cross: () => sfx.cross(0), chain: () => sfx.chain(2, 0), land: () => sfx.land(0),
+      score: () => sfx.score(0), star: () => sfx.star(1), bonus: () => sfx.bonus(3),
+      win: () => sfx.win(3), alerta: () => sfxMore.alerta(2),
+    };
+    const effects = [...Object.entries(ELEMENT_SFX), ...Object.entries(partida)];
+    for (const [name, effect] of effects) {
+      web.nodes.length = 0;
+      effect(0.1);
+      expect(web.nodes.some(n => n === 'osc' || n === 'soroll'), name).toBe(true);
+    }
+    vi.stubGlobal('localStorage', { getItem: () => 'no' });
+    setSoundOn(false);
+    web.nodes.length = 0;
+    for (const [, effect] of effects) effect(0);
+    expect(web.nodes).toHaveLength(0);
+  });
+
   it('una sola sala per a tots els sons, i cap en mode lleuger', async () => {
     const ple = await carrega('complet');
     for (let i = 2; i < 6; i++) ple.sfx.chain(i, 0);

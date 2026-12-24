@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { rememberWin, replayOf, resetAll } from './desat';
-import { START_PROGRESS } from './dificultat';
+import { START_PROGRESS, levelParams, numbersFactor, FAMILY_FACTOR, baseTarget } from './dificultat';
 import { recordAttempt } from './impuls';
 import { newGame, spawnOf, starsOf } from './partida';
 import { cascadeShare } from './remicrack';
@@ -43,4 +43,16 @@ it('repetir conserva el grau i els punts i els regals no fan créixer la missió
   expect(retry().moves).toBe(first.moves);
   resetAll();
   expect(replayOf(35)).toBeUndefined();
+});
+
+it('a l’escala de quatre números els punts segueixen els moviments disponibles', () => {
+  const scale = (step: number, level: number) => levelParams(step, 0, 'escala', level, [], 4);
+  const hard = scale(42, 305);
+  const normal = scale(42, 310);
+  expect(hard.moves).toBe(16);
+  expect(hard.rhythm).toBe('dificil');
+  const expected = baseTarget(42) * FAMILY_FACTOR.escala * numbersFactor(4, 'escala') * 16 / 20;
+  expect(Math.abs(normal.target - expected)).toBeLessThanOrEqual(5);
+  expect(Math.abs(hard.target - normal.target * 1.1)).toBeLessThan(12);
+  expect(Math.abs(scale(0, 305).target - scale(0, 310).target * 1.1)).toBeLessThan(12);
 });

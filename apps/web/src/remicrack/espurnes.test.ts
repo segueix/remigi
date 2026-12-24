@@ -30,6 +30,17 @@ describe('les partícules d’un esclat', () => {
     expect(neu.filter((s) => s.kind === 'espurna' || s.kind === 'tros')).toHaveLength(0);
   });
 
+  it('el material tou fa pols del seu color, sense anell lluminós', () => {
+    for (const kind of ['boira', 'neu', 'sorra', 'ninot'] as const) {
+      const grid = graella();
+      grid[0]![0] = { id: 'm', kind };
+      const part = pas(caselles(1), { grid });
+      expect(part.length).toBeGreaterThan(0);
+      expect(part.every(s => s.kind === 'pols')).toBe(true);
+      if (kind === 'boira') expect(part[0]?.tint).toBe('#c4c6e4');
+    }
+  });
+
   it('no allarguen la jugada: cap no dura més que abans, i el temps segueix la velocitat de la cadena', () => {
     for (const speed of [1, 0.6])
       for (const s of pas(caselles(15, 200), { speed })) {
