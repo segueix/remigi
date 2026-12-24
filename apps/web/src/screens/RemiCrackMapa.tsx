@@ -551,6 +551,7 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
           {/* Els rètols de capítol: el títol i, als de la història del Remi, la seva frase. */}
           {chapters.map((m) => {
             const lv = (m.chapter - 1) * CHAPTER_LENGTH + 1;
+            const done = Math.max(0, Math.min(CHAPTER_LENGTH, current - lv));
             const p = nodePos(lv);
             // El del capítol 1, a sota de l'arc de la sortida (que és on hi hauria el rètol).
             // Al costat del nivell on hi ha més lloc; a l'esquerra, el rètol s'hi arrima per la seva vora dreta.
@@ -562,12 +563,16 @@ export function RemiCrackMapa({ current, open, helps, gift, onGiftSeen, stars, r
             const room = m.chapter === 1 ? cw - left - 8 : (toLeft ? roomLeft : roomRight) - 8;
             const at = m.chapter === 1 ? py(ARC_BASE) + 14 : py(p.y) + 18;
             return (
-              <div key={`t${m.chapter}`} className={['rc-mapa-retol rc-terra-nova', m.land.tale && 'rc-historia', toLeft && 'rc-retol-esquerra'].filter(Boolean).join(' ')} style={{ left, top: at, maxWidth: Math.max(130, room) }}>
+              <div key={`t${m.chapter}`} data-terra={m.land.ground} className={['rc-mapa-retol rc-terra-nova', m.land.tale && 'rc-historia', toLeft && 'rc-retol-esquerra'].filter(Boolean).join(' ')} style={{ left, top: at, maxWidth: Math.max(130, room) }}>
                 {m.chapter <= here && <button type="button" className="rc-retol-selfie" aria-label={'Mira la selfie del capítol ' + m.chapter}
                   onClick={() => { setPostal(null); setAlbum({ open: m.chapter }); }}>
                   <Selfie chapter={m.chapter} pixels={fragments(m.chapter, current, openedChests, book).pixels} color={book[m.chapter]?.color ?? remi} />
                 </button>}
                 <small>Capítol {m.chapter}</small>
+                {done > 0 && <span className="rc-tram" role="progressbar" aria-label="Nivells superats del capítol"
+                  aria-valuemin={0} aria-valuemax={CHAPTER_LENGTH} aria-valuenow={done}>
+                  <i style={{ width: (100 * done / CHAPTER_LENGTH) + '%' }} />
+                </span>}
                 <strong>{m.land.name}</strong>
                 {m.land.tale && <em>{m.land.tale}</em>}
               </div>

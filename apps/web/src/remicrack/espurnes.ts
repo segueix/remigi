@@ -13,7 +13,7 @@
  */
 import { mix } from './fons';
 import type { ObstacleKind } from './remicrack';
-import type { State } from './partida';
+import { STAR_GROW_MS, STAR_SHRINK_MS, type State } from './partida';
 
 export type EspurnaKind = 'tros' | 'espurna' | 'anell' | 'pols';
 
@@ -110,7 +110,7 @@ export function espurnesDelPas({ grid, cells, impacts, clearing, blasts, burstKi
     out.push(...esclat(c + 0.5, r + 0.5, delay + 115 * speed, material, Math.min(perCell, die ? 12 : 7), die ? 1.65 : 1, speed));
   }
   for (const b of blasts) out.push(...esclat(b.pos.col + 0.5, b.pos.row + 0.5, b.delay, b.kind ?? b.color, Math.min(perBlast, 12), 1.9, speed));
-  if (burstKind) out.push(...esclat(size / 2, size / 2, (burstAt ?? 0) + (burstMs ?? 0) * 0.45, burstKind, PER_GRAN, size * 0.63, speed));
+  if (burstKind) out.push(...esclat(size / 2, size / 2, (burstAt ?? 0) + (burstMs ?? 0) * STAR_GROW_MS / (STAR_GROW_MS + STAR_SHRINK_MS), burstKind, PER_GRAN, size * 0.63, speed));
   return out;
 }
 

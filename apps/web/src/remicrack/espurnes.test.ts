@@ -69,3 +69,10 @@ describe('les partícules d’un esclat', () => {
     }
   });
 });
+
+it('la llum de l’estrella coincideix amb el cop de so a qualsevol velocitat', () => {
+  for (const speed of [1, 0.65]) {
+    const part = pas(caselles(0), { burstKind: 'estrella', burstAt: 90, burstMs: 1550 * speed, speed });
+    expect(part[0]?.start).toBeCloseTo(90 + 700 * speed);
+  }
+});

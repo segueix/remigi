@@ -43,8 +43,8 @@ export function Espurnes({ grid, cells, impacts, clearing, blasts, burstKind, bu
     if (!canvas || !ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     // En tauletes d'alta densitat limitem només la capa de partícules.
     // La graella i les xifres es mantenen a la resolució de la pantalla.
-    const touchBoard = rows === size && window.matchMedia('(any-pointer: coarse)').matches;
-    const pixels = Math.min(touchBoard ? 560 : 840, Math.ceil(canvas.clientWidth * Math.min(devicePixelRatio, 1.5)));
+    const compact = rows === size && window.matchMedia('(any-pointer: coarse), (max-width: 1024px), (max-height: 900px) and (max-width: 1200px)').matches;
+    const pixels = Math.min(compact ? 560 : 840, Math.ceil(canvas.clientWidth * Math.min(devicePixelRatio, 1.5)));
     canvas.width = pixels;
     canvas.height = Math.ceil(pixels * rows / size);
     const [sx, sy] = [pixels / size, canvas.height / rows];
@@ -56,7 +56,7 @@ export function Espurnes({ grid, cells, impacts, clearing, blasts, burstKind, bu
     const start = performance.now();
     let frame = 0;
     let last = -Infinity;
-    const interval = 1000 / (clearing.size + impacts.size > 18 ? 30 : 60);
+    const interval = 1000 / (clearing.size + impacts.size > (compact ? 10 : 18) ? 30 : 60);
     const draw = (now: number) => {
       if (now - last < interval - 1) {
         frame = requestAnimationFrame(draw);

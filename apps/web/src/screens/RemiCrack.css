@@ -804,9 +804,9 @@
   line-height: 1;
   /* El bisell deixa lliure el centre i conserva els tons originals. */
   box-shadow:
-    inset 1px 2px 1px #ffffff82, inset 0 5px 5px #ffffff21,
+    inset 1px 2px 1px #ffffff99, inset 0 5px 5px #ffffff21,
     inset -1px -3px 1px #10142b52, inset -2px -6px 5px #10142b1f,
-    0 1px 0 #1118299c, 1px 2px 3px #07132666;
+    0 2px 0 var(--rc-vora, #1118299c), 1px 3px 3px #07132666;
 }
 
 .rc-fitxa .rc-num {
@@ -1972,7 +1972,7 @@
 }
 
 .rc-fitxa.rc-cadena {
-  filter: saturate(0.75) brightness(0.9);
+  filter: saturate(0.88) brightness(0.96);
 }
 
 /* El dau trucat: la vora vermella i una creu. */
@@ -2045,6 +2045,22 @@
   box-shadow: inset 0 0 0 1px #ecfeff, inset 2px 2px 3px #fff,
     inset -2px -4px 3px #00578b99, 0 2px 3px #082f4980;
 }
+
+/* Llum lateral sobre la coberta, sense tapar les esquerdes. */
+.rc-obstacle:is(.rc-neu, .rc-glac)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 29% 14%, #fffc, transparent 38%),
+    radial-gradient(ellipse at 45% 28%, transparent 52%, #4464a740 91%);
+}
+.rc-obstacle.rc-glac::before {
+  background: linear-gradient(132deg, transparent 17%, #fff9 18%, #fff2 26%, transparent 27% 68%, #baf7ff70 69%, transparent 75%),
+    linear-gradient(35deg, #1163a853, transparent 38%);
+}
+.rc-glac svg { position: relative; }
 
 .rc-glac svg, .rc-ou svg { width: 100%; height: 100%; }
 .rc-bassal { --rc-base: #0369a1; }
@@ -2487,10 +2503,30 @@
   color: #fffbeb;
 }
 
+/* Rètol esmaltat del paisatge. El tram guanyat queda dins el cantell. */
 .rc-mapa-retol.rc-terra-nova {
-  background: linear-gradient(180deg, #ffd166, #f59e0b);
-  border-color: #b45309;
-  box-shadow: 0 3px 0 #92400e, 0 5px 12px rgb(0 0 0 / 0.3);
+  --esmalt: #85451d;
+  background: linear-gradient(#ffffff1a, transparent 38%, #0002), var(--esmalt);
+  border-color: #ffda84;
+  box-shadow: inset 0 1px #fff5, 0 3px 0 #673519, 0 5px 12px #29153055;
+}
+.rc-mapa-retol:is([data-terra="prat"], [data-terra="bosc"]) { --esmalt: #236449; }
+.rc-mapa-retol:is([data-terra="illes"], [data-terra="mar"], [data-terra="delta"]) { --esmalt: #075a73; }
+.rc-mapa-retol:is([data-terra="cims"], [data-terra="pirineu"]) { --esmalt: #374e82; }
+.rc-mapa-retol:is([data-terra="vinya"], [data-terra="ametllers"]) { --esmalt: #863862; }
+.rc-mapa-retol[data-terra="volca"] { --esmalt: #922f25; }
+.rc-tram {
+  position: absolute;
+  inset: auto 7% 0;
+  height: 3px;
+  background: #160f2766;
+  border-radius: 2px;
+}
+.rc-tram i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(#fff6ac, #ffbf35);
 }
 
 .rc-mapa-sortida {
@@ -6969,9 +7005,9 @@ h4.rcn-desada { margin: 0; }
   }
 }
 
-/* A les pantalles tàctils evitem mantenir una capa animada per cada
+/* A les pantalles tàctils i a mida de tauleta evitem mantenir una capa animada per cada
  * reflex ambiental. Els trios, les pistes i els esclats tenen llum pròpia. */
-@media (any-pointer: coarse) {
+@media (any-pointer: coarse), (max-width: 1024px), (max-height: 900px) and (max-width: 1200px) {
   .rc-safata { filter: none; --rc-rim: 2px; }
   .remicrack-tauler .remicrack-cel:not(.motiu, .esclata, .impacte) > :is(.rc-fitxa:not(.rc-especial), .rc-dau)::after {
     animation: none;

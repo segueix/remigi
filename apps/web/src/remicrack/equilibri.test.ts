@@ -37,7 +37,7 @@ it('repetir conserva el grau i els punts i els regals no fan créixer la missió
     expect(c.moves).toBe(first.moves + bonus);
     expect(c.target).toBe(first.target);
     expect(c.objective).toEqual(first.objective);
-    if (bonus === 3) expect(c.help).toBeGreaterThan(first.help);
+    expect(c.help).toBeCloseTo(first.help + bonus / 30);
   }
   recordAttempt(35, 3, 1700, 1600);
   expect(retry().moves).toBe(first.moves);
