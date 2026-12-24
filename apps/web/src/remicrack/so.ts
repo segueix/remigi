@@ -659,7 +659,7 @@ export const MAX_ELEMENT_SOUNDS = 4;
 /** Els sons dels elements d'un pas, un rere l'altre (0,08 s), a partir de `at`. */
 export function playElements(events: readonly ElementEvent[] | undefined, at = 0): void {
   if (!events?.length) return;
-  events.slice(0, MAX_ELEMENT_SOUNDS).forEach((e, i) => ELEMENT_SFX[e](at + i * 0.08));
+  [...new Set(events)].slice(0, MAX_ELEMENT_SOUNDS).forEach((e, i) => ELEMENT_SFX[e](at + i * 0.08));
 }
 
 /** Sons de la partida que no són d'un element. */
@@ -693,7 +693,7 @@ export const sfxMore = {
 // Una veu per grup d'impactes. Els daus i els efectes de temporada tenen
 // veu pròpia fins i tot quan la resta de sons del pas ja han omplert el límit.
 export function playClear(
-  state: Pick<State, 'clearing' | 'lines' | 'blasts' | 'burstKind' | 'burstAt'>,
+  state: Pick<State, 'clearing' | 'lines' | 'blasts' | 'burstKind' | 'burstAt'> & Partial<Pick<State, 'impacts'>>,
   step: Pick<ClearStep, 'diceAt' | 'events' | 'construction'>,
   growMs: number,
 ) {
@@ -705,6 +705,8 @@ export function playClear(
       lastDie = ms;
       sfx.boom(ms / 1000);
     } else if (ms - lastPop >= 40) {
+      // Alterna els timbres existents segons l’origen de la línia.
+      if (lastPop === -Infinity) index = Number(k.split(',')[1] ?? 0) % 6;
       lastPop = ms;
       sfx.pop(ms / 1000, index++);
     }
@@ -735,5 +737,8 @@ export function playClear(
     tone({ freq: 230, to: 52, dur: 0.55, gain: 0.32, at: peak });
     arp([1568, 1976, 2349, 3136], { at: peak, step: 0.065, dur: 0.42, gain: 0.045, type: 'sine' });
   }
-  playElements(step.events?.filter(e => !own.has(e)), 0.05);
+  // El raig no sempre toca la primera peça en començar el pas.
+  const touches = [...(state.impacts?.values() ?? []), ...state.clearing.values()];
+  const first = touches.length ? Math.min(...touches) : 0;
+  playElements(step.events?.filter(e => !own.has(e)), Math.max(50, first) / 1000);
 }

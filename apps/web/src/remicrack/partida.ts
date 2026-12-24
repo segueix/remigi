@@ -321,7 +321,8 @@ export function newGame(progress: Progress, level = progress.level, festaToo = t
     // El faristol, amb un atzar propi a partir de la llavor (el tauler és el mateix amb faristol o sense).
     ...(hasRack(level) ? { rack: dealRack(seed, layout.numbers) } : {}),
     rackPick: null,
-    help: params.help + (impuls?.extraMoves === 3 ? 0.1 : 0),
+    // Repartim el mateix màxim d'ajuda entre els tres graons de reintent.
+    help: params.help + (impuls?.extraMoves ?? 0) / 30,
     hintsLeft: params.hints,
     levelHints: params.hints,
     rhythm: params.rhythm,

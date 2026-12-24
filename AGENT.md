@@ -6926,3 +6926,25 @@ La freqüència de cadenes és la mitjana dels percentatges per nivell.
   la primera lectura. Es desplaça només la data i s'afegeix la mida de tauleta.
 - [2026-12-24] Mostra ampliada del 308 al gener, 23/30/16/31 i 33 % de cadenes.
   Es manté el nivell pendent de contrast amb partides reals.
+
+## 2026-12-24 · RemiCrack · Segona passada després de la #301
+
+- [x] A mida de tauleta, independentment del punter, simplificar els reflexos
+  ambientals i el contorn, limitar el llenç de partícules a 560 px i dibuixar
+  els esclats de més de deu caselles a 30 fps. Les xifres mantenen la resolució.
+- [x] Cantell de color, neu arrodonida amb llum lateral, glaç amb facetes,
+  números menys enfosquits sota les cadenes. Rètols per paisatge i progrés
+  del capítol al cantell inferior, sense moure els nodes.
+- [x] Respectar el primer contacte en els sons de material i agrupar repeticions.
+  Variar els esclats segons la columna i fer coincidir la llum central amb el so.
+- [x] Ajuda gradual en els reintents amb moviments addicionals. Es manté el
+  màxim, la primera partida i els objectius. Simulació amb les llavors de
+  tools/comprova-remicrack.ts, 20 de gener del 2027, nivell 305, grau 42,
+  3 intents previs, millor proporció 0,65. Amb 100 partides per versió, de
+  1/12/23/64 a 0/7/24/69 i del 30 al 33 % de jugades amb cadenes.
+- [x] Tipus, compilació i 1.344 proves locals superades. Set d'optatives omeses.
+
+### Problemes trobats
+
+- [2026-12-24] La prova de tauleta usa ratolí i no entrava a la configuració
+  tàctil. Mantenir la mesura en les tres mides i contrastar-la en tauleta física.

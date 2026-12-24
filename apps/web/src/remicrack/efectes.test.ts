@@ -32,7 +32,7 @@ it('agrupa els esclats simultanis i reserva el so de l’estrella fins i tot des
       clearing: new Map([['1,1', 55], ['1,2', 0], ['1,3', 55]]),
       lines: [], blasts: [], burstKind: 'estrella', burstAt: 505,
     }, { ...step, events: ['neu', 'cadena', 'gel', 'molsa', 'estrella'] }, STAR_GROW_MS);
-    expect(pop.mock.calls).toEqual([[0, 0], [0.055, 1]]);
+    expect(pop.mock.calls).toEqual([[0, 2], [0.055, 3]]);
     expect(star.mock.calls).toEqual([[0.505]]);
   } finally {
     vi.unstubAllGlobals();
@@ -51,4 +51,13 @@ it('conserva els dos eixos d’una creu i agrupa raigs simultanis del mateix eix
     ],
   }, step, STAR_GROW_MS);
   expect(ray.mock.calls).toEqual([[0, 'row', false], [0, 'column', false], [0.12, 'row', true]]);
+});
+
+it('el so espera el primer contacte i cada material sona una vegada', () => {
+  const ice = vi.spyOn(ELEMENT_SFX, 'gel').mockImplementation(() => {});
+  const chain = vi.spyOn(ELEMENT_SFX, 'cadena').mockImplementation(() => {});
+  playClear({ clearing: new Map(), impacts: new Map([['1,4', 360], ['1,3', 240]]),
+    blasts: [], lines: [] }, { ...step, events: ['gel', 'gel', 'cadena'] }, STAR_GROW_MS);
+  expect(ice.mock.calls).toEqual([[0.24]]);
+  expect(chain.mock.calls).toEqual([[0.32]]);
 });
