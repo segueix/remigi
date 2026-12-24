@@ -6889,3 +6889,40 @@ mòbil, tauleta i escriptori, i en mòbil també de nit i en mode lleuger.
 - [2026-12-24] El so nou de la cadena sortia el doble de fort que l’antic. S’han abaixat els guanys fins
   a deixar el pic per sota del de la creu.
 - [2026-12-24] Queda pendent mesurar els mapes en un mòbil lent de debò i la postal del capítol 21.
+
+## 2026-12-24 · RemiCrack · Revisió de la quinzena i balanç parcial del 2026
+
+Primera referència de desembre `1a724e6bb4271db1bc0d0d9ae519e6fd4eb90291` fins a
+`4ea32106` (PR #300). El registre d'enguany només cobreix aquest interval.
+S'han revisat els ametllers del 21, les illes del 16, les captures de les tres mides,
+els esclats, els sons i la preparació de gener. Es manté el calendari d'obertura.
+
+Simulacions de `tools/comprova-remicrack.ts`, sense faristol ni impuls, amb les mateixes
+llavors a cada versió. Els recomptes indiquen partides amb 0/1/2/3 estrelles.
+La freqüència de cadenes és la mitjana dels percentatges per nivell.
+
+- 24 de desembre, nivells 1–15, 8 partides per nivell. De 1/1/8/110 a 0/2/8/110,
+  amb cadenes del 60,6 % al 57,4 %. No hi ha dades de satisfacció dels jugadors.
+- 20 de gener de 2027 simulat, nivells 301–315, 12 partides per nivell a grau 42.
+  Abans i després de l'ajust passen de 8/32/42/98 a 8/29/45/98. Només varia el 305.
+- Per ampliar el 305, fixa la data local al 20 de gener de 2027 a migdia i executa
+  `RC_DES=305 RC_FINS=305 RC_PARTIDES=100 node --import tsx tools/comprova-remicrack.ts`.
+  De 2/66/29/3 a 1/46/47/6 amb el 32 % de cadenes en tots dos casos.
+- Proves noves de so amb Web Audio simulat i de cadència amb fotogrames reals de
+  Chromium en mòbil emulat i escriptori (`RC-FRAMES` al registre de Playwright).
+
+### Problemes trobats
+
+- [2026-12-24] A l'escala amb quatre números, el càlcul compensava massa la reducció
+  de moviments. Ara els punts són proporcionals als moviments, amb el mateix ritme.
+  El 305 passa de 10.020 a 8.900 punts sense canviar la missió ni els reintents.
+- [2026-12-24] Boira daurada i anell dur en materials tous. Paleta per obstacle,
+  pols sense anell i reutilització de tonalitats. El faristol respecta el moviment reduït.
+- [2026-12-24] El silenci es perdia si fallava el desat. Es recorda durant la sessió
+  i la reverberació s'omet en mode lleuger, també després de canviar de mode.
+- [ ] Mesurar el mapa en un mòbil lent, completar la postal del 21 i contrastar els resultats
+  del 308 (4 derrotes en 12 simulacions) abans d'ajustar-lo.
+- [2026-12-24] El rellotge de Playwright també simulava els fotogrames. Descartada
+  la primera lectura. Es desplaça només la data i s'afegeix la mida de tauleta.
+- [2026-12-24] Mostra ampliada del 308 al gener, 23/30/16/31 i 33 % de cadenes.
+  Es manté el nivell pendent de contrast amb partides reals.

@@ -19,6 +19,8 @@ import type { ClearStep, ElementEvent } from './remicrack';
 
 const SOUND_KEY = 'remigi:remicrack:so';
 
+// Mantén la tria durant la sessió si el navegador bloqueja el desat.
+let sessionSound: boolean | undefined;
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
@@ -26,6 +28,7 @@ let noise: AudioBuffer | null = null;
 let hall: GainNode | null = null;
 
 export function soundOn(): boolean {
+  if (sessionSound !== undefined) return sessionSound;
   try {
     return localStorage.getItem(SOUND_KEY) !== 'no';
   } catch {
@@ -36,8 +39,9 @@ export function soundOn(): boolean {
 export function setSoundOn(on: boolean): void {
   try {
     localStorage.setItem(SOUND_KEY, on ? 'si' : 'no');
+    sessionSound = undefined;
   } catch {
-    // Res.
+    sessionSound = on;
   }
   if (!on) stopAll();
 }
@@ -66,7 +70,6 @@ function audio(): AudioContext | null {
     warmth.frequency.value = 3600;
     warmth.gain.value = -3;
     master.connect(warmth).connect(compressor).connect(ctx.destination);
-    hall = createHall(ctx, master, !isLight());
   }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
@@ -219,7 +222,12 @@ export function createHall(c: BaseAudioContext, output: AudioNode, reverb: boole
 function inHall(target?: AudioTarget): AudioTarget | undefined {
   if (target) return target;
   const c = audio();
-  return c && hall ? { context: c, output: hall } : undefined;
+  if (!c || !master) return undefined;
+  // La baixada automàtica a lleuger també s’aplica a una partida en curs.
+  // El primer toc no ha de preparar la reverberació de tota la partida.
+  if (isLight()) return { context: c, output: master };
+  hall ??= createHall(c, master, true);
+  return { context: c, output: hall };
 }
 
 /**

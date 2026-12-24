@@ -188,7 +188,10 @@ export function levelParams(
   const moves = movesFor(step) + (fails >= 2 ? EXTRA_MOVES : 0);
   const rhythm = level ? rhythmOf(level, numbers) : 'normal';
   // Les cadenes addicionals dels Supercrack ja recuperen part dels punts.
-  const moveShare = 1 - (1 - movesFor(step) / BASE_MOVES) * (numbers > 3 ? 0.5 : 1);
+  // A l’escala estreta amb quatre números hi ha poques cadenes. Apliquem
+  // tota la reducció de moviments als punts i conservem el ritme del nivell.
+  const recuperaPunts = numbers > 3 && !(family === 'escala' && numbers === 4);
+  const moveShare = 1 - (1 - movesFor(step) / BASE_MOVES) * (recuperaPunts ? 0.5 : 1);
   const factor =
     (family ? (FAMILY_FACTOR[family] ?? NEW_FAMILY_FACTOR) : 1) *
     RHYTHM_FACTOR[rhythm] *
