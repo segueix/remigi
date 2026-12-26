@@ -95,7 +95,8 @@ function chance(level: Level) {
   const known = new Map<string, number>();
   function visit(state: State): number {
     if (isDone(state)) return 1;
-    const key = state.path.join() + '|' + state.left.join();
+    // Amb les mateixes caselles, l'eruga pot portar les fitxes en un altre ordre.
+    const key = state.path.join() + '|' + state.body.join() + '|' + state.left.join();
     const before = known.get(key);
     if (before !== undefined) return before;
     const all = options(level, state);

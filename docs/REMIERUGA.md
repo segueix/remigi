@@ -36,14 +36,15 @@ sense pistes i una altra per no fer cap pas enrere.
 ## Generació
 
 `npx tsx tools/remieruga-genera.ts` torna a crear `apps/web/src/remieruga/levels.ts` en uns
-vuit minuts, amb una llavor fixa per grup de deu. Reparteix grups i escales de tres i uns
+nou minuts, amb una llavor fixa per grup de deu. Reparteix grups i escales de tres i uns
 quants bolets pel tauler, i només es queda els que l’eruga pot acabar.
 
 La dificultat és la probabilitat que l’acabi un jugador que sempre va, pel camí més curt, cap
 a una fitxa que lligui amb l’última. Si no n’hi ha cap, va a qualsevol altra. No tria mai un
 mos que el deixi de seguida sense cap altra fitxa a l’abast o amb fitxes que ja no es puguin
-repartir. Es calcula exacta. Va d’entre un 41 % i un 53 % als deu primers nivells a entre un
-9 % i un 15 % als deu últims. És una mesura calculada, no surt de partides de jugadors.
+repartir. Es calcula exacta. Va d’entre un 42 % i un 53 % als deu primers nivells a entre un
+10 % i un 16 % als deu últims. Coincideix amb 3.000 partides simulades de cada nivell, però no
+surt de partides de jugadors.
 
 La pista mira totes les maneres de fer els mossos que queden. Descarta les posicions on les
 fitxes ja no es poden repartir i les que ja ha vist. El generador no accepta els nivells on

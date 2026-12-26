@@ -6972,6 +6972,9 @@ La freqüència de cadenes és la mitjana dels percentatges per nivell.
 - [2026-12-26] La primera cerca de la pista construïa una fitxa sencera d’estat per cada
   passa i el generador no acabava. Ara cada posició del cos és un sol número i costa uns
   1,3 µs, unes quinze vegades menys. El generador descarta els nivells on encara costaria massa.
+- [2026-12-26] El càlcul de la dificultat confonia dues erugues a les mateixes caselles amb les
+  fitxes en un altre ordre. Ho va trobar la revisió automàtica. S’han tornat a generar els
+  nivells, i el càlcul coincideix amb 3.000 partides simulades de cadascun.
 - [2026-12-26] Passejar-se sense menjar allargava la partida desada sense límit. Quan l’eruga
   torna on ja era, la volta s’esborra i tampoc compta per desfer.
 - [2026-12-26] Amb un moviment ràpid, el dit es pot saltar caselles. El gest es mira per
