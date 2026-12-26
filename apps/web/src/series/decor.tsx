@@ -38,6 +38,21 @@ interface Turn {
 }
 
 const scenes: Record<CircuitId, (turn: Turn) => ReactNode> = {
+  // L’eruga, amb dues fitxes al cos, va cap a la que li falta. Al costat hi ha un bolet.
+  remieruga({ lap, side, pick }) {
+    const color = pick(4), number = 1 + pick(7, 1), group = lap % 2 === 0;
+    const spots = [[.5, .66], [1.03, .74], [2.45, .34]];
+    return <>
+      {spots.slice(0, 2).map(([x, y]) => <Shape key={x} kind="ringlet" x={side(x)} y={y} size={.6} />)}
+      {spots.map(([x, y], i) => <Tile key={x} n={group ? number : number + i} color={group ? color + i : color} look={i === 2 ? 'lit' : undefined}
+        x={side(x)} y={y} size={i === 2 ? .52 : .4} />)}
+      <Drawing className={'dc-grub' + (side(0) ? ' dc-flip' : '')}>
+        <path d="M150 38q-3-16-14-17M170 36q3-16 14-18" />
+        <circle cx="160" cy="62" r="29" /><circle className="dc-eye" cx="155" cy="56" r="8" /><circle className="dc-eye" cx="175" cy="54" r="8" />
+        <path className="dc-stalk" d="M334 62h24l3 28q-15 6-30 0z" /><path className="dc-cap" d="M306 64q4-42 40-42t40 42q-40 12-80 0z" />
+      </Drawing>
+    </>;
+  },
   // La pala fa saltar la fitxa de dalt, i al plat n’hi ha tres que ja han sortit.
   remitruita({ lap, side, pick }) {
     const color = pick(4), number = 1 + pick(7, 1), group = lap % 2 === 1;

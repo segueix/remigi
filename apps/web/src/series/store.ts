@@ -20,6 +20,7 @@ const v1 = { version: 'v1', levels: 120 };
  * no es pot canviar. Un joc nou s’afegeix aquí i a `decor.tsx`.
  */
 export const circuits = {
+  remieruga: { name: 'RemiEruga', key: 'remieruga', version: 'v1' },
   remitruita: { name: 'RemiTruita', key: 'remitruita', version: 'v1' },
   remisardana: { name: 'RemiSardana', key: 'remisardana', version: 'v1' },
   remipinya: { name: 'RemiPinya', key: 'remipinya', version: 'v2', previous: v1 },

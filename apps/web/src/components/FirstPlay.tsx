@@ -74,6 +74,13 @@ const rules = {
       'Quan marxen, la rotllana es tanca i les fitxes del costat es donen la mà. Així surten grups i escales nous.',
       'L’ordre ho és tot. Si et quedes sense combinacions, desfés i prova un altre ordre.'],
   },
+  remieruga: {
+    title: 'RemiEruga', tiles: [6, 5, 4],
+    goal: 'L’eruga ha de menjar i pair totes les fitxes per ser papallona.',
+    lines: ['Toca una fitxa perquè l’eruga hi vagi, o arrossega-la pel camí que vulguis. Cada fitxa li queda just darrere el cap.',
+      'Quan les tres últimes fan una escala d’un color, com a l’exemple, o un grup del mateix número, les paeix i s’escurça.',
+      'No pot passar pels bolets ni per sobre d’ella mateixa. Pensa l’ordre i deixa’t lloc per girar.'],
+  },
   remitruita: {
     title: 'RemiTruita', tiles: [7, 0, 6, 5],
     goal: 'Gira la truita fins que no quedi cap fitxa a la paella.',
@@ -141,6 +148,9 @@ export function TileExample({ game }: { game: Game }) {
   </div>;
   if (game === 'remigraons') return <div className="first-tiles stairs-example" aria-hidden="true">
     {tiles.map(t => <span key={t}>{t + 1}</span>)}
+  </div>;
+  if (game === 'remieruga') return <div className="first-tiles eruga-example" aria-hidden="true">
+    {tiles.map((t, i) => <i key={t} data-next={!i || undefined}><span data-color={t >> 2}>{1 + t % 4}</span></i>)}
   </div>;
   if (game === 'remitruita') return <div className="first-tiles truita-example" aria-hidden="true">
     {[tiles, [...tiles.slice(0, 2).reverse(), ...tiles.slice(2)]].map((pile, after) => <div key={after}>

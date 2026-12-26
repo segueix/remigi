@@ -6948,3 +6948,35 @@ La freqüència de cadenes és la mitjana dels percentatges per nivell.
 
 - [2026-12-24] La prova de tauleta usa ratolí i no entrava a la configuració
   tàctil. Mantenir la mesura en les tres mides i contrastar-la en tauleta física.
+
+## RemiEruga a Altres jocs · ✅ Feta (2026-12-26)
+
+- [x] Afegir un joc nou i diferent: una eruga que es passeja pel tauler i es menja les
+  fitxes. Cada una li queda darrere el cap. Quan les tres últimes fan un grup o una escala,
+  les paeix i s’escurça. És el primer joc de la família on el camí i l’espai també compten.
+- [x] Fer un prototip de les regles abans de la pantalla i comprovar amb dades que surten
+  taulers amb solució i de dificultat variada.
+- [x] Generar 140 nivells de 9 a 15 fitxes, de dificultat mitjana a mitjana-difícil
+  calculada exacta (`npx tsx tools/remieruga-genera.ts`).
+- [x] Jugar-hi tocant una casella, arrossegant l’eruga o amb les fletxes del teclat.
+- [x] Fer servir el mapa i el marc comuns, amb un decorat propi: l’eruga amb dues fitxes al
+  cos, la que li falta i un bolet.
+- [x] Integrar portada, enllaç directe, instruccions, so, perfil, medalles, progrés al Drive
+  privat i memòria sense connexió, fora de les classificacions i dels cinc reptes d’Avui.
+- [x] Verificar amb `npm run typecheck`, `npm test` i proves de navegador en mòbil i
+  escriptori, amb els 140 nivells completats. Detall a
+  [docs/REMIERUGA.md](docs/REMIERUGA.md).
+
+### Problemes trobats
+
+- [2026-12-26] La primera cerca de la pista construïa una fitxa sencera d’estat per cada
+  passa i el generador no acabava. Ara cada posició del cos és un sol número i costa uns
+  1,3 µs, unes quinze vegades menys. El generador descarta els nivells on encara costaria massa.
+- [2026-12-26] Passejar-se sense menjar allargava la partida desada sense límit. Quan l’eruga
+  torna on ja era, la volta s’esborra i tampoc compta per desfer.
+- [2026-12-26] Amb un moviment ràpid, el dit es pot saltar caselles. El gest es mira per
+  trossos i, en diagonal, l’eruga passa per la casella buida del costat.
+- [2026-12-26] La fletxa de «Juga» de la targeta agafava l’estil del dibuix de l’eruga. Els
+  estils dels dibuixos han d’anar dins de `.repte-art`.
+- [2026-12-26] El perfil passa de 87 a 90 medalles possibles. Les aconseguides i el nivell
+  global no canvien.
