@@ -1,0 +1,93 @@
+/* El RemiEruga: un jardí al capvespre, bolets que tanquen el pas i una eruga feta de fitxes. */
+body:has(.rj-eruga) { --light: #7d57a6; --mid: #45306b; --deep: #1a1433; --soft: #ecdfff; }
+/* Als telèfons baixos, el tauler aprofita l'espai que queda sota els botons. */
+@media (max-height: 760px) and (max-width: 639px) {
+  .rj-eruga .rj-frame { width: min(100%, max(210px, (100dvh - 240px) * var(--shape))); }
+}
+.re-board .rj-hole { display: grid; place-items: center; pointer-events: none; }
+.re-grass::after { content: ''; width: 90%; height: 90%; border-radius: 22%; background: #ffffff0f; box-shadow: inset 0 1px #ffffff14; }
+.re-grass[data-way]::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  background: #6ffcff;
+  box-shadow: 0 0 calc(var(--cell) * .16) #6ffcff;
+}
+/* Un rovelló. */
+.re-mushroom i { position: relative; width: 74%; height: 74%; filter: drop-shadow(0 .15em .12em #0007); }
+.re-mushroom i::before {
+  content: '';
+  position: absolute;
+  left: 34%;
+  bottom: 0;
+  width: 32%;
+  height: 56%;
+  border-radius: 25% 25% 45% 45%;
+  background: linear-gradient(90deg, #fff3da, #d9bb90);
+}
+.re-mushroom i::after {
+  content: '';
+  position: absolute;
+  inset: 6% 0 40%;
+  border-radius: 50% 50% 34% 34% / 82% 82% 22% 22%;
+  background: radial-gradient(ellipse at 32% 22%, #ffc27a, #e07b33 48%, #97431b);
+  box-shadow: inset 0 calc(var(--cell) * -.05) #7a3416;
+}
+
+.rj button.re-tile { transition: transform .1s linear; }
+.re-tile::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -2%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #dcf46b, #9ccb2e 55%, #5e8f18);
+  box-shadow: inset 0 0 0 calc(var(--cell) * .025) #4a7511, 0 .12em .2em #0007;
+  scale: 0;
+  transition: scale .12s;
+}
+.re-tile > span { transition: width .12s, height .12s, font-size .12s, scale .2s, opacity .2s; }
+.re-tile[data-eaten] { z-index: 2; }
+.re-tile[data-eaten]::before { scale: 1; }
+.re-tile[data-eaten] > span { width: 66%; height: 66%; font-size: calc(var(--cell) * .42); }
+.re-tile[data-ready] > span { box-shadow: 0 0 0 calc(var(--cell) * .045) var(--gold), 0 0 calc(var(--cell) * .16) calc(var(--cell) * .05) #ffd84f; }
+/* Primer arriben al lloc i després marxen. */
+.re-tile[data-gone] { z-index: 3; pointer-events: none; }
+.re-tile[data-gone]::before { scale: 0; opacity: 0; transition: scale .2s .14s, opacity .2s .14s; }
+.re-tile[data-gone] > span { opacity: 0; scale: .2; transition: opacity .2s .16s, scale .24s .14s cubic-bezier(.5, -.6, .8, .6); }
+
+.re-head {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  width: var(--cell);
+  height: var(--cell);
+  transform: translate(calc(var(--x) * var(--cell)), calc(var(--y) * var(--cell)));
+  transition: transform .1s linear;
+  pointer-events: none;
+}
+.re-head svg { width: 100%; height: 100%; overflow: visible; }
+.re-face { fill: #c3e84a; stroke: #4a7511; stroke-width: 4; }
+.re-feelers, .re-smile, .re-frown { fill: none; stroke: #31500a; stroke-width: 5; stroke-linecap: round; }
+.re-feelers { stroke: #b4dc46; }
+.re-eyes { fill: #fff; stroke: #4a7511; stroke-width: 2; }
+.re-pupils { fill: #1c2608; }
+/* Mira cap on va. */
+.re-eyes, .re-pupils, .re-smile { transition: translate .15s; translate: calc(var(--lx) * 4px) calc(var(--ly) * 4px); }
+.re-pupils { translate: calc(var(--lx) * 8px) calc(var(--ly) * 8px); }
+.re-frown, .re-head[data-sad] .re-smile { display: none; }
+.re-head[data-sad] .re-frown { display: inline; }
+.re-head [data-refused] { animation: rj-no .3s; }
+.re-wings { display: none; fill: #ffb43f; stroke: #7a3d12; stroke-width: 3; transform-origin: 50px 53px; }
+.re-wings path:last-child { fill: #ff7d6b; }
+.re-head[data-done] .re-wings { display: inline; animation: re-open .3s ease-out, re-flap .22s .3s infinite alternate ease-in-out; }
+.re-head[data-done] svg { animation: re-fly 1.1s ease-in forwards; }
+.re-head[data-done] .re-face { r: 24px; }
+.re-head[data-done] :is(.re-eyes, .re-pupils, .re-smile) { transform: scale(.62); transform-origin: 50px 54px; }
+@keyframes re-open { from { transform: scale(.1, .5); } }
+@keyframes re-flap { to { transform: scaleX(.45); } }
+@keyframes re-fly { 25% { translate: 0; scale: 1.25; } to { translate: 12% -70%; scale: 1.7; } }

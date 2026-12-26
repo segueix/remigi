@@ -594,6 +594,13 @@ export const RemitruitaIcon = () => (
   </Icon>
 );
 
+export const RemierugaIcon = () => (
+  <Icon>
+    <circle cx="17.5" cy="10.5" r="4" /><circle cx="11" cy="14.5" r="3.5" /><circle cx="5" cy="16" r="3" />
+    <path d="M16.3 6.7Q16 4 13.8 3.5M19 6.8Q19.5 4 21.5 3.5M16.7 10.3v.01M19 10.3v.01" />
+  </Icon>
+);
+
 export const RemigraonsIcon = () => (
   <Icon>
     <path d="M2 19h6v-5h6V9h6V4M3 10l6-6m-5 0h5v5" />

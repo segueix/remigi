@@ -346,6 +346,20 @@
 .repte-truita .repte-art i:nth-of-type(1) { left:.4cqi; top:8.5cqi; width:18.4cqi; height:.8cqi; border-radius:0 1cqi 1cqi 0; background:linear-gradient(90deg,#8a4f22 3.4cqi,#e9eefb 0); rotate:-3deg; }
 .repte-truita .repte-art i:nth-of-type(2) { left:3.4cqi; right:3.4cqi; bottom:1cqi; height:2.2cqi; border-radius:.4cqi .4cqi 3cqi 3cqi; background:linear-gradient(#777d8b,#1c1f27); box-shadow:4cqi -.7cqi 0 -.75cqi #3c404b; }
 
+.repte-eruga { --llum:#8a63b5; --fons:#33235a; }
+.repte-eruga .repte-art { position:relative; display:block; width:23cqi; height:21cqi; padding:0; transform:none; }
+.repte-eruga .repte-art > * { position:absolute; }
+.repte-eruga .repte-art i { width:8.6cqi; height:8.6cqi; border-radius:50%; background:radial-gradient(circle at 38% 30%,#dcf46b,#9ccb2e 55%,#5e8f18); box-shadow:inset 0 0 0 .3cqi #4a7511,0 .4cqi .6cqi #0006; }
+.repte-eruga .repte-art i:nth-of-type(1) { left:0; top:11.4cqi; }
+.repte-eruga .repte-art i:nth-of-type(2) { left:7.2cqi; top:11.8cqi; }
+.repte-eruga .repte-fitxa { width:5.7cqi; height:5.7cqi; font-size:4.3cqi; line-height:1; border-radius:1.2cqi; }
+.repte-eruga .repte-fitxa:nth-of-type(1) { left:1.45cqi; top:12.85cqi; }
+.repte-eruga .repte-fitxa:nth-of-type(2) { left:8.65cqi; top:13.25cqi; }
+.repte-eruga .repte-fitxa:nth-of-type(3) { left:15.4cqi; top:1cqi; width:7cqi; height:7cqi; font-size:5.2cqi; }
+.repte-eruga .repte-art svg { left:13.4cqi; top:9.4cqi; width:10.4cqi; height:10.4cqi; fill:#c3e84a; stroke:#4a7511; stroke-width:4; stroke-linecap:round; overflow:visible; }
+.repte-eruga .repte-art svg path { fill:none; stroke:#c3e84a; stroke-width:6; }
+.repte-eruga .repte-art svg circle:nth-of-type(n + 2) { fill:#1c2608; stroke:#fff; stroke-width:6; }
+
 .repte-stairs { --llum:#da8431; --fons:#612342; }
 .repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
 .repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }
