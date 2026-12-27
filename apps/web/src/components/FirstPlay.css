@@ -60,3 +60,16 @@
 .eruga-example [data-next] > span { width:46px; height:46px; font-size:28px; }
 /* El cap, entre el cos i la fitxa. */
 .eruga-example [data-next]::before { content:''; position:absolute; right:100%; width:60px; height:60px; margin-right:8px; border-radius:50%; background:radial-gradient(circle at 48% 40%,#1c2608 4px,#fff 4.5px 9px,#0000 9.5px),radial-gradient(circle at 76% 40%,#1c2608 4px,#fff 4.5px 9px,#0000 9.5px),#c3e84a; box-shadow:inset 0 0 0 2px #4a7511,0 2px 4px #0006; }
+
+/* Un vaixell de tres places i la fitxa que l’acaba d’omplir. */
+.first-tiles.moll-example { position:relative; display:block; width:240px; height:140px; margin-inline:auto; padding:0; }
+.moll-example svg { position:absolute; }
+.moll-example > span { position:absolute; width:48px; height:48px; font-size:29px; }
+.moll-example > span:nth-child(1) { left:20px; top:40px; }
+.moll-example > span:nth-child(2) { left:72px; top:40px; }
+.moll-example > span:nth-child(3) { left:182px; top:4px; outline:3px solid #ffe07a; outline-offset:1px; }
+.moll-example svg { left:0; top:88px; width:140px; height:52px; fill:#c9743a; stroke:#6a3212; stroke-width:4; stroke-linejoin:round; overflow:visible; }
+.moll-example svg path + path { stroke:#ffe2b8; stroke-width:6; }
+.moll-example svg circle { fill:#ffe9a8; }
+/* Cap al vaixell. */
+.moll-example::after { content:'↙'; position:absolute; left:142px; top:22px; font:900 34px/1 system-ui; color:#ffe290; }

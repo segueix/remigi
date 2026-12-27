@@ -74,6 +74,13 @@ const rules = {
       'Quan marxen, la rotllana es tanca i les fitxes del costat es donen la mà. Així surten grups i escales nous.',
       'L’ordre ho és tot. Si et quedes sense combinacions, desfés i prova un altre ordre.'],
   },
+  remimoll: {
+    title: 'RemiMoll', tiles: [6, 14, 2],
+    goal: 'Omple cada vaixell amb un grup o una escala fins que no quedi cap fitxa.',
+    lines: ['Les fitxes arriben per ordre. Toca un vaixell per carregar-hi la primera, o toca el moll per guardar-la.',
+      'Els vaixells són de tres o de quatre places. Quan un és ple, salpa i n’arriba un altre.',
+      'Una fitxa carregada ja no es pot baixar i al moll n’hi caben poques. Mira quines vindran.'],
+  },
   remieruga: {
     title: 'RemiEruga', tiles: [6, 5, 4],
     goal: 'L’eruga ha de menjar i pair totes les fitxes per ser papallona.',
@@ -148,6 +155,10 @@ export function TileExample({ game }: { game: Game }) {
   </div>;
   if (game === 'remigraons') return <div className="first-tiles stairs-example" aria-hidden="true">
     {tiles.map(t => <span key={t}>{t + 1}</span>)}
+  </div>;
+  if (game === 'remimoll') return <div className="first-tiles moll-example" aria-hidden="true">
+    {tiles.map(t => <span key={t} data-color={t >> 2}>{1 + t % 4}</span>)}
+    <svg viewBox="0 0 200 74"><path d="M6 8h188q-5 42-28 58H34Q11 50 6 8z" /><path d="M12 24h176" /><circle cx="66" cy="44" r="7" /><circle cx="100" cy="44" r="7" /><circle cx="134" cy="44" r="7" /></svg>
   </div>;
   if (game === 'remieruga') return <div className="first-tiles eruga-example" aria-hidden="true">
     {tiles.map((t, i) => <i key={t} data-next={!i || undefined}><span data-color={t >> 2}>{1 + t % 4}</span></i>)}

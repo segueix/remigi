@@ -66,6 +66,16 @@
 .dc-grub .dc-eye { fill: #1c2608; stroke: #fff; stroke-width: 5; }
 .dc-grub .dc-stalk { fill: #f1dcb4; stroke: #b9996a; stroke-width: 2; }
 .dc-grub .dc-cap { fill: #e4863f; stroke: #8f3f18; stroke-width: 4; }
+.dc-boat .dc-hull { fill: #c9743a; stroke: #6a3212; stroke-width: 3; }
+.dc-boat .dc-line { stroke: #ffe2b8; stroke-width: 4; }
+.dc-boat circle { fill: #ffe9a8; stroke: #6a3212; stroke-width: 2; }
+.dc-boat-4 .dc-hull { fill: #efe7d6; stroke: #54483a; }
+.dc-boat-4 .dc-line { stroke: #2b6f8f; }
+.dc-boat-4 circle { fill: #2b4a63; stroke: #54483a; }
+.dc-swell { stroke: #bfe9ffb0; stroke-width: 4; }
+.dc-pier { fill: #b97a41; stroke: #6a3212; stroke-width: 3; }
+.dc-post { stroke: #8a5427; stroke-width: 7; }
+.dc-rope { stroke: #ffe2b8a6; stroke-width: 3; }
 .dc-ring { stroke: #ffdf98a6; stroke-width: 6; }
 .dc-jump { stroke: #ffe672; stroke-width: 5; }
 .dc-jump path:first-child { stroke-dasharray: 1 11; stroke-width: 6; }

@@ -85,13 +85,13 @@ emmarcades en vermell durant dos segons i tornen soles al faristol. També té u
 
 Tots els minijocs de tauler tenen la mateixa capçalera i els mateixos botons. Als quatre
 reptes d’Avui, els daus liles obren una partida a l’atzar de dificultat mitjana-difícil.
-Els altres tretze tenen un mapa de 140 nivells, amb peces de cada joc als costats del camí.
+Els altres catorze tenen un mapa de 140 nivells, amb peces de cada joc als costats del camí.
 El perfil permet sincronitzar els progressos amb el [Drive de cada jugador](docs/DRIVE.md). Detall a [`docs/MINIJOCS.md`](docs/MINIJOCS.md).
 
 Quan obres cada minijoc per primera vegada, llegeix les instruccions i prem «Entesos».
-El navegador ho recorda per separat per a cadascun dels dinou minijocs.
+El navegador ho recorda per separat per a cadascun dels vint minijocs.
 
-A **Altres jocs**, al final de la portada, trobaràs tretze jocs amb evolució personal.
+A **Altres jocs**, al final de la portada, trobaràs catorze jocs amb evolució personal.
 Cadascun té el seu mapa de 140 nivells. Les partides es desen al navegador. No s’envien
 a les classificacions ni compten per als cinc reptes d’Avui.
 
@@ -119,6 +119,8 @@ a les classificacions ni compten per als cinc reptes d’Avui.
   té a sobre. Quan queden de seguides, els grups i les escales marxen de la paella.
 - Al [RemiEruga](docs/REMIERUGA.md) passeges una eruga que es menja les fitxes i s’allarga. Quan
   les tres últimes fan un grup o una escala, les paeix i s’escurça.
+- Al [RemiMoll](docs/REMIMOLL.md) les fitxes arriben per ordre i les reparteixes entre els
+  vaixells. Quan un és ple amb un grup o una escala, salpa i n’arriba un altre.
 
 A **Historial**, obre la fitxa del joc per veure la ratxa actual i la millor.
 La corba mostra fins a 14 resultats recents. Toca un punt per consultar la partida.

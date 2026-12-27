@@ -104,6 +104,7 @@ interface Props {
   onRemisardana(): void;
   onRemitruita(): void;
   onRemieruga(): void;
+  onRemimoll(): void;
   /** Obre el RemiGlífic des de la graella de reptes. */
   onRemiglific(): void;
 }
@@ -179,6 +180,7 @@ export function HomeScreen({
   onRemisardana,
   onRemitruita,
   onRemieruga,
+  onRemimoll,
   onRemiglific,
   tretigisRecord,
 }: Props) {
@@ -211,7 +213,7 @@ export function HomeScreen({
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
   }, []);
-  const { doku, quatre, glific, ponts, crack, codi, sospita, stairs, togans, salts, colles, piles, vent, pinya, sardana, truita, eruga } = useMemo(() => readChallenges(today), [today, revision]);
+  const { doku, quatre, glific, ponts, crack, codi, sospita, stairs, togans, salts, colles, piles, vent, pinya, sardana, truita, eruga, moll } = useMemo(() => readChallenges(today), [today, revision]);
   const { plan, score, streak: dokuStreak, best: dokuBest, result } = doku.summary;
   const dokuLabel = `${plan.weekday} · ${plan.label.split(' · ')[1]} · ${plan.size}×${plan.size}`;
   const dokuDetail = score !== undefined ? `${score} punts · Ratxa ${dokuStreak}`
@@ -595,6 +597,7 @@ export function HomeScreen({
       }}>
         <summary>Altres jocs <span aria-hidden="true">⌄</span></summary>
         <nav className="home-more-grid" aria-label="Altres jocs">
+          <RepteBanner mode="moll" onPlay={onRemimoll} progress={moll.status} detail={moll.detail} />
           <RepteBanner mode="eruga" onPlay={onRemieruga} progress={eruga.status} detail={eruga.detail} />
           <RepteBanner mode="truita" onPlay={onRemitruita} progress={truita.status} detail={truita.detail} />
           <RepteBanner mode="sardana" onPlay={onRemisardana} progress={sardana.status} detail={sardana.detail} />

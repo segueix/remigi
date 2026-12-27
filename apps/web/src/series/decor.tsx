@@ -38,6 +38,23 @@ interface Turn {
 }
 
 const scenes: Record<CircuitId, (turn: Turn) => ReactNode> = {
+  // Un vaixell amb dues fitxes va cap a la que li falta, que l’espera al moll.
+  remimoll({ lap, side, pick }) {
+    const color = pick(4), number = 1 + pick(7, 1), group = lap % 2 === 1;
+    const spots = [[.95, .3], [1.38, .3], [3.18, .47]];
+    return <>
+      <Drawing className={'dc-boat dc-boat-' + (3 + lap % 2) + (side(0) ? ' dc-flip' : '')}>
+        <path className="dc-hull" d="M56 53h132q-4 25-20 35H76Q60 78 56 53z" /><path className="dc-line" d="M60 62h124" />
+        <circle cx="102" cy="74" r="4" /><circle cx="122" cy="74" r="4" /><circle cx="142" cy="74" r="4" />
+        <path className="dc-swell" d="M14 91q10-8 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0" />
+        <path className="dc-pier" d="M272 74h120v11H272z" /><path className="dc-post" d="M288 86v12M330 86v12M372 86v12" />
+        <path className="dc-rope" d="M186 56q46 26 88 18" />
+      </Drawing>
+      {spots.map(([x, y], i) => <Tile key={x} n={group ? number : number + i} color={group ? color + i : color} look={i === 2 ? 'lit' : undefined}
+        x={side(x)} y={y} size={i === 2 ? .5 : .41} />)}
+      <Tile n={1 + pick(8, 3)} color={color + 2} x={side(3.7)} y={.54} size={.36} turn={side(0) ? -8 : 8} />
+    </>;
+  },
   // L’eruga, amb dues fitxes al cos, va cap a la que li falta. Al costat hi ha un bolet.
   remieruga({ lap, side, pick }) {
     const color = pick(4), number = 1 + pick(7, 1), group = lap % 2 === 0;
