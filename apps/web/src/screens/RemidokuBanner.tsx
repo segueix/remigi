@@ -20,6 +20,7 @@ export const reptes = {
   sardana: ['RemiSardana', 'Buida la rotllana'],
   truita: ['RemiTruita', 'Gira i buida la paella'],
   eruga: ['RemiEruga', 'Menja’t les fitxes'],
+  moll: ['RemiMoll', 'Carrega els vaixells'],
   sospita: ['RemiSospita', 'Troba la suma falsa'],
   crack: ['RemiCrack del dia', 'Encadena línies'],
 } as const;
@@ -66,6 +67,14 @@ function Miniatura({ mode }: { mode: Mode }) {
     return <span className="repte-art" aria-hidden="true">
       {([[9, 'blue'], [4, 'red'], [5, 'red'], [6, 'red'], [1, 'black'], [2, 'blue'], [2, 'orange'], [2, 'black'], [8, 'orange'], [3, 'blue']] as const).map(([n, color], i) =>
         <span key={i} className={'repte-fitxa tile-' + color}>{n}</span>)}
+    </span>;
+  }
+  if (mode === 'moll') {
+    // Un vaixell amb dues fitxes i la que li falta, encara al moll.
+    return <span className="repte-art" aria-hidden="true">
+      {(['blue', 'orange', 'black'] as const).map(color => <span key={color} className={'repte-fitxa tile-' + color}>7</span>)}
+      <svg viewBox="0 0 160 60"><path d="M4 8h152q-4 34-22 44H26Q8 42 4 8z" /><path d="M10 20h140" /><circle cx="54" cy="36" r="6" /><circle cx="80" cy="36" r="6" /><circle cx="106" cy="36" r="6" /></svg>
+      <i />
     </span>;
   }
   if (mode === 'eruga') {

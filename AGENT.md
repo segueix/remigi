@@ -6983,3 +6983,35 @@ La freqüència de cadenes és la mitjana dels percentatges per nivell.
   estils dels dibuixos han d’anar dins de `.repte-art`.
 - [2026-12-26] El perfil passa de 87 a 90 medalles possibles. Les aconseguides i el nivell
   global no canvien.
+
+## RemiMoll a Altres jocs · ✅ Feta (2026-12-27)
+
+- [x] Afegir un joc nou i diferent: les fitxes arriben al moll per ordre i es reparteixen
+  entre els vaixells. Cada vaixell és de tres o quatre places i salpa quan és ple amb un grup
+  o una escala. És el primer joc de la família que demana repartir una cua que ja es veu.
+- [x] Fer un prototip de les regles abans de la pantalla i comprovar amb dades que surten
+  cues amb solució i de dificultat variada. També es va provar un tauler amb quadrats que
+  giren, descartat perquè molts taulers grans no tenien solució en pocs girs.
+- [x] Generar 140 nivells de 12 a 21 fitxes, de dificultat mitjana a mitjana-difícil
+  calculada exacta (`npx tsx tools/remimoll-genera.ts`).
+- [x] Jugar-hi tocant, arrossegant o amb el teclat. S’il·luminen els vaixells que accepten la
+  fitxa triada.
+- [x] Fer servir el mapa i el marc comuns, amb un decorat propi: un vaixell amb dues fitxes i
+  la que li falta, al moll.
+- [x] Integrar portada, enllaç directe, instruccions, so, perfil, medalles, progrés al Drive
+  privat i memòria sense connexió, fora de les classificacions i dels cinc reptes d’Avui.
+- [x] Verificar amb `npm run typecheck`, `npm test` i proves de navegador en mòbil i
+  escriptori, amb els 140 nivells completats. Detall a
+  [docs/REMIMOLL.md](docs/REMIMOLL.md).
+
+### Problemes trobats
+
+- [2026-12-27] `Array.prototype.with` és d’ES2023 i el projecte es limita a ES2022. Per no
+  dependre’n en navegadors antics, es fa servir una funció pròpia.
+- [2026-12-27] El fons del port es mesurava en `cqi` al mateix element que fa de contenidor, i
+  prenia l’amplada de la finestra. En horitzontal i a l’escriptori l’horitzó quedava al mig
+  dels vaixells. El fons va en un element a part.
+- [2026-12-27] Els tocs es miren per la zona del port i no per la fitxa que hi ha a sota. Així
+  cap fitxa ni cap vaixell en moviment no es queda el toc següent.
+- [2026-12-27] El perfil passa de 90 a 93 medalles possibles. Les aconseguides i el nivell
+  global no canvien.

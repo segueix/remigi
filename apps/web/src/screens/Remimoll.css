@@ -1,0 +1,94 @@
+/* El RemiMoll: un port de mar, amb els vaixells amarrats, el moll de fusta i la cua de fitxes. */
+body:has(.rj-moll) { --light: #2f9ac4; --mid: #14527a; --deep: #0a2340; --soft: #d8f1ff; }
+/* Als telèfons baixos, el port aprofita l'espai que queda sota els botons. */
+@media (max-height: 760px) and (max-width: 639px) {
+  .rj-moll .rj-frame { width: min(100%, max(210px, (100dvh - 240px) * var(--shape))); }
+}
+.rm-board { overflow: hidden; }
+.rm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rm-sea, .rm-quay, .rm-yard { position: absolute; inset-inline: 0; pointer-events: none; }
+/* Va en un element a part: el mateix tauler no pot fer servir la seva amplada com a mida. */
+.rm-sea {
+  top: 0;
+  height: 54cqi;
+  background:
+    repeating-linear-gradient(#0000 0 2.6cqi, #ffffff12 2.6cqi 3cqi) 0 16cqi / 100% 38cqi no-repeat,
+    linear-gradient(#ffd9a0, #ffb98a 12.6cqi, #1c86b4 12.9cqi, #0c5687 34cqi, #0a3e69);
+}
+.rm-quay {
+  top: 53cqi;
+  height: 22cqi;
+  background:
+    linear-gradient(#fff3, #0000 .8cqi, #0000 20.6cqi, #0006),
+    repeating-linear-gradient(90deg, #0000 0 9.6cqi, #3b1d0899 9.6cqi 10cqi),
+    linear-gradient(#b97a41, #8a5427);
+  box-shadow: 0 -1cqi 1.4cqi #03203a99;
+}
+.rm-yard { top: 75cqi; bottom: 0; background: linear-gradient(#26303f, #1a222e); }
+.rm-ship, .rm-tile, .rm-front, .rm-dock i {
+  transform-origin: 0 0;
+  transform: translate(calc(var(--x) * 1cqi + var(--ox, 0px)), calc(var(--y) * 1cqi + var(--oy, 0px))) scale(var(--k));
+}
+.rj button.rm-ship {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 30cqi;
+  height: 37.5cqi;
+  min-height: 0;
+  padding: 0;
+  opacity: 1;
+  background: none;
+  border: 0;
+  border-radius: 2cqi;
+  box-shadow: none;
+  touch-action: none;
+  transition: transform .55s cubic-bezier(.45, 0, .4, 1), opacity .5s;
+}
+.rj button.rm-ship svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rm-slot { fill: #03203a66; stroke: #ffffff8c; stroke-width: 4; stroke-dasharray: 13 10; }
+.rm-hull { fill: #c9743a; stroke: #6a3212; stroke-width: 5; }
+.rm-stripe { stroke: #ffe2b8; stroke-width: 9; }
+.rm-port { fill: #ffe9a8; stroke: #6a3212; stroke-width: 5; }
+.rm-ship[data-size="4"] .rm-hull { fill: #efe7d6; stroke: #54483a; }
+.rm-ship[data-size="4"] .rm-stripe { stroke: #2b6f8f; }
+.rm-ship[data-size="4"] .rm-port { fill: #2b4a63; stroke: #54483a; }
+.rm-wave { fill: none; stroke: #bfe9ff; stroke-width: 7; stroke-linecap: round; opacity: .75; }
+.rm-ship[data-target] .rm-slot { fill: #ffffff2e; stroke: #fff3bf; }
+.rm-ship[data-tip] .rm-hull { stroke: #6ffcff; stroke-width: 12; animation: rm-tip .8s infinite alternate; }
+
+.rj button.rm-dock { position: absolute; inset: 53cqi 0 auto 26cqi; height: 22cqi; min-height: 0; padding: 0; opacity: 1; background: none; border: 0; border-radius: 0; box-shadow: none; touch-action: none; }
+.rm-dock i, .rm-front {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  width: 12.6cqi;
+  height: 12.6cqi;
+  border: .45cqi dashed #ffe7c4a6;
+  border-radius: 2.6cqi;
+  background: #3b1d0859;
+  pointer-events: none;
+}
+.rm-dock i { left: -26cqi; top: -53cqi; }
+.rm-dock[data-tip] i { border: .7cqi solid #6ffcff; animation: rm-tip .8s infinite alternate; }
+.rm-front { border: 0; background: #1a222e; box-shadow: 0 0 0 1.4cqi #1a222e, 0 8cqi 0 1.4cqi #1a222e; }
+
+.rj button.rm-tile {
+  --cell: 12.6cqi;
+  transform-origin: 0 0;
+  transform: translate(calc(var(--x) * 1cqi + var(--ox, 0px)), calc(var(--y) * 1cqi + var(--oy, 0px))) scale(var(--k));
+  pointer-events: none;
+  transition: transform .2s cubic-bezier(.3, .8, .4, 1), opacity .5s;
+}
+.rm-tile > span { width: 94%; height: 94%; font-size: calc(var(--cell) * .58); }
+.rm-tile[data-active] { z-index: 2; }
+.rm-tile[data-active]:not([data-tip]) > span { outline: .55cqi solid var(--gold); outline-offset: .25cqi; }
+.rj button.rm-tile[data-held] { z-index: 5; transition: none; }
+.rm-tile[data-held] > span { scale: 1.1; }
+/* Les fitxes d'un vaixell ple marxen amb ell. */
+.rm-ship[data-away], .rm-tile[data-away] { opacity: 0; }
+.rj button.rm-tile[data-away] { transition: transform .55s cubic-bezier(.45, 0, .4, 1), opacity .5s; }
+.rj button:is(.rm-ship, .rm-tile)[data-away] { opacity: 0; transition-delay: 0s, .1s; }
+@keyframes rm-tip { to { filter: brightness(1.35); } }
