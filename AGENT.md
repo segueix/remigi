@@ -7015,3 +7015,36 @@ La freqüència de cadenes és la mitjana dels percentatges per nivell.
   cap fitxa ni cap vaixell en moviment no es queda el toc següent.
 - [2026-12-27] El perfil passa de 90 a 93 medalles possibles. Les aconseguides i el nivell
   global no canvien.
+
+## RemiHort a Altres jocs · ✅ Feta (2026-12-28)
+
+- [x] Afegir un joc nou i diferent: cada solc se sembra sencer cap a la dreta, una fitxa a cada
+  solc, i els que són just un grup o una escala es cullen. És el primer joc de la família on una
+  jugada reparteix moltes fitxes alhora. La idea ve dels jocs de sembra tradicionals.
+- [x] Fer prototips de les regles abans de la pantalla. Se’n van descartar dos: un tauler on
+  cada fitxa n’atrau quatre i un de fitxes que salten segons la mida de la pila. Gairebé cap
+  dels seus taulers no tenia solució.
+- [x] Generar 140 nivells de 12 a 19 fitxes, de dificultat mitjana a mitjana-difícil
+  calculada exacta (`npx tsx tools/remihort-genera.ts`).
+- [x] Jugar-hi tocant, amb el ratolí o amb el teclat. Mentre es prem un solc es veu on cauran
+  les fitxes i què es collirà.
+- [x] Fer servir el mapa i el marc comuns, amb un decorat propi: quatre solcs amb una fitxa que
+  cau on n’hi ha dues que l’esperen.
+- [x] Integrar portada, enllaç directe, instruccions, so, perfil, medalles, progrés al Drive
+  privat i memòria sense connexió, fora de les classificacions i dels cinc reptes d’Avui.
+- [x] Verificar amb `npm run typecheck`, `npm test` i proves de navegador en mòbil i
+  escriptori, amb els 140 nivells completats. Detall a
+  [docs/REMIHORT.md](docs/REMIHORT.md).
+
+### Problemes trobats
+
+- [2026-12-28] `valid` del RemiColles demana les escales en ordre. Aquí l’ordre no compta, i les
+  fitxes del solc s’han d’endreçar abans de mirar-ho.
+- [2026-12-28] Molts horts es guanyaven sembrant sempre el primer solc que no feia mal. El
+  generador descarta els que es resolen amb qualsevol de quatre regles fixes.
+- [2026-12-28] Amb el ratolí, en prémer un segon solc el primer perdia el focus i esborrava la
+  vista prèvia. Perdre el focus ja no hi fa res mentre es prem.
+- [2026-12-28] L’escena del mapa no es capgira a les fileres que van cap a l’esquerra, com fan
+  les altres, perquè al joc sempre se sembra cap a la dreta.
+- [2026-12-28] El perfil passa de 93 a 96 medalles possibles. Les aconseguides i el nivell
+  global no canvien.

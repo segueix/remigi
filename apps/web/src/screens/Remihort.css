@@ -1,0 +1,75 @@
+/* El RemiHort: solcs de terra amb les fitxes plantades i, a sota, la caixa de la collita. */
+body:has(.rj-hort) { --light: #86b04a; --mid: #4c5426; --deep: #24180d; --soft: #f3f6cf; }
+/* Als telèfons baixos, l'hort aprofita l'espai que queda sota els botons. */
+@media (max-height: 760px) and (max-width: 639px) {
+  .rj-hort .rj-frame { width: min(100%, max(210px, (100dvh - 240px) * var(--shape))); }
+}
+.rh-board { overflow: hidden; background: linear-gradient(#6f9c3d, #4f7a2e 78%, #3b2412 78%); }
+.rj button.rh-bed {
+  position: absolute;
+  left: calc(var(--x) * 1cqi + .35cqi);
+  top: 1.6cqi;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: calc(var(--w) * 1cqi - .7cqi);
+  height: 74cqi;
+  min-height: 0;
+  padding: 0;
+  opacity: 1;
+  color: #ffe9a8;
+  background: repeating-linear-gradient(#0000 0 2.4cqi, #0000001f 2.4cqi 3cqi), linear-gradient(90deg, #4b2c16, #6b4022 30% 70%, #4b2c16);
+  border: .4cqi solid #331c0c;
+  border-radius: 2.4cqi;
+  box-shadow: inset 0 .8cqi 1.4cqi #0006;
+  touch-action: none;
+  transition: filter .2s;
+}
+/* Els solcs que es poden sembrar tenen la terra clara i una fletxa. */
+.rj button.rh-bed[data-open] { background: repeating-linear-gradient(#0000 0 2.4cqi, #00000014 2.4cqi 3cqi), linear-gradient(90deg, #8a5630, #ad7242 30% 70%, #8a5630); }
+.rh-bed > i { display: grid; place-items: center; height: 7.4cqi; font: 900 5.4cqi/1 system-ui; }
+.rj button.rh-bed[data-aim] { border-color: #ffe9a8; filter: brightness(1.18); }
+.rj button.rh-bed[data-ripe] { border-color: #ffdf7e; box-shadow: inset 0 0 0 .5cqi #ffdf7e, inset 0 0 4cqi #ffdf7e99; }
+.rj button.rh-bed[data-tip] { border-color: #6ffcff; box-shadow: inset 0 0 0 .5cqi #6ffcff; animation: rh-tip .8s infinite alternate; }
+.rj button.rh-bed:focus-visible { outline-offset: -3px; }
+.rh-crate {
+  position: absolute;
+  inset: 79cqi 1.6cqi 1.6cqi;
+  border: .5cqi solid #5b3414;
+  border-radius: 1.8cqi;
+  background: repeating-linear-gradient(#0000 0 4.7cqi, #4a290f 4.7cqi 5.2cqi), linear-gradient(#c08a4e, #96622f);
+  box-shadow: inset 0 .8cqi 1.6cqi #0007;
+}
+.rh-tile, .rh-ghost {
+  --cell: 12.6cqi;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cell);
+  height: var(--cell);
+  transform-origin: 0 0;
+  transform: translate(calc(var(--x) * 1cqi), calc(var(--y) * 1cqi)) scale(var(--k));
+  pointer-events: none;
+}
+.rh-tile { display: grid; place-items: center; transition: transform .26s cubic-bezier(.4, 0, .35, 1) calc(var(--d, 0) * .045s); }
+.rh-tile > span { width: 94%; height: 94%; font-size: calc(var(--cell) * .58); }
+.rh-tile[data-fall] { z-index: 2; }
+.rh-tile[data-picked] { z-index: 3; transition: transform .45s cubic-bezier(.4, -.2, .4, 1); }
+.rh-tile[data-lift] > span { outline: .55cqi solid #ffe9a8; outline-offset: .1cqi; }
+/* On cauran les fitxes del solc que hi ha sota el dit. */
+.rh-ghost {
+  z-index: 1;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: .7cqi dashed #fff;
+  border-radius: 2.6cqi;
+  color: #fff;
+  font: 900 6.6cqi/1 system-ui;
+  background: color-mix(in srgb, var(--tile) 62%, #0000);
+}
+.rh-ghost[data-color="0"] { --tile: #0b79da; }
+.rh-ghost[data-color="1"] { --tile: #db1f43; }
+.rh-ghost[data-color="2"] { --tile: #ffc935; color: #4a2b02; }
+.rh-ghost[data-color="3"] { --tile: #2d3145; }
+@keyframes rh-tip { to { filter: brightness(1.3); } }

@@ -73,3 +73,17 @@
 .moll-example svg circle { fill:#ffe9a8; }
 /* Cap al vaixell. */
 .moll-example::after { content:'↙'; position:absolute; left:142px; top:22px; font:900 34px/1 system-ui; color:#ffe290; }
+
+/* Un solc que se sembra: la fitxa de baix va al del costat i la de dalt al de més enllà. */
+.first-tiles.hort-example { position:relative; display:block; width:220px; height:150px; margin-inline:auto; padding:0; }
+.hort-example > * { position:absolute; }
+.hort-example i { top:24px; width:64px; height:126px; border-radius:12px; background:repeating-linear-gradient(#0000 0 10px,#0002 10px 13px),#8a5630; box-shadow:inset 0 3px 6px #0007; }
+.hort-example i:nth-of-type(2) { left:78px; }
+.hort-example i:nth-of-type(3) { left:156px; }
+.hort-example > span { position:absolute; left:8px; bottom:7px; width:48px; height:48px; font-size:29px; }
+.hort-example > span:nth-of-type(2) { bottom:61px; }
+.hort-example > span:nth-of-type(n + 3) { left:164px; }
+.hort-example > span:nth-of-type(4) { bottom:61px; }
+.hort-example svg { inset:0; width:220px; height:150px; fill:none; stroke:#ffe9a8; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; overflow:visible; }
+/* Als telèfons baixos, el dibuix s'encongeix perquè les instruccions es vegin senceres. */
+@media (max-height: 600px) { .first-tiles.hort-example { zoom:.68; } }

@@ -608,6 +608,13 @@ export const RemimollIcon = () => (
   </Icon>
 );
 
+export const RemihortIcon = () => (
+  <Icon>
+    <path d="M3 21v-9h4v9M10 21v-6h4v6M17 21v-3h4v3" />
+    <path d="M5 8.5C7 3 16.5 2.5 19 13m-3-2.5 3 2.5 1.8-3.4" />
+  </Icon>
+);
+
 export const RemigraonsIcon = () => (
   <Icon>
     <path d="M2 19h6v-5h6V9h6V4M3 10l6-6m-5 0h5v5" />

@@ -372,6 +372,18 @@
 .repte-moll .repte-art svg circle { fill:#2b4a63; }
 .repte-moll .repte-art i { left:15.8cqi; right:0; top:14.9cqi; height:3cqi; border-radius:.5cqi; background:repeating-linear-gradient(90deg,#0000 0 2.4cqi,#3b1d08 2.4cqi 2.7cqi),#b97a41; box-shadow:0 .4cqi 0 #6a3212; }
 
+.repte-hort { --llum:#86b04a; --fons:#43290f; }
+.repte-hort .repte-art { position:relative; display:block; width:24cqi; height:19cqi; padding:0; transform:none; }
+.repte-hort .repte-art > * { position:absolute; }
+.repte-hort .repte-art i { bottom:0; width:7.4cqi; height:16cqi; border-radius:1.4cqi; background:repeating-linear-gradient(#0000 0 1.3cqi,#0002 1.3cqi 1.7cqi),#8a5630; box-shadow:inset 0 .4cqi .8cqi #0007; }
+.repte-hort .repte-art i:nth-of-type(2) { left:8.3cqi; }
+.repte-hort .repte-art i:nth-of-type(3) { left:16.6cqi; }
+.repte-hort .repte-fitxa { left:.5cqi; bottom:.6cqi; width:6.4cqi; height:6.4cqi; font-size:4.9cqi; line-height:1; border-radius:1.3cqi; }
+.repte-hort .repte-fitxa:nth-of-type(2) { bottom:7.4cqi; }
+.repte-hort .repte-fitxa:nth-of-type(n + 3) { left:17.1cqi; }
+.repte-hort .repte-fitxa:nth-of-type(4) { bottom:7.4cqi; }
+.repte-hort .repte-art svg { inset:0; width:100%; height:100%; fill:none; stroke:#ffe9a8; stroke-width:9; stroke-linecap:round; stroke-linejoin:round; overflow:visible; }
+
 .repte-stairs { --llum:#da8431; --fons:#612342; }
 .repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
 .repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }
