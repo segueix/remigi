@@ -38,6 +38,26 @@ interface Turn {
 }
 
 const scenes: Record<CircuitId, (turn: Turn) => ReactNode> = {
+  // Quatre solcs. La fitxa de dalt del primer cau al solc on n’hi ha dues que l’esperen.
+  // No es capgira mai, perquè sempre se sembra cap a la dreta.
+  remihort({ lap, pick }) {
+    const color = pick(4), number = 1 + pick(7, 1), group = lap % 4 < 2, goal = 2 + lap % 2;
+    const trio = [0, 1, 2].map(i => ({ n: group ? number : number + i, color: group ? color + i : color }));
+    const middle = (bed: number) => .71 + bed * .86, land = 71 + goal * 86;
+    return <>
+      <Drawing className="dc-field">
+        {[0, 1, 2, 3].map(i => <g key={i}><rect className="dc-bed" x={36 + i * 86} y="22" width="70" height="74" rx="9" />
+          <path className="dc-furrow" d={`M${44 + i * 86} 42h54m-54 16h54m-54 16h54`} /></g>)}
+        <path className="dc-toss" d={`M80 20Q${(80 + land) / 2}-12 ${land - 14} 14m-14-10 15 10-11 13`} />
+        <path className="dc-sprout" d={`M${71 + (5 - goal) * 86} 92V72m0 6q-13 1-15-13 14-1 15 13m0-4q12-1 15-14-14 0-15 14`} />
+      </Drawing>
+      <Tile n={1 + pick(8, 3)} color={color + 3} x={middle(0)} y={.76} size={.36} />
+      <Tile {...trio[2]} x={middle(0)} y={.37} size={.38} look="lit" />
+      <Tile {...trio[0]} x={middle(goal)} y={.76} size={.36} />
+      <Tile {...trio[1]} x={middle(goal)} y={.38} size={.36} />
+      <Tile n={1 + pick(8, 5)} color={color + 1} x={middle(1)} y={.76} size={.36} />
+    </>;
+  },
   // Un vaixell amb dues fitxes va cap a la que li falta, que l’espera al moll.
   remimoll({ lap, side, pick }) {
     const color = pick(4), number = 1 + pick(7, 1), group = lap % 2 === 1;

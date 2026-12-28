@@ -76,6 +76,10 @@
 .dc-pier { fill: #b97a41; stroke: #6a3212; stroke-width: 3; }
 .dc-post { stroke: #8a5427; stroke-width: 7; }
 .dc-rope { stroke: #ffe2b8a6; stroke-width: 3; }
+.dc-field .dc-bed { fill: #8a5630; stroke: #331c0c; stroke-width: 3; }
+.dc-field .dc-furrow { stroke: #4b2c1699; stroke-width: 3; }
+.dc-field .dc-toss { stroke: #ffe9a8; stroke-width: 5; }
+.dc-field .dc-sprout { fill: #a6d45a; stroke: #3f6a1c; stroke-width: 3; }
 .dc-ring { stroke: #ffdf98a6; stroke-width: 6; }
 .dc-jump { stroke: #ffe672; stroke-width: 5; }
 .dc-jump path:first-child { stroke-dasharray: 1 11; stroke-width: 6; }

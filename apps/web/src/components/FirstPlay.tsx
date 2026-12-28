@@ -74,6 +74,13 @@ const rules = {
       'Quan marxen, la rotllana es tanca i les fitxes del costat es donen la mà. Així surten grups i escales nous.',
       'L’ordre ho és tot. Si et quedes sense combinacions, desfés i prova un altre ordre.'],
   },
+  remihort: {
+    title: 'RemiHort', tiles: [12, 1, 5, 9],
+    goal: 'Cull totes les fitxes de l’hort fent grups i escales.',
+    lines: ['Toca un solc per sembrar-lo. A cada solc de la dreta hi cau una fitxa, començant per la de baix.',
+      'Quan totes les fitxes d’un solc fan un grup o una escala, les culls. No n’hi pot haver cap de més.',
+      'Les fitxes no tornen mai cap a l’esquerra. Mantén el dit sobre un solc per veure on cauran.'],
+  },
   remimoll: {
     title: 'RemiMoll', tiles: [6, 14, 2],
     goal: 'Omple cada vaixell amb un grup o una escala fins que no quedi cap fitxa.',
@@ -155,6 +162,11 @@ export function TileExample({ game }: { game: Game }) {
   </div>;
   if (game === 'remigraons') return <div className="first-tiles stairs-example" aria-hidden="true">
     {tiles.map(t => <span key={t}>{t + 1}</span>)}
+  </div>;
+  if (game === 'remihort') return <div className="first-tiles hort-example" aria-hidden="true">
+    <i /><i /><i />
+    {tiles.map(t => <span key={t} data-color={t >> 2}>{1 + t % 4}</span>)}
+    <svg viewBox="0 0 220 150"><path d="M58 118h26m-9-8 10 8-10 8M44 40Q108-14 172 32m-19-8 20 9 2-21" /></svg>
   </div>;
   if (game === 'remimoll') return <div className="first-tiles moll-example" aria-hidden="true">
     {tiles.map(t => <span key={t} data-color={t >> 2}>{1 + t % 4}</span>)}
