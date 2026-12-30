@@ -38,6 +38,20 @@ interface Turn {
 }
 
 const scenes: Record<CircuitId, (turn: Turn) => ReactNode> = {
+  // Una tira de paper a mig plegar: la fitxa de la punta cau damunt de la que hi lliga.
+  remiplec({ lap, side, pick }) {
+    const color = pick(4), number = 1 + pick(8, 1), group = lap % 2 === 0;
+    return <>
+      <Drawing className={'dc-paper' + (side(0) ? ' dc-flip' : '')}>
+        <path className="dc-sheet" d="M26 34h234v62H26z" /><path className="dc-back" d="M260 34l108-16v62l-108 16z" />
+        <path className="dc-cell" d="M104 34v62m78-62v62" /><path className="dc-crease" d="M260 28v74" />
+        <path className="dc-toss" d="M322 14Q270-14 218 20m4-16-6 17 18 4" />
+      </Drawing>
+      <Tile n={1 + pick(9, 3)} color={color + 2} x={side(.65)} y={.65} size={.44} />
+      <Tile n={number} color={color} x={side(2.21)} y={.65} size={.44} look="lit" />
+      <Tile n={group ? number : number + 1} color={group ? color + 1 : color} x={side(3.12)} y={.57} size={.44} turn={side(0) ? 7 : -7} />
+    </>;
+  },
   // Quatre solcs. La fitxa de dalt del primer cau al solc on n’hi ha dues que l’esperen.
   // No es capgira mai, perquè sempre se sembra cap a la dreta.
   remihort({ lap, pick }) {

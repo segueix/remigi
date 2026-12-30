@@ -55,6 +55,7 @@ export function readChallenges(today: string) {
       status: statusOf(!!d, touched(colles.play)),
       detail: d ? formatTime(d.seconds) + (d.hints === 0 ? ' · Sense pistes' : d.hints === 1 ? ' · 1 pista' : ' · ' + d.hints + ' pistes') : undefined,
     },
+    plec: mapStatus('remiplec'),
     hort: mapStatus('remihort'),
     moll: mapStatus('remimoll'),
     eruga: mapStatus('remieruga'),
