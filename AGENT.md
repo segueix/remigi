@@ -7048,3 +7048,39 @@ La freqüència de cadenes és la mitjana dels percentatges per nivell.
   les altres, perquè al joc sempre se sembra cap a la dreta.
 - [2026-12-28] El perfil passa de 93 a 96 medalles possibles. Les aconseguides i el nivell
   global no canvien.
+
+## RemiPlec a Altres jocs · ✅ Feta (2026-12-30)
+
+- [x] Afegir un joc nou i diferent: les fitxes són en un full de paper i es plega per les
+  ratlles. Les que es troben a la mateixa casella fan grups i escales, i marxen. És el primer joc
+  de la família on cada jugada fa més petit el tauler sencer.
+- [x] Fer prototips de les regles abans de la pantalla. Se’n va descartar un, enquadrar grups
+  i escales amb un rectangle: qui pensava una mica no hi perdia mai.
+- [x] Generar 140 nivells de 12 a 18 fitxes, de dificultat mitjana a mitjana-difícil
+  calculada exacta (`npx tsx tools/remiplec-genera.ts`).
+- [x] Jugar-hi tocant, amb el ratolí o amb el teclat. Mentre es prem una ratlla es veu com
+  quedaria el full i què marxarà.
+- [x] Fer servir el mapa i el marc comuns, amb un decorat propi: una tira de paper a mig plegar
+  amb dues fitxes que es trobaran.
+- [x] Integrar portada, enllaç directe, instruccions, so, perfil, medalles, progrés al Drive
+  privat i memòria sense connexió, fora de les classificacions i dels cinc reptes d’Avui.
+- [x] Verificar amb `npm run typecheck`, `npm test` i proves de navegador en mòbil i
+  escriptori, amb els 140 nivells completats. Detall a
+  [docs/REMIPLEC.md](docs/REMIPLEC.md).
+
+### Problemes trobats
+
+- [2026-12-30] `valid` del RemiColles accepta piles de zero, una i dues fitxes. Sense mirar que
+  n’hi hagi tres, els fulls es buidaven sols i el generador no acabava mai.
+- [2026-12-30] La primera comprovació de si queda repartiment no tenia en compte que dues piles
+  començades es poden ajuntar, i donava per perduts fulls que tenien solució.
+- [2026-12-30] Molts fulls es guanyaven fent sempre el plec més gros que no feia mal. El
+  generador descarta els que es resolen amb qualsevol de quatre regles fixes.
+- [2026-12-30] Amb el ratolí, la vista prèvia del plec següent sortia mentre el full encara
+  girava. Ara espera que s’aturi. Si es prem, surt de seguida.
+- [2026-12-30] Un toc just al mig d’una fitxa queda igual de lluny de quatre ratlles. No plega
+  res i demana que se’n toqui una.
+- [2026-12-30] L’execució del 29 de desembre de la tasca diària no es va fer i va arribar
+  juntament amb la del 30. Entre totes dues s’ha fet un sol joc.
+- [2026-12-30] El perfil passa de 96 a 99 medalles possibles. Les aconseguides i el nivell
+  global no canvien.

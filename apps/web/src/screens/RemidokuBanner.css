@@ -384,6 +384,16 @@
 .repte-hort .repte-fitxa:nth-of-type(4) { bottom:7.4cqi; }
 .repte-hort .repte-art svg { inset:0; width:100%; height:100%; fill:none; stroke:#ffe9a8; stroke-width:9; stroke-linecap:round; stroke-linejoin:round; overflow:visible; }
 
+.repte-plec { --llum:#6795a8; --fons:#1f3340; }
+.repte-plec .repte-art { position:relative; display:block; width:24cqi; height:19cqi; padding:0; transform:none; }
+.repte-plec .repte-art > * { position:absolute; }
+.repte-plec .repte-art i { bottom:.4cqi; left:0; width:12cqi; height:15cqi; border-radius:1cqi 0 0 1cqi; background:linear-gradient(140deg,#fffdf3,#eadfbd); box-shadow:0 .5cqi 0 #b9a677,0 1cqi 1.6cqi #0007; }
+.repte-plec .repte-art i:nth-of-type(2) { left:12cqi; width:11.4cqi; border-radius:0 1cqi 1cqi 0; border-left:.4cqi dashed #c0581f; background:linear-gradient(90deg,#d9cba2,#fff6df); transform-origin:0 50%; transform:skewY(-9deg); }
+.repte-plec .repte-fitxa { left:1cqi; bottom:4.9cqi; width:5.9cqi; height:5.9cqi; font-size:4.6cqi; line-height:1; border-radius:1.2cqi; }
+.repte-plec .repte-fitxa:nth-of-type(2) { left:5.4cqi; bottom:2.4cqi; }
+.repte-plec .repte-fitxa:nth-of-type(3) { left:15cqi; bottom:6cqi; transform:skewY(-9deg); }
+.repte-plec .repte-art svg { inset:0; width:100%; height:100%; fill:none; stroke:#ffc46b; stroke-width:9; stroke-linecap:round; stroke-linejoin:round; overflow:visible; }
+
 .repte-stairs { --llum:#da8431; --fons:#612342; }
 .repte-stairs .repte-art { grid-template-columns:repeat(4,1fr); transform:rotate(5deg); }
 .repte-stairs .repte-fitxa { width:7.7cqi; height:8cqi; font-size:6cqi; border-radius:1.35cqi; }

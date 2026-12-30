@@ -80,6 +80,11 @@
 .dc-field .dc-furrow { stroke: #4b2c1699; stroke-width: 3; }
 .dc-field .dc-toss { stroke: #ffe9a8; stroke-width: 5; }
 .dc-field .dc-sprout { fill: #a6d45a; stroke: #3f6a1c; stroke-width: 3; }
+.dc-paper .dc-sheet { fill: #fbf4df; stroke: #b9a677; stroke-width: 2; }
+.dc-paper .dc-back { fill: #e3d5ac; stroke: #b9a677; stroke-width: 2; }
+.dc-paper .dc-cell { stroke: #c9bb95; stroke-width: 2; }
+.dc-paper .dc-crease { stroke: #c0581f; stroke-width: 4; stroke-dasharray: 8 8; stroke-linecap: butt; }
+.dc-paper .dc-toss { stroke: #ffc46b; stroke-width: 5; }
 .dc-ring { stroke: #ffdf98a6; stroke-width: 6; }
 .dc-jump { stroke: #ffe672; stroke-width: 5; }
 .dc-jump path:first-child { stroke-dasharray: 1 11; stroke-width: 6; }

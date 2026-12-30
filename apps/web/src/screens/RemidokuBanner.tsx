@@ -22,6 +22,7 @@ export const reptes = {
   eruga: ['RemiEruga', 'Menja’t les fitxes'],
   moll: ['RemiMoll', 'Carrega els vaixells'],
   hort: ['RemiHort', 'Sembra i cull'],
+  plec: ['RemiPlec', 'Plega el full'],
   sospita: ['RemiSospita', 'Troba la suma falsa'],
   crack: ['RemiCrack del dia', 'Encadena línies'],
 } as const;
@@ -68,6 +69,14 @@ function Miniatura({ mode }: { mode: Mode }) {
     return <span className="repte-art" aria-hidden="true">
       {([[9, 'blue'], [4, 'red'], [5, 'red'], [6, 'red'], [1, 'black'], [2, 'blue'], [2, 'orange'], [2, 'black'], [8, 'orange'], [3, 'blue']] as const).map(([n, color], i) =>
         <span key={i} className={'repte-fitxa tile-' + color}>{n}</span>)}
+    </span>;
+  }
+  if (mode === 'plec') {
+    // Un full a mig plegar: el 7 de la dreta cau damunt dels altres dos.
+    return <span className="repte-art" aria-hidden="true">
+      <i /><i />
+      {(['blue', 'red', 'black'] as const).map(color => <span key={color} className={'repte-fitxa tile-' + color}>7</span>)}
+      <svg viewBox="0 0 240 190"><path d="M206 28Q150-22 78 26m6-26-8 27 28 3" /></svg>
     </span>;
   }
   if (mode === 'hort') {
